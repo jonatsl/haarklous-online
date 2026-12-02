@@ -24,7 +24,7 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
 const ASSET = path.join(ROOT, 'assets/osm/parking-osm-2026-11-15.json.gz');
-const AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.server-smoke.workers.dev)';
+const AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)';
 const LAT0 = 59.936404, LON0 = 10.776657, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
 const BOX = {x0: -1660, s0: -860, x1: 2364, s1: 4060};// every walkable box of the game plus 60 m
 const BBOX = [LAT0 - BOX.s1 / 111320, LON0 + BOX.x0 / KX, LAT0 - BOX.s0 / 111320, LON0 + BOX.x1 / KX].map(v => v.toFixed(5)).join(',');

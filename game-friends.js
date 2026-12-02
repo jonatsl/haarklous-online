@@ -16,7 +16,7 @@
   else root.GameFriends = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const ONLINE = 'https://haarklous-online.server-smoke.workers.dev';
+  const ONLINE = 'https://haarklous-online.no';
   // The controller's keyboard: letters (names are matched without regard to case), digits and the signs names use.
   const OSK = [
     ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],

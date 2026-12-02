@@ -4,11 +4,12 @@ Every change and every feature gets an entry here, in the same commit or pull re
 Newest first. Each entry says **what** changed, **why** (the decision and who made it), **where** (files), and **status** (branch / PR, on `main`, live or not).
 Technical detail for continuing the work lives in `docs/HANDOFF.md`; this file is the plain record.
 
-Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://github.com/jonatsl/haarklous-online · Unreal version: https://github.com/jonatsl/haarklous-ue5
+Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haarklous-online · Unreal version: https://github.com/jonatsl/haarklous-ue5
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet): none.
+In pull requests (not merged yet):
+- The game's own address, https://haarklous-online.no (3 Dec 2026, branch `feat/own-domain`): the old workers.dev link sends you there.
 
 On `main`:
 - The feed (issue #184, 24 Nov 2026, in PR #180, live): a social media place in the pause menu (button Feed, R3 on the controller, O on the keyboard). Write a post (up to 280 characters) and add one picture, from your photo album in the game or from the device. Your posts are seen by you and by your friends in the game (the Friends list); you see theirs, newest first, and can like them. You can delete your own posts. Needs an account.
@@ -88,6 +89,17 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · The game's own address: haarklous-online.no
+- **What:** the game is at https://haarklous-online.no.
+  - The old link (https://haarklous-online.server-smoke.workers.dev) and www.haarklous-online.no still work and send you to the new address.
+  - Lobbies, accounts, friends, saved progress and the weather work on the new address; offline copies of the game talk to it too.
+  - If you were logged in on the old address, log in once more on the new one. Your account and progress are the same.
+  - The sign-up emails and the map tools name the new address.
+- **Why:** the user bought the domain at one.com and asked for the game to use it. The domain stays at one.com; its DNS moved to Cloudflare (nameservers changed in one.com on 3 Dec 2026), because a Cloudflare Worker can only use a domain whose DNS Cloudflare runs.
+- **Where:** `cloud/wrangler.toml` (the two custom domains), `cloud/src/index.js` (sends the old address and www. to the new one), `game-account.js`, `game-friends.js`, `game-net.js`, `game-main.js`, `cloud/src/mail.js`, `tools/*`, `tests/account.test.cjs`, `README.md`, `AGENTS.md`, `docs/HANDOFF.md`.
+- **Checked:** `node --test` (396 pass, new cases for the new address); the Worker builds with the domain settings (`wrangler deploy --dry-run`).
+- **Status:** on branch `feat/own-domain`. Live once Cloudflare reports the domain active and the branch is deployed.
 
 ### 2026-11-24 · Doors open again, and a jump no longer goes through a closed door
 - **What was wrong:**
