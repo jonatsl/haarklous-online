@@ -22,7 +22,8 @@
  *   (the current hole bright, the others faded), your lie with the metres to the basket, and the way to the next tee.
  * map.overlay(g, {P, k, d, big}) (optional): draws over the map and inside the minimap's circle (the transit lines and stops, issue #111).
  * map.snap(x, s, r) (optional) -> {x, s} | null: where a waypoint set at x, s (within r map metres) really goes (a metro entrance).
- * Pure helpers (Node-tested): edgePoint, screenSpot, toRim, distanceText, minimapRange, courseOutline, courseRange.
+ * Pure helpers (Node-tested): edgePoint, screenSpot, toRim, distanceText, minimapRange, courseOutline, courseRange, hiddenOnMap.
+ * No enemies on the map (issue #181): hiddenOnMap(me, them, base) says if the map and the minimap leave another player out.
  */
 (function (root, factory) {
   const api = factory();
@@ -30,6 +31,15 @@
   else root.GameMap = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  // Who the map leaves out (issue #181). me / them = the side each one plays on in a running shooting game or prop hunt:
+  // {g: 'ar' (the arena: gun game, free for all, team deathmatch) | 'pb' (paintball) | 'ph' (prop hunt), s: the game's id,
+  // t: the team or role ('' or -1 = none: everybody else is an enemy)}, or null when not in a game. In the same game only
+  // team mates are shown; otherwise the map shows what it showed before (base: prop hunt's hiders are hidden from everybody).
+  const hasTeam = t => t !== undefined && t !== null && t !== '' && t !== -1;
+  function hiddenOnMap(me, them, base = false) {
+    if (me && them && me.g && me.g === them.g && me.s && me.s === them.s) return !(hasTeam(me.t) && me.t === them.t);
+    return !!base;
+  }
   const REACH = 7, WP = '#a83dff', TILE = 200, PPM = 1.6, PAD = 1, MAX_TILES = 64;
   // A point on the rectangle `margin` inside a w × h screen, from the centre in direction (dx, dy) (y down). No direction = down.
   function edgePoint(dx, dy, w, h, margin) {
@@ -333,5 +343,5 @@
     };
     return map;
   }
-  return {create, edgePoint, screenSpot, toRim, distanceText, minimapRange, courseOutline, courseRange, REACH};
+  return {create, edgePoint, screenSpot, toRim, distanceText, minimapRange, courseOutline, courseRange, hiddenOnMap, REACH};
 });

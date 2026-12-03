@@ -1,7 +1,9 @@
 /* Other players: a jointed humanoid (jacket colour per player slot) with walk, crouch, prone, sit, drive and ride poses,
  * a beer bottle when drinking, a name tag and a chat bubble; plus a small FPV quad for players flying their drone.
  * GameAvatars.create({T, lib}) -> {avatar(slot, name) -> Avatar, drone() -> Group, SLOT_COLORS}
- * Avatar: {group, setName(n), say(text), pose({stance, speed, dt, beer, seat, jump}), update(dt, camera, showTag = true), dispose()}
+ * Avatar: {group, setName(n), say(text), pose({stance, speed, dt, beer, seat, jump}), update(dt, camera, showTag = true), wear(material), dispose()}
+ * wear(material) (issue #182): a whole-body suit (camouflage): jacket, trousers, hands (gloves), neck and head (a balaclava over the
+ * hair and face, with an opening round the eyes) all take the material; shoes and eyes stay. wear(null) gives the own clothes back.
  * The group's origin is between the feet and it faces -z (like the camera at yaw 0). For seated poses the origin is the hip.
  */
 (function (root, factory) {
@@ -124,8 +126,18 @@
         if (bubbleT > 0 && (bubbleT -= dt) <= 0) bubble.s.visible = false;
         const d = camera.position.distanceTo(g.getWorldPosition(tmp));tag.s.visible = showTag && d < 90;const k = Math.max(1, d / 14);tag.s.scale.set(1.3 * k, .26 * k, 1);bubble.s.scale.set(2.4 * Math.max(1, d / 18), .7 * Math.max(1, d / 18), 1);
       }
+      // A whole-body suit (issue #182): every mesh in the jacket, trousers, skin or hair takes the suit's material.
+      const cover = [];g.traverse(o => {if (o.isMesh && (o.material === jacket || o.material === pants || o.material === skin || o.material === hair)) {o.userData.own = o.material;cover.push(o);}});
+      let worn = null, eyes = null;
+      function wear(mat) {
+        mat = mat || null;if (mat === worn) return;worn = mat;
+        for (const o of cover) o.material = worn || o.userData.own;
+        // The balaclava's eye opening: a flat band of skin round the eyes, just in front of the face.
+        if (worn && !eyes) {eyes = m(head, new T.SphereGeometry(.056, 14, 6), skin, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
+        if (eyes) eyes.visible = !!worn;
+      }
       setName(name);pose({});
-      return {group: g, joints: {head, L: L.arm, R: R.arm}, setName, say, pose, update, dispose() {g.traverse(o => {if (o.geometry) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();}};
+      return {group: g, joints: {head, L: L.arm, R: R.arm}, setName, say, pose, update, wear, dispose() {g.traverse(o => {if (o.geometry) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();}};
     }
     const tmp = new T.Vector3();
     function drone() {
