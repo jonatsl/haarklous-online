@@ -269,21 +269,45 @@
     const horizonImg = document.createElement('canvas');horizonImg.width = horizonImg.height = 2048;
     const horizonImgTex = new T.CanvasTexture(horizonImg);horizonImgTex.colorSpace = T.SRGBColorSpace;horizonImgTex.anisotropy = 8;
     const horizonMat = new T.MeshStandardMaterial({map: horizonTex, color: 0xb4b4b4, roughness: 1});
+    // The far land's own material (issue #189): the aerial photo within ±9 km when it is on; elsewhere the town tile on low ground
+    // and dark forest on the hills (aTown 1 … 0), from the attributes landTint() gives each vertex.
+    const landMat = new T.MeshStandardMaterial({map: horizonTex, color: 0xffffff, roughness: 1}), landPhoto = {value: 0};
+    landMat.onBeforeCompile = sh => {
+      sh.uniforms.uPhoto = landPhoto;
+      sh.vertexShader = 'attribute vec3 aTint;attribute float aTown;varying vec3 vTint;varying float vTown;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTint = aTint;vTown = aTown;');
+      sh.fragmentShader = 'varying vec3 vTint;varying float vTown;uniform float uPhoto;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+        vec4 sampledDiffuseColor = texture2D(map, vMapUv);float inMap = uPhoto * step(abs(vMapUv.x - .5), .5) * step(abs(vMapUv.y - .5), .5);
+        diffuseColor.rgb *= mix(mix(vTint, sampledDiffuseColor.rgb * .46, vTown), sampledDiffuseColor.rgb * .46, inMap);
+        #endif`);
+    };
+    landMat.customProgramCacheKey = () => 'farLand1';
+    function setHorizonMap(tex) {horizonMat.map = landMat.map = tex;horizonMat.needsUpdate = landMat.needsUpdate = true;landPhoto.value = tex === horizonImgTex ? 1 : 0;}
+    let apronBox = null;
     // The flat land beyond the terrain data lies below the lowest ground in the data, so it never floats above the real ground
     // (issue #17: it used to sit at the height of one corner, 40–60 m above the low ground south-west of home). An apron
     // joins the terrain's edge to it: it starts at exactly the edge heights and eases down (or up) to that level by 3 km out.
     let lowest = Infinity;for (let i = 0; i < grid.length; i++) lowest = Math.min(lowest, grid[i]);
     for (const d of districts) for (let i = 0; i < d.h.length; i++) lowest = Math.min(lowest, Math.max(d.h[i], d.seaRel));// a pit below sea level does not count
-    const BASE_Y = ground + lowest - 2, APRON = 3000;
+    const BASE_Y = ground + lowest - 2, APRON = 3000, ease = t => t * t * (3 - 2 * t);
+    // The real ground beyond the map data (far-land.js, issue #189: Grefsenkollen's view over the fjord, Bygdøy, Nesodden and
+    // Holmenkollen): the apron eases from the data's edge to it within FAR_BLEND, a coarse mesh covers the rest of its ±17–20 km box,
+    // and its sea is water. Without far-land-data.js the apron eases to the flat BASE_Y as before.
+    const FL = W.FarLand && W.FAR_LAND ? W.FarLand.decode(W.FAR_LAND) : null, FAR_BLEND = 1200;
+    const landY = (x, z) => ground + W.FarLand.height(FL, x, z) - FL.door - .5;// (drawn .5 m low, like the far ground)
+    function farTarget(x, z) {
+      if (!FL) return BASE_Y;
+      const cx = Math.max(FL.x0, Math.min(FL.x1, x)), cz = Math.max(FL.s0, Math.min(FL.s1, z)), o = Math.hypot(x - cx, z - cz), e = landY(cx, cz);
+      return o <= 0 ? e : e + (BASE_Y - e) * ease(Math.min(1, o / APRON));
+    }
     // Ground data covers the old square (far ground on an 8 m grid) and each district patch (16 m); the apron fills
     // everything else, starting at exactly the nearest data edge's height and easing to BASE_Y by 3 km out.
     const regions = [{x0: -FAR_EXT, s0: -FAR_EXT, x1: FAR_EXT, s1: FAR_EXT, step: 8}, ...districts.map(d => ({x0: d.x0, s0: d.s0, x1: d.x1, s1: d.s1, step: 16}))];
     function apronY(x, z) {
-      const ease = t => t * t * (3 - 2 * t), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+      const cl = (v, a, b) => Math.max(a, Math.min(b, v));
       let out = Infinity, ex = x, ez = z;
       for (const r of regions) {const cx = cl(x, r.x0, r.x1), cz = cl(z, r.s0, r.s1), d = Math.hypot(x - cx, z - cz);if (d < out) {out = d;ex = cx;ez = cz;}}
       const edge = yNatural(ex, ez) - .5;// the far terrain's own height at the nearest edge point (it is drawn .5 m low)
-      return out <= 1e-6 ? edge : edge + (BASE_Y - edge) * ease(Math.min(1, out / APRON));
+      return out <= 1e-6 ? edge : edge + (farTarget(x, z) - edge) * ease(Math.min(1, out / (FL ? FAR_BLEND : APRON)));
     }
     {
       const ticksOf = (k0, k1) => {
@@ -304,12 +328,60 @@
         const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;index.push(a, c, b, b, c, d);
       }
       const geo = new T.BufferGeometry();geo.setAttribute('position', new T.BufferAttribute(pos, 3));geo.setAttribute('uv', new T.BufferAttribute(uv, 2));geo.setIndex(index);geo.computeVertexNormals();
-      const apron = new T.Mesh(geo, horizonMat);apron.name = 'Terrain (apron)';apron.receiveShadow = true;geoFar.add(apron);
+      if (FL) landTint(geo);
+      const apron = new T.Mesh(geo, FL ? landMat : horizonMat);apron.name = 'Terrain (apron)';apron.receiveShadow = true;geoFar.add(apron);
+      apronBox = {x0: xt[0], x1: xt[nx - 1], s0: zt[0], s1: zt[nz - 1]};
     }
+    if (FL) farLandMeshes();
     const horizon = new T.Mesh(new T.PlaneGeometry(18000, 18000), horizonMat);
     horizon.rotation.x = -Math.PI / 2;horizon.position.y = BASE_Y - .5;geoFar.add(horizon);
     const fjord = new T.Mesh(new T.PlaneGeometry(7000, 6000), new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .18, metalness: .15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));fjord.material.userData.noSnow = true;
-    fjord.rotation.x = -Math.PI / 2;fjord.position.set(-600, horizon.position.y + 2, 6200);geoFar.add(fjord);
+    fjord.rotation.x = -Math.PI / 2;fjord.position.set(-600, horizon.position.y + 2, 6200);if (!FL) geoFar.add(fjord);// (the far land has the real fjord)
+    // Each vertex of the far land: its forest colour (a little varied) and how built-up it is.
+    function landTint(geo) {
+      const P = geo.attributes.position, n = P.count, tint = new Float32Array(n * 3), town = new Float32Array(n), c = new T.Color(), a = new T.Color(0x2f4027), b = new T.Color(0x45573a);
+      for (let k = 0; k < n; k++) {
+        const x = P.getX(k), z = P.getZ(k);town[k] = W.FarLand.covers(FL, x, z) ? W.FarLand.town(FL, x, z) : 0;
+        c.copy(a).lerp(b, CT.hashXY(x / 600, z / 600, 11) * .7 + CT.hashXY(x / 170, z / 170, 12) * .3);tint[k * 3] = c.r;tint[k * 3 + 1] = c.g;tint[k * 3 + 2] = c.b;
+      }
+      geo.setAttribute('aTint', new T.BufferAttribute(tint, 3));geo.setAttribute('aTown', new T.BufferAttribute(town, 1));
+    }
+    // The far land outside the apron (its 150 m grid over FL's box) and the sea in it. Cells overlapping the apron's rectangle by
+    // one cell are kept, their inner corners 4 m down under the apron, so the two meet without a crack.
+    function farLandMeshes() {
+      const R = apronBox, inR = (x, z) => x > R.x0 + 1e-6 && x < R.x1 - 1e-6 && z > R.s0 + 1e-6 && z < R.s1 - 1e-6;
+      const nx = FL.nx, ns = FL.ns, pos = new Float32Array(nx * ns * 3), uv = new Float32Array(nx * ns * 2), index = [];
+      for (let j = 0; j < ns; j++) for (let i = 0; i < nx; i++) {
+        const x = FL.x0 + i * FL.step, z = FL.s0 + j * FL.step, k = j * nx + i;
+        pos[k * 3] = x;pos[k * 3 + 1] = apronY(x, z) - (inR(x, z) ? 4 : 0);pos[k * 3 + 2] = z;uv[k * 2] = (x + 9000) / 18000;uv[k * 2 + 1] = 1 - (z + 9000) / 18000;
+      }
+      for (let j = 0; j < ns - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+        if ([a, b, c, d].every(q => inR(pos[q * 3], pos[q * 3 + 2]))) continue;
+        index.push(a, c, b, b, c, d);
+      }
+      const geo = new T.BufferGeometry();geo.setAttribute('position', new T.BufferAttribute(pos, 3));geo.setAttribute('uv', new T.BufferAttribute(uv, 2));geo.setIndex(index);geo.computeVertexNormals();landTint(geo);
+      const m = new T.Mesh(geo, landMat);m.name = 'Terrain (far land)';m.receiveShadow = true;geoFar.add(m);
+      // The sea: each cell with a sea corner, less the map data's boxes (their own sea polygons), 25 cm above sea level.
+      const y = ground - FL.door + .25, wp = [], wi = [];
+      const minus = (r, q) => {// rectangle r less rectangle q -> up to four rectangles
+        if (q.x0 >= r.x1 || q.x1 <= r.x0 || q.s0 >= r.s1 || q.s1 <= r.s0) return [r];
+        const out = [];if (q.s0 > r.s0) out.push({x0: r.x0, x1: r.x1, s0: r.s0, s1: q.s0});if (q.s1 < r.s1) out.push({x0: r.x0, x1: r.x1, s0: q.s1, s1: r.s1});
+        const s0 = Math.max(r.s0, q.s0), s1 = Math.min(r.s1, q.s1);if (q.x0 > r.x0) out.push({x0: r.x0, x1: q.x0, s0, s1});if (q.x1 < r.x1) out.push({x0: q.x1, x1: r.x1, s0, s1});
+        return out;
+      };
+      for (let j = 0; j < ns - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        const k = j * nx + i;if (FL.h[k] && FL.h[k + 1] && FL.h[k + nx] && FL.h[k + nx + 1]) continue;
+        let rects = [{x0: FL.x0 + i * FL.step, x1: FL.x0 + (i + 1) * FL.step, s0: FL.s0 + j * FL.step, s1: FL.s0 + (j + 1) * FL.step}];
+        for (const r of regions) rects = rects.flatMap(q => minus(q, r));
+        for (const r of rects) {const b = wp.length / 3;wp.push(r.x0, y, r.s0, r.x1, y, r.s0, r.x1, y, r.s1, r.x0, y, r.s1);wi.push(b, b + 3, b + 1, b + 1, b + 3, b + 2);}
+      }
+      if (wi.length) {
+        const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(wp, 3));g.setIndex(wi);g.computeVertexNormals();
+        const mat = new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});mat.userData.noSnow = true;
+        const w = new T.Mesh(g, mat);w.name = 'Sea (far land)';w.receiveShadow = true;geoFar.add(w);
+      }
+    }
 
     // ---------- Buildings ----------
     function builder() {return {pos: [], nor: [], uv: [], col: [], index: []};}
@@ -501,7 +573,7 @@
     async function setImagery(on) {
       const token = ++imageryToken;
       patchesImagery(on, token);
-      if (!on) {restore(nearPaint, nearBase);restore(outerPaint, outerBase);restore(farPaint, farBase);nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;horizonMat.map = horizonTex;horizonMat.needsUpdate = true;imageryState = 'off';city.setPhoto(false);onStatus('Map-based ground (aerial imagery off).');return;}
+      if (!on) {restore(nearPaint, nearBase);restore(outerPaint, outerBase);restore(farPaint, farBase);nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;setHorizonMap(horizonTex);imageryState = 'off';city.setPhoto(false);onStatus('Map-based ground (aerial imagery off).');return;}
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {imageryState = 'offline';onStatus('Offline: map-based ground. Aerial imagery loads when online.');return;}
       imageryState = 'loading';onStatus('Loading aerial imagery…');
       const [nearTiles, outerTiles, farTiles, horizonTiles] = await Promise.all([loadTiles(18, NEAR_EXT, token), loadTiles(17, PLAY_HALF, token), loadTiles(15, FAR_EXT, token), loadTiles(12, 9000, token)]);
@@ -510,7 +582,7 @@
       drawInto(nearPaint, NEAR_EXT, nearTiles, true);maskLean(nearPaint, nearBase, NEAR_EXT);overlayStreets(nearPaint, data.roads, ...squareP(nearPaint, NEAR_EXT));fillShadows(nearPaint, nearBase);
       if (outerTiles.loaded > outerTiles.failed) {drawInto(outerPaint, PLAY_HALF, outerTiles, true);maskLean(outerPaint, outerBase, PLAY_HALF);overlayStreets(outerPaint, data.roads, ...squareP(outerPaint, PLAY_HALF));fillShadows(outerPaint, outerBase);}
       drawInto(farPaint, FAR_EXT, farTiles, true);fillShadows(farPaint, farBase);
-      if (horizonTiles.loaded > horizonTiles.failed) {const c = horizonImg.getContext('2d');c.drawImage(horizonCanvas, 0, 0, 2048, 2048);drawInto(horizonImg, 9000, horizonTiles, true);horizonImgTex.needsUpdate = true;horizonMat.map = horizonImgTex;horizonMat.needsUpdate = true;}
+      if (horizonTiles.loaded > horizonTiles.failed) {const c = horizonImg.getContext('2d');c.drawImage(horizonCanvas, 0, 0, 2048, 2048);drawInto(horizonImg, 9000, horizonTiles, true);horizonImgTex.needsUpdate = true;setHorizonMap(horizonImgTex);}
       nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;imageryState = 'on';city.setPhoto(true);onStatus('Aerial imagery: Esri World Imagery (loaded live, not stored).');
     }
 
@@ -735,7 +807,7 @@
       const nearTiles = new Map(), farTiles = new Map(), tilesX = d.raw.tiles.nx;
       const nearSet = t => {if (!nearTiles.has(t)) nearTiles.set(t, cityBuilder());return nearTiles.get(t);};
       const farSet = t => {const k = `${Math.floor((t % tilesX) / 2)},${Math.floor(Math.floor(t / tilesX) / 2)}`;if (!farTiles.has(k)) farTiles.set(k, builder());return farTiles.get(k);};
-      const STYLE_KIND = {brick: 'apartments', shed: 'shed', industrial: 'industrial', modern: '', plaster: ''};
+      const STYLE_KIND = {brick: 'apartments', shed: 'shed', industrial: 'industrial', modern: '', plaster: '', house: 'house'};
       d.buildings.forEach((b, i) => {
         const ring = b.ring;if (ring.length < 3) return;
         let cx = 0, cs = 0;for (const p of ring) {cx += p[0];cs += p[1];}cx /= ring.length;cs /= ring.length;const gm = lowestAlong(ring);
@@ -750,7 +822,7 @@
         b.look = look.cls;lookCount[look.cls] = (lookCount[look.cls] || 0) + 1;
         const tint = new T.Color(look.tint), seed = hashSeed(num);b.city = {look, tint, seed};
         cityWalls(set, ring, look, bottom, g0, top, tint, seed);cityRoof(set, ring, b.hip, top, look, seed);
-        farBuilding(f, ring, null, look, bottom, top, tint);
+        farBuilding(f, ring, b.style === 'house' ? b.hip : null, look, bottom, top, tint);// villas keep their roofs far away (seen from Grefsenkollen, issue #189)
       });
       for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;}}
       for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) m.name = 'Buildings (district far)';}
@@ -872,6 +944,9 @@
             vec3 nc=mix(hor,zen,pow(up,.5))+warm*(1.0-.8*overcast);
             if(d.y>0.0) nc=mix(nc,cloudLit*(.8+.4*cf),c*.9*smoothstep(0.0,.18,d.y));
             nc=mix(nc,cloudLit*(.9+.2*cf),overcast*overcast*.85);
+            // Issue #189 (the owner's photo from Grefsenkollen): under a cloud cover the clouds low over the horizon lie beyond the
+            // city's glow, a darker band, with the far towns' glow in the haze just above the land.
+            {float ov2=overcast*overcast;nc=mix(nc,mix(hor,cloudLit,.38),ov2*(1.0-smoothstep(.012,.11,d.y))*.75);nc+=cloudLit*.5*ov2*exp(-max(d.y,0.0)*80.0)*smoothstep(-.03,.0,d.y);}
             if(stars>0.0&&d.y>0.0){vec3 sp=d*380.0,cell=floor(sp);float hs=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
               if(hs>.9962){float dd=length(sp-cell-.5);nc+=vec3(.9,.95,1.0)*smoothstep(.55,.0,dd)*(.3+(hs-.9962)/.0038)*1.6*stars*smoothstep(.0,.2,d.y)*(1.0-c);}}
             if(moonOn>0.0){
@@ -899,9 +974,10 @@
         // The ring starts at least 400 m beyond the ground data in that direction (the district patches reach 4 km south),
         // rising from the apron's own height there.
         let reach = 0;while (reach < 9000 && regions.some(g => dx * reach >= g.x0 && dx * reach <= g.x1 && dz * reach >= g.s0 && dz * reach <= g.s1)) reach += 25;
+        if (FL) while (reach < 40000 && W.FarLand.covers(FL, dx * reach, dz * reach)) reach += 25;// (beyond the real far land, issue #189)
         const start = Math.max(2600, reach + 400), distance = start + t * 9000, rise = Math.min(1, t * 2.4), base = apronY(dx * start, dz * start) - 1;
         for (const [b, dist, hgt, wid] of hillList) {const d = Math.min(Math.abs(bearing - b), 360 - Math.abs(bearing - b)), w = Math.exp(-(d * d) / (2 * wid * wid));height += hgt * w * Math.max(0, 1 - Math.abs(distance - dist) / (dist * .9));}
-        height *= rise;pos.push(dx * distance, base + (ground - 8 - base) * rise + height, dz * distance);
+        height *= rise;pos.push(dx * distance, (FL ? base + Math.max(0, height) * 1.4 : base + (ground - 8 - base) * rise + height), dz * distance);
       }
       for (let j = 0; j < rows; j++) for (let i = 0; i < segments; i++) {const a = j * (segments + 1) + i, b = a + segments + 1;index.push(a, b, a + 1, a + 1, b, b + 1);}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setIndex(index);g.computeVertexNormals();
@@ -1032,7 +1108,8 @@
     streets.release();
     // What lies beyond the map, for the night lights (night-lights.js): the land's height there, the map's own regions, the fjord.
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
-      water: [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}]};
+      water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
+      land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
     return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
       districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill};
   }

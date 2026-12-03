@@ -42,6 +42,7 @@
     {id: 'photo-munch', name: 'MUNCH', hint: 'The leaning museum tower in Bjørvika, by the fjord.', size: 58, r: 30, maxDist: 350},
     {id: 'photo-opera', name: 'The Opera', hint: 'The white roof you can walk on, in Bjørvika.', size: 24, r: 55, maxDist: 300},
     {id: 'photo-rathkes', name: 'Rathkes gate 1', hint: 'The iron gate under the “1” on Rathkes gate in Grünerløkka.', size: 3.5, r: .6, maxDist: 20},
+    {id: 'photo-grefsenkollen', name: 'Grefsenkollen restaurant', hint: 'The dark timber restaurant from 1927 on top of Grefsenkollen, 380 m up, north-east of home. Take the road up Grefsenkollveien.', size: 14, r: 26, maxDist: 160},
     {id: 'photo-home', name: 'Haarklous plass 17A', hint: 'Your own street door. Step back across the street to get it all in.', size: 7, r: 1, maxDist: 40}
   ].map(s => ({kr: 50, ...s}));
 
@@ -70,6 +71,8 @@
     {id: 'catacomb', icon: '💀', name: 'Into the dark', how: 'Go down into the catacomb under Torshovdalen.', kr: 50, test: f => !!f.records.marks?.catacomb},
     // The tunnels under Oslo (issue #188).
     {id: 'underground', icon: '🕳️', name: 'Under the streets', how: 'Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels.', kr: 50, test: f => !!f.records.marks?.underground},
+    // Grefsenkollen (issue #189).
+    {id: 'grefsenkollen', icon: '⛰️', name: 'Oslo at your feet', how: 'Go up to the viewpoint on Grefsenkollen (or the restaurant on the top).', kr: 50, test: f => !!f.records.marks?.grefsenkollen},
     {id: 'tunnel-ducks', icon: '🦆', name: 'Twelve rubber ducks', how: 'Find all twelve rubber ducks hidden in the tunnels under Oslo.', kr: 200, test: f => !!f.records.marks?.['tunnel-ducks']},
     {id: 'moby', icon: '📖', name: 'Call me Ishmael', how: 'Open Moby-Dick at Deichman Grünerløkka.', kr: 50, test: f => !!f.records.marks?.moby},
     {id: 'fire', icon: '🔥', name: 'Keeper of the fire', how: 'Throw a log on the firepit in the park.', kr: 50, test: f => !!f.records.marks?.fire},

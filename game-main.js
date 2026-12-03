@@ -52,8 +52,9 @@
   window.GameShops.applyDistrictNotches(DISTRICTS);
   // Minigolf at the real courses (issue #114): Oslo Camping is cut into Fredshuset in the Møllergata patch; no map tree on a lane.
   const MG_DATA = window.GameMinigolf && window.MINIGOLF && DISTRICTS.length ? window.MINIGOLF : null;if (MG_DATA) window.GameMinigolf.prepare(DISTRICTS, MG_DATA);
-  // The Møllergata patch (issue #114) came after the vehicles were placed: their plans use the patches they had, so no number changes.
-  const PLAN_DISTRICTS = DISTRICTS.filter(d => d.name !== 'mollergata');
+  // The Møllergata patch (issue #114) and Grefsen (issue #189) came after the vehicles were placed: their plans use the patches
+  // they had, so no number changes.
+  const PLAN_DISTRICTS = DISTRICTS.filter(d => d.name !== 'mollergata' && d.name !== 'grefsen');
   // Grünerløkka (issues #44, #45): Deichman Grünerløkka draws its own building, Rathkes gate 1 gets the passage to its
   // backyard, and Akerselva's bed is lowered along the river so its water shows in the ground grids.
   if (window.GameLibrary) window.GameLibrary.prepare(DISTRICTS);if (window.GameRathkes) window.GameRathkes.prepare(DISTRICTS, window.District && window.District.height);if (window.GameKayak && window.AKERSELVA) window.GameKayak.prepare(DISTRICTS, D);
@@ -73,6 +74,8 @@
   if (window.GameOsloS) window.GameOsloS.prepare(DISTRICTS);
   // The tunnels under Oslo (issue #188): the open hatch outside the 7-Eleven in Storgata is cut out of the ground.
   if (window.GameUnderground && DISTRICTS.length) window.GameUnderground.prepare(DISTRICTS);
+  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js, so the patch's plain block goes.
+  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS);
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -177,6 +180,8 @@
   const nightLights = window.NightLights ? window.NightLights.create({T, world, renderer}) : null;
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
     setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
+  // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
+  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights}) : null;
   function applyWeather(w) {
     light.setWeather(w);if (!deepSaved) light.apply();
     // Wind blows toward (from + 180°); north is -s on the map, east is +x.
@@ -240,8 +245,8 @@
     headingToYaw: h => {const dx = Math.sin(h), ds = Math.cos(h), wx = dx * Math.cos(theta) + ds * Math.sin(theta), wz = -dx * Math.sin(theta) + ds * Math.cos(theta);return Math.atan2(-wx, -wz);}};
   const phRules = window.GameProphunt && window.PROPHUNT ? new window.GameProphunt.Rules(window.PROPHUNT, phCtx) : null;let prophunt = null;
   const extraObstacles = [...(phRules ? window.GameProphunt.obstacles(phRules, world.heightWorld) : []), ...(siteField ? window.GameSite.fenceObstacles(siteField, groundAt) : []), ...(pbRules ? pbRules.obstacles : []), ...(catacomb ? catacomb.obstacles : []), ...(tunnels ? tunnels.obstacles : []), ...(rides ? rides.obstacles : []), ...signObstacles, ...(storgata ? storgata.obstacles : [])];
-  const staticObstacles = [...apt.obstacles, ...towers.flatMap(towerObstacles), ...worldSolids(), ...(homes ? homes.obstacles : []), ...fire.obstacles, ...stash.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...landmarks.obstacles];
-  const walkFloors = [...apt.floors, ...towers.flatMap(towerFloors), ...(homes ? homes.floors : []), ...shops.floors, ...sculpture.floors, ...oksen.floors, ...landmarks.floors, ...gyms.flatMap(g => g.floors), ...(catacomb ? catacomb.floors : []), ...(tunnels ? tunnels.floors : []), ...walkGroundFloors];
+  const staticObstacles = [...apt.obstacles, ...towers.flatMap(towerObstacles), ...worldSolids(), ...(homes ? homes.obstacles : []), ...fire.obstacles, ...stash.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...landmarks.obstacles, ...(grefsen ? grefsen.obstacles : [])];
+  const walkFloors = [...apt.floors, ...towers.flatMap(towerFloors), ...(homes ? homes.floors : []), ...shops.floors, ...sculpture.floors, ...oksen.floors, ...landmarks.floors, ...(grefsen ? grefsen.floors : []), ...gyms.flatMap(g => g.floors), ...(catacomb ? catacomb.floors : []), ...(tunnels ? tunnels.floors : []), ...walkGroundFloors];
   staticObstacles.push(...grl.flatMap(m => m.obstacles || []));walkFloors.unshift(...grl.flatMap(m => m.floors || []), ...(kayak ? kayak.bridges.map(b => b.floor) : []));
   // Road bridges (issue #139): each deck is a floor of its own over the ground (you walk on it and under it); its parapets, its
   // underside and its piers are solids, for vehicles too.
@@ -253,7 +258,7 @@
   function worldFor(r) {
     const key = r.toFixed(2);
     if (!vehicleWorlds.has(key)) {
-      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])], radius: r, clearance: .08});
+      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])], radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       if (fleet) fleet.applyLayer([w]);
@@ -564,7 +569,7 @@
     if (mp) vehicles.forEach((v, i) => {if (v !== player.vehicle && mp.remoteDriven(i)) {key = (key * 31 + i + 1) % 1e9;remoteSolids.push(...[].concat(v.footprint()));}});
     // Somebody got in or out: the hashed list takes the car out or back (it stands still again).
     if (key !== remoteKey) {remoteKey = key;updateDynamic();}
-    const t = [...(transit ? transit.footprints() : []), ...(prophunt ? prophunt.solids() : []), ...(arsenal ? arsenal.solids() : [])];
+    const t = [...(transit ? transit.footprints() : []), ...(prophunt ? prophunt.solids() : []), ...(arsenal ? arsenal.solids() : []), ...(grefsen ? grefsen.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : [])];
     if (!t.length && !transitSolidsOn && !remoteSolids.length && !remoteSolidsOn) return;
     transitSolidsOn = t.length > 0;remoteSolidsOn = remoteSolids.length > 0;
     const vt = transit ? (remoteSolids.length ? t.concat(remoteSolids) : t) : remoteSolids;
@@ -646,7 +651,7 @@
     {x: OKSEN_AT.x, s: OKSEN_AT.s, color: '#3a4436', label: 'Torshovoksen', glyph: '◉'},
     ...gyms.map(g => ({x: g.local.x, s: g.local.s, color: '#c4161c', label: g.name, glyph: '🧗'})),
     {...world.toLocal(AIR.jump.x, AIR.jump.z), color: '#c8322c', label: 'Skydiving (jump plane)', glyph: '🪂'},
-    ...landmarks.poi, ...(route ? route.poi() : []),
+    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(route ? route.poi() : []),
     ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
@@ -1635,7 +1640,7 @@
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -2854,6 +2859,7 @@
       'photo-munch': up(mark('munch'), 29),
       'photo-opera': up(mark('opera'), 12),
       'photo-rathkes': rathkes && up(rathkes.gate, 1.8),
+      'photo-grefsenkollen': grefsen && grefsen.photoAt,
       'photo-home': door && (() => {const p = door.points, c = p.reduce((a, q) => ({x: a.x + q.x / p.length, z: a.z + q.z / p.length}), {x: 0, z: 0});return {...c, y: (door.y ?? world.heightWorld(c.x, c.z)) + 2.5};})()
     };
     // The street door faces across its threshold (the short side), toward the street where the mission ring is.
@@ -2896,6 +2902,7 @@
     badgeT -= dt;if (badgeT > 0) return;badgeT = .5;
     if (catacomb && catacomb.state.inside) markBadge('catacomb');
     if (tunnels && tunnels.state.inside) markBadge('underground');
+    if (grefsen && grefsen.atTop(camera.position.x, camera.position.z)) markBadge('grefsenkollen');
     if (tunnels && tunnels.found.size >= tunnels.DUCKS) markBadge('tunnel-ducks');
     if (library && library.reading && (library.reading.which === 'moby' || library.reading.which === 'inner')) markBadge(library.reading.which);
     const v = player.vehicle;if (player.mode === 'vehicle' && v && v.aircraft && v.y - groundAt(v.x, v.z) > 50) markBadge('airborne');
@@ -2906,7 +2913,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, vehicles, cc, transit, arsenal, place, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, vehicles, cc, transit, arsenal, place, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
