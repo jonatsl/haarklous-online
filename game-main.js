@@ -80,6 +80,8 @@
   if (window.HolmenkollenModel && window.HOLMENKOLLEN && window.SkiJump) window.HolmenkollenModel.prepare(DISTRICTS, window.HOLMENKOLLEN, window.District, window.SkiJump.hill(window.HOLMENKOLLEN.jump).groundY);
   // Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200): their rooms are cut in now.
   const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District) : [];
+  // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
+  const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES) : null;
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -142,9 +144,9 @@
     });
   }
   const towerObstacles = t => t.stair.obstacles().map(o => ({points: o.points.map(p => xf(t.matrix, p.x, p.z)), minY: o.minY + t.matrix.elements[13], maxY: o.maxY + t.matrix.elements[13], kind: 'tower'}));
-  const homes = HOME_LIST.length ? GH.create({T, lib, homes: HOME_LIST, towers: towers.filter(t => !t.own), xf}) : null;if (homes) scene.add(homes.group);
+  const homes = HOME_LIST.length ? GH.create({T, lib, homes: HOME_LIST, towers: towers.filter(t => !t.own), xf, city: HOME_PREP && {world, prep: HOME_PREP, theta, geo: {x: D.geo.x, z: D.geo.z}}}) : null;if (homes) scene.add(homes.group);
   // The flats lie inside their buildings' solid outlines: the walk world hollows them out.
-  const worldSolids = () => world.obstacles().map(o => homes && o.enter !== undefined ? {...o, voids: homes.voids(o.enter)} : o);
+  const worldSolids = () => world.obstacles().map(o => homes && o.enter !== undefined ? {...o, voids: homes.voids(o.enter)} : homes && o.bid && homes.cityVoids(o.bid) ? {...o, voids: homes.cityVoids(o.bid)} : o);
   // Firepit with five benches in the park in front of the building (the fire level is shared in multiplayer).
   const FIRE_POS = {x: -2.7, z: 34.7}, fire = window.GameFire.create({T, lib, heightAt: world.heightWorld, x: FIRE_POS.x, z: FIRE_POS.z});scene.add(fire.group);
   // Three hidden stashes (issue #2): the top landing of a neighbour's stairwell, the courtyard behind the building and the
@@ -276,7 +278,7 @@
     }
     return vehicleWorlds.get(key);
   }
-  const doors = [...apt.doors, ...towers.flatMap(t => t.stair.doors), ...(rathkes ? rathkes.doors : []), ...(police ? police.doors : [])];
+  const doors = [...apt.doors, ...towers.flatMap(t => t.stair.doors), ...(rathkes ? rathkes.doors : []), ...(police ? police.doors : []), ...(homes ? homes.doors : [])];
   const shootTargets = [];[apt.group, ownStair.group].forEach(g => g.traverse(o => {if (o.isMesh && !(o.material.transparent) && o.visible) shootTargets.push(o);}));
   const interactables = [];[apt.group, ...towers.map(t => t.stair.group)].forEach(g => g.traverse(o => {if (o.isMesh && (o.userData.doorId || o.userData.lockedDoor)) interactables.push(o);}));
   apt.drinks.forEach(d => d.object.traverse(o => {if (o.isMesh) {o.userData.drink = d;interactables.push(o);}}));
@@ -692,7 +694,8 @@
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
     ...(catacomb ? catacomb.poi() : []),
     ...(tunnels ? tunnels.poi() : []),
-    ...(homes && homeReg.mine && homes.byId.has(homeReg.mine) ? [(p => ({...world.toLocal(p.x, p.z), color: '#1f6f43', label: 'Your flat', glyph: '🏠'}))(homes.doorWorld(homeReg.mine))] : []),
+    ...(homes && homeReg.mine && homes.byId.has(homeReg.mine) && homes.doorWorld(homeReg.mine) ? [(p => ({...world.toLocal(p.x, p.z), color: '#c9a227', label: 'Your flat', glyph: '🏠', info: [`Your flat: ${GH.address(homes.byId.get(homeReg.mine))}`, GH.label(homes.byId.get(homeReg.mine))]}))(homes.doorWorld(homeReg.mine))] : []),
+    ...(homes ? homeSalePoi() : []),
     ...(rentals ? rentals.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
   ]});
@@ -781,7 +784,7 @@
     // A chair in your hands (flat 501, issue #116): □ puts it down.
     {const lp = living && living.busy ? living.prompt(null, player) : null;if (lp) return lp;}
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
-    {const o = lookTarget();if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
+    {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
     {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
@@ -824,6 +827,7 @@
     for (const g of [...discCourses, mini.petanque, ...(pingpong ? [pingpong] : [])]) {const t = g.near({x: player.x, z: player.z, y: player.feet});if (t) return {text: t, act: () => startMinigame(g)};}
     const o = lookTarget();
     if (o?.userData.drink && !o.userData.drink.used) {const d = o.userData.drink;return {text: d.kind === 'beer' ? '□ Drink a beer' : `□ Take a sip of ${d.name}`, act: () => drink(d)};}
+    if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);
     if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);
     if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}
     if (o?.userData.lockedDoor) return {text: '□ Try the door', act: () => {audio.sfx('locked');notice('Locked. Someone lives here.');}};
@@ -1823,7 +1827,7 @@
     const alt = player.mode === 'drone' || player.mode === 'skydive' || player.vehicle?.aircraft ? camera.position.y - groundAt(at.x, at.z) : 0;
     if (map.guide({dt, camera, x: at.x, z: at.z, you: player, heading, view, alt, others: lobbyArrows(), ground: groundAt, show: !photo.active}) === 'reached') notice('Waypoint reached.', 2.5);
   }
-  function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const r = places && places.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const u = tunnels && tunnels.placeName(player);if (u) return u;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
+  function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return at.hall ? `${at.home.street} ${at.home.no}, entrance` : `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const r = places && places.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const u = tunnels && tunnels.placeName(player);if (u) return u;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
     if (storgata && Math.hypot(player.x - storgata.people.kjell.at.x, player.z - storgata.people.kjell.at.z) < 60) return 'Kiwi Storgata 33, Oslo';
     // In a district patch: the nearest mapped neighbourhood (Ensjø, Kampen, Vålerenga, Gamlebyen …).
     const l = world.toLocal(player.x, player.z);if (Math.abs(l.x) > world.playHalf || Math.abs(l.s) > world.playHalf) {const near = DISTRICTS.flatMap(d => d.places).sort((a, b) => Math.hypot(a.x - l.x, a.s - l.s) - Math.hypot(b.x - l.x, b.s - l.s))[0];if (near) return `${near.name}, Oslo`;}
@@ -2547,6 +2551,28 @@
     if (st === 'taken') return {text: `□ ${d.open ? 'Close' : 'Open'} the door`, act: () => toggleDoor(d)};
     return {text: d.open ? '□ Close the door' : `□ Open the door – this flat is for sale, have a look (${GH.money(h.price)}, buy at the sign)`, act: () => toggleDoor(d)};
   }
+  // A city flat's lift or stair door (issue #199): up from its entrance hall to the flat with a short fade, and back down.
+  // Somebody else's flat stays locked; a flat for sale is open for a look.
+  function homeLiftPrompt(L) {
+    const h = homes.byId.get(L.id), st = GH.status(h.id, homeReg), how = h.hall.lift ? 'Take the lift' : 'Take the stairs';
+    if (!L.up) return {text: `□ ${how} down to the street`, act: () => goFlat(h, false)};
+    if (st === 'taken') return {text: `🔒 ${homeReg.owners[h.id] || 'Somebody'} lives on the ${GH.floorName(h.n)} · □ try`, act: () => {audio.sfx('locked');notice(`Locked. ${homeReg.owners[h.id] || 'Somebody'} owns this flat.`, 3);}};
+    return {text: `□ ${how} up to the ${GH.floorName(h.n)}${st === 'mine' ? ' – your flat' : ` – for sale, have a look (${GH.money(h.price)})`}`, act: () => goFlat(h, true)};
+  }
+  function goFlat(h, up) {
+    if (beds && beds.fading) return;
+    const s = up ? homes.hallSpot(h.id) : homes.streetSpot(h.id);if (!s) return;
+    const go = () => {homes.tick({x: s.x, z: s.z, feet: s.y}, 0);place(s.x, s.z, s.yaw, s.y);updateDynamic();};
+    audio.sfx('click');
+    if (beds) beds.fade(up ? GH.floorName(h.n).replace(/^./, c => c.toUpperCase()) : `${h.street} ${h.no}`, go);else go();
+  }
+  // All flats nobody owns, cheapest first (issue #199): pick one and it gets a waypoint on the map.
+  function openHomeList() {
+    const list = GH.forSale(HOME_LIST, homeReg);
+    lic.menu.show({title: () => `🏠 ${list.length} flats for sale · ${KR(wallet.money)}`, note: () => 'Pick one: it gets a waypoint on your map.',
+      items: () => list.map(h => ({label: `${GH.money(h.price)} · ${GH.label(h)}`, sub: `${GH.address(h)}${h.hood ? ' · ' + h.hood : ''}`, act: () => {
+        const p = homes.doorWorld(h.id);if (!p) return;const l = world.toLocal(p.x, p.z);map.waypoint = {x: l.x, s: l.s};notice(`Waypoint set: ${GH.address(h)}`, 5);}}))});
+  }
   function homePlatePrompt(id) {
     const h = homes.byId.get(id), st = GH.status(id, homeReg);
     if (st === 'taken') return {text: `${homeReg.owners[id] || 'Somebody'} lives here · ${h.unit}`, act: () => notice(`${GH.address(h)} – ${homeReg.owners[id] || 'somebody'} owns this flat.`, 4)};
@@ -2558,17 +2584,33 @@
       note: () => `${GH.address(h)} · ${GH.label(h)}`, items: () => homeItems(h)});
   }
   function homeItems(h) {
-    const st = GH.status(h.id, homeReg), d = doors.find(x => x.home === h.id), items = [], rooms = `Hall, bathroom, ${h.rooms === 3 ? 'two bedrooms' : 'bedroom'}, living room with kitchen · windows to the street and the courtyard`;
+    const st = GH.status(h.id, homeReg), d = doors.find(x => x.home === h.id), items = [], rooms = GH.describe(h), city = h.k === 'city';
+    // A city flat (issue #199) is up the lift or the stairs of its entrance hall; a stair-tower flat is behind its door.
+    const look = up => city ? {label: `${h.hall.lift ? 'Take the lift' : 'Take the stairs'} up${up ? ' and have a look' : ''} (${GH.floorName(h.n)})`, sub: rooms, act: () => goFlat(h, true)} : {label: d.open ? 'Close the door' : up ? 'Open the door and have a look' : 'Open the door', sub: rooms, act: () => toggleDoor(d)};
     if (st === 'sale') {
       const why = homeReg.busy ? 'Wait…' : GH.canBuy({home: h, reg: homeReg, money: wallet.money, user: account.user, online: account.available});
       items.push({label: `Buy this flat · ${GH.money(h.price)}`, sub: why || 'It will be yours alone: your name on the door, and only you unlock it.', done: !!why, act: () => buyHome(h)});
-      items.push({label: d.open ? 'Close the door' : 'Open the door and have a look', sub: rooms, act: () => toggleDoor(d)});
+      items.push(look(true));
+      items.push({label: 'All flats for sale…', sub: 'A list, cheapest first: pick one for a waypoint on the map.', act: () => openHomeList()});
     } else if (st === 'mine') {
-      items.push({label: d.open ? 'Close the door' : 'Open the door', sub: rooms, act: () => toggleDoor(d)});
+      items.push(look(false));
       items.push({label: homeReg.sell === h.id ? `Sure? Press again to sell for ${GH.money(GH.refund(h))}` : `Sell the flat · you get ${GH.money(GH.refund(h))} back`, sub: homeReg.busy ? 'Wait…' : 'It goes back on the market for anybody to buy.', done: homeReg.busy, keep: homeReg.sell !== h.id,
         act: () => {if (homeReg.sell !== h.id) {homeReg.sell = h.id;lic.menu.render();} else sellHome();}});
     } else items.push({label: `${homeReg.owners[h.id] || 'Somebody'} owns this flat`, sub: 'It is not for sale.', done: true, act: () => {}});
     return items;
+  }
+  // The flats for sale on the map (issue #199): one icon for each city flat, one for each stair tower with flats for sale.
+  let saleMemo = null;
+  function homeSalePoi() {
+    const key = `${homes.city.length}:${Object.keys(homeReg.owners).join()}:${homeReg.mine}`;if (saleMemo && saleMemo.key === key) return saleMemo.list;
+    const list = [], byStair = new Map();
+    for (const h of GH.forSale(HOME_LIST, homeReg)) {
+      const p = homes.doorWorld(h.id);if (!p) continue;
+      if (h.k === 'city') {const l = world.toLocal(p.x, p.z);list.push({x: l.x, s: l.s, color: '#2e7d32', label: GH.money(h.price), zoomLabel: 6, glyph: '⌂', info: [`For sale: ${GH.money(h.price)}`, `${GH.label(h)}`, `${h.street} ${h.no} · ${h.hood}`]});}
+      else {if (!byStair.has(h.t)) byStair.set(h.t, {p, list: []});byStair.get(h.t).list.push(h);}
+    }
+    for (const {p, list: fl} of byStair.values()) {const l = world.toLocal(p.x, p.z);list.push({x: l.x, s: l.s, color: '#2e7d32', label: '', glyph: '⌂', info: [`${fl.length} flat${fl.length > 1 ? 's' : ''} for sale from ${GH.money(fl[0].price)}`, `${fl[0].street}, stair ${fl[0].stair}`]});}
+    saleMemo = {key, list};return list;
   }
   async function buyHome(h) {
     const why = GH.canBuy({home: h, reg: homeReg, money: wallet.money, user: account.user, online: account.available});
