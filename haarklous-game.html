@@ -7102,9 +7102,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       inst.castShadow = true;inst.receiveShadow = true;geoNear.add(inst);
     }
     const poleMat = lib.metal(0x3b3f42, .5), lamps = [];// street lamps (OSM highway=street_lamp); the poles are solid
+    // Oslo's wire-hung lamps: OpenStreetMap maps them where they hang, over the street. A lamp inside a car street's carriageway
+    // hangs from a span wire across the street (no pole, nothing solid): 148 of the old square's 389 lamps stood as poles in the
+    // lanes, and a car hit one every 25 m in Vogts gate (issue #226). streetLamps: every lamp with its head's height (night lights).
+    const streetLamps = [], HUNG = 6.4, wireMat = lib.metal(0x1d1f21, .6);
+    const crossDir = (x, s) => {// the direction across the nearest car street at (x, s), and its half-width
+      let best = null;for (const o of streets.near(x, s, [])) {const c = streets.chains[o.c];if (c && !c.path && (!best || Math.abs(o.y) < Math.abs(best.o.y))) best = {o, c};}
+      if (!best) return null;const c = best.c, t = Math.max(0, Math.min(c.L - .01, best.o.t));let k = 0;while (k < c.p.length / 2 - 2 && c.cum[k + 1] < t) k++;
+      const dx = c.p[k * 2 + 2] - c.p[k * 2], ds = c.p[k * 2 + 3] - c.p[k * 2 + 1], l = Math.hypot(dx, ds) || 1;return {nx: -ds / l, ns: dx / l, hw: (c.w || 6) / 2};
+    };
     for (let i = 0; i < data.lamps.length; i += 2) {
       if (inHole(data.lamps[i], data.lamps[i + 1]) || !offPath(data.lamps[i], data.lamps[i + 1], .2)) continue;
-      const x = data.lamps[i], s = data.lamps[i + 1], y = yLocal(x, s);lamps.push({x, s});
+      const x = data.lamps[i], s = data.lamps[i + 1], y = yLocal(x, s), across = streets.classAt(x, s) === streets.C.ROAD ? crossDir(x, s) : null;
+      if (across) {
+        streetLamps.push({x, s, h: HUNG + .05});
+        const head = new T.Mesh(new T.CylinderGeometry(.25, .12, .25, 10), poleMat);head.position.set(x, y + HUNG, s);geoNear.add(head);
+        const span = 2 * (across.hw + 4.5), wire = new T.Mesh(new T.CylinderGeometry(.012, .012, span, 4), wireMat);
+        wire.position.set(x, y + HUNG + .45, s);wire.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(across.nx, 0, across.ns));geoNear.add(wire);
+        const drop = new T.Mesh(new T.CylinderGeometry(.012, .012, .35, 4), wireMat);drop.position.set(x, y + HUNG + .29, s);geoNear.add(drop);
+        continue;
+      }
+      lamps.push({x, s});streetLamps.push({x, s, h: 5.05});
       const pole = new T.Mesh(new T.CylinderGeometry(.05, .07, 5, 8), poleMat);pole.position.set(x, y + 2.5, s);pole.castShadow = true;geoNear.add(pole);
       const head = new T.Mesh(new T.CylinderGeometry(.25, .12, .25, 10), poleMat);head.position.set(x, y + 5, s);geoNear.add(head);
     }
@@ -7609,7 +7627,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
       water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
       land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
-    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
+    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
       west: westWorld, districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill, facadeFills};
   }
   return {create, walkRects, openEdges, PLAY_HALF};
@@ -23451,11 +23469,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     for (const b of world.data.buildings) if (b.base !== undefined) {const o = b.r.o, ring = [];for (let i = 0; i < o.length; i += 2) ring.push([o[i], o[i + 1]]);blds.push({ring, base: b.base, top: b.top, look: b.look});}
     for (const d of world.districts) for (const b of d.buildings) if (b.base !== undefined) blds.push({ring: b.ring, base: b.base, top: b.top, look: b.look});
     const win = windowLights(blds);
-    // ---------- Street lamps ----------
+    // ---------- Street lamps ---------- (the map's own: world.streetLamps gives each head's height; wire-hung ones hang higher, issue #226)
     const mapped = [];for (let i = 0; i + 1 < world.data.lamps.length; i += 2) mapped.push(world.data.lamps[i], world.data.lamps[i + 1]);
     const pathLamps = world.riverPath ? world.riverPath.lamps : [];for (const l of pathLamps) mapped.push(l.x, l.s);
     const roads = [...world.data.roads, ...world.districts.flatMap(d => d.roads)];
-    const lamps = [...roadLamps(roads, {avoid: mapped}), ...[...Array(world.data.lamps.length >> 1)].map((_, i) => ({x: world.data.lamps[i * 2], s: world.data.lamps[i * 2 + 1], h: 5.05, k: 'pole'})), ...pathLamps.map(l => ({x: l.x, s: l.s, h: 4.68, k: 'pole'}))];
+    const lamps = [...roadLamps(roads, {avoid: mapped}), ...(world.streetLamps ? world.streetLamps.map(l => ({x: l.x, s: l.s, h: l.h, k: 'pole'})) : [...Array(world.data.lamps.length >> 1)].map((_, i) => ({x: world.data.lamps[i * 2], s: world.data.lamps[i * 2 + 1], h: 5.05, k: 'pole'}))), ...pathLamps.map(l => ({x: l.x, s: l.s, h: 4.68, k: 'pole'}))];
     const lp = lampPoints(lamps, world.yLocal);
     // ---------- Beyond the map: towns on the land out to the horizon, houses up the hills, boats on the fjord ----------
     const hz = {pos: [], col: [], info: []}, H = world.horizon;
@@ -37859,7 +37877,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
  *   overlay(g, {P, k, d, big}) (map), snap(x, s, r) (map waypoint -> a station's entrance), deep (camera underground in a station or
  *   tunnel), keepClear(x, z, halfWidth) -> {x, z} | null, timetable: the decoded lines (test handle) }
  * Pure (Node-tested, issue #143): settle(planned, ground), walkParts({sp, L}, {W, dirW, terrain}), oldSquare(x, s),
- *   snapStation(stations, x, s, r), stationMark(S).
+ *   snapStation(stations, x, s, r), stationMark(S); (issue #226) portalWalls({end, rail0, H, railAt, v0, v1, vm}) -> a tunnel
+ *   mouth's solids, portalInStreet(L, v0, v1, onRoad) -> does it stand in a car street (then it is not built: portals.skipped).
  */
 (function (root, factory) {
   const api = factory();
@@ -37978,6 +37997,29 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     }
     return PLAN;
   }
+  // ---------- Metro tunnel mouths: their solids (pure, Node-tested; issue #226) ----------
+  // In the mouth's frame: u into the tunnel along the track (the mouth at u 0, the open cut in front from u -18), v across (the
+  // walls at v0 and v1). The two side walls in 2 m pieces, each no higher than the wall drawn there: the wing walls in front
+  // (from the portal's height down to 1.2 m over the rail), the cut-and-cover box behind the mouth (its roof, 0.45 m over the
+  // box). And the mouth itself, as high as the portal face. (Before: one solid 1.2 m over the portal along the whole box, so
+  // where the buried box ran under a street, Trondheimsveien by Sinsen, it stood out of the street as an invisible wall.)
+  const wingTop = (u, rail0, H, y) => Math.max(rail0 + H * (1 + u / 18 * .78), y + 1.2);
+  function portalWalls({end, rail0, H, railAt, v0, v1, vm}) {
+    const out = [];
+    for (let u = -18; u < end - 1e-9; u += 2) {
+      const ua = u, ub = Math.min(end, u + 2);
+      const top = ub <= 0 ? Math.max(wingTop(ua, rail0, H, railAt(ua)), wingTop(ub, rail0, H, railAt(ub))) : Math.max(railAt(ua), railAt(ub)) + H + .45;
+      out.push({ua, ub, v: v0 - .22, t: .25, top}, {ua, ub, v: v1 + .22, t: .25, top});
+    }
+    out.push({ua: .3, ub: 1.2, v: vm, t: (v1 - v0) / 2, top: rail0 + H + 1.2});
+    return out;
+  }
+  // Does the mouth (its face and the open cut in front, with the walls) stand in a car street's carriageway? L(u, v) -> [x, s];
+  // onRoad(x, s). The game does not cut streets, so such a mouth would wall the street off (Grefsenveien at Storo, issue #226).
+  function portalInStreet(L, v0, v1, onRoad) {
+    for (let u = -18; u <= 1.2; u += 1) for (let v = v0 - .5; v <= v1 + .5 + 1e-9; v += Math.max(.5, (v1 - v0 + 1) / 8)) {const q = L(u, v);if (onRoad(q[0], q[1])) return true;}
+    return false;
+  }
   function create(ctx) {
     const {T, world, data} = ctx, TT = window.TransitTimetable, TM = window.TransitModels, TS = window.TransitStations;
     const N = TT.decode(data), models = TM.create({T}), group = new T.Group();group.name = 'Transit';
@@ -38045,7 +38087,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     // Where a metro track goes from the open into a long tunnel (or out of one): a concrete portal with a dark inside, walls along
     // the track in front of it, and a cut-and-cover box over the first stretch, which goes on until the ground covers it. The
     // track goes down inside the box, so a train is seen driving into the mouth, not sinking into the ground. Solid for walkers.
-    const portals = [];
+    const portals = [];portals.skipped = [];
+    const onRoad = world.streets && world.streets.classAt ? (x, s) => world.streets.classAt(x, s) === world.streets.C.ROAD : null;
     {
       const groups = [];
       for (const d of N.dirs) {
@@ -38076,9 +38119,16 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
         const P3 = (u, v, y) => {const q = W(...L(u, v));return [q.x, y, q.z];};
         const gr = (u, v) => {const q = W(...L(u, v));return terrain(q.x, q.z);};
         const concrete = c3(0xa7a49c), dim = c3(0x86837c), H = 5.4, rail0 = railAt(0);
-        // the cut-and-cover box: its walls (both faces), roof and ceiling, 2 m at a time, until the ground is over its roof
-        let end = 0, buried = 0;
-        for (let u = 0; u < 70 && buried < 3; u += 2) {
+        // the cut-and-cover box goes on 2 m at a time until the ground is over its roof
+        let end = 0;{let buried = 0;for (let u = 0; u < 70 && buried < 3; u += 2) {end = u + 2;if ([v0 - .45, vm, v1 + .45].every(v => gr(u + 2, v) > railAt(u + 2) + H + .8)) buried++;else buried = 0;}}
+        // No mouth in a car street (issue #226): the street is not cut, so the mouth, its cut and walls, or the box's roof where
+        // it is not under the ground would stand in the lanes (they did at Trondheimsveien by Sinsen and Grefsenveien at Storo).
+        const boxInStreet = () => {for (let u = 0; u < end; u += 1) for (let v = v0 - .5; v <= v1 + .5; v += 1) {const q = L(u, v);if (onRoad(q[0], q[1]) && gr(u, v) < railAt(u) + H + .15) return true;}return false;};// (its roof 0.3 m or more out of a street)
+        if (onRoad && (portalInStreet(L, v0, v1, onRoad) || boxInStreet())) {
+          portals.skipped.push({x: o[0], s: o[1], refs: [...new Set(g.tracks.map(t => t.d.line.ref))]});continue;
+        }
+        // the cut-and-cover box: its walls (both faces), roof and ceiling, 2 m at a time
+        for (let u = 0; u < end; u += 2) {
           const ya = railAt(u), yb = railAt(u + 2), topA = ya + H, topB = yb + H;
           for (const [v, sv] of [[v0, -1], [v1, 1]]) {
             quad(P3(u, v, ya - .4), P3(u + 2, v, yb - .4), P3(u + 2, v, topB), P3(u, v, topA), dim);
@@ -38086,8 +38136,6 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
           }
           quad(P3(u, v0 - .45, topA + .45), P3(u + 2, v0 - .45, topB + .45), P3(u + 2, v1 + .45, topB + .45), P3(u, v1 + .45, topA + .45), concrete);
           quad(P3(u, v0, topA), P3(u, v1, topA), P3(u + 2, v1, topB), P3(u + 2, v0, topB), c3(0x2a2a2c));// the ceiling inside
-          end = u + 2;
-          if ([v0 - .45, vm, v1 + .45].every(v => gr(u + 2, v) > topB + .8)) buried++;else buried = 0;
         }
         // the dark inside, 3 m in: the train drives into it
         const yd = railAt(3);dark.push(...P3(3, v0, yd - .4), ...P3(3, v1, yd - .4), ...P3(3, v1, yd + H), ...P3(3, v0, yd - .4), ...P3(3, v1, yd + H), ...P3(3, v0, yd + H));
@@ -38096,7 +38144,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
         quad(P3(-.05, v0, rail0 + H), P3(-.05, v1, rail0 + H), P3(-.05, v1, rail0 + H + 1.1), P3(-.05, v0, rail0 + H + 1.1), concrete);
         quad(P3(-.05, v0 - .45, rail0 + H + 1.1), P3(-.05, v1 + .45, rail0 + H + 1.1), P3(1.2, v1 + .45, rail0 + H + 1.1), P3(1.2, v0 - .45, rail0 + H + 1.1), dim);
         // walls along the track in front: from the portal's height down to 1.2 m over the rail, 18 m out
-        const wtop = (u, y) => Math.max(rail0 + H * (1 + u / 18 * .78), y + 1.2);
+        const wtop = (u, y) => wingTop(u, rail0, H, y);
         for (const [v, sv] of [[v0, -1], [v1, 1]]) for (let u = 0; u > -18; u -= 2) {
           const ya = railAt(u), yb = railAt(u - 2), ta = wtop(u, ya), tb = wtop(u - 2, yb);
           quad(P3(u, v, ya - .4), P3(u - 2, v, yb - .4), P3(u - 2, v, tb), P3(u, v, ta), dim);
@@ -38105,8 +38153,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
         }
         // solid for walkers (and cars): the box's walls, the wing walls, and the mouth itself
         const gMin = Math.min(gr(0, vm), rail0) - 2;
-        const wallL = (ua, ub, v, t) => obstacles.push({points: [L(ua, v - t), L(ub, v - t), L(ub, v + t), L(ua, v + t)].map(q => W(...q)), minY: gMin, maxY: rail0 + H + 1.2, kind: 'portal'});
-        wallL(-18, end, v0 - .22, .25);wallL(-18, end, v1 + .22, .25);wallL(.3, 1.2, vm, (v1 - v0) / 2);
+        for (const w of portalWalls({end, rail0, H, railAt, v0, v1, vm})) obstacles.push({points: [L(w.ua, w.v - w.t), L(w.ub, w.v - w.t), L(w.ub, w.v + w.t), L(w.ua, w.v + w.t)].map(q => W(...q)), minY: gMin, maxY: w.top, kind: 'portal'});
         portals.push({x: o[0], s: o[1], tracks: g.tracks.length, length: end, rail: rail0, refs: [...new Set(g.tracks.map(t => t.d.line.ref))], face: W(...L(-14, vm)), look: W(...L(4, vm))});
       }
       if (pos.length) {
@@ -38884,7 +38931,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       leave: () => exitRide(), timetable: N, stations, portals, poles, active, sectionsAt, metroY, hud, inWorld, TICKET};
     return api;
   }
-  return {create, prepare, settle, walkParts, oldSquare, snapStation, stationMark, TICKET, TICKET_MIN, kindOf};
+  return {create, prepare, settle, walkParts, oldSquare, snapStation, stationMark, portalWalls, portalInStreet, TICKET, TICKET_MIN, kindOf};
 });
 </script><script>/* Generated by tools/make-jobs-rides.cjs. Oslo city bike docks and prices: Oslo Bysykkel open data (GBFS 2.3, https://gbfs.urbansharing.com/oslobysykkel.no/gbfs.json), licence NLOD 2.0, fetched 2026-11-03T02:40+01:00. */
 window.RIDES={"source":"Oslo Bysykkel open data (GBFS 2.3, https://gbfs.urbansharing.com/oslobysykkel.no/gbfs.json), licence NLOD 2.0","fetched":"2026-11-03T02:40+01:00","operator":"UIP Bauer Media Outdoor Norge AS","slot":0.8,"plans":{"bike":{"plan_id":"bike","name":"Traditional bike charge","currency":"NOK","price":8,"description":"Cheapest subscription with the system for a single trip. Visit our websites for more details about subscriptions.","is_taxable":false,"per_min_pricing":[{"start":1,"rate":1,"end":180,"interval":1}]},"ebike":{"plan_id":"ebike","name":"Ebike charge","currency":"NOK","price":8,"description":"Cheapest subscription with the system for a single trip. Visit our websites for more details about subscriptions.","is_taxable":false,"per_min_pricing":[{"start":1,"rate":2,"end":180,"interval":1}]}},"docks":[{"id":"5113","name":"Leirfallsgata","area":"Grünerløkka","x":-1046.49,"s":1925.43,"u":[0.997,-0.075],"n":[0.075,0.997],"slots":10,"cap":15},{"id":"2305","name":"Hesselbergs Gate","area":"Grünerløkka","x":-860.58,"s":955.52,"u":[0.348,0.937],"n":[-0.937,0.348],"slots":4,"cap":15},{"id":"624","name":"Dælenenggata","area":"Grünerløkka","x":-507.15,"s":854.98,"u":[0.575,0.818],"n":[-0.818,0.575],"slots":10,"cap":20},{"id":"614","name":"Sinsen T-bane","area":"Torshov","x":218.08,"s":-271.31,"u":[0.972,-0.234],"n":[0.234,0.972],"slots":10,"cap":24},{"id":"621","name":"Torshovdalen øst","area":"Torshov","x":46.69,"s":400.72,"u":[0.736,-0.677],"n":[-0.677,-0.736],"slots":10,"cap":27},{"id":"607","name":"Marcus Thranes gate","area":"Myrens","x":-1011.47,"s":400.91,"u":[0.842,0.539],"n":[-0.539,0.842],"slots":10,"cap":30},{"id":"593","name":"Bjølsen mølle","area":"Torshov","x":-442.65,"s":-313.67,"u":[0.356,-0.935],"n":[0.935,0.356],"slots":10,"cap":30},{"id":"463","name":"Schous plass trikkestopp","area":"Grünerløkka","x":-955.38,"s":1744.27,"u":[0.996,0.095],"n":[0.095,-0.996],"slots":10,"cap":20},{"id":"439","name":"Mølleparken","area":"Grünerløkka","x":-1160.38,"s":896.43,"u":[0.985,-0.172],"n":[-0.172,-0.985],"slots":10,"cap":25},{"id":"493","name":"Sofienbergparken nordvest","area":"Grünerløkka","x":-837.31,"s":1342.56,"u":[0.907,0.422],"n":[-0.422,0.907],"slots":10,"cap":30},{"id":"591","name":"Grenseveien","area":"Grünerløkka","x":280.53,"s":1314.67,"u":[0.15,-0.989],"n":[0.989,0.15],"slots":10,"cap":24},{"id":"585","name":"Nordre gate","area":"Grünerløkka","x":-1211.64,"s":1696.98,"u":[0.999,0.046],"n":[0.046,-0.999],"slots":10,"cap":18},{"id":"565","name":"Mailundveien","area":"Torshov","x":-211.61,"s":608.97,"u":[0.961,-0.278],"n":[0.278,0.961],"slots":10,"cap":18},{"id":"586","name":"Københavngata busstopp","area":"Grünerløkka","x":-418.78,"s":778.7,"u":[0.699,0.715],"n":[0.715,-0.699],"slots":10,"cap":27},{"id":"542","name":"Grünerhagen Nord","area":"Grünerløkka","x":-1192.21,"s":1557.33,"u":[1,-0.023],"n":[0.023,1],"slots":10,"cap":20},{"id":"525","name":"Myraløkka Øst","area":"Myrens","x":-895.51,"s":-77.72,"u":[0.407,0.913],"n":[-0.913,0.407],"slots":10,"cap":15},{"id":"501","name":"Krebs' gate","area":"Torshov","x":-631.45,"s":44.51,"u":[0.958,0.288],"n":[-0.288,0.958],"slots":10,"cap":18},{"id":"514","name":"Sofienberggata","area":"Grünerløkka","x":-373,"s":1694.18,"u":[0.954,0.3],"n":[-0.3,0.954],"slots":10,"cap":12},{"id":"503","name":"Fagerheimgata","area":"Grünerløkka","x":-593.49,"s":976.75,"u":[0.603,-0.798],"n":[0.798,0.603],"slots":10,"cap":33},{"id":"507","name":"Jens Bjelkes Gate","area":"Grünerløkka","x":-697.65,"s":1924.49,"u":[0.465,0.886],"n":[-0.886,0.465],"slots":10,"cap":20},{"id":"516","name":"Finnmarksgata","area":"Grünerløkka","x":-57.91,"s":1513.07,"u":[0.153,-0.988],"n":[0.988,0.153],"slots":10,"cap":15},{"id":"398","name":"Ringnes Park","area":"Grünerløkka","x":-965.15,"s":888.69,"u":[1,0.015],"n":[0.015,-1],"slots":10,"cap":18},{"id":"458","name":"Jenny Braatens Plass","area":"Grünerløkka","x":94.09,"s":894.51,"u":[0.929,0.369],"n":[-0.369,0.929],"slots":10,"cap":15},{"id":"506","name":"Botanisk Hage vest","area":"Grünerløkka","x":-431.85,"s":1815.62,"u":[0.938,0.346],"n":[-0.346,0.938],"slots":10,"cap":27},{"id":"415","name":"Sinsenveien","area":"Grünerløkka","x":240.77,"s":765.1,"u":[0.998,0.059],"n":[0.059,-0.998],"slots":10,"cap":12},{"id":"423","name":"Schous plass","area":"Grünerløkka","x":-881.27,"s":1791.01,"u":[0.682,-0.731],"n":[-0.731,-0.682],"slots":10,"cap":20},{"id":"497","name":"Sirkustomta","area":"Grünerløkka","x":-107.4,"s":1901.49,"u":[0.109,-0.994],"n":[-0.994,-0.109],"slots":10,"cap":27},{"id":"487","name":"Carl Berners plass nord","area":"Grünerløkka","x":22.72,"s":1053.02,"u":[0.481,-0.877],"n":[0.877,0.481],"slots":6,"cap":21},{"id":"551","name":"Olaf Ryes plass","area":"Grünerløkka","x":-1033.31,"s":1559.17,"u":[1,0.013],"n":[0.013,-1],"slots":10,"cap":35},{"id":"406","name":"Carl Berners plass sør","area":"Grünerløkka","x":-37.01,"s":1265.65,"u":[0.099,-0.995],"n":[0.995,0.099],"slots":10,"cap":12},{"id":"488","name":"Torshovparken vest","area":"Torshov","x":-418.59,"s":153.38,"u":[0.17,0.986],"n":[0.986,-0.17],"slots":10,"cap":24},{"id":"540","name":"Lilleborgbanen","area":"Torshov","x":-424.27,"s":311.64,"u":[0.375,-0.927],"n":[-0.927,-0.375],"slots":10,"cap":36},{"id":"431","name":"Chr. Michelsens Gate","area":"Grünerløkka","x":-192.17,"s":1020.18,"u":[0.748,0.664],"n":[-0.664,0.748],"slots":10,"cap":20},{"id":"393","name":"Hans Nielsen Hauges plass","area":"Torshov","x":-130.06,"s":-314.06,"u":[0.707,0.707],"n":[-0.707,0.707],"slots":10,"cap":21},{"id":"420","name":"Bjølsendumpa","area":"Torshov","x":-586.55,"s":-434.38,"u":[0.776,-0.63],"n":[-0.63,-0.776],"slots":10,"cap":21},{"id":"598","name":"Sofienbergparken nord","area":"Grünerløkka","x":-588.78,"s":1466.3,"u":[0.93,0.367],"n":[-0.367,0.93],"slots":10,"cap":33},{"id":"401","name":"Lille Schous plass","area":"Grünerløkka","x":-896.57,"s":1801.6,"u":[0.953,-0.303],"n":[-0.303,-0.953],"slots":6,"cap":6},{"id":"424","name":"Birkelunden","area":"Grünerløkka","x":-882.26,"s":1202.14,"u":[0.908,-0.419],"n":[-0.419,-0.908],"slots":10,"cap":10},{"id":"455","name":"Sofienbergparken sør","area":"Grünerløkka","x":-833.24,"s":1566.29,"u":[0.991,0.134],"n":[0.134,-0.991],"slots":10,"cap":12},{"id":"457","name":"Trondheimsveien","area":"Grünerløkka","x":-278.51,"s":1488.32,"u":[0.672,-0.741],"n":[-0.741,-0.672],"slots":10,"cap":10}]};
