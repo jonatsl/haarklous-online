@@ -84,3 +84,13 @@ test('the halls: Grefsenhallen and Hovseterhallen are found, take courts inside 
   }
   assert.equal(ds.reduce((n, d) => n + d.buildings.length, 0), before.reduce((a, b) => a + b, 0) - 2);
 });
+
+test('slow frames (big time steps) fly the same as small ones: no false net', () => {
+  const from = {u: -2.6, y: 1.05, v: 1.1}, vel = B.solveShot(from, {u: 2.3, v: -1.2}, 1.0);
+  for (const dt of [1 / 120, 1 / 30, .15, .25]) {
+    const r = new B.Rally('you', 1);r.ball = {...from};r.hit('you', vel);let over = null;for (let t = 0; t < 4 && !over; t += dt) for (const e of r.step(dt)) if (e.type === 'over') over = e;
+    assert.notEqual(over.why, 'into the net', 'dt ' + dt);
+  }
+  const a = {u: 0, y: 3, v: 0, vu: 50, vy: 0, vv: 0}, b = {...a};B.stepShuttle(a, .2);for (let i = 0; i < 24; i++) B.stepShuttle(b, .2 / 24);
+  assert.ok(Math.abs(a.u - b.u) < .01 && Math.abs(a.y - b.y) < .01);
+});

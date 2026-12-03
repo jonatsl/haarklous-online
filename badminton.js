@@ -28,6 +28,7 @@
 
   // ---------------- The shuttlecock ----------------
   function stepShuttle(b, dt) {
+    if (dt > 1 / 100) {const n = Math.ceil(dt * 120);for (let i = 0; i < n; i++) stepShuttle(b, dt / n);return;}// slow frames: small steps (the drag is stiff)
     const sp = Math.hypot(b.vu, b.vy, b.vv), k = K * sp;
     b.vu -= b.vu * k * dt;b.vv -= b.vv * k * dt;b.vy -= (G + b.vy * k) * dt;
     b.u += b.vu * dt;b.y += b.vy * dt;b.v += b.vv * dt;
@@ -95,6 +96,7 @@
     }
     step(dt) {
       const ev = [];const b = this.ball;if (this.over || !b || !this.last) return ev;
+      if (dt > 1 / 100) {const n = Math.ceil(dt * 120), all = [];for (let i = 0; i < n && !this.over; i++) all.push(...this.step(dt / n));return all;}// slow frames: small steps, so the net is judged right
       const u0 = b.u, y0 = b.y;stepShuttle(b, dt);
       if ((u0 < 0) !== (b.u < 0) && Math.abs(b.v) < COURT.W / 2 + .1) {
         const y = y0 + (b.y - y0) * Math.abs(u0) / Math.abs(b.u - u0 || 1);

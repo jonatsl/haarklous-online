@@ -101,7 +101,7 @@
     const liftFloor = g0 => {
       const src = g0.index ? g0.toNonIndexed() : g0, P0 = src.attributes.position, tris = [];
       const split = (A, B, C, k) => {const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2]));
-        if (e <= 1.2 || k > 7) {tris.push(A, B, C);return;}const m = (p, q) => [(p[0] + q[0]) / 2, 0, (p[2] + q[2]) / 2], ab = m(A, B), bc = m(B, C), ca = m(C, A);
+        if (e <= .8 || k > 8) {tris.push(A, B, C);return;}const m = (p, q) => [(p[0] + q[0]) / 2, 0, (p[2] + q[2]) / 2], ab = m(A, B), bc = m(B, C), ca = m(C, A);
         split(A, ab, ca, k + 1);split(ab, B, bc, k + 1);split(ca, bc, C, k + 1);split(ab, bc, ca, k + 1);};
       for (let i = 0; i < P0.count; i += 3) split([P0.getX(i), 0, P0.getZ(i)], [P0.getX(i + 1), 0, P0.getZ(i + 1)], [P0.getX(i + 2), 0, P0.getZ(i + 2)], 0);
       const pos = new Float32Array(tris.length * 3);tris.forEach((v, i) => {pos[i * 3] = v[0];pos[i * 3 + 1] = lift(v[0], v[2]);pos[i * 3 + 2] = v[2];});

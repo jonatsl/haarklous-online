@@ -30687,7 +30687,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       for (const G of gks) I.stepGoalie(G, dt, P, F);
       if (!R.carry) {
         const mine = so || hk.mine || hk.p && hk.p[0] >= (I.latestTouch(players, hk.r, hk.m) || [0])[0];
-        for (const e of I.stepPuck(P, dt, F, gks)) {
+        const pn = Math.max(1, Math.ceil(dt * 120)), pev = [];for (let i = 0; i < pn; i++) pev.push(...I.stepPuck(P, dt / pn, F, gks));// small steps: no puck through the boards on a slow frame
+        for (const e of pev) {
           if (e.type === 'board') audio.sfx('boards', {gain: clamp((e.v || 2) / 8, .2, 1)});
           if (e.type === 'post') audio.sfx('pole');
           if (e.type === 'save') {audio.sfx('thud');if (so) shotOver('save');else if (mine) myTouch(P);}
@@ -30918,6 +30919,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
   // ---------------- The shuttlecock ----------------
   function stepShuttle(b, dt) {
+    if (dt > 1 / 100) {const n = Math.ceil(dt * 120);for (let i = 0; i < n; i++) stepShuttle(b, dt / n);return;}// slow frames: small steps (the drag is stiff)
     const sp = Math.hypot(b.vu, b.vy, b.vv), k = K * sp;
     b.vu -= b.vu * k * dt;b.vv -= b.vv * k * dt;b.vy -= (G + b.vy * k) * dt;
     b.u += b.vu * dt;b.y += b.vy * dt;b.v += b.vv * dt;
@@ -30985,6 +30987,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     }
     step(dt) {
       const ev = [];const b = this.ball;if (this.over || !b || !this.last) return ev;
+      if (dt > 1 / 100) {const n = Math.ceil(dt * 120), all = [];for (let i = 0; i < n && !this.over; i++) all.push(...this.step(dt / n));return all;}// slow frames: small steps, so the net is judged right
       const u0 = b.u, y0 = b.y;stepShuttle(b, dt);
       if ((u0 < 0) !== (b.u < 0) && Math.abs(b.v) < COURT.W / 2 + .1) {
         const y = y0 + (b.y - y0) * Math.abs(u0) / Math.abs(b.u - u0 || 1);
@@ -31160,7 +31163,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const liftFloor = g0 => {
       const src = g0.index ? g0.toNonIndexed() : g0, P0 = src.attributes.position, tris = [];
       const split = (A, B, C, k) => {const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2]));
-        if (e <= 1.2 || k > 7) {tris.push(A, B, C);return;}const m = (p, q) => [(p[0] + q[0]) / 2, 0, (p[2] + q[2]) / 2], ab = m(A, B), bc = m(B, C), ca = m(C, A);
+        if (e <= .8 || k > 8) {tris.push(A, B, C);return;}const m = (p, q) => [(p[0] + q[0]) / 2, 0, (p[2] + q[2]) / 2], ab = m(A, B), bc = m(B, C), ca = m(C, A);
         split(A, ab, ca, k + 1);split(ab, B, bc, k + 1);split(ca, bc, C, k + 1);split(ab, bc, ca, k + 1);};
       for (let i = 0; i < P0.count; i += 3) split([P0.getX(i), 0, P0.getZ(i)], [P0.getX(i + 1), 0, P0.getZ(i + 1)], [P0.getX(i + 2), 0, P0.getZ(i + 2)], 0);
       const pos = new Float32Array(tris.length * 3);tris.forEach((v, i) => {pos[i * 3] = v[0];pos[i * 3 + 1] = lift(v[0], v[2]);pos[i * 3 + 2] = v[2];});

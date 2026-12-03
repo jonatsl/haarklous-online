@@ -387,7 +387,8 @@
       for (const G of gks) I.stepGoalie(G, dt, P, F);
       if (!R.carry) {
         const mine = so || hk.mine || hk.p && hk.p[0] >= (I.latestTouch(players, hk.r, hk.m) || [0])[0];
-        for (const e of I.stepPuck(P, dt, F, gks)) {
+        const pn = Math.max(1, Math.ceil(dt * 120)), pev = [];for (let i = 0; i < pn; i++) pev.push(...I.stepPuck(P, dt / pn, F, gks));// small steps: no puck through the boards on a slow frame
+        for (const e of pev) {
           if (e.type === 'board') audio.sfx('boards', {gain: clamp((e.v || 2) / 8, .2, 1)});
           if (e.type === 'post') audio.sfx('pole');
           if (e.type === 'save') {audio.sfx('thud');if (so) shotOver('save');else if (mine) myTouch(P);}
