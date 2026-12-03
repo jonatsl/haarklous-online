@@ -754,10 +754,10 @@
       const cutMid = cut(NEAR_R, FADE, detailR, 20), cutFar = cut(detailR, 20, 450, 0), cutFarPass = cut(450 * .97, 0, 1e9, 0);
       const mid = impostors(near, [], {cut: cutMid, cap, name: name + ' (mid)'});
       // beyond detailR: one impostor a cell, in tiles (the camera skips the tiles behind it, and in the near pass those past its clip
-      // distance): 400 m tiles in the near pass, 1200 m in the far pass (fewer draw calls)
+      // distance): 700 m tiles in the near pass, 1600 m in the far pass (few draw calls)
       const tiled = size => {const m = new Map();for (const r of firsts) {const k = Math.floor(r.x / size) * 4096 + Math.floor(r.s / size);let a = m.get(k);if (!a) m.set(k, a = []);a.push(r);}return [...m.values()];};
-      const farNear = tiled(400).map(list => impostors(near, list, {cut: cutFar, name: name + ' (far, near pass)'}));
-      const farFar = tiled(1200).map(list => impostors(far, list, {cut: cutFarPass, planes: 2, name: name + ' (far)'}));
+      const farNear = tiled(700).map(list => impostors(near, list, {cut: cutFar, name: name + ' (far, near pass)'}));
+      const farFar = tiled(1600).map(list => impostors(far, list, {cut: cutFarPass, planes: 2, name: name + ' (far)'}));
       const box = [F.x0, F.s0, F.x0 + F.nx * F.step, F.s0 + F.ns * F.step], buf = [];
       const each = (x, s, r, f) => {
         const i0 = Math.max(0, Math.floor((x - r - F.x0) / F.step)), i1 = Math.min(F.nx - 1, Math.floor((x + r - F.x0) / F.step)), j0 = Math.max(0, Math.floor((s - r - F.s0) / F.step)), j1 = Math.min(F.ns - 1, Math.floor((s + r - F.s0) / F.step));

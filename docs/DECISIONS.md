@@ -9,6 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Realistic trees everywhere (issue #229, branch `feat/real-trees`): every tree in the game comes from one tree library: Norway spruces, Scots pines, birches, limes, maples and chestnuts, each in 2-4 shapes, with a real trunk and branches, painted needles and leaves, and its own size, lean and turn. Near you the full trees sway in the wind; further away pictures of the same trees. Snow lies on the conifers; with the real time of year the leaves turn in autumn and the broadleaf trees are bare in winter.
 - No invisible walls across streets (issue #226, branch `fix/vogts-wall`, PR #230): Vogts gate is open end to end (its old wall went on 4 Nov); the metro tunnel mouths no longer stand across Trondheimsveien by Sinsen and Grefsenveien at Storo; street lamps that hang over the street on a wire no longer stand as poles in the lanes; a test walks every street of the map and fails on a wall across one.
 
 On `main`:
@@ -112,6 +113,26 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · Realistic trees everywhere (issue #229)
+- **What:**
+  - One tree library, `tree-models.js`, for every tree in the game: the old square, the district patches, the west tiles, the river path and the parks, the Grefsenkollen and Holmenkollen forests, the arena in Torshovparken (its cone spruces and ball birches), the garden bushes and prop hunt's trees.
+  - 15 tree models: Norway spruce (forest, tall, open-grown, young), Scots pine (3), birch (3), lime (2), maple (2), horse chestnut, and a bush. Each has a real trunk and branches (bark textures), needle sprays or leaf clusters on alpha-tested cards painted on a canvas at start, bent normals, and darker leaves inside the crown. Every tree gets its own size, lean and turn from where it stands.
+  - Levels of detail: the full models within 60 m (shadows within 46 m) (one instanced mesh a model, refilled when you move 4 m); pictures of the same models (impostors, baked at start into one texture) from 60 m to the clip distance and in the far pass; a dithered hand-over, no pop.
+  - Wind sway in the vertex shader (stronger in strong wind), not on the far pictures.
+  - Snow on the conifers' branches; broadleaf trees bare when snow lies; with real light on, autumn colours from 20 Sep and bare trees from 8 Nov to 28 Apr. Bushes keep their leaves.
+  - Mixes: city streets and parks mostly broadleaf and birch; villa districts and gardens more birch and conifers; woods mostly spruce; the Grefsenkollen and Holmenkollen forests 85 % spruce with pines and birches at the edges, only spruces in the photo's view.
+- **Kept as they were:** every tree's position, the tree solids, the Grefsenkollen photo-view rule (trees cut under the eye; the low ones are now real young spruces), the tests about trees on roads and in buildings.
+- **Why:** the owner: the trees at Grefsenkollen do not look real enough; all trees must look quite realistic.
+- **Where:** new `tree-models.js` (and its `<script>` line in `index.html`), `surroundings.js` (old square, districts, west adapter, bushes, `treeKit` / `treeField`), `game-grefsen.js` (forest code only), `holmenkollen-model.js` (forest), `west-world.js`, `west-tiles.js` (a `mix` on seeded trees; positions unchanged), `game-prophunt.js`, `game-arsenal.js` (the arena's plants), `game-main.js` (one tick line), new `tests/tree-models.test.cjs`, `haarklous-game.html`.
+- **Cost (headless Chrome, 1280 × 720; draw calls / triangles, before -> after):**
+- Home: 6,430 / 6.46 M -> 6,258 / 5.13 M. Torshovparken: 5,268 / 8.18 M -> 5,229 / 5.76 M. Birkelunden: 1,164 / 5.78 M -> 1,140 / 4.49 M. Vogts gate: 1,476 / 5.21 M -> 1,296 / 3.65 M. Majorstuen: 1,521 / 6.28 M -> 1,506 / 4.76 M.
+  - Grefsenkollen photo view: 741 / 6.35 M -> 822 / 5.7-6.2 M. At night: 780 / 6.42 M -> 861 / 5.80 M. Ski slope: 345 / 3.33 M -> 450 / 3.2-3.5 M. Holmenkollen: 294 / 3.14 M -> 303 / 2.36 M. The hill from the city: 819 / 3.95 M -> 798 / 3.80 M.
+  - Costs more: inside the forest 333 / 2.59 M -> 438 / 3.2 M, and over the forest in a helicopter 675 / 2.64 M -> 698 / 3.67 M (the full trees near you and the pictures of every tree within 230 m). The headless frame rate did not drop anywhere (20-28 fps).
+  - The trees alone (the frame with the trees shown minus hidden): home 1.65 M -> 1.76 M (before the far-forest tiles), Torshovparken 3.33 M -> 1.81 M, Majorstuen 2.39 M -> 0.89 M. The numbers vary by about ± 0.4 M from run to run.
+  - The "before" build is main before PR #230 (lamps on wires).
+- **Checked:** screenshots at home, Torshovparken, Birkelunden (day, snow, night), Grefsenkollen (photo view, night with snow), the ski slope, inside the forest, the hill from the city, Majorstuen, Holmenkollen and from a helicopter; the whole suite; the load check.
+- **Status:** branch `feat/real-trees`, pull request open (not merged, not deployed).
 
 ### 2026-12-03 · No invisible walls across streets (issue #226)
 - **What the wall was:** the owner's wall across Vogts gate stood where the gamle-oslo district (south) met the Myren piece (north): from 4 Nov 2026 back, there was no walk floor between them (local s 520 … 600, around (-844, 599) on Vogts gate, just south of Sandaker), so walkers and cars stopped at a straight line from building to building while trams ran through. It went with PR #80 (4 Nov 2026, the gamle-oslo / Myren seam, commit 9c96a94). A rebuilt game from before #80 still shows it: the new test stops at s 520 going south and s 600 going north, and finds walls on Holsts gate, Sandakerveien and Valdresgata at the same seam.
