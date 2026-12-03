@@ -224,8 +224,21 @@
     });
     function steelPlate() {const s = steelPlateSet();return standard({map: s.map, normalMap: s.normal, roughness: .45, metalness: .7});}
     const polymer = (color = 0x26282b) => {const s = concreteSet();return standard({color: new T.Color(color).multiplyScalar(1.4), map: s.map, normalMap: s.normal, normalScale: new T.Vector2(.25, .25), roughness: .62, metalness: 0});};
-    function glove() {const s = weaveSet();return standard({color: 0x4a4e52, map: s.map, normalMap: s.normal, normalScale: new T.Vector2(.9, .9), roughness: .62, metalness: 0});}
-    function sleeve() {const s = weaveSet();return standard({color: 0x34405a, map: s.map, normalMap: s.normal, normalScale: new T.Vector2(1, 1), roughness: .95, metalness: 0});}
+    // Your own first-person hands and sleeves (vehicles, the watch, the camera): every glove() and sleeve() is listed, so
+    // dressHands() (issue #197) gives them your skin and your top's colour (bare forearms in a T-shirt). own = true: not dressed
+    // (the hostage mission's tactical gloves).
+    const yours = {gloves: [], sleeves: []};
+    function glove(own) {const s = weaveSet(), m = standard({color: 0x4a4e52, map: s.map, normalMap: s.normal, normalScale: new T.Vector2(.9, .9), roughness: .62, metalness: 0});if (!own) yours.gloves.push(m);return m;}
+    function sleeve(own) {const s = weaveSet(), m = standard({color: 0x34405a, map: s.map, normalMap: s.normal, normalScale: new T.Vector2(1, 1), roughness: .95, metalness: 0});if (!own) yours.sleeves.push(m);return m;}
+    // dressHands({skin, top, bare}): bare hands in your skin tone, the sleeves in the top's colour (or bare skin).
+    function dressHands({skin, top, bare}) {
+      const s = weaveSet(), dress = (m, hex, cloth) => {
+        const want = cloth ? s.map : null;if (m.map !== want) {m.map = want;m.normalMap = cloth ? s.normal : null;m.needsUpdate = true;}
+        m.color.set(hex);if (cloth) m.color.multiplyScalar(1.45);m.roughness = cloth ? .95 : .7;
+      };
+      for (const m of yours.gloves) dress(m, skin, false);
+      for (const m of yours.sleeves) dress(m, bare ? skin : top, !bare);
+    }
     const leafSet = () => memo('leaves', () => {
       const px = 256, c = canvas(px), ctx = c.getContext('2d');ctx.fillStyle = '#7d7d7d';ctx.fillRect(0, 0, px, px);
       for (let i = 0; i < 2600; i++) {const v = 70 + rand() * 140 | 0;ctx.fillStyle = `rgb(${v},${v},${v})`;ctx.beginPath();ctx.ellipse(rand() * px, rand() * px, 2 + rand() * 4, 1 + rand() * 2, rand() * 3, 0, 7);ctx.fill();}
@@ -301,7 +314,7 @@
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, leaves, bark, rug, boxUV, environment, mergeStatic, rand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, rand};
   }
   return {create};
 });
