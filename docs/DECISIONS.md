@@ -8,7 +8,8 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet): none.
+In pull requests (not merged yet):
+- No enemies on the map (issue #181): in the arena games, paintball and prop hunt the minimap and the big map do not show your enemies; team mates stay.
 
 On `main`:
 - The feed (issue #184, 24 Nov 2026, PR #180, merged 3 Dec 2026): a social media place in the pause menu (button Feed, R3 on the controller, O on the keyboard). Write a post (up to 280 characters) and add one picture, from your photo album in the game or from the device. Your posts are seen by you and by your friends in the game (the Friends list); you see theirs, newest first, and can like them. You can delete your own posts. Needs an account.
@@ -88,6 +89,18 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · No enemies on the map in shooting games and prop hunt (issue #181)
+- **What:** while you play a game against other players, the minimap and the big map no longer show your enemies (no arrow, no name).
+  - **Gun game and free for all:** everybody else in the game is hidden.
+  - **Team deathmatch (the arena) and paintball:** the other team is hidden; your team mates stay on the map.
+  - **Prop hunt:** hunters no longer see hiders (as before) and hiders no longer see hunters. Hiders now see the other hiders (team mates), and hunters see the other hunters.
+  - **Outside a game** the map is as before. Players who are not in your game are shown as before (prop hunt's hiders stay hidden from people outside the game, as before).
+- **Why:** the owner's issue #181: the minimap must not show where your enemies are.
+- **Where:** `game-map.js` (`hiddenOnMap`, pure), `game-main.js` (`mapSide`: which game, game id and team each player is in; `lobbyArrows` uses both), `tests/map.test.cjs`.
+- **Checked:** `node --test tests/map.test.cjs` (the rule for every mode: who is hidden for whom). The game starts without errors (load check) and `mapSide()` gives your side in an arena game.
+- **Not checked:** two real players online in one game (the hiding of a real remote player's arrow was not seen on screen).
+- **Status:** PR (branch `fix/issues-181-182-185`), not merged yet.
 
 ### 2026-11-24 · Doors open again, and a jump no longer goes through a closed door
 - **What was wrong:**

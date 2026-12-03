@@ -1652,8 +1652,16 @@
     magicFx(dt);
     renderFrame(dt, t);
   }
-  // The other players' arrows on the map and the minimap (their slot colour and name).
-  const lobbyArrows = () => mp ? [...mp.remotes.values()].filter(r => r.seen && !(phRules && phRules.offMap(r.id))).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, headingLocal: -(r.yaw - theta), color: window.GameAvatars.slotCss(r.slot), name: r.name})) : [];
+  // Issue #181: the side a player (you when id is undefined) plays on in a running arena game, paintball or prop hunt.
+  function mapSide(id) {
+    const me = id === undefined, A = arsenal && arsenal.rules, H = phRules;
+    if (A && (me ? A.inGame() : A.memberPlaying(id))) return {g: 'ar', s: A.ses.id, t: A.team(me ? A.you() : id)};
+    if (pbRules && (me ? pbRules.inGame() : pbRules.memberPlaying(id))) return {g: 'pb', s: pbRules.ses.id, t: me ? pbRules.myTeam() : pbRules.teamOfMember(id)};
+    if (H && H.ses.id && H.ses.state !== 'lobby') {const r = H.ses.roles[me ? H.you() : id] || '', m = !me && H.memberOf(id);if (r && (me ? H.inGame() : m && m.ses === H.ses.id)) return {g: 'ph', s: H.ses.id, t: r};}
+    return null;
+  }
+  // The other players' arrows on the map and the minimap (their slot colour and name); enemies in your game are left out.
+  const lobbyArrows = () => {const me = mp && mapSide();return mp ? [...mp.remotes.values()].filter(r => r.seen && !window.GameMap.hiddenOnMap(me, mapSide(r.id), !!(phRules && phRules.offMap(r.id)))).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, headingLocal: -(r.yaw - theta), color: window.GameAvatars.slotCss(r.slot), name: r.name})) : [];};
   // Minimap (issue #42) and the waypoint pin (issue #41): centred on you (on the drone while you fly it), turned with the camera.
   const camDir = new T.Vector3();
   function updateGuide(dt) {
@@ -2827,6 +2835,7 @@
   }
   window.haarklousGame = {player, vehicles, cc, transit, arsenal, place, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
+  Object.assign(window.haarklousGame, {mapSide, lobbyArrows});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
   Object.assign(window.haarklousGame, {rides, get rentals() {return rentals;}, jobs, openPhone, rentDrive, JOB_SIGNS});
   // Licences (issue #59). Browser tests that need to drive: haarklousGame.licences.grant('B') (or every id in GameLicences.IDS).
