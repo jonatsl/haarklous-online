@@ -82,6 +82,8 @@
   if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
   const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES, window.WEST && window.WestTiles ? {W: window.WEST, WT: window.WestTiles} : null) : null;
+  // Badminton (issue #227): Grefsenhallen and Hovseterhallen become halls with courts (game-badminton.js); their blocks go.
+  const BAD_PREP = window.GameBadminton && window.SPORTS && window.District && DISTRICTS.length ? window.GameBadminton.prepare(DISTRICTS, window.SPORTS.halls, window.District) : [];
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -111,7 +113,8 @@
   const police = window.GamePolice && DISTRICTS.length ? window.GamePolice.create({T, lib, world, audio, avatars: window.GameAvatars.create({T, lib})}) : null;
   const placesHooks = {};// filled in below, once the wallet and the menu exist
   const places = PLACE_PREP.length ? window.GamePlaces.create({T, world, avatars: window.GameAvatars.create({T, lib}), audio, hooks: placesHooks, preps: PLACE_PREP, District: window.District}) : null;
-  const grl = [library, pingpong, rathkes, kayak, cc, transit, mgl, police, places].filter(Boolean);grl.forEach(m => {scene.add(m.group);m.group.updateMatrixWorld(true);});
+  const badHalls = BAD_PREP.map(plan => window.GameBadminton.createHall({T, lib, world, plan, audio, net: {peers: () => mp ? [...mp.remotes.values()] : [], now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now()}}));
+  const grl = [library, pingpong, rathkes, kayak, cc, transit, mgl, police, places, ...badHalls].filter(Boolean);grl.forEach(m => {scene.add(m.group);m.group.updateMatrixWorld(true);});
   // Oslo S (issue #141): Tigeren on Jernbanetorget, the station front, and the people round the square (□ gives 10 kr to the one who asks).
   const oslos = window.GameOsloS && DISTRICTS.length ? window.GameOsloS.create({T, lib, world, avatars: window.GameAvatars.create({T, lib}), notice: (t, s) => notice(t, s),
     give: kr => {if (!wallet.pay(kr)) return false;walletT = 6;audio.sfx('coin');return true;}}) : null;
@@ -210,6 +213,10 @@
     if (!weather.shown) {weather.shown = true;notice(`Real weather: ${window.GameWeather.describe(w)} (MET Norway)`, 5);}
   }
   const weather = window.GameWeather.create({T, url: WEATHER_URL, onChange: w => applyWeather(w)});scene.add(weather.group);weather.load();
+  // Ice skating and ice hockey (issue #227, game-ice.js): rinks and frozen ponds from the map; the real weather says when there is ice.
+  const ice = window.GameIce && window.IceRules && window.SPORTS ? window.GameIce.create({T, lib, world, nightLights, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
+    lobby: () => mp ? [...mp.remotes.values()] : [], mySlot: () => mySeat(), now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), weather: () => weather.state, onSolids: (k, l, on) => iceSolids(l, on), onFloors: (k, l, on) => iceFloors(k, l, on),
+    onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'skate';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}}) : null;
   // Ground: the building site's soil (it changes as the machines dig), the paved paintball yard, the terrain elsewhere.
   const siteField = SITE_DATA && window.GameSite ? window.GameSite.fieldFor(SITE_DATA, world) : null;
   const pbCtx = {};// filled in below, once the player, camera and lobby exist
@@ -285,6 +292,10 @@
     };
   }
   const vehicleWorlds = new Map();
+  // The ice rinks' huts and hockey boards are solids, the ice a floor, while a rink is built near you (issue #227).
+  const iceFloorH = new Map();
+  function iceSolids(list, on) {(on ? collision.addStatic : collision.removeStatic)(walkWorld, list);}
+  function iceFloors(k, list, on) {const old = iceFloorH.get(k);if (old) {collision.removeFloors(walkWorld, old);iceFloorH.delete(k);}if (on) iceFloorH.set(k, collision.addFloors(walkWorld, list));}
   if (world.west) for (const A of world.west.tiles) if (A.level === 2 && A.deckFloors) world.west.onFloors(A.k, A.deckFloors, true);// (tiles built before this)
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
@@ -740,7 +751,7 @@
     {x: OKSEN_AT.x, s: OKSEN_AT.s, color: '#3a4436', label: 'Torshovoksen', glyph: '◉'},
     ...gyms.map(g => ({x: g.local.x, s: g.local.s, color: '#c4161c', label: g.name, glyph: '🧗'})),
     {...world.toLocal(AIR.jump.x, AIR.jump.z), color: '#c8322c', label: 'Skydiving (jump plane)', glyph: '🪂'},
-    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(route ? route.poi() : []),
+    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(ice ? ice.poi : []), ...(route ? route.poi() : []),
     ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
@@ -828,7 +839,7 @@
     if (player.mode === 'look') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197)
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
-    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski') return null;
+    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate') return null;
     if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
@@ -840,7 +851,7 @@
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -879,7 +890,7 @@
     }
     {const t = mgl && mgl.prompt({x: player.x, z: player.z, y: player.feet}, lookTarget());if (t) return t;}
     {const b = fleet && player.mode === 'foot' ? fleet.lockedNear(player) : null;if (b) return {text: `🔒 Someone's ${b.name} – locked`, act: () => notice(`The ${b.name} is locked. City bikes and e-scooters are for hire.`, 3)};}
-    for (const g of [...discCourses, mini.petanque, ...(pingpong ? [pingpong] : [])]) {const t = g.near({x: player.x, z: player.z, y: player.feet});if (t) return {text: t, act: () => startMinigame(g)};}
+    for (const g of [...discCourses, mini.petanque, ...(pingpong ? [pingpong] : []), ...badHalls]) {const t = g.near({x: player.x, z: player.z, y: player.feet});if (t) return {text: t, act: () => startMinigame(g)};}
     const o = lookTarget();
     if (o?.userData.drink && !o.userData.drink.used) {const d = o.userData.drink;return {text: d.kind === 'beer' ? '□ Drink a beer' : `□ Take a sip of ${d.name}`, act: () => drink(d)};}
     if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);
@@ -947,7 +958,7 @@
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
   function thirdPersonTick(dt) {
     const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0, kick = 0;
-    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
+    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}if (m === 'skate' && ice) {if (ownDrone) ownDrone.visible = false;ice.poseOwn(ownAvatar());return;}// the skater (issue #227)// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
     if (m === 'passenger' && v) {player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw + (player.lookYaw || 0);if (!third) passengerView(v);}
     if (third && (m === 'vehicle' || m === 'passenger') && v) {
       const a = v.hipAnchor(m === 'vehicle' ? 'd' : player.seat || 'p');
@@ -1540,6 +1551,12 @@
     if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
     player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
   }
+  // Ice skating and hockey (issue #227): game-ice.js moves you and the camera, here you go back on foot.
+  function updateSkate(dt, input) {
+    const r = ice.ride(dt, input, camera);
+    if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
+    player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
+  }
   function startKayak(i) {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'kayak';player.lookYaw = 0;player.lookPitch = 0;notice(kayak.start(i), 8);}
   function updateKayak(dt, input, dl) {
     // R3 / V: first ↔ third person (issue #129: the shared chase camera and your avatar in the cockpit).
@@ -1587,6 +1604,7 @@
     for (const r of remotes) people.push({id: r.id, x: r.pos.x, z: r.pos.z, feet: r.pos.y, running: !!r.st.rn, loud: loud(r.id)});
     for (const e of library.update(dt, people, camera)) if (e.kind === 'shush' && e.id === 'me') {hushed = 5;player.run = false;notice(e.why === 'run' ? '🤫 The librarian shushes you: no running in the library! (You walk for a while.)' : '🤫 The librarian shushes you: talk quietly in the library!', 4);}
   }
+  for (const h of badHalls) {h.onWin = (m, kr) => earn(kr, m);h.onBadge = id => markBadge(id);}// badminton (issue #227)
   if (pingpong) {pingpong.onWin = () => earn(60, 'You beat Ola at table tennis');pingpong.onEnd = won => badges.record('pingpong', {won});}
 
   // ---------- Minigames and mission start ----------
@@ -1820,7 +1838,7 @@
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -1840,6 +1858,7 @@
     else if (player.mode === 'board') updateBoard(dt, input, dl);
     else if (player.mode === 'skijump') updateSkiJump(dt, input);
     else if (player.mode === 'ski') updateSki(dt, input);
+    else if (player.mode === 'skate') updateSkate(dt, input);
     else if (player.mode === 'hatch') tunnelClimb(dt, input);
     else if (player.mode === 'look') wardrobe.update(dt, input, camera);// clothes shops, barbers, the wardrobe (issue #197)
     else updateFoot(dt, input, dl);
@@ -2473,7 +2492,7 @@
     // Kayaking (issue #45): sitting in a kayak on Akerselva; running (the librarian in Deichman shushes runners, issue #47).
     if (player.mode === 'kayak' && kayak && kayak.pose) {const k = kayak.pose;s.st = 'sit';s.p = [r(k.x), r(k.y + .28), r(k.z)];s.y = r(k.yaw);s.ky = [r(k.x), r(k.y), r(k.z), r(k.yaw)];}
     if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}
-    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
+    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (ice) Object.assign(s, ice.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
@@ -2768,7 +2787,7 @@
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
     onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)) || (!!oddJobs && oddJobs.holdsGun(id)),
-    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
+    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (ice) ice.poseRemote(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (ice) ice.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
     showTag: id => (!paintball || !paintball.rules.inGame() || !paintball.rules.memberPlaying(id) || paintball.rules.teamOfMember(id) === paintball.rules.myTeam()) && (!arsenal || arsenal.showTag(id))});
@@ -2790,7 +2809,7 @@
     if (!walking) {player.yaw -= input.mouse.dx * mouseScale + curve(input.look.x) * 2 * sensitivity.pad * dt;player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - input.mouse.dy * mouseScale - curve(input.look.y) * 1.4 * sensitivity.pad * dt));}
     const holding = input.r2 > .5 && !walking && !g.r2Wait;if (holding) g.charge = Math.min(1, (g.charge || 0) + dt / 1.2);
     const release = !holding && (g.charge || 0) > 0, power = g.charge || 0;if (release) g.charge = 0;
-    const r = g.update(dt * worldScale(), {aimYaw: player.yaw + (dl ? Math.sin(performance.now() / 600) * .05 * dl : 0), aimPitch: player.pitch, charge: g.charge || 0, power, release, alt: input.l2 > .5, hyzer: input.move.x, cancel: input.pressed.has('circle'), drunk: dl, at: {x: player.x, z: player.z, y: player.feet}, skip: walking && input.pressed.has('square')}, camera) || {};
+    const r = g.update(dt * worldScale(), {aimYaw: player.yaw + (dl ? Math.sin(performance.now() / 600) * .05 * dl : 0), aimPitch: player.pitch, charge: g.charge || 0, power, release, alt: input.l2 > .5, hyzer: input.move.x, move: input.move, triangle: input.pressed.has('triangle'), cancel: input.pressed.has('circle'), drunk: dl, at: {x: player.x, z: player.z, y: player.feet}, skip: walking && input.pressed.has('square')}, camera) || {};
     if (r.walk) {input.pressed.delete('square');input.pressed.delete('circle');updateFoot(dt, input, dl);return;}
     if (r.teleport) place(r.teleport.x, r.teleport.z, r.teleport.yaw, r.teleport.y);// y: a floor over the ground (Oslo Camping, issue #114)
     if (r.stand) {player.x = r.stand.x;player.z = r.stand.z;player.feet = r.stand.y ?? heightAt(player.x, player.z);}
@@ -2848,6 +2867,8 @@
     if (light.state && light.state.lights > 0) vehicles.forEach((v, i) => {if (v === own || (v.group.visible && !v.aircraft && (Math.abs(v.speed || 0) > .4 || mp.remoteDriven(i)))) litVehicles.push(v);});
     light.tick(dt, {camera, indoor: weatherIndoor, deep: deepNow, vehicles: litVehicles, own, time: t});
     if (!deepNow) renderer.toneMappingExposure = light.exposure;
+    // the trees (tree-models.js): wind sway, snow, bare or autumn leaves (by the real date when real light is on), the clip distance
+    if (world.treeKit) world.treeKit.tick(dt, {far: camera.far, snow: light.snow, wind: Math.hypot(weatherWind.x, weatherWind.z), real: light.real});
   }
   function updateAmbience() {
     const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet), placeIn = places && places.inside(player.x, player.z, player.feet);
@@ -3154,9 +3175,9 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
-  Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
+  Object.assign(window.haarklousGame, {badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
   Object.assign(window.haarklousGame, {rides, get rentals() {return rentals;}, jobs, openPhone, rentDrive, JOB_SIGNS});

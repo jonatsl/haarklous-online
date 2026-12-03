@@ -690,12 +690,12 @@
     // The world's own leafy things and lamps (surroundings.js propKit): the same geometry and material, so they look the same.
     const lampGeo = (() => {const a = new T.CylinderGeometry(.05, .07, 5, 8).toNonIndexed(), b = new T.CylinderGeometry(.25, .12, .25, 10).toNonIndexed();a.translate(0, 2.5, 0);b.translate(0, 5, 0);
       const g = new T.BufferGeometry();for (const att of ['position', 'normal', 'uv']) {const A1 = a.attributes[att], B1 = b.attributes[att], arr = new Float32Array(A1.array.length + B1.array.length);arr.set(A1.array);arr.set(B1.array, A1.array.length);g.setAttribute(att, new T.BufferAttribute(arr, A1.itemSize));}g.computeBoundingSphere();return g;})();
-    const treeShape = sc => {const h = KINDS.tree.h * sc, crown = h * .62, trunkH = h * .42, r = h * .3;return {h, crown, trunkH, r};};
+    const treeH = sc => KINDS.tree.h * sc;// (the tree: one model from the shared tree library, tree-models.js, 1 m tall at scale 1)
     // One thing as its own object (a hider's disguise).
     function disguise(kind, sc = 1) {
       const g = new T.Group();g.name = 'Disguise ' + kind;
-      if (kind === 'bush') {const m = new T.Mesh(kit.bushGeo, kit.bushMat);m.scale.set(sc, sc * .8, sc);m.position.y = -.1;g.add(m);}
-      else if (kind === 'tree') {const s = treeShape(sc), t = new T.Mesh(kit.trunkGeo, kit.barkMat), c = new T.Mesh(kit.crownGeo[0], kit.leafMats[0]);t.scale.set(1 + s.h / 25, s.trunkH, 1 + s.h / 25);c.scale.set(s.r * .95, s.crown * .5, s.r * .95);c.position.y = s.trunkH * .95;g.add(t, c);}
+      if (kind === 'bush') {const m = new T.Mesh(kit.bushGeo, kit.bushMat);m.customDepthMaterial = kit.bushDepth;m.scale.set(sc * .9, sc * .75, sc * .9);m.position.y = -.1;g.add(m);}
+      else if (kind === 'tree') {const h = treeH(sc), t = new T.Mesh(kit.tree.geo, kit.tree.mat);t.scale.set(h, h, h);t.customDepthMaterial = kit.tree.depth;g.add(t);}
       else if (kind === 'lamp') g.add(new T.Mesh(lampGeo, kit.poleMat));
       else g.add(new T.Mesh(geos[kind], vcMat));
       g.traverse(o => {if (o.isMesh) {o.castShadow = true;o.receiveShadow = true;}});return g;
@@ -716,12 +716,12 @@
       const lamps = own.filter(t => t.kind === 'lamp');
       if (lamps.length) {const im = new T.InstancedMesh(lampGeo, kit.poleMat, lamps.length);lamps.forEach((t, i) => {tmp.makeRotationY(t.yaw).setPosition(t.x, t.y, t.z);im.setMatrixAt(i, tmp);});im.castShadow = true;im.receiveShadow = true;R.g.add(im);}
       const bushes = own.filter(t => t.kind === 'bush');
-      if (bushes.length) {const im = new T.InstancedMesh(kit.bushGeo, kit.bushMat, bushes.length);bushes.forEach((t, i) => {M4.compose(V.set(t.x, t.y - .1, t.z), Q.setFromAxisAngle(V3Y, t.yaw), S3.set(t.sc, t.sc * .8, t.sc));im.setMatrixAt(i, M4);});im.castShadow = im.receiveShadow = true;R.g.add(im);}
+      if (bushes.length) {const im = new T.InstancedMesh(kit.bushGeo, kit.bushMat, bushes.length);bushes.forEach((t, i) => {M4.compose(V.set(t.x, t.y - .1, t.z), Q.setFromAxisAngle(V3Y, t.yaw), S3.set(t.sc * .9, t.sc * .75, t.sc * .9));im.setMatrixAt(i, M4);});im.castShadow = im.receiveShadow = true;im.customDepthMaterial = kit.bushDepth;R.g.add(im);}
       const trees = own.filter(t => t.kind === 'tree');
       if (trees.length) {
-        const tr = new T.InstancedMesh(kit.trunkGeo, kit.barkMat, trees.length), cr = new T.InstancedMesh(kit.crownGeo[0], kit.leafMats[0], trees.length);
-        trees.forEach((t, i) => {const s = treeShape(t.sc);Q.setFromAxisAngle(V3Y, t.yaw);M4.compose(V.set(t.x, t.y, t.z), Q, S3.set(1 + s.h / 25, s.trunkH, 1 + s.h / 25));tr.setMatrixAt(i, M4);M4.compose(V.set(t.x, t.y + s.trunkH * .95, t.z), Q, S3.set(s.r * .95, s.crown * .5, s.r * .95));cr.setMatrixAt(i, M4);});
-        tr.castShadow = cr.castShadow = true;tr.receiveShadow = cr.receiveShadow = true;R.g.add(tr, cr);
+        const tr = new T.InstancedMesh(kit.tree.geo, kit.tree.mat, trees.length);
+        trees.forEach((t, i) => {const h = treeH(t.sc);Q.setFromAxisAngle(V3Y, t.yaw);M4.compose(V.set(t.x, t.y - .1, t.z), Q, S3.set(h, h, h));tr.setMatrixAt(i, M4);});
+        tr.castShadow = true;tr.receiveShadow = true;tr.customDepthMaterial = kit.tree.depth;R.g.add(tr);
       }
       // The start ring and its sign.
       const rg = new T.Group();rg.position.set(A.ring.x, ground(A.ring.x, A.ring.z), A.ring.z);rg.rotation.y = A.spawn.yaw;R.g.add(rg);

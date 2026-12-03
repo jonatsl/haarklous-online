@@ -270,11 +270,9 @@
       {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) m.name = 'Buildings (west far)';}
       if (fills.length && K.facadeFills) {const m = K.facadeFills(fills);if (m) {m.removeFromParent();group.add(m);}}
       yield 'meshes';
-      // Trees: near with light crowns, far ones in the far pass.
-      const trees = d.trees;
-      const bySub = new Map();for (const q of trees) {const key = Math.floor((q.x - t.x0) / SUB) + ',' + Math.floor((q.s - t.s0) / SUB);if (!bySub.has(key)) bySub.set(key, []);bySub.get(key).push(q);}
-      for (const list of bySub.values()) K.plantTrees(group, list, true, 'light');
-      K.plantTrees(farGroup, trees, false, 'far');
+      // Trees (tree-models.js, issue #229): impostors near and far; the full models round the camera come from the tile's tree
+      // source, added to the near field when the tile is shown and taken away when it is dropped.
+      own.treeSrc = K.plantTrees(group, farGroup, d.trees, (x, s) => ground + heightIn(A, x, s), SUB);
       yield 'trees';
       // Sea, landmarks, the fence along the edge of the world.
       for (const flat of d.sea) {
@@ -290,7 +288,7 @@
       const solids = [], tw = K.toWorld;
       // (a building with a flat's hall cut into it names itself: the flat's rooms are hollowed out of it, game-main.js)
       for (const b of d.buildings) if (b.top !== undefined) solids.push({points: b.ring.map(([x, s]) => tw(x, s)), minY: b.bottom - .5, maxY: b.top + 4, kind: 'building', ...(b.cut && b.cut.flat ? {bid: `west:${A.k}:${b.i}`} : {})});
-      for (const q of trees) {const y = ground + heightIn(A, q.x, q.s);solids.push({points: [[-.28, -.28], [.28, -.28], [.28, .28], [-.28, .28]].map(([a, c]) => tw(q.x + a, q.s + c)), minY: y - .5, maxY: y + 6, kind: 'tree'});}
+      for (const q of d.trees) {const y = ground + heightIn(A, q.x, q.s);solids.push({points: [[-.28, -.28], [.28, -.28], [.28, .28], [-.28, .28]].map(([a, c]) => tw(q.x + a, q.s + c)), minY: y - .5, maxY: y + 6, kind: 'tree'});}
       for (const r of d.sea) solids.push({points: WT.pairs(r).map(([x, s]) => tw(x, s)), minY: ground + W.seaRel - 3, maxY: ground + W.seaRel + .3, kind: 'water'});
       if (marks) {solids.push(...marks.solids);A.bumps = marks.bumps.length ? marks.bumps : null;}
       // Bridge decks (issue #219): the decks whose middle is in this tile are drawn and walked on here (road-bridges.js).
@@ -311,9 +309,10 @@
         const w = {residential: .35, tertiary: .7, secondary: 1, primary: 1.4, trunk: 2, trunk_link: 1.2, motorway: 2.2, primary_link: 1, secondary_link: .8}[r.k];if (!w) continue;
         for (let i = 2; i < r.p.length; i += 2) {const a = [r.p[i - 2], r.p[i - 1]], b = [r.p[i], r.p[i + 1]], key = `${Math.floor((a[0] + b[0]) / 200)},${Math.floor((a[1] + b[1]) / 200)}`;if (!A.traffic.has(key)) A.traffic.set(key, []);A.traffic.get(key).push({a, b, w});}
       }
-      A.green = new Map();for (const q of trees) {const key = `${Math.floor(q.x / 40)},${Math.floor(q.s / 40)}`;A.green.set(key, (A.green.get(key) || 0) + 1);}
+      A.green = new Map();for (const q of d.trees) {const key = `${Math.floor(q.x / 40)},${Math.floor(q.s / 40)}`;A.green.set(key, (A.green.get(key) || 0) + 1);}
       for (const U of [A, ...A.adj]) if (U.R) U.R.release();// (the street surface's work lists: ~17 MB a tile)
       K.geoNear.add(group);K.geoFar.add(farGroup);if (A.boxes) A.boxes.visible = false;
+      if (A.parts && A.parts.treeSrc && K.treeField) K.treeField.addSource(A.parts.treeSrc);
       A.solids = solids;A.level = 2;A.job = null;
       if (api.onSolids) api.onSolids(A.k, solids, true);
       if (A.deckFloors && api.onFloors) api.onFloors(A.k, A.deckFloors, true);
@@ -323,7 +322,8 @@
       if (A.parts) {
         // (the tree and water geometry is shared with surroundings.js; this tile's own geometry is freed once)
         const geos = new Set();
-        for (const g of [A.parts.group, A.parts.farGroup]) {g.removeFromParent();g.traverse(o => {if (o.isInstancedMesh) o.dispose();else if (o.isMesh && !o.userData.shared) geos.add(o.geometry);});}
+        if (A.parts.treeSrc && K.treeField) K.treeField.removeSource(A.parts.treeSrc);
+        for (const g of [A.parts.group, A.parts.farGroup]) {g.removeFromParent();g.traverse(o => {if (o.isInstancedMesh) {o.dispose();if (o.userData.ownGeo) geos.add(o.geometry);} else if (o.isMesh && !o.userData.shared) geos.add(o.geometry);});}
         for (const g of geos) g.dispose();for (const t of A.parts.textures) t.dispose();for (const m of A.parts.materials) m.dispose();A.parts = null;
       }
       if (A.solids && api.onSolids) api.onSolids(A.k, A.solids, false);
