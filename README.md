@@ -17,6 +17,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Play prop hunt (hide and seek) with friends, or alone against the game's players: hiders turn into benches, bins, bikes and bushes, and a hunter looks for them. Stand in a purple ring at Haarklous plass, Olaf Ryes plass or the backyard of Rathkes gate 1 to start.
 - Walk or cycle Akerselva – turvei, a path along the river from Bjølsen to Vaterland.
 - Go up Grefsenkollen, the wooded hill above Storo, for the view over all of Oslo, by day and by night.
+- Jump in Holmenkollbakken, the big ski jump: take the lift up from the ski museum, sit on the start bar and fly. Time the take-off and land in a Telemark for points.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
 - Walk into about 85 real shops, cafés, pubs and churches, at their real addresses in the centre and near home.

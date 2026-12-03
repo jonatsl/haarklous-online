@@ -410,19 +410,19 @@
     for (const [x, s] of glow) soft(x, s, [.09, .095, .1], 6);
     for (const [x, s] of pitchGlow) soft(x, s, [.06, .068, .06], 5);
     if (radio) {const [x, s, h] = radio, y = yNat(x, s);light(x, y + h + .5, s, [3, .18, .12], 2.4, 0, 1);light(x, y + h * .55, s, [3, .18, .12], 1.8, .5, 1);}
-    // Beyond the map: Holmenkollbakken and the Tryvann slopes are floodlit (seen from here as bright lines on the dark ridge), and
+    // Beyond the map: the Tryvann slopes are floodlit (seen from here as bright lines on the dark ridge), and
     // Tryvannstårnet has red lights. Positions from OpenStreetMap / the map (approximate, ±50 m), heights from the far land.
     const far = {pos: [], col: [], info: []}, H = world.horizon, hy = (x, s) => H && H.y ? H.y(x, s) : yNat(x, s);
     const farLine = (x0, s0, x1, s1, n, lift, c, size, spread = 0) => {for (let i = 0; i <= n; i++) {const t = i / n, x = x0 + (x1 - x0) * t + (hash(i * 7 + x0 | 0) - .5) * spread, s = s0 + (s1 - s0) * t + (hash(i * 9 + s0 | 0) - .5) * spread;far.pos.push(x, hy(x, s) + lift(t), s);far.col.push(...c);far.info.push(size, 0, 0);}};
     const FLOOD = [3, 2.95, 2.75];
-    farLine(-6166, -3139, -5887, -2961, 26, t => 8 + (1 - t) * 55 * Math.max(0, 1 - t * 3), FLOOD, 4.5, 6);// Holmenkollbakken: the in-run tower and the landing slope
+    // (Holmenkollbakken lights itself since issue #193: holmenkollen-model.js.)
     farLine(-5999, -5298, -6946, -4742, 30, () => 10, FLOOD, 5, 30);// Tryvann: the slopes down toward Wyller
     farLine(-5999, -5298, -6500, -5744, 18, () => 10, FLOOD, 5, 24);// … and down to Tryvann
     for (const [h, size, rank] of [[118, 5, 0], [70, 4, .5]]) {far.pos.push(-5962, hy(-5962, -5371) + h, -5371);far.col.push(3, .16, .1);far.info.push(size, rank, 1);}
     if (nightLights) {
       nightLights.addField({...fields, far: false, name: 'Night lights (Grefsenkollen)'});nightLights.addField({...fields, far: true, name: 'Night lights (Grefsenkollen, far)'});
       nightLights.addField({...glowF, far: true, name: 'Night lights (Grefsenkollen, lit snow and pitches)'});
-      nightLights.addField({...far, far: true, name: 'Night lights (Holmenkollen, Tryvann)'});
+      nightLights.addField({...far, far: true, name: 'Night lights (Tryvann)'});
     }
 
     // ---------------- Map, the photo hunt, the top ----------------

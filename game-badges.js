@@ -81,6 +81,11 @@
     {id: 'airborne', icon: '🚁', name: 'Airborne', how: 'Fly the helicopter or the plane 50 m above the ground.', kr: 100, test: f => !!f.records.marks?.airborne},
     {id: 'drift', icon: '🌀', name: 'Sideways', how: 'Hold one drift worth 2000 points in a car (✕ / Space is the handbrake; throttle and steering hold the slide).', kr: 150, test: f => n(f.records.drift?.best) >= 2000},
     {id: 'pennyboard', icon: '🛹', name: 'Pink cruiser', how: 'Find the pink pennyboard and ride it 500 m.', kr: 100, test: f => !!f.records.marks?.pennyboard},
+    // Holmenkollbakken (issue #193): ski jumping.
+    {id: 'skijump', icon: '⛷️', name: 'Off the big hill', how: 'Make a ski jump in Holmenkollbakken (the lift in the ski museum takes you up; □ in the start house sits you on the bar).', kr: 50, test: f => !!f.records.marks?.skijump},
+    {id: 'skijump-k', icon: '🎿', name: 'K-point', how: 'Land a ski jump at 120 m or more (the red K line) without falling.', kr: 100, test: f => !!f.records.marks?.['skijump-k']},
+    {id: 'skijump-hs', icon: '🏔️', name: 'Hill size', how: 'Land a ski jump at 134 m or more (the blue HS line) without falling.', kr: 200, test: f => !!f.records.marks?.['skijump-hs']},
+    {id: 'skijump-telemark', icon: '🏅', name: 'Perfect Telemark', how: 'Land a ski jump in a Telemark with style marks of 19 or more from the middle three judges.', kr: 150, test: f => !!f.records.marks?.['skijump-telemark']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,

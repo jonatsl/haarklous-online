@@ -50,7 +50,7 @@ test('badges come from the best scores and the other saved states', () => {
   const none = {records: {}, gym: {}, kayak: {}, route: {}, got: {}};
   assert.deepEqual(B.BADGES.filter(b => b.test(none)).map(b => b.id), []);
   const all = {records: {aces: 1, golfAces: 1, minigolf: {'Oslo Camping': {rounds: 1, best: 40, par: 40}}, mission: {done: 1}, disc: {'Muselunden DiscGolfPark': {holes: 12}}, petanque: {won: 1}, paintball: {won: 1}, skydive: {best: 9.5}, prophunt: {matches: 1, survived: 1, cleared: 1},
-    pingpong: {won: 1}, drift: {count: 3, best: 2400}, marks: {catacomb: 1, moby: 1, fire: 1, airborne: 1, inner: 1, pennyboard: 1, underground: 1, 'tunnel-ducks': 1, 'places-10': 1, 'places-30': 1, 'places-all': 1, grefsenkollen: 1}},
+    pingpong: {won: 1}, drift: {count: 3, best: 2400}, marks: {catacomb: 1, moby: 1, fire: 1, airborne: 1, inner: 1, pennyboard: 1, underground: 1, 'tunnel-ducks': 1, 'places-10': 1, 'places-30': 1, 'places-all': 1, grefsenkollen: 1, skijump: 1, 'skijump-k': 1, 'skijump-hs': 1, 'skijump-telemark': 1}},
     gym: {ticks: {a: 'flash'}, brattkort: true}, kayak: {0: 400}, route: {best: 600}, got: Object.fromEntries(B.SPOTS.map(s => [s.id, {}])),
     lic: {have: Object.fromEntries(['B', 'A', 'C', 'M', 'G', 'PPLA', 'PPLH', 'A1A3'].map(id => [id, '2026-11-03']))},
     // Kiwi Storgata (issue #65): all five regulars helped, all four powers learned.
