@@ -3,7 +3,8 @@
  * bushes, courtyard dressing, street lamps; sky and the hills around Oslo. Ground texture: an offline map
  * painting; when online and allowed, Esri World Imagery is fetched live and painted onto the terrain.
  * Surroundings.create({T, lib, data, renderer, onStatus}) -> {
- *   near, far, setImagery(on), setSun(dir), setOvercast(0..1), attribution,
+ *   near, far, setImagery(on), setSun(dir), setOvercast(0..1), setLight({...}) (real light, issue #190), horizon (for the night
+ *   lights), farMat / cityMat / lampHeads, attribution,
  *   heightWorld(x, z) -> y, toLocal(x, z) -> {x, s}, toWorld(x, s) -> {x, z},
  *   terrainFloor() (walk-collision floor), obstacles() (buildings, trees, lamp posts, bushes, hedges, in model coordinates),
  *   surfaceAt(x, z) -> 'grass'|'asphalt'|'gravel'|'sand'|'none', trafficDistance(x, z), greenery(x, z) -> 0..1,
@@ -316,7 +317,7 @@
     }
     const horizon = new T.Mesh(new T.PlaneGeometry(18000, 18000), horizonMat);
     horizon.rotation.x = -Math.PI / 2;horizon.position.y = BASE_Y - .5;geoFar.add(horizon);
-    const fjord = new T.Mesh(new T.PlaneGeometry(7000, 6000), new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .18, metalness: .15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
+    const fjord = new T.Mesh(new T.PlaneGeometry(7000, 6000), new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .18, metalness: .15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));fjord.material.userData.noSnow = true;
     fjord.rotation.x = -Math.PI / 2;fjord.position.set(-600, horizon.position.y + 2, 6200);geoFar.add(fjord);
 
     // ---------- Buildings ----------
@@ -582,12 +583,12 @@
     }
     // The turvei's own lamps (every 30 m beside the band) and benches (issue #147): instanced poles and heads, the benches
     // merged into one mesh per material. Their solids are in obstacles().
-    const pathLamps = [], pathBenches = [];
+    const pathLamps = [], pathBenches = [], lampHeads = [];// (lampHeads: glowing lamp materials, brighter at night)
     if (RP) {
       for (let i = 0; i < RP.lamps.length; i += 2) if (!inHole(RP.lamps[i], RP.lamps[i + 1])) pathLamps.push({x: RP.lamps[i], s: RP.lamps[i + 1]});
       for (let i = 0; i < RP.benches.length; i += 3) if (!inHole(RP.benches[i], RP.benches[i + 1])) pathBenches.push({x: RP.benches[i], s: RP.benches[i + 1], h: RP.benches[i + 2]});
       if (pathLamps.length) {
-        const headMat = new T.MeshStandardMaterial({color: 0xf3ead2, emissive: 0xffe2a8, emissiveIntensity: .35, roughness: .4});
+        const headMat = new T.MeshStandardMaterial({color: 0xf3ead2, emissive: 0xffe2a8, emissiveIntensity: .35, roughness: .4});lampHeads.push(headMat);
         const poleGeo = new T.CylinderGeometry(.05, .07, 4.6, 8), headGeo = new T.CylinderGeometry(.18, .1, .28, 10);poleGeo.translate(0, 2.3, 0);headGeo.translate(0, 4.68, 0);
         const poles = new T.InstancedMesh(poleGeo, poleMat, pathLamps.length), heads = new T.InstancedMesh(headGeo, headMat, pathLamps.length), m = new T.Matrix4();
         pathLamps.forEach((l, i) => {m.makeTranslation(l.x, yLocal(l.x, l.s) - .05, l.s);poles.setMatrixAt(i, m);heads.setMatrixAt(i, m);});
@@ -725,6 +726,7 @@
       const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return m;
     }
     const patchMats = {water: new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})};// always in front of the sea-level ground under it
+    patchMats.water.userData.noSnow = true;// (issue #191: water takes no snow)
     const groundOf = canvas => {const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;return {tex, mat: new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35})};};
     const patches = districts.map(d => {
       const P = {d, farTrees: [], nearImagery: 'none'}, W = d.x1 - d.x0, H = d.s1 - d.s0;
@@ -865,24 +867,51 @@
     // ---------- Sky and hills ----------
     const sunDirection = new T.Vector3(0, 1, 0);
     const sky = new T.Mesh(new T.SphereGeometry(20000, 48, 24), new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false, fog: false, uniforms: {sun: {value: sunDirection}, overcast: {value: 0}},
+      side: T.BackSide, depthWrite: false, fog: false, uniforms: {sun: {value: sunDirection}, overcast: {value: 0},
+        // Real light (issue #190): night = the weight of the twilight / night sky; hor / zen its colours; cloudLit the clouds lit
+        // from below by the city; dusk the glow toward the sun around sunset (lowSun: on the day sky too); stars; the moon.
+        night: {value: 0}, hor: {value: new T.Color(0, 0, 0)}, zen: {value: new T.Color(0, 0, 0)}, cloudLit: {value: new T.Color(0, 0, 0)}, dusk: {value: new T.Color(0, 0, 0)},
+        lowSun: {value: 0}, stars: {value: 0}, moon: {value: new T.Vector3(0, -1, 0)}, moonOn: {value: 0}},
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `uniform vec3 sun; uniform float overcast; varying vec3 vDir;
+        uniform float night; uniform vec3 hor; uniform vec3 zen; uniform vec3 cloudLit; uniform vec3 dusk; uniform float lowSun; uniform float stars; uniform vec3 moon; uniform float moonOn;
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
         float fbm(vec2 p){float v=0.0,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
         void main(){vec3 d=normalize(vDir);float up=clamp(d.y,0.0,1.0);vec3 col=mix(vec3(.70,.80,.89),vec3(.22,.42,.78),pow(up,.55));
           float s=max(dot(d,normalize(sun)),0.0);col+=(vec3(1.0,.9,.7)*pow(s,700.0)*6.0+vec3(1.0,.85,.6)*pow(s,12.0)*.25)*(1.0-overcast);
           // Real weather (issue #23): more and greyer clouds with the cloud cover; fully overcast the sky is a flat grey.
-          if(d.y>0.0){vec2 uv=d.xz/(d.y+.12)*1.6;float c=smoothstep(.5-.42*overcast,.78-.3*overcast,fbm(uv+vec2(3.1,1.7)));col=mix(col,mix(vec3(1.0),vec3(.62,.65,.69),overcast)*(.92+.08*fbm(uv*3.0)),c*.85*smoothstep(0.0,.18,d.y));}
+          float c=0.0,cf=.5;
+          if(d.y>0.0){vec2 uv=d.xz/(d.y+.12)*1.6;c=smoothstep(.5-.42*overcast,.78-.3*overcast,fbm(uv+vec2(3.1,1.7)));cf=fbm(uv*3.0);col=mix(col,mix(vec3(1.0),vec3(.62,.65,.69),overcast)*(.92+.08*cf),c*.85*smoothstep(0.0,.18,d.y));}
           col=mix(col,vec3(.60,.63,.67),overcast*overcast*.7);
-          if(d.y<0.0) col=mix(vec3(.70,.80,.89)*.92,vec3(.58,.61,.64),overcast);gl_FragColor=vec4(col,1.0);
+          if(d.y<0.0) col=mix(vec3(.70,.80,.89)*.92,vec3(.58,.61,.64),overcast);
+          // Real light (issue #190): the low sun's glow, twilight and night (with real light off all of this is 0: the day as before).
+          if(lowSun>0.0||night>0.0){
+            vec2 sh=normalize(sun.xz+vec2(1e-4));float az=max(dot(normalize(d.xz+vec2(1e-4)),sh),0.0);
+            vec3 warm=dusk*pow(az,3.0)*exp(-abs(d.y)*5.0);col+=warm*lowSun*(1.0-.7*overcast);
+            vec3 nc=mix(hor,zen,pow(up,.5))+warm*(1.0-.8*overcast);
+            if(d.y>0.0) nc=mix(nc,cloudLit*(.8+.4*cf),c*.9*smoothstep(0.0,.18,d.y));
+            nc=mix(nc,cloudLit*(.9+.2*cf),overcast*overcast*.85);
+            if(stars>0.0&&d.y>0.0){vec3 sp=d*380.0,cell=floor(sp);float hs=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
+              if(hs>.9962){float dd=length(sp-cell-.5);nc+=vec3(.9,.95,1.0)*smoothstep(.55,.0,dd)*(.3+(hs-.9962)/.0038)*1.6*stars*smoothstep(.0,.2,d.y)*(1.0-c);}}
+            if(moonOn>0.0){
+              float md=dot(d,moon),r=.0085;
+              vec3 t=normalize(cross(moon,vec3(0.0,1.0,0.0))+vec3(1e-4,0.0,0.0)),b=cross(t,moon);vec3 o3=d-moon*md;vec2 o=vec2(dot(o3,t),dot(o3,b))/r;float oo=dot(o,o);
+              float veil=(1.0-.75*c)*(1.0-.88*overcast);
+              if(md>0.0&&oo<1.0){vec3 mn=o.x*t+o.y*b-sqrt(1.0-oo)*moon;float lit=smoothstep(-.06,.06,dot(mn,normalize(sun)));float mare=.82+.18*n(o*2.3+4.0);nc=mix(nc,vec3(1.0,.96,.88)*1.5*mare*(.04+.96*lit),smoothstep(1.0,.86,oo)*veil);}
+              nc+=vec3(.55,.6,.7)*(pow(max(md,0.0),2500.0)*.25+pow(max(md,0.0),220.0)*.05)*moonOn*veil;
+            }
+            if(d.y<0.0) nc=mix(hor,cloudLit,overcast*overcast*.85);
+            col=mix(col,nc,night);
+          }
+          gl_FragColor=vec4(col,1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`
     }));
     sky.frustumCulled = false;far.add(sky);
-    const hills = [[30, 3200, 280, 25], [55, 6500, 260, 30], [305, 6200, 360, 25], [335, 5000, 300, 22], [150, 3600, 90, 30], [180, 9000, 180, 40], [250, 12000, 150, 50], [95, 9000, 190, 40]];
+    let hills = null;
+    const hillList = [[30, 3200, 280, 25], [55, 6500, 260, 30], [305, 6200, 360, 25], [335, 5000, 300, 22], [150, 3600, 90, 30], [180, 9000, 180, 40], [250, 12000, 150, 50], [95, 9000, 190, 40]];
     {
       const segments = 360, rows = 6, pos = [], index = [];
       for (let j = 0; j <= rows; j++) for (let i = 0; i <= segments; i++) {
@@ -891,16 +920,29 @@
         // rising from the apron's own height there.
         let reach = 0;while (reach < 9000 && regions.some(g => dx * reach >= g.x0 && dx * reach <= g.x1 && dz * reach >= g.s0 && dz * reach <= g.s1)) reach += 25;
         const start = Math.max(2600, reach + 400), distance = start + t * 9000, rise = Math.min(1, t * 2.4), base = apronY(dx * start, dz * start) - 1;
-        for (const [b, dist, hgt, wid] of hills) {const d = Math.min(Math.abs(bearing - b), 360 - Math.abs(bearing - b)), w = Math.exp(-(d * d) / (2 * wid * wid));height += hgt * w * Math.max(0, 1 - Math.abs(distance - dist) / (dist * .9));}
+        for (const [b, dist, hgt, wid] of hillList) {const d = Math.min(Math.abs(bearing - b), 360 - Math.abs(bearing - b)), w = Math.exp(-(d * d) / (2 * wid * wid));height += hgt * w * Math.max(0, 1 - Math.abs(distance - dist) / (dist * .9));}
         height *= rise;pos.push(dx * distance, base + (ground - 8 - base) * rise + height, dz * distance);
       }
       for (let j = 0; j < rows; j++) for (let i = 0; i < segments; i++) {const a = j * (segments + 1) + i, b = a + segments + 1;index.push(a, b, a + 1, a + 1, b, b + 1);}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setIndex(index);g.computeVertexNormals();
-      geoFar.add(new T.Mesh(g, new T.MeshStandardMaterial({color: 0x3f5236, roughness: 1, side: T.DoubleSide})));
+      hills = new T.Mesh(g, new T.MeshStandardMaterial({color: 0x3f5236, roughness: 1, side: T.DoubleSide}));hills.name = 'Hills';geoFar.add(hills);
     }
     const farSun = new T.DirectionalLight(0xfff1dc, 2.4), farSky = new T.HemisphereLight(0xcfe0ee, 0x5a5a4a, 1.3);far.add(farSun, farSky);
     function setSun(direction) {sunDirection.copy(direction).normalize();farSun.position.copy(sunDirection).multiplyScalar(1000);}
     function setOvercast(v) {sky.material.uniforms.overcast.value = Math.max(0, Math.min(1, v));}// 0 clear … 1 fully overcast (real weather)
+    // Real light (issue #190): the sky's night, twilight and moon, and the far pass's own sun and sky light (sun = the light's
+    // direction: the sun by day, the moon or a high soft light at night; sky.sun stays the true sun for the glow and the moon's phase).
+    const skyU = sky.material.uniforms;
+    function setLight(o) {
+      if (o.sunTrue) sunDirection.copy(o.sunTrue).normalize();
+      skyU.night.value = o.night || 0;skyU.lowSun.value = o.lowSun || 0;skyU.stars.value = o.stars || 0;skyU.moonOn.value = o.moonOn || 0;
+      for (const k of ['hor', 'zen', 'cloudLit', 'dusk']) if (o[k]) skyU[k].value.copy(o[k]);if (o.moon) skyU.moon.value.copy(o.moon).normalize();
+      if (o.key) farSun.position.copy(o.key).normalize().multiplyScalar(1000);
+      if (o.farSun) {farSun.intensity = 2.4 * o.farSun.k;farSun.color.copy(o.farSun.color);}
+      if (o.farSky) {farSky.intensity = 1.3 * o.farSky.k;farSky.color.copy(o.farSky.color);farSky.groundColor.copy(o.farSky.ground);}
+      for (const m of lampHeads) m.emissiveIntensity = .35 + 3 * (o.lights || 0);
+    }
+    const FAR_LIGHT = {sun: new T.Color(0xfff1dc), sky: new T.Color(0xcfe0ee), ground: new T.Color(0x5a5a4a)};
 
     // ---------- Collision and queries (model coordinates) ----------
     const westBoxes = WEST ? W.WestWorld.playBoxes(WEST, globalCovers) : [];
@@ -1015,7 +1057,10 @@
     }
 
     streets.release();
-    return {near, far, setImagery, setSun, setOvercast, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
+    // What lies beyond the map, for the night lights (night-lights.js): the land's height there, the map's own regions, the fjord.
+    const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
+      water: [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}]};
+    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
       west: westWorld, districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill};
   }
   return {create, walkRects, openEdges, PLAY_HALF};

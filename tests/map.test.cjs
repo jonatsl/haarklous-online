@@ -64,3 +64,20 @@ test('during a round the minimap zooms so the hole fits: 40 m at least, 300 m at
   // Near the basket: the close-in floor. Far from the course: never wider than 300 m.
   assert.equal(M.courseRange([0, 0], [[5, 0]]), 40);assert.equal(M.courseRange([0, 0], [[2000, 0]]), 300);
 });
+
+test('no enemies on the map in shooting games and prop hunt; team mates and players outside stay (issue #181)', () => {
+  const H = M.hiddenOnMap, out = null;
+  // Not in a game: as before (prop hunt's hiders stay hidden from everybody: base).
+  assert.equal(H(out, out), false);assert.equal(H(out, {g: 'ar', s: 5, t: -1}), false);assert.equal(H(out, {g: 'ph', s: 9, t: 'p'}, true), true);
+  // You in a game, the other one not (or in another game, or an old game): shown as now.
+  assert.equal(H({g: 'ar', s: 5, t: -1}, out), false);assert.equal(H({g: 'ar', s: 5, t: -1}, {g: 'pb', s: 5, t: 0}), false);assert.equal(H({g: 'ar', s: 5, t: -1}, {g: 'ar', s: 4, t: -1}), false);
+  // Gun game and free for all (no teams): everybody else in the game is hidden.
+  assert.equal(H({g: 'ar', s: 5, t: -1}, {g: 'ar', s: 5, t: -1}), true);
+  // Team deathmatch and paintball: the other team hidden, team mates shown.
+  for (const g of ['ar', 'pb']) {assert.equal(H({g, s: 7, t: 0}, {g, s: 7, t: 1}), true);assert.equal(H({g, s: 7, t: 1}, {g, s: 7, t: 1}), false);assert.equal(H({g, s: 7, t: 0}, {g, s: 7, t: 0}), false);}
+  // Prop hunt: hunters do not see hiders and hiders do not see hunters; each side sees its own (even hiders, base or not).
+  assert.equal(H({g: 'ph', s: 9, t: 'h'}, {g: 'ph', s: 9, t: 'p'}, true), true);assert.equal(H({g: 'ph', s: 9, t: 'p'}, {g: 'ph', s: 9, t: 'h'}), true);
+  assert.equal(H({g: 'ph', s: 9, t: 'p'}, {g: 'ph', s: 9, t: 'p'}, true), false);assert.equal(H({g: 'ph', s: 9, t: 'h'}, {g: 'ph', s: 9, t: 'h'}), false);
+  // A game id of 0 is no game.
+  assert.equal(H({g: 'ar', s: 0, t: -1}, {g: 'ar', s: 0, t: -1}), false);
+});

@@ -7,8 +7,8 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - The game starts at your apartment in Haarklous plass 17A, Torshov, Oslo.
 - The streets, buildings and ground heights are real. They come from OpenStreetMap and Kartverket.
 - The streets are smooth to drive on, with a granite kerb between the road and the pavement.
-- You can walk, drive, ride, paddle and fly. There are cars, motorcycles, bikes, e-scooters, a kayak, aircraft and a drone.
-- Thousands of parked cars, vans, taxis, lorries and motorcycles line the streets and fill the car parks, and you can drive them.
+- You can walk, drive, ride, paddle and fly. There are cars, motorcycles, bikes, mopeds, e-scooters, a pink pennyboard, a kayak, aircraft and a drone.
+- Thousands of parked cars, vans, taxis, lorries, motorcycles, mopeds and bicycles line the streets and fill the car parks, and you can drive or ride them.
 - There are minigames, jobs, shops, a mission and badges. You find out how each one works in the game.
 - You can play minigolf where the real courses are: Torshov, Grünerløkka, Jordal park and the minigolf bar Oslo Camping in Møllergata. Aim with the right stick or the mouse, hold R2 or the left mouse button and let go to putt.
 - The Feed in the pause menu: write posts and share pictures with your friends in the game (needs an account).
@@ -17,8 +17,10 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Play prop hunt (hide and seek) with friends, or alone against the game's players: hiders turn into benches, bins, bikes and bushes, and a hunter looks for them. Stand in a purple ring at Haarklous plass, Olaf Ryes plass or the backyard of Rathkes gate 1 to start.
 - Walk or cycle Akerselva – turvei, a path along the river from Bjølsen to Vaterland.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
+- Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
 - With the money you earn you can buy a flat. It is yours alone: nobody else can own it or unlock its door.
+- Turn on Real light in the pause menu and the game follows the real time in Oslo: dark nights with lit windows and street lamps. Snow can lie on the ground.
 - In the flat in Rathkes gate 1C you can play records, watch TV from the sofa, move the chairs and turn on the lava lamp.
 - Up to 12 players can play together in one lobby.
 - The game is one HTML file. A Cloudflare server connects the players and keeps the optional accounts.

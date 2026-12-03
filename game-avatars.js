@@ -1,7 +1,9 @@
 /* Other players: a jointed humanoid (jacket colour per player slot) with walk, crouch, prone, sit, drive and ride poses,
  * a beer bottle when drinking, a name tag and a chat bubble; plus a small FPV quad for players flying their drone.
  * GameAvatars.create({T, lib}) -> {avatar(slot, name) -> Avatar, drone() -> Group, SLOT_COLORS}
- * Avatar: {group, setName(n), say(text), pose({stance, speed, dt, beer, seat, jump}), update(dt, camera, showTag = true), dispose()}
+ * Avatar: {group, setName(n), say(text), pose({stance, speed, dt, beer, seat, jump}), update(dt, camera, showTag = true), wear(material), dispose()}
+ * wear(material) (issue #182): a whole-body suit (camouflage): jacket, trousers, hands (gloves), neck and head (a balaclava over the
+ * hair and face, with an opening round the eyes) all take the material; shoes and eyes stay. wear(null) gives the own clothes back.
  * The group's origin is between the feet and it faces -z (like the camera at yaw 0). For seated poses the origin is the hip.
  */
 (function (root, factory) {
@@ -67,8 +69,9 @@
         bubble.tex.needsUpdate = true;bubble.s.visible = true;bubbleT = 7;
       }
       const set = (o, x = 0, y = 0, z = 0) => o.rotation.set(x, y, z);
-      // stance: stand | crouch | prone | sit | drive | ride | pillion | cycle | scoot | drone | climb | hang | belay ; seat poses put the hip at the group origin.
-      function pose({stance = 'stand', speed = 0, dt = 0, beer = false, marker = false, jump = false}) {
+      // stance: stand | crouch | prone | sit | drive | ride | pillion | cycle | scoot | board | drone | climb | hang | belay ; seat poses put the hip at the group origin.
+      // kick: on the pennyboard, where the push is (0..1, 0 = riding).
+      function pose({stance = 'stand', speed = 0, dt = 0, beer = false, marker = false, jump = false, kick = 0}) {
         phase += speed * dt * (stance === 'cycle' ? 1.5 : 3.2);const sw = Math.sin(phase), amp = Math.min(1, speed / 3.6);
         hips.position.set(0, .95, 0);set(hips);set(torso);set(neck);set(head);
         for (const [s, side] of [[1, L], [-1, R]]) {set(side.leg.hip);set(side.leg.kn);set(side.arm.sh, 0, 0, s * .08);set(side.arm.el);}
@@ -85,6 +88,14 @@
           // Standing on an e-scooter (issue #57): one foot ahead of the other, knees soft, both hands forward on the bar.
           torso.rotation.x = -.08;set(L.leg.hip, -.18);set(R.leg.hip, .2);set(L.leg.kn, -.12);set(R.leg.kn, -.2);hips.position.y = .93;
           for (const side of [L, R]) {side.arm.sh.rotation.x = .85;side.arm.el.rotation.x = .25;}
+        } else if (stance === 'board') {
+          // On the pennyboard (issue #195): side-on, left foot by the nose (the body faces right of the way you ride), knees soft,
+          // the head turned to look ahead, the arms out a little. A push turns the body forward and the right leg pushes off.
+          const k = kick > 0 && kick < 1 ? Math.sin(Math.PI * Math.min(1, kick / .85)) : 0, sweep = kick < .43 ? .45 : .45 - (kick - .43) / .57 * 1.3;
+          hips.rotation.y = -Math.PI / 2 * (1 - k * .8);neck.rotation.y = Math.PI / 2 * .85 * (1 - k * .8);hips.position.y = .9 - k * .14;torso.rotation.x = -.08 - k * .2;
+          L.leg.hip.rotation.set(.3 + k * .55, 0, -.07 * (1 - k));L.leg.kn.rotation.x = -.5 - k * .75;
+          R.leg.hip.rotation.set(.18 * (1 - k) + sweep * k, 0, .07 * (1 - k));R.leg.kn.rotation.x = -.4 * (1 - k) - .1;
+          for (const [s, side] of [[1, L], [-1, R]]) {set(side.arm.sh, .25 + k * .3, 0, s * .5 * (1 - k * .5));set(side.arm.el, .35);}
         } else if (stance === 'crouch') {
           hips.position.y = .62;torso.rotation.x = -.35;
           for (const side of [L, R]) {set(side.leg.hip, 1.25 + sw * .25 * amp);set(side.leg.kn, -1.95);side.arm.sh.rotation.x = .5;side.arm.el.rotation.x = .6;}
@@ -124,8 +135,18 @@
         if (bubbleT > 0 && (bubbleT -= dt) <= 0) bubble.s.visible = false;
         const d = camera.position.distanceTo(g.getWorldPosition(tmp));tag.s.visible = showTag && d < 90;const k = Math.max(1, d / 14);tag.s.scale.set(1.3 * k, .26 * k, 1);bubble.s.scale.set(2.4 * Math.max(1, d / 18), .7 * Math.max(1, d / 18), 1);
       }
+      // A whole-body suit (issue #182): every mesh in the jacket, trousers, skin or hair takes the suit's material.
+      const cover = [];g.traverse(o => {if (o.isMesh && (o.material === jacket || o.material === pants || o.material === skin || o.material === hair)) {o.userData.own = o.material;cover.push(o);}});
+      let worn = null, eyes = null;
+      function wear(mat) {
+        mat = mat || null;if (mat === worn) return;worn = mat;
+        for (const o of cover) o.material = worn || o.userData.own;
+        // The balaclava's eye opening: a flat band of skin round the eyes, just in front of the face.
+        if (worn && !eyes) {eyes = m(head, new T.SphereGeometry(.056, 14, 6), skin, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
+        if (eyes) eyes.visible = !!worn;
+      }
       setName(name);pose({});
-      return {group: g, joints: {head, L: L.arm, R: R.arm}, setName, say, pose, update, dispose() {g.traverse(o => {if (o.geometry) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();}};
+      return {group: g, joints: {head, L: L.arm, R: R.arm}, setName, say, pose, update, wear, dispose() {g.traverse(o => {if (o.geometry) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();}};
     }
     const tmp = new T.Vector3();
     function drone() {

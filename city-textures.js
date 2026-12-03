@@ -11,7 +11,7 @@
  *   CityTextures.looksOf(raw) -> {old(i), byId(id)}: the decoded building-looks-data.js
  *   CityTextures.CELLS: the atlas cells by name
  * Browser parts: CityTextures.create(T, renderer) (made once per page) -> {atlas, normal, material(), farColour(cell, tint), ground(material),
- *   setPhoto(on), cellCanvas(name) -> {colour, height} (lib.facade / lib.plinth tile these), bytes}
+ *   setPhoto(on), night {night, share} (uniforms: lit windows and shop fronts at night, issue #190), cellCanvas(name) -> {colour, height} (lib.facade / lib.plinth tile these), bytes}
  *   One facade + roof atlas (2048 x 1024, 32 cells of 256 px with 8 px wrap-around borders) and a half-size normal atlas, so every
  *   building tile is one draw call. The ground detail is one 1024 x 1024 texture with four tileable patterns (grass, asphalt,
  *   paving, gravel) that the terrain shader blends by the colour under it (map painting or aerial photo), slope and noise.
@@ -388,11 +388,11 @@
     // Each cell's average colour: the part that keeps its own colour (avg0) and the part that takes the tint (avg1), in linear light.
     const lin = v => {v /= 255;return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);}, linLut = new Float32Array(256);for (let i = 0; i < 256; i++) linLut[i] = lin(i);
     const sm = (a, b, x) => {const t = Math.max(0, Math.min(1, (x - a) / (b - a)));return t * t * (3 - 2 * t);};
-    const avg0 = [], avg1 = [];
+    const avg0 = [], avg1 = [], avgGlass = [];// (avgGlass: the part of each cell that is window glass, for the lit windows far away)
     for (let c = 0; c < COLS * (AH / SLOT); c++) {
-      const ox = (c % COLS) * SLOT + PAD, oy = Math.floor(c / COLS) * SLOT + PAD, a0 = [0, 0, 0], a1 = [0, 0, 0];let n = 0;
-      for (let y = 0; y < CONTENT; y += 2) for (let x = 0; x < CONTENT; x += 2) {const i = ((oy + y) * AW + ox + x) * 4, k = sm(.6, .9, data[i + 3] / 255);for (let j = 0; j < 3; j++) {const v = linLut[data[i + j]];a0[j] += v * (1 - k);a1[j] += v * k;}n++;}
-      avg0.push(new T.Vector3(a0[0] / n, a0[1] / n, a0[2] / n));avg1.push(new T.Vector3(a1[0] / n, a1[1] / n, a1[2] / n));
+      const ox = (c % COLS) * SLOT + PAD, oy = Math.floor(c / COLS) * SLOT + PAD, a0 = [0, 0, 0], a1 = [0, 0, 0];let n = 0, gl = 0;
+      for (let y = 0; y < CONTENT; y += 2) for (let x = 0; x < CONTENT; x += 2) {const i = ((oy + y) * AW + ox + x) * 4, k = sm(.6, .9, data[i + 3] / 255);gl += 1 - sm(.12, .4, data[i + 3] / 255);for (let j = 0; j < 3; j++) {const v = linLut[data[i + j]];a0[j] += v * (1 - k);a1[j] += v * k;}n++;}
+      avg0.push(new T.Vector3(a0[0] / n, a0[1] / n, a0[2] / n));avg1.push(new T.Vector3(a1[0] / n, a1[1] / n, a1[2] / n));avgGlass.push(gl / n);
     }
     const atlas = new T.DataTexture(data, AW, AH, T.RGBAFormat);atlas.colorSpace = T.SRGBColorSpace;atlas.generateMipmaps = true;atlas.minFilter = T.LinearMipmapLinearFilter;atlas.magFilter = T.LinearFilter;
     atlas.anisotropy = anisotropy;atlas.wrapS = atlas.wrapT = T.ClampToEdgeWrapping;atlas.needsUpdate = true;
@@ -420,9 +420,9 @@
     function material() {
       const mat = new T.MeshStandardMaterial({map: atlas, normalMap: normal, normalScale: new T.Vector2(.9, .9), roughness: .88, metalness: 0, envMapIntensity: .8});
       mat.onBeforeCompile = sh => {
-        sh.uniforms.uAvg0 = {value: avg0};sh.uniforms.uAvg1 = {value: avg1};
+        sh.uniforms.uAvg0 = {value: avg0};sh.uniforms.uAvg1 = {value: avg1};sh.uniforms.uGlassAvg = {value: avgGlass};sh.uniforms.uCityNight = nightU.night;sh.uniforms.uCityShare = nightU.share;
         sh.vertexShader = 'attribute vec3 aCell;attribute vec3 aTint;varying vec3 vCell;varying vec3 vTint;varying vec2 vCityUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvCell = aCell;vTint = aTint;vCityUv = uv;');
-        sh.fragmentShader = `uniform vec3 uAvg0[${CELL_LIST.length}];uniform vec3 uAvg1[${CELL_LIST.length}];varying vec3 vCell;varying vec3 vTint;varying vec2 vCityUv;\n${CELL_GLSL}\n` + sh.fragmentShader
+        sh.fragmentShader = `uniform vec3 uAvg0[${CELL_LIST.length}];uniform vec3 uAvg1[${CELL_LIST.length}];uniform float uGlassAvg[${CELL_LIST.length}];uniform float uCityNight;uniform float uCityShare;varying vec3 vCell;varying vec3 vTint;varying vec2 vCityUv;\n${CELL_GLSL}\n` + sh.fragmentShader
           .replace('#include <map_fragment>', `
             vec2 cAuv = cityAtlasUv(vCityUv, vCell);
             vec2 cScale = vec2(${CONTENT}.0 / ${AW}.0, ${CONTENT}.0 / ${AH}.0);
@@ -442,13 +442,22 @@
             int cI = int(floor(vCell.x + .5));
             vec3 cAvg = uAvg0[cI] + uAvg1[cI] * vTint;
             cCol = mix(cCol, cAvg, smoothstep(3.0, 4.5, cLod));
-            diffuseColor.rgb *= cCol;`)
+            diffuseColor.rgb *= cCol;
+            // Night (issue #190): a stable random share of the windows lit in warm colours (fewer late at night), now and then a
+            // cooler one; the shop fronts nearly all lit. Far away the cell's glass share glows instead of single windows.
+            if (uCityNight > .002) {
+              float wH = cityHash(floor(vCityUv) * 1.37 + vCell.z * 17.3 + 4.1), isShop = float(cI == 16 || cI == 18);
+              float wShare = mix(.36 * uCityShare, .85, isShop), wNear = 1.0 - smoothstep(4.0, 6.0, cLod);
+              vec3 wc = mix(vec3(1.0, .62, .32), vec3(1.0, .78, .5), fract(wH * 13.7));
+              wc = mix(wc, vec3(.78, .84, 1.0), step(.86, fract(wH * 7.3)) * (1.0 - isShop));wc = mix(wc, vec3(1.0, .93, .82), isShop);
+              totalEmissiveRadiance += wc * uCityNight * (step(wH, wShare) * cGlass * wNear * (cH < .3 ? .75 : 1.0) * 1.8 + uGlassAvg[cI] * wShare * .3 * (1.0 - wNear));
+            }`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .18, cGlass * (1.0 - smoothstep(3.0, 4.5, cLod)));')
           .replace('#include <normal_fragment_maps>', `
             vec3 mapN = textureGrad(normalMap, cAuv, cDx, cDy).xyz * 2.0 - 1.0;mapN.xy *= normalScale * (1.0 - smoothstep(3.0, 4.5, cLod));
             normal = normalize(tbn * mapN);`);
       };
-      mat.customProgramCacheKey = () => 'city-facade-v1';
+      mat.customProgramCacheKey = () => 'city-facade-v2';
       return mat;
     }
     // Far away (beyond the near pass) buildings are vertex-coloured with the same average colours.
@@ -495,6 +504,7 @@
     // (rotated, so the 1.8 m tile never lines up), a large-scale noise against tiling, worn spots and rock on steep slopes, and
     // a little relief that catches the sun. Detail fades out with distance (the mipmaps would average it away anyway).
     function ground(mat) {
+      mat.userData.cityGround = true;// GameLight.patch: less snow on the roads (it reads cRoad, cPave and cKerb from this shader)
       mat.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, groundU);
         sh.vertexShader = 'attribute vec4 aStreet;varying vec2 vGround;varying float vSlope;varying vec4 vStreet;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position.xz;vSlope = 1.0 - normalize(objectNormal).y;vStreet = aStreet;');
@@ -570,8 +580,10 @@
       mat.customProgramCacheKey = () => 'city-ground-v4';
       return mat;
     }
+    // Night (issue #190): set by the game (0 by day … 1 at night; the share of windows lit, 1 in the evening).
+    const nightU = {night: {value: 0}, share: {value: 1}};
     const bytes = {atlas: AW * AH * 4 * 4 / 3, normal: AW * AH / 4 * 4 * 4 / 3, ground: GS * GS * 4 * 4 / 3};
-    instance = {atlas, normal, detail, material, farColour, ground, setPhoto: on => {groundU.uPhoto.value = on ? 1 : 0;}, bytes, CELLS, cellCanvas: name => cellCanvases.get(name)};
+    instance = {atlas, normal, detail, material, farColour, ground, night: nightU, setPhoto: on => {groundU.uPhoto.value = on ? 1 : 0;}, bytes, CELLS, cellCanvas: name => cellCanvases.get(name)};
     return instance;
   }
 
