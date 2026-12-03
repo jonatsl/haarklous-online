@@ -90,12 +90,23 @@ test('blend weights: half on a tile edge, whole B m inside, none B m outside', (
   for (let x = 770; x <= 830; x += 3) assert.ok(Math.abs(WW.blendWeight(t, x, 400) + WW.blendWeight(u, x, 400) - 1) < 1e-9, `x ${x}`);
 });
 
-test('landmarks: the palace, Bislett, Colosseum, NRK and the Monolith are in the data, inside the west', () => {
+test('landmarks: the palace, Bislett, Colosseum, NRK, the Monolith, the theatre, the City Hall, the fountain and the bridge, inside the west', () => {
   const ix = WT.index(W), kinds = W.landmarks.map(l => l.kind).sort();
-  assert.deepEqual(kinds, ['dome', 'mast', 'monolith', 'palace', 'stadium']);
+  assert.deepEqual(kinds, ['cityhall', 'dome', 'fountain', 'mast', 'monolith', 'palace', 'stadium', 'theatre', 'vbridge']);
   for (const l of W.landmarks) assert.ok(ix.at(l.c[0], l.c[1]) >= 0, l.name);
   const sq = [[0, 0], [10, 0], [10, 10], [0, 10]];
   assert.deepEqual(WL.centre(sq), [5, 5]);assert.deepEqual(WL.inset(sq, .5), [[2.5, 2.5], [7.5, 2.5], [7.5, 7.5], [2.5, 7.5]]);
+  // (issue #219 round 3) a ring moved out and in by its corners, whichever way round it is given
+  assert.deepEqual(WL.offset(sq, 1), [[-1, -1], [11, -1], [11, 11], [-1, 11]]);
+  assert.deepEqual(WL.offset(sq.slice().reverse(), -1), [[1, 1], [9, 1], [9, 9], [1, 9]]);
+  // the palace's columned front faces the Karl Johan statue on Slottsplassen (east of it), the theatre's faces Karl Johans gate
+  const palace = W.landmarks.find(l => l.kind === 'palace'), ring = [];for (let i = 0; i < palace.ring.length; i += 2) ring.push([palace.ring[i], palace.ring[i + 1]]);
+  const F = WL.facing(ring, palace.statue, 12);
+  assert.ok(F && F.n[0] > .6, 'the front looks east');assert.ok(Math.hypot(palace.statue[0] - F.m[0], palace.statue[1] - F.m[1]) < 90, 'the statue stands in front of it');
+  const th = W.landmarks.find(l => l.kind === 'theatre'), ch = W.landmarks.find(l => l.kind === 'cityhall');
+  assert.ok(th.face && ch.face, 'the theatre and the City Hall know which way they face');
+  const vb = W.landmarks.find(l => l.kind === 'vbridge'), L = Math.hypot(vb.b[0] - vb.a[0], vb.b[1] - vb.a[1]);
+  assert.ok(L > 80 && L < 130, `Vigelandsbroen is about 100 m long (${L.toFixed(0)})`);
 });
 
 test('walk collision: static solids added and taken away again', () => {

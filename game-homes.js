@@ -341,11 +341,20 @@
   // ---------- Before the world is built: the entrance halls are cut into the ground floors (like the shops) ----------
   // Map id -> {d (the patch), b (the decoded building), nt (notchFor's result)}. A flat whose building is gone or whose wall was
   // changed by something else is left out (and not built).
-  function prepare(districts, notchFor, homes) {
-    const out = new Map();
+  // A west flat (issue #219: d 'west', b '<tile>:<i>'): its hall is cut into building i of the west's tile (decoded here, and
+  // again by west-world.js when the tile is built: W.placeCuts, as the walk-in places); west = {W, WT}.
+  function prepare(districts, notchFor, homes, west = null) {
+    const out = new Map(), tiles = new Map();
     for (const h of homes || []) {
       if (!isCity(h)) continue;
-      const d = (districts || []).find(x => x && x.name === h.d), b = d && d.buildings.find(x => x.id === h.b);if (!b) continue;
+      let d = null, b = null, wk = null;
+      if (h.d === 'west') {
+        if (!west || !west.W || !west.WT) continue;const [k, i] = String(h.b).split(':').map(Number), t = west.W.tiles[k];if (!t) continue;
+        if (!tiles.has(k)) tiles.set(k, west.WT.decode(west.W, t));b = tiles.get(k).buildings[i];
+        const taken = west.W.placeCuts && (west.W.placeCuts[k] || []).some(c => c.i === i);if (!b || taken) continue;
+        d = {name: 'west'};wk = {k, i};
+      } else {d = (districts || []).find(x => x && x.name === h.d);b = d && d.buildings.find(x => x.id === h.b);}
+      if (!b) continue;
       const p0 = h.hall.p0, p1 = h.hall.p1, ring = b.ring;let edge = -1, t0 = 0, t1 = 0;
       for (let i = 0; i < ring.length && edge < 0; i++) {
         const a = ring[i], c = ring[(i + 1) % ring.length], dx = c[0] - a[0], ds = c[1] - a[1], L2 = dx * dx + ds * ds;if (L2 < 1) continue;
@@ -355,7 +364,9 @@
       }
       if (edge < 0) continue;
       const nt = notchFor(ring, edge, t0, t1, h.hall.d);
-      b.ring = nt.ring;b.hip = null;out.set(h.id, {d, b, nt});// a flat roof (a hip roof's outline would not fit the notch)
+      b.ring = nt.ring;b.hip = null;// a flat roof (a hip roof's outline would not fit the notch)
+      if (wk) {const cut = {i: wk.i, ring: nt.ring, P0: nt.P0, P1: nt.P1, fillY: null, flat: h.id};west.W.placeCuts = west.W.placeCuts || {};(west.W.placeCuts[wk.k] = west.W.placeCuts[wk.k] || []).push(cut);out.set(h.id, {d, b, nt, west: {...wk, cut}});}
+      else out.set(h.id, {d, b, nt});
     }
     return out;
   }
@@ -387,6 +398,10 @@
     const cityList = [];
     if (city && city.world && city.prep) {
       const W = city.world, L = new T.Matrix4().makeRotationY(city.theta).setPosition(city.geo.x, 0, city.geo.z);
+      // (the west's flats: their tiles' street surfaces first, so the hall meets the street as it is when the tile is built near
+      // you, and the building's roof height as the tile will build it)
+      const westPreps = cityAll.map(h => city.prep.get(h.id)).filter(pr => pr && pr.west);
+      if (westPreps.length && W.west) {if (W.west.surfaceTiles) W.west.surfaceTiles([...new Set(westPreps.map(pr => pr.west.k))]);if (W.west.buildingTop) for (const pr of westPreps) pr.b.top = W.west.buildingTop(pr.west.k, pr.west.i);}
       const frameAt = (x, y, s, r) => {const m = new T.Matrix4().makeRotationY(r).setPosition(x, y, s);return new T.Matrix4().multiplyMatrices(L, m);};
       for (const h of cityAll) {
         const pr = city.prep.get(h.id);if (!pr) continue;
@@ -407,7 +422,9 @@
         const door = xf(hm, 1.1, .6);streetDoors.push({id: h.id, x: door.x, z: door.z});
       }
       // The building's wall above each entrance hall, in its own look (one mesh for all).
-      const fills = cityList.map(h => {const H = frames.get(h.id).hall;return [H.b, H.nt.P0, H.nt.P1, H.y + HALL_H];});
+      // (a west flat's: drawn with its tile, west-world.js)
+      for (const h of cityList) {const pr = city.prep.get(h.id);if (pr.west) pr.west.cut.fillY = frames.get(h.id).hall.y + HALL_H;}
+      const fills = cityList.filter(h => !city.prep.get(h.id).west).map(h => {const H = frames.get(h.id).hall;return [H.b, H.nt.P0, H.nt.P1, H.y + HALL_H];});
       if (fills.length && W.facadeFills) W.facadeFills(fills);else if (W.facadeFill) for (const f of fills) W.facadeFill(...f);
     }
     const world4 = (F, [x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => xf(F.matrix, x, z));

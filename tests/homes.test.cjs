@@ -7,7 +7,7 @@ const C = require('../walk-collision.js');
 require('../stairwell.js');
 require('../surroundings-data.js');
 const S = globalThis.Stairwell, D = window.SURROUNDINGS, ALL = require('../homes-data.js'), GH = require('../game-homes.js');
-const HOMES = ALL.filter(h => !h.k), CITY = ALL.filter(h => h.k === 'city');// the stair-tower flats; the city flats
+const HOMES = ALL.filter(h => !h.k), CITY = ALL.filter(h => h.k === 'city' && h.d !== 'west');// the stair-tower flats; the city flats (the west's: west-flats.test.cjs)
 const rect = ([x0, z0, x1, z1]) => [{x: x0, z: z0}, {x: x1, z: z0}, {x: x1, z: z1}, {x: x0, z: z1}];
 
 test('the list: two flats on each of the four floors of the eight stair towers, each its own', () => {
@@ -134,7 +134,7 @@ test('who may buy: an account, enough money, a flat nobody owns, and only one fl
 
 test('the server: one owner per flat, one flat per account, and selling puts it back on the market', async () => {
   const R = await import('../cloud/src/homes-rules.js');
-  assert.equal(R.CATALOG.size, 114);
+  assert.equal(R.CATALOG.size, 119);// (with the west's five, issue #219)
   let rows = [];
   const put = r => {assert.ok(r.ok, JSON.stringify(r));rows.push({...r.row, at: rows.length});};
   put(R.buy(rows, {id: 'b1-2L', uid: 'u1', name: 'Kari <b>'}));
@@ -182,8 +182,8 @@ const mapAt = (h, u, v) => [h.o[0] + u * Math.cos(h.r) + v * Math.sin(h.r), h.o[
 const inRing = (p, o) => {let c = false;for (let i = 0, j = o.length - 1; i < o.length; j = i++) if ((o[i][1] > p[1]) !== (o[j][1] > p[1]) && p[0] < (o[j][0] - o[i][0]) * (p[1] - o[i][1]) / (o[j][1] - o[i][1]) + o[i][0]) c = !c;return c;};
 
 test('the city list: 50 flats with their own ids, most in central Oslo, a few elsewhere, studios to a penthouse', () => {
-  assert.equal(CITY.length, 50);assert.equal(ALL.length, 114);
-  assert.equal(new Set(ALL.map(h => h.id)).size, 114, 'every id is its own (and none is a stair-tower id)');
+  assert.equal(CITY.length, 50);assert.equal(ALL.length, 119);// (and the west's five, issue #219)
+  assert.equal(new Set(ALL.map(h => h.id)).size, 119, 'every id is its own (and none is a stair-tower id)');
   assert.deepEqual(CITY.map(h => h.id), CITY.map((h, i) => `c${String(i + 1).padStart(2, '0')}`));
   const central = CITY.filter(h => CENTRAL.includes(h.hood)).length;
   assert.ok(central >= 40 && CITY.length - central >= 5 && CITY.length - central <= 10, `${central} central, ${CITY.length - central} elsewhere`);
@@ -337,6 +337,6 @@ test('the city flats on the server: the same rules, one flat each across stairwe
   put(R.buy(rows, {id: 'b0-1L', uid: 'u2', name: 'Ola'}));
   assert.deepEqual(R.sell(rows, {uid: 'u1'}), {ok: true, id: c.id, refund: R.refundOf(c.price)});
   const reg = {owners: {[c.id]: 'Kari'}, mine: null};
-  assert.equal(GH.forSale(ALL, reg).length, 113);assert.ok(GH.forSale(ALL, reg).every((h, i, l) => !i || l[i - 1].price <= h.price));
+  assert.equal(GH.forSale(ALL, reg).length, 118);assert.ok(GH.forSale(ALL, reg).every((h, i, l) => !i || l[i - 1].price <= h.price));
   assert.match(GH.canBuy({home: c, reg, money: 1e6, user: {id: 'u3'}, online: true}), /Kari owns this flat/);
 });

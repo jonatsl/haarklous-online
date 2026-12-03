@@ -209,7 +209,12 @@ LANDMARK_NAMES = [
     ('stadium', 'Bislett stadion', re.compile(r'^Bislett [Ss]tadion$'), {'top': 22}),
     ('dome', 'Colosseum kino', re.compile(r'^Colosseum( [Kk]ino)?$'), {'top': 26}),
     ('mast', 'NRK Marienlyst', re.compile(r'^(NRK|Kringkastingshuset|NRK Marienlyst|Marienlyst)$'), {'top': 30, 'mast': 72}),
+    # (round 3 of issue #219: the owner cares how they look)
+    ('theatre', 'Nationaltheatret', re.compile(r'^Nationaltheatret$'), {'eave': 15, 'top': 27}),
+    ('cityhall', 'Oslo rådhus', re.compile(r'^Oslo rådhus$'), {'top': 22, 'towers': [66, 63]}),
+    ('fountain', 'Fontenen i Vigelandsparken', re.compile(r'^Fontenen i Vigelandsanlegget$'), {}),
 ]
+NOT_BUILDINGS = {'stadium', 'fountain'}
 landmarks, landmark_ids = [], set()
 for kind, label, rx, opts in LANDMARK_NAMES:
     best = None
@@ -217,7 +222,7 @@ for kind, label, rx, opts in LANDMARK_NAMES:
         t = tag(e)
         if e['type'] not in ('way', 'relation') or not rx.match(t.get('name', '')):
             continue
-        if kind != 'stadium' and 'building' not in t:
+        if kind not in NOT_BUILDINGS and 'building' not in t:
             continue
         polys = rings_of(e)
         if not polys:
@@ -247,6 +252,51 @@ if mono is None:
     mono = local({'lat': 59.92700, 'lon': 10.70030})
 landmarks.append({'kind': 'monolith', 'name': 'Monolitten', 'c': [round(mono[0], 1), round(mono[1], 1)], 'top': 17.3})
 print('landmark Monolitten', round(mono[0]), round(mono[1]))
+# The palace's front: the side facing the Karl Johan statue on Slottsplassen (OSM memorial node "Karl Johan-monumentet").
+for e in osm:
+    if e['type'] == 'node' and tag(e).get('name') == 'Karl Johan-monumentet':
+        for l in landmarks:
+            if l['kind'] == 'palace':
+                l['statue'] = [round(v, 1) for v in local(e)]
+        break
+# Nationaltheatret's front faces Karl Johans gate (its nearest point); the City Hall's towers stand on the side facing the
+# theatre (the city side; Rådhusplassen and the fjord are on the other).
+theatre = next((l for l in landmarks if l['kind'] == 'theatre'), None)
+if theatre:
+    best = None
+    for e in osm:
+        t = tag(e)
+        if e['type'] != 'way' or t.get('name') != 'Karl Johans gate' or 'highway' not in t:
+            continue
+        for p in e.get('geometry', []):
+            if p:
+                q = local(p); dd = math.hypot(q[0] - theatre['c'][0], q[1] - theatre['c'][1])
+                if best is None or dd < best[0]:
+                    best = (dd, q)
+    if best:
+        theatre['face'] = [round(best[1][0], 1), round(best[1][1], 1)]
+    for l in landmarks:
+        if l['kind'] == 'cityhall':
+            l['face'] = theatre['c']
+# Vigelandsbroen (the bridge with the sculptures in Vigelandsparken): the pedestrian bridge ways east of the fountain, from end
+# to end (OSM highway=pedestrian, bridge=yes). A line landmark: its two ends and its width.
+fountain = next((l for l in landmarks if l['kind'] == 'fountain'), None)
+if fountain:
+    ends = []
+    for e in osm:
+        t = tag(e)
+        if e['type'] != 'way' or t.get('highway') != 'pedestrian' or t.get('bridge') in (None, 'no'):
+            continue
+        pts = [local(p) for p in e.get('geometry', []) if p]
+        if pts and min(math.hypot(x - fountain['c'][0], s - fountain['c'][1]) for x, s in pts) < 300:
+            ends += [pts[0], pts[-1]]
+    if len(ends) >= 2:
+        a, b = max(((p, q) for p in ends for q in ends), key=lambda pq: math.hypot(pq[0][0] - pq[1][0], pq[0][1] - pq[1][1]))
+        landmarks.append({'kind': 'vbridge', 'name': 'Vigelandsbroen', 'c': [round((a[0] + b[0]) / 2, 1), round((a[1] + b[1]) / 2, 1)],
+                          'a': [round(a[0], 1), round(a[1], 1)], 'b': [round(b[0], 1), round(b[1], 1)], 'w': 15})
+        print('landmark Vigelandsbroen', [round(v) for v in a], [round(v) for v in b])
+    else:
+        print('landmark not found: Vigelandsbroen')
 
 # ---------------- Buildings ----------------
 old_polys = [Polygon([(b['r']['o'][i], b['r']['o'][i + 1]) for i in range(0, len(b['r']['o']), 2)]).buffer(0) for b in D['buildings']]
@@ -321,7 +371,7 @@ def tile_of(x, s_):
     return -1
 
 
-T = [{'b': [], 'r': [], 'a': [], 't': [], 'bpolys': [], 'nb': 0, 'areas_raw': []} for _ in rects]
+T = [{'b': [], 'r': [], 'a': [], 't': [], 'bpolys': [], 'nb': 0, 'areas_raw': [], 'br': []} for _ in rects]
 counts = {'kept': 0, 'old': 0, 'hip': 0}
 for e in osm:
     t = tag(e)
@@ -369,6 +419,8 @@ names, name_ix = [], {}
 tile_boxes = [box(*r) for r in rects]
 tile_index = STRtree(tile_boxes)
 area_items = []
+CAR_KINDS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'residential', 'unclassified', 'living_street', 'service'}
+bridge_parts = []
 for e in osm:
     t = tag(e)
     if e['type'] != 'way':
@@ -399,6 +451,13 @@ for e in osm:
         continue
     ln = LineString(pts)
     nm = t.get('name') if kind not in ('tram', 'rail') else None
+    # A car street on a bridge (issue #219): its pieces become decks in the game (road-surface.js / road-bridges.js).
+    bridge_layer = None
+    if kind in CAR_KINDS and t.get('bridge') not in (None, 'no'):
+        try:
+            bridge_layer = max(1, int(num(t.get('layer', 1))))
+        except ValueError:
+            bridge_layer = 1
     for k in tile_index.query(ln):
         g = ln.intersection(tile_boxes[k])
         for part in getattr(g, 'geoms', [g]):
@@ -408,6 +467,58 @@ for e in osm:
             if nm and nm not in name_ix:
                 name_ix[nm] = len(names); names.append(nm)
             T[k]['r'].append((ROAD_KINDS.index(kind), name_ix[nm] + 1 if nm else 0, list(part.coords)))
+            if bridge_layer is not None:
+                bridge_parts.append((k, len(T[k]['r']) - 1, bridge_layer, part, e['id']))
+
+# ---------------- Bridges (issue #219): what passes under each car street's bridge ----------------
+# Every way under a bridge piece (lower layer, or not itself a bridge): its kind, name, layer, tunnel, where it crosses the
+# bridge's line, its direction there and its width (the format of bridges-data.js's `under`, road-surface.js reads it).
+UNDER_RAIL = {'rail': 3.6, 'light_rail': 3.6, 'subway': 3.6, 'narrow_gauge': 3.6, 'tram': 2.6, 'disused': 3.6, 'abandoned': 3.6}
+UNDER_WATER = {'river': 8, 'canal': 6, 'stream': 2, 'ditch': 1.5, 'drain': 1.5}
+under_lines = []
+for e in osm:
+    if e['type'] != 'way':
+        continue
+    t = tag(e)
+    hw, rw, ww = t.get('highway'), t.get('railway'), t.get('waterway')
+    if hw in ROAD_WIDTH:
+        uk, uw = hw, ROAD_WIDTH[hw]
+    elif rw in UNDER_RAIL:
+        uk, uw = ('rail' if rw != 'tram' else 'tram'), UNDER_RAIL[rw]
+    elif ww in UNDER_WATER:
+        uk, uw = ww, UNDER_WATER[ww]
+    else:
+        continue
+    pts = [local(p) for p in e.get('geometry', []) if p]
+    if len(pts) < 2:
+        continue
+    try:
+        ul = int(num(t.get('layer', 0)))
+    except ValueError:
+        ul = 0
+    under_lines.append((LineString(pts), uk, t.get('name') or '', ul, 1 if t.get('tunnel') in ('yes', 'culvert', 'building_passage') or t.get('covered') == 'yes' else 0, uw, e['id'], t.get('bridge') not in (None, 'no')))
+under_index = STRtree([u[0] for u in under_lines])
+bridge_counts = {'pieces': 0, 'under': 0}
+for k, ri, L, part, wid in bridge_parts:
+    under = []
+    for q in under_index.query(part):
+        g, uk, un, ul, tun, uw, uid, ubr = under_lines[q]
+        if uid == wid or ul >= L or (ubr and ul >= L - 0):
+            continue
+        x_ = part.intersection(g)
+        for p in getattr(x_, 'geoms', [x_]):
+            if p.is_empty or p.geom_type != 'Point':
+                continue
+            # (a way that ends here joins the bridge, it does not pass under it: the street going on past the bridge's end)
+            if min(p.distance(Point(g.coords[0])), p.distance(Point(g.coords[-1]))) < .5:
+                continue
+            # the under-way's direction at the crossing
+            dpos = g.project(p); a = g.interpolate(max(0, dpos - 2)); b = g.interpolate(min(g.length, dpos + 2))
+            dx, ds = b.x - a.x, b.y - a.y; ll = math.hypot(dx, ds) or 1
+            under.append([uk, un, ul, tun, round(p.x, 1), round(p.y, 1), round(dx / ll, 3), round(ds / ll, 3), uw])
+    T[k]['br'].append([ri, L, under])
+    bridge_counts['pieces'] += 1; bridge_counts['under'] += len(under)
+print('bridges:', bridge_counts)
 
 # ---------------- Areas ----------------
 AREA_KINDS = ['grass', 'wood', 'playground', 'pitch', 'parking', 'yard', 'flowerbed', 'water', 'cemetery', 'rail', 'sand', 'rock', 'paved', 'garden']
@@ -567,6 +678,8 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
         print('tile', k, (x0, s0, x1, s1), 'is sea: left out')
         continue
     item = {'x0': x0, 's0': s0, 'x1': x1, 's1': s1, 'h': b64(bits.b), 'b': b64(bb), 'r': b64(rb), 'a': b64(ab), 't': b64(tb), 'sea': sea, 'nb': len(T[k]['b'])}
+    if T[k]['br']:
+        item['br'] = T[k]['br']
     for key in ('h', 'b', 'r', 'a', 't'):
         sizes[key] += len(item[key])
     sizes['sea'] += len(json.dumps(sea))

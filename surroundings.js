@@ -208,7 +208,8 @@
     // Each band (all streets at once) is drawn opaque into a mask, so where streets cross it is still one coverage, then cut out of
     // the painting's alpha in one go: destination-out only scales the alpha and leaves the colour. The terrain materials are
     // opaque, so the alpha is never blended.
-    function streetClasses(ctx, roads, P, k, paved = []) {
+    function streetClasses(ctx, roads, P, k, paved = []) {const g = streetClassSteps(ctx, roads, P, k, paved);while (!g.next().done);}
+    function* streetClassSteps(ctx, roads, P, k, paved = []) {// (one band a step, for the west's tiles: issue #219)
       const mask = document.createElement('canvas');mask.width = ctx.canvas.width;mask.height = ctx.canvas.height;const m = mask.getContext('2d');m.lineCap = m.lineJoin = 'round';m.strokeStyle = '#000';
       const cutBand = (width, cut, areas = []) => {
         m.clearRect(0, 0, mask.width, mask.height);
@@ -216,8 +217,8 @@
         for (const o of areas) {m.fillStyle = '#000';m.beginPath();for (let i = 0; i < o.length; i += 2) {const [x, y] = P(o[i], o[i + 1]);i ? m.lineTo(x, y) : m.moveTo(x, y);}m.closePath();m.fill();}
         ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = cut;ctx.drawImage(mask, 0, 0);ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';
       };
-      cutBand(r => r.w + 2 * SIDEWALK[r.k], .15, paved);// → .85 (with the paved areas that are pavement too)
-      cutBand(r => r.w + 2 * kerbWidth(k), 1 - .7 / .85);// → .70
+      cutBand(r => r.w + 2 * SIDEWALK[r.k], .15, paved);yield 'band';// → .85 (with the paved areas that are pavement too)
+      cutBand(r => r.w + 2 * kerbWidth(k), 1 - .7 / .85);yield 'band';// → .70
       cutBand(r => r.w, 1 - .55 / .7);// → .55
     }
     function paint(size, ext, classes = false) {
@@ -727,24 +728,34 @@
     const patchColors = {...colors, cemetery: '#56703a', rail: '#7a7266', sand: '#b3a07a', rock: '#8a8780', paved: '#9a968e', garden: '#6a7653'};
     const patchClass = {parking: 'asphalt', paved: 'asphalt', playground: 'sand', sand: 'sand', yard: 'gravel', rail: 'gravel', rock: 'gravel'};
     const patchRoadOrder = [...roadOrder, 'bridleway', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway_link', 'motorway', 'rail'];
-    function paintPatch(d, size, classes = false) {
+    function paintPatch(d, size, classes = false) {const g = paintPatchSteps(d, size, classes);let r;while (!(r = g.next()).done);return r.value;}
+    // The same painting in steps of a few milliseconds (the west's near tiles paint 1024² while you walk or drive, issue #219).
+    function* paintPatchSteps(d, size, classes = false) {
       const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d'), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
       const ring = (flat, color) => {ctx.fillStyle = color;ctx.beginPath();for (let i = 0; i < flat.length; i += 2) {const [x, y] = P(flat[i], flat[i + 1]);i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);}ctx.closePath();ctx.fill();};
       // An area of kind 'pavement' (round the tunnel hatch outside the 7-Eleven, game-underground.js) is painted and classed as pavement.
       d.areas.forEach((a, i) => ring(a.o, a.k === 'pavement' ? col('asphalt', slabs({p: a.o}) ? PAVE_SLABS : PAVE_ASPHALT) : col(patchClass[a.k] || 'grass', jitter(patchColors[a.k] || '#888', .14, i + 7919))));
+      yield 'areas';
       // Footpaths, the streets' pavements over them, then the roads (as in paint()).
       const sorted = d.roads.slice().sort((a, b) => patchRoadOrder.indexOf(a.k) - patchRoadOrder.indexOf(b.k));
       const draw = r => {
         ctx.strokeStyle = col((isPath(r.k) && r.k !== 'cycleway') || r.k === 'rail' ? 'gravel' : 'asphalt', r.k === 'rail' ? '#6a6259' : r.k === 'tram' ? '#545556' : isPath(r.k) ? pathColour(r.k) : ROAD);ctx.lineWidth = r.w * kx;ctx.lineCap = ctx.lineJoin = 'round';
         ctx.beginPath();for (let i = 0; i < r.p.length; i += 2) {const [x, y] = P(r.p[i], r.p[i + 1]);i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);}ctx.stroke();
       };
-      sorted.filter(r => isPath(r.k)).forEach(draw);paintStreets(ctx, d.roads, P, kx, classes);sorted.filter(r => !isPath(r.k)).forEach(draw);
+      sorted.filter(r => isPath(r.k)).forEach(draw);yield 'paths';paintStreets(ctx, d.roads, P, kx, classes);yield 'streets';sorted.filter(r => !isPath(r.k)).forEach(draw);yield 'roads';
       for (const s of d.sea) ring(s, col('grass', '#3e5d70'));
       for (const b of d.buildings) ring(b.ring.flat(), col('none', '#5a5652'));
       for (const l of d.landmarks) ring(l.ring, col('none', '#5a5652'));
-      if (!classes) {const img = ctx.getImageData(0, 0, size, size), px = img.data;for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, 0);streetClasses(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));}
+      if (classes) return c;
+      yield 'buildings';
+      // the grain, in strips of 256 rows
+      for (let y0 = 0; y0 < size; y0 += 256) {
+        const h = Math.min(256, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
+        for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
+      }
+      yield* streetClassSteps(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));
       return c;
     }
     // Ground on a regular grid with normals from the height data itself, so neighbouring tiles light the same at their seams.
@@ -878,7 +889,7 @@
     if (westTer) {
       westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
-        geoNear, geoFar, horizonMat, paint: paintPatch, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, facadeFills,
+        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
         plantTrees: (parent, list, shadow, kind) => plantTrees(parent, list, shadow, kind === 'far' ? crownGeoFar : lightCrowns, lightTrunk),
         waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
@@ -1088,7 +1099,13 @@
       ring.forEach((a, i) => {const b = ring[(i + 1) % ring.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));for (let k = 0; k < n; k++) g = Math.max(g, yLocal(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n));});
       return g > top - 1 ? top - .1 : top + 4;// (a roof edge less than 10 cm above the ground is stepped over)
     }
+    // (made once: every vehicle's walk world asked for it again, a few seconds at the start with the west's ground; issue #219)
+    let obstacleList = null;
     function obstacles() {
+      if (!obstacleList) obstacleList = makeObstacles();
+      return obstacleList.slice();
+    }
+    function makeObstacles() {
       const list = [];
       data.buildings.forEach(b => {
         const o = b.r.o;if (Math.abs(o[0]) > PLAY_HALF + 40 || Math.abs(o[1]) > PLAY_HALF + 40) return;

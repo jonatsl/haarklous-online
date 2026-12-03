@@ -81,7 +81,7 @@
   // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js (round the café room the places cut, issue #212), so the patch's plain block goes.
   if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
-  const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES) : null;
+  const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES, window.WEST && window.WestTiles ? {W: window.WEST, WT: window.WestTiles} : null) : null;
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -218,6 +218,7 @@
     if (cc && y !== undefined) {const g = cc.groundAt(x, z, y);if (g !== null) return g;}// Construction City's garage floors and ramps (vehicles give their height)
     if (kayak) {const g = kayak.groundAt(x, z, y);if (g !== null) return g;}// bridge decks over Akerselva (a vehicle well under one rides on under it, issue #147)
     if (world.bridges && y !== undefined) {const g = world.bridges.groundAt(x, z, y);if (g !== null) return g;}// road bridges (issue #139): on the deck or under it, by the height given
+    if (world.west && y !== undefined) {const g = world.west.deckAt(x, z, y);if (g !== null) return g;}// the west's bridge decks (issue #219)
     return terrainAt(x, z);
   }
   // The ground without the bridge decks: walking has the decks as floors of their own, so you also walk under them (issue #64).
@@ -271,12 +272,20 @@
   const RB = world.bridges;if (RB) {walkFloors.unshift(...RB.floors);staticObstacles.push(...RB.obstacles);}
   const walkWorld = collision.createWorld({floors: walkFloors, obstacles: staticObstacles, radius: .18, clearance: .08});
   // The west of Oslo (issue #192, west-world.js): each tile's solids come and go with the tile, in every walking and vehicle world.
-  const westSolids = new Map();
+  const westSolids = new Map(), westFloors = new Map();
   if (world.west) {
-    for (const {k, list} of world.west.solids()) {westSolids.set(k, list);collision.addStatic(walkWorld, list);}
-    world.west.onSolids = (k, list, on) => {const ws = [walkWorld, ...vehicleWorlds.values()];if (on) westSolids.set(k, list);else westSolids.delete(k);for (const w of ws) (on ? collision.addStatic : collision.removeStatic)(w, list);};
+    // (a west flat's rooms are hollowed out of its building, issue #219: homes.cityVoids('west:<tile>:<i>'))
+    const hollowed = list => homes ? list.map(o => o.bid && homes.cityVoids(o.bid) ? {...o, voids: homes.cityVoids(o.bid)} : o) : list;
+    for (const {k, list} of world.west.solids()) {const L = hollowed(list);westSolids.set(k, L);collision.addStatic(walkWorld, L);}
+    world.west.onSolids = (k, list, on) => {const ws = [walkWorld, ...vehicleWorlds.values()], L = on ? hollowed(list) : westSolids.get(k);if (on) westSolids.set(k, L);else westSolids.delete(k);if (L) for (const w of ws) (on ? collision.addStatic : collision.removeStatic)(w, L);};
+    // Bridge decks (issue #219): each built tile's decks are floors of their own in every world (you walk on them and under them).
+    world.west.onFloors = (k, list, on) => {
+      const old = westFloors.get(k);if (old) {for (const [w, h] of old.H) collision.removeFloors(w, h);westFloors.delete(k);}
+      if (on) {const H = new Map();for (const w of [walkWorld, ...vehicleWorlds.values()]) H.set(w, collision.addFloors(w, list));westFloors.set(k, {list, H});}
+    };
   }
   const vehicleWorlds = new Map();
+  if (world.west) for (const A of world.west.tiles) if (A.level === 2 && A.deckFloors) world.west.onFloors(A.k, A.deckFloors, true);// (tiles built before this)
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
   function worldFor(r) {
@@ -286,6 +295,7 @@
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       for (const list of westSolids.values()) collision.addStatic(w, list);
+      for (const e of westFloors.values()) e.H.set(w, collision.addFloors(w, e.list));
       if (fleet) fleet.applyLayer([w]);
       vehicleWorlds.set(key, w);
     }
@@ -693,7 +703,7 @@
       for (const r of d.roads) m.roads.push({...r, k: r.k === 'rail' ? 'tram' : r.k});
       for (const b of d.buildings) m.buildings.push({r: {o: b.ring.flat()}, s: b.style});
     }
-    for (const l of W.landmarks) if (l.ring) m.buildings.push({r: {o: l.ring}, s: 'brick'});
+    for (const l of W.landmarks) if (l.ring && l.kind !== 'fountain') m.buildings.push({r: {o: l.ring}, s: 'brick'});// (the fountain is no building on the map)
     return m;
   };})();
   const mapData = !world.west ? mapData0 : Object.defineProperties({...mapData0}, {areas: {get: () => [...mapData0.areas, ...westMap().areas]},
