@@ -16,7 +16,8 @@
  *   overlay(g, {P, k, d, big}) (map), snap(x, s, r) (map waypoint -> a station's entrance), deep (camera underground in a station or
  *   tunnel), keepClear(x, z, halfWidth) -> {x, z} | null, timetable: the decoded lines (test handle) }
  * Pure (Node-tested, issue #143): settle(planned, ground), walkParts({sp, L}, {W, dirW, terrain}), oldSquare(x, s),
- *   snapStation(stations, x, s, r), stationMark(S).
+ *   snapStation(stations, x, s, r), stationMark(S); (issue #226) portalWalls({end, rail0, H, railAt, v0, v1, vm}) -> a tunnel
+ *   mouth's solids, portalInStreet(L, v0, v1, onRoad) -> does it stand in a car street (then it is not built: portals.skipped).
  */
 (function (root, factory) {
   const api = factory();
@@ -135,6 +136,29 @@
     }
     return PLAN;
   }
+  // ---------- Metro tunnel mouths: their solids (pure, Node-tested; issue #226) ----------
+  // In the mouth's frame: u into the tunnel along the track (the mouth at u 0, the open cut in front from u -18), v across (the
+  // walls at v0 and v1). The two side walls in 2 m pieces, each no higher than the wall drawn there: the wing walls in front
+  // (from the portal's height down to 1.2 m over the rail), the cut-and-cover box behind the mouth (its roof, 0.45 m over the
+  // box). And the mouth itself, as high as the portal face. (Before: one solid 1.2 m over the portal along the whole box, so
+  // where the buried box ran under a street, Trondheimsveien by Sinsen, it stood out of the street as an invisible wall.)
+  const wingTop = (u, rail0, H, y) => Math.max(rail0 + H * (1 + u / 18 * .78), y + 1.2);
+  function portalWalls({end, rail0, H, railAt, v0, v1, vm}) {
+    const out = [];
+    for (let u = -18; u < end - 1e-9; u += 2) {
+      const ua = u, ub = Math.min(end, u + 2);
+      const top = ub <= 0 ? Math.max(wingTop(ua, rail0, H, railAt(ua)), wingTop(ub, rail0, H, railAt(ub))) : Math.max(railAt(ua), railAt(ub)) + H + .45;
+      out.push({ua, ub, v: v0 - .22, t: .25, top}, {ua, ub, v: v1 + .22, t: .25, top});
+    }
+    out.push({ua: .3, ub: 1.2, v: vm, t: (v1 - v0) / 2, top: rail0 + H + 1.2});
+    return out;
+  }
+  // Does the mouth (its face and the open cut in front, with the walls) stand in a car street's carriageway? L(u, v) -> [x, s];
+  // onRoad(x, s). The game does not cut streets, so such a mouth would wall the street off (Grefsenveien at Storo, issue #226).
+  function portalInStreet(L, v0, v1, onRoad) {
+    for (let u = -18; u <= 1.2; u += 1) for (let v = v0 - .5; v <= v1 + .5 + 1e-9; v += Math.max(.5, (v1 - v0 + 1) / 8)) {const q = L(u, v);if (onRoad(q[0], q[1])) return true;}
+    return false;
+  }
   function create(ctx) {
     const {T, world, data} = ctx, TT = window.TransitTimetable, TM = window.TransitModels, TS = window.TransitStations;
     const N = TT.decode(data), models = TM.create({T}), group = new T.Group();group.name = 'Transit';
@@ -202,7 +226,8 @@
     // Where a metro track goes from the open into a long tunnel (or out of one): a concrete portal with a dark inside, walls along
     // the track in front of it, and a cut-and-cover box over the first stretch, which goes on until the ground covers it. The
     // track goes down inside the box, so a train is seen driving into the mouth, not sinking into the ground. Solid for walkers.
-    const portals = [];
+    const portals = [];portals.skipped = [];
+    const onRoad = world.streets && world.streets.classAt ? (x, s) => world.streets.classAt(x, s) === world.streets.C.ROAD : null;
     {
       const groups = [];
       for (const d of N.dirs) {
@@ -233,9 +258,16 @@
         const P3 = (u, v, y) => {const q = W(...L(u, v));return [q.x, y, q.z];};
         const gr = (u, v) => {const q = W(...L(u, v));return terrain(q.x, q.z);};
         const concrete = c3(0xa7a49c), dim = c3(0x86837c), H = 5.4, rail0 = railAt(0);
-        // the cut-and-cover box: its walls (both faces), roof and ceiling, 2 m at a time, until the ground is over its roof
-        let end = 0, buried = 0;
-        for (let u = 0; u < 70 && buried < 3; u += 2) {
+        // the cut-and-cover box goes on 2 m at a time until the ground is over its roof
+        let end = 0;{let buried = 0;for (let u = 0; u < 70 && buried < 3; u += 2) {end = u + 2;if ([v0 - .45, vm, v1 + .45].every(v => gr(u + 2, v) > railAt(u + 2) + H + .8)) buried++;else buried = 0;}}
+        // No mouth in a car street (issue #226): the street is not cut, so the mouth, its cut and walls, or the box's roof where
+        // it is not under the ground would stand in the lanes (they did at Trondheimsveien by Sinsen and Grefsenveien at Storo).
+        const boxInStreet = () => {for (let u = 0; u < end; u += 1) for (let v = v0 - .5; v <= v1 + .5; v += 1) {const q = L(u, v);if (onRoad(q[0], q[1]) && gr(u, v) < railAt(u) + H + .15) return true;}return false;};// (its roof 0.3 m or more out of a street)
+        if (onRoad && (portalInStreet(L, v0, v1, onRoad) || boxInStreet())) {
+          portals.skipped.push({x: o[0], s: o[1], refs: [...new Set(g.tracks.map(t => t.d.line.ref))]});continue;
+        }
+        // the cut-and-cover box: its walls (both faces), roof and ceiling, 2 m at a time
+        for (let u = 0; u < end; u += 2) {
           const ya = railAt(u), yb = railAt(u + 2), topA = ya + H, topB = yb + H;
           for (const [v, sv] of [[v0, -1], [v1, 1]]) {
             quad(P3(u, v, ya - .4), P3(u + 2, v, yb - .4), P3(u + 2, v, topB), P3(u, v, topA), dim);
@@ -243,8 +275,6 @@
           }
           quad(P3(u, v0 - .45, topA + .45), P3(u + 2, v0 - .45, topB + .45), P3(u + 2, v1 + .45, topB + .45), P3(u, v1 + .45, topA + .45), concrete);
           quad(P3(u, v0, topA), P3(u, v1, topA), P3(u + 2, v1, topB), P3(u + 2, v0, topB), c3(0x2a2a2c));// the ceiling inside
-          end = u + 2;
-          if ([v0 - .45, vm, v1 + .45].every(v => gr(u + 2, v) > topB + .8)) buried++;else buried = 0;
         }
         // the dark inside, 3 m in: the train drives into it
         const yd = railAt(3);dark.push(...P3(3, v0, yd - .4), ...P3(3, v1, yd - .4), ...P3(3, v1, yd + H), ...P3(3, v0, yd - .4), ...P3(3, v1, yd + H), ...P3(3, v0, yd + H));
@@ -253,7 +283,7 @@
         quad(P3(-.05, v0, rail0 + H), P3(-.05, v1, rail0 + H), P3(-.05, v1, rail0 + H + 1.1), P3(-.05, v0, rail0 + H + 1.1), concrete);
         quad(P3(-.05, v0 - .45, rail0 + H + 1.1), P3(-.05, v1 + .45, rail0 + H + 1.1), P3(1.2, v1 + .45, rail0 + H + 1.1), P3(1.2, v0 - .45, rail0 + H + 1.1), dim);
         // walls along the track in front: from the portal's height down to 1.2 m over the rail, 18 m out
-        const wtop = (u, y) => Math.max(rail0 + H * (1 + u / 18 * .78), y + 1.2);
+        const wtop = (u, y) => wingTop(u, rail0, H, y);
         for (const [v, sv] of [[v0, -1], [v1, 1]]) for (let u = 0; u > -18; u -= 2) {
           const ya = railAt(u), yb = railAt(u - 2), ta = wtop(u, ya), tb = wtop(u - 2, yb);
           quad(P3(u, v, ya - .4), P3(u - 2, v, yb - .4), P3(u - 2, v, tb), P3(u, v, ta), dim);
@@ -262,8 +292,7 @@
         }
         // solid for walkers (and cars): the box's walls, the wing walls, and the mouth itself
         const gMin = Math.min(gr(0, vm), rail0) - 2;
-        const wallL = (ua, ub, v, t) => obstacles.push({points: [L(ua, v - t), L(ub, v - t), L(ub, v + t), L(ua, v + t)].map(q => W(...q)), minY: gMin, maxY: rail0 + H + 1.2, kind: 'portal'});
-        wallL(-18, end, v0 - .22, .25);wallL(-18, end, v1 + .22, .25);wallL(.3, 1.2, vm, (v1 - v0) / 2);
+        for (const w of portalWalls({end, rail0, H, railAt, v0, v1, vm})) obstacles.push({points: [L(w.ua, w.v - w.t), L(w.ub, w.v - w.t), L(w.ub, w.v + w.t), L(w.ua, w.v + w.t)].map(q => W(...q)), minY: gMin, maxY: w.top, kind: 'portal'});
         portals.push({x: o[0], s: o[1], tracks: g.tracks.length, length: end, rail: rail0, refs: [...new Set(g.tracks.map(t => t.d.line.ref))], face: W(...L(-14, vm)), look: W(...L(4, vm))});
       }
       if (pos.length) {
@@ -1041,5 +1070,5 @@
       leave: () => exitRide(), timetable: N, stations, portals, poles, active, sectionsAt, metroY, hud, inWorld, TICKET};
     return api;
   }
-  return {create, prepare, settle, walkParts, oldSquare, snapStation, stationMark, TICKET, TICKET_MIN, kindOf};
+  return {create, prepare, settle, walkParts, oldSquare, snapStation, stationMark, portalWalls, portalInStreet, TICKET, TICKET_MIN, kindOf};
 });

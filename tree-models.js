@@ -100,7 +100,7 @@
   // leaf card looks in winter.
   const CELL = {sprayA: [0, 0], sprayB: [1, 0], curtain: [2, 0], core: [3, 0], tuftA: [0, 1], tuftB: [1, 1], birch: [2, 1], birchTwig: [3, 1],
     lime: [0, 2], maple: [1, 2], chestnut: [2, 2], twig: [3, 2], bush: [0, 3], spire: [1, 3], bushTwig: [2, 3], pineCore: [3, 3]};
-  const BARE = {birch: 'birchTwig', lime: 'twig', maple: 'twig', chestnut: 'twig', bush: 'bushTwig'};
+  const BARE = {birch: 'birchTwig', lime: 'twig', maple: 'twig', chestnut: 'twig'};// (bushes keep their leaves: bare bushes read as litter)
   const PAD = 3 / 256;
   // fu across the picture (0 left, 1 right), fv up it (0 the bottom: a branch's root, 1 its tip); canvas pictures, flipY.
   const cellUV = (cell, fu, fv) => {const [cx, cy] = CELL[cell];return [(cx + PAD + fu * (1 - 2 * PAD)) / 4, 1 - (cy + 1 - PAD - fv * (1 - 2 * PAD)) / 4];};
@@ -266,17 +266,17 @@
     const inside = (p, k = .88) => {const e = ell(p);return e > k ? add(c, mul(sub(p, c), k / e)) : p;};
     // trunk to the fork, a little bent
     const lean = [(r() - .5) * .03, 0, (r() - .5) * .03], fork = [lean[0], P.fork, lean[2]];
-    tube(M, [[0, -.02, 0, .03], [0, .05, 0, .024], [lean[0] * .5, P.fork * .55, lean[2] * .5, .021], [fork[0], fork[1], fork[2], .018]], 8, .85, 3, 12);
+    tube(M, [[0, -.02, 0, .022], [0, .05, 0, .017], [lean[0] * .5, P.fork * .55, lean[2] * .5, .015], [fork[0], fork[1], fork[2], .013]], 8, .85, 3, 12);
     const tips = [];
     for (let i = 0; i < P.limbs; i++) {
       const a = i * TAU / P.limbs + r() * .8, out = .45 + .3 * r(), d = norm([Math.cos(a) * out, 1, Math.sin(a) * out]);
       const L = (P.cy - P.fork) * (1 + .5 * r()) + P.ry * .35, mid = inside(add(fork, add(mul(d, L * .55), [Math.cos(a) * .03, 0, Math.sin(a) * .03])), .7), end = inside(add(fork, mul(d, L)), .78);
-      tube(M, [[fork[0], fork[1], fork[2], .013], [mid[0], mid[1], mid[2], .009], [end[0], end[1], end[2], .005]], 6, .8, 2, 12);
+      tube(M, [[fork[0], fork[1], fork[2], .0095], [mid[0], mid[1], mid[2], .0065], [end[0], end[1], end[2], .0038]], 6, .8, 2, 12);
       // two or three sub-branches from the limb
       for (let k = 0; k < 2 + (r() < .5 ? 1 : 0); k++) {
         const from = k === 0 ? mid : end, b = a + (r() - .5) * 2.2, up = .2 + .9 * r(), sd = norm([Math.cos(b), up, Math.sin(b)]), sl = P.rx * (.45 + .45 * r());
         const sEnd = inside(add(from, mul(sd, sl))), sMid = inside(add(from, add(mul(sd, sl * .5), [0, .01, 0])), .8);
-        tube(M, [[from[0], from[1], from[2], .0055], [sMid[0], sMid[1], sMid[2], .0035], [sEnd[0], sEnd[1], sEnd[2], .0013]], 4, .75, 1, 12);
+        tube(M, [[from[0], from[1], from[2], .0042], [sMid[0], sMid[1], sMid[2], .0027], [sEnd[0], sEnd[1], sEnd[2], .001]], 4, .75, 1, 12);
         tips.push(sEnd, sMid);
       }
       tips.push(end);
@@ -472,9 +472,9 @@
       cell('sprayA', (ox, oy) => spray(x, ox, oy, 256, .4));cell('sprayB', (ox, oy) => spray(x, ox, oy, 256, 2.1));
       cell('curtain', (ox, oy) => curtain(x, ox, oy, 256));cell('core', (ox, oy) => core(x, ox, oy, 256));cell('spire', (ox, oy) => spire(x, ox, oy, 256));
       cell('tuftA', (ox, oy) => tufts(x, ox, oy, 256, 7));cell('tuftB', (ox, oy) => tufts(x, ox, oy, 256, 5));cell('pineCore', (ox, oy) => tufts(x, ox, oy, 256, 9));
-      cell('birch', (ox, oy) => birchStrands(x, ox, oy, 256));cell('birchTwig', (ox, oy) => twigs(x, ox, oy, 256, '#5e463e', true));
+      cell('birch', (ox, oy) => birchStrands(x, ox, oy, 256));cell('birchTwig', (ox, oy) => twigs(x, ox, oy, 256, '#6e5d56', true));
       for (const k of ['lime', 'maple', 'chestnut', 'bush']) cell(k, (ox, oy) => leafCluster(x, ox, oy, 256, k));
-      cell('twig', (ox, oy) => twigs(x, ox, oy, 256, '#5d544c', false));cell('bushTwig', (ox, oy) => twigs(x, ox, oy, 256, '#5a4c40', false));
+      cell('twig', (ox, oy) => twigs(x, ox, oy, 256, '#6a625b', false));cell('bushTwig', (ox, oy) => twigs(x, ox, oy, 256, '#5a4c40', false));
     }
     const atlas = new T.CanvasTexture(atlasCanvas);atlas.colorSpace = T.SRGBColorSpace;atlas.anisotropy = 4;
     // Bark (repeating): spruce scales, pine plates (tinted orange up the trunk in the shader), birch white with lenticels, a
@@ -529,7 +529,7 @@
         vec2 ddx = dFdx(uvT * 1024.0), ddy = dFdy(uvT * 1024.0);
         float lod = max(0.0, .5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
         vec4 tc = texture2D(uTrAtlas, uvT);
-        vec4 tex = vec4(tc.rgb, tc.a * (1.0 + lod * (.32 - .14 * bare)));
+        vec4 tex = vec4(tc.rgb, tc.a * (1.0 + lod * (.32 - .14 * bare)) * (1.0 - .28 * bare));// (bare twigs: thin lines, a light haze far away)
         #ifndef TR_DEPTH
         vec3 fn = normalize(cross(dFdx(vTrP), dFdy(vTrP)));
         if (isBark < .5) tex.rgb *= mix(1.0, .55, smoothstep(.0, -.75, fn.y));// (the underside of a branch is in its own shade)
