@@ -371,7 +371,7 @@
       const st = c.st, {T} = K;st.home = startOf(K, 'clear');st.grid = new K.OJ.Grid(K.data.clear.strip, .5, K.data.clear.from || .8);st.snow = !!(K.ctx.snowy && K.ctx.snowy());
       const n = st.grid.left.length, geo = new T.IcosahedronGeometry(st.snow ? .34 : .2, 1);
       // Leaves: brown-orange, each heap a little lighter or darker (the instance colour multiplies the material's).
-      st.mesh = new T.InstancedMesh(geo, st.snow ? new T.MeshStandardMaterial({color: 0xf4f7fb, roughness: .9}) : new T.MeshStandardMaterial({color: 0xb4581f, roughness: .95}), n);
+      st.mesh = new T.InstancedMesh(geo, st.snow ? new T.MeshStandardMaterial({color: 0xf4f7fb, roughness: .9}) : new T.MeshStandardMaterial({color: 0x8f4a1e, roughness: .95}), n);
       const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), col = new T.Color();
       for (let i = 0; i < n; i++) {
         const p = st.grid.centre(i), j = {x: p.x + (Math.random() - .5) * .2, s: p.s + (Math.random() - .5) * .2}, w = K.toW(j.x, j.s);
@@ -564,8 +564,8 @@
       const t = K.tex(256, 96, x => {x.fillStyle = '#fff';x.fillRect(0, 0, 256, 96);x.fillStyle = '#c62828';x.font = '900 48px Arial Black, Arial';x.textAlign = 'center';x.fillText('PØLSER', 128, 62);});
       mesh(new T.PlaneGeometry(1.2, .45), new T.MeshStandardMaterial({map: t}), 0, .58, .402, cart).castShadow = false;
       for (const x of [-.6, .6]) {const w = mesh(new T.TorusGeometry(.14, .04, 6, 14), K.M.dark, x, .14, .42, cart);}
-      mesh(new T.CylinderGeometry(.025, .025, 1.6, 6), K.M.steel, -.7, 1.8, -.3, cart);
-      const um = mesh(new T.ConeGeometry(1.1, .4, 12, 1, true), lib.paint(0xf2c230, .7), -.7, 2.6, -.3, cart);um.material.side = T.DoubleSide;
+      mesh(new T.CylinderGeometry(.025, .025, 1.6, 6), K.M.steel, .7, 1.8, .3, cart);// (the front corner: you stand behind the cart)
+      const um = mesh(new T.ConeGeometry(1.1, .4, 12, 1, true), lib.paint(0xf2c230, .7), .7, 2.6, .3, cart);um.material.side = T.DoubleSide;
       return {};
     },
     begin(K, c) {

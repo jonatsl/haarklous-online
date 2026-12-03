@@ -451,7 +451,7 @@
     scene(K, c, holes, maxRats = 24) {
       const {T, M, lib} = K, G = c.objs, g = RAT.geos(T);
       const mound = new T.InstancedMesh(new T.CylinderGeometry(.13, .36, .12, 12), lib.paint(0x5a4632, .95), holes.length), hole = new T.InstancedMesh(new T.CircleGeometry(.11, 12), new T.MeshBasicMaterial({color: 0x120d08}), holes.length);
-      const bushes = holes.filter(h => h.bush), bush = new T.InstancedMesh(new T.IcosahedronGeometry(.55, 1), lib.paint(0x3d5e2c, .95), Math.max(1, bushes.length * 2));
+      const bushes = holes.filter(h => h.bush), bush = new T.InstancedMesh(new T.IcosahedronGeometry(.55, 2), lib.paint(0x3d5e2c, .95), Math.max(1, bushes.length * 2));
       const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
       holes.forEach((h, i) => {
         m.compose(v.set(h.w.x, h.y + .04, h.w.z), q.identity(), sc.set(1, 1, 1));mound.setMatrixAt(i, m);
