@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- (none)
+- The view from Grefsenkollen, round 2 (issue #237): night lights that follow the streets, the north-west (Vinderen, Slemdal, Holmen) filled in, towers and landmarks lit.
 
 On `main`:
 - Streets through buildings (issue #231, PR #238, merged and live 3 Dec 2026): 85 streets that run through or under a building get a real opening (Edvard Griegs allé, Mastrups gate, Tore Hunds vei and more); streets that really end at a building end there; no fence where two map parts meet; shop slabs no longer trip; the metro at Storo goes into a real tunnel mouth; Helsfyr's metro entrance is off the service road.
@@ -118,6 +118,28 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · The view from Grefsenkollen, round 2: lights that follow the streets, the north-west filled in (issue #237)
+- **What:**
+  - **Night lights follow the map** (`night-lights.js`): far away whole streets go dark, not single lamps (each street has its own number), so the lit streets stay rows of points with dark between; parks, forest and water have no lights. Far street lamps are small, dim points (they were white blobs), main roads fade too (they were white bands), and fewer side streets stay lit (kept (1 km / distance)^1.6 of them, main roads (2.5 km / distance)^1.2). A building's windows go dark as a whole far away too, a little sooner than before. The lamp colour is white-warm LED (10 % old sodium orange).
+  - **The villa streets below the rock:** their lamp lines are rows of white-warm points; the soft orange band along the street is much fainter and narrower (`game-grefsen.js`, the glow only).
+  - **Far walls at night** (`game-light.js`): fewer windows lit far away, dimmer, and some whole 61 m squares dark, so the far city is not one even carpet.
+  - **The west's far windows** go dark by whole buildings like the rest (they made a bright yellow patch at the horizon).
+  - **The big blocks just below the rock** have rows of windows by day like the far walls (`WL_DISTWIN` on the near city's buildings, seen from above and 200 m or more away; up close the facade pictures stay).
+  - **The north-west** (Vinderen, Slemdal, Holmen, Gaustad, between the old square, Holmenkollen and the west; `nw-view.js`, `nw-view-data.js`, new): view only, from new OpenStreetMap data (`tools/fetch-nw-view.py`, `tools/make-nw-view.py`, `assets/osm/nw-view-osm.json.gz`). When you are high up its map (streets, forest, parks, pitches, water) is painted once onto the far land, and its 6,688 buildings stand as boxes (4,660 villas with hip roofs) in two instanced meshes; at night its windows and street lamps are lit like the rest. Nothing to walk on there. The data is 620 KB; the game file is 15.5 MB.
+  - **Towers and landmarks at night:** towers of 50 m or more (Oslo Plaza, Postgirobygget, the Barcode row) have more lit windows, more of them cool white-blue, and a ring of light round the top; the Opera's glass foyer and MUNCH's leaning slab have their own lights (`NightLights.landmarkLights`, from the landmark data the existing models in `game-landmarks.js` use; no second landmark system).
+  - **Cost** at the photo camera (headless Chrome, one run): by day 728 draw calls / 5.45 M triangles, at night 691 / 4.86 M (round 1: about 770 / 5.6 M). The north-west adds 2 draw calls and about 85,000 triangles while you are high up.
+- **Why:** issue #237 (the owner: the view does not look detailed enough; it should look like his photo).
+- **Still different from the photo:**
+  - The far city at night is still brighter and more even than in the photo; the photo is darker overall, with bigger dark areas (the river valley, parks, roofs) and dimmer, more orange far lights.
+  - The villas just below the rock (within about 450 m) are darker in the game; in the photo they are the brightest part, full of lit windows and street lamps.
+  - The centre: the towers now stand out as white-blue strokes with lit tops, but the photo's bright cluster (Oslo S, Bjørvika) is broader and bluer, and sits further right in the frame than ours (the camera's heading was set in round 1 and not checked again).
+  - Shapes: Oslo Plaza, Postgirobygget and the Barcode row are the map's outlines raised to their real heights (flat tops: no Plaza glass top, no Postgiro slanted top); the Opera and MUNCH keep the models they had.
+  - The north-west's houses are coloured boxes with hip roofs and no trees of their own (the forest is painted); no street lamp poles there, only the lights.
+- **Where:** `night-lights.js`, `game-light.js`, `game-grefsen.js` (glow only), `west-world.js` (far window numbers, lamp sizes), `surroundings.js` (the north-west overlay on the far land, `distWindows`), `nw-view.js`, `nw-view-data.js`, `tools/fetch-nw-view.py`, `tools/make-nw-view.py`, `assets/osm/nw-view-osm.json.gz` (new), `game-main.js` (one line), `index.html`, `tests/grefsen-view.test.cjs`, `tests/grefsen-view-2.test.cjs` (new), `haarklous-game.html`. No tree code changed, no new controls, no Worker change, vehicles unchanged (12,598).
+- **Checked:** the whole test suite after the last merge of `main` (577 of 577); the load check; day and night pictures from the photo camera next to the photo (not in the repo).
+- **Not checked:** a real PS4 controller; the north-west from a helicopter or Holmenkollen's platform (it is built the first time you are high anywhere); a slow PC (the paint takes 7 short steps).
+- **Status:** branch `feat/grefsen-view-2`, pull request open, not merged or deployed yet.
 
 ### 2026-12-03 · Streets through buildings, and the other streets that ended in a wall (issue #231)
 - **What:**
