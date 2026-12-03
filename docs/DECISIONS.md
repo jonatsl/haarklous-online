@@ -122,7 +122,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **How it stays fast:**
   - A parked vehicle's model is made only when its tile is built (within 650 m); far ones cost nothing. They are drawn with the same shared instanced meshes as the city cars.
   - Trains, trams and buses are the same system as before; no new lights.
-  - Checked: about 70–130 draw calls and 0.13–0.3 M triangles at Majorstuen and Bekkestua.
+  - Checked (headless, after merging main): about 100 draw calls and 0.2 M triangles on the platform at Bekkestua, about 250 draw calls and 0.37 M triangles driving at Majorstuen.
 - **Choices made (the owner can change them):**
   - The west's vehicles get numbers after every older vehicle (the old ones keep their numbers). Total vehicles in the game: 12,638 (3,405 new).
   - How many: a fixed share of the places OpenStreetMap gives (streets, car parks), more in the centres. The plan is made by a tool and stored, so it is the same on every computer.
