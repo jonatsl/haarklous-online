@@ -13,7 +13,20 @@ const list = GP.decode(PLACES), west = list.filter(p => p.patch === 'west');
 const inside = (p, ring) => {let c = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;}return c;};
 const preps = GP.prepareWest(list, {W, WT});
 const ix = WT.index(W), grids = new Map(), grid = k => {if (!grids.has(k)) grids.set(k, WT.heights(W.tiles[k], W.step));return grids.get(k);};
-const height = (x, s) => {const k = ix.at(x, s);return k < 0 ? 0 : WT.heightOn(grid(k), x, s);};
+const natural = (x, s) => {const k = ix.at(x, s);return k < 0 ? 0 : WT.heightOn(grid(k), x, s);};
+// The ground as the game builds it: each tile's street surface, as west-world.js makes it (the rows are 30 m inside their tile,
+// so no blending with the next tile there).
+const RS = require('../road-surface.js'), surfaces = new Map(), MARGIN = 96;
+const surfaceOf = k => {
+  if (surfaces.has(k)) return surfaces.get(k);
+  const t = W.tiles[k], x0 = t.x0 - MARGIN, s0 = t.s0 - MARGIN, x1 = t.x1 + MARGIN, s1 = t.s1 + MARGIN;
+  const inBox = r => {for (let i = 0; i < r.p.length; i += 2) if (r.p[i] >= x0 - 30 && r.p[i] <= x1 + 30 && r.p[i + 1] >= s0 - 30 && r.p[i + 1] <= s1 + 30) return true;return false;};
+  const roads = W.tiles.filter(u => u.x0 <= x1 && x0 <= u.x1 && u.s0 <= s1 && s0 <= u.s1).flatMap(u => WT.decode(W, u).roads).filter(inBox);
+  const G = {id: 1000 + k, name: 'west ' + k, x0, s0, step: W.step, nx: Math.round((x1 - x0) / W.step) + 1, ns: Math.round((s1 - s0) / W.step) + 1, nat: (i, j, x, s) => natural(x, s)};
+  const R = RS.create({natural, grids: [G], gridFor: (x, s) => x >= x0 && x <= x1 && s >= s0 && s <= s1 ? G : null, sets: [{roads, owns: (x, s) => ix.at(x, s) >= 0}], easeFrom: 0});
+  surfaces.set(k, R);return R;
+};
+const height = (x, s) => {const k = ix.at(x, s);return k < 0 ? 0 : surfaceOf(k).height(x, s);};
 
 test('the west rows: after every older place, 25 or more, spread over the west, with clothes shops and barbers', () => {
   const firstWest = list.findIndex(p => p.patch === 'west');
@@ -46,7 +59,7 @@ test('every west room is cut into its building, 30 m inside its tile, and no two
   }
 });
 
-test('from the street through the door to the counter (the tile\'s ground), and back out', () => {
+test('from the street through the door to the counter (on the tile\'s street surface), and back out', () => {
   const toWorld = (x, s) => ({x, z: s}), fails = [];
   for (const q of preps) {
     const P = GP.plan(q, {toWorld, height: (x, z) => height(x, z)}), F = q.frame, o = q.at(F.W / 2, F.D / 2);

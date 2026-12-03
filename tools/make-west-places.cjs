@@ -71,6 +71,22 @@ function main() {
   const grid = k => {if (!grids.has(k)) grids.set(k, WT.heights(W.tiles[k], W.step));return grids.get(k);};
   const decoded = k => {if (!dec.has(k)) dec.set(k, WT.decode(W, W.tiles[k]));return dec.get(k);};
   const height = (x, s) => {const k = ix.at(x, s);return k < 0 ? null : WT.heightOn(grid(k), x, s);};
+  // The ground as the game builds it near you: the tile's street surface (west-world.js surface(): flat streets, the ground
+  // beside them eased back to the terrain model). It can be metres off the terrain model where a street crosses the metro's
+  // cut (Bekkestua), so doors and floors are checked against it. (30 m inside the tile: no blending with the next tile.)
+  const RS = require(path.join(ROOT, 'road-surface.js')), surfaces = new Map(), MARGIN = 96;
+  const near96 = (a, b) => a.x0 <= b.x1 + MARGIN && b.x0 <= a.x1 + MARGIN && a.s0 <= b.s1 + MARGIN && b.s0 <= a.s1 + MARGIN;
+  const surfaceOf = k => {
+    if (surfaces.has(k)) return surfaces.get(k);
+    const t = W.tiles[k], x0 = t.x0 - MARGIN, s0 = t.s0 - MARGIN, x1 = t.x1 + MARGIN, s1 = t.s1 + MARGIN;
+    const inBox = r => {for (let i = 0; i < r.p.length; i += 2) if (r.p[i] >= x0 - 30 && r.p[i] <= x1 + 30 && r.p[i + 1] >= s0 - 30 && r.p[i + 1] <= s1 + 30) return true;return false;};
+    const roads = W.tiles.map((u, j) => j).filter(j => j === k || near96(t, W.tiles[j])).flatMap(j => decoded(j).roads).filter(inBox);
+    const nat = (x, s) => {const h = height(x, s);return h === null ? 0 : h;};
+    const G = {id: 1000 + k, name: 'west ' + k, x0, s0, step: W.step, nx: Math.round((x1 - x0) / W.step) + 1, ns: Math.round((s1 - s0) / W.step) + 1, nat: (i, j, x, s) => nat(x, s)};
+    const R = RS.create({natural: nat, grids: [G], gridFor: (x, s) => x >= x0 && x <= x1 && s >= s0 && s <= s1 ? G : null, sets: [{roads, owns: (x, s) => ix.at(x, s) >= 0}], easeFrom: 0});
+    surfaces.set(k, R);return R;
+  };
+  const built = (k, x, s) => surfaceOf(k).height(x, s);
   const boxOf = ring => {let x0 = 1e9, s0 = 1e9, x1 = -1e9, s1 = -1e9;for (const [x, s] of ring) {x0 = Math.min(x0, x);x1 = Math.max(x1, x);s0 = Math.min(s0, s);s1 = Math.max(s1, s);}return {x0, s0, x1, s1};};
   const ins = (p, ring) => {let c = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;}return c;};
   const segPt = (p, s) => {const dx = s.b[0] - s.a[0], ds = s.b[1] - s.a[1], L = dx * dx + ds * ds || 1, t = Math.max(0, Math.min(1, ((p[0] - s.a[0]) * dx + (p[1] - s.a[1]) * ds) / L));return [s.a[0] + dx * t, s.a[1] + ds * t];};
@@ -117,12 +133,12 @@ function main() {
       const rec = {edge: [cd.a, cd.c], t: [cd.t0, cd.t1], depth: nt.depth, doorA: 0}, cu = GP.cut(ring, rec);if (!cu) continue;
       const F = cu.frame, at = GP.frameAt(F);
       let maxH = -1e9, bad = false;
-      for (let ii = 0; ii <= 6; ii++) for (let jj = 0; jj <= 6; jj++) {const q = at(F.W * ii / 6, F.D * jj / 6), h = height(q[0], q[1]);if (h === null || !inside30(b.k, q)) bad = true;else maxH = Math.max(maxH, h);}
+      for (let ii = 0; ii <= 6; ii++) for (let jj = 0; jj <= 6; jj++) {const q = at(F.W * ii / 6, F.D * jj / 6), h = inside30(b.k, q) ? built(b.k, q[0], q[1]) : null;if (h === null || !Number.isFinite(h)) bad = true;else maxH = Math.max(maxH, h);}
       if (bad) continue;
       const tryA = [];for (let q = 1.6; q <= F.W - 1.6; q += .5) tryA.push(q);
       const want = (x - F.o[0]) * F.u[0] + (s - F.o[1]) * F.u[1];tryA.sort((p, q) => Math.abs(p - want) - Math.abs(q - want));
       for (const aD of tryA) {
-        const out = at(aD, -1.5), out2 = at(aD, -3), far = at(aD, -8), hOut = height(out[0], out[1]);
+        const out = at(aD, -1.5), out2 = at(aD, -3), far = at(aD, -8), hOut = inside30(b.k, out) ? built(b.k, out[0], out[1]) : null;
         if (hOut === null || maxH + .05 - hOut > .85 || hOut - maxH > .3 || !inside30(b.k, far) || inAnyBuilding(out) || inAnyBuilding(out2) || onCarriageway(out) || blocked(out[0], out[1])) continue;
         const Ld = cd.L, ud = cd.u, p0 = [cd.a[0] + ud[0] * Ld * cd.t0, cd.a[1] + ud[1] * Ld * cd.t0], door = at(aD, 0);
         rec.doorA = (door[0] - p0[0]) * ud[0] + (door[1] - p0[1]) * ud[1];

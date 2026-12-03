@@ -179,7 +179,7 @@
       const inBox = r => {for (let i = 0; i < r.p.length; i += 2) if (r.p[i] >= x0 - 30 && r.p[i] <= x1 + 30 && r.p[i + 1] >= s0 - 30 && r.p[i + 1] <= s1 + 30) return true;return false;};
       const G = {id: 1000 + A.k, name: 'west ' + A.k, x0, s0, step: W.step, nx: Math.round((x1 - x0) / W.step) + 1, ns: Math.round((s1 - s0) / W.step) + 1, nat: (i, j, x, s) => K.natural(x, s)};
       const sets = [{roads: [A, ...A.nb].flatMap(U => U.d.roads).filter(inBox), owns: westOwns}, ...K.globalSets.map(q => ({roads: q.roads.filter(inBox), owns: q.owns})).filter(q => q.roads.length)];
-      A.G = G;A.R = K.RoadSurface.create({natural: K.natural, grids: [G], gridFor: (x, s) => x >= bx.x0 && x <= bx.x1 && s >= bx.s0 && s <= bx.s1 ? G : null, sets, slabsAt: K.slabsAt});
+      A.G = G;A.R = K.RoadSurface.create({natural: K.natural, grids: [G], gridFor: (x, s) => x >= bx.x0 && x <= bx.x1 && s >= bx.s0 && s <= bx.s1 ? G : null, sets, slabsAt: K.slabsAt, easeFrom: 0});
       return A.R;
     }
     const insideRing = (x, s, ring) => {let r = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > s) !== (b[1] > s) && x < (b[0] - a[0]) * (s - a[1]) / (b[1] - a[1]) + a[0]) r = !r;}return r;};
