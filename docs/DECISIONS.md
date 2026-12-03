@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Odd jobs (issue #225): job boards round the city (paper posters, poster columns, park notice boards and digital screens at 16 real places; □ opens the list, ✕ takes a job) with fifteen small jobs: a rat hunt by Akerselva with an air rifle, a rat catcher with a shovel and a sack (delivered to Rotte-Ragnar's cargo bike), bottle collecting, dog walking, a paper round, parking warden, graffiti cleaning, flyers, Christmas trees (December), snow or leaves, river clean-up by kayak, removal boxes, a lost cat, street music and a hot dog stand. Paid in game money; best shifts saved; four badges.
+- Odd jobs (issue #225, branch `feat/job-posters`, PR #232): job boards round the city (paper posters, poster columns, park notice boards and digital screens at 16 real places; □ opens the list, ✕ takes a job) with fifteen small jobs: a rat hunt by Akerselva with an air rifle, a rat catcher with a shovel and a sack (delivered to Rotte-Ragnar's cargo bike), bottle collecting, dog walking, a paper round, parking warden, graffiti cleaning, flyers, Christmas trees (December), snow or leaves, river clean-up by kayak, removal boxes, a lost cat, street music and a hot dog stand. Paid in game money; best shifts saved; four badges.
 - No invisible walls across streets (issue #226, branch `fix/vogts-wall`, PR #230): Vogts gate is open end to end (its old wall went on 4 Nov); the metro tunnel mouths no longer stand across Trondheimsveien by Sinsen and Grefsenveien at Storo; street lamps that hang over the street on a wire no longer stand as poles in the lanes; a test walks every street of the map and fails on a wall across one.
 
 On `main`:
@@ -150,7 +150,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - In headless Chrome with a faked DualShock 4: the home poster and its prompt; □ opened the board list, ↓ moved, ○ closed it; the Torshov screen; ✕ on the Akerselva board set the waypoint; □ at the sign started the rat hunt; 3 rats shot with R2 and paid (75 kr).
   - Shovel: 2 rats knocked out with R2, □ put them in the sack, □ at the cargo bike delivered them, 80 kr paid. Leaves cleared to 98 % (200 kr). Graffiti: 6 boxes scrubbed by holding □ (270 kr). Street musician: 85 notes (519 kr). Hot dog stand: one order made with ← and □, served with ✕ (30 kr).
   - Not tried in the browser: bottles, dog, papers, warden, flyers, Christmas trees, river, removal, cat.
-- **Status:** STATUS
+- **Status:** branch `feat/job-posters`, PR #232 (https://github.com/jonatsl/haarklous-online/pull/232), not merged, not deployed.
 
 ### 2026-12-03 · No invisible walls across streets (issue #226)
 - **What the wall was:** the owner's wall across Vogts gate stood where the gamle-oslo district (south) met the Myren piece (north): from 4 Nov 2026 back, there was no walk floor between them (local s 520 … 600, around (-844, 599) on Vogts gate, just south of Sandaker), so walkers and cars stopped at a straight line from building to building while trams ran through. It went with PR #80 (4 Nov 2026, the gamle-oslo / Myren seam, commit 9c96a94). A rebuilt game from before #80 still shows it: the new test stops at s 520 going south and s 600 going north, and finds walls on Holsts gate, Sandakerveien and Valdresgata at the same seam.
