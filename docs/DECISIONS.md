@@ -132,7 +132,8 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - Costs more: inside the forest 333 / 2.59 M -> 438 / 3.2 M, and over the forest in a helicopter 675 / 2.64 M -> 698 / 3.67 M (the full trees near you and the pictures of every tree within 230 m). The headless frame rate did not drop anywhere (20-28 fps).
   - The trees alone (the frame with the trees shown minus hidden): home 1.65 M -> 1.76 M (before the far-forest tiles), Torshovparken 3.33 M -> 1.81 M, Majorstuen 2.39 M -> 0.89 M. The numbers vary by about ± 0.4 M from run to run.
   - The "before" build is main before PR #230 (lamps on wires).
-- **Checked:** screenshots at home, Torshovparken, Birkelunden (day, snow, night), Grefsenkollen (photo view, night with snow), the ski slope, inside the forest, the hill from the city, Majorstuen, Holmenkollen and from a helicopter; the whole suite; the load check.
+- **Checked:** screenshots at home, Torshovparken, Birkelunden (day, snow, night), Grefsenkollen (photo view, night with snow), the ski slope, inside the forest, the hill from the city, Majorstuen, Holmenkollen and from a helicopter (the real date is December, so the broadleaf trees are bare there), and every model in a small test page (summer leaves, winter, night, 2 km away, from the air); the whole suite after merging main (537 tests pass); the load check (vehicles 12,598).
+- **Not done:** no summer picture inside the game itself (summer only in the test page); trees cost more triangles inside the forest and from a helicopter over it; the arena's own tree solids and the prop hunt trees' hit boxes are as before.
 - **Status:** branch `feat/real-trees`, pull request open (not merged, not deployed).
 
 ### 2026-12-03 · Odd jobs: job boards round the city and fifteen jobs (issue #225)
