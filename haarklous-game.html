@@ -237,6 +237,7 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
 #waypoint.edge .wp-arrow{display:block}
 .lg.wp{background:#a83dff;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
 .lg.bikes{background:#1f4fa3}
+.lg.rink{background:#1d4f9a;border-radius:50%}.lg.pond{background:#4fa3d1;border-radius:50%}.lg.badminton{background:#6a1b9a;border-radius:50%}/* issue #227 */
 .lg.turvei{background:#d0782f;border-radius:2px;height:5px;vertical-align:2px}
 .lg.heli{background:#1565c0}
 .lg.flat{background:#2e7d32;border-radius:3px}.lg.myflat{background:#c9a227;border-radius:3px}
@@ -1126,8 +1127,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
@@ -1142,6 +1143,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
       ['skijump', 'Push off from the bar · at the edge: jump · in the air: Telemark landing · result board: jump again'],
       ['ski', 'Hop (over a bump: bigger air) · on the T-bar: hold to ride up faster · result board: the same course again'],
+      ['skate', 'A small jump'],
       ['drone', 'Reset after a crash'],
       ['weapons', 'Hold in the yellow ring: start a gun game'],
       ['paintball', 'Admin: hold to start'],
@@ -1159,8 +1161,9 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['skydive', 'Back to your seat · freefall: back loop'],
       ['skijump', 'Leave the start bar · out-run: brake · result board: done'],
       ['ski', 'Standing still: skis off · in a run: give up · on the T-bar: let go · result board: ski on'],
+      ['skate', 'Slow: skates off (with a stick: off the rink) · in a shoot-out: stop it'],
       ['drone', 'Pack the drone away'],
-      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'],
+      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
       ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair'],
       ['menu', 'Close, back, leave'],
@@ -1177,6 +1180,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
       ['skijump', 'The lift (museum lobby, viewing platform) · in the start house: sit on the bar · in the air: two-foot landing'],
       ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
+      ['skate', 'At a rink\'s hut or edge: put on skates (by the hockey rink: skates and a stick) · on skates by the hockey rink: take a stick · with a stick: a shoot-out (5 pucks)'],
+      ['badminton', 'By a court in the hall: take a racket and play'],
       ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
       ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
       ['paintball', 'Reload'],
@@ -1195,6 +1200,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['skydive', 'Freefall: barrel roll'],
       ['skijump', 'Result board: the replay from the judges\' tower'],
       ['ski', 'Result board: ski on'],
+      ['skate', 'A spin'],
+      ['badminton', 'Before the first point: the AI\'s level (Easy, Club player, Elite)'],
       ['weapons', 'Next weapon'],
       ['paintball', 'Admin: paint / reball · hold: leave'],
       ['prophunt', 'Hider: taunt · hold: leave'],
@@ -1205,6 +1212,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['drone', 'Angle ↔ acro'],
       ['skydive', 'Canopy: left front riser (diving turn)'],
       ['skijump', 'On the bar: a lower gate'],
+      ['skate', 'Skate backwards ↔ forwards'],
       ['climbing', 'Grip with the left hand (as L2)'],
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
@@ -1224,6 +1232,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['board', 'Foot brake'],
       ['skijump', 'Out-run: brake'],
       ['ski', 'Brake: snow-plough · fast: a hockey stop with a snow spray'],
+      ['skate', 'Stop · fast: a hockey stop with an ice spray'],
+      ['badminton', 'Hold when you hit a high shuttle: smash'],
       ['site', 'Brake, reverse · excavator: left track back · cranes: hoist down'],
       ['air', 'Plane: wheel brakes'],
       ['weapons', 'Aim'], ['paintball', 'Aim'], ['prophunt', 'Hunter: aim'],
@@ -1242,6 +1252,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['kayak', 'Hold while paddling: sprint'],
       ['skijump', 'In the air: hold to open the V'],
       ['ski', 'Hold: tuck (faster, wider turns)'],
+      ['skate', 'With a hockey stick: hold, then let go to shoot (full power lifts the puck)'],
+      ['badminton', 'Swing (timing!), serve'],
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
@@ -1252,14 +1264,15 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['kayak', 'Hold: sprint'],
       ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
       ['weapons', 'Hostage rescue: run'],
-      ['ski', 'Hold: tuck (as R2)']]},
+      ['ski', 'Hold: tuck (as R2)'],
+      ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
       ['air', 'Chase camera, other views'],
       ['drone', 'FPV ↔ view from behind the drone'],
       ['skydive', 'Outside view'],
-      ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'],
+      ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'], ['skate', 'Chase camera ↔ first person'],
       ['menu', 'Pause menu: the feed']]},
     {id: 'options', glyph: 'Options', name: 'Options', uses: [
       ['foot', 'Pause and settings'],
@@ -1298,6 +1311,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['board', '←→ lean to carve'],
       ['skijump', 'In-run: ↓ crouch (faster), ←→ balance · in the air: ↑↓ lean forward / back, ←→ roll'],
       ['ski', '←→ carve turns · ↑ skate (push off) · ↓ brake (snow-plough)'],
+      ['skate', '↑ skate (strides) · ←→ turn on the edges · ↓ slow down'],
+      ['badminton', 'Move (↑ toward the net) · when you hit: ↑ clear, ↓ drop, nothing: a drive · ←→ aim'],
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
@@ -1306,7 +1321,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -1332,7 +1347,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
-    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
     KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
@@ -1425,6 +1440,15 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Disc golf round', 'Walk to the next tee after each hole (□ takes you straight there); the minimap shows the course · online you play together with the others in your lobby – □ at a tee joins their round, you see their discs fly, and the shared scorecard shows who is away (throws next, nobody has to wait)']]},
     {id: 'minigolf', title: 'Minigolf', items: [
       ['Minigolf', 'The real courses: Torshov and Grünerløkka (18 holes, ticket at the kiosk), Jordal park (free) and Oslo Camping, the minigolf bar in Møllergata (ticket and drinks at the bar, 11 holes upstairs, 7 downstairs) · □ at a tee starts · aim with the right stick (the left stick fine-tunes) · hold R2 and let go to putt (the meter goes up and down) · L2 shows the whole lane · max 7 strokes a hole · walk to the next tee (□ takes you there) · ○ quit']]},
+    {id: 'skate', title: 'Ice skating and ice hockey', items: [
+      ['Where', 'Real rinks and ponds (⛸ ❄ 🏒 on the map): Spikersuppa, Frogner stadion, Voldsløkka, Jar, Tøyen, Storo, the bandy pitches; Frognerdammen, Smestaddammen, Holmendammen, Trollvann, Nydalsdammen and more · the sign at each hut says open or closed and why'],
+      ['When', 'Made ice: November to March (and while snow lies) · ponds: only when it has been cold (the real weather: −4 °C or colder, or snow on the ground) · 0 to −4 °C: thin ice – keep away from the red flags'],
+      ['Skating', '□ at the hut or the edge puts on skates (free) · left stick ↑ skate, ←→ turn · L3 sprint · L2 stop (fast: a hockey stop) · L1 backwards · ✕ jump · △ spin · hit the boards fast and you fall · ○ skates off · R3 camera'],
+      ['Ice hockey', 'Frogner stadion, Voldsløkka and Jar have goals: □ by the rink takes a stick · skate onto the puck to carry it · hold R2, let go to shoot (full power lifts it) · □ a shoot-out: 5 pucks against the goalie · others with a stick on the same rink play with you (teams by lobby colour, first to 3)'],
+      ['At night', 'The rinks are floodlit']]},
+    {id: 'badminton', title: 'Badminton', items: [
+      ['Halls', 'Grefsenhallen and Hovseterhallen (🏸 on the map): walk in, □ by a court takes a racket · against Ingrid (△ before the first point: Easy, Club player, Elite) or another player on the same court'],
+      ['Play', 'R2 swing (timing!) and serve · when you hit: stick ↑ a clear, ↓ a drop, nothing a drive · L2 on a high shuttle: smash · ←→ aim · you run to the shuttle by yourself, the stick helps · first to 11 (two clear, 15 at most) · ○ quit']]},
     {id: 'tabletennis', title: 'Table tennis', items: [
       ['Table tennis', 'Schous plass, against Ola: R2 swing (early = cross-court, late = down the line) · aim with the camera · L2 smash · left stick ←→ move · R2 serves · first to 11 · ○ quit']]},
     {id: 'climbing', title: 'Climbing gyms', items: [
@@ -9133,6 +9157,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         // Ski jumping (issue #193): the landing (a heavy thump and the skis slapping the snow); the crowd (a roar that swells, cheers).
         // Downhill skiing (issue #194): a hockey stop's spray of snow (a hissing scrape); a slalom pole knocked (a plastic clack).
         case 'skiSpray': burst(3800, .7, .38, .02, .7, 'highpass');burst(900, .6, .18, .02, .5, 'bandpass');break;
+        // Ice (issue #227): a skate's stroke (a short scrape of the blade), the ice cracking, the puck on the stick and the boards,
+        // the shuttlecock (a soft hollow pock) and the smash.
+        case 'skate': burst(5200, 1.4, .1, .01, .16, 'bandpass');burst(2600, 2, .05, .005, .1);break;
+        case 'crack': tone(180, 60, .3, .002, .5, 'sawtooth');burst(900, 1, .4, .002, .5, 'lowpass');for (let i = 0; i < 5; i++) burst(rand(2500, 6000), 4, .2, .001, .06, 'bandpass', t + .05 + i * rand(.04, .12));break;
+        case 'puck': burst(1400, 2.5, .45, .001, .04);tone(500, 300, .15, .001, .05, 'triangle');break;
+        case 'boards': burst(160, .8, .55, .003, .22, 'lowpass');burst(1000, 1.2, .18, .002, .1);break;
+        case 'shuttle': tone(900, 620, .12, .001, .04, 'triangle');burst(3200, 3, .14, .001, .02);break;
+        case 'smash': burst(2600, 1.5, .35, .001, .05);tone(700, 300, .18, .001, .06, 'triangle');break;
         case 'pole': burst(1800, 3, .4, .001, .05);tone(620, 380, .12, .002, .09, 'triangle');break;
         case 'skiLand': burst(140, .7, .7, .004, .22, 'lowpass');burst(2400, .8, .25, .002, .3, 'highpass');tone(80, 45, .35, .003, .18);break;
         case 'crowd': burst(700, .35, .32, .5, 2.6, 'bandpass');burst(1500, .5, .16, .7, 2.2, 'bandpass', t + .2);for (let i = 0; i < 10; i++) tone(rand(280, 760), rand(420, 980), .025, .06, .5, 'sawtooth', t + .15 + i * .12);break;
@@ -11459,9 +11491,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   // haarklous-look-v1 (issue #197): your look (hair, beard, clothes …) and the clothes you have bought (game-look.js).
   // haarklous-skijump-v1 (issue #193): your ski jumps in Holmenkollbakken (the longest, the top 10, how many, today's longest).
   // haarklous-slalom-v1 (issue #194): your slalom and giant slalom runs in Grefsenkleiva (the best, the top 10, how many, today's best).
+  // haarklous-ice-v1, haarklous-badminton-v1 (issue #227): your shoot-out best, km skated, hockey wins; badminton games and wins per level.
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -11486,6 +11519,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
+      if (k === 'haarklous-ice-v1') {const o = obj(t);if (num(o.rounds) > 0 || num(o.km) > 0) return true;continue;}// skating and hockey (issue #227)
+      if (k === 'haarklous-badminton-v1') {if (num(obj(t).games) > 0) return true;continue;}
       if (k === 'haarklous-oddjobs-v1') {if (Object.keys(plain(obj(t).done)).length) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
@@ -11551,6 +11586,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const SS = (typeof window === 'undefined' ? globalThis : window).SkiSlope, x = obj(a), y = obj(b);
       return JSON.stringify(SS ? SS.merge(x, y) : num(y.runs) > num(x.runs) ? y : x);
     },
+    // Ice skating and hockey, badminton (issue #227): their own merges (ice-rules.js, badminton.js): the better of each number.
+    'haarklous-ice-v1': (a, b) => {const IR = (typeof window === 'undefined' ? globalThis : window).IceRules;return JSON.stringify(IR ? IR.merge(obj(a), obj(b)) : num(obj(b).rounds) > num(obj(a).rounds) ? obj(b) : obj(a));},
+    'haarklous-badminton-v1': (a, b) => {const BD = (typeof window === 'undefined' ? globalThis : window).Badminton;return JSON.stringify(BD ? BD.merge(obj(a), obj(b)) : num(obj(b).games) > num(obj(a).games) ? obj(b) : obj(a));},
     // Odd jobs (oddjobs.js merge): the better best of each job, the larger counts.
     'haarklous-oddjobs-v1': (a, b) => {
       const OJ = (typeof window === 'undefined' ? globalThis : window).OddJobs, x = obj(a), y = obj(b);
@@ -23368,6 +23406,18 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
     {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 25 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
     {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
+    // Ice skating, ice hockey and badminton (issue #227).
+    {id: 'skater', icon: '⛸️', name: 'On thin blades', how: 'Skate 1 km in all on the ice rinks and frozen ponds (□ at the hut by a rink puts on skates).', kr: 50, test: f => !!f.records.marks?.skater},
+    {id: 'pond-skate', icon: '❄️', name: 'Pond skater', how: 'Skate on a frozen pond or dam (Frognerdammen, Trollvann …) when the weather allows it.', kr: 50, test: f => !!f.records.marks?.['pond-skate']},
+    {id: 'thin-ice', icon: '🧊', name: 'Through the ice', how: 'Fall through the thin ice at a red-flagged spot (only when it has just frozen). Brrr.', kr: 25, test: f => !!f.records.marks?.['thin-ice']},
+    {id: 'hockey-goal', icon: '🏒', name: 'Top shelf', how: 'Score a goal at an ice hockey rink (Frogner stadion, Voldsløkka or Jar).', kr: 50, test: f => !!f.records.marks?.['hockey-goal']},
+    {id: 'hockey-hattrick', icon: '🎩', name: 'Hat trick', how: 'Score 3 of 5 in a shoot-out against the goalie.', kr: 100, test: f => !!f.records.marks?.['hockey-hattrick']},
+    {id: 'hockey-perfect', icon: '🥅', name: 'Perfect shoot-out', how: 'Score all 5 in a shoot-out.', kr: 250, test: f => !!f.records.marks?.['hockey-perfect']},
+    {id: 'hockey-win', icon: '🏆', name: 'Pick-up champions', how: 'Win an ice hockey match (first to 3) with your team against other players in your lobby.', kr: 150, test: f => !!f.records.marks?.['hockey-win']},
+    {id: 'badminton-win', icon: '🏸', name: 'Shuttle time', how: 'Beat Ingrid at badminton in Grefsenhallen or Hovseterhallen (first to 11).', kr: 50, test: f => !!f.records.marks?.['badminton-win']},
+    {id: 'badminton-elite', icon: '🥇', name: 'Elite smash', how: 'Beat Ingrid at badminton on her Elite level (△ before the first point).', kr: 200, test: f => !!f.records.marks?.['badminton-elite']},
+    {id: 'badminton-love', icon: '🧹', name: 'Eleven–love', how: 'Win a badminton game against Ingrid without losing a point.', kr: 200, test: f => !!f.records.marks?.['badminton-love']},
+    {id: 'badminton-versus', icon: '🤝', name: 'Over the net', how: 'Beat another player at badminton on the same court in your lobby.', kr: 100, test: f => !!f.records.marks?.['badminton-versus']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
@@ -24624,7 +24674,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
   function create({data, toLocal, toWorld, root, poi}) {
     const el = document.createElement('div');el.id = 'mapOverlay';el.hidden = true;
-    el.innerHTML = '<canvas></canvas><div class="map-legend"><b>Map</b><span><i class="lg home"></i>Your apartment (Haarklous plass 17A)</span><span><i class="lg flat"></i>Flat for sale (point at it or put the cross on it for the price)</span><span><i class="lg myflat"></i>The flat you bought</span><span><i class="lg case"></i>Hostage rescue</span><span><i class="lg disc"></i>Disc golf</span><span><i class="lg petanque"></i>Petanque</span><span><i class="lg you"></i>You</span><span><i class="lg others"></i>Other players in your lobby</span><span><i class="lg wp"></i>Your waypoint</span><span><i class="lg heli"></i>Helicopters (H): where each one is now</span><span><i class="lg bikes"></i>City bike dock (number = free bikes; zoom in for the name)</span><span><i class="lg turvei"></i>Akerselva – turvei (path for walking and cycling)</span><small>Left stick / drag: pan · Right stick / wheel: zoom</small><small>✕ / click: set or remove a waypoint · □ / Delete: remove it · ○ / M: close</small><small class="attr">© OpenStreetMap contributors</small></div>';
+    el.innerHTML = '<canvas></canvas><div class="map-legend"><b>Map</b><span><i class="lg home"></i>Your apartment (Haarklous plass 17A)</span><span><i class="lg flat"></i>Flat for sale (point at it or put the cross on it for the price)</span><span><i class="lg myflat"></i>The flat you bought</span><span><i class="lg case"></i>Hostage rescue</span><span><i class="lg disc"></i>Disc golf</span><span><i class="lg petanque"></i>Petanque</span><span><i class="lg you"></i>You</span><span><i class="lg others"></i>Other players in your lobby</span><span><i class="lg wp"></i>Your waypoint</span><span><i class="lg heli"></i>Helicopters (H): where each one is now</span><span><i class="lg bikes"></i>City bike dock (number = free bikes; zoom in for the name)</span><span><i class="lg turvei"></i>Akerselva – turvei (path for walking and cycling)</span><span><i class="lg rink"></i>Ice rink (⛸; 🏒 with hockey goals): made ice from November to March</span><span><i class="lg pond"></i>Pond for skating (❄): open when the weather has been cold</span><span><i class="lg badminton"></i>Badminton hall (🏸)</span><small>Left stick / drag: pan · Right stick / wheel: zoom</small><small>✕ / click: set or remove a waypoint · □ / Delete: remove it · ○ / M: close</small><small class="attr">© OpenStreetMap contributors</small></div>';
     root.append(el);
     const canvas = el.querySelector('canvas'), ctx = canvas.getContext('2d');
     const map = {open: false, cx: 0, cs: 0, scale: 2.2, waypoint: null, layer: null, course: null};
@@ -30940,6 +30990,1368 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, setCam(c) {cam = c;camInit = false;}, onSnow, snowH, env, BUMPS, startSpot, worldYaw}};
   }
   return {create};
+});
+</script><script>/* Generated by tools/make-sports.py (issue #227: ice rinks, frozen ponds, badminton halls). Map data © OpenStreetMap contributors (ODbL). */
+(typeof window === 'undefined' ? globalThis : window).SPORTS = {"attribution":"Map data (c) OpenStreetMap contributors (ODbL 1.0)","rinks":[{"id":"r11158886","name":"Spikersuppa","kind":"rink","made":true,"ring":[-2235.07,2501.94,-2173.18,2537.61,-2164.19,2522.08,-2187.49,2508.34,-2226.42,2486.23,-2228.48,2489.81,-2224.4,2492.15,-2228.98,2500.12,-2233.27,2497.65,-2235.54,2501.67]},{"id":"w4272321","name":"Frogner stadion","kind":"rink","made":true,"ring":[-3802.59,1025.58,-3708.19,1094.85,-3700.58,1098.73,-3692.91,1100.22,-3683.7,1099.69,-3675.16,1097.46,-3668.27,1093.08,-3662.59,1087.8,-3657.25,1077.56,-3655.55,1067.73,-3655.69,1061.05,-3657.63,1052.05,-3663.19,1044.0,-3670.45,1037.81,-3759.07,973.15,-3767.03,967.98,-3776.0,965.41,-3785.87,965.21,-3795.23,967.91,-3802.69,972.66,-3808.77,978.85,-3813.29,986.93,-3815.17,993.35,-3815.73,1000.35,-3814.18,1007.99,-3811.56,1015.05,-3807.98,1020.51],"hockey":{"c":[-3735.2,1032.67],"u":[0.80622,0.59162],"L":60.0,"W":30.0}},{"id":"w4709674","name":"Voldsløkka kunstisbane","kind":"rink","made":true,"ring":[-1248.69,-634.49,-1165.32,-700.74,-1203.67,-750.95,-1288.69,-684.72],"hockey":{"c":[-1226.45,-692.51],"u":[-0.78885,0.61458],"L":60.0,"W":30.0}},{"id":"w681578775","name":"Skøytebane (Tøyen)","kind":"rink","made":true,"ring":[136.6,2387.47,140.3,2393.76,144.54,2397.57,149.73,2400.84,155.37,2401.51,160.04,2401.35,165.61,2397.87,168.35,2392.67,170.2,2385.32,167.83,2381.09,171.09,2373.89,161.67,2356.81,155.29,2357.78,146.76,2361.87,140.61,2367.13,137.49,2373.22,135.71,2380.2]},{"id":"w1002250645","name":"Skøytebane (Storo)","kind":"rink","made":true,"ring":[-80.3,-1154.43,-83.39,-1141.55,-82.96,-1138.55,-81.93,-1137.43,-79.3,-1135.81,-65.1,-1131.9,-60.92,-1148.87]},{"id":"w1419690423","name":"Jar, the outdoor rink","kind":"rink","made":true,"ring":[-8873.91,2107.98,-8899.98,2123.01,-8900.96,2123.97,-8902.0,2126.21,-8902.15,2127.78,-8901.55,2129.35,-8893.71,2143.19,-8892.44,2144.23,-8890.87,2144.68,-8887.28,2144.3,-8861.29,2129.35,-8860.09,2127.64,-8859.42,2124.2,-8859.72,2122.78,-8867.19,2109.93,-8871.08,2107.76],"hockey":{"c":[-8880.64,2126.16],"u":[0.86684,-0.49858],"L":34.0,"W":17.0}},{"id":"w5046575","name":"Gressbanen","kind":"bandy","made":true,"ring":[-5606.33,-1650.0,-5632.65,-1588.12,-5533.71,-1546.07,-5507.39,-1607.94]},{"id":"w474697289","name":"Bergbanen","kind":"bandy","made":true,"ring":[-2246.46,-1513.51,-2153.64,-1548.19,-2173.96,-1602.54,-2266.79,-1567.86]},{"id":"w108114139","name":"Stabekkbanen","kind":"bandy","made":true,"ring":[-9782.83,2233.61,-9717.37,2137.95,-9770.62,2100.83,-9836.74,2201.22]},{"id":"w27241128","name":"Øvre Frognerdammen","kind":"pond","made":false,"ring":[-3941.19,941.12,-3941.96,939.67,-3938.72,929.81,-3936.89,927.14,-3935.94,924.26,-3935.14,919.07,-3936.84,916.88,-3940.39,915.11,-3946.12,916.17,-3947.57,917.24,-3948.69,919.14,-3949.27,922.53,-3946.27,925.45,-3945.91,932.45,-3947.74,940.32,-3957.28,958.98,-3963.02,962.6,-3986.69,985.1,-3994.67,994.59,-4008.22,1004.66,-4018.05,1013.97,-4020.66,1017.84,-4023.97,1029.61,-4028.82,1052.56,-4038.45,1070.07,-4042.29,1079.14,-4048.53,1097.72,-4066.4,1121.17,-4073.16,1126.69,-4079.41,1133.68,-4074.73,1136.61,-4073.97,1135.37,-4066.04,1140.5,-4066.97,1141.93,-4055.39,1149.68,-4051.14,1149.22,-4036.45,1152.93,-4026.28,1152.82,-4017.03,1150.44,-4007.91,1147.43,-4001.97,1144.51,-3995.87,1137.75,-3973.8,1102.15,-3970.3,1094.16,-3965.02,1076.94,-3962.65,1055.65,-3962.37,1043.7,-3968.33,1009.22,-3969.23,998.81,-3968.09,990.63,-3963.6,982.81,-3941.46,961.6,-3937.65,952.92,-3936.74,947.79,-3938.38,943.27,-3936.37,939.8,-3936.0,937.94,-3936.02,935.62,-3938.64,940.06],"oval":{"c":[-4004.87,1085.83],"u":[-0.38268,0.92388],"a":44.96,"b":32.11}},{"id":"w119432321","name":"Nedre Smestaddammen","kind":"pond","made":false,"ring":[-5391.19,457.66,-5378.42,441.85,-5362.93,435.47,-5347.13,414.81,-5356.3,366.51,-5362.72,356.25,-5371.73,349.98,-5423.4,389.29,-5439.2,422.72,-5439.2,436.08,-5397.87,474.07],"oval":{"c":[-5391.63,409.83],"u":[-0.70711,0.70711],"a":43.64,"b":31.17}},{"id":"r9366941","name":"Øvre Smestaddammen","kind":"pond","made":false,"ring":[-5408.33,73.54,-5405.3,69.04,-5401.28,69.05,-5401.84,67.43,-5401.15,65.96,-5410.29,64.64,-5413.14,61.04,-5417.74,50.65,-5420.45,51.9,-5424.77,54.17,-5421.3,72.2,-5422.15,80.15,-5434.32,79.99,-5444.52,74.48,-5448.91,75.17,-5462.21,84.9,-5471.29,92.99,-5470.64,96.96,-5474.11,98.7,-5476.89,98.35,-5482.99,102.82,-5483.98,106.83,-5491.03,112.63,-5490.73,115.02,-5492.37,120.37,-5499.96,129.35,-5502.69,144.48,-5510.67,149.94,-5512.71,153.86,-5512.01,180.59,-5510.25,188.25,-5502.62,194.93,-5490.63,199.04,-5484.15,197.67,-5477.64,200.02,-5469.25,205.59,-5461.95,204.52,-5449.88,203.89,-5432.44,196.56,-5415.03,182.89,-5407.15,175.76,-5398.27,168.83,-5372.42,141.06,-5368.54,135.45,-5370.84,128.65,-5374.35,122.3,-5375.58,118.03,-5372.63,116.82,-5369.46,111.68,-5371.74,106.71,-5375.57,104.26,-5376.79,91.99,-5380.78,86.82,-5390.13,84.98,-5397.09,87.98,-5404.82,87.62,-5411.64,81.05],"oval":{"c":[-5443.03,139.56],"u":[1.0,0.0],"a":44.96,"b":44.96}},{"id":"w5035873","name":"Holmendammen","kind":"pond","made":false,"ring":[-5421.94,-1120.42,-5423.85,-1073.06,-5422.9,-1032.86,-5424.81,-1009.42,-5416.67,-1003.19,-5421.94,-984.05,-5423.37,-970.65,-5402.05,-937.2,-5375.58,-941.57,-5360.1,-943.69,-5362.11,-1001.28,-5352.53,-1029.51,-5335.78,-1038.6,-5333.39,-1052.47,-5342.96,-1096.02,-5341.05,-1156.31,-5334.82,-1222.35,-5341.05,-1233.35,-5370.24,-1241.01,-5397.54,-1221.87,-5417.15,-1212.78,-5422.42,-1193.64,-5421.94,-1164.45],"oval":{"c":[-5380.62,-1065.78],"u":[0.92388,0.38268],"a":40.77,"b":40.77}},{"id":"w5660374","name":"Trollvann","kind":"pond","made":false,"ring":[1809.39,-2788.45,1809.39,-2792.79,1812.53,-2803.77,1814.4,-2812.07,1815.67,-2819.99,1818.14,-2828.96,1820.16,-2839.35,1814.77,-2854.07,1811.18,-2860.35,1803.11,-2870.21,1791.44,-2876.64,1787.02,-2877.61,1781.57,-2876.71,1777.3,-2875.44,1773.41,-2873.2,1768.7,-2873.31,1767.36,-2873.98,1765.52,-2875.77,1761.33,-2876.19,1757.6,-2875.6,1756.7,-2874.81,1750.56,-2872.04,1743.16,-2870.36,1735.16,-2871.63,1728.69,-2874.58,1721.58,-2876.53,1711.64,-2877.61,1701.24,-2875.44,1697.17,-2873.73,1693.69,-2871.14,1689.72,-2864.45,1688.34,-2860.12,1688.0,-2854.41,1688.75,-2848.55,1688.12,-2846.6,1688.23,-2839.83,1690.47,-2820.07,1693.05,-2812.97,1696.16,-2807.74,1705.24,-2798.43,1713.17,-2793.65,1717.96,-2789.77,1720.02,-2786.58,1722.48,-2781.4,1724.5,-2773.25,1727.91,-2767.08,1742.6,-2748.47,1748.66,-2741.56,1754.72,-2736.32,1755.76,-2735.58,1757.41,-2735.62,1761.84,-2733.22,1765.49,-2725.9,1767.05,-2717.91,1779.02,-2682.19,1789.34,-2662.15,1804.83,-2641.6,1833.73,-2606.62,1845.14,-2590.97,1846.93,-2586.68,1849.21,-2583.38,1851.87,-2580.69,1854.97,-2578.59,1859.72,-2580.21,1862.35,-2580.4,1865.94,-2579.75,1876.02,-2572.95,1886.97,-2563.41,1897.91,-2572.76,1894.39,-2575.83,1889.86,-2582.38,1884.1,-2593.54,1876.66,-2606.51,1870.64,-2624.94,1863.31,-2643.69,1857.1,-2663.94,1850.52,-2676.28,1844.84,-2691.37,1838.66,-2700.42,1837.39,-2706.47,1838.03,-2709.84,1837.88,-2712.9,1835.56,-2719.66,1829.25,-2731.33,1820.64,-2738.27,1818.85,-2740.51,1814.47,-2744.26,1810.92,-2746.53,1799.89,-2746.31,1798.77,-2747.17,1798.06,-2750.38,1799.14,-2752.4,1803.11,-2756.54,1806.54,-2762.37,1809.36,-2768.19,1809.69,-2784.79],"oval":{"c":[1761.47,-2818.14],"u":[1.0,0.0],"a":44.96,"b":44.96}},{"id":"r14637129","name":"Nydalsdammen (Akerselva)","kind":"pond","made":false,"ring":[-617.7,-2371.21,-622.28,-2363.06,-624.42,-2357.59,-625.4,-2349.35,-624.48,-2340.47,-627.8,-2335.91,-629.61,-2331.27,-631.01,-2326.21,-631.88,-2319.01,-631.03,-2317.6,-629.92,-2317.1,-626.47,-2306.21,-621.7,-2297.77,-619.67,-2291.73,-619.18,-2287.7,-620.52,-2280.79,-620.76,-2271.36,-620.57,-2270.72,-618.51,-2268.59,-616.26,-2262.63,-615.54,-2259.07,-556.81,-2264.5,-558.03,-2270.19,-558.05,-2281.82,-557.72,-2283.52,-558.24,-2287.18,-560.05,-2292.27,-563.29,-2298.22,-570.87,-2310.67,-576.43,-2316.88,-577.7,-2318.84,-582.63,-2323.06,-584.06,-2323.57,-585.34,-2324.62,-587.18,-2328.1,-591.14,-2332.05,-595.59,-2339.16,-599.55,-2347.73,-602.16,-2351.76,-606.5,-2359.98,-606.27,-2362.81,-604.36,-2367.64],"oval":{"c":[-593.09,-2297.38],"u":[0.70711,0.70711],"a":37.49,"b":20.83}},{"id":"r4039628","name":"Svanedammen","kind":"pond","made":false,"ring":[-2053.25,1250.9,-2049.69,1259.31,-2044.29,1266.57,-2040.25,1269.66,-2033.05,1272.18,-2026.81,1270.95,-2024.59,1268.56,-2021.2,1260.57,-2021.2,1253.17,-2022.18,1246.83,-2027.75,1242.63,-2038.59,1236.18,-2046.76,1235.52,-2051.07,1238.2,-2053.42,1244.08],"oval":{"c":[-2037.67,1252.77],"u":[0.70711,0.70711],"a":14.59,"b":10.42}},{"id":"w88035075","name":"Hovindammen","kind":"pond","made":false,"ring":[1285.29,1785.41,1280.74,1784.06,1275.77,1786.24,1265.65,1794.28,1260.42,1805.71,1259.1,1816.93,1271.63,1822.01,1279.8,1829.71,1278.13,1839.74,1285.63,1842.56,1297.37,1845.21,1312.02,1844.51,1322.16,1838.68,1340.49,1816.53,1354.7,1802.5,1362.43,1783.85,1366.08,1770.36,1368.67,1749.95,1368.33,1739.85,1366.33,1734.51,1359.72,1730.68,1351.33,1732.51,1342.53,1735.95,1329.47,1748.43,1297.31,1776.96,1293.82,1778.69,1291.23,1782.41,1288.03,1785.11],"oval":{"c":[1315.71,1798.25],"u":[-0.70711,0.70711],"a":44.96,"b":24.98}},{"id":"w371639595","name":"Teglverksdammen","kind":"pond","made":false,"ring":[1110.0,1411.38,1098.15,1418.28,1096.73,1421.63,1096.12,1421.75,1087.69,1446.15,1083.36,1445.21,1080.33,1450.61,1079.95,1450.47,1066.37,1483.83,1061.47,1482.82,1058.46,1487.07,1058.18,1486.93,1028.58,1540.09,1031.42,1547.5,1034.73,1550.94,1037.68,1553.25,1040.33,1549.64,1045.45,1544.63,1053.53,1539.28,1064.26,1530.68,1067.25,1526.9,1068.71,1523.68,1070.62,1521.81,1071.66,1519.5,1072.11,1516.76,1075.37,1509.84,1079.11,1504.49,1085.69,1497.51,1088.45,1495.81,1092.32,1494.18,1099.64,1486.53,1104.8,1482.42,1113.73,1471.53,1115.81,1468.49,1118.99,1465.61,1119.94,1464.04,1120.54,1457.25,1124.39,1445.76,1128.13,1437.98,1131.8,1435.77,1126.55,1430.82],"oval":{"c":[1102.55,1454.39],"u":[-0.38268,0.92388],"a":33.67,"b":14.64}},{"id":"w809900946","name":"Slottsdammen","kind":"pond","made":false,"ring":[-2685.48,1892.46,-2687.21,1890.76,-2689.19,1887.4,-2690.42,1883.02,-2690.32,1879.11,-2689.16,1875.94,-2686.77,1873.81,-2685.45,1869.24,-2679.82,1864.18,-2678.82,1861.75,-2678.63,1859.99,-2679.44,1856.75,-2681.3,1852.82,-2683.0,1851.24,-2684.82,1850.39,-2686.52,1850.14,-2690.23,1850.81,-2693.75,1852.5,-2695.2,1854.2,-2696.27,1856.34,-2696.39,1861.06,-2695.48,1865.31,-2695.73,1868.98,-2696.58,1872.29,-2697.53,1874.02,-2701.01,1878.15,-2701.87,1881.73,-2701.58,1886.07,-2700.76,1889.62,-2697.53,1899.56,-2692.52,1909.86,-2689.32,1914.83,-2687.18,1917.0,-2684.19,1918.89,-2680.57,1920.24,-2678.13,1920.43,-2673.78,1919.2,-2669.41,1916.12,-2666.39,1911.9,-2665.33,1908.92,-2665.08,1904.1,-2665.8,1901.42,-2666.87,1899.75,-2670.67,1897.02,-2673.37,1895.63,-2682.18,1894.19],"oval":{"c":[-2680.12,1906.39],"u":[0.92388,0.38268],"a":11.99,"b":8.56}},{"id":"r7797944","name":"Dronningdammen","kind":"pond","made":false,"ring":[-2879.24,2091.48,-2886.55,2094.55,-2894.4,2099.84,-2897.91,2104.32,-2901.57,2106.88,-2907.95,2114.89,-2911.16,2122.73,-2910.82,2127.0,-2907.94,2132.23,-2906.94,2136.63,-2902.43,2140.91,-2887.36,2148.12,-2880.1,2152.04,-2869.29,2156.62,-2865.31,2157.66,-2861.33,2157.01,-2856.09,2152.8,-2854.64,2148.54,-2859.3,2135.54,-2863.47,2120.81,-2868.33,2112.5,-2867.13,2102.18,-2865.31,2098.14,-2866.01,2093.88,-2869.92,2087.98,-2870.6,2088.11,-2872.47,2089.89],"oval":{"c":[-2883.84,2126.61],"u":[0.70711,0.70711],"a":23.76,"b":16.97}},{"id":"r11792465","name":"Kværnerdammen","kind":"pond","made":false,"ring":[681.19,3664.57,677.43,3666.83,677.45,3668.04,674.18,3679.42,674.36,3681.56,675.47,3684.06,677.39,3686.51,679.53,3687.78,682.21,3688.52,684.73,3688.42,689.6,3686.48,693.27,3685.71,700.48,3685.89,703.09,3685.33,705.08,3684.28,706.81,3682.68,707.96,3680.67,708.47,3676.82,708.15,3674.86,707.33,3673.03,705.65,3671.01,703.83,3669.85,694.94,3667.33,696.31,3664.81,693.25,3663.24,691.4,3666.24,689.3,3665.23,687.35,3662.52,686.08,3661.63],"oval":{"c":[691.43,3675.88],"u":[1.0,0.0],"a":13.39,"b":5.82}},{"id":"w108114140","name":"Tjernsrudtjernet","kind":"pond","made":false,"ring":[-9351.2,1718.3,-9312.31,1688.38,-9274.32,1629.89,-9264.45,1617.15,-9261.46,1609.36,-9262.48,1588.44,-9266.29,1584.6,-9277.01,1585.11,-9287.39,1578.62,-9302.64,1578.66,-9307.48,1571.44,-9319.91,1573.25,-9327.53,1582.06,-9339.22,1609.88,-9345.82,1662.04,-9362.57,1695.56,-9391.89,1714.72,-9395.92,1723.9,-9393.4,1731.95,-9389.5,1735.07],"oval":{"c":[-9308.52,1622.98],"u":[-0.38268,0.92388],"a":40.33,"b":28.81}},{"id":"w299679466","name":"Egerdammen","kind":"pond","made":false,"ring":[-10255.35,2650.55,-10252.3,2655.44,-10247.29,2656.3,-10241.67,2654.35,-10239.6,2650.31,-10235.08,2647.26,-10230.44,2645.3,-10228.48,2646.28,-10220.91,2644.21,-10219.82,2645.91,-10209.19,2642.25,-10206.01,2640.17,-10199.05,2616.59,-10195.64,2612.44,-10188.92,2610.6,-10187.58,2605.96,-10184.89,2600.58,-10180.37,2596.91,-10175.73,2595.69,-10169.5,2592.14,-10170.85,2589.58,-10175.24,2588.85,-10179.4,2585.31,-10181.96,2585.67,-10182.2,2589.7,-10184.16,2591.77,-10185.5,2590.68,-10185.62,2586.4,-10188.06,2585.55,-10193.81,2587.01,-10197.23,2591.77,-10197.71,2596.06,-10205.04,2599.48,-10210.78,2601.19,-10214.07,2606.08,-10214.69,2614.51,-10219.33,2617.93,-10223.23,2617.93,-10229.58,2615.0,-10239.84,2618.05,-10253.64,2624.16,-10257.18,2626.97,-10260.97,2631.37,-10261.82,2638.34],"oval":{"c":[-10229.88,2631.45],"u":[1.0,0.0],"a":23.81,"b":10.35}}],"halls":[{"id":"w519129573","name":"Grefsenhallen","patch":"grefsen"},{"id":"w133322748","name":"Hovseterhallen","patch":"holmenkollen"}]};
+</script><script>/* Ice skating and ice hockey (issue #227): the pure parts, Node-tested in tests/ice.test.cjs. The game round them is game-ice.js.
+ * Local map frame: x east, s south (metres); a heading is a bearing (0 = north = -s, + clockwise): facing (sin, -cos).
+ * - status(site, {temp, snow, date, force}) -> {open, ice 'made' | 'safe' | 'thin' | 'none', why}: when the ice is there.
+ *   Made ice (rinks, bandy pitches) is laid from November to March whatever the weather (and any time snow lies on the ground,
+ *   i.e. the game's snow setting); a pond freezes by the weather: -4 °C or colder now (or snow lying) = safe, 0 to -4 °C =
+ *   thin ice (a marked thin spot), above 0 °C closed. No weather report = closed. force (?ice=1) = safe ice everywhere.
+ * - edge(ring, x, s) -> {d (metres inside the outline, < 0 outside), nx, ns (the inward normal at the nearest edge)}.
+ * - The skater: skater({x, s, yaw}) -> S; skate(S, dt, inp {steer, push, brake, sprint, back, jump, spin}, env {edge(x, s),
+ *   soft (snow banks: no fall)}) -> events [{type: 'stroke' | 'spray' | 'fall' | 'jump' | 'land' | 'bump' | 'spin'}].
+ * - The hockey rink (frame {c [x, s], u [ux, us], L, W}): rinkFrame(h) -> {toR(x, s) -> {a, b}, toL(a, b) -> [x, s], goalA,
+ *   R (corner radius)}; puck({a, b}), stepPuck(P, dt, F, goalies) -> events (board, post, save, goal {end}); shoot(P, F, from,
+ *   end, aimB, high, power) sets the puck's velocity; goalie(end), stepGoalie(G, dt, P, F, level).
+ * - Shoot-out: shootout() -> {shots, goals, n, done} and its record; match scoring for a pick-up game: matchScore(players, id).
+ * - Records: readSave(store), record(save, goals, date), badgesFor(result), merge(a, b).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.IceRules = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const G = 9.81, STORE = 'haarklous-ice-v1';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const wrap = a => {while (a > Math.PI) a -= 2 * Math.PI;while (a < -Math.PI) a += 2 * Math.PI;return a;};
+
+  // ---------------- When there is ice ----------------
+  const fmtT = t => `${t > 0 ? '+' : t < 0 ? '−' : ''}${Math.abs(Math.round(t))} °C`;
+  // Oslo's month (0 = January) for a date (Oslo is UTC+1 / +2: one hour is close enough for a month).
+  const osloMonth = date => new Date(date.getTime() + 3600e3).getUTCMonth();
+  function status(site, {temp = null, snow = 0, date = new Date(), force = false} = {}) {
+    if (force) return {open: true, ice: site.made ? 'made' : 'safe', why: 'Test ice (?ice=1)'};
+    const m = osloMonth(date), winter = m >= 10 || m <= 2;
+    if (site.made) {
+      if (winter) return {open: true, ice: 'made', why: 'Made ice: open from November to March'};
+      if (snow >= .3) return {open: true, ice: 'made', why: 'Made ice: open while snow lies on the ground'};
+      return {open: false, ice: 'none', why: 'Closed for the summer: the ice is made from November to March'};
+    }
+    if (snow >= .3) return {open: true, ice: 'safe', why: 'Frozen: snow lies on the ground'};
+    if (temp === null || temp === undefined || !Number.isFinite(+temp)) return {open: false, ice: 'none', why: 'No weather report: the ice may not be safe'};
+    if (temp <= -4) return {open: true, ice: 'safe', why: `Safe ice: ${fmtT(temp)}`};
+    if (temp <= 0) return {open: true, ice: 'thin', why: `Thin ice: only just frozen (${fmtT(temp)}). Keep away from the red mark`};
+    return {open: false, ice: 'none', why: `The ice is not safe yet: ${fmtT(temp)}`};
+  }
+
+  // ---------------- Outlines ----------------
+  const inside = (ring, x, s) => {let r = false;for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {const ax = ring[i], as = ring[i + 1], bx = ring[j], bs = ring[j + 1];if ((as > s) !== (bs > s) && x < (bx - ax) * (s - as) / (bs - as) + ax) r = !r;}return r;};
+  function edge(ring, x, s) {
+    let best = Infinity, nx = 0, ns = 0;
+    for (let i = 0, n = ring.length; i < n; i += 2) {
+      const ax = ring[i], as = ring[i + 1], bx = ring[(i + 2) % n], bs = ring[(i + 3) % n], dx = bx - ax, ds = bs - as, L2 = dx * dx + ds * ds || 1e-9;
+      const t = clamp(((x - ax) * dx + (s - as) * ds) / L2, 0, 1), px = ax + dx * t, ps = as + ds * t, d = Math.hypot(x - px, s - ps);
+      if (d < best) {best = d;const k = d > 1e-6 ? 1 / d : 0;nx = (px - x) * k;ns = (ps - s) * k;if (!k) {const L = Math.sqrt(L2);nx = -ds / L;ns = dx / L;}}
+    }
+    const inn = inside(ring, x, s);
+    // the inward normal: from the point to the edge when outside, away from the edge when inside
+    return {d: inn ? best : -best, nx: inn ? -nx : nx, ns: inn ? -ns : ns};
+  }
+
+  // The cleared oval on a pond {c, u, a, b}: inward distance (approximate, exact on the axes) and the inward normal.
+  function ovalEdge(o, x, s) {
+    const dx = x - o.c[0], ds = s - o.c[1], ux = o.u[0], us = o.u[1], p = dx * ux + ds * us, q = -dx * us + ds * ux;
+    const f = Math.hypot(p / o.a, q / o.b) || 1e-9, gp = p / (o.a * o.a), gq = q / (o.b * o.b), gl = Math.hypot(gp, gq) || 1e-9;
+    // the radius of the oval along this direction
+    const r = Math.hypot(p, q) / f, d = (1 - f) * r;
+    const np = -gp / gl, nq = -gq / gl;
+    return {d: f < 1e-6 ? Math.min(o.a, o.b) : d, nx: np * ux - nq * us, ns: np * us + nq * ux};
+  }
+
+  // ---------------- The skater ----------------
+  function skater({x = 0, s = 0, yaw = 0} = {}) {return {x, s, yaw, vx: 0, vs: 0, y: 0, vy: 0, air: false, fall: 0, spin: 0, spinRate: 0, back: false, stroke: 0, hockey: false, plough: 0, v: 0, lean: 0, why: ''};}
+  function skate(S, dt, inp, env) {
+    const ev = [], steer = clamp(inp.steer || 0, -1, 1), push = clamp(inp.push || 0, 0, 1), brake = clamp(inp.brake || 0, 0, 1);
+    if (inp.back !== undefined) S.back = !!inp.back;
+    let V = Math.hypot(S.vx, S.vs);
+    if (S.fall > 0) {
+      S.fall = Math.max(0, S.fall - dt);const k = Math.max(0, 1 - 3 * dt);S.vx *= k;S.vs *= k;
+      move(S, dt, env, ev);S.v = Math.hypot(S.vx, S.vs);S.hockey = false;S.plough = 0;if (!S.fall) ev.push({type: 'up'});return ev;
+    }
+    // a spin (△): fast on the spot, slowing down
+    if (inp.spin && !S.air && S.spin <= 0 && V < 6) {S.spin = 2.4;S.spinRate = 10;ev.push({type: 'spin'});}
+    if (S.spin > 0) {S.spin -= dt;S.spinRate *= Math.exp(-.9 * dt);S.yaw = wrap(S.yaw + S.spinRate * dt);const k = Math.exp(-2 * dt);S.vx *= k;S.vs *= k;move(S, dt, env, ev);S.v = Math.hypot(S.vx, S.vs);return ev;}
+    const dir = S.back ? S.yaw + Math.PI : S.yaw, fx = Math.sin(dir), fs = -Math.cos(dir), rx = Math.cos(dir), rs = Math.sin(dir);
+    if (!S.air) {
+      // turning: quick when slow, still sharp when fast (the blades' edges); skating backwards turns the other way round
+      const rate = clamp(3.2 - V * .17, 1.5, 3.2) * (brake > .5 && V > 3 ? 0 : 1);
+      S.yaw = wrap(S.yaw + steer * rate * dt);
+      // the blades: sideways speed is taken by the edges and most of it given back along the blade
+      const vf = S.vx * fx + S.vs * fs, vl = S.vx * rx + S.vs * rs, hockey = brake > .5 && V > 3.2;
+      const grip = hockey ? 2.2 : 9, nvl = vl * Math.exp(-grip * dt), lost = Math.abs(vl) - Math.abs(nvl);
+      let nf = vf;if (!hockey && Math.abs(vf) > .5) nf = Math.sign(vf) * Math.sqrt(vf * vf + .85 * (2 * Math.abs(nvl) * lost + lost * lost));
+      // strides: each push adds speed up to the top speed (lower going backwards)
+      const top = S.back ? 4.2 : inp.sprint ? 9.5 : 7;
+      if (push > 0 && nf < top) {nf += (inp.sprint ? 4.2 : 3.4) * push * dt * clamp(1.15 - nf / top, .2, 1);S.stroke += dt * (1.6 + nf * .12) * push;if (S.stroke > 1) {S.stroke -= 1;ev.push({type: 'stroke'});}}
+      S.vx = fx * nf + rx * nvl;S.vs = fs * nf + rs * nvl;
+      // friction and air drag; brake: a hockey stop (the skates across, ice spraying) when fast, a snow-plough when slow
+      V = Math.hypot(S.vx, S.vs);
+      if (hockey && !S.hockey) ev.push({type: 'spray', v: V});
+      S.hockey = hockey;S.plough = !hockey && brake > .1 ? brake : 0;
+      const dec = .06 * G * .01 * 10 + .5 * 1.2 * .5 * V * V / 75 + (hockey ? 8 * brake : S.plough ? 2.6 * S.plough : 0);
+      if (V > 0) {const nv = Math.max(0, V - dec * dt);S.vx *= nv / V;S.vs *= nv / V;}
+      S.lean = clamp(-steer * V * .09, -.5, .5);
+      // a small jump (✕)
+      if (inp.jump && V > .8) {S.air = true;S.vy = 3.1;ev.push({type: 'jump'});}
+    }
+    move(S, dt, env, ev);
+    S.v = Math.hypot(S.vx, S.vs);return ev;
+  }
+  function move(S, dt, env, ev) {
+    if (S.air) {
+      S.vy -= G * dt;S.y += S.vy * dt;
+      if (S.y <= 0) {
+        S.y = 0;S.air = false;const v = Math.hypot(S.vx, S.vs), vb = Math.atan2(S.vx, -S.vs), skew = Math.abs(wrap((S.back ? S.yaw + Math.PI : S.yaw) - vb));
+        ev.push({type: 'land', vn: -S.vy});S.vy = 0;
+        if (v > 3 && skew > 1.2 && skew < Math.PI - .5) {S.fall = 1.8;S.why = 'landed sideways';ev.push({type: 'fall', why: S.why});}
+      }
+    }
+    const nx = S.x + S.vx * dt, ns = S.s + S.vs * dt, e = env && env.edge ? env.edge(nx, ns) : null, R = .3;
+    if (e && e.d < R) {
+      // into the boards (or the snow bank round a cleared pond)
+      const vn = -(S.vx * e.nx + S.vs * e.ns);
+      if (vn > 0) {
+        const hard = vn > (env.soft ? 9 : 4.6);
+        S.vx += e.nx * vn * (hard ? 1.25 : 1.3);S.vs += e.ns * vn * (hard ? 1.25 : 1.3);
+        if (hard && !S.fall) {S.fall = 2;S.spin = 0;S.why = env.soft ? 'into the snow bank' : 'into the boards';ev.push({type: 'fall', why: S.why});} else ev.push({type: 'bump', v: vn});
+      }
+      // stay inside
+      const push = R - e.d;S.x = nx + e.nx * push;S.s = ns + e.ns * push;return;
+    }
+    S.x = nx;S.s = ns;
+  }
+
+  // ---------------- Ice hockey ----------------
+  // Rink frame: a along the rink (the goals at a = ±goalA), b across (+ to the left of u), corners rounded.
+  const GOAL = {w: 1.83, h: 1.22, d: 1.1, post: .05};
+  function rinkFrame(h) {
+    const [cx, cs] = h.c, [ux, us] = h.u, vx = -us, vs = ux, L = h.L, W = h.W, R = Math.min(8.5, W * .28), goalA = L / 2 - Math.max(3, L / 15);
+    return {L, W, R, goalA, ux, us, vx, vs, c: h.c,
+      toR: (x, s) => ({a: (x - cx) * ux + (s - cs) * us, b: (x - cx) * vx + (s - cs) * vs}),
+      toL: (a, b) => [cx + ux * a + vx * b, cs + us * a + vs * b],
+      // the boards: inward distance and normal (rounded rectangle)
+      boards(a, b) {
+        const ha = L / 2 - R, hb = W / 2 - R, qa = Math.abs(a), qb = Math.abs(b);
+        if (qa > ha && qb > hb) {const da = qa - ha, db = qb - hb, d = Math.hypot(da, db) || 1e-9;return {d: R - d, na: -Math.sign(a) * da / d, nb: -Math.sign(b) * db / d};}
+        const dA = L / 2 - qa, dB = W / 2 - qb;return dA < dB ? {d: dA, na: -Math.sign(a) || -1, nb: 0} : {d: dB, na: 0, nb: -Math.sign(b) || -1};
+      }};
+  }
+  // the edge function for a skater on a hockey rink (in the map frame)
+  const rinkEdge = F => (x, s) => {const r = F.toR(x, s), e = F.boards(r.a, r.b);return {d: e.d, nx: F.ux * e.na + F.vx * e.nb, ns: F.us * e.na + F.vs * e.nb};};
+  function puck({a = 0, b = 0} = {}) {return {a, b, y: 0, va: 0, vb: 0, vy: 0, owner: null, still: 0};}
+  function stepPuck(P, dt, F, goalies = []) {
+    const ev = [], pa = P.a, pb = P.b, py = P.y;
+    // ice friction (a puck slides far), a little air drag
+    const v = Math.hypot(P.va, P.vb);
+    if (P.y <= 0 && v > 0) {const nv = Math.max(0, v - (.35 + .012 * v * v) * dt);P.va *= nv / v;P.vb *= nv / v;}
+    if (P.y > 0 || P.vy > 0) {P.vy -= G * dt;P.y += P.vy * dt;if (P.y <= 0) {P.y = 0;P.vy = P.vy < -1.5 ? -P.vy * .25 : 0;}}
+    P.a += P.va * dt;P.b += P.vb * dt;
+    // the goals: crossing a goal line between the posts and under the bar is a goal; the frame and the net stop it
+    for (const end of [1, -1]) {
+      const gl = end * F.goalA, was = (pa - gl) * end, now = (P.a - gl) * end;
+      if (was < 0 && now >= 0) {
+        const f = (gl - pa) / ((P.a - pa) || 1e-9), bb = pb + (P.b - pb) * f, yy = py + (P.y - py) * f;
+        // the goalie first
+        const gk = goalies.find(g => g.end === end);
+        if (gk && Math.abs(bb - gk.b) < gk.reach && yy < 1.05 && !gk.beaten) {P.a = gl - end * .25;P.va = -P.va * .3;P.vb = P.vb * .4 + (bb - gk.b) * 2;P.vy = Math.max(P.vy, 0);ev.push({type: 'save', end});continue;}
+        if (Math.abs(bb) < GOAL.w / 2 - .04 && yy < GOAL.h - .04) {ev.push({type: 'goal', end});P.a = gl + end * .4;P.b = bb;P.va = end * .5;P.vb = 0;P.vy = 0;P.y = 0;P.inNet = end;continue;}
+        if (Math.abs(bb) < GOAL.w / 2 + .05 && yy < GOAL.h + .05) {P.a = gl - end * .06;P.va = -P.va * .5;ev.push({type: 'post', end});}
+      }
+      // behind the goal line inside the net: it stops
+      if (P.inNet === end && (P.a - gl) * end > GOAL.d - .1) {P.a = gl + end * (GOAL.d - .1);P.va = 0;P.vb *= .5;}
+      // the back and sides of the net from behind: bounce
+      const behind = (P.a - gl) * end;
+      if (!P.inNet && behind > 0 && behind < GOAL.d && Math.abs(P.b) < GOAL.w / 2 + .1 && P.y < GOAL.h && (pa - gl) * end >= GOAL.d) {P.a = gl + end * (GOAL.d + .02);P.va = -P.va * .4;ev.push({type: 'board'});}
+    }
+    // the boards
+    const e = F.boards(P.a, P.b);
+    if (e.d < .04) {
+      const vn = -(P.va * e.na + P.vb * e.nb);
+      if (vn > 0) {P.va += e.na * vn * 1.55;P.vb += e.nb * vn * 1.55;P.va *= .92;P.vb *= .92;if (vn > 1.5) ev.push({type: 'board', v: vn});}
+      P.a += e.na * (.04 - e.d);P.b += e.nb * (.04 - e.d);
+    }
+    P.still = Math.hypot(P.va, P.vb) < .05 ? P.still + dt : 0;
+    return ev;
+  }
+  // a shot from where the puck is toward the goal at `end`: aimB across the mouth (-1..1 = post to post), high 0..1, power 0..1
+  function shoot(P, F, end, aimB, high, power, err = 0) {
+    const tb = clamp(aimB, -4, 4) * (GOAL.w / 2 - .12), ta = end * F.goalA, da = ta - P.a, db = tb - P.b, d = Math.hypot(da, db) || 1;
+    const speed = 9 + 23 * clamp(power, 0, 1), dir = Math.atan2(db, da) + err;
+    P.va = Math.cos(dir) * speed;P.vb = Math.sin(dir) * speed;
+    // lift: the height at the goal line (0.1 .. 1.0 m) at this speed
+    const t = d / speed, want = .08 + .95 * clamp(high, 0, 1.5);P.vy = (want + .5 * G * t * t) / t * (high > .05 ? 1 : 0);P.y = high > .05 ? .02 : 0;
+    P.owner = null;P.inNet = 0;return speed;
+  }
+  // The goalie: slides across the crease to stay between the puck and the goal's middle; quicker at higher levels.
+  function goalie(end, level = 1) {level = clamp(level | 0, 0, 2);return {end, b: 0, vb: 0, level, reach: [.42, .5, .58][clamp(level, 0, 2)], speed: [2.2, 3.0, 3.8][clamp(level, 0, 2)], beaten: false};}
+  function stepGoalie(Gk, dt, P, F) {
+    const gl = Gk.end * F.goalA, dA = Math.abs(gl - P.a) + .5, want = clamp(P.b * Math.min(1, 1.6 / dA) * 1.0, -.62, .62);
+    // a fast shot coming: it reads where it will cross (worse at lower levels)
+    let target = want;const va = P.va * Gk.end;
+    if (va > 4) {const t = (gl - P.a) / P.va;if (t > 0 && t < 1.2) target = clamp(P.b + P.vb * t * [.55, .8, .95][Gk.level], -.75, .75);}
+    const d = target - Gk.b, mv = clamp(d, -Gk.speed * dt, Gk.speed * dt);Gk.b += mv;Gk.vb = mv / dt;
+    return Gk;
+  }
+  // Shoot-out: five pucks; each attempt ends with a goal, a save, a miss or 10 s.
+  function shootout() {return {shots: 5, n: 0, goals: 0, results: [], done: false};}
+  function shotResult(SO, r) {if (SO.done) return SO;SO.results.push(r);SO.n++;if (r === 'goal') SO.goals++;if (SO.n >= SO.shots) SO.done = true;return SO;}
+  // A pick-up match in the lobby: each player's net field hk = {r rink, m match id, t team, g [goals for team 0, team 1] that
+  // they scored}; the score is the sum over the players in the same rink and match; first to 3 wins.
+  const teamOf = slot => (slot | 0) % 2;
+  function matchScore(players, r, m) {
+    const sc = [0, 0];for (const p of players) {const h = p && p.hk;if (!h || h.r !== r || h.m !== m || !Array.isArray(h.g)) continue;sc[0] += h.g[0] | 0;sc[1] += h.g[1] | 0;}
+    return {score: sc, winner: sc[0] >= 3 ? 0 : sc[1] >= 3 ? 1 : null};
+  }
+  // The newest touch of the shared puck (the player who touched it last sends where it was and how it moved, at the lobby clock).
+  function latestTouch(players, r, m) {let best = null;for (const p of players) {const h = p && p.hk;if (!h || h.r !== r || h.m !== m || !h.p) continue;if (!best || h.p[0] > best[0]) best = h.p;}return best;}
+  // Puck state from a touch [t0, a, b, y, va, vb, vy] at time now (s on the lobby clock), simulated forward.
+  function puckAt(touch, now, F) {
+    const P = puck({a: touch[1], b: touch[2]});P.y = touch[3];P.va = touch[4];P.vb = touch[5];P.vy = touch[6];
+    let t = clamp(now - touch[0], 0, 12);while (t > 1e-6) {const h = Math.min(1 / 120, t);stepPuck(P, h, F);t -= h;}
+    return P;
+  }
+
+  // What other players see of a skater, st.ice = [flags, stroke x100, push x10, crouch x10, lean x100, wind x10]: flags 1 on
+  // skates, 2 a hockey stick, 4 backwards, 8 in the air, 16 fallen, 32 spinning, 64 a hockey stop. Older clients ignore it.
+  const FLAGS = ['skate', 'stick', 'back', 'air', 'fall', 'spin', 'stop'];
+  function netPose(p) {
+    let f = 0;FLAGS.forEach((k, i) => {if (p[k]) f |= 1 << i;});
+    return [f, Math.round((p.stroke || 0) % 1 * 100), Math.round(clamp(p.push || 0, 0, 1) * 10), Math.round(clamp(p.crouch || 0, 0, 1) * 10), Math.round(clamp(p.lean || 0, -1, 1) * 100), Math.round(clamp(p.wind || 0, 0, 1) * 10)];
+  }
+  function readPose(a) {
+    if (!Array.isArray(a) || !(a[0] & 1)) return null;const p = {};FLAGS.forEach((k, i) => {p[k] = !!(a[0] & (1 << i));});
+    return Object.assign(p, {stroke: (+a[1] || 0) / 100, push: (+a[2] || 0) / 10, crouch: (+a[3] || 0) / 10, lean: (+a[4] || 0) / 100, wind: (+a[5] || 0) / 10});
+  }
+
+  // ---------------- Records ----------------
+  function readSave(store) {
+    let s = null;try {s = JSON.parse(store && store.getItem(STORE) || 'null');} catch (e) {s = null;}
+    if (!s || s.v !== 1) s = {v: 1, best: 0, rounds: 0, goals: 0, km: 0, wins: 0};
+    for (const k of ['best', 'rounds', 'goals', 'km', 'wins']) s[k] = +s[k] || 0;return s;
+  }
+  function record(save, goals) {const s = {...save, rounds: save.rounds + 1, goals: save.goals + goals};const isBest = goals > save.best;if (isBest) s.best = goals;return {save: s, isBest};}
+  // Badges: skate (skate 500 m), hockey (a goal in the shoot-out), hattrick (3 of 5), perfect (5 of 5), pond (skate on a pond).
+  function badgesFor(r) {const out = [];if (r.goals >= 1) out.push('hockey-goal');if (r.goals >= 3) out.push('hockey-hattrick');if (r.goals >= 5) out.push('hockey-perfect');return out;}
+  function merge(a, b) {
+    const A = readSave({getItem: () => JSON.stringify(a)}), B = readSave({getItem: () => JSON.stringify(b)});
+    return {v: 1, best: Math.max(A.best, B.best), rounds: Math.max(A.rounds, B.rounds), goals: Math.max(A.goals, B.goals), km: Math.max(A.km, B.km), wins: Math.max(A.wins, B.wins)};
+  }
+
+  return {status, osloMonth, inside, edge, ovalEdge, netPose, readPose, skater, skate, rinkFrame, rinkEdge, puck, stepPuck, shoot, goalie, stepGoalie, shootout, shotResult, teamOf,
+    matchScore, latestTouch, puckAt, readSave, record, badgesFor, merge, wrap, GOAL, STORE, G};
+});
+</script><script>/* Ice skating and ice hockey (issue #227) at the real places in sports-data.js (tools/make-sports.py, OpenStreetMap): made-ice
+ * rinks and bandy pitches (Spikersuppa, Frogner stadion, Voldsløkka, Tøyen, Storo, Jar, Gressbanen, Bergbanen, Stabekkbanen) and
+ * frozen ponds and dams (Frognerdammen, Smestaddammen, Holmendammen, Trollvann, Nydalsdammen …: a cleared oval with snow banks).
+ * The rules (when there is ice, the skater, the puck, the goalie, the scores) are pure in ice-rules.js; this is the game round them.
+ * - A site is built when you come within 550 m (its ice, boards, goals, the hut that lends skates, the sign) and freed beyond 850 m.
+ *   The sign says open / closed and why (IceRules.status with the real weather: o.weather() -> {temp}, the snow lying, ?ice=1).
+ * - Mode 'skate' (game-main sets player.mode in onStart; ride(dt, input, camera) -> {x, y, z, yaw} | {done, at}).
+ * - Hockey on the three rinks with goals (Frogner stadion, Voldsløkka, Jar): □ takes a stick and puts you on the rink. Free play is
+ *   shared with the lobby: everybody with a stick on the same rink plays one puck (st.hk = {r rink, m match, g goals scored [team 0,
+ *   team 1], p the newest touch [t0 s, a, b, y, va, vb, vy]}; the newest touch wins; teams by lobby slot (even / odd), first to 3
+ *   with two or more players); the AI goalies are simulated the same on every computer. □ on the rink starts a shoot-out
+ *   (5 pucks against the goalie, your own, not shared).
+ * - Others see you skate: st.ice (IceRules.netPose), poseRemote(av, st, g, dt, key) / drop(key) for game-multiplayer's afterPose.
+ * Browser only: GameIce.create(o) -> {update(camera, dt, light), prompt(player), ride, poseOwn(av), netState(), poseRemote, drop,
+ *   end, poi, sites, test}.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameIce = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const BUILD = 550, FREE = 850;
+
+  function create(o) {
+    const {T, lib, world, nightLights} = o, W = typeof window === 'undefined' ? globalThis : window, I = W.IceRules, SP = W.SPORTS;
+    if (!I || !SP) return null;
+    const audio = o.audio || {sfx() {}}, store = o.store || null;
+    const toW = (x, s) => world.toWorld(x, s), toL = (x, z) => world.toLocal(x, z);
+    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    const root = world.geoNear;// the local frame (x, y, s)
+    let force = typeof location !== 'undefined' && /[?&]ice=1\b/.test(location.search);
+    let save = I.readSave(store);
+    const persist = () => {try {if (store) store.setItem(I.STORE, JSON.stringify(save));} catch (e) {/* private mode */}};
+
+    // ---------------- Materials and shared shapes ----------------
+    const canvasTex = (w, h, draw) => {if (typeof document === 'undefined') return null;const c = document.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;return t;};
+    const scratch = canvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#e9f2f7';g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 420; i++) {g.strokeStyle = `rgba(255,255,255,${.25 + Math.random() * .45})`;g.lineWidth = .6 + Math.random() * 1.2;g.beginPath();const x = Math.random() * w, y = Math.random() * h, r = 40 + Math.random() * 260, a = Math.random() * 6.3;g.arc(x, y, r, a, a + .2 + Math.random() * .6);g.stroke();}
+      for (let i = 0; i < 90; i++) {g.strokeStyle = 'rgba(150,175,190,.18)';g.lineWidth = .5;g.beginPath();const x = Math.random() * w, y = Math.random() * h;g.moveTo(x, y);g.lineTo(x + (Math.random() - .5) * 120, y + (Math.random() - .5) * 120);g.stroke();}
+    });
+    if (scratch) {scratch.wrapS = scratch.wrapT = T.RepeatWrapping;scratch.repeat.set(1 / 9, 1 / 9);scratch.anisotropy = 8;}
+    const mk = (p, noSnow = true) => {const m = new T.MeshStandardMaterial(p);if (noSnow) m.userData.noSnow = true;return m;};
+    const iceMat = mk({color: 0xf2f8fb, map: scratch, roughness: .1, metalness: .08, emissive: 0x9fb8c8, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+    const pondIceMat = mk({color: 0xc9dde6, map: scratch, roughness: .08, metalness: .1, transparent: true, opacity: .8, emissive: 0x8aa4b4, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false});
+    const snowIceMat = mk({color: 0xf0f4f6, roughness: .92, metalness: 0, emissive: 0xc8d4dc, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
+    const snowMat = mk({color: 0xffffff, roughness: .9, metalness: 0, emissive: 0xd8e2ea, emissiveIntensity: 0});
+    const boardMat = mk({color: 0xdfe4e8, roughness: .45, metalness: .05, side: T.DoubleSide}), kickMat = mk({color: 0xf2c21b, roughness: .55, side: T.DoubleSide}), railMat = mk({color: 0x1d4f9a, roughness: .4});
+    const lowBoardMat = mk({color: 0x2f5d3a, roughness: .7, side: T.DoubleSide});
+    const redMat = mk({color: 0xd32f2f, roughness: .4, metalness: .3}), netMat = mk({color: 0xffffff, roughness: .9, transparent: true, opacity: .45, side: T.DoubleSide, depthWrite: false});
+    const hutWood = lib && lib.wood ? lib.wood(0x8a4b2a) : mk({color: 0x8a4b2a}, false), roofMat = mk({color: 0x2b2b2e, roughness: .8}, false), darkMat = mk({color: 0x26201c, roughness: .8}, false);
+    const poleMat = lib && lib.metal ? lib.metal(0x8b9298, .5) : mk({color: 0x8b9298}, false), lampMat = mk({color: 0xfff6e0, emissive: 0xfff2d0, emissiveIntensity: 0, roughness: .3});
+    const flagMat = mk({color: 0xe53935, roughness: .6, side: T.DoubleSide, emissive: 0x400000, emissiveIntensity: .3});
+    const shared = new Set([iceMat, pondIceMat, snowIceMat, snowMat, boardMat, kickMat, railMat, lowBoardMat, redMat, netMat, hutWood, roofMat, darkMat, poleMat, lampMat, flagMat]);
+
+    // ---------------- The places ----------------
+    const sites = SP.rinks.map((r, i) => {
+      const ring = r.ring, n = ring.length / 2;let cx = 0, cs = 0, R = 0;
+      for (let k = 0; k < n; k++) {cx += ring[2 * k];cs += ring[2 * k + 1];}cx /= n;cs /= n;
+      for (let k = 0; k < n; k++) R = Math.max(R, Math.hypot(ring[2 * k] - cx, ring[2 * k + 1] - cs));
+      const S = {i, id: r.id, name: r.name, kind: r.kind, made: !!r.made, ring, cx, cs, R, oval: r.oval || null, hockey: r.hockey || null, built: null, status: null, why: ''};
+      if (S.hockey) S.F = I.rinkFrame(S.hockey);
+      // the hut that lends skates: on the shore by the oval's end (ponds), beside the longest side (rinks)
+      if (S.oval) {
+        const ex = S.oval.c[0] + S.oval.u[0] * S.oval.a, es = S.oval.c[1] + S.oval.u[1] * S.oval.a;let best = 0, bd = Infinity;
+        for (let k = 0; k < n; k++) {const d = Math.hypot(ring[2 * k] - ex, ring[2 * k + 1] - es);if (d < bd) {bd = d;best = k;}}
+        const px = ring[2 * best], ps = ring[2 * best + 1], dx = px - S.oval.c[0], ds = ps - S.oval.c[1], L = Math.hypot(dx, ds) || 1;
+        S.hut = {x: px + dx / L * 5, s: ps + ds / L * 5, nx: dx / L, ns: ds / L};
+      } else {
+        let best = 0, bl = 0;for (let k = 0; k < n; k++) {const j = (k + 1) % n, L = Math.hypot(ring[2 * j] - ring[2 * k], ring[2 * j + 1] - ring[2 * k + 1]);if (L > bl) {bl = L;best = k;}}
+        const j = (best + 1) % n, ax = ring[2 * best], as = ring[2 * best + 1], dx = (ring[2 * j] - ax) / bl, ds = (ring[2 * j + 1] - as) / bl;
+        S.hut = {x: ax + dx * bl * .3 + ds * 4.5, s: as + ds * bl * .3 - dx * 4.5, nx: ds, ns: -dx};// outward (the ring is counter-clockwise)
+      }
+      // the thin spot on a pond: part way out along the oval
+      if (S.oval) S.thin = {x: S.oval.c[0] - S.oval.u[0] * S.oval.a * .45, s: S.oval.c[1] - S.oval.u[1] * S.oval.a * .45};
+      return S;
+    });
+    // where you can skate: the outline (rinks), the oval (ponds), inside the hockey boards when you hold a stick
+    const edgeOf = (S, inHockey) => inHockey && S.F ? I.rinkEdge(S.F) : S.oval ? (x, s) => I.ovalEdge(S.oval, x, s) : S.F ? (x, s) => {
+      const r = S.F.toR(x, s), b = S.F.boards(r.a, r.b), hn = {nx: S.F.ux * b.na + S.F.vx * b.nb, ns: S.F.us * b.na + S.F.vs * b.nb};
+      if (b.d > 0) return {d: b.d, ...hn};// inside the hockey rink: its boards
+      const a = I.edge(S.ring, x, s), d = -b.d - .12;// outside it: the outline, and the boards from outside
+      return d < a.d ? {d, nx: -hn.nx, ns: -hn.ns} : a;
+    } : (x, s) => I.edge(S.ring, x, s);
+    const inArea = (S, x, s) => S.oval ? I.ovalEdge(S.oval, x, s).d > 0 : I.inside(S.ring, x, s);
+    function weatherNow() {const w = o.weather ? o.weather() : null;return {temp: w && Number.isFinite(+w.temp) ? +w.temp : null, snow: lightSnow, force};}
+    function refreshStatus() {const w = weatherNow();for (const S of sites) {const st = I.status(S, w);const changed = !S.status || st.why !== S.why || st.open !== S.status.open;S.status = st;S.why = st.why;if (changed && S.built) {drawSign(S);showIce(S);}}}
+
+    // Floodlights at night on the made-ice rinks (points from night-lights.js: no three.js lights).
+    const lampSpots = [];
+    for (const S of sites) {
+      if (!S.made) continue;const n = S.ring.length / 2, poles = [];
+      for (let k = 0; k < 4; k++) {const q = Math.floor(k * n / 4), x = S.ring[2 * q], s = S.ring[2 * q + 1], dx = x - S.cx, ds = s - S.cs, L = Math.hypot(dx, ds) || 1;poles.push({x: x + dx / L * 2, s: s + ds / L * 2});}
+      S.poles = poles;for (const p of poles) lampSpots.push({x: p.x, s: p.s, S});
+    }
+    if (nightLights && lampSpots.length) {
+      const pos = [], col = [], info = [];
+      for (const p of lampSpots) {const y = ground(p.x, p.s) + 12.4;for (const d of [-.5, .5]) {pos.push(p.x + d, y, p.s);col.push(2.6, 2.45, 2.1);info.push(1.1, 0, 0);}}
+      nightLights.addField({pos, col, info, far: false, name: 'Night lights (ice rinks)'});nightLights.addField({pos, col, info, far: true, name: 'Night lights (ice rinks, far)'});
+    }
+
+    // ---------------- Building a site ----------------
+    function shapeGeo(pts, y, hole) {// pts [[x, s], …] in the local frame -> a flat mesh at height y (with a hole)
+      const shape = new T.Shape(pts.map(([x, s]) => new T.Vector2(x, -s)));if (hole) shape.holes.push(new T.Path(hole.map(([x, s]) => new T.Vector2(x, -s))));const g = new T.ShapeGeometry(shape);g.rotateX(-Math.PI / 2);g.translate(0, y, 0);return g;
+    }
+    const ringPts = ring => {const out = [];for (let k = 0; k < ring.length; k += 2) out.push([ring[k], ring[k + 1]]);return out;};
+    const ovalPts = (ov, k = 1, n = 64) => {const out = [];for (let j = 0; j < n; j++) {const t = j / n * Math.PI * 2, p = Math.cos(t) * ov.a * k, q = Math.sin(t) * ov.b * k;out.push([ov.c[0] + ov.u[0] * p - ov.u[1] * q, ov.c[1] + ov.u[1] * p + ov.u[0] * q]);}return out;};
+    // a wall along a closed path (local x, s) from y0 to y1 (height above the ice), as one strip
+    function wallGeo(path, y0, y1, closed = true) {
+      const pos = [], idx = [];const n = path.length, m = closed ? n : n - 1;
+      for (let k = 0; k < n; k++) {const [x, s, y] = path[k];pos.push(x, y + y0, s, x, y + y1, s);}
+      for (let k = 0; k < m; k++) {const a = 2 * k, b = 2 * ((k + 1) % n);idx.push(a, b, a + 1, a + 1, b, b + 1);}
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setIndex(idx);g.computeVertexNormals();
+      const uv = new Float32Array(pos.length / 3 * 2);g.setAttribute('uv', new T.BufferAttribute(uv, 2));return g;
+    }
+    function iceHeight(S) {
+      const hs = [], step = Math.max(2, Math.sqrt(Math.PI * S.R * S.R) / 16);
+      for (let x = S.cx - S.R; x <= S.cx + S.R; x += step) for (let s = S.cs - S.R; s <= S.cs + S.R; s += step) if (inArea(S, x, s)) hs.push(ground(x, s));
+      if (!hs.length) hs.push(ground(S.cx, S.cs));hs.sort((a, b) => a - b);
+      const med = hs[Math.floor(hs.length / 2)], top = hs[hs.length - 1];
+      return {y: Math.min(top, med + 1.2) + (S.made ? .07 : .05), low: hs[0]};
+    }
+    function hockeyMarks(S) {
+      const F = S.F, px = 20, w = Math.round(F.L * px / 2) * 2, h = Math.round(F.W * px / 2) * 2;
+      return canvasTex(Math.min(2048, w), Math.min(1024, h), (g, cw, ch) => {
+        const k = cw / F.L, X = a => (a + F.L / 2) * k, Y = b => (F.W / 2 - b) * k;g.clearRect(0, 0, cw, ch);
+        const line = (a, col, wd) => {g.fillStyle = col;g.fillRect(X(a) - wd * k / 2, 0, wd * k, ch);};
+        line(0, '#c62828', .3);line(F.L * .119, '#1e4fa8', .3);line(-F.L * .119, '#1e4fa8', .3);line(F.goalA, '#c62828', .05);line(-F.goalA, '#c62828', .05);
+        g.strokeStyle = '#1e4fa8';g.lineWidth = .05 * k;g.beginPath();g.arc(X(0), Y(0), 4.5 * k, 0, Math.PI * 2);g.stroke();
+        g.fillStyle = 'rgba(90,150,220,.55)';for (const e of [1, -1]) {g.beginPath();g.arc(X(e * F.goalA), Y(0), 1.8 * k, e > 0 ? Math.PI / 2 : -Math.PI / 2, e > 0 ? Math.PI * 1.5 : Math.PI / 2);g.fill();}
+        g.strokeStyle = '#c62828';g.fillStyle = '#c62828';
+        for (const e of [1, -1]) for (const b of [-1, 1]) {const a = e * (F.goalA - 6), bb = b * Math.min(7, F.W * .23);g.beginPath();g.arc(X(a), Y(bb), Math.min(4.5, F.W * .15) * k, 0, Math.PI * 2);g.stroke();g.beginPath();g.arc(X(a), Y(bb), .3 * k, 0, Math.PI * 2);g.fill();}
+      });
+    }
+    function buildGoal(parent, S, end) {
+      const g = new T.Group(), Gd = I.GOAL;g.position.set(end * S.F.goalA, 0, 0);g.rotation.y = end > 0 ? 0 : Math.PI;
+      const post = new T.BoxGeometry(.07, Gd.h, .07), bar = new T.BoxGeometry(.07, .07, Gd.w + .07);
+      for (const b of [-1, 1]) {const m = new T.Mesh(post, redMat);m.position.set(0, Gd.h / 2, b * Gd.w / 2);g.add(m);}
+      const cb = new T.Mesh(bar, redMat);cb.position.set(0, Gd.h, 0);g.add(cb);
+      const net = new T.Mesh(new T.BoxGeometry(Gd.d, Gd.h, Gd.w), netMat);net.position.set(Gd.d / 2 + .04, Gd.h / 2, 0);net.userData.noMerge = true;g.add(net);
+      parent.add(g);return g;
+    }
+    function buildSite(S) {
+      const g = new T.Group();g.name = `Ice: ${S.name}`;root.add(g);
+      const {y, low} = iceHeight(S);S.y = y;
+      const B = {g, ice: new T.Group(), y};B.ice.name = 'ice';g.add(B.ice);
+      // the ice
+      if (S.oval) {
+        const snowIce = new T.Mesh(shapeGeo(ringPts(S.ring), y - .04, ovalPts(S.oval, 1.0)), snowIceMat);snowIce.receiveShadow = true;snowIce.userData.noMerge = true;B.ice.add(snowIce);
+        const clear = new T.Mesh(shapeGeo(ovalPts(S.oval), y), pondIceMat);clear.receiveShadow = true;clear.userData.noMerge = true;clear.renderOrder = 2;B.ice.add(clear);
+        // the snow bank round the cleared oval
+        const pos = [], idx = [], N = 72, prof = [[0, 0], [.25, .22], [.6, .38], [1.0, .3], [1.4, 0]];
+        for (let j = 0; j <= N; j++) {
+          const t = j / N * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t), ov = S.oval, p0 = c * ov.a, q0 = sn * ov.b, nl = Math.hypot(c / ov.a, sn / ov.b), np = c / ov.a / nl, nq = sn / ov.b / nl;
+          for (const [o2, h] of prof) {const p = p0 + np * o2, q = q0 + nq * o2, x = ov.c[0] + ov.u[0] * p - ov.u[1] * q, s = ov.c[1] + ov.u[1] * p + ov.u[0] * q;pos.push(x, y - .03 + h * (1 + .3 * Math.sin(t * 7 + S.i)), s);}
+        }
+        const P = prof.length;for (let j = 0; j < N; j++) for (let k = 0; k < P - 1; k++) {const a = j * P + k, b = (j + 1) * P + k;idx.push(a, a + 1, b, a + 1, b + 1, b);}
+        const bg = new T.BufferGeometry();bg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));bg.setIndex(idx);bg.computeVertexNormals();
+        const bank = new T.Mesh(bg, snowMat);bank.castShadow = bank.receiveShadow = true;bank.userData.noMerge = true;B.ice.add(bank);
+        // the thin spot: a ring of red flags (shown only on thin ice)
+        B.thin = new T.Group();for (let k = 0; k < 6; k++) {const t = k / 6 * Math.PI * 2, px = S.thin.x + Math.cos(t) * 3.2, ps = S.thin.s + Math.sin(t) * 3.2;const pole = new T.Mesh(new T.CylinderGeometry(.02, .02, 1.3, 5), poleMat);pole.position.set(px, y + .65, ps);B.thin.add(pole);const f = new T.Mesh(new T.PlaneGeometry(.4, .26), flagMat);f.position.set(px + .2, y + 1.15, ps);B.thin.add(f);}
+        const hole = new T.Mesh(new T.CircleGeometry(1.4, 24), mk({color: 0x0c1a22, roughness: .05, metalness: .3}));hole.rotation.x = -Math.PI / 2;hole.position.set(S.thin.x, y + .012, S.thin.s);hole.visible = false;B.thin.add(hole);B.hole = hole;
+        g.add(B.thin);B.thin.visible = false;
+      } else {
+        const ice = new T.Mesh(shapeGeo(ringPts(S.ring), y), iceMat);ice.receiveShadow = true;ice.userData.noMerge = true;B.ice.add(ice);
+        // low boards round the made ice, down to the ground
+        const path = ringPts(S.ring).map(([x, s]) => [x, s, y]);
+        const skirt = new T.Mesh(wallGeo(path.map(([x, s]) => [x, s, 0]), low - .3, y + .45), lowBoardMat);skirt.castShadow = true;B.ice.add(skirt);
+      }
+      // hockey: the boards, the goals, the lines
+      if (S.F) {
+        const F = S.F, rk = new T.Group();rk.position.set(F.c[0], y, F.c[1]);rk.rotation.y = Math.atan2(-F.us, F.ux);B.ice.add(rk);B.rk = rk;
+        const path = [], N = 18, ha = F.L / 2 - F.R, hb = F.W / 2 - F.R;
+        // the rounded rectangle in rk's frame (x = a, z = b; wallGeo takes [x, z, y])
+        for (const [qa, qb, t0] of [[ha, -hb, -Math.PI / 2], [ha, hb, 0], [-ha, hb, Math.PI / 2], [-ha, -hb, Math.PI]]) for (let k = 0; k <= N; k++) {const t = t0 + k / N * Math.PI / 2;path.push([qa + Math.cos(t) * F.R, qb + Math.sin(t) * F.R, 0]);}
+        const kick = new T.Mesh(wallGeo(path, -.1, .2), kickMat), brd = new T.Mesh(wallGeo(path, .2, 1.07), boardMat);
+        kick.castShadow = brd.castShadow = true;rk.add(kick, brd);
+        const rail = new T.Mesh(wallGeo(path.map(([a, b]) => [a * 1.002, b * 1.004, 0]), 1.07, 1.13), railMat);rk.add(rail);
+        const tex = hockeyMarks(S);if (tex) {const m = new T.Mesh(new T.PlaneGeometry(F.L, F.W), mk({map: tex, transparent: true, roughness: .2, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, depthWrite: false}));m.rotation.x = -Math.PI / 2;m.position.y = .004;m.renderOrder = 3;m.userData.noMerge = true;rk.add(m);}
+        for (const e of [1, -1]) buildGoal(rk, S, e);
+        // the puck and the goalies (posed while you are near)
+        const puck = new T.Mesh(new T.CylinderGeometry(.038, .038, .025, 16), mk({color: 0x0a0a0a, roughness: .5}));puck.userData.noMerge = true;puck.castShadow = true;rk.add(puck);B.puck = puck;
+        B.goalies = [1, -1].map(end => {
+          const av = W.GameAvatars ? W.GameAvatars.create({T, lib}).avatar(end > 0 ? 3 : 8, '', end > 0 ? 0x1d4f9a : 0xb71c1c) : null;
+          if (!av) return {end, av: null, G: I.goalie(end, 1)};
+          av.group.position.set(end * (F.goalA - .45), 0, 0);av.group.rotation.y = end > 0 ? Math.PI / 2 : -Math.PI / 2;rk.add(av.group);
+          const pad = new T.BoxGeometry(.28, .75, .16), padMat = mk({color: 0xf5f5f5, roughness: .7}, false);for (const leg of [av.joints.legs.L, av.joints.legs.R]) {const m = new T.Mesh(pad, padMat);m.position.set(0, -.55, -.07);leg.kn.add(m);}
+          const mask = new T.Mesh(new T.SphereGeometry(.15, 12, 8), mk({color: 0xffffff, roughness: .3, metalness: .3}, false));mask.position.set(0, .04, 0);av.joints.head.add(mask);
+          return {end, av, G: I.goalie(end, 1)};
+        });
+      }
+      // the hut that lends skates, and the sign
+      const h = S.hut, hy = ground(h.x, h.s), hut = new T.Group(), face = Math.atan2(h.nx, h.ns);// the door faces the ice
+      hut.position.set(h.x, hy, h.s);hut.rotation.y = face + Math.PI;g.add(hut);
+      const box = new T.Mesh(new T.BoxGeometry(3.2, 2.4, 2.6), hutWood);box.position.y = 1.2;box.castShadow = box.receiveShadow = true;hut.add(box);
+      const rs = new T.Shape([new T.Vector2(-1.85, 0), new T.Vector2(1.85, 0), new T.Vector2(0, 1.0)]), roof = new T.Mesh(new T.ExtrudeGeometry(rs, {depth: 3.0, bevelEnabled: false}), roofMat);roof.position.set(0, 2.4, -1.5);roof.castShadow = true;hut.add(roof);
+      const door = new T.Mesh(new T.BoxGeometry(1.0, 1.9, .06), darkMat);door.position.set(-.6, .95, 1.32);hut.add(door);
+      const hatch = new T.Mesh(new T.BoxGeometry(1.0, .7, .06), mk({color: 0xffe9b0, emissive: 0xffd27a, emissiveIntensity: .35, roughness: .5}, false));hatch.position.set(.8, 1.5, 1.32);hatch.userData.noMerge = true;hut.add(hatch);B.hatch = hatch;
+      const post = new T.Mesh(new T.CylinderGeometry(.05, .05, 2.4, 6), poleMat);post.position.set(2.3, 1.2, 1.2);hut.add(post);
+      const signTex = canvasTex(320, 200, () => {});B.signTex = signTex;
+      const sign = new T.Mesh(new T.PlaneGeometry(1.6, 1.0), mk({map: signTex, roughness: .6}, false));sign.position.set(2.3, 2.0, 1.27);sign.userData.noMerge = true;hut.add(sign);
+      const back = new T.Mesh(new T.PlaneGeometry(1.6, 1.0), darkMat);back.position.set(2.3, 2.0, 1.25);back.rotation.y = Math.PI;hut.add(back);
+      // floodlight poles (made ice)
+      if (S.poles) for (const p of S.poles) {const gy = ground(p.x, p.s), pl = new T.Mesh(new T.CylinderGeometry(.1, .14, 12, 6), poleMat);pl.position.set(p.x, gy + 6, p.s);pl.castShadow = true;g.add(pl);const head = new T.Mesh(new T.BoxGeometry(1.4, .3, .5), lampMat);head.position.set(p.x, gy + 12.2, p.s);head.userData.noMerge = true;g.add(head);}
+      if (lib && lib.mergeStatic) lib.mergeStatic(hut);
+      // solids for walking: the hut, the hockey boards
+      const solids = [];const hp = [[-1.6, -1.3], [1.6, -1.3], [1.6, 1.3], [-1.6, 1.3]].map(([a, b]) => {const c = Math.cos(hut.rotation.y), s = Math.sin(hut.rotation.y), x = h.x + a * c + b * s, ss = h.s - a * s + b * c, w = toW(x, ss);return {x: w.x, z: w.z};});
+      solids.push({points: hp, minY: hy - .5, maxY: hy + 3.3, kind: 'hut'});
+      if (S.F) {const F = S.F, N = 40;for (let k = 0; k < N; k++) {const t0 = k / N * Math.PI * 2, t1 = (k + 1) / N * Math.PI * 2, p = t => {const ca = Math.cos(t), sb = Math.sin(t), ha = F.L / 2 - F.R, hb = F.W / 2 - F.R;return [Math.sign(ca) * ha + ca * F.R, Math.sign(sb) * hb + sb * F.R];};const [a0, b0] = p(t0), [a1, b1] = p(t1), q = [F.toL(a0, b0), F.toL(a1, b1)], dx = q[1][0] - q[0][0], ds = q[1][1] - q[0][1], L = Math.hypot(dx, ds) || 1, nx = -ds / L * .06, ns = dx / L * .06;solids.push({points: [[q[0][0] - nx, q[0][1] - ns], [q[1][0] - nx, q[1][1] - ns], [q[1][0] + nx, q[1][1] + ns], [q[0][0] + nx, q[0][1] + ns]].map(([x, s]) => {const w = toW(x, s);return {x: w.x, z: w.z};}), minY: y - .3, maxY: y + 1.13, kind: 'boards'});}}
+      // a floor on the ice for walking on it (as a polygon in the world frame)
+      const fp = (S.oval ? ringPts(S.ring) : ringPts(S.ring)).map(([x, s]) => {const w = toW(x, s);return {x: w.x, z: w.z};});
+      B.floors = [{name: `Ice: ${S.name}`, points: fp, height: () => y + (S.oval ? -.04 : 0), ceilingHeight: 30}];B.solids = solids;
+      S.built = B;drawSign(S);showIce(S);
+      if (o.onSolids) o.onSolids(S.id, solids, true);
+      return B;
+    }
+    function freeSite(S) {
+      const B = S.built;if (!B) return;if (o.onSolids) o.onSolids(S.id, B.solids, false);if (o.onFloors && B.floorsOn) o.onFloors(S.id, B.floors, false);
+      root.remove(B.g);B.g.traverse(m => {if (m.geometry) m.geometry.dispose();if (m.material && !shared.has(m.material)) {if (m.material.map) m.material.map.dispose();m.material.dispose();}});
+      if (B.goalies) for (const k of B.goalies) if (k.av) k.av.dispose();
+      S.built = null;
+    }
+    function showIce(S) {
+      const B = S.built;if (!B) return;const open = S.status && S.status.open;B.ice.visible = open;
+      if (B.thin) B.thin.visible = open && S.status.ice === 'thin';
+      if (o.onFloors) {if (open && !B.floorsOn) {o.onFloors(S.id, B.floors, true);B.floorsOn = true;} else if (!open && B.floorsOn) {o.onFloors(S.id, B.floors, false);B.floorsOn = false;}}
+    }
+    function drawSign(S) {
+      const B = S.built;if (!B || !B.signTex) return;const c = B.signTex.image, g = c.getContext('2d'), st = S.status || {open: false, why: ''};
+      g.fillStyle = '#123a5c';g.fillRect(0, 0, c.width, c.height);g.fillStyle = '#fff';g.font = 'bold 26px Arial';g.textAlign = 'center';
+      g.fillText(S.name.length > 22 ? S.name.slice(0, 21) + '…' : S.name, c.width / 2, 34);g.font = '15px Arial';g.fillText(S.made ? 'Skøytebane · skates lent here' : 'Pond · skates lent here', c.width / 2, 56);
+      g.fillStyle = st.open ? (st.ice === 'thin' ? '#ffb300' : '#43a047') : '#e53935';g.fillRect(20, 68, c.width - 40, 44);g.fillStyle = '#fff';g.font = 'bold 30px Arial';
+      g.fillText(st.open ? (st.ice === 'thin' ? 'OPEN – THIN ICE' : 'OPEN') : 'CLOSED', c.width / 2, 101);
+      g.font = '16px Arial';const words = String(st.why).split(' ');let line = '', yy = 136;for (const w of words) {if (g.measureText(line + w).width > c.width - 30) {g.fillText(line, c.width / 2, yy);line = '';yy += 20;}line += w + ' ';}g.fillText(line, c.width / 2, yy);
+      B.signTex.needsUpdate = true;
+    }
+
+    // ---------------- Riding state ----------------
+    let ride = null;// {S site, K skater, stick, hockeyIn, so shoot-out, msg, msgT, wind}
+    let cam = 0, camInit = false, lookYaw = 0, lookPitch = 0, night = 0, lightSnow = 0, statusT = 0;
+    const camPos = new T.Vector3(), tmp = new T.Vector3();
+    let ownAvRef = null, ownGear = null, ownVisible = true;
+    const worldYaw = (x, s, h) => {const a = toW(x, s), b = toW(x + Math.sin(h), s - Math.cos(h));return Math.atan2(-(b.x - a.x), -(b.z - a.z));};
+    const localHeading = (x, s, yaw) => {const w0 = toW(x, s), a = toL(w0.x - Math.sin(yaw), w0.z - Math.cos(yaw));return Math.atan2(a.x - x, -(a.s - s));};
+    const nowS = () => (o.now ? o.now() : Date.now()) / 1000;
+
+    // HUD
+    const doc = typeof document !== 'undefined' ? document : null;
+    const css = 'position:fixed;left:50%;transform:translateX(-50%);z-index:30;font:600 15px/1.35 system-ui,Segoe UI,Arial,sans-serif;color:#fff;pointer-events:none;';
+    const hud = doc ? Object.assign(doc.createElement('div'), {id: 'iceHud'}) : null, board = doc ? Object.assign(doc.createElement('div'), {id: 'iceBoard'}) : null;
+    if (hud) {hud.style.cssText = css + 'top:14px;text-align:center;background:rgba(10,20,35,.62);border-radius:10px;padding:8px 16px;min-width:320px;';hud.hidden = true;doc.body.appendChild(hud);}
+    if (board) {board.style.cssText = css + 'top:10%;width:min(520px,92vw);background:rgba(8,16,30,.9);border:2px solid #1d4f9a;border-radius:12px;padding:14px 20px;text-align:center;';board.hidden = true;doc.body.appendChild(board);}
+    const esc = s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
+
+    // ice spray (a hockey stop), the same small point cloud as the ski spray
+    const NP = 80, sprayPos = new Float32Array(NP * 3).fill(-1e4), sprayVel = new Float32Array(NP * 3), sprayLife = new Float32Array(NP);let sprayNext = 0;
+    const sprayGeo = new T.BufferGeometry();sprayGeo.setAttribute('position', new T.BufferAttribute(sprayPos, 3));
+    const spray = new T.Points(sprayGeo, new T.PointsMaterial({color: 0xffffff, size: .09, transparent: true, opacity: .9, depthWrite: false}));spray.frustumCulled = false;spray.name = 'Ice spray';root.add(spray);
+    function emit(x, y, s, vx, vs, n) {for (let k = 0; k < n; k++) {const i = sprayNext++ % NP;sprayPos.set([x + (Math.random() - .5) * .5, y + .05, s + (Math.random() - .5) * .5], i * 3);sprayVel.set([vx * (.3 + Math.random() * .5) + (Math.random() - .5) * 1.5, .8 + Math.random() * 1.4, vs * (.3 + Math.random() * .5) + (Math.random() - .5) * 1.5], i * 3);sprayLife[i] = .4 + Math.random() * .4;}}
+    function sprayTick(dt) {let any = false;for (let i = 0; i < NP; i++) {if (sprayLife[i] <= 0) continue;any = true;sprayLife[i] -= dt;if (sprayLife[i] <= 0) {sprayPos[i * 3 + 1] = -1e4;continue;}sprayVel[i * 3 + 1] -= 9.81 * dt;for (let a = 0; a < 3; a++) sprayPos[i * 3 + a] += sprayVel[i * 3 + a] * dt;}if (any) sprayGeo.attributes.position.needsUpdate = true;}
+
+    // ---------------- The skater's figure ----------------
+    const bladeGeo = new T.BoxGeometry(.012, .05, .32), bootGeo = new T.BoxGeometry(.11, .16, .27), bladeMat = mk({color: 0xd8dde2, roughness: .2, metalness: .9}, false);
+    const bootMats = [0x111111, 0xf5f5f5].map(c => mk({color: c, roughness: .5}, false));
+    const stickGeo = (() => {const g = new T.BoxGeometry(.03, 1.5, .022);g.translate(0, -.75, 0);return g;})(), stickBladeGeo = new T.BoxGeometry(.03, .07, .3), stickMat = mk({color: 0xc8a46a, roughness: .6}, false), tapeMat = mk({color: 0x111111, roughness: .8}, false);
+    function gear(av, {boot = 0, stick = false} = {}) {
+      const J = av.joints, parts = [];
+      for (const leg of [J.legs.L, J.legs.R]) {const b = new T.Group();b.position.set(0, -.43, -.04);const bo = new T.Mesh(bootGeo, bootMats[boot]);bo.position.y = -.02;const bl = new T.Mesh(bladeGeo, bladeMat);bl.position.y = -.12;b.add(bo, bl);leg.kn.add(b);parts.push([leg.kn, b]);}
+      const st = new T.Group(), shaft = new T.Mesh(stickGeo, stickMat), sb = new T.Mesh(stickBladeGeo, tapeMat);sb.position.set(0, -1.48, -.12);st.add(shaft, sb);st.visible = stick;av.group.add(st);parts.push([av.group, st]);
+      const set = (ob, x = 0, y = 0, z = 0) => ob.rotation.set(x, y, z);
+      function pose(p) {
+        av.pose({stance: 'stand', speed: 0, dt: 0});
+        const c = clamp(p.crouch ?? .4, 0, 1), sw = Math.sin((p.stroke || 0) * Math.PI * 2), push = clamp(p.push || 0, 0, 1);
+        let hipsY = .98 - .16 * c, torso = -(.25 + .45 * c), neck = .2 + .4 * c, groupX = 0, extraYaw = 0, roll = -(p.lean || 0) * .8;
+        const legs = [[J.legs.L, -1, Math.max(0, sw)], [J.legs.R, 1, Math.max(0, -sw)]];
+        for (const [leg, side, k] of legs) {const bend = .35 + .5 * c;set(leg.hip, bend + (p.back ? -.2 : .15) * k * push, 0, side * (.04 + .42 * k * push));set(leg.kn, -bend * 1.6 + .5 * k * push);}
+        let armL = [.2 - .5 * sw * push, .3], armR = [.2 + .5 * sw * push, -.3];
+        if (p.stick) {armL = [.9, .15];armR = [.55, -.25];}
+        if (p.spin) {hipsY = .99;torso = -.05;neck = .05;for (const [leg] of legs) {set(leg.hip, .02);set(leg.kn, -.02);}armL = [1.4, 1.2];armR = [1.4, -1.2];roll = 0;}
+        if (p.air) {for (const [leg, side] of legs) {set(leg.hip, .9, 0, side * .1);set(leg.kn, -1.5);}armL = [1.2, .6];armR = [1.2, -.6];}
+        if (p.stop) {extraYaw = 1.25;roll = .3;hipsY -= .08;}
+        if (p.fall) {groupX = -1.4;hipsY = .2;armL = [2.6, .5];armR = [2.4, -.6];torso = .1;neck = 0;}
+        J.hips.position.y = hipsY + .07;set(J.torso, torso);set(J.neck, neck);
+        set(J.L.sh, armL[0], 0, armL[1]);set(J.L.el, .35);set(J.R.sh, armR[0], 0, armR[1]);set(J.R.el, .35);
+        const yaw = av.group.rotation.y;av.group.rotation.set(groupX, yaw + extraYaw, roll, 'YXZ');
+        // the stick: from the hands down to the ice in front, to the right; wound up for a shot
+        st.visible = !!p.stick && !p.fall;st.position.set(.18, 1.05 - .1 * c, -.25);st.rotation.set(-.62 + (p.wind || 0) * 1.6, -.25 - (p.wind || 0) * .5, -.05, 'YXZ');
+      }
+      function dispose() {for (const [par, ob] of parts) par.remove(ob);J.hips.visible = true;}
+      return {pose, dispose, body: v => {J.hips.visible = v;}};
+    }
+    function poseFor(K, R) {
+      return {skate: true, stick: !!(R && R.stick), back: K.back, air: K.air, fall: K.fall > 0, spin: K.spin > 0, stop: K.hockey, stroke: K.stroke, push: R && R.pushing ? R.pushing : 0, crouch: .5 + Math.min(.2, K.v * .03) + (R && R.sprint ? .25 : 0) + (K.hockey ? .15 : 0), lean: K.lean, wind: R ? R.wind || 0 : 0};
+    }
+    function poseOwn(av) {
+      if (!ride) {if (ownGear) {ownGear.dispose();ownGear = null;}return false;}
+      if (ownAvRef !== av) {if (ownGear) ownGear.dispose();ownGear = null;ownAvRef = av;}
+      if (!ownGear) ownGear = gear(av, {boot: 0});
+      const K = ride.K, w = toW(K.x, K.s);av.group.visible = true;av.group.position.set(w.x, ride.S.y + K.y, w.z);av.group.rotation.set(0, worldYaw(K.x, K.s, K.yaw + (K.back ? Math.PI : 0)), 0);
+      ownGear.pose(poseFor(K, ride));ownGear.body(ownVisible);return true;
+    }
+    const remote = new Map();
+    function poseRemote(av, st, g, dt, key) {
+      let r = remote.get(key);const p = st && I.readPose(st.ice);
+      if (!p) {if (r) {r.dispose();remote.delete(key);}return false;}
+      if (!r) {r = gear(av, {boot: 1});remote.set(key, r);}
+      r.pose(p);return true;
+    }
+    function dropRemote(key) {const r = remote.get(key);if (r) {r.dispose();remote.delete(key);}}
+
+    // ---------------- Prompts on foot ----------------
+    function nearestSite(x, s, reach) {let best = null, bd = reach;for (const S of sites) {const d = Math.hypot(x - S.cx, s - S.cs) - S.R;if (d < bd) {bd = d;best = S;}}return best;}
+    function prompt(player) {
+      if (ride || player.mode !== 'foot') return null;
+      const l = toL(player.x, player.z), S = nearestSite(l.x, l.s, 12);if (!S || !S.built || !S.status) return null;
+      const atHut = Math.hypot(l.x - S.hut.x, l.s - S.hut.s) < 7, e = edgeOf(S, false)(l.x, l.s), atEdge = e.d > -4;
+      if (!atHut && !atEdge) return null;
+      if (!S.status.open) return atHut ? {text: `${S.name}: closed · ${S.status.why}`, act: () => o.notice && o.notice(`${S.name}: ${S.status.why}`, 4)} : null;
+      if (S.F && (atHut || Math.abs(S.F.toR(l.x, l.s).b) < S.F.W / 2 + 4)) {
+        const r = S.F.toR(l.x, l.s);if (Math.abs(r.a) < S.F.L / 2 + 4 && Math.abs(r.b) < S.F.W / 2 + 4) return {text: `□ Ice hockey at ${S.name}: skates and a stick`, act: () => begin(S, l, true)};
+      }
+      return {text: `□ Put on skates (lent free at ${S.name})`, act: () => begin(S, l, false)};
+    }
+    function begin(S, l, stick) {
+      let x = l.x, s = l.s, yaw = 0;
+      if (stick && S.F) {[x, s] = S.F.toL(-4, 0);yaw = Math.atan2(S.F.ux, -S.F.us);}
+      else {const E = edgeOf(S, false);for (let k = 0; k < 60; k++) {const e = E(x, s);if (e.d > 1.2) break;x += e.nx * Math.max(.4, 1.3 - e.d);s += e.ns * Math.max(.4, 1.3 - e.d);}const c = S.oval ? S.oval.c : [S.cx, S.cs];yaw = Math.atan2(c[0] - x, -(c[1] - s));}
+      const K = I.skater({x, s, yaw});
+      ride = {S, K, stick: !!stick && !!S.F, so: null, msg: S.status.ice === 'thin' ? 'Thin ice! Keep away from the red flags' : `${S.name} · ${S.status.why}`, msgT: 4, wind: 0, help: 7, dist: 0, cracked: false, pushing: 0};
+      if (ride.stick) joinHockey();
+      camInit = false;lookYaw = lookPitch = 0;if (hud) hud.hidden = false;if (board) board.hidden = true;
+      if (!S.made && o.markBadge) o.markBadge('pond-skate');
+      o.onStart && o.onStart();audio.sfx('click');
+    }
+
+    // ---------------- Hockey: the shared puck ----------------
+    let hk = null;// {r, m, g [0, 0], p touch, carry, lastPub, P puck, key}
+    const team = () => I.teamOf(o.mySlot ? o.mySlot() : 0);
+    const peers = () => (o.lobby ? o.lobby() : []).map(r => r.st || null).filter(Boolean);
+    function joinHockey() {
+      const S = ride.S, others = peers().filter(st => st.hk && st.hk.r === S.id);
+      const m = others.reduce((a, st) => Math.max(a, st.hk.m | 0), 1);
+      hk = {r: S.id, m, g: [0, 0], p: null, carry: false, lastPub: 0, P: I.puck(), key: '', won: null, wonT: 0};
+      const t = I.latestTouch([...others.map(st => ({hk: st.hk}))], S.id, m);if (!t) hk.p = [nowS(), 0, 0, 0, 0, 0, 0];
+    }
+    function myTouch(P, t = nowS()) {const r = v => Math.round(v * 1000) / 1000;hk.p = [r(t), r(P.a), r(P.b), r(P.y), r(P.va), r(P.vb), r(P.vy)];hk.lastPub = t;}
+    function hockeyPlayers() {const me = hk ? {hk: {r: hk.r, m: hk.m, g: hk.g, p: hk.p}} : null;return [me, ...peers()].filter(Boolean);}
+    function hockeyTick(dt, inp, input) {
+      const R = ride, S = R.S, F = S.F, B = S.built, K = R.K;if (!F || !B) return;
+      const so = R.so, players = so ? null : hockeyPlayers();
+      let P;
+      if (so) P = so.P;
+      else {
+        const t = I.latestTouch(players, hk.r, hk.m), key = t ? t.join(',') : '';
+        if (key !== hk.key) {hk.key = key;if (t) hk.P = I.puckAt(t, nowS(), F);hk.mine = !!(hk.p && t && hk.p[0] === t[0]);}
+        P = hk.P;
+      }
+      // my stick's blade, in the rink frame
+      const dir = K.yaw + (K.back ? Math.PI : 0), bx = K.x + Math.sin(K.yaw) * .7 + Math.cos(K.yaw) * .35, bs = K.s - Math.cos(K.yaw) * .7 + Math.sin(K.yaw) * .35, bl = F.toR(bx, bs);void dir;
+      const d = Math.hypot(P.a - bl.a, P.b - bl.b), kv = F.toR(K.x + K.vx, K.s + K.vs), k0 = F.toR(K.x, K.s), mva = kv.a - k0.a, mvb = kv.b - k0.b;
+      const canCarry = !K.fall && !K.air && !K.spin && P.y < .1 && d < .55 && Math.hypot(P.va - mva, P.vb - mvb) < 7;
+      // the shot: hold R2, let go
+      const held = input.r2 > .5;
+      if (held) R.wind = Math.min(1, R.wind + dt / .9);
+      const release = !held && R.wind > 0, power = R.wind;if (release) R.wind = 0;
+      if (canCarry || (release && d < .9)) {
+        if (release) {
+          const end = so ? 1 : team() === 0 ? 1 : -1, hx = Math.sin(K.yaw), hs = -Math.cos(K.yaw), ha = hx * F.ux + hs * F.us, hb = hx * F.vx + hs * F.vs;
+          if (ha * end > .25) {
+            const gl = end * F.goalA, bAt = P.b + (gl - P.a) / ha * hb, aimB = bAt / (I.GOAL.w / 2 - .12);
+            I.shoot(P, F, end, aimB, power > .6 ? .3 + (power - .6) * 1.6 : .02, Math.max(.15, power), (Math.random() - .5) * (.03 + .07 * power));
+          } else {const sp = 6 + 18 * power;P.va = ha * sp;P.vb = hb * sp;P.vy = 0;P.y = 0;}
+          P.inNet = 0;audio.sfx('puck', {gain: .5 + power * .6});R.carryT = .35;if (so) so.shot = true;
+        } else if (!(R.carryT > 0)) {
+          // carrying: the puck follows the blade
+          const k = 1 - Math.exp(-dt * 18);P.a += (bl.a - P.a) * k;P.b += (bl.b - P.b) * k;P.va = mva;P.vb = mvb;P.vy = 0;P.y = 0;P.inNet = 0;
+          if (!R.carry) audio.sfx('puck', {gain: .25});
+        }
+        R.carry = !release;
+        if (!so && (release || nowS() - hk.lastPub > .25)) myTouch(P);
+      } else R.carry = false;
+      R.carryT = Math.max(0, (R.carryT || 0) - dt);
+      // the goalies and the puck
+      const gks = B.goalies.filter(g => !so || g.end === 1).map(g => g.G);
+      for (const G of gks) I.stepGoalie(G, dt, P, F);
+      if (!R.carry) {
+        const mine = so || hk.mine || hk.p && hk.p[0] >= (I.latestTouch(players, hk.r, hk.m) || [0])[0];
+        const pn = Math.max(1, Math.ceil(dt * 120)), pev = [];for (let i = 0; i < pn; i++) pev.push(...I.stepPuck(P, dt / pn, F, gks));// small steps: no puck through the boards on a slow frame
+        for (const e of pev) {
+          if (e.type === 'board') audio.sfx('boards', {gain: clamp((e.v || 2) / 8, .2, 1)});
+          if (e.type === 'post') audio.sfx('pole');
+          if (e.type === 'save') {audio.sfx('thud');if (so) shotOver('save');else if (mine) myTouch(P);}
+          if (e.type === 'goal') {
+            audio.sfx('crowd', {gain: .5});audio.sfx('beep');
+            if (so) shotOver('goal');
+            else if (mine) {const tm = e.end === 1 ? 0 : 1;hk.g[tm]++;R.msg = `Goal for ${tm === team() ? 'your team' : 'the other team'}!`;R.msgT = 3;if (tm === team() && o.markBadge) o.markBadge('hockey-goal');const f = I.puck();myTouch(f, nowS() + 2.5);}
+            else {R.msg = 'Goal!';R.msgT = 2.5;}
+          }
+        }
+      }
+      if (so) shootoutTick(dt, P, F);
+      // the match: first to 3 when two or more play
+      if (!so) {
+        const ms = I.matchScore(players, hk.r, hk.m), n = players.filter(p => p.hk && p.hk.r === hk.r && p.hk.m === hk.m).length;
+        R.score = ms.score;R.nPlayers = n;
+        if (n >= 2 && ms.winner !== null && hk.won === null) {hk.won = ms.winner;hk.wonT = 5;R.msg = ms.winner === team() ? 'Your team wins!' : 'The other team wins';R.msgT = 5;audio.sfx('crowd');if (ms.winner === team()) {save.wins++;persist();if (o.markBadge) o.markBadge('hockey-win');}}
+        if (hk.won !== null) {hk.wonT -= dt;if (hk.wonT <= 0) {hk.m++;hk.g = [0, 0];hk.won = null;const f = I.puck();myTouch(f, nowS() + 1);}}
+        if (n < 2 && ms.score[0] + ms.score[1] >= 3 && hk.won === null) {/* practice: keep counting */}
+      }
+      // the meshes
+      B.puck.position.set(P.a, P.y + .013, P.b);B.puck.visible = !(P.inNet && P.still > 3);
+      for (const g of B.goalies) if (g.av) {g.av.group.position.z = g.G.b;g.av.group.visible = !so || g.end === 1;poseGoalie(g.av, g.G);}
+    }
+    function poseGoalie(av, G) {
+      av.pose({stance: 'stand', speed: 0, dt: 0});const J = av.joints, set = (ob, x = 0, y = 0, z = 0) => ob.rotation.set(x, y, z);
+      J.hips.position.y = .72;set(J.torso, -.35);set(J.neck, .35);
+      for (const [leg, side] of [[J.legs.L, -1], [J.legs.R, 1]]) {set(leg.hip, .9, 0, side * .35);set(leg.kn, -1.3);}
+      set(J.L.sh, .6, 0, .7);set(J.R.sh, .6, 0, -.7);set(J.L.el, .4);set(J.R.el, .4);
+      if (Math.abs(G.vb) > .5) av.group.rotation.z = clamp(G.vb * .05, -.2, .2);else av.group.rotation.z = 0;
+    }
+    // the shoot-out (□ on the rink): five pucks from the centre against the goalie at the far end
+    function startShootout() {
+      const R = ride, S = R.S, F = S.F;const lvl = save.best >= 4 ? 2 : 1;
+      R.so = {...I.shootout(), P: I.puck({a: 0, b: 0}), t: 0, pause: 0, shot: false, level: lvl};
+      for (const g of S.built.goalies) g.G = I.goalie(g.end, lvl);
+      const [x, s] = F.toL(-3, 0);Object.assign(R.K, I.skater({x, s, yaw: Math.atan2(F.ux, -F.us)}));camInit = false;R.carry = false;R.wind = 0;
+      R.msg = `Shoot-out: 5 pucks against the goalie (level ${lvl + 1}) · skate in with the puck, hold R2 and let go to shoot`;R.msgT = 5;if (board) board.hidden = true;
+    }
+    function shotOver(result) {
+      const so = ride.so;if (!so || so.pause > 0) return;I.shotResult(so, result);so.pause = 1.8;
+      ride.msg = result === 'goal' ? `GOAL! ${so.goals} of ${so.n}` : result === 'save' ? `Saved! ${so.goals} of ${so.n}` : `Missed · ${so.goals} of ${so.n}`;ride.msgT = 1.8;
+    }
+    function shootoutTick(dt, P, F) {
+      const R = ride, so = R.so;
+      if (so.pause > 0) {so.pause -= dt;if (so.pause <= 0) {if (so.done) return finishShootout();Object.assign(P, I.puck({a: 0, b: 0}));const [x, s] = F.toL(-3, 0);Object.assign(R.K, I.skater({x, s, yaw: Math.atan2(F.ux, -F.us)}));camInit = false;so.t = 0;so.shot = false;for (const g of R.S.built.goalies) g.G.b = 0;}return;}
+      so.t += dt;
+      if (so.shot && !R.carry && (P.still > .8 || P.a > F.goalA + .3 || so.t > 14)) shotOver('miss');
+      else if (so.t > 14) shotOver('miss');
+    }
+    function finishShootout() {
+      const R = ride, so = R.so, rec = I.record(save, so.goals);save = rec.save;persist();
+      for (const b of I.badgesFor({goals: so.goals})) o.markBadge && o.markBadge(b);
+      const prize = so.goals * 25;if (prize && o.earn) o.earn(prize, `Ice hockey shoot-out at ${R.S.name}: ${so.goals} of 5`);
+      if (board) {board.innerHTML = `<div style="font-size:13px;opacity:.8">SHOOT-OUT · ${esc(R.S.name)}</div><div style="font-size:40px;font-weight:800">${so.goals} of 5 ${rec.isBest ? '<span style="color:#ffd54f;font-size:18px">best!</span>' : ''}</div><div>${so.results.map(r => r === 'goal' ? '🥅' : '·').join(' ')}</div><div style="margin-top:6px">Your best: ${save.best} of 5 · shoot-outs: ${save.rounds}${prize ? ` · ${prize} kr` : ''}</div><div style="margin-top:10px">□ again · ○ skate on</div>`;board.hidden = false;}
+      R.so = null;R.boardUp = true;audio.sfx('ding');
+    }
+
+    // ---------------- The ride ----------------
+    function readInput(input) {
+      const mv = input.move || {x: 0, y: 0}, held = input.held || {};
+      return {steer: clamp(mv.x, -1, 1), push: mv.y < -.25 ? (-mv.y - .25) / .75 : 0, brake: Math.max(input.l2 || 0, mv.y > .4 ? (mv.y - .4) / .6 * .45 : 0), sprint: !!(held.l3), back: undefined};
+    }
+    function rideTick(dt, input, camera) {
+      if (!ride) return {done: true, at: null};
+      const R = ride, S = R.S, K = R.K, p = input.pressed;
+      if (!S.built) {end();return {done: true, at: null};}
+      if (p.has('r3') || p.has('view')) {cam = (cam + 1) % 2;camInit = false;o.notice && o.notice(`Camera: ${cam ? 'first person' : 'chase'}`, 1.5);}
+      lookYaw = clamp(lookYaw - (input.look ? input.look.x : 0) * 2 * dt - (input.mouse ? input.mouse.dx * .0024 : 0), -2.6, 2.6);lookPitch = clamp(lookPitch - (input.look ? input.look.y : 0) * 1.2 * dt - (input.mouse ? input.mouse.dy * .0024 : 0), -.8, .6);
+      if (!(input.look && (input.look.x || input.look.y)) && !(input.mouse && (input.mouse.dx || input.mouse.dy))) {lookYaw *= Math.max(0, 1 - dt * 1.5);lookPitch *= Math.max(0, 1 - dt * 1.5);}
+      if (R.boardUp) {if (p.has('square')) {R.boardUp = false;startShootout();} else if (p.has('circle') || p.has('cross')) {R.boardUp = false;if (board) board.hidden = true;}p.delete('square');p.delete('circle');}
+      if (p.has('circle')) {
+        if (R.so) {R.so = null;R.msg = 'Shoot-out stopped';R.msgT = 2;}
+        else if (K.v < 2.5 && !K.fall) return off();
+        else {R.msg = 'Slow down to take your skates off';R.msgT = 2;}
+      }
+      if (p.has('square') && R.stick && !R.so && K.v < 3) startShootout();
+      else if (p.has('square') && !R.stick && S.F && K.v < 3) {const r = S.F.toR(K.x, K.s);if (Math.abs(r.a) < S.F.L / 2 + 5 && Math.abs(r.b) < S.F.W / 2 + 5) {R.stick = true;const [x, s] = S.F.toL(-4, 0);Object.assign(K, I.skater({x, s, yaw: Math.atan2(S.F.ux, -S.F.us)}));joinHockey();R.msg = 'A stick, and onto the rink';R.msgT = 2;R.help = 7;}}
+      if (p.has('l1')) {K.back = !K.back;R.msg = K.back ? 'Skating backwards' : 'Skating forwards';R.msgT = 1.2;}
+      const inp = readInput(input);inp.back = K.back;inp.jump = p.has('cross');inp.spin = p.has('triangle');
+      if (R.so && R.so.pause > 0) {inp.push = 0;inp.brake = 1;}
+      R.sprint = inp.sprint;R.pushing = inp.push;
+      const env = {edge: edgeOf(S, R.stick), soft: !!S.oval};
+      const n = Math.max(1, Math.ceil(dt / (1 / 120))), evs = [];
+      const x0 = K.x, s0 = K.s;
+      for (let i = 0; i < n; i++) evs.push(...I.skate(K, dt / n, i === 0 ? inp : {...inp, jump: false, spin: false}, env));
+      R.dist += Math.hypot(K.x - x0, K.s - s0);
+      if (R.dist > 50) {save.km = Math.round((save.km + R.dist / 1000) * 1000) / 1000;R.dist = 0;persist();if (save.km >= 1 && o.markBadge) o.markBadge('skater');}
+      const y = S.y + K.y;
+      for (const e of evs) {
+        if (e.type === 'stroke') audio.sfx('skate', {gain: .5 + K.v / 14});
+        else if (e.type === 'spray') {audio.sfx('skiSpray', {gain: .7});}
+        else if (e.type === 'fall') {R.msg = `Fall: ${e.why}`;R.msgT = 2;audio.sfx(S.oval ? 'thud' : 'boards', {gain: 1});audio.sfx('boardFall');}
+        else if (e.type === 'bump') {if (e.v > 1.2) audio.sfx(S.oval ? 'thud' : 'boards', {gain: clamp(e.v / 5, .2, .8)});}
+        else if (e.type === 'land') audio.sfx('boardLand', {gain: .6});
+        else if (e.type === 'spin') {R.msg = 'Spin!';R.msgT = 1.2;}
+      }
+      if (K.hockey && K.v > 2.5) emit(K.x, y, K.s, K.vx * .4, K.vs * .4, 3);
+      // thin ice
+      if (S.status.ice === 'thin' && S.thin) {
+        const d = Math.hypot(K.x - S.thin.x, K.s - S.thin.s);
+        if (d < 6 && !R.cracked) {R.cracked = true;audio.sfx('crack');R.msg = 'Crack! The ice is thin here – turn back!';R.msgT = 2.5;}
+        if (d > 9) R.cracked = false;
+        if (d < 1.6) return throughIce();
+      }
+      if (R.stick) hockeyTick(dt, inp, input);
+      sprayTick(dt);
+      R.msgT = Math.max(0, R.msgT - dt);R.help = Math.max(0, R.help - dt);
+      renderHud();
+      return frameOut(dt, camera);
+    }
+    function throughIce() {
+      const R = ride, S = R.S;audio.sfx('crack');audio.sfx('splash');if (S.built && S.built.hole) S.built.hole.visible = true;
+      if (o.markBadge) o.markBadge('thin-ice');
+      const h = S.hut, w = toW(h.x, h.s);end();
+      o.notice && o.notice('You fell through the thin ice! You climb out on the ice ladder, soaking wet and shivering. Brrr – wait for colder days.', 7);
+      return {done: true, at: {x: w.x, z: w.z, y: ground(h.x, h.s) + .05, yaw: worldYaw(h.x, h.s, Math.atan2(-h.nx, h.ns))}};
+    }
+    function off() {
+      const R = ride, K = R.K, y = R.S.y;let x = K.x, s = K.s;
+      if (R.stick) {const r = R.S.F.toR(K.x, K.s);[x, s] = R.S.F.toL(clamp(r.a, -R.S.F.L / 2 + 6, R.S.F.L / 2 - 6), (r.b < 0 ? -1 : 1) * (R.S.F.W / 2 + 1.6));}
+      const w = toW(x, s), yaw = worldYaw(x, s, K.yaw);end();
+      return {done: true, at: {x: w.x, z: w.z, y: y + .02, yaw}};
+    }
+    function frameOut(dt, camera) {
+      const R = ride, K = R.K, S = R.S, w = toW(K.x, K.s), y = S.y + K.y;
+      if (camera.fov !== 70) {camera.fov = 70;camera.updateProjectionMatrix();}
+      const wy = worldYaw(K.x, K.s, K.yaw + (K.back ? Math.PI : 0));
+      if (cam === 1 && !K.fall) {
+        ownVisible = false;camera.position.set(w.x, y + 1.62, w.z);camera.rotation.order = 'YXZ';camera.rotation.set(-.12 + lookPitch, worldYaw(K.x, K.s, K.yaw) + lookYaw, -K.lean * .3);camInit = false;
+      } else {
+        ownVisible = true;
+        const v = Math.hypot(K.vx, K.vs);let hx = Math.sin(K.yaw), hs = -Math.cos(K.yaw);if (v > 2 && !K.spin) {const k = clamp((v - 2) / 5, 0, 1) * .5;hx = hx * (1 - k) + K.vx / v * k;hs = hs * (1 - k) + K.vs / v * k;const m = Math.hypot(hx, hs);hx /= m;hs /= m;}
+        if (K.back) {hx = -hx;hs = -hs;}
+        const yc = Math.atan2(hx, -hs) + lookYaw + (K.back ? Math.PI : 0), back = R.stick ? 4.6 : 4.2, bx = K.x - Math.sin(yc) * back, bs = K.s + Math.cos(yc) * back, bw = toW(bx, bs);
+        const want = tmp.set(bw.x, y + 2.0 + lookPitch * 3, bw.z);
+        if (!camInit) {camPos.copy(want);camInit = true;} else camPos.lerp(want, 1 - Math.exp(-dt * 6));
+        const ah = toW(K.x + Math.sin(yc) * 4, K.s - Math.cos(yc) * 4);camera.position.copy(camPos);camera.lookAt(ah.x, y + .8, ah.z);
+      }
+      return {x: w.x, y, z: w.z, yaw: wy};
+    }
+    function renderHud() {
+      if (!hud) return;const R = ride, K = R.K;hud.hidden = false;
+      const msg = R.msgT > 0 ? `<div style="font-size:19px;color:${/Fall|Crack|Thin|other team/.test(R.msg) ? '#ef5350' : /GOAL|Goal|wins|Spin/.test(R.msg) ? '#69f0ae' : '#ffd54f'}">${esc(R.msg)}</div>` : '';
+      let line = `${esc(R.S.name)} · ${(K.v * 3.6).toFixed(0)} km/h${K.back ? ' · backwards' : ''}`, help = '';
+      if (R.so) {line = `Shoot-out · puck ${Math.min(5, R.so.n + 1)} of 5 · goals ${R.so.goals}${R.wind > 0 ? ` · power ${'▮'.repeat(Math.round(R.wind * 8))}` : ''}`;help = 'skate in with the puck · hold R2, let go to shoot (full power lifts it) · aim where you skate · ○ stop';}
+      else if (R.stick) {
+        const sc = R.score || [0, 0], t = team(), col = ['Even', 'Odd'];
+        line = R.nPlayers >= 2 ? `Ice hockey · your team (${col[t]} slots) ${sc[t]} – ${sc[1 - t]} · first to 3` : `Ice hockey practice · goals ${sc[0] + sc[1]}${R.wind > 0 ? ` · power ${'▮'.repeat(Math.round(R.wind * 8))}` : ''}`;
+        help = R.help > 0 ? 'skate onto the puck to carry it · hold R2, let go to shoot · □ shoot-out (5 pucks) · others with a stick here play with you' : '□ shoot-out · R2 shoot · ○ skates off';
+      } else if (R.S.F && Math.abs(R.S.F.toR(K.x, K.s).a) < R.S.F.L / 2 + 5 && Math.abs(R.S.F.toR(K.x, K.s).b) < R.S.F.W / 2 + 5 && K.v < 3) help = '□ a hockey stick, onto the rink · ○ skates off';
+      else help = R.help > 0 ? 'left stick ↑ skate · ←→ turn · L2 stop (fast: hockey stop) · L3 sprint · L1 backwards · ✕ jump · △ spin · ○ skates off · R3 camera' : K.v < 2.5 ? '○ skates off' : '';
+      hud.innerHTML = `${msg}<div>${line}</div>${help ? `<div style="font-size:13px;opacity:.85;margin-top:3px">${help}</div>` : ''}`;
+    }
+    function end() {
+      if (ownGear) {ownGear.dispose();ownGear = null;}if (ownAvRef) ownAvRef.group.visible = false;
+      ride = null;hk = null;if (hud) hud.hidden = true;if (board) board.hidden = true;
+    }
+    function netState() {
+      if (!ride) return {};
+      const K = ride.K, w = toW(K.x, K.s), r = v => Math.round(v * 100) / 100, out = {ice: I.netPose(poseFor(K, ride))};
+      out.p = [r(w.x), r(ride.S.y + K.y), r(w.z)];out.y = r(worldYaw(K.x, K.s, K.yaw + (K.back ? Math.PI : 0)));out.st = 'stand';
+      if (hk && ride.stick && !ride.so) out.hk = {r: hk.r, m: hk.m, g: hk.g.slice(), p: hk.p};
+      return out;
+    }
+
+    // ---------------- Every frame ----------------
+    function update(camera, dt = 0, light) {
+      night = light && light.state ? light.state.lights || 0 : 0;lightSnow = light ? light.snow || 0 : 0;
+      iceMat.emissiveIntensity = .38 * night;lampMat.emissiveIntensity = 2 * night;pondIceMat.emissiveIntensity = .07 * night;snowIceMat.emissiveIntensity = .1 * night;snowMat.emissiveIntensity = .1 * night;
+      statusT -= dt;if (statusT <= 0) {statusT = 5;refreshStatus();}
+      const l = toL(camera.position.x, camera.position.z);
+      for (const S of sites) {
+        const d = Math.hypot(l.x - S.cx, l.s - S.cs) - S.R;
+        if (!S.built && d < BUILD) buildSite(S);else if (S.built && d > FREE && !(ride && ride.S === S)) freeSite(S);
+      }
+      // the goalies stand ready on rinks near you (and the puck lies at the centre spot) when you are not playing there
+      for (const S of sites) if (S.built && S.F && !(ride && ride.S === S && ride.stick)) {
+        const B = S.built, d = Math.hypot(l.x - S.cx, l.s - S.cs);B.goalies.forEach(g => {if (g.av) {g.av.group.visible = d < 150 && S.status.open;if (g.av.group.visible) {poseGoalie(g.av, g.G);g.av.update(dt, camera, false);}}});
+        // other players' shared puck (seen from the side)
+        if (d < 250) {
+          const ps = peers(), t = I.latestTouch(ps, S.id, Math.max(1, ...ps.filter(st => st.hk && st.hk.r === S.id).map(st => st.hk.m | 0))), key = t ? t.join(',') : '';
+          if (key !== B.remoteKey) {B.remoteKey = key;B.remoteP = t ? I.puckAt(t, nowS(), S.F) : I.puck();} else if (t) I.stepPuck(B.remoteP, dt, S.F);
+          B.puck.position.set(B.remoteP.a, B.remoteP.y + .013, B.remoteP.b);
+        }
+      } else if (S.built && S.F) S.built.goalies.forEach(g => g.av && g.av.update(dt, camera, false));
+      if (!ride) sprayTick(dt);
+    }
+    // the map
+    const ICON = {rink: '⛸', bandy: '⛸', pond: '❄'};
+    const poi = sites.map(S => ({x: S.cx, s: S.cs, label: S.F ? `${S.name} (ice hockey)` : S.name, glyph: S.F ? '🏒' : ICON[S.kind], color: S.made ? '#1d4f9a' : '#4fa3d1', kind: S.made ? 'rink' : 'pond'}));
+    refreshStatus();
+    return {update, prompt, ride: rideTick, poseOwn, netState, poseRemote, drop: dropRemote, end, poi, sites,
+      get active() {return !!ride;}, get save() {return save;},
+      test: {get ride() {return ride;}, get hk() {return hk;}, site: name => sites.find(S => S.name === name), build: S => S.built || buildSite(S), refreshStatus,
+        begin: (name, stick) => {const S = sites.find(q => q.name === name);if (!S) return null;if (!S.built) buildSite(S);refreshStatus();const c = S.oval ? S.oval.c : [S.cx, S.cs];begin(S, {x: c[0], s: c[1]}, stick);return ride;},
+        shootout: () => startShootout(), setForce(v) {force = !!v;refreshStatus();}, setCam(c) {cam = c;camInit = false;}, worldYaw, edgeOf}};
+  }
+  return {create};
+});
+</script><script>/* Badminton (issue #227): the pure parts, Node-tested in tests/badminton.test.cjs. The halls and the play are game-badminton.js.
+ * Court frame: u along the court (you at u < 0, the other side at u > 0, the net at u = 0), v across, y up from the floor (m).
+ * - COURT: a singles court 13.4 × 5.18 m (the doubles lines are drawn too), the net 1.524 m high in the middle, the short service
+ *   line 1.98 m from the net.
+ * - The shuttlecock: quadratic air drag with a terminal speed of 6.7 m/s (a real feather shuttle), so a smash at 80 m/s slows to a
+ *   crawl and a clear falls nearly straight down at the back. stepShuttle(b, dt); solveShot(from, target {u, v}, time) -> velocity
+ *   (lands on the floor at target after about `time` s); SHOTS: clear, drop, drive, smash, lift, serves (short and long).
+ * - Match: rally-point scoring, games to 11 (two clear, 15 at most: the short format), the rally's winner serves; the server
+ *   stands in the right court on an even score, the left on odd, and serves across (diagonally).
+ * - Rally(server, serverSide): hit(by, vel), step(dt) -> events (net, land {in}, over {loser, why}). The rules: the serve lands in the
+ *   receiver's diagonal service court; afterwards in the singles court on the other side; the net and out lose the point.
+ * - AI: ai(level 0..2) = {speed, react, err, smash}; aiChoose(level, shuttle, me, rnd) -> {type, target}.
+ * - Online (two players on one court): st.bd = {h hall, c court, s side 0 / 1, m match, h0 hit [t0, u, y, v, vu, vy, vv], l points
+ *   lost, lt the time of the last lost point}; versus(mine, theirs) -> score, server, winner.
+ * - Records: readSave(store), record(save, {won, level, score}), merge(a, b), badgesFor(result).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Badminton = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const G = 9.81, VT = 6.7, K = G / (VT * VT), STORE = 'haarklous-badminton-v1';
+  const COURT = {L: 13.4, W: 6.1, Ws: 5.18, net: 1.524, netPost: 1.55, short: 1.98, longDoubles: .76};
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const other = w => w === 'you' ? 'npc' : 'you';
+  const sideOf = u => u < 0 ? 'you' : 'npc';
+
+  // ---------------- The shuttlecock ----------------
+  function stepShuttle(b, dt) {
+    if (dt > 1 / 100) {const n = Math.ceil(dt * 120);for (let i = 0; i < n; i++) stepShuttle(b, dt / n);return;}// slow frames: small steps (the drag is stiff)
+    const sp = Math.hypot(b.vu, b.vy, b.vv), k = K * sp;
+    b.vu -= b.vu * k * dt;b.vv -= b.vv * k * dt;b.vy -= (G + b.vy * k) * dt;
+    b.u += b.vu * dt;b.y += b.vy * dt;b.v += b.vv * dt;
+  }
+  // where a flight comes down to the floor: {u, v, t}
+  function landing(b0, maxT = 6) {const b = {...b0};let t = 0;while (t < maxT) {stepShuttle(b, 1 / 240);t += 1 / 240;if (b.y <= 0) return {u: b.u, v: b.v, t};}return {u: b.u, v: b.v, t};}
+  // the height of a flight where it crosses the net (u = 0), or null
+  function atNet(b0) {const b = {...b0};for (let t = 0; t < 6; t += 1 / 240) {const u0 = b.u;stepShuttle(b, 1 / 240);if ((u0 < 0) !== (b.u < 0)) return b.y;if (b.y < 0) return null;}return null;}
+  // The velocity from `from` {u, y, v} that lands at target {u, v} after `time` s (shooting with a few corrections).
+  function solveShot(from, target, time) {
+    let vu = (target.u - from.u) / time, vv = (target.v - from.v) / time, vy = (.5 * G * time * time - from.y) / time;
+    // first guess against the drag: horizontal speed must be higher
+    const d = Math.hypot(target.u - from.u, target.v - from.v), f = 1 + K * d * .9;vu *= f;vv *= f;
+    for (let it = 0; it < 24; it++) {
+      const b = {...from, vu, vy, vv};let t = 0;
+      while (t < time * 3 + 1) {stepShuttle(b, 1 / 240);t += 1 / 240;if (b.y <= 0 && b.vy < 0) break;}
+      const eu = target.u - b.u, ev = target.v - b.v, et = time - t;
+      if (Math.abs(eu) < .05 && Math.abs(ev) < .05 && Math.abs(et) < .03) break;
+      const sc = Math.max(.3, t);vu += eu / sc * .9;vv += ev / sc * .9;vy += et * G * .55;
+    }
+    return {vu, vy, vv};
+  }
+  // A shot of a kind toward the other side (dir +1 = toward u > 0), aimed across at v (−1..1 of the half width).
+  const SHOTS = {
+    clear: {depth: [5.6, 6.4], time: 1.7},
+    lift: {depth: [5.2, 6.3], time: 1.8},
+    drop: {depth: [.7, 2.1], time: 1.05},
+    drive: {depth: [3.8, 5.6], time: .62},
+    smash: {depth: [3.0, 5.2], time: .42},
+    serveShort: {depth: [2.05, 2.6], time: 1.0},
+    serveLong: {depth: [5.7, 6.5], time: 1.85}
+  };
+  function shotVel(type, from, dir, aimV, rnd = Math.random, err = 0) {
+    const S = SHOTS[type] || SHOTS.drive, depth = S.depth[0] + (S.depth[1] - S.depth[0]) * rnd();
+    let tu = dir * depth, tv = clamp(aimV, -1, 1) * (COURT.Ws / 2 - .35);
+    tu += (rnd() - .5) * err * 2;tv += (rnd() - .5) * err * 2;
+    let vel = solveShot(from, {u: tu, v: tv}, S.time * (1 + (rnd() - .5) * .1));
+    // over the net (unless the error is big): lift until it passes 10 cm over
+    for (let k = 0; k < 8; k++) {const h = atNet({...from, ...vel});if (h === null || h > COURT.net + .1 - (err > .9 ? .2 : 0)) break;vel = solveShot(from, {u: tu, v: tv}, S.time * (1.12 + k * .1));}
+    return vel;
+  }
+  // The serve: from the server's service court to the diagonal one, short or long.
+  const serveSide = (score, who) => (score % 2 === 0 ? 1 : -1) * (who === 'you' ? -1 : 1);// v sign of the server's court (right on even)
+
+  // ---------------- Scoring ----------------
+  class Match {
+    constructor(first = 'you', to = 11, cap = 15) {this.score = {you: 0, npc: 0};this.server = first;this.winner = null;this.to = to;this.cap = cap;}
+    point(to) {
+      if (this.winner) return this.winner;this.score[to]++;this.server = to;
+      const a = this.score[to], b = this.score[other(to)];if ((a >= this.to && a - b >= 2) || a >= this.cap) this.winner = to;
+      return this.winner;
+    }
+    // where the server stands (v sign) and where the serve must land
+    serveCourt() {const w = this.server, v = serveSide(this.score[w], w);return {who: w, v, target: -v};}
+  }
+
+  // ---------------- A rally ----------------
+  // serveV: the v sign of the server's court (the serve must land in the receiver's court on the other v side, i.e. -serveV).
+  class Rally {
+    constructor(server, serveV) {this.server = server;this.serveV = serveV;this.ball = null;this.last = null;this.hits = 0;this.over = null;}
+    hit(by, vel) {
+      if (this.over) return false;
+      if (this.hits > 0 && sideOf(this.ball.u) !== by) return false;// only on your own side
+      Object.assign(this.ball, vel);this.last = by;this.hits++;return true;
+    }
+    step(dt) {
+      const ev = [];const b = this.ball;if (this.over || !b || !this.last) return ev;
+      if (dt > 1 / 100) {const n = Math.ceil(dt * 120), all = [];for (let i = 0; i < n && !this.over; i++) all.push(...this.step(dt / n));return all;}// slow frames: small steps, so the net is judged right
+      const u0 = b.u, y0 = b.y;stepShuttle(b, dt);
+      if ((u0 < 0) !== (b.u < 0) && Math.abs(b.v) < COURT.W / 2 + .1) {
+        const y = y0 + (b.y - y0) * Math.abs(u0) / Math.abs(b.u - u0 || 1);
+        if (y < COURT.net) {b.u = u0 < 0 ? -.03 : .03;b.vu *= -.1;b.vv *= .2;b.vy = Math.min(b.vy, 0);ev.push({type: 'net'});this.over = {loser: this.last, why: 'into the net'};}
+      }
+      if (!this.over && b.y <= 0) {
+        b.y = 0;const opp = other(this.last), side = sideOf(b.u), au = Math.abs(b.u), av = Math.abs(b.v);
+        let inside = side === opp && au <= COURT.L / 2 && av <= COURT.Ws / 2;
+        if (this.hits === 1) inside = side === opp && au >= COURT.short && au <= COURT.L / 2 && av <= COURT.Ws / 2 && Math.sign(b.v || 1e-9) === -this.serveV;
+        ev.push({type: 'land', in: inside, u: b.u, v: b.v});
+        this.over = inside ? {loser: opp, why: 'it landed in'} : {loser: this.last, why: side !== opp ? 'it did not cross the net' : this.hits === 1 ? 'the serve was out of the service court' : 'out'};
+      }
+      if (this.over) ev.push({type: 'over', ...this.over});
+      return ev;
+    }
+  }
+
+  // ---------------- The AI ----------------
+  const LEVELS = [
+    {name: 'Easy', speed: 3.0, react: .42, err: .75, smash: .15, drop: .15, miss: .14},
+    {name: 'Club player', speed: 4.0, react: .28, err: .45, smash: .4, drop: .3, miss: .06},
+    {name: 'Elite', speed: 5.0, react: .16, err: .22, smash: .75, drop: .4, miss: .02}
+  ];
+  const ai = level => LEVELS[clamp(level | 0, 0, 2)];
+  // The AI's shot from where the shuttle is (its side is u > 0, it hits toward -u); `opp` is the other player's v.
+  function aiChoose(level, b, opp, rnd = Math.random) {
+    const L = ai(level), high = b.y > 2.3, deep = b.u > 4;let type = 'clear';
+    if (high && rnd() < L.smash) type = 'smash';
+    else if (rnd() < L.drop) type = 'drop';
+    else if (b.y < 1.2) type = rnd() < .6 ? 'lift' : 'drop';
+    else type = deep ? 'clear' : rnd() < .5 ? 'drive' : 'clear';
+    // away from the other player
+    const aim = clamp(-Math.sign(opp || (rnd() - .5)) * (.45 + rnd() * .5), -1, 1);
+    return {type, aim, err: L.err};
+  }
+
+  // ---------------- Two players online ----------------
+  // a = my state, b = theirs (st.bd); my score is the points they lost.
+  function versus(a, b, to = 11, cap = 15) {
+    const me = b ? b.l | 0 : 0, them = a ? a.l | 0 : 0;
+    const last = (a && a.lt || 0) > (b && b.lt || 0) ? 'them' : (b && b.lt) ? 'me' : null;// whoever won the last rally serves
+    const done = s => (s.x >= to && s.x - s.y >= 2) || s.x >= cap;
+    return {me, them, server: last === 'them' ? 'them' : last === 'me' ? 'me' : (a && a.s === 0 ? 'me' : 'them'), winner: done({x: me, y: them}) ? 'me' : done({x: them, y: me}) ? 'them' : null};
+  }
+  // the newest hit of the two players: [t0, u, y, v, vu, vy, vv]
+  const newest = (...hs) => hs.filter(h => Array.isArray(h) && h.length >= 7).sort((p, q) => q[0] - p[0])[0] || null;
+  function shuttleAt(h, now) {const b = {u: h[1], y: h[2], v: h[3], vu: h[4], vy: h[5], vv: h[6]};let t = clamp(now - h[0], 0, 6);while (t > 1e-6) {const d = Math.min(1 / 120, t);stepShuttle(b, d);t -= d;if (b.y <= 0) {b.y = 0;break;}}return b;}
+
+  // ---------------- Records ----------------
+  function readSave(store) {
+    let s = null;try {s = JSON.parse(store && store.getItem(STORE) || 'null');} catch (e) {s = null;}
+    if (!s || s.v !== 1) s = {v: 1, games: 0, wins: [0, 0, 0], best: 0, versus: 0, level: 1};
+    s.games = +s.games || 0;s.wins = [0, 1, 2].map(i => +(s.wins || [])[i] || 0);s.best = +s.best || 0;s.versus = +s.versus || 0;s.level = clamp(+s.level || 0, 0, 2);return s;
+  }
+  function record(save, {won, level = 0, score = [0, 0], versus: vs = false}) {
+    const s = {...save, wins: save.wins.slice(), games: save.games + 1};
+    if (won && !vs) {s.wins[level]++;s.best = Math.max(s.best, level + 1);}
+    if (won && vs) s.versus++;
+    void score;return s;
+  }
+  function badgesFor({won, level = 0, versus: vs = false, score = [0, 0]}) {
+    const out = [];if (!won) return out;
+    if (vs) out.push('badminton-versus');else {out.push('badminton-win');if (level >= 2) out.push('badminton-elite');if (score[1] === 0) out.push('badminton-love');}
+    return out;
+  }
+  function merge(a, b) {
+    const A = readSave({getItem: () => JSON.stringify(a)}), B = readSave({getItem: () => JSON.stringify(b)});
+    return {v: 1, games: Math.max(A.games, B.games), wins: [0, 1, 2].map(i => Math.max(A.wins[i], B.wins[i])), best: Math.max(A.best, B.best), versus: Math.max(A.versus, B.versus), level: A.level};
+  }
+
+  return {COURT, SHOTS, LEVELS, G, VT, STORE, stepShuttle, landing, atNet, solveShot, shotVel, serveSide, Match, Rally, ai, aiChoose, versus, newest, shuttleAt, readSave, record, badgesFor, merge, sideOf, other};
+});
+</script><script>/* Badminton halls (issue #227): Grefsenhallen (Grefsen patch) and Hovseterhallen (Holmenkollen patch), two real multi-sport
+ * halls (OpenStreetMap has no badminton court inside the map, see tools/make-sports.py). Each hall replaces its plain block: the
+ * real outline is its walls (a door in the longest side), a flat roof, a sports floor with as many courts as fit, nets, rackets on
+ * a rack by the door. Play against the AI (Easy, Club player, Elite) or against another player in the lobby on the same court.
+ * The rules and the shuttle are pure in badminton.js.
+ * - prepare(districts, halls, District) (before Surroundings.create): finds the building, lowers the patch's ground inside it,
+ *   takes the block out of the patch and plans the courts -> plans.
+ * - createHall({T, lib, world, plan, audio, avatars, net: {peers(), now(), you(), slot()}}) -> a minigame for game-main
+ *   {group, obstacles, floors, near(p), start(p), update(dt, input, camera), stop(), active, music, poi(), net()}.
+ * Controls: left stick move (↑ toward the net); R2 / left mouse swing (timing!) and serve; the stick's direction when you hit
+ *   chooses the shot: ↑ clear (high and deep), ↓ drop (just over the net), nothing: a drive (or a lift from low down); L2 held
+ *   on a high shuttle: smash; ←→ also aims; △ before the first point: the AI's level; ○ quit.
+ * Online: st.golf carries [hall, court, side, m, lost, lastLost, hit…] (the minigame's net(), the field minigolf uses; older
+ *   clients ignore what they do not know). Each player counts only the points they lose; the newest hit flies.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameBadminton = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const COURT_U = 13.4 + 4.4, COURT_V = 6.1 + 2.4;// a court with its run-off
+  const insidePoly = (p, ring) => {let r = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r;}return r;};
+  const area = r => r.reduce((s, p, i) => {const q = r[(i + 1) % r.length];return s + p[0] * q[1] - q[0] * p[1];}, 0) / 2;
+
+  // The courts: side by side along the longest wall, each across the hall (its length away from the door wall).
+  function planCourts(ring, o, u, n, maxN = 3) {
+    const at = (a, b) => [o[0] + u[0] * a + n[0] * b, o[1] + u[1] * a + n[1] * b];
+    const fr = ring.map(p => [(p[0] - o[0]) * u[0] + (p[1] - o[1]) * u[1], (p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1]]);
+    const a0 = Math.min(...fr.map(p => p[0])), a1 = Math.max(...fr.map(p => p[0])), b1 = Math.max(...fr.map(p => p[1]));
+    const fits = (aa, bb, k) => {for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {const pa = aa + k * COURT_V * i / 8, pb = bb + COURT_U * j / 8;if (!insidePoly(at(pa, pb), ring)) return false;}return true;};
+    for (let k = maxN; k >= 1; k--) for (let bb = 1.5; bb + COURT_U <= b1 + 1e-6; bb += 1) for (let aa = a0 + .5; aa + k * COURT_V <= a1 + 1e-6; aa += 1) if (fits(aa, bb, k)) {
+      return Array.from({length: k}, (_, i) => ({c: at(aa + COURT_V * (i + .5), bb + COURT_U / 2), u: n.slice(), a: aa + COURT_V * (i + .5), b: bb + COURT_U / 2}));
+    }
+    return [];
+  }
+  function prepare(districts, halls, District) {
+    const out = [];if (!District || !halls) return out;
+    for (const h of halls) {
+      const d = (districts || []).find(x => x && x.name === h.patch), bi = d ? d.buildings.findIndex(b => b.id === h.id) : -1;if (bi < 0) continue;
+      const b = d.buildings[bi];let ring = b.ring.map(p => [p[0], p[1]]);if (area(ring) < 0) ring = ring.reverse();
+      let e = 0, L = 0;for (let i = 0; i < ring.length; i++) {const p = ring[i], q = ring[(i + 1) % ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);if (l > L) {L = l;e = i;}}
+      ring = ring.slice(e).concat(ring.slice(0, e));e = 0;// the longest wall first: the hall's frame starts there (the door is in it)
+      const p = ring[e], q = ring[(e + 1) % ring.length], u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], n = [-u[1], u[0]];// n: inward (counter-clockwise ring)
+      const courts = planCourts(ring, p, u, n);if (!courts.length) continue;
+      // the door: in the longest wall, in front of the gap between the first two courts (or beside the only one)
+      const doorA = clamp(courts.length > 1 ? (courts[0].a + courts[1].a) / 2 : courts[0].a - COURT_V / 2 - .2, 1.6, L - 1.6);
+      const outside = [p[0] + u[0] * doorA - n[0] * 2, p[1] + u[1] * doorA - n[1] * 2], rel = District.height(d, outside[0], outside[1]) + .05;
+      District.flatten(d, ring, rel - .2, (d.step || 8) + 1);// a whole grid cell round the walls, so no slope pokes up through the floor
+      d.buildings.splice(bi, 1);
+      out.push({id: h.id, name: h.name, d, ring, o: p, u, n, L, doorA, rel, H: Math.max(7.5, Math.min(12, b.h || 9)), courts, style: b.style, District});
+    }
+    return out;
+  }
+
+  // ---------------- The hall ----------------
+  function createHall({T, lib, world, plan, audio, avatars, net}) {
+    const B = (typeof window !== 'undefined' ? window : globalThis).Badminton, C = B.COURT;
+    const P = plan, toW = world.toWorld, doorL = [P.o[0] + P.u[0] * P.doorA - P.n[0] * 1.5, P.o[1] + P.u[1] * P.doorA - P.n[1] * 1.5], dw = toW(doorL[0], doorL[1]);
+    const Y00 = world.heightWorld(dw.x, dw.z) - P.District.height(P.d, doorL[0], doorL[1]) + P.rel, H = P.H;
+    // the hall frame: a along the longest wall, b inward, y up from the floor
+    const O = toW(P.o[0], P.o[1]), UA = toW(P.o[0] + P.u[0], P.o[1] + P.u[1]), ux = UA.x - O.x, uz = UA.z - O.z, vx = -uz, vz = ux;
+    const Wp = (a, b) => ({x: O.x + ux * a + vx * b, z: O.z + uz * a + vz * b});
+    const toFrame = (x, z) => {const dx = x - O.x, dz = z - O.z;return {a: dx * ux + dz * uz, b: dx * vx + dz * vz};};
+    // the floor lies just above the highest ground under the courts (paths and the ground model can sit a little above the
+    // flattened grid); the walls reach down to the lowest ground inside, so no gap shows under them
+    let Y0 = Y00, gLo = Infinity;{const fr0 = P.ring.map(p => [(p[0] - P.o[0]) * P.u[0] + (p[1] - P.o[1]) * P.u[1], (p[0] - P.o[0]) * P.n[0] + (p[1] - P.o[1]) * P.n[1]]), A = fr0.map(p => p[0]), Bs = fr0.map(p => p[1]);
+      const gy = (a, b) => {const w = toW(P.o[0] + P.u[0] * a + P.n[0] * b, P.o[1] + P.u[1] * a + P.n[1] * b);return world.heightWorld(w.x, w.z);};
+      for (let a = Math.min(...A); a <= Math.max(...A); a += 1) for (let b = Math.min(...Bs); b <= Math.max(...Bs); b += 1) if (insidePoly([a, b], fr0)) gLo = Math.min(gLo, gy(a, b));
+      for (const ct of P.courts) for (let du = -COURT_V / 2; du <= COURT_V / 2 + 1e-6; du += 1) for (let dv = -COURT_U / 2; dv <= COURT_U / 2 + 1e-6; dv += 1) Y0 = Math.max(Y0, gy(ct.a + du, ct.b + dv) + .04);
+      gLo = Math.min(gLo, Y0) - Y0 - .4;}
+    const fr = P.ring.map(p => [(p[0] - P.o[0]) * P.u[0] + (p[1] - P.o[1]) * P.u[1], (p[0] - P.o[0]) * P.n[0] + (p[1] - P.o[1]) * P.n[1]]);
+    // the camera stays inside the walls (it slides toward the court's middle until it is at least 0.8 m from every wall)
+    const wallGap = (a, b) => {let m = Infinity;for (let i = 0; i < fr.length; i++) {const p = fr[i], q = fr[(i + 1) % fr.length], da = q[0] - p[0], db = q[1] - p[1], t = clamp(((a - p[0]) * da + (b - p[1]) * db) / (da * da + db * db || 1), 0, 1);m = Math.min(m, Math.hypot(a - p[0] - t * da, b - p[1] - t * db));}return insidePoly([a, b], fr) ? m : -m;};
+    const inHall = v => {const f = toFrame(v.x, v.z), c = toFrame(...(m => [m.x, m.z])(CW(S.ct, 0, 0, 0)));let a = f.a, b = f.b;for (let k = 0; k < 12 && wallGap(a, b) < .8; k++) {a += (c.a - a) * .25;b += (c.b - b) * .25;}const w = Wp(a, b);v.x = w.x;v.z = w.z;return v;};
+    const group = new T.Group();group.name = P.name;const hall = new T.Group();hall.position.set(O.x, Y0, O.z);hall.rotation.y = Math.atan2(-uz, ux);group.add(hall);
+    const mk = (p, noSnow = false) => {const m = new T.MeshStandardMaterial(p);if (noSnow) m.userData.noSnow = true;return m;};
+    const outMat = P.style === 'industrial' ? (lib.metal ? lib.metal(0x7f8c96, .35) : mk({color: 0x7f8c96})) : (lib.plaster ? lib.plaster(0xd9cfbf) : mk({color: 0xd9cfbf}));
+    const inMat = mk({color: 0xe9e6df, roughness: .85, emissive: 0x403c36, emissiveIntensity: .5}, true), floorMat = mk({color: 0xc79a5e, roughness: .55, emissive: 0x3a2a14, emissiveIntensity: .45}, true);
+    const roofMat = mk({color: 0x3a3d42, roughness: .8}), ceilMat = mk({color: 0xd5d8dc, roughness: .9, emissive: 0x505458, emissiveIntensity: .6, side: T.DoubleSide}, true), lampMat = mk({color: 0xffffff, emissive: 0xfff6e8, emissiveIntensity: 1.4}, true);
+    const add = (geo, mat, x, y, z, ry = 0, parent = hall) => {const m = new T.Mesh(geo, mat);m.position.set(x, y, z);m.rotation.y = ry;m.castShadow = m.receiveShadow = true;parent.add(m);return m;};
+    const obstacles = [], floors = [];
+    const solid = (a0, b0, a1, b1, t, y0, y1) => {const L = Math.hypot(a1 - a0, b1 - b0) || 1, na = -(b1 - b0) / L * t, nb = (a1 - a0) / L * t;obstacles.push({points: [Wp(a0, b0), Wp(a1, b1), Wp(a1 + na, b1 + nb), Wp(a0 + na, b0 + nb)], minY: Y0 + y0, maxY: Y0 + y1, kind: 'hall'});};
+    // walls along the real outline (the outer face on the outline), the door in the longest one
+    const T_ = .25, DW = 1.1, DH = 2.6;
+    const wall = (a0, b0, a1, b1, y0, y1) => {const L = Math.hypot(a1 - a0, b1 - b0);if (L < .05) return;const g = new T.BoxGeometry(L, y1 - y0, T_), da = (a1 - a0) / L, db = (b1 - b0) / L, m = new T.Mesh(g, [outMat, outMat, outMat, outMat, inMat, outMat]);
+      m.position.set((a0 + a1) / 2 - db * T_ / 2, (y0 + y1) / 2, (b0 + b1) / 2 + da * T_ / 2);m.rotation.y = -Math.atan2(db, da);m.castShadow = m.receiveShadow = true;hall.add(m);};
+    for (let i = 0; i < fr.length; i++) {
+      const [a0, b0] = fr[i], [a1, b1] = fr[(i + 1) % fr.length];
+      if (i === 0) {// the longest wall starts at the frame origin and runs along +a
+        wall(a0, 0, P.doorA - DW, 0, gLo, H);wall(P.doorA + DW, 0, a1, 0, gLo, H);wall(P.doorA - DW, 0, P.doorA + DW, 0, DH, H);if (gLo < -.05) wall(P.doorA - DW, 0, P.doorA + DW, 0, gLo, -.02);
+        solid(a0, 0, P.doorA - DW, 0, T_, -1, H);solid(P.doorA + DW, 0, a1, 0, T_, -1, H);
+      } else {wall(a0, b0, a1, b1, gLo, H);solid(a0, b0, a1, b1, T_, -1, H);}
+    }
+    // roof and ceiling, the floor
+    const shp = (pts, flip) => {const s = new T.Shape(pts.map(([a, b]) => new T.Vector2(a, flip ? b : -b)));const g = new T.ShapeGeometry(s);g.rotateX(flip ? Math.PI / 2 : -Math.PI / 2);return g;};
+    add(shp(fr, false), roofMat, 0, H + .02, 0);add(shp(fr, true), ceilMat, 0, H - .02, 0).castShadow = false;
+    // the floor: flat under the courts; where a path or the ground model rises above it in a corner, the floor rises over it
+    const lift = (a, b) => {const w = Wp(a, b);return Math.max(0, world.heightWorld(w.x, w.z) + .04 - Y0);};
+    const liftFloor = g0 => {
+      const src = g0.index ? g0.toNonIndexed() : g0, P0 = src.attributes.position, tris = [];
+      const split = (A, B, C, k) => {const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2]));
+        if (e <= .8 || k > 8) {tris.push(A, B, C);return;}const m = (p, q) => [(p[0] + q[0]) / 2, 0, (p[2] + q[2]) / 2], ab = m(A, B), bc = m(B, C), ca = m(C, A);
+        split(A, ab, ca, k + 1);split(ab, B, bc, k + 1);split(ca, bc, C, k + 1);split(ab, bc, ca, k + 1);};
+      for (let i = 0; i < P0.count; i += 3) split([P0.getX(i), 0, P0.getZ(i)], [P0.getX(i + 1), 0, P0.getZ(i + 1)], [P0.getX(i + 2), 0, P0.getZ(i + 2)], 0);
+      const pos = new Float32Array(tris.length * 3);tris.forEach((v, i) => {pos[i * 3] = v[0];pos[i * 3 + 1] = lift(v[0], v[2]);pos[i * 3 + 2] = v[2];});
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.computeVertexNormals();return g;
+    };
+    add(liftFloor(shp(fr, false)), floorMat, 0, 0, 0).castShadow = false;
+    floors.push({name: P.name, points: fr.map(([a, b]) => Wp(a, b)), height: q => {const f = toFrame(q.x, q.z);return Y0 + lift(f.a, f.b);}, ceilingHeight: H - .1, surfaceKind: 'wood'});
+    // the doorstep: a short ramp from the ground outside up to the floor
+    {const wo = Wp(P.doorA, -3), yOut = Math.min(Y0, world.heightWorld(wo.x, wo.z));
+      floors.push({name: `${P.name} door`, points: [Wp(P.doorA - DW, -3), Wp(P.doorA + DW, -3), Wp(P.doorA + DW, .3), Wp(P.doorA - DW, .3)], height: q => yOut + (Y0 - yOut) * clamp((toFrame(q.x, q.z).b + 3) / 3, 0, 1), ceilingHeight: Infinity, surfaceKind: 'stone'});
+      if (Y0 - yOut > .08) {const g = new T.BoxGeometry(2 * DW, 1, 3);const pa = g.attributes.position;for (let i = 0; i < pa.count; i++) {const z = pa.getZ(i), y = pa.getY(i);pa.setY(i, y > 0 ? (yOut - Y0) * (.5 - z / 3) + .0 : yOut - Y0 - .3);}g.computeVertexNormals();add(g, mk({color: 0x9a968e, roughness: .9}), P.doorA, 0, -1.5);}}
+    const door = new T.Mesh(new T.PlaneGeometry(2 * DW, DH), mk({color: 0x9fb4c4, roughness: .1, metalness: .4, transparent: true, opacity: .35, side: T.DoubleSide}));door.position.set(P.doorA - DW, DH / 2, -DW);door.rotation.y = Math.PI / 2;door.userData.noMerge = true;hall.add(door);
+    // the sign over the door
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas');c.width = 512;c.height = 96;const g = c.getContext('2d');g.fillStyle = '#123a5c';g.fillRect(0, 0, 512, 96);g.fillStyle = '#fff';g.font = 'bold 44px Arial';g.textAlign = 'center';g.fillText(P.name.toUpperCase(), 256, 52);g.font = '22px Arial';g.fillText('Badminton · rackets lent inside', 256, 84);
+      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;const s = new T.Mesh(new T.PlaneGeometry(4.2, .8), mk({map: t, roughness: .6}));s.position.set(P.doorA, DH + .7, -.06);s.rotation.y = Math.PI;s.userData.noMerge = true;hall.add(s);
+    }
+    // ceiling lamps over the courts (emissive panels: no new lights)
+    // the courts: green, white lines, posts and nets
+    const lines = (() => {if (typeof document === 'undefined') return null;const c = document.createElement('canvas'), k = 40;c.width = Math.round(13.4 * k);c.height = Math.round(6.1 * k);const g = c.getContext('2d');g.fillStyle = '#2f7d5c';g.fillRect(0, 0, c.width, c.height);g.strokeStyle = '#fff';g.lineWidth = .04 * k;
+      const X = u => (u + 6.7) * k, Y = v => (3.05 - v) * k, ln = (u0, v0, u1, v1) => {g.beginPath();g.moveTo(X(u0), Y(v0));g.lineTo(X(u1), Y(v1));g.stroke();};
+      g.strokeRect(X(-6.7) + 1, Y(3.05) + 1, 13.4 * k - 2, 6.1 * k - 2);for (const v of [-2.59, 2.59]) ln(-6.7, v, 6.7, v);for (const u of [-1.98, 1.98, -5.94, 5.94]) ln(u, -3.05, u, 3.05);ln(-6.7, 0, -1.98, 0);ln(1.98, 0, 6.7, 0);
+      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 8;return t;})();
+    const courtMat = mk({color: 0xffffff, map: lines, roughness: .6, emissive: 0x0d2a1e, emissiveIntensity: .5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}, true);
+    const postMat = lib.metal ? lib.metal(0x2b2f33, .4) : mk({color: 0x2b2f33}), netMat = mk({color: 0x111111, roughness: .9, transparent: true, opacity: .55, side: T.DoubleSide, depthWrite: false}), tapeMat = mk({color: 0xffffff, roughness: .6});
+    const courts = P.courts.map((ct, i) => {
+      const g = new T.Group();g.position.set(ct.a, 0, ct.b);g.rotation.y = -Math.PI / 2;hall.add(g);// court u = hall b (into the hall), v = hall -a… (a group: x = u, z = v)
+      const pl = new T.Mesh(new T.PlaneGeometry(13.4, 6.1), courtMat);pl.rotation.x = -Math.PI / 2;pl.position.y = .006;pl.receiveShadow = true;g.add(pl);
+      for (const v of [-3.15, 3.15]) {const m = new T.Mesh(new T.CylinderGeometry(.03, .03, C.netPost, 8), postMat);m.position.set(0, C.netPost / 2, v);m.castShadow = true;g.add(m);}
+      const nt = new T.Mesh(new T.PlaneGeometry(6.3, .76), netMat);nt.position.set(0, C.net - .38, 0);nt.rotation.y = Math.PI / 2;nt.userData.noMerge = true;g.add(nt);
+      const tp = new T.Mesh(new T.BoxGeometry(.02, .04, 6.3), tapeMat);tp.position.set(0, C.net, 0);g.add(tp);
+      for (const du of [-4, 4]) {const lp = new T.Mesh(new T.BoxGeometry(.4, .06, 3.2), lampMat);lp.position.set(du, H - .1, 0);g.add(lp);}
+      obstacles.push(...[-1, 1].map(s => {const pa = ct.a + s * 3.15, pb = ct.b;return {points: [Wp(pa - .05, pb - .05), Wp(pa + .05, pb - .05), Wp(pa + .05, pb + .05), Wp(pa - .05, pb + .05)], minY: Y0, maxY: Y0 + 1.6, kind: 'net post'};}));
+      return {i, g, a: ct.a, b: ct.b};
+    });
+    // court frame -> world: u along the court (hall b), v across (hall -a); the hall's frame maps (a, b) to the world
+    const CW = (ct, u, y, v) => {const p = Wp(ct.a - v, ct.b + u);return new T.Vector3(p.x, Y0 + y, p.z);};
+    const toCourt = (ct, x, z) => {const f = toFrame(x, z);return {u: f.b - ct.b, v: ct.a - f.a};};
+    // rackets: a rack on the wall by the door
+    const racketGeo = (() => {const g = new T.Group(), head = new T.Mesh(new T.TorusGeometry(.11, .007, 6, 24), mk({color: 0xd32f2f, roughness: .4, metalness: .3}));head.scale.set(.8, 1.05, 1);head.position.y = .5;g.add(head);
+      const str = new T.Mesh(new T.CircleGeometry(.105, 18), mk({color: 0xffffff, transparent: true, opacity: .35, side: T.DoubleSide, depthWrite: false}));str.scale.set(.8, 1.05, 1);str.position.y = .5;str.userData.noMerge = true;g.add(str);
+      const sh = new T.Mesh(new T.CylinderGeometry(.005, .005, .3, 5), mk({color: 0x222222, metalness: .6, roughness: .4}));sh.position.y = .25;g.add(sh);const hd = new T.Mesh(new T.CylinderGeometry(.014, .014, .2, 6), mk({color: 0x1565c0, roughness: .8}));hd.position.y = .02;g.add(hd);return g;})();
+    const rackA = P.doorA + DW + 1.6;{const brd = new T.Mesh(new T.BoxGeometry(2.0, .9, .04), lib.wood ? lib.wood(0xb08550) : mk({color: 0xb08550}));brd.position.set(rackA, 1.45, T_ + .03);hall.add(brd);for (let k = 0; k < 6; k++) {const r = racketGeo.clone();r.position.set(rackA - .8 + k * .32, 1.05, T_ + .07);r.rotation.z = .1;hall.add(r);}}
+    // the shuttle, your racket, the players
+    const shuttleGeo = (() => {const g = new T.ConeGeometry(.033, .07, 12, 1, true);g.translate(0, .035, 0);return g;})();
+    const mkShuttle = () => {const s = new T.Group(), sk = new T.Mesh(shuttleGeo, mk({color: 0xffffff, roughness: .7, side: T.DoubleSide})), cork = new T.Mesh(new T.SphereGeometry(.013, 8, 6), mk({color: 0xf0ead8}));s.add(sk, cork);s.visible = false;s.userData.noMerge = true;group.add(s);return s;};
+    const shuttle = mkShuttle(), remoteShuttles = new Map();
+    const AV = avatars || (typeof window !== 'undefined' && window.GameAvatars ? window.GameAvatars.create({T, lib}) : null);
+    const npc = AV ? AV.avatar(5, 'Ingrid', 0x6a1b9a) : null, me = AV ? AV.avatar(0, '', 0xd32f2f) : null;
+    const handRacket = av => {if (!av) return null;const r = racketGeo.clone();r.position.set(0, -.33, -.05);r.rotation.set(-1.4, 0, 0);av.joints.R.el.add(r);return r;};
+    for (const av of [npc, me]) if (av) {av.group.visible = false;av.group.userData.noMerge = true;group.add(av.group);handRacket(av);}
+    if (lib.mergeStatic) lib.mergeStatic(hall, o => !!o.userData.noMerge);
+    group.updateMatrixWorld(true);
+
+    // ---------------- Play ----------------
+    const doc = typeof document !== 'undefined' ? document : null, hud = doc ? Object.assign(doc.createElement('div'), {className: 'game-card'}) : null;if (hud) {hud.id = 'badHud_' + P.id;hud.hidden = true;doc.body.appendChild(hud);}
+    const store = typeof localStorage !== 'undefined' ? localStorage : null;let save = B.readSave(store);const persist = () => {try {if (store) store.setItem(B.STORE, JSON.stringify(save));} catch (e) {/* private mode */}};
+    const game = {group, obstacles, floors, active: false, music: 'discgolf', name: 'Badminton', hallId: P.id};
+    const nowS = () => (net && net.now ? net.now() : Date.now()) / 1000;
+    let S = null;// {ct, side, vs (a remote id or null), match, rally, me {u, v, swing, held, flip}, ai {u, v, plan, decided}, msg, pause, level, m, lost, lt, hit, flip}
+    const nearCourt = p => {const f = toFrame(p.x, p.z);if (f.a < -1 || Math.abs(p.y - Y0) > 2.5) return null;let best = null, bd = 9.5;for (const ct of courts) {const d = Math.hypot(f.a - ct.a, f.b - ct.b);if (d < bd) {bd = d;best = ct;}}return best;};
+    const peersOn = ct => (net && net.peers ? net.peers() : []).filter(r => r.st && Array.isArray(r.st.golf) && r.st.golf[0] === 'bd' && r.st.golf[1] === P.id && r.st.golf[2] === ct.i);
+    game.near = p => {
+      const ct = nearCourt(p);if (!ct) return null;const ps = peersOn(ct);
+      if (ps.length >= 2) return `Court ${ct.i + 1}: two players are playing`;
+      if (ps.length === 1) return `□ Play badminton against ${ps[0].name} (court ${ct.i + 1}, first to 11)`;
+      return `□ Badminton on court ${ct.i + 1}: against Ingrid (${B.LEVELS[save.level].name}), first to 11`;
+    };
+    // st.golf = ['bd', hall, court, side, match, lost, lastLost, the newest own hit t0, u, y, v, vu, vy, vv (court frame, t0 0 = none), flags (1 AI, 2 serve)]
+    const decodeGolf = a => ({side: a[3] | 0, m: a[4] | 0, l: a[5] | 0, lt: +a[6] || 0, hit: +a[7] > 0 ? a.slice(7, 14).map(Number) : null, ai: !!(a[14] & 1), serve: !!(a[14] & 2)});
+    game.start = p => {
+      const ct = nearCourt(p) || courts[0], ps = peersOn(ct), them = ps[0] ? decodeGolf(ps[0].st.golf) : null;
+      const side = them ? 1 - them.side : 0;
+      S = {ct, side, flip: side === 1 ? -1 : 1, vs: ps[0] ? ps[0].id : null, vsName: ps[0] ? ps[0].name : null, m: them ? them.m : 1, lost: 0, lt: 0, hit: null, level: save.level, msg: '', pause: 0, me: {u: -6, v: 0, swing: -1, held: false}, ai: {u: 6, v: 0, plan: null, decided: false, swing: -1}, rally: null, match: null, seen: null, sh: null};
+      newMatch();game.active = true;if (me) me.group.visible = true;if (npc) npc.group.visible = !S.vs;
+      const w = CW(ct, -6 * S.flip, 0, 0);return {x: w.x, z: w.z, y: Y0, yaw: Math.atan2(-(CW(ct, 0, 0, 0).x - w.x), -(CW(ct, 0, 0, 0).z - w.z))};
+    };
+    function newMatch() {
+      S.match = new B.Match(Math.random() < .5 ? 'you' : 'npc');S.lost = 0;S.lt = 0;S.hit = null;S.won = null;
+      if (S.vs) {S.msg = `Against ${S.vsName} · first to 11`;newRally();return;}
+      S.msg = `First to 11 against Ingrid (${B.LEVELS[S.level].name}) · △ changes the level before the first point`;newRally();
+    }
+    function newRally() {
+      const sc = S.vs ? null : S.match.serveCourt();
+      if (!S.vs) {S.rally = new B.Rally(sc.who, sc.v);S.rally.ball = null;S.serveWait = sc.who === 'npc' ? 1.3 : 0;S.ai.plan = null;S.ai.decided = false;}
+      shuttle.visible = false;
+    }
+    game.stop = () => {game.active = false;S = null;if (hud) hud.hidden = true;shuttle.visible = false;if (npc) npc.group.visible = false;if (me) me.group.visible = false;};
+    // (in my own frame I am always at u < 0: side 1 sees the court turned round)
+    const CWm = (u, y, v) => CW(S.ct, u * S.flip, y, v * S.flip);
+    const sfx = (n, o2) => audio && audio.sfx && audio.sfx(n, o2);
+    function predictTo(b, uPlane) {const s = {...b};for (let t = 0; t < 4; t += 1 / 60) {B.stepShuttle(s, 1 / 60);if ((s.u - uPlane) * Math.sign(b.vu || 1) >= 0 || s.y < .25) return {u: s.u, v: s.v, y: s.y, t};}return null;}
+    function myShot(p, input, timing) {
+      const mv = input.move || {x: input.hyzer || 0, y: 0}, high = p.y > 2.0;
+      let type = mv.y < -.4 ? 'clear' : mv.y > .4 ? 'drop' : p.y < 1.1 ? 'lift' : 'drive';if (input.alt && high) type = 'smash';
+      const err = .12 + Math.abs(timing) * .7 + (input.drunk || 0) * .8 + (type === 'smash' ? .2 : 0);
+      const aim = clamp(mv.x * 1.2 + timing * .5, -1, 1);
+      return {type, vel: B.shotVel(type, {u: p.u, y: p.y, v: p.v}, 1, aim, Math.random, err)};
+    }
+    function serveVel(who, long, aimV = 0) {
+      const sc = S.match.serveCourt(), dir = who === 'you' ? 1 : -1, from = {u: -dir * 2.6, y: 1.05, v: sc.v * 1.1 * (who === 'you' ? 1 : 1)};
+      const depth = long ? 5.9 + Math.random() * .5 : 2.15 + Math.random() * .4, tv = -sc.v * (1.0 + Math.random() * .5) + aimV * .3;
+      return {from, vel: B.solveShot(from, {u: dir * depth, v: tv}, long ? 1.85 : 1.0)};
+    }
+    function endPoint(over) {
+      const winner = B.other(over.loser);S.match.point(winner);sfx(winner === 'you' ? 'coin' : 'thud', {gain: .3});
+      S.msg = `${winner === 'you' ? 'Your point' : 'Ingrid’s point'} (${over.why}) · ${S.match.score.you}–${S.match.score.npc}`;S.pause = S.match.winner ? 3.5 : 1.6;
+    }
+    function finish(won, score, vs) {
+      save = B.record(save, {won, level: S.level, score, versus: vs});persist();for (const b of B.badgesFor({won, level: S.level, score, versus: vs})) game.onBadge && game.onBadge(b);
+      if (won && game.onWin) game.onWin(vs ? `You beat ${S.vsName} at badminton` : `You beat Ingrid (${B.LEVELS[S.level].name}) at badminton`, vs ? 80 : [40, 80, 150][S.level]);
+    }
+    game.update = (dt, input, camera) => {
+      if (!game.active || !S) return {};
+      if (input.cancel) {const m = S.vs ? 'Badminton stopped.' : `Badminton stopped at ${S.match.score.you}–${S.match.score.npc}.`;game.stop();return {done: m};}
+      const held = input.charge > 0, pressed = held && !S.me.held;S.me.held = held;
+      if (pressed) S.me.swing = 0;if (S.me.swing >= 0) {S.me.swing += dt;if (S.me.swing > .32) S.me.swing = -1;}
+      // another player came to the other side of this court: a game against them instead of Ingrid
+      if (!S.vs) {const r = peersOn(S.ct).find(q => {const g = decodeGolf(q.st.golf);return g.side === 1 && !g.ai;});if (r) {S.vs = r.id;S.vsName = r.name;S.m = Math.max(S.m, decodeGolf(r.st.golf).m);if (npc) npc.group.visible = false;newMatch();}}
+      const mv = input.move || {x: input.hyzer || 0, y: 0}, out = S.vs ? versusTick(dt, input, pressed) : aiTick(dt, input, pressed);
+      if (out && out.done) return out;
+      // moving: the stick (↑ toward the net), plus a pull toward where the shuttle will come down to you
+      const b = S.sh;let au = 0, av = 0;
+      if (b && b.vu < 0 && b.u < 2) {const p = predictTo(b, S.me.u + .5);if (p) {au = clamp((p.u - .5 - S.me.u) * 1.2, -1, 1);av = clamp((p.v - .35 - S.me.v) * 1.6, -1, 1);}}
+      S.me.u = clamp(S.me.u + (-mv.y * 4.2 * .55 + au * 3.2) * dt, -6.9, -.7);S.me.v = clamp(S.me.v + (mv.x * 4.2 * .55 + av * 3.4) * dt, -3.0, 3.0);
+      // the meshes and the camera
+      const st = CWm(S.me.u, 0, S.me.v), look = CWm(4, 0, S.me.v * .3);
+      if (me) {me.group.position.set(st.x, Y0, st.z);me.group.rotation.y = Math.atan2(-(look.x - st.x), -(look.z - st.z));poseSwing(me, S.me.swing, .32);me.update(dt, camera || {position: new T.Vector3()}, false);}
+      if (npc && !S.vs) {const q = CWm(S.ai.u, 0, S.ai.v), l2 = CWm(-4, 0, 0);npc.group.position.set(q.x, Y0, q.z);npc.group.rotation.y = Math.atan2(-(l2.x - q.x), -(l2.z - q.z));S.ai.swing = S.ai.swing >= 0 ? (S.ai.swing + dt > .35 ? -1 : S.ai.swing + dt) : -1;poseSwing(npc, S.ai.swing, .35);npc.update(dt, camera || {position: new T.Vector3()}, true);}
+      if (S.sh) {shuttle.visible = true;shuttle.position.copy(CWm(S.sh.u, Math.max(.02, S.sh.y), S.sh.v));const vel = CWm(S.sh.u - S.sh.vu * .05, Math.max(.02, S.sh.y - S.sh.vy * .05), S.sh.v - S.sh.vv * .05);shuttle.lookAt(vel);shuttle.rotateX(Math.PI / 2);} else shuttle.visible = false;
+      const cy = Math.max(3.0, S.sh ? Math.min(6, S.sh.y * .5 + 2) : 3), cp = inHall(CWm(S.me.u - 4.2, cy, S.me.v * .6)), la = CWm(Math.min(6.5, S.me.u + 7), S.sh ? clamp(S.sh.y * .45, .8, 3) : 1, S.me.v * .3);
+      renderHud();
+      return {stand: {x: st.x, z: st.z, y: Y0}, camera: {x: cp.x, y: cp.y, z: cp.z, lookAt: la}};
+    };
+    function poseSwing(av, swing, len) {
+      av.pose({stance: 'stand', speed: 0, dt: 0});const R = av.joints.R, k = swing >= 0 ? Math.sin(Math.min(1, swing / len) * Math.PI) : 0;
+      R.sh.rotation.set(1.2 + k * 1.6, 0, -.3 - k * .3);R.el.rotation.set(.6 - k * .5, 0, 0);av.joints.L.sh.rotation.set(.6, 0, .4);
+    }
+    // ---------- against the AI ----------
+    function aiTick(dt, input, pressed) {
+      const R = S.rally, L = B.ai(S.level);
+      if (S.pause > 0) {
+        S.pause -= dt;
+        if (S.pause <= 0) {
+          if (S.match.winner) {const won = S.match.winner === 'you', sc = [S.match.score.you, S.match.score.npc], m = `${won ? 'You win' : 'Ingrid wins'} ${sc[0]}–${sc[1]}!`;finish(won, sc, false);game.stop();return {done: m};}
+          newRally();S.msg = S.match.server === 'you' ? 'Your serve: R2 (stick ↑ a long serve)' : 'Ingrid serves';
+        }
+        return null;
+      }
+      if (input.triangle && S.match.score.you + S.match.score.npc === 0) {S.level = (S.level + 1) % 3;save.level = S.level;persist();S.msg = `Ingrid plays at level: ${B.LEVELS[S.level].name}`;}
+      const sc = S.match.serveCourt();
+      if (!R.ball && sc.who === 'you') {S.me.u = Math.min(S.me.u, -2.4);S.me.v = sc.v * 1.1;if (pressed) {const s = serveVel('you', (input.move || {y: 0}).y < -.4, (input.move || {x: 0}).x);R.ball = {...s.from};R.hit('you', s.vel);sfx('shuttle');S.me.swing = 0;}}
+      else if (!R.ball && sc.who === 'npc') {S.ai.u = 2.6;S.ai.v = sc.v * 1.1;S.serveWait -= dt;if (S.serveWait <= 0) {const s = serveVel('npc', Math.random() < .35);R.ball = {...s.from};R.hit('npc', s.vel);S.ai.swing = 0;sfx('shuttle');}}
+      else if (R.ball && !R.over) {
+        const b = R.ball;
+        // your hit: in the swing, the shuttle within reach of your racket
+        if (R.last === 'npc' && S.me.swing >= 0 && S.me.swing <= .26 && b.u < 0) {
+          const dv = b.v - (S.me.v + .3), du = b.u - S.me.u;
+          if (Math.abs(dv) < 1.1 && du > -1.0 && du < 1.3 && b.y > .25 && b.y < 3.1) {const timing = clamp((S.me.swing - .12) / .12, -1, 1), sh = myShot(b, input, timing);if (R.hit('you', sh.vel)) {sfx(sh.type === 'smash' ? 'smash' : 'shuttle');S.me.swing = -1;S.msg = sh.type === 'smash' ? 'Smash!' : timing < -.6 ? 'Early!' : timing > .6 ? 'Late!' : `Good ${sh.type}`;}}
+        }
+        // the AI moves to where the shuttle comes down and plays it back (or misses now and then)
+        if (R.last === 'you' && b.vu > 0 && b.u > -1) {
+          if (!S.ai.plan) {const p = predictTo(b, 4.6);S.ai.plan = {u: p ? clamp(p.u + .4, .8, 6.6) : 4, v: p ? p.v : 0, react: L.react};S.ai.landing = B.landing(b);}
+          S.ai.plan.react -= dt;if (S.ai.plan.react <= 0) {const tu = clamp(S.ai.landing.u + .5, .8, 6.8), tv = S.ai.landing.v - .3;S.ai.u += clamp(tu - S.ai.u, -L.speed * dt, L.speed * dt);S.ai.v += clamp(tv - S.ai.v, -L.speed * dt, L.speed * dt);}
+          const du = b.u - S.ai.u, dv = b.v - (S.ai.v + .3);
+          if (b.u > .2 && Math.abs(du) < 1.1 && Math.abs(dv) < 1.1 && b.y > .3 && b.y < 3.0 && !S.ai.decided && (b.vy < 0 || b.y < 2.6)) {
+            S.ai.decided = true;
+            if (Math.random() < L.miss + (Math.abs(dv) > .8 ? .2 : 0)) S.msg = 'Ingrid misses!';
+            else {const ch = B.aiChoose(S.level, b, S.me.v), vel = B.shotVel(ch.type, {u: b.u, y: b.y, v: b.v}, -1, -ch.aim, Math.random, ch.err);R.hit('npc', vel);S.ai.swing = 0;sfx(ch.type === 'smash' ? 'smash' : 'shuttle');}
+          }
+        } else {S.ai.plan = null;S.ai.decided = false;if (R.last === 'npc') {S.ai.u += clamp(4.2 - S.ai.u, -2 * dt, 2 * dt);S.ai.v += clamp(0 - S.ai.v, -2 * dt, 2 * dt);}}
+        for (const e of R.step(dt)) {if (e.type === 'net') sfx('thud', {gain: .2});if (e.type === 'land') sfx('pingBounce', {gain: .3});if (e.type === 'over') endPoint(e);}
+      }
+      S.sh = R.ball || null;
+      // the newest hit, for others watching (court frame)
+      if (R.ball && R.last && R.hits !== S.aiHits) {S.aiHits = R.hits;S.aiHit = [nowS(), R.ball.u, R.ball.y, R.ball.v, R.ball.vu, R.ball.vy, R.ball.vv];}
+      return null;
+    }
+    // ---------- against another player ----------
+    // My hit [t0, u, y, v, vu, vy, vv] is sent in the court's own frame (side 0's); I play in mine (I am always at u < 0).
+    const toNet = h => [h[0], h[1] * S.flip, h[2], h[3] * S.flip, h[4] * S.flip, h[5], h[6] * S.flip];
+    function versusTick(dt, input, pressed) {
+      const ps = peersOn(S.ct).filter(r => r.id === S.vs), them = ps[0] ? decodeGolf(ps[0].st.golf) : null;
+      if (!them) {S.msg = `${S.vsName} left the court`;S.vsGone = (S.vsGone || 0) + dt;if (S.vsGone > 3) {game.stop();return {done: `${S.vsName} left: the game is over.`};}return null;}
+      S.vsGone = 0;if (them.m > S.m) {S.m = them.m;S.lost = 0;S.lt = 0;S.hit = null;S.won = null;}
+      const mine = {s: S.side, l: S.lost, lt: S.lt}, vs = B.versus(mine, them);
+      const theirs = them.hit ? {h: toNet(them.hit), serve: them.serve} : null, mineH = S.hit, last = !theirs ? mineH : !mineH ? theirs : theirs.h[0] > mineH.h[0] ? theirs : mineH, h = last ? last.h : null;
+      // the shuttle: the newest hit, flown on to now (both computers see the same flight)
+      const key = h ? h.join(',') : '';if (key !== S.seen) {S.seen = key;S.judged = false;S.netted = false;S.sh = h ? B.shuttleAt(h, nowS()) : null;S.by = last ? (last === theirs ? 'them' : 'me') : null;S.serveHit = !!(last && last.serve);}
+      else if (S.sh && S.sh.y > 0) {const u0 = S.sh.u, y0 = S.sh.y;B.stepShuttle(S.sh, dt);if (!S.judged && (u0 < 0) !== (S.sh.u < 0) && Math.abs(S.sh.v) < 3.2) {const y = y0 + (S.sh.y - y0) * Math.abs(u0) / Math.abs(S.sh.u - u0 || 1);if (y < C.net) {S.sh.u = u0 < 0 ? -.03 : .03;S.sh.vu = 0;S.netted = true;}}if (S.sh.y <= 0) S.sh.y = 0;}
+      const b = S.sh, rallyOver = !b || b.y <= 0 || S.netted;
+      // judge only my own lost points
+      if (b && !S.judged && (b.y <= 0 || S.netted)) {
+        S.judged = true;const serve = S.serveHit, myCourt = b.u < 0, inside = Math.abs(b.u) <= C.L / 2 && Math.abs(b.v) <= C.Ws / 2 && (!serve || Math.abs(b.u) >= C.short);
+        let lost = false, why = '';
+        if (S.by === 'them' && !S.netted && myCourt && inside) {lost = true;why = 'it landed in';}
+        if (S.by === 'me' && (S.netted || myCourt || !inside)) {lost = true;why = S.netted ? 'into the net' : myCourt ? 'it did not cross the net' : 'out';}
+        if (lost) {S.lost++;S.lt = nowS();S.msg = `Their point (${why})`;sfx('thud', {gain: .3});} else S.msg = 'Your point!';
+        S.netted = false;
+      }
+      const v2 = B.versus({s: S.side, l: S.lost, lt: S.lt}, them);
+      if (v2.winner && !S.won) {S.won = v2.winner;finish(v2.winner === 'me', [v2.me, v2.them], true);S.msg = v2.winner === 'me' ? `You win ${v2.me}–${v2.them}!` : `${S.vsName} wins ${v2.them}–${v2.me}`;S.wonT = 5;}
+      if (S.won) {S.wonT -= dt;if (S.wonT <= 0) {S.m++;S.lost = 0;S.lt = 0;S.hit = null;S.won = null;S.sh = null;}return null;}
+      // serving: the rally's winner, when the shuttle is down
+      const serving = v2.server === 'me' && rallyOver;
+      if (serving) {const sc = B.serveSide(v2.me, 'you');S.me.u = Math.min(S.me.u, -2.4);S.me.v = sc * 1.1;if (pressed) {const long = (input.move || {y: 0}).y < -.4, from = {u: -2.6, y: 1.05, v: sc * 1.1}, vel = B.solveShot(from, {u: long ? 6.0 : 2.3, v: -sc * 1.2}, long ? 1.85 : 1.0);S.hit = {h: [nowS(), from.u, from.y, from.v, vel.vu, vel.vy, vel.vv], serve: true};sfx('shuttle');}}
+      else if (b && S.by === 'them' && b.u < 0 && b.y > .25 && S.me.swing >= 0 && S.me.swing <= .26) {
+        const dv = b.v - (S.me.v + .3), du = b.u - S.me.u;
+        if (Math.abs(dv) < 1.1 && du > -1.0 && du < 1.3 && b.y < 3.1) {const timing = clamp((S.me.swing - .12) / .12, -1, 1), sh = myShot(b, input, timing);S.hit = {h: [nowS(), b.u, b.y, b.v, sh.vel.vu, sh.vel.vy, sh.vel.vv], serve: false};S.me.swing = -1;sfx(sh.type === 'smash' ? 'smash' : 'shuttle');S.msg = `Good ${sh.type}`;}
+      }
+      S.vsScore = v2;if (serving) S.msg = 'Your serve: R2 (stick ↑ long)';
+      return null;
+    }
+    function renderHud() {
+      if (!hud) return;hud.hidden = false;const esc = s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
+      let head;
+      if (S.vs) {const v = S.vsScore || {me: 0, them: 0};head = `<b>Badminton · You ${v.me} – ${v.them} <span data-raw>${esc(S.vsName)}</span></b><span>${P.name}, court ${S.ct.i + 1} · first to 11</span>`;}
+      else head = `<b>Badminton · You ${S.match.score.you} – ${S.match.score.npc} Ingrid</b><span>${P.name}, court ${S.ct.i + 1} · ${B.LEVELS[S.level].name} · first to 11 · ${S.match.server === 'you' ? 'your serve' : 'Ingrid serves'}</span>`;
+      hud.innerHTML = `${head}<small>${esc(S.msg)}</small><small>R2 swing (timing!) · stick ↑ clear · ↓ drop · L2 smash (high shuttle) · ←→ aim · left stick move · △ level (0–0) · ○ quit</small>`;
+    }
+    // what others see: [kind 'bd', hall, court, side, match, lost, lastLost, hit…, ai]
+    game.net = () => {
+      if (!S) return null;const r3 = v => Math.round(v * 1000) / 1000;
+      // against the AI the shuttle in flight is sent too, so others watching see it
+      const h = S.vs ? (S.hit ? toNet(S.hit.h) : null) : S.rally && S.rally.ball && S.rally.last && !S.rally.over ? (S.aiHit || null) : null;
+      return ['bd', P.id, S.ct.i, S.side, S.m, S.lost, r3(S.lt), ...(h ? h.map(r3) : [0, 0, 0, 0, 0, 0, 0]), (S.vs ? 0 : 1) | (S.vs && S.hit && S.hit.serve ? 2 : 0)];
+    };
+    // other players' shuttles on these courts (seen from the side)
+    game.tickRemote = (dt, p) => {
+      const ps = net && net.peers ? net.peers() : [], seen = new Set();
+      if (!p || toFrame(p.x, p.z).a < -60) {for (const s of remoteShuttles.values()) s.visible = false;return;}
+      for (const r of ps) {
+        const g = r.st && r.st.golf;if (!Array.isArray(g) || g[0] !== 'bd' || g[1] !== P.id || g.length < 14) continue;const ct = courts[g[2]];if (!ct || (S && S.vs === r.id)) continue;
+        seen.add(r.id);let s = remoteShuttles.get(r.id);if (!s) {s = mkShuttle();remoteShuttles.set(r.id, s);}
+        const b = B.shuttleAt(g.slice(7, 14), nowS());s.visible = b.y > 0;s.position.copy(CW(ct, b.u, Math.max(.02, b.y), b.v));
+      }
+      for (const [id, s] of remoteShuttles) if (!seen.has(id)) s.visible = false;
+    };
+    game.poi = () => [{x: (P.courts[0].c[0]), s: P.courts[0].c[1], label: `${P.name}: badminton`, glyph: '🏸', color: '#6a1b9a', kind: 'badminton'}];
+    game.debug = () => ({S, Y0, Y00, gLo, courts, CW, toCourt, plan: P});
+    return game;
+  }
+  return {prepare, planCourts, createHall};
 });
 </script><script>/* The Ensjø -> Rathkes gate run (issue #38: "I also need to practice the most effective way from Ensjø to Rathkes!").
  * A green ring outside Ensjø T-bane starts the clock (□); it stops when you reach the chequered ring in Rathkes gate, on foot,
@@ -42403,6 +43815,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
   const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES, window.WEST && window.WestTiles ? {W: window.WEST, WT: window.WestTiles} : null) : null;
+  // Badminton (issue #227): Grefsenhallen and Hovseterhallen become halls with courts (game-badminton.js); their blocks go.
+  const BAD_PREP = window.GameBadminton && window.SPORTS && window.District && DISTRICTS.length ? window.GameBadminton.prepare(DISTRICTS, window.SPORTS.halls, window.District) : [];
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -42432,7 +43846,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const police = window.GamePolice && DISTRICTS.length ? window.GamePolice.create({T, lib, world, audio, avatars: window.GameAvatars.create({T, lib})}) : null;
   const placesHooks = {};// filled in below, once the wallet and the menu exist
   const places = PLACE_PREP.length ? window.GamePlaces.create({T, world, avatars: window.GameAvatars.create({T, lib}), audio, hooks: placesHooks, preps: PLACE_PREP, District: window.District}) : null;
-  const grl = [library, pingpong, rathkes, kayak, cc, transit, mgl, police, places].filter(Boolean);grl.forEach(m => {scene.add(m.group);m.group.updateMatrixWorld(true);});
+  const badHalls = BAD_PREP.map(plan => window.GameBadminton.createHall({T, lib, world, plan, audio, net: {peers: () => mp ? [...mp.remotes.values()] : [], now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now()}}));
+  const grl = [library, pingpong, rathkes, kayak, cc, transit, mgl, police, places, ...badHalls].filter(Boolean);grl.forEach(m => {scene.add(m.group);m.group.updateMatrixWorld(true);});
   // Oslo S (issue #141): Tigeren on Jernbanetorget, the station front, and the people round the square (□ gives 10 kr to the one who asks).
   const oslos = window.GameOsloS && DISTRICTS.length ? window.GameOsloS.create({T, lib, world, avatars: window.GameAvatars.create({T, lib}), notice: (t, s) => notice(t, s),
     give: kr => {if (!wallet.pay(kr)) return false;walletT = 6;audio.sfx('coin');return true;}}) : null;
@@ -42531,6 +43946,10 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (!weather.shown) {weather.shown = true;notice(`Real weather: ${window.GameWeather.describe(w)} (MET Norway)`, 5);}
   }
   const weather = window.GameWeather.create({T, url: WEATHER_URL, onChange: w => applyWeather(w)});scene.add(weather.group);weather.load();
+  // Ice skating and ice hockey (issue #227, game-ice.js): rinks and frozen ponds from the map; the real weather says when there is ice.
+  const ice = window.GameIce && window.IceRules && window.SPORTS ? window.GameIce.create({T, lib, world, nightLights, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
+    lobby: () => mp ? [...mp.remotes.values()] : [], mySlot: () => mySeat(), now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), weather: () => weather.state, onSolids: (k, l, on) => iceSolids(l, on), onFloors: (k, l, on) => iceFloors(k, l, on),
+    onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'skate';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}}) : null;
   // Ground: the building site's soil (it changes as the machines dig), the paved paintball yard, the terrain elsewhere.
   const siteField = SITE_DATA && window.GameSite ? window.GameSite.fieldFor(SITE_DATA, world) : null;
   const pbCtx = {};// filled in below, once the player, camera and lobby exist
@@ -42606,6 +44025,10 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     };
   }
   const vehicleWorlds = new Map();
+  // The ice rinks' huts and hockey boards are solids, the ice a floor, while a rink is built near you (issue #227).
+  const iceFloorH = new Map();
+  function iceSolids(list, on) {(on ? collision.addStatic : collision.removeStatic)(walkWorld, list);}
+  function iceFloors(k, list, on) {const old = iceFloorH.get(k);if (old) {collision.removeFloors(walkWorld, old);iceFloorH.delete(k);}if (on) iceFloorH.set(k, collision.addFloors(walkWorld, list));}
   if (world.west) for (const A of world.west.tiles) if (A.level === 2 && A.deckFloors) world.west.onFloors(A.k, A.deckFloors, true);// (tiles built before this)
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
@@ -43059,7 +44482,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     {x: OKSEN_AT.x, s: OKSEN_AT.s, color: '#3a4436', label: 'Torshovoksen', glyph: '◉'},
     ...gyms.map(g => ({x: g.local.x, s: g.local.s, color: '#c4161c', label: g.name, glyph: '🧗'})),
     {...world.toLocal(AIR.jump.x, AIR.jump.z), color: '#c8322c', label: 'Skydiving (jump plane)', glyph: '🪂'},
-    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(route ? route.poi() : []),
+    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(ice ? ice.poi : []), ...(route ? route.poi() : []),
     ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
@@ -43147,7 +44570,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (player.mode === 'look') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197)
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
-    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski') return null;
+    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate') return null;
     if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
@@ -43159,7 +44582,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -43198,7 +44621,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     {const t = mgl && mgl.prompt({x: player.x, z: player.z, y: player.feet}, lookTarget());if (t) return t;}
     {const b = fleet && player.mode === 'foot' ? fleet.lockedNear(player) : null;if (b) return {text: `🔒 Someone's ${b.name} – locked`, act: () => notice(`The ${b.name} is locked. City bikes and e-scooters are for hire.`, 3)};}
-    for (const g of [...discCourses, mini.petanque, ...(pingpong ? [pingpong] : [])]) {const t = g.near({x: player.x, z: player.z, y: player.feet});if (t) return {text: t, act: () => startMinigame(g)};}
+    for (const g of [...discCourses, mini.petanque, ...(pingpong ? [pingpong] : []), ...badHalls]) {const t = g.near({x: player.x, z: player.z, y: player.feet});if (t) return {text: t, act: () => startMinigame(g)};}
     const o = lookTarget();
     if (o?.userData.drink && !o.userData.drink.used) {const d = o.userData.drink;return {text: d.kind === 'beer' ? '□ Drink a beer' : `□ Take a sip of ${d.name}`, act: () => drink(d)};}
     if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);
@@ -43266,7 +44689,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
   function thirdPersonTick(dt) {
     const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0, kick = 0;
-    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
+    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}if (m === 'skate' && ice) {if (ownDrone) ownDrone.visible = false;ice.poseOwn(ownAvatar());return;}// the skater (issue #227)// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
     if (m === 'passenger' && v) {player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw + (player.lookYaw || 0);if (!third) passengerView(v);}
     if (third && (m === 'vehicle' || m === 'passenger') && v) {
       const a = v.hipAnchor(m === 'vehicle' ? 'd' : player.seat || 'p');
@@ -43859,6 +45282,12 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
     player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
   }
+  // Ice skating and hockey (issue #227): game-ice.js moves you and the camera, here you go back on foot.
+  function updateSkate(dt, input) {
+    const r = ice.ride(dt, input, camera);
+    if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
+    player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
+  }
   function startKayak(i) {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'kayak';player.lookYaw = 0;player.lookPitch = 0;notice(kayak.start(i), 8);}
   function updateKayak(dt, input, dl) {
     // R3 / V: first ↔ third person (issue #129: the shared chase camera and your avatar in the cockpit).
@@ -43906,6 +45335,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     for (const r of remotes) people.push({id: r.id, x: r.pos.x, z: r.pos.z, feet: r.pos.y, running: !!r.st.rn, loud: loud(r.id)});
     for (const e of library.update(dt, people, camera)) if (e.kind === 'shush' && e.id === 'me') {hushed = 5;player.run = false;notice(e.why === 'run' ? '🤫 The librarian shushes you: no running in the library! (You walk for a while.)' : '🤫 The librarian shushes you: talk quietly in the library!', 4);}
   }
+  for (const h of badHalls) {h.onWin = (m, kr) => earn(kr, m);h.onBadge = id => markBadge(id);}// badminton (issue #227)
   if (pingpong) {pingpong.onWin = () => earn(60, 'You beat Ola at table tennis');pingpong.onEnd = won => badges.record('pingpong', {won});}
 
   // ---------- Minigames and mission start ----------
@@ -44139,7 +45569,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -44159,6 +45589,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     else if (player.mode === 'board') updateBoard(dt, input, dl);
     else if (player.mode === 'skijump') updateSkiJump(dt, input);
     else if (player.mode === 'ski') updateSki(dt, input);
+    else if (player.mode === 'skate') updateSkate(dt, input);
     else if (player.mode === 'hatch') tunnelClimb(dt, input);
     else if (player.mode === 'look') wardrobe.update(dt, input, camera);// clothes shops, barbers, the wardrobe (issue #197)
     else updateFoot(dt, input, dl);
@@ -44792,7 +46223,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Kayaking (issue #45): sitting in a kayak on Akerselva; running (the librarian in Deichman shushes runners, issue #47).
     if (player.mode === 'kayak' && kayak && kayak.pose) {const k = kayak.pose;s.st = 'sit';s.p = [r(k.x), r(k.y + .28), r(k.z)];s.y = r(k.yaw);s.ky = [r(k.x), r(k.y), r(k.z), r(k.yaw)];}
     if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}
-    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
+    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (ice) Object.assign(s, ice.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
@@ -45087,7 +46518,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
     onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)) || (!!oddJobs && oddJobs.holdsGun(id)),
-    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
+    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (ice) ice.poseRemote(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (ice) ice.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
     showTag: id => (!paintball || !paintball.rules.inGame() || !paintball.rules.memberPlaying(id) || paintball.rules.teamOfMember(id) === paintball.rules.myTeam()) && (!arsenal || arsenal.showTag(id))});
@@ -45109,7 +46540,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (!walking) {player.yaw -= input.mouse.dx * mouseScale + curve(input.look.x) * 2 * sensitivity.pad * dt;player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - input.mouse.dy * mouseScale - curve(input.look.y) * 1.4 * sensitivity.pad * dt));}
     const holding = input.r2 > .5 && !walking && !g.r2Wait;if (holding) g.charge = Math.min(1, (g.charge || 0) + dt / 1.2);
     const release = !holding && (g.charge || 0) > 0, power = g.charge || 0;if (release) g.charge = 0;
-    const r = g.update(dt * worldScale(), {aimYaw: player.yaw + (dl ? Math.sin(performance.now() / 600) * .05 * dl : 0), aimPitch: player.pitch, charge: g.charge || 0, power, release, alt: input.l2 > .5, hyzer: input.move.x, cancel: input.pressed.has('circle'), drunk: dl, at: {x: player.x, z: player.z, y: player.feet}, skip: walking && input.pressed.has('square')}, camera) || {};
+    const r = g.update(dt * worldScale(), {aimYaw: player.yaw + (dl ? Math.sin(performance.now() / 600) * .05 * dl : 0), aimPitch: player.pitch, charge: g.charge || 0, power, release, alt: input.l2 > .5, hyzer: input.move.x, move: input.move, triangle: input.pressed.has('triangle'), cancel: input.pressed.has('circle'), drunk: dl, at: {x: player.x, z: player.z, y: player.feet}, skip: walking && input.pressed.has('square')}, camera) || {};
     if (r.walk) {input.pressed.delete('square');input.pressed.delete('circle');updateFoot(dt, input, dl);return;}
     if (r.teleport) place(r.teleport.x, r.teleport.z, r.teleport.yaw, r.teleport.y);// y: a floor over the ground (Oslo Camping, issue #114)
     if (r.stand) {player.x = r.stand.x;player.z = r.stand.z;player.feet = r.stand.y ?? heightAt(player.x, player.z);}
@@ -45475,9 +46906,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
-  Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
+  Object.assign(window.haarklousGame, {badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
   Object.assign(window.haarklousGame, {rides, get rentals() {return rentals;}, jobs, openPhone, rentDrive, JOB_SIGNS});
