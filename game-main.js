@@ -185,7 +185,7 @@
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
     setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
-  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights}) : null;
+  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights, lightDirector: light}) : null;
   function applyWeather(w) {
     light.setWeather(w);if (!deepSaved) light.apply();
     // Wind blows toward (from + 180°); north is -s on the map, east is +x.
