@@ -21411,7 +21411,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // Grefsenkleiva (issue #194): slalom and giant slalom.
     {id: 'slalom', icon: '🚩', name: 'Through the gates', how: 'Finish a slalom or a giant slalom run in Grefsenkleiva (□ at a start hut at the top of the pistes).', kr: 50, test: f => !!f.records.marks?.slalom},
     {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
-    {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 33 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
+    {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 25 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
     {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
@@ -28254,9 +28254,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
  *   when slow, a hockey stop (the skis across, snow spraying) when fast; push = skating / poling on the flat; hop = a small jump.
  *   Where the snow bends away faster than gravity can follow (a roller, a bump) you fly; a hard landing or a crash at speed is a fall.
  *   Events: {type: 'air'}, {type: 'land', vn}, {type: 'spray', v}, {type: 'fall', why}, {type: 'up'}, {type: 'bump'} (a soft hit).
- * - course(piste, kind 'sl' | 'gs') -> {kind, name, line, a0 (the start wand), a1 (the finish line), gates [{n, a, c, w, colour,
+ * - course(piste, kind 'sl' | 'gs', {clear}) -> {kind, name, line, a0 (the start wand), a1 (the finish line), gates [{n, a, c, w, colour,
  *   poles [{x, s}, {x, s}]}], splits [gate numbers]} : slalom gates every 14 m (two poles 4.2 m apart), giant slalom every 32 m
- *   (6.5 m), alternately left and right of the centre line, red and blue.
+ *   (6.5 m), alternately left and right of the centre line, red and blue; the finish is 45 m before `clear` (the first
+ *   building on the piste's run-out: clearUntil(line, w, building rings)).
  * - run(course) -> {state 'ready' | 'running' | 'done' | 'dnf', t, next, missed [n], splits [{k, t}], tick(dt, a, o) -> events}:
  *   the clock starts when you pass the start wand and stops at the finish line; each gate is passed (between its poles) or missed
  *   (+ PENALTY s each: a time penalty, not a disqualification). Events: start, gate {n, ok}, split {k, t}, finish {time, missed,
@@ -28271,8 +28272,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const G = 9.81, RHO = 1.15, MASS = 75, STORE = 'haarklous-slalom-v1', PENALTY = 5;
-  // Par times (s): a clean run at a good pace (the test's pilot: about 5 % slower). Under par on the slalom earns a badge.
-  const PAR = {sl: 33, gs: 48};
+  // Par times (s): a clean run at a good pace (the test's pilot skis about par). Under par on the slalom earns a badge.
+  const PAR = {sl: 25, gs: 45};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
 
   // ---------------- A piste's centre line ----------------
@@ -28409,9 +28410,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
   // ---------------- The courses ----------------
   const hash = n => {let h = (n | 0) ^ 0x9e3779b9;h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);return ((h ^ (h >>> 16)) >>> 0) / 4294967296;};
-  function course(piste, kind = 'sl') {
+  function course(piste, kind = 'sl', opts = {}) {
     const ln = line(piste.p), half = piste.w / 2, gs = kind === 'gs';
-    const a0 = gs ? 20 : 22, a1 = ln.L - (gs ? 22 : 25), first = gs ? 45 : 40, every = gs ? 32 : 14, w = gs ? 6.5 : 4.2, off = gs ? 5.5 : 3.2;
+    // opts.clear: where the run-out stops being clear (a building at the bottom); the finish is at least 45 m before it
+    const a0 = gs ? 20 : 22, a1 = Math.min(ln.L - (gs ? 22 : 25), opts.clear > 0 ? opts.clear - 45 : Infinity), first = gs ? 45 : 40, every = gs ? 32 : 14, w = gs ? 6.5 : 4.2, off = gs ? 5.5 : 3.2;
     const gates = [];let side = 1, n = 0;
     for (let a = first; a <= a1 - (gs ? 25 : 16); a += every) {
       n++;let c = side * (off + (hash(n * 31 + (gs ? 7 : 3)) - .5) * (gs ? 2.5 : 1.2));
@@ -28423,6 +28425,16 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     }
     const k = gates.length, splits = [Math.round(k / 3), Math.round(2 * k / 3)].filter((v, i, arr) => v > 0 && v < k && arr.indexOf(v) === i);
     return {kind, name: piste.name, line: ln, a0, a1, gates, splits, half};
+  }
+  // clearUntil(line, w, rings [[[x, s], ...], ...]) -> metres along the line to the first building corner standing on the piste's
+  // lower half (inside w/2 - 2 m of the centre), Infinity if none: course()'s opts.clear.
+  function clearUntil(ln, w, rings) {
+    const L = ln.L, end = ln.at(L);let clear = Infinity;
+    for (const ring of rings) for (const [x, s] of ring) {
+      if (Math.abs(x - end.x) > L / 2 || Math.abs(s - end.s) > L / 2) continue;
+      const pr = ln.project(x, s, Math.max(0, L - 100));if (pr.a > L / 2 && pr.a < L - .5 && Math.abs(pr.o) < w / 2 - 2) clear = Math.min(clear, pr.a);
+    }
+    return clear;
   }
   function run(C) {
     const R = {state: 'ready', t: 0, next: 0, missed: [], splits: [], last: null, maxA: -Infinity, result: null};
@@ -28503,7 +28515,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   // bump height at (x, s) from rollers [{x, s, r, h}]: a smooth hump, cos² across its radius.
   function bumpAt(list, x, s) {let y = 0;for (const b of list) {const d = Math.hypot(x - b.x, s - b.s);if (d < b.r) {const c = Math.cos(Math.PI / 2 * d / b.r);y = Math.max(y, b.h * c * c);}}return y;}
 
-  return {line, skier, step, course, run, readSave, record, badgesFor, prize, merge, lift, bumpAt, fmtTime, wrap, PAR, PENALTY, STORE, G};
+  return {line, skier, step, course, clearUntil, run, readSave, record, badgesFor, prize, merge, lift, bumpAt, fmtTime, wrap, PAR, PENALTY, STORE, G};
 });
 </script><script>/* Downhill skiing and slalom in Grefsenkleiva (Oslo Skisenter, issue #194): the game round ski-slope.js (physics, courses, records)
  * and ski-kit.js (the skier). game-grefsen.js draws the hill (the cleared pistes, the lifts' pylons and cables, the base hut, the
@@ -28624,7 +28636,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
     // ---------------- The courses: gates, start huts, finish banners ----------------
     const courses = {};
-    {const a = byName('Grefsenkleiva'), b = byName('Familieløypa');if (a) courses.sl = SS.course(a, 'sl');if (b) courses.gs = SS.course(b, 'gs');}
+    // the first building standing on a piste's lower half (the base area): the finish line keeps clear of it
+    const rings = (world.districts || []).filter(d => d.name === 'grefsen').flatMap(d => (d.buildings || []).map(b => b.ring)), clearOf = P => SS.clearUntil(P.ln, P.w, rings);
+    {const a = byName('Grefsenkleiva'), b = byName('Familieløypa');if (a) courses.sl = SS.course(a, 'sl', {clear: clearOf(a)});if (b) courses.gs = SS.course(b, 'gs', {clear: clearOf(b)});}
     const COURSE_NAME = {sl: 'Slalom', gs: 'Giant slalom'};
     const startSpot = C => {const p = C.line.at(C.a0 - 4);return {x: p.x, s: p.s, yaw: Math.atan2(p.ux, -p.us)};};
     const RED = new T.Color(0xd32f2f), BLUE = new T.Color(0x1e5bd8);
@@ -28685,8 +28699,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         const f = C.line.at(C.a1), hf = C.half - 1.2;
         const posts = [-hf, hf].map(k => {const x = f.x - f.us * k, s = f.s + f.ux * k, w = toW(x, s), y = snowH(x, s);add(darks, w.x, y + 2.2, w.z, .22, 4.4, .22, wy);rect(x, s, f.ux, f.us, .2, .2, y - .3, y + 4.4);return {w, y};});
         const len = Math.hypot(posts[1].w.x - posts[0].w.x, posts[1].w.z - posts[0].w.z), by = Math.max(posts[0].y, posts[1].y) + 3.6;
-        const ban = new T.Mesh(new T.PlaneGeometry(len, 1.05), new T.MeshStandardMaterial({map: bannerTex, roughness: .7, side: T.DoubleSide}));
-        ban.position.set((posts[0].w.x + posts[1].w.x) / 2, by, (posts[0].w.z + posts[1].w.z) / 2);ban.rotation.y = Math.atan2(-(posts[1].w.z - posts[0].w.z), posts[1].w.x - posts[0].w.x);near.add(ban);
+        // two faces back to back, 4 cm apart (no coplanar flicker), so it reads from above and from below
+        const banGeo = new T.PlaneGeometry(len, 1.05), banMat = new T.MeshStandardMaterial({map: bannerTex, roughness: .7}), bry = Math.atan2(-(posts[1].w.z - posts[0].w.z), posts[1].w.x - posts[0].w.x);
+        for (const k of [0, 1]) {const ban = new T.Mesh(banGeo, banMat), nx = Math.sin(bry + k * Math.PI) * .02, nz = Math.cos(bry + k * Math.PI) * .02;ban.position.set((posts[0].w.x + posts[1].w.x) / 2 + nx, by, (posts[0].w.z + posts[1].w.z) / 2 + nz);ban.rotation.y = bry + k * Math.PI;ban.name = 'Finish banner';near.add(ban);}
         const sp = startSpot(C);poi.push({x: sp.x, s: sp.s, label: `${COURSE_NAME[kind]} start (${C.name})`, glyph: '🚩', color: kind === 'sl' ? '#c62828' : '#1e5bd8'});
       }
       merge(boxes, new T.MeshStandardMaterial({color: 0xb71c1c, roughness: .8}), 'Start huts');merge(darks, new T.MeshStandardMaterial({color: 0x2b2f33, roughness: .6, metalness: .3}), 'Start and finish posts');
@@ -28792,7 +28807,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       if (S.fall > 0) return {phase: 'fall', spin: S.spin, crouch: 0, lean: 0};
       if (S.air) return {phase: 'tuck', crouch: .45 + .3 * S.tuck, lean: 12, skiPitch: 0, roll: S.edge * .3};
       const sa = slopeAlong(S);
-      return {phase: 'turn', crouch: clamp(.18 + .62 * S.tuck + (S.hockey ? .3 : 0) + Math.abs(S.edge) / 200, 0, 1), lean: sa * .75 + 8 * S.tuck - (S.hockey ? 8 : 0), skiPitch: -sa, roll: S.edge * .85, vee: S.plough ? -26 * S.plough : 0};
+      return {phase: 'turn', crouch: clamp(.18 + .62 * S.tuck + (S.hockey ? .3 : 0) + Math.abs(S.edge) / 200, 0, 1), lean: sa * .75 + 8 * S.tuck - (S.hockey ? 8 : 0), skiPitch: -sa, roll: S.edge * .65, vee: S.plough ? -26 * S.plough : 0};
     }
     function feet(S) {const w = toW(S.x, S.s);return {x: w.x, y: S.y, z: w.z};}
     function poseSkier(S, pose) {
@@ -28848,7 +28863,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
           else {R.msg = 'Slow down to take your skis off';R.msgT = 2;}
         }
       }
-      const inp = readInput(input);if (R.board) {inp.brake = Math.max(inp.brake, .5);inp.push = 0;}
+      const inp = readInput(input);if (R.board) {inp.brake = 1;inp.push = 0;inp.steer = 0;}
       inp.hop = p.has('cross') && !R.board && !S.air && !S.fall && S.v > .5;
       const n = Math.max(1, Math.ceil(dt / (1 / 120))), evs = [];
       for (let i = 0; i < n; i++) evs.push(...SS.step(S, dt / n, i === 0 ? inp : {...inp, hop: false}, env));
