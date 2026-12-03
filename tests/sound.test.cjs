@@ -45,3 +45,46 @@ test('the record player keeps its bar lines (in step with the lobby) after a sta
   const barLen = 2.5, {played} = simulate([[30, 14]], M.AHEAD, barLen, true);
   for (const [bar, t] of played) {const k = Math.round((t - .12) / barLen);assert.ok(Math.abs(t - .12 - k * barLen) < 1e-9);assert.strictEqual(bar, k % 45);}
 });
+
+// ---------- game-audio.js against a small fake Web Audio API ----------
+function fakeAudio() {
+  const log = {disconnects: 0, connects: 0, suspends: 0, resumes: 0}, timers = [], listeners = {};
+  const param = () => ({value: 0, setTargetAtTime(v) {if (!Number.isFinite(v)) throw new TypeError('non-finite');}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {}});
+  const node = o => Object.assign(o, {connect(d) {log.connects++;return d;}, disconnect() {log.disconnects++;}});
+  class Ctx {
+    constructor() {this.state = 'running';this.currentTime = 0;this.sampleRate = 8000;this.destination = {};}
+    createGain() {return node({gain: param()});} createBiquadFilter() {return node({frequency: param(), Q: param(), gain: param()});}
+    createDynamicsCompressor() {return node({threshold: param(), knee: param(), ratio: param(), attack: param(), release: param()});}
+    createConvolver() {return node({});} createBuffer(c, l) {return {getChannelData: () => new Float32Array(l)};}
+    createBufferSource() {return node({start() {}, stop() {}});} createOscillator() {return node({frequency: param(), start() {}, stop() {}});}
+    createStereoPanner() {return node({pan: param()});} createWaveShaper() {return node({});}
+    resume() {log.resumes++;this.state = 'running';return Promise.resolve();} suspend() {log.suspends++;this.state = 'suspended';return Promise.resolve();}
+    addEventListener() {}
+  }
+  const md = {addEventListener(e, f) {listeners[e] = f;}};
+  Object.assign(globalThis, {window: {AudioContext: Ctx, addEventListener() {}}, document: {hidden: false, addEventListener() {}}});
+  Object.defineProperty(globalThis, 'navigator', {value: {mediaDevices: md}, configurable: true, writable: true});
+  const st = globalThis.setTimeout, si = globalThis.setInterval;
+  globalThis.setInterval = f => {timers.push(f);return 0;};globalThis.setTimeout = f => {timers.push(f);return 0;};
+  delete require.cache[require.resolve('../game-audio.js')];require('../game-audio.js');
+  const A = globalThis.window.GameAudio.create();A.resume();
+  globalThis.setTimeout = st;globalThis.setInterval = si;
+  return {A, ctx: A.context, log, run: () => timers.forEach(f => f()), listeners};
+}
+
+test('a silent bed (fire, siren, rain, room tone) is taken off the output after 3 s and comes back when it sounds', () => {
+  const {A, ctx, log, run} = fakeAudio();
+  A.fire(3, 1);A.siren(1, 0);
+  for (let i = 0; i < 10; i++) {ctx.currentTime += .12;run();}
+  assert.strictEqual(log.disconnects, 0, 'nothing is taken off within 3 s');
+  for (let i = 0; i < 40; i++) {ctx.currentTime += .12;A.fire(0, 0);A.siren(0, 0);run();}
+  assert.strictEqual(log.disconnects, 5, 'room tone, kitchen hum, rain, fire and siren are off');
+  const c = log.connects;A.fire(3, 1);A.siren(1, .3);
+  assert.strictEqual(log.connects - c, 2, 'the fire and the siren are back at once');
+});
+
+test('a sound device that comes or goes does not stop and start the output (it made a cut)', () => {
+  const {ctx, log, run, listeners} = fakeAudio();
+  listeners.devicechange();run();run();
+  assert.strictEqual(log.suspends, 0);assert.strictEqual(ctx.state, 'running');
+});
