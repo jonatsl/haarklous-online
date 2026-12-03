@@ -69,8 +69,16 @@
 
   // Before Surroundings.create: the patch's plain block for the restaurant goes (this module builds it), and so do the
   // patch's own trees that would stand in the photo's view.
-  function prepare(DISTRICTS) {
-    const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;if (!d) return;
+  // The café room the places cut into the restaurant (game-places.js, issue #212), taken over by prepare: {ring (with the
+  // notch), frame, deckY}. The room's floor is the terrace's, so you walk from the terrace straight in.
+  let cafe = null;
+  function prepare(DISTRICTS, placePrep = null) {
+    const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;cafe = null;if (!d) return;
+    const q = (placePrep || []).find(q => q.p && q.p.bkey === RESTAURANT_ID && q.patch === d), b = d.buildings.find(x => x.id === RESTAURANT_ID);
+    if (q && b && DZ) {
+      let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let bb = 0; bb <= DECK.D; bb += 3) {const [x, s] = deckAt(a, bb);top = Math.max(top, DZ.height(d, x, s));}
+      q.floorRel = top + .3;cafe = {ring: b.ring.map(p => [p[0], p[1]]), frame: q.frame, deckY: top + .3, id: q.p.id};
+    }
     d.buildings = d.buildings.filter(b => b.id !== RESTAURANT_ID);
     if (DZ) {const eye = DZ.height(d, VIEW.x, VIEW.s) + 1.6;d.trees = d.trees.filter(t => !blocksView(t.x, t.s, DZ.height(d, t.x, t.s) + (t.h || 12), eye));}
   }
@@ -123,7 +131,10 @@
       for (let r = 0; r < 8; r++) for (let c = 0; c < 6; c++) {const off = r % 2 ? w / 12 : 0;x.fillStyle = `hsl(20,6%,${14 + Math.random() * 7}%)`;x.fillRect(c * w / 6 + off + 1, r * h / 8 + 1, w / 6 - 2, h / 8 - 2);}
     }, 2, 2);
     const wallMat = std({map: timberTex, roughness: .9, side: T.DoubleSide}), roofMat = std({map: roofTex, roughness: .8, side: T.DoubleSide}), trimMat = std({color: 0xe8e3d8, roughness: .7});
-    const ring = pairs(G.restaurant), ringCCW = area(ring) > 0 ? ring : ring.slice().reverse();
+    // The walls follow the footprint with the café's notch (when the places cut one); the windows' lights the plain footprint,
+    // less those in front of the café (its own room is lit).
+    const ring = cafe ? cafe.ring : pairs(G.restaurant), ring0 = pairs(G.restaurant), ringCCW = area(ring0) > 0 ? ring0 : ring0.slice().reverse();
+    const inCafe = (x, s) => {if (!cafe) return false;const f = cafe.frame, a = (x - f.o[0]) * f.u[0] + (s - f.o[1]) * f.u[1], b = -(x - f.o[0]) * f.u[1] + (s - f.o[1]) * f.u[0];return a > -.8 && a < f.W + .8 && b > -1.2 && b < f.D + .5;};
     let gMin = Infinity, gMax = -Infinity;for (const [x, s] of ring) {gMin = Math.min(gMin, yNat(x, s));gMax = Math.max(gMax, yNat(x, s));}
     const eaves = gMax + 6.9, wallBase = gMin - 1.4;
     {
@@ -133,6 +144,12 @@
         const v0 = wallBase - (eaves - 7);// the texture's storeys end at the eaves
         B.tri([a[0], wallBase, a[1]], [c[0], wallBase, c[1]], [c[0], eaves, c[1]], [u, v0], [u + len, v0], [u + len, v0 + eaves - wallBase]);
         B.tri([a[0], wallBase, a[1]], [c[0], eaves, c[1]], [a[0], eaves, a[1]], [u, v0], [u + len, v0 + eaves - wallBase], [u, v0 + eaves - wallBase]);u += len;
+      }
+      // Over the café's glass front (3.4 m, game-places.js): the log wall on up to the eaves.
+      if (cafe) {
+        const f = cafe.frame, y0 = cafe.deckY + 3.4, v0 = y0 - (eaves - 7), P0 = f.o, P1 = [f.o[0] + f.u[0] * f.W, f.o[1] + f.u[1] * f.W];
+        B.tri([P0[0], y0, P0[1]], [P1[0], y0, P1[1]], [P1[0], eaves, P1[1]], [0, v0], [f.W, v0], [f.W, v0 + eaves - y0]);
+        B.tri([P0[0], y0, P0[1]], [P1[0], eaves, P1[1]], [P0[0], eaves, P0[1]], [0, v0], [f.W, v0 + eaves - y0], [0, v0 + eaves - y0]);
       }
       both(B.geo(), wallMat, 'Grefsenkollen restaurant (walls)');
     }
@@ -168,7 +185,7 @@
 
     // ---------------- The terrace (deck, railing, steps) ----------------
     let deckY = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);deckY = Math.max(deckY, yAt(x, s));}
-    deckY += .3;
+    deckY = cafe ? cafe.deckY : deckY + .3;
     {
       const B = builder(), Rl = builder(), P = (a, b, y) => {const [x, s] = deckAt(a, b);return [x, y, s];};
       B.quad(P(0, 0, deckY), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY), P(0, DECK.D, deckY));// (planks run along u)
@@ -407,7 +424,7 @@
       const r = ringCCW;
       for (let i = 0; i < r.length; i++) {
         const a = r[i], c = r[(i + 1) % r.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);if (L < 3) continue;const ux = (c[0] - a[0]) / L, us = (c[1] - a[1]) / L, ox = us * .35, os = -ux * .35;
-        for (let u = 2; u < L - 1; u += 4) for (const h of [1.8, 5.3]) {const x = a[0] + ux * u + ox, s = a[1] + us * u + os, k = hash3(Math.round(x), Math.round(s), h);light(x, eaves - 7 + h, s, [1.0 * 2.2, .64 * 2.2, .32 * 2.2], 1.5, k * .5, 0);}
+        for (let u = 2; u < L - 1; u += 4) for (const h of [1.8, 5.3]) {const x = a[0] + ux * u + ox, s = a[1] + us * u + os, k = hash3(Math.round(x), Math.round(s), h);if (inCafe(x, s)) continue;light(x, eaves - 7 + h, s, [1.0 * 2.2, .64 * 2.2, .32 * 2.2], 1.5, k * .5, 0);}
       }
     }
     for (const [x, s, h] of masts) {const y = yNat(x, s) + h + .1;light(x, y, s, [2.8, 2.8, 2.6], 1.6, 0, 0);}

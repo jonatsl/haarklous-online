@@ -74,10 +74,10 @@
   if (window.GameOsloS) window.GameOsloS.prepare(DISTRICTS);
   // The tunnels under Oslo (issue #188): the open hatch outside the 7-Eleven in Storgata is cut out of the ground.
   if (window.GameUnderground && DISTRICTS.length) window.GameUnderground.prepare(DISTRICTS);
-  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js, so the patch's plain block goes.
-  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS);
   // Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200): their rooms are cut in now.
   const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District) : [];
+  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js (round the café room the places cut, issue #212), so the patch's plain block goes.
+  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};

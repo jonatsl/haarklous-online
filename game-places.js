@@ -161,11 +161,14 @@
   // PLACES.list rows: [id, osm, kind, sub, name, patch ('' = the old square), building ('w…' id or the old square's index),
   //   edge [x0, s0, x1, s1], t0, t1, depth, doorA (metres along the edge from its t0 point), hours, street, area]
   // PLACES.churches rows: [id, osm, name, patch, landmark id, frame {c, u}, room [a0, a1, b0, b1], door side, door along, street]
+  // PLACES.extra rows: as the list's (places placed by hand in tools/make-places.cjs; they come after the churches)
   function decode(P) {
     if (!P) return [];
-    const out = (P.list || []).map(r => ({id: r[0], osm: r[1], kind: r[2], sub: r[3] || '', name: r[4], patch: r[5] || null, bkey: r[6],
-      edge: [[r[7][0], r[7][1]], [r[7][2], r[7][3]]], t: [r[8], r[9]], depth: r[10], doorA: r[11], hoursRaw: r[12] || '', street: r[13] || '', area: r[14] || ''}));
+    const row = r => ({id: r[0], osm: r[1], kind: r[2], sub: r[3] || '', name: r[4], patch: r[5] || null, bkey: r[6],
+      edge: [[r[7][0], r[7][1]], [r[7][2], r[7][3]]], t: [r[8], r[9]], depth: r[10], doorA: r[11], hoursRaw: r[12] || '', street: r[13] || '', area: r[14] || ''});
+    const out = (P.list || []).map(row);
     for (const r of P.churches || []) out.push({id: r[0], osm: r[1], kind: 'church', sub: '', name: r[2], patch: r[3], landmark: r[4], frame: r[5], room: r[6], side: r[7], doorA: r[8], street: r[9] || '', area: r[10] || '', hoursRaw: r[11] || ''});
+    for (const r of P.extra || []) out.push(row(r));// hand-placed (Grefsenkollen restaurant, issue #212): last, so the others keep their order
     for (const p of out) {p.week = hours(p.hoursRaw) || hours(DEFAULT_HOURS[p.kind] || '');p.hoursText = hoursText(p.week);}
     return out;
   }
