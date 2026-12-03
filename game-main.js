@@ -149,7 +149,7 @@
   const towerObstacles = t => t.stair.obstacles().map(o => ({points: o.points.map(p => xf(t.matrix, p.x, p.z)), minY: o.minY + t.matrix.elements[13], maxY: o.maxY + t.matrix.elements[13], kind: 'tower'}));
   const homes = HOME_LIST.length ? GH.create({T, lib, homes: HOME_LIST, towers: towers.filter(t => !t.own), xf, city: HOME_PREP && {world, prep: HOME_PREP, theta, geo: {x: D.geo.x, z: D.geo.z}}}) : null;if (homes) scene.add(homes.group);
   // The flats lie inside their buildings' solid outlines: the walk world hollows them out.
-  const worldSolids = () => world.obstacles().map(o => homes && o.enter !== undefined ? {...o, voids: homes.voids(o.enter)} : homes && o.bid && homes.cityVoids(o.bid) ? {...o, voids: homes.cityVoids(o.bid)} : o);
+  const worldSolids = () => world.obstacles().map(o => homes && o.enter !== undefined ? {...o, voids: homes.voids(o.enter)} : homes && o.bid && homes.cityVoids(o.bid) ? {...o, voids: [...(o.voids || []), ...homes.cityVoids(o.bid)]} : o);// (keeps a street passage's void, issue #231)
   // Firepit with five benches in the park in front of the building (the fire level is shared in multiplayer).
   const FIRE_POS = {x: -2.7, z: 34.7}, fire = window.GameFire.create({T, lib, heightAt: world.heightWorld, x: FIRE_POS.x, z: FIRE_POS.z});scene.add(fire.group);
   // Three hidden stashes (issue #2): the top landing of a neighbour's stairwell, the courtyard behind the building and the
@@ -452,6 +452,7 @@
       ok: c => {
         const p = toWorld(c.x, c.s), h = heightAt(p.x, p.z), yaw = localHeadingToYaw(c.heading), f = {x: -Math.sin(yaw), z: -Math.cos(yaw)};c.at = p;c.yaw = yaw;
         if ((cc && cc.cutsGround(p.x, p.z)) || (RB && RB.over(p.x, p.z))) return false;// (not on or under a road bridge, issue #139)
+        if (world.passageAt && world.passageAt(p.x, p.z)) return false;// (not in a street's passage through a building, issue #231)
         if (Math.abs(heightAt(p.x + f.x * 2, p.z + f.z * 2) - heightAt(p.x - f.x * 2, p.z - f.z * 2)) > .9) return false;
         return [0, 1.6, -1.6].every(k => collision.canStand(w, {x: p.x + f.x * k, z: p.z + f.z * k}, 1.4, h));
       }});
@@ -462,7 +463,7 @@
     for (const v of vehicles) {
       if (v.aircraft || v.site || v.y > heightAt(v.x, v.z) + 1) continue;
       const qs = transit.keepClear(v.x, v.z, (v.width || 1.8) / 2);if (!qs) continue;
-      const q = qs.find(p => collision.canStand(w, p, 1.4, heightAt(p.x, p.z)) && !vehicles.some(o => o !== v && Math.hypot(o.x - p.x, o.z - p.z) < 4.5));
+      const q = qs.find(p => collision.canStand(w, p, 1.4, heightAt(p.x, p.z)) && !(world.passageAt && world.passageAt(p.x, p.z)) && !vehicles.some(o => o !== v && Math.hypot(o.x - p.x, o.z - p.z) < 4.5));
       if (q) {v.x = q.x;v.z = q.z;v.groundPrev = undefined;v.y = heightAt(q.x, q.z);if (v.place) v.place();transit.parked.moved++;} else transit.parked.left++;
     }
   }
@@ -495,6 +496,7 @@
     fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, extra, ready, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
       if (atDoor(q)) {fleet.voidAtDoors = (fleet.voidAtDoors || 0) + 1;return false;}// in front of a shop's door: an empty number
+      if (world.passageAt && world.passageAt(q.x, q.z)) {fleet.voidInPassages = (fleet.voidInPassages || 0) + 1;return false;}// in a street's passage through a building (issue #231): an empty number, as before
       // not in a bus or tram lane (issue #111): the bus's swept path and the car's half width (a refused place keeps its number)
       if (transit && !q.small && transit.keepClear(q.x, q.z, (q.W || 1.8) / 2, .15)) {transit.parked.fleet = (transit.parked.fleet || 0) + 1;return false;}
       const f = {x: -Math.sin(q.yaw), z: -Math.cos(q.yaw)}, r = {x: -f.z, z: f.x}, h = heightAt(q.x, q.z), a = q.L * .45, b = q.W * .45;

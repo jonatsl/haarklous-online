@@ -43,7 +43,7 @@
       if (!r) continue;
       let ok = true;
       for (let a = 0; a <= 4 && ok; a++) for (let c = 0; c <= 4 && ok; c++) {const x = r.x0 + (r.x1 - r.x0) * a / 4, s = r.s0 + (r.s1 - r.s0) * c / 4;ok = inBox(x, s, A.data) || inBox(x, s, B.data);}
-      if (ok) seams.push({name: `Seam ${A.name.replace('District ', '')} / ${B.name.replace('District ', '')}`, ...r, gap: os1 < os0 ? 's' : 'x'});
+      if (ok) seams.push({name: `Seam ${A.name.replace('District ', '')} / ${B.name.replace('District ', '')}`, ...r, gap: os1 < os0 ? 's' : 'x', A, B});
     }
     // Where three patches meet (Løren, Økern and Gamle Oslo at x 1792, s 560, issue #85) a gap-in-x seam and a gap-in-s seam
     // leave the square between their ends unwalkable: add it when map data covers it.
@@ -56,7 +56,28 @@
       for (let a = 0; a <= 4 && ok; a++) for (let c = 0; c <= 4 && ok; c++) {const x = r.x0 + (r.x1 - r.x0) * a / 4, s = r.s0 + (r.s1 - r.s0) * c / 4;ok = regions.some(R => inBox(x, s, R.data));}
       if (ok) corners.push({name: `Corner ${X.name.replace('Seam ', '')} · ${S.name.replace('Seam ', '')}`, ...r});
     }
-    return [...regions.map(({name, x0, s0, x1, s1}) => ({name, x0, s0, x1, s1})), ...seams.map(({name, x0, s0, x1, s1}) => ({name, x0, s0, x1, s1})), ...corners];
+    // A seam spans only where both boxes are; where one box goes on past its end (Holmenkollen's box ends at x -4840, the west's tile
+    // above it at -4800) the corner between them was unwalkable, and a street crossing there met a fence (issue #231). Fill it, 8 m
+    // at a time, as far as the longer box and while map data covers it, and not where it is walkable already.
+    const fills = [], walkable = (x, s) => [...regions, ...seams, ...corners, ...fills].some(R => inBox(x, s, R));
+    for (const q of seams) {
+      const along = q.gap === 's' ? ['x0', 'x1'] : ['s0', 's1'], across = q.gap === 's' ? ['s0', 's1'] : ['x0', 'x1'];
+      for (const [end, dir, far] of [[along[0], -1, Math.min(q.A[along[0]], q.B[along[0]])], [along[1], 1, Math.max(q.A[along[1]], q.B[along[1]])]]) {
+        let at = q[end];
+        for (; dir * (far - at) >= 8 - 1e-6; at += dir * 8) {
+          let ok = true, open = false;
+          for (let a = 0; a <= 4 && ok; a++) for (let c = 0; c <= 4 && ok; c++) {
+            const u = at + dir * 8 * a / 4, v = q[across[0]] + (q[across[1]] - q[across[0]]) * c / 4, [x, s] = q.gap === 's' ? [u, v] : [v, u];
+            ok = inBox(x, s, q.A.data) || inBox(x, s, q.B.data);if (a > 0 && a < 4 && c > 0 && c < 4 && !walkable(x, s)) open = true;
+          }
+          if (!ok || !open) break;
+        }
+        if (at === q[end]) continue;
+        const r = q.gap === 's' ? {x0: Math.min(q[end], at), x1: Math.max(q[end], at), s0: q.s0, s1: q.s1} : {s0: Math.min(q[end], at), s1: Math.max(q[end], at), x0: q.x0, x1: q.x1};
+        fills.push({name: `Fill ${q.name.replace('Seam ', '')}`, ...r});
+      }
+    }
+    return [...regions.map(({name, x0, s0, x1, s1}) => ({name, x0, s0, x1, s1})), ...seams.map(({name, x0, s0, x1, s1}) => ({name, x0, s0, x1, s1})), ...corners, ...fills];
   }
   // The edges of a union of axis-aligned rectangles that no other rectangle continues: where the walkable world ends.
   // -> [{a: [x, s], b: [x, s]}], each piece once.
@@ -118,6 +139,19 @@
     const relLocal = westTer ? (x, s) => westWorld && !RSW.gridFor(x, s) && westWorld.covers(x, s) ? westWorld.height(x, s) : streetsHeight(x, s) : streetsHeight;
     const yLocal = (x, s) => ground + relLocal(x, s), yNatural = (x, s) => ground + naturalLocal(x, s);
     const heightWorld = (x, z) => {const l = toLocal(x, z);return yLocal(l.x, l.s);};
+    // Streets through buildings (issue #231, building-passages.js): a building a street runs through gets an opening along it (b.passages,
+    // its ceiling b.passTop); a shed under 40 m2 on a street's line is taken away (b.gone).
+    const BP = W.BuildingPassages, passFound = {passages: 0, ends: [], gone: 0};
+    if (BP) {
+      const rings = [...data.buildings.map(b => b.enter !== undefined ? null : pairs(b.r.o)), ...districts.flatMap(d => d.buildings.map(b => b.ring))];
+      const found = BP.find(rings, streets.chains);let k = 0;
+      passFound.goneRings = [];
+      const mark = b => {const i = k++;if (found.small.has(i)) {b.gone = true;passFound.gone++;passFound.goneRings.push(rings[i]);}const l = found.passages.get(i);if (l) b.passages = l;};
+      data.buildings.forEach(mark);for (const d of districts) d.buildings.forEach(mark);
+      passFound.passages = found.list.length;passFound.ends = found.ends.map(e => e.at);passFound.list = found.list;
+    }
+    // The ceiling of a building's passages: 4.5 m over the highest street point in them, at most 1 m under the roof.
+    const passTopOf = (b, top) => {let f = -Infinity;for (const P of b.passages) f = Math.max(f, BP.height(P, yLocal).floor);return Math.min(f + BP.CLEAR, top - 1);};
     // The road bridges' decks, floors and solids (road-bridges.js); heightWorld stays the ground (under the decks).
     const bridges = W.RoadBridges && streets.decks.length ? W.RoadBridges.create({T, streets, ground, toWorld, toLocal}) : null;
     if (bridges) for (const m of bridges.meshes) geoNear.add(m);
@@ -437,9 +471,16 @@
       for (const p of all) {b.pos.push(p.x, y, p.y);b.nor.push(0, 1, 0);b.uv.push(p.x, p.y);if (color) b.col.push(color.r, color.g, color.b);}
       for (const t of tris) b.index.push(base + t[0], base + t[2], base + t[1]);
     }
-    function walls(b, ring, y0, y1, vBase, color) {
+    // (cut: {list, y}: where an edge runs across a street's passage, issue #231, it is drawn only from y up)
+    const pieceOf = (a, c, t0, t1) => [[a[0] + (c[0] - a[0]) * t0, a[1] + (c[1] - a[1]) * t0], [a[0] + (c[0] - a[0]) * t1, a[1] + (c[1] - a[1]) * t1]];
+    function walls(b, ring, y0, y1, vBase, color, cut) {
       const r = signedArea(ring) > 0 ? ring.slice().reverse() : ring;let u = 0;
-      for (let i = 0; i < r.length; i++) {const a = r[i], c = r[(i + 1) % r.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < .02) continue;quad(b, a, c, y0, y1, u, u + len, y0 - vBase, y1 - vBase, color);u += len;}
+      for (let i = 0; i < r.length; i++) {
+        const a = r[i], c = r[(i + 1) % r.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < .02) continue;
+        if (!cut) quad(b, a, c, y0, y1, u, u + len, y0 - vBase, y1 - vBase, color);
+        else for (const [t0, t1, open] of BP.cutEdge(a, c, cut.list)) {const [p, q] = pieceOf(a, c, t0, t1), lo = open ? Math.max(y0, cut.y) : y0;if (y1 - lo > .01) quad(b, p, q, lo, y1, u + len * t0, u + len * t1, lo - vBase, y1 - vBase, color);}
+        u += len;
+      }
     }
     function hipRoof(b, corners, eave) {
       let p = corners.map(c => new T.Vector2(c[0], c[1]));
@@ -481,13 +522,32 @@
       return marked;
     }
     // Walls of one building in the atlas builder (near) and in a vertex-coloured builder (far).
-    function cityWalls(b, ring, look, bottom, g0, top, tint, seed) {
+    function cityWalls(b, ring, look, bottom, g0, top, tint, seed, cut) {
       const cw = signedArea(ring) > 0, r = cw ? ring.slice().reverse() : ring, shops = shopEdges(ring), n = r.length;
       const hasShop = shops.size > 0 && look.shops !== false, L = hasShop ? CT.shopLook(look) : look, plain = CT.wallBands(L, g0, bottom, top, false), shop = hasShop ? CT.wallBands(L, g0, bottom, top, true) : plain;
       for (let i = 0; i < n; i++) {
         const a = r[i], c = r[(i + 1) % n], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < .02) continue;
         const e = cw ? (n - 2 - i + n) % n : i;// the same edge in the unreversed ring
-        for (const band of shops.has(e) ? shop : plain) attrs(b, () => quad(b, a, c, band.y0, band.y1, 0, CT.edgeU(len, band.bay), band.v0, band.v1), band.cell, band.mode, seed, tint);
+        const pieces = cut ? BP.cutEdge(a, c, cut.list) : [[0, 1, false]];
+        for (const band of shops.has(e) ? shop : plain) for (const [t0, t1, open] of pieces) {
+          const U = CT.edgeU(len, band.bay), lo = open ? Math.max(band.y0, cut.y) : band.y0;if (band.y1 - lo < .01) continue;
+          const [p, q] = pieces.length > 1 ? pieceOf(a, c, t0, t1) : [a, c], v0 = band.v0 + (band.v1 - band.v0) * (lo - band.y0) / (band.y1 - band.y0);
+          attrs(b, () => quad(b, p, q, lo, band.y1, U * t0, U * t1, v0, band.v1), band.cell, band.mode, seed, tint);
+        }
+      }
+      if (cut) passageInside(b, ring, cut, bottom, tint, seed);
+    }
+    // A passage's inside (issue #231): its two side walls from the ground up to the ceiling and the ceiling, plain.
+    function passageInside(b, ring, cut, bottom, tint, seed) {
+      for (const P of cut.list) {
+        for (const [p, q] of BP.sides(ring, P, cut.list)) {const len = Math.hypot(q[0] - p[0], q[1] - p[1]);attrs(b, () => quad(b, p, q, bottom, cut.y, 0, CT.edgeU(len, 3), 0, (cut.y - bottom) / 3), 'blank', 0, seed, tint);}
+        for (const piece of BP.ceilings(ring, P)) {
+          const i0 = b.index.length;attrs(b, () => cap(b, piece, null, cut.y), 'blank', 0, seed, tint);
+          for (let k = (b.pos.length / 3) - piece.length; k < b.pos.length / 3; k++) b.nor[k * 3 + 1] = -1;
+          // single-sided: turn the triangles to face down
+          if (b.index.length > i0) {const P3 = k => [b.pos[k * 3], b.pos[k * 3 + 2]], [a, c, d] = [P3(b.index[i0]), P3(b.index[i0 + 1]), P3(b.index[i0 + 2])];
+            if ((c[1] - a[1]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[1] - a[1]) > 0) for (let k = i0; k < b.index.length; k += 3) {const tmp = b.index[k + 1];b.index[k + 1] = b.index[k + 2];b.index[k + 2] = tmp;}}
+        }
       }
     }
     // The wall above a shop cut into a district building (Kiwi Storgata, game-shops.js), in the building's own look: the front edge
@@ -519,8 +579,8 @@
         if ((c[1] - a[1]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[1] - a[1]) < 0) for (let k = i0; k < b.index.length; k += 3) {const tmp = b.index[k + 1];b.index[k + 1] = b.index[k + 2];b.index[k + 2] = tmp;}
       }
     }
-    function farBuilding(f, ring, hip, look, bottom, top, tint) {
-      walls(f, ring, bottom, top, 0, city.farColour(look.upper, tint));
+    function farBuilding(f, ring, hip, look, bottom, top, tint, cut) {
+      walls(f, ring, bottom, top, 0, city.farColour(look.upper, tint), cut);
       const rc = city.farColour(look.roof, new T.Color(look.roofTint)), n0 = f.pos.length / 3;
       if (hip) {hipRoof(f, hip, top);for (let k = n0; k < f.pos.length / 3; k++) f.col.push(rc.r, rc.g, rc.b);} else cap(f, ring, null, top, rc);
     }
@@ -529,16 +589,18 @@
     const nearCells = new Map(), farSet = cityBuilder(), cellKey = (x, s) => `${Math.floor((x + CELL / 2) / CELL)},${Math.floor((s + CELL / 2) / CELL)}`;
     const nearCell = (x, s) => {const k = cellKey(x, s);if (!nearCells.has(k)) nearCells.set(k, cityBuilder());return nearCells.get(k);};
     data.buildings.forEach((b, i) => {
+      if (b.gone) return;
       const ring = pairs(b.r.o), cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cs = ring.reduce((s, p) => s + p[1], 0) / ring.length;
       const g0 = ground + (b.g || 0), bottom = ground + (b.gm ?? b.g ?? 0) - STREET_DROP - .6, top = g0 + b.h;
       b.base = g0;b.top = top;b.bottom = bottom;
+      const cut = b.passages ? {list: b.passages, y: b.passTop = passTopOf(b, top)} : null;
       const tags = looks.old(i) || {}, keep = b.enter !== undefined || keepBrick.has(i) ? 'brick' : null;
       const look = CT.classify({style: b.s, kind: tags.kind || (b.s === 'brick' ? 'apartments' : ''), h: b.h, x: cx, s: cs, colour: tags.colour || b.c, roofColour: tags.roofColour, roofShape: tags.roofShape,
         material: tags.material, year: tags.year, heritage: tags.heritage, architect: tags.architect, seed: i + 1, keep});
       b.look = look.cls;lookCount[look.cls] = (lookCount[look.cls] || 0) + 1;
       const tint = new T.Color(look.tint), seed = hashSeed(i + 1), hip = b.k ? pairs(b.k) : null;b.city = {look, tint, seed};// facadeFill over a walk-in place (issue #200)
-      if (Math.hypot(cx, cs) < NEAR_REACH) {const set = nearCell(cx, cs);cityWalls(set, ring, look, bottom, g0, top, tint, seed);cityRoof(set, ring, hip, top, look, seed);}
-      farBuilding(farSet, ring, hip, look, bottom, top, tint);
+      if (Math.hypot(cx, cs) < NEAR_REACH) {const set = nearCell(cx, cs);cityWalls(set, ring, look, bottom, g0, top, tint, seed, cut);cityRoof(set, ring, hip, top, look, seed);}
+      farBuilding(farSet, ring, hip, look, bottom, top, tint, cut);
     });
     const own = data.own, ownSet = {facade: builder(), plinth: builder(), roof: builder()}, plinthTop = ground + data.plinth;
     const ownBottom = ground + lowestAlong(pairs(data.ownLocal)) - .6;
@@ -858,7 +920,7 @@
       const farSet = t => {const k = `${Math.floor((t % tilesX) / 2)},${Math.floor(Math.floor(t / tilesX) / 2)}`;if (!farTiles.has(k)) farTiles.set(k, builder());return farTiles.get(k);};
       const STYLE_KIND = {brick: 'apartments', shed: 'shed', industrial: 'industrial', modern: '', plaster: '', house: 'house'};
       d.buildings.forEach((b, i) => {
-        const ring = b.ring;if (ring.length < 3) return;
+        const ring = b.ring;if (ring.length < 3 || b.gone) return;
         let cx = 0, cs = 0;for (const p of ring) {cx += p[0];cs += p[1];}cx /= ring.length;cs /= ring.length;const gm = lowestAlong(ring);
         const g0 = ground + naturalLocal(cx, cs), bottom = ground + Math.min(gm, b.gm ?? Infinity) - .6,// the roof keeps the real ground's height (models such as Rathkes gate 1 match it)
           top = g0 + b.h, set = nearSet(b.tile), f = farSet(b.tile);
@@ -870,8 +932,9 @@
         if (keepBrick.has(b.id)) look = {...look, shops: false};
         b.look = look.cls;lookCount[look.cls] = (lookCount[look.cls] || 0) + 1;
         const tint = new T.Color(look.tint), seed = hashSeed(num);b.city = {look, tint, seed};
-        cityWalls(set, ring, look, bottom, g0, top, tint, seed);cityRoof(set, ring, b.hip, top, look, seed);
-        farBuilding(f, ring, b.style === 'house' ? b.hip : null, look, bottom, top, tint);// villas keep their roofs far away (seen from Grefsenkollen, issue #189)
+        const cut = b.passages ? {list: b.passages, y: b.passTop = passTopOf(b, top)} : null;
+        cityWalls(set, ring, look, bottom, g0, top, tint, seed, cut);cityRoof(set, ring, b.hip, top, look, seed);
+        farBuilding(f, ring, b.style === 'house' ? b.hip : null, look, bottom, top, tint, cut);// villas keep their roofs far away (seen from Grefsenkollen, issue #189)
       });
       for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;}}
       for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) m.name = 'Buildings (district far)';}
@@ -1121,12 +1184,20 @@
       if (!obstacleList) obstacleList = makeObstacles();
       return obstacleList.slice();
     }
+    // A building's passages in the walk world (issue #231): voids in its solid, and their sides as thin walls (pushed to list).
+    function passageSolids(b, ring, list) {
+      if (!b.passages || b.passTop === undefined) return {};
+      const S = BP.solids(ring, b.passages.map(P => ({...P, top: b.passTop})));
+      for (const w of S.walls) list.push({points: w.points.map(([x, s]) => toWorld(x, s)), minY: b.bottom - .5, maxY: b.passTop, kind: 'building'});
+      return {voids: S.voids.map(v => ({points: v.points.map(([x, s]) => toWorld(x, s)), minY: -Infinity, maxY: v.maxY}))};
+    }
     function makeObstacles() {
       const list = [];
       data.buildings.forEach(b => {
         const o = b.r.o;if (Math.abs(o[0]) > PLAY_HALF + 40 || Math.abs(o[1]) > PLAY_HALF + 40) return;
+        if (b.gone) return;
         const rings = b.enter !== undefined ? data.enterable[b.enter].collide.map(r => r.o) : [o], top = buildingTop(pairs(o), b.top);
-        for (const r of rings) list.push({points: ringWorld(r), minY: b.bottom - .5, maxY: top, kind: 'building', enter: b.enter});
+        for (const r of rings) list.push({points: ringWorld(r), minY: b.bottom - .5, maxY: top, kind: 'building', enter: b.enter, ...passageSolids(b, pairs(o), list)});
       });
       const ownRings = (parts, minY, maxY) => parts.forEach(p => list.push({points: pairs(p.o).map(([x, z]) => ({x, z})), minY, maxY, kind: 'building'}));
       ownRings(own.lower, ownBottom - .5, -.16);ownRings(own.band, -.16, own.bandTop);ownRings(own.upper, own.bandTop, own.top + 4);
@@ -1145,7 +1216,7 @@
       // shores you were stopped up to several metres before the water, on dry ground (issue #64).
       for (const P of patches) {
         const d = P.d, near = (x, s, m) => walkAreas.some(r => x > r.x0 - m && x < r.x1 + m && s > r.s0 - m && s < r.s1 + m);
-        for (const b of d.buildings) if (b.top !== undefined && near(b.cx, b.cs, 40)) list.push({points: b.ring.map(([x, s]) => toWorld(x, s)), minY: b.bottom - .5, maxY: buildingTop(b.ring, b.top), kind: 'building', bid: `${d.name}:${b.id}`});// bid: rooms of the city flats are hollowed out of it (game-homes.js)
+        for (const b of d.buildings) if (b.top !== undefined && !b.gone && near(b.cx, b.cs, 40)) list.push({points: b.ring.map(([x, s]) => toWorld(x, s)), minY: b.bottom - .5, maxY: buildingTop(b.ring, b.top), kind: 'building', bid: `${d.name}:${b.id}`, ...passageSolids(b, b.ring, list)});// bid: rooms of the city flats are hollowed out of it (game-homes.js)
         for (const t of d.trees) if (near(t.x, t.s, 0)) square(t.x, t.s, .28, 6, 'tree');
         for (const r of d.sea) list.push({points: ringWorld(r), minY: ground + d.seaRel - 3, maxY: ground + d.seaRel + .3, kind: 'water'});
       }
@@ -1183,6 +1254,9 @@
       water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
       land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
     return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
+      // (issue #231) a point (world x, z) in a street's passage through a building or on a taken-away shed: no parked vehicle there
+      passageAt: (x, z) => {const l = toLocal(x, z);return !!passFound.list && (passFound.list.some(P => P.quads.some(q => BP.inside(l.x, l.s, q))) || passFound.goneRings.some(r => BP.inside(l.x, l.s, r)));},
+      passages: passFound,
       west: westWorld, districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill, facadeFills};
   }
   return {create, walkRects, openEdges, PLAY_HALF};
