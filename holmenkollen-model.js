@@ -251,7 +251,7 @@
       floors.push({name: 'Holmenkollbakken in-run', points: deckRing.map(([d, o]) => Wp(d, o)), height: p => {const q = J(p.x, p.z);return Y0 + deckY(q.d);}, ceilingHeight: 3});
       for (let i = 0; i < deckPts.length - 1; i += 6) {const a = deckPts[i], b = deckPts[Math.min(deckPts.length - 1, i + 6)], lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);for (const [o0, o1] of [[DECK.o0 - .15, DECK.o0 + .1], [DECK.o1 - .1, DECK.o1 + .15]]) rectObs(Math.min(a.d, b.d), Math.max(a.d, b.d), o0, o1, lo - 2, hi + 2.8, 'wall');}
       // At the take-off: steps down the right side onto the hill.
-      floors.push({name: 'Holmenkollbakken take-off steps', points: [Wp(-.2, 1), Wp(6, 1), Wp(6, 2.7), Wp(-.2, 2.7)], slope: (() => {const a = Wp(0, 0), b = Wp(6, 0), drop = H.groundY(6) + .03 - .0, len = 6;return {x: (b.x - a.x) / len * drop / len, z: (b.z - a.z) / len * drop / len, origin: {x: a.x, z: a.z}};})(), y: Y0, ceilingHeight: 3});
+      floors.push({name: 'Holmenkollbakken take-off steps', points: [Wp(-.2, 1), Wp(6, 1), Wp(6, 2.7), Wp(-.2, 2.7)], height: p => {const q = J(p.x, p.z), t = Math.max(0, Math.min(1, q.d / 6));return Y0 + (H.groundY(6) + .03) * t;}, ceilingHeight: 3});
     }
 
     // ---------------- The tower, the start house, the viewing platform, the lift, the museum ----------------

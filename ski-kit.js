@@ -11,7 +11,8 @@
  *   walking figure where the skier is).
  * Pure (Node-tested): accel, legIK, netState, readNet, PHASES, SURFACE. Browser: SkiKit.create({T}) -> {skier(av, opts), poseRemote(av,
  *   ski, g, dt, key), drop(key)}; skier(av, {suit, helmet}) -> {pose(p), body(visible), skis, dispose()}.
- * p for pose: {phase, crouch 0..1, lean (deg, the whole body forward from upright, about the feet), skiPitch (deg, tips up from
+ * p for pose: {phase, crouch 0..1, lean (deg, the whole body forward from upright, about the feet, in every phase: on a slope the
+ *   body stands at right angles to it), skiPitch (deg, tips up from
  *   level), vee (deg), roll (deg), tele (0..1 into the landing), spin (rad, tumbling), t (s)}.
  */
 (function (root, factory) {
@@ -82,7 +83,7 @@
       function pose(p) {
         const ph = p.phase || 'stand', c = clamp(p.crouch ?? 0, 0, 1), lean = (p.lean || 0) * RAD, vee = (p.vee || 0) * RAD, tele = clamp(p.tele || 0, 0, 1);
         av.pose({stance: 'stand', speed: 0, dt: 0});// resets every joint
-        let hipsY = .95, feet, skiPitch = (p.skiPitch || 0) * RAD, torso = 0, neck = 0, armX = 0, armZ = .12, elb = .2, groupLean = 0, spin = 0, footY = .045;
+        let hipsY = .95, feet, skiPitch = (p.skiPitch || 0) * RAD, torso = 0, neck = 0, armX = 0, armZ = .12, elb = .2, groupLean = lean, spin = 0, footY = .045;
         if (ph === 'bar') {
           hipsY = .66;feet = legs(.61, .42, .42);torso = -.35;neck = .3;armX = -.55;armZ = .35;elb = .5;
         } else if (ph === 'tuck' || ph === 'turn') {
