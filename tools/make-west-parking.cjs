@@ -65,7 +65,7 @@ function westMap() {
   const D = window.SURROUNDINGS, W = window.WEST, Ds = window.DISTRICTS.map(d => District.decode(d)), half = D.terrain.half;
   const others = (x, s) => (Math.abs(x) <= half && Math.abs(s) <= half) || Ds.some(d => District.covers(d, x, s));
   const tiles = W.tiles.map(t => {const d = WT.decode(W, t);d.trees = d.trees.concat(WT.seedTrees(d));return d;});
-  return {W, WT, tiles, play: WW.playBoxes(W, others).map(b => b.play)};
+  return {W, WT, tiles, play: WW.playBoxes(W, others, WT).map(b => b.play)};
 }
 
 // ---------- What OpenStreetMap says (the same reading as make-parking.cjs's osmData) ----------
@@ -132,10 +132,10 @@ const HOT = [
   [-6400, 1500, 420, .3],// Ullern, Hoff
   [-9400, -350, 350, .35]// Østerås
 ];
-const BASE = .055;// everywhere else (villa streets)
+const BASE = .035;// everywhere else (villa streets)
 function keepChance(x, s, lot) {
   let p = BASE;for (const [hx, hs, r, k] of HOT) {const d2 = ((x - hx) ** 2 + (s - hs) ** 2) / (r * r);if (d2 < 9) p = Math.max(p, k * Math.exp(-d2));}
-  return lot ? Math.min(1, p * 2.2 + .1) : p;
+  return lot ? Math.min(1, p * 1.2 + .03) : p * .6;
 }
 // Seeded (the same on every computer): a hash of the place.
 const hash = (x, s, k) => {let h = (Math.round(x * 10) * 73856093) ^ (Math.round(s * 10) * 19349663) ^ (k * 83492791);h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);h ^= h >>> 15;return (h >>> 0) / 4294967296;};
