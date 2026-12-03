@@ -55,6 +55,9 @@
   // station (-148, 2382), Kampen park (213, 2594), Vålerenga church (559, 3017), Ensjø station (565, 2561), Helsfyr (1328, 2683).
   function zoneAt(x, s) {
     if (s > 3400) return 'bjorvika';
+    // The west (issue #192): Bislett, St. Hanshaugen, Majorstuen and Frogner are 1890s tenements; further out (Skøyen, Ullern,
+    // Smestad, Lysaker, Jar, Bekkestua) mostly houses, with functionalist and newer blocks. (Not the old data or the patches.)
+    if ((x < -1600 && !(s > 2200 && x > -1800)) || (x < -1200 && s < 560) || (x < -800 && s < -176)) return x < -4200 ? 'vest' : 'frogner';
     if (s < 600 && x < -688) return 'myrens';
     if (s < 900 && x < -650) return 'sandaker';
     if (Math.abs(x) <= 800 && s <= 600) return 'torshov';
@@ -135,7 +138,9 @@
       gronland: [[.62, 'tenement'], [.9, 'buffBrick'], [1, 'concrete60']],
       kampen: [[.5, 'tenement'], [.75, 'buffBrick'], [1, 'func']],
       ensjo: [[.65, 'newBlock'], [.85, 'concrete60'], [1, 'buffBrick']],
-      bjorvika: [[.8, 'newBlock'], [1, 'glass']]
+      bjorvika: [[.8, 'newBlock'], [1, 'glass']],
+      frogner: [[.7, 'tenement'], [.85, 'func'], [1, 'buffBrick']],
+      vest: [[.45, 'func'], [.75, 'newBlock'], [1, 'concrete60']]
     }[zone];
     if (OFFICE.has(kind) && levels >= 5 && zone !== 'lokka') return look(blockR < .5 ? 'newBlock' : 'concrete60');
     return look(by.find(([p]) => blockR < p)[1]);

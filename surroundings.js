@@ -101,13 +101,20 @@
     // The ground everything stands on (issue #112): the same, but with flat car streets, pavements a kerb above them and the ground
     // beside them eased in (RoadSurface: the drawn terrain near you is cut from the same pieces, so it is exactly this surface).
     const RSW = W.RoadSurface.world({square: {h: grid, n: N, half, step, roads: data.roads}, districts, DZ, playHalf: PLAY_HALF});
+    // The west of Oslo (issue #192, west-world.js): its real ground (decoded at the start) where no other data is; its streets,
+    // buildings and the rest are built tile by tile round the player (westWorld, made below).
+    const WEST = W.WEST && W.WestWorld && W.WestTiles ? W.WEST : null, westTer = WEST ? W.WestWorld.terrain(WEST) : null;
+    const globalCovers = (x, s) => (Math.abs(x) <= half && Math.abs(s) <= half) || districts.some(d => DZ.covers(d, x, s));
+    if (westTer) {const nat0 = RSW.natural;RSW.natural = (x, s) => {if (!globalCovers(x, s)) {const h = westTer.at(x, s);if (h !== null) return h;}return nat0(x, s);};}
     // Bridges (issue #139): the car streets' bridges of bridges-data.js are decks of their own (road-bridges.js), not ground.
     const bridgeWays = W.BRIDGES ? W.RoadSurface.bridgesOf(W.BRIDGES, {kayak: W.AKERSELVA}) : [];
     // Akerselva – turvei (issue #147, river-path.js): a 3 m band of its own in the same ground, kept clear of trees and bushes.
     const RP = W.RIVER_PATH && W.RiverPath ? W.RIVER_PATH : null, pathIx = RP ? W.RiverPath.index(RP) : null, offPath = (x, s, r) => W.RiverPath ? W.RiverPath.clear(pathIx, x, s, r) : true;
     if (pathIx) for (const d of districts) d.trees = d.trees.filter(t => offPath(t.x, t.s, .4));
     const streets = W.RoadSurface.create({...RSW, bridges: bridgeWays, paths: RP ? W.RiverPath.pieces(RP, W.AKERSELVA) : [], slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika'].includes(CT.zoneAt(x, s))});
-    const naturalLocal = RSW.natural, relLocal = streets.height;
+    let westWorld = null;
+    const naturalLocal = RSW.natural, streetsHeight = streets.height;
+    const relLocal = westTer ? (x, s) => westWorld && !RSW.gridFor(x, s) && westWorld.covers(x, s) ? westWorld.height(x, s) : streetsHeight(x, s) : streetsHeight;
     const yLocal = (x, s) => ground + relLocal(x, s), yNatural = (x, s) => ground + naturalLocal(x, s);
     const heightWorld = (x, z) => {const l = toLocal(x, z);return yLocal(l.x, l.s);};
     // The road bridges' decks, floors and solids (road-bridges.js); heightWorld stays the ground (under the decks).
@@ -129,7 +136,7 @@
     const groundTiles = [], GROUND_REACH = 1000;
     const tileDist = (t, x, s) => Math.hypot(x - Math.max(t.x0, Math.min(t.x1, x)), s - Math.max(t.s0, Math.min(t.s1, s)));
     function buildGroundTile(t) {t.done = true;t.mesh = t.build();if (t.mesh) t.parent.add(t.mesh);}
-    function buildGround(x, s, radius = 60) {for (const t of groundTiles) if (!t.done && tileDist(t, x, s) < radius) buildGroundTile(t);}
+    function buildGround(x, s, radius = 60) {for (const t of groundTiles) if (!t.done && tileDist(t, x, s) < radius) buildGroundTile(t);if (westWorld) westWorld.ensure(x, s, radius);}
     // The old square's walkable ground (4 m grid): the inner ±300 m and the ring out to ±PLAY_HALF in eight tiles of about 508 m
     // (so the camera skips the ones out of view), cells wholly inside a `cut` rectangle (the paintball yard, the catacomb's
     // mausoleums) left out.
@@ -242,6 +249,7 @@
     const surfaceNames = ['grass', 'grass', 'asphalt', 'gravel', 'sand', 'none'];
     function surfaceAt(x, z) {
       const l = toLocal(x, z);
+      if (westWorld && !RSW.gridFor(l.x, l.s)) {const w = westWorld.surfaceAt(l.x, l.s);if (w) return w;}
       if (Math.abs(l.x) > PLAY_HALF || Math.abs(l.s) > PLAY_HALF) {const P = patchAt(l.x, l.s);if (P) {const d = P.d, n = P.classSize, i = Math.min(n - 1, Math.floor((l.x - d.x0) / (d.x1 - d.x0) * n)), j = Math.min(n - 1, Math.floor((l.s - d.s0) / (d.s1 - d.s0) * n));return surfaceNames[P.classes[j * n + i]] || 'grass';}}
       const i = Math.floor((l.x + PLAY_HALF) / (2 * PLAY_HALF) * 1024), j = Math.floor((l.s + PLAY_HALF) / (2 * PLAY_HALF) * 1024);if (i < 0 || j < 0 || i > 1023 || j > 1023) return 'grass';return surfaceNames[classData[(j * 1024 + i) * 4]] || 'grass';}
     const nearTerrain = squareTerrain(geoNear, NEAR_EXT, nearPaint, 'Terrain (near)', 0, holes.filter(h => h.cutGround));
@@ -276,7 +284,8 @@
     const BASE_Y = ground + lowest - 2, APRON = 3000;
     // Ground data covers the old square (far ground on an 8 m grid) and each district patch (16 m); the apron fills
     // everything else, starting at exactly the nearest data edge's height and easing to BASE_Y by 3 km out.
-    const regions = [{x0: -FAR_EXT, s0: -FAR_EXT, x1: FAR_EXT, s1: FAR_EXT, step: 8}, ...districts.map(d => ({x0: d.x0, s0: d.s0, x1: d.x1, s1: d.s1, step: 16}))];
+    const regions = [{x0: -FAR_EXT, s0: -FAR_EXT, x1: FAR_EXT, s1: FAR_EXT, step: 8}, ...districts.map(d => ({x0: d.x0, s0: d.s0, x1: d.x1, s1: d.s1, step: 16})),
+      ...(WEST ? WEST.tiles.map(t => ({x0: t.x0, s0: t.s0, x1: t.x1, s1: t.s1, step: 64})) : [])];// (the west's tiles: coarse, their own far ground fills them)
     function apronY(x, z) {
       const ease = t => t * t * (3 - 2 * t), cl = (v, a, b) => Math.max(a, Math.min(b, v));
       let out = Infinity, ex = x, ez = z;
@@ -287,7 +296,7 @@
     {
       const ticksOf = (k0, k1) => {
         const set = new Set(), lo = Math.min(...regions.map(r => r[k0])), hi = Math.max(...regions.map(r => r[k1]));
-        for (const r of regions) for (let v = r[k0]; v <= r[k1] + 1e-6; v += r.step) set.add(v);
+        for (const r of regions) {for (let v = r[k0]; v <= r[k1] + 1e-6; v += r.step) set.add(v);set.add(r[k1]);}
         for (const d of [40, 100, 200, 400, 700, 1100, 1600, 2200, APRON]) {set.add(lo - d);set.add(hi + d);}
         return [...set].sort((a, b) => a - b);
       };
@@ -631,7 +640,7 @@
     // District trees are light (the user's wish for the parks there): 26 leaf cards a crown near (Torshov's have 70), 16 far,
     // and a five-sided open trunk.
     const PATCH_TILE = 400, FAR_TREE_REACH = 1100, lightCrowns = [crownGeometry(26, .55, 1.35), crownGeometry(26, .55, 1.35)], lightTrunk = new T.CylinderGeometry(.11, .17, 1, 5, 1, true);lightTrunk.translate(0, .5, 0);
-    const patchColors = {...colors, cemetery: '#56703a', rail: '#7a7266', sand: '#b3a07a', rock: '#8a8780', paved: '#9a968e'};
+    const patchColors = {...colors, cemetery: '#56703a', rail: '#7a7266', sand: '#b3a07a', rock: '#8a8780', paved: '#9a968e', garden: '#6a7653'};
     const patchClass = {parking: 'asphalt', paved: 'asphalt', playground: 'sand', sand: 'sand', yard: 'gravel', rail: 'gravel', rock: 'gravel'};
     const patchRoadOrder = [...roadOrder, 'bridleway', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway_link', 'motorway', 'rail'];
     function paintPatch(d, size, classes = false) {
@@ -778,6 +787,16 @@
       return P;
     });
     const patchAt = (x, s) => patches.find(P => DZ.covers(P.d, x, s));
+    // The west of Oslo (issue #192): built tile by tile round the player by west-world.js, with the same paintings, facades,
+    // trees and street surface as the district patches.
+    if (westTer) {
+      westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
+        slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
+        geoNear, geoFar, horizonMat, paint: paintPatch, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld,
+        plantTrees: (parent, list, shadow, kind) => plantTrees(parent, list, shadow, kind === 'far' ? crownGeoFar : lightCrowns, lightTrunk),
+        waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
+        landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
+    }
     // Aerial imagery for a patch: tiles are drawn straight into its ground canvas (a mosaic of a whole patch would be too big).
     function patchImagery(P, which, zoom, token) {
       const d = P.d, target = P[which].tex.image, ctx = target.getContext('2d'), kx = target.width / (d.x1 - d.x0), ks = target.height / (d.s1 - d.s0);
@@ -833,6 +852,7 @@
       const l = toLocal(camera.x, camera.z);
       // Ground: the tiles round the camera at once, then the nearest missing one within GROUND_REACH, one a frame.
       buildGround(l.x, l.s, 60);
+      if (westWorld) westWorld.update(l.x, l.s, camera.y - yLocal(l.x, l.s) > 40);
       {let best = null, bd = GROUND_REACH;for (const t of groundTiles) if (!t.done) {const dd = tileDist(t, l.x, l.s);if (dd < bd) {bd = dd;best = t;}}if (best) buildGroundTile(best);}
       if (!patches.length) return;
       for (const P of patches) {
@@ -883,14 +903,16 @@
     function setOvercast(v) {sky.material.uniforms.overcast.value = Math.max(0, Math.min(1, v));}// 0 clear … 1 fully overcast (real weather)
 
     // ---------- Collision and queries (model coordinates) ----------
-    const walkAreas = walkRects(half, PLAY_HALF, districts);// the old square, the patches' play boxes and the seams between them
+    const westBoxes = WEST ? W.WestWorld.playBoxes(WEST, globalCovers) : [];
+    const walkAreas = walkRects(half, PLAY_HALF, [...districts, ...westBoxes]);// the old square, the patches' play boxes and the seams between them
     // The edge of the walkable world gets a low wooden fence, so you can see why you stop there (issue #64: the edge was an
     // invisible wall across open ground). Posts every 2.4 m, two rails; one merged mesh per stretch of up to 100 posts; none
     // in the sea.
     const fence = new T.Group();fence.name = 'Edge fence';
-    {
-      const mat = lib.wood(0x6e5236, .85), inFlat = (x, s, f) => {let r = false;for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) {if ((f[i + 1] > s) !== (f[j + 1] > s) && x < (f[j] - f[i]) * (s - f[i + 1]) / (f[j + 1] - f[i + 1]) + f[i]) r = !r;}return r;};
-      const wet = (x, s) => patches.some(P => P.d.sea.some(f => inFlat(x, s, f)) && yLocal(x, s) < ground + P.d.seaRel + .35);
+    const fenceMat = lib.wood(0x6e5236, .85), inFlat = (x, s, f) => {let r = false;for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) {if ((f[i + 1] > s) !== (f[j + 1] > s) && x < (f[j] - f[i]) * (s - f[i + 1]) / (f[j + 1] - f[i + 1]) + f[i]) r = !r;}return r;};
+    // (a function: the west's tiles put up their own stretches when they are built)
+    function fenceAlong(edges, fence, yAt, wet) {
+      const mat = fenceMat;
       let pos = [], nor = [], uv = [], idx = [];
       const flush = () => {
         if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(m);}
@@ -909,11 +931,11 @@
         face([c(p, 1, 1), c(q, 1, 1), c(q, -1, 1), c(p, -1, 1)], nrm(up));face([c(p, -1, -1), c(q, -1, -1), c(q, 1, -1), c(p, 1, -1)], neg(nrm(up)));
         face([c(q, 1, -1), c(q, -1, -1), c(q, -1, 1), c(q, 1, 1)], dn);face([c(p, -1, -1), c(p, 1, -1), c(p, 1, 1), c(p, -1, 1)], neg(dn));
       };
-      for (const e of openEdges(walkAreas)) {
+      for (const e of edges) {
         const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), n = Math.max(1, Math.round(L / 2.4)), ux = (e.b[0] - e.a[0]) / L, us = (e.b[1] - e.a[1]) / L, side = [-us, ux];
         let prev = null, posts = 0;
         for (let i = 0; i <= n; i++) {
-          const x = e.a[0] + (e.b[0] - e.a[0]) * i / n, s = e.a[1] + (e.b[1] - e.a[1]) * i / n, y = yLocal(x, s);
+          const x = e.a[0] + (e.b[0] - e.a[0]) * i / n, s = e.a[1] + (e.b[1] - e.a[1]) * i / n, y = yAt(x, s);
           if (wet(x, s)) {prev = null;continue;}
           beam([x, y - .15, s], [x, y + 1.05, s], .09, .09, side);
           if (prev) for (const hgt of [.5, .95]) beam([prev[0], prev[1] + hgt, prev[2]], [x, y + hgt, s], .045, .07, side);
@@ -923,6 +945,9 @@
         flush();
       }
     }
+    const openWalk = openEdges(walkAreas), inWest = e => westTer && westTer.ix.at((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2) >= 0;
+    fenceAlong(openWalk.filter(e => !inWest(e)), fence, yLocal, (x, s) => patches.some(P => P.d.sea.some(f => inFlat(x, s, f)) && yLocal(x, s) < ground + P.d.seaRel + .35));
+    if (westWorld) westWorld.openEdges = openWalk.filter(inWest);
     geoNear.add(fence);
     const ringWorld = flat => pairs(flat).map(([x, s]) => toWorld(x, s));
     // A building blocks up to 4 m above its roof, except one dug into a slope: where the ground along its walls comes within 1 m
@@ -979,17 +1004,19 @@
       for (const sgm of traffic) check(sgm);
       const P = patchAt(l.x, l.s);
       if (P) {const i = Math.floor(l.x / 100), j = Math.floor(l.s / 100);for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const sgm of P.traffic.get(`${i + a},${j + b}`) || []) check(sgm);}
+      if (westWorld) westWorld.traffic(l.x, l.s, check);
       return best;
     }
     function greenery(x, z) {
       const l = toLocal(x, z);let n = 0;for (const t of allTrees) if (Math.abs(t.x - l.x) < 40 && Math.abs(t.s - l.s) < 40) n++;for (const b of bushes) if (Math.abs(b.x - l.x) < 25 && Math.abs(b.s - l.s) < 25) n += .3;
       const P = patchAt(l.x, l.s);if (P) {const i = Math.floor(l.x / 40), j = Math.floor(l.s / 40);let m = 0;for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) m += P.green.get(`${i + a},${j + b}`) || 0;n += m * .44;}// 120 m of cells ~ the 80 m box
+      if (westWorld) n += westWorld.greenery(l.x, l.s) * .44;
       return Math.min(1, n / 18);
     }
 
     streets.release();
     return {near, far, setImagery, setSun, setOvercast, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
-      districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill};
+      west: westWorld, districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill};
   }
   return {create, walkRects, openEdges, PLAY_HALF};
 });

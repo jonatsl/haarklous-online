@@ -1,0 +1,576 @@
+"""Build west-data.js: the west of Oslo in tiles (issue #192, 3 Dec 2026: "the rest of Oslo in the west, all the way to, and
+including, Jar and Bekkestua").
+
+    python tools/fetch-west.py      (once: assets/osm/west-osm.json.gz and west-dtm-4m.png)
+    python tools/make-west.py       (then python build.py)
+
+The area (about 50 km², mostly villa suburbs) is four times the rest of the map, so it has a lean format of its own
+(west-tiles.js decodes it; west-world.js builds a tile only when you come near):
+- tiles of 800 m on a lattice from x -11200, s -1200, cut where other map data lies (the old +/-800 m square, the district
+  patches) and where the neighbouring builders' areas are (Holmenkollen, Grefsenkollen); tiles that are all sea are left out;
+- per tile: the 8 m height grid (planar prediction + Rice code), buildings (rings in 0.2 m varints, height 0.25 m, style, kind
+  and a hip-roof flag; no OSM ids and no per-building looks), streets and paths, areas, OSM trees (more are seeded in the game),
+  sea polygons where the terrain model is at sea level;
+- landmarks with a simple model of their own (west-landmarks.js), place names and stations for the map.
+Heights: decimetres relative to the stair door, as SURROUNDINGS.terrain; on a tile edge shared with other map data the values
+of that data are copied, so the ground meets.
+Map data (c) OpenStreetMap contributors (ODbL). Height data (c) Kartverket (CC BY 4.0).
+"""
+import base64
+import gzip
+import json
+import math
+import os
+import re
+import sys
+
+import numpy as np
+from PIL import Image
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import polygonize, unary_union
+from shapely.strtree import STRtree
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+STEP, TILE, Q, PAD = 8, 800, .2, 100
+GX0, GS0, GX1, GS1 = -11200, -1200, -800, 4400
+# Places other map data or other builders own (x0, s0, x1, s1): no tile may overlap them.
+OLD = (-800, -800, 800, 800)
+NEIGHBOURS = {'holmenkollen': (-7008, -3904, -4800, -1200), 'grefsenkollen': (-800, -3504, 2304, -800)}
+
+src = open(os.path.join(ROOT, 'surroundings-data.js'), encoding='utf-8').read()
+D = json.loads(src[src.index('{'):src.rindex('}') + 1])
+LAT0, LON0 = D['origin']['lat'], D['origin']['lon']
+KX = 111320 * math.cos(math.radians(LAT0))
+ter = D['terrain']
+A = np.frombuffer(base64.b64decode(ter['dm']), dtype='<i2').reshape(ter['n'], ter['n']).astype(np.int32)
+local = lambda p: ((p['lon'] - LON0) * KX, -(p['lat'] - LAT0) * 111320)
+
+
+# ---------------- Other map data (the old square and every district patch) ----------------
+def read_patch(path):
+    s = open(path, encoding='utf-8').read()
+    d = json.loads(s[s.index('.push(') + 6:s.rindex(')')])
+    g = d['grid']; code = base64.b64decode(g['code']); nx, ns = g['nx'], g['ns']; h = np.zeros((ns, nx), dtype=np.int32); k = 0
+    for j in range(ns):
+        v = 0
+        for i in range(nx):
+            b = code[k] - 256 if code[k] > 127 else code[k]
+            if b == -128:
+                v = int.from_bytes(code[k + 1:k + 3], 'little', signed=True); k += 3
+            else:
+                v += b; k += 1
+            h[j, i] = v
+    return {'name': d['name'], 'x0': g['x0'], 's0': g['s0'], 'step': g['step'], 'nx': nx, 'ns': ns, 'x1': g['x0'] + (nx - 1) * g['step'], 's1': g['s0'] + (ns - 1) * g['step'], 'h': h}
+
+
+PATCHES = []
+for f in sorted(os.listdir(ROOT)):
+    if f.endswith('-data.js') and f not in ('west-data.js', 'surroundings-data.js'):
+        head = open(os.path.join(ROOT, f), encoding='utf-8').read(400)
+        if 'make-district.py' in head:
+            PATCHES.append(read_patch(os.path.join(ROOT, f)))
+print('other patches:', [(p['name'], p['x0'], p['s0'], p['x1'], p['s1']) for p in PATCHES])
+FORBIDDEN = [OLD] + [(p['x0'], p['s0'], p['x1'], p['s1']) for p in PATCHES] + list(NEIGHBOURS.values())
+
+
+def other_rel(x, s_):
+    """Ground (dm) of the other map data at x, s, or None outside it (bilinear on its grid)."""
+    def bil(arr, fi, fj):
+        n_j, n_i = arr.shape; fi = min(max(fi, 0), n_i - 1.001); fj = min(max(fj, 0), n_j - 1.001); i, j = int(fi), int(fj); u, v = fi - i, fj - j
+        return arr[j, i] * (1 - u) * (1 - v) + arr[j, i + 1] * u * (1 - v) + arr[j + 1, i] * (1 - u) * v + arr[j + 1, i + 1] * u * v
+    if abs(x) <= 800 and abs(s_) <= 800:
+        return bil(A, (x + 800) / 4, (s_ + 800) / 4)
+    for p in PATCHES:
+        if p['x0'] <= x <= p['x1'] and p['s0'] <= s_ <= p['s1']:
+            return bil(p['h'], (x - p['x0']) / p['step'], (s_ - p['s0']) / p['step'])
+    return None
+
+
+# ---------------- Tiles ----------------
+def cut(r, f):
+    """Rectangle r less rectangle f: a list of rectangles."""
+    x0, s0, x1, s1 = r; a0, b0, a1, b1 = f
+    if a1 <= x0 or a0 >= x1 or b1 <= s0 or b0 >= s1:
+        return [r]
+    out = []
+    if b0 > s0: out.append((x0, s0, x1, b0))
+    if b1 < s1: out.append((x0, b1, x1, s1))
+    m0, m1 = max(s0, b0), min(s1, b1)
+    if a0 > x0: out.append((x0, m0, a0, m1))
+    if a1 < x1: out.append((a1, m0, x1, m1))
+    return [q for q in out if q[2] - q[0] >= 16 and q[3] - q[1] >= 16]
+
+
+rects = []
+for ts in range(GS0, GS1, TILE):
+    for tx in range(GX0, GX1, TILE):
+        pieces = [(tx, ts, min(GX1, tx + TILE), min(GS1, ts + TILE))]
+        for f in FORBIDDEN:
+            pieces = [q for p in pieces for q in cut(p, f)]
+        rects += pieces
+# Thin slivers (less than 64 m across) join the neighbour they share a whole side with.
+changed = True
+while changed:
+    changed = False
+    for r in list(rects):
+        if min(r[2] - r[0], r[3] - r[1]) >= 64:
+            continue
+        for q in rects:
+            if q is r:
+                continue
+            if q[0] == r[0] and q[2] == r[2] and (q[3] == r[1] or q[1] == r[3]):
+                m = (q[0], min(q[1], r[1]), q[2], max(q[3], r[3]))
+            elif q[1] == r[1] and q[3] == r[3] and (q[2] == r[0] or q[0] == r[2]):
+                m = (min(q[0], r[0]), q[1], max(q[2], r[2]), q[3])
+            else:
+                continue
+            rects.remove(r); rects.remove(q); rects.append(m); changed = True
+            break
+        if changed:
+            break
+assert all(v % 16 == 0 for r in rects for v in r)
+for i, a in enumerate(rects):
+    for b in rects[i + 1:]:
+        assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], ('overlap', a, b)
+    for f in FORBIDDEN:
+        assert a[2] <= f[0] or f[2] <= a[0] or a[3] <= f[1] or f[3] <= a[1], ('forbidden', a, f)
+
+# ---------------- Terrain ----------------
+def to_utm33(lat, lon):                     # the same formula as generate-surroundings.py
+    a = 6378137.0; f = 1 / 298.257222101; k0 = 0.9996; lon0 = math.radians(15)
+    e2 = f * (2 - f); ep2 = e2 / (1 - e2); phi = math.radians(lat); lam = math.radians(lon)
+    N = a / math.sqrt(1 - e2 * math.sin(phi) ** 2); T = math.tan(phi) ** 2; C = ep2 * math.cos(phi) ** 2; A_ = math.cos(phi) * (lam - lon0)
+    e4 = e2 * e2; e6 = e4 * e2
+    M = a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * math.sin(2 * phi) + (15 * e4 / 256 + 45 * e6 / 1024) * math.sin(4 * phi) - (35 * e6 / 3072) * math.sin(6 * phi))
+    x = k0 * N * (A_ + (1 - T + C) * A_ ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A_ ** 5 / 120) + 500000
+    y = k0 * (M + N * math.tan(phi) * (A_ * A_ / 2 + (5 - T + 9 * C + 4 * C * C) * A_ ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A_ ** 6 / 720))
+    return x, y
+
+
+DTM = json.load(open(os.path.join(ROOT, 'assets/osm/west-dtm-4m.json'), encoding='utf-8'))
+raw = np.array(Image.open(os.path.join(ROOT, 'assets/osm/west-dtm-4m.png')), dtype=float) / 100 - 10
+
+
+def dtm_at(x, s_):
+    ux, uy = to_utm33(LAT0 - s_ / 111320, LON0 + x / KX)
+    c, r = (ux - DTM['x0']) / DTM['res'] - .5, (DTM['y1'] - uy) / DTM['res'] - .5
+    c = min(max(c, 0), raw.shape[1] - 1.001); r = min(max(r, 0), raw.shape[0] - 1.001)
+    c0, r0 = int(c), int(r); fc, fr = c - c0, r - r0
+    return raw[r0, c0] * (1 - fc) * (1 - fr) + raw[r0, c0 + 1] * fc * (1 - fr) + raw[r0 + 1, c0] * (1 - fc) * fr + raw[r0 + 1, c0 + 1] * fc * fr
+
+
+# The stair-door reference: the median of (DTM - other data) just across the shared edges.
+pairs_ = []
+for (x0, s0, x1, s1) in rects:
+    for (x, s_) in [(x1, s0 + k) for k in range(0, s1 - s0 + 1, 32)] + [(x0 + k, s1) for k in range(0, x1 - x0 + 1, 32)] + [(x0 + k, s0) for k in range(0, x1 - x0 + 1, 32)]:
+        o = other_rel(x, s_)
+        if o is not None:
+            pairs_.append(dtm_at(x, s_) - o / 10)
+H_DOOR = float(np.median(pairs_)) if pairs_ else float(ter['doorHeight'])
+SEA_REL = round(-H_DOOR, 2)
+print(f'door {H_DOOR:.3f} m (old data {ter["doorHeight"]}), from {len(pairs_)} edge points; {len(rects)} tiles')
+
+# ---------------- OSM ----------------
+osm = json.load(gzip.open(os.path.join(ROOT, 'assets/osm/west-osm.json.gz'), 'rt', encoding='utf-8'))['elements']
+tag = lambda e: e.get('tags', {})
+num = lambda v: float(str(v).replace(',', '.').split(';')[0].split()[0])
+
+
+def rings_of(e):
+    if e['type'] == 'way':
+        pts = [local(p) for p in e.get('geometry', [])]
+        if len(pts) < 4 or pts[0] != pts[-1]:
+            return []
+        return [Polygon(pts).buffer(0)]
+    outer = [LineString([local(p) for p in m['geometry']]) for m in e.get('members', []) if m.get('role') == 'outer' and len(m.get('geometry', [])) > 1]
+    inner = [LineString([local(p) for p in m['geometry']]) for m in e.get('members', []) if m.get('role') == 'inner' and len(m.get('geometry', [])) > 1]
+    outs = list(polygonize(unary_union(outer))) if outer else []
+    ins = list(polygonize(unary_union(inner))) if inner else []
+    geom = unary_union(outs)
+    if ins:
+        geom = geom.difference(unary_union(ins))
+    return [g for g in getattr(geom, 'geoms', [geom]) if not g.is_empty]
+
+
+# ---------------- Landmarks (a simple model each, west-landmarks.js) ----------------
+# Found by name in the OSM extract; each keeps its footprint (left out of the ordinary buildings).
+LANDMARK_NAMES = [
+    ('palace', 'Det kongelige slott', re.compile(r'^(Det [Kk]ongelige [Ss]lott|Slottet)$'), {'eave': 17, 'top': 24}),
+    ('stadium', 'Bislett stadion', re.compile(r'^Bislett [Ss]tadion$'), {'top': 22}),
+    ('dome', 'Colosseum kino', re.compile(r'^Colosseum( [Kk]ino)?$'), {'top': 26}),
+    ('mast', 'NRK Marienlyst', re.compile(r'^(NRK|Kringkastingshuset|NRK Marienlyst|Marienlyst)$'), {'top': 30, 'mast': 72}),
+]
+landmarks, landmark_ids = [], set()
+for kind, label, rx, opts in LANDMARK_NAMES:
+    best = None
+    for e in osm:
+        t = tag(e)
+        if e['type'] not in ('way', 'relation') or not rx.match(t.get('name', '')):
+            continue
+        if kind != 'stadium' and 'building' not in t:
+            continue
+        polys = rings_of(e)
+        if not polys:
+            continue
+        poly = max(polys, key=lambda g: g.area)
+        if best is None or poly.area > best[1].area:
+            best = (e, poly)
+    if not best:
+        print('landmark not found:', label)
+        continue
+    e, poly = best
+    poly = poly.simplify(.3)
+    c = poly.centroid
+    landmarks.append({'kind': kind, 'name': label, 'ring': [round(v, 1) for p in poly.exterior.coords[:-1] for v in p], 'c': [round(c.x, 1), round(c.y, 1)], **opts})
+    landmark_ids.add(e['id'])
+    print('landmark', label, e['type'], e['id'], round(c.x), round(c.y), round(poly.area))
+# The Monolith on its plateau in Frognerparken (Vigelandsanlegget): a point landmark.
+for e in osm:
+    t = tag(e)
+    if re.match(r'^Monolitten', t.get('name', '')):
+        if e['type'] == 'node':
+            x, s_ = local(e)
+        elif e.get('geometry'):
+            pts = [local(p) for p in e['geometry']]; x, s_ = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+        else:
+            continue
+        landmarks.append({'kind': 'monolith', 'name': 'Monolitten', 'c': [round(x, 1), round(s_, 1)], 'top': 17.3})
+        print('landmark Monolitten', round(x), round(s_))
+        break
+
+# ---------------- Buildings ----------------
+old_polys = [Polygon([(b['r']['o'][i], b['r']['o'][i + 1]) for i in range(0, len(b['r']['o']), 2)]).buffer(0) for b in D['buildings']]
+old_index = STRtree(old_polys)
+STYLE = {'brick': 0, 'plaster': 1, 'shed': 2, 'modern': 3, 'industrial': 4}
+KINDS = ['', 'house', 'detached', 'semidetached_house', 'terrace', 'apartments', 'garage', 'shed', 'commercial', 'office', 'retail', 'industrial', 'school', 'church', 'civic', 'hospital']
+KIND_OF = {'garages': 'garage', 'carport': 'garage', 'hut': 'shed', 'cabin': 'house', 'greenhouse': 'shed', 'residential': 'apartments', 'dormitory': 'apartments',
+           'warehouse': 'industrial', 'manufacture': 'industrial', 'kindergarten': 'school', 'university': 'school', 'college': 'school', 'chapel': 'church',
+           'religious': 'church', 'public': 'civic', 'government': 'civic', 'train_station': 'civic', 'hotel': 'commercial', 'supermarket': 'retail',
+           'bungalow': 'house', 'villa': 'house', 'farm': 'house', 'barn': 'shed', 'farm_auxiliary': 'shed', 'service': 'shed', 'sports_centre': 'industrial', 'stadium': 'industrial'}
+SKIP = {'roof', 'bunker', 'no', 'ruins', 'demolished', 'collapsed', 'disused', 'proposed', 'abandoned'}
+SMALL = {'garage', 'garages', 'shed', 'cabin', 'hut', 'greenhouse', 'kiosk', 'service', 'toilets', 'barn', 'allotment_house', 'bicycle_parking', 'carport', 'transformer_tower', 'farm_auxiliary'}
+HOUSES = {'house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'villa', 'cabin', 'farm'}
+RESIDENTIAL = {'apartments', 'terrace', 'residential', 'dormitory'}
+TALL_OK = {'office', 'commercial', 'hotel', 'apartments', 'dormitory', 'retail', 'university', 'civic', 'yes', 'hospital', 'residential', 'public', 'government'}
+DEFAULT_LEVELS = {'apartments': 4, 'residential': 3, 'dormitory': 5, 'terrace': 2, 'house': 2, 'semidetached_house': 2, 'detached': 2, 'office': 4, 'commercial': 3,
+                  'retail': 2, 'industrial': 2, 'warehouse': 2, 'school': 3, 'university': 3, 'kindergarten': 1, 'civic': 3, 'public': 3, 'hotel': 6, 'church': 3,
+                  'religious': 2, 'chapel': 1, 'train_station': 2, 'transportation': 1, 'hospital': 5, 'government': 4}
+
+
+def building_size(t, area):
+    kind = t.get('building', 'yes')
+    lv = None
+    try:
+        lv = num(t['building:levels']) if 'building:levels' in t else None
+    except ValueError:
+        pass
+    h = None
+    if 'height' in t:
+        try:
+            h = num(t['height'])
+        except ValueError:
+            h = None
+    if lv is None:
+        if kind in SMALL:
+            lv = 1
+        elif kind == 'yes':
+            lv = 1 if area < 60 else 2 if area < 260 else 3 if area < 700 else 4
+        elif kind in ('apartments', 'residential') and area < 140:
+            lv = 2
+        else:
+            lv = DEFAULT_LEVELS.get(kind, 2)
+    lv = max(lv, 1)
+    tall = (lv >= 7 or (h or 0) >= 22) and kind in TALL_OK
+    if h is None:
+        if kind in SMALL:
+            h = 2.8
+        elif kind in HOUSES:
+            h = lv * 2.8 + .6
+        elif tall:
+            h = lv * 3.5 + 1
+        elif kind in RESIDENTIAL and lv >= 3:
+            h = D['plinth'] + lv * D['storey'] + .5
+        elif kind in ('industrial', 'warehouse', 'train_station', 'transportation'):
+            h = lv * 4.5 + .5
+        else:
+            h = lv * 3.0 + .3
+        try:
+            h += num(t.get('roof:levels', 0)) * 2.0
+        except ValueError:
+            pass
+    style = ('shed' if kind in SMALL else 'modern' if tall else 'brick' if kind in RESIDENTIAL else
+             'industrial' if kind in ('industrial', 'warehouse', 'stadium', 'sports_centre', 'train_station', 'transportation', 'manufacture') else 'plaster')
+    k = kind if kind in KINDS else KIND_OF.get(kind, '')
+    return max(2.5, min(h, 140)), style, k
+
+
+def tile_of(x, s_):
+    for i, (x0, s0, x1, s1) in enumerate(rects):
+        if x0 <= x < x1 and s0 <= s_ < s1:
+            return i
+    return -1
+
+
+T = [{'b': [], 'r': [], 'a': [], 't': [], 'bpolys': [], 'nb': 0, 'areas_raw': []} for _ in rects]
+counts = {'kept': 0, 'old': 0, 'hip': 0}
+for e in osm:
+    t = tag(e)
+    if 'building' not in t or e['type'] not in ('way', 'relation') or e['id'] in landmark_ids:
+        continue
+    if t['building'] in SKIP or t.get('location') == 'underground' or t.get('tunnel'):
+        continue
+    try:
+        if int(num(t.get('layer', 0))) < 0:
+            continue
+    except ValueError:
+        pass
+    if t['building'] == 'construction' and 'building:levels' not in t:
+        continue
+    for poly in rings_of(e):
+        for part in getattr(poly.buffer(0), 'geoms', [poly.buffer(0)]):
+            if part.is_empty or part.geom_type != 'Polygon' or part.area < 6:
+                continue
+            small = part.area < 400
+            part = part.simplify(.45 if small else .3)
+            if part.geom_type != 'Polygon' or part.is_empty or not part.is_valid or len(part.exterior.coords) < 4:
+                continue
+            ti = tile_of(part.centroid.x, part.centroid.y)
+            if ti < 0:
+                continue
+            if any(part.intersection(old_polys[k]).area > .3 * min(part.area, old_polys[k].area) for k in old_index.query(part)):
+                counts['old'] += 1
+                continue
+            h, style, kind = building_size(t, part.area)
+            rr = part.minimum_rotated_rectangle
+            hip = (kind in ('house', 'detached', 'semidetached_house', 'terrace') or (t['building'] in ('yes', 'residential') and part.area < 260 and h < 10)) and h < 15 and rr.area > 0 and part.area / rr.area > .82
+            if hip:
+                counts['hip'] += 1
+            ring = list(part.exterior.coords)[:-1]
+            T[ti]['b'].append((ring, STYLE[style] | (8 if hip else 0) | (KINDS.index(kind) << 4), int(round(h * 4))))
+            T[ti]['bpolys'].append(part)
+            counts['kept'] += 1
+
+# ---------------- Roads ----------------
+ROAD_WIDTH = {'motorway': 12, 'motorway_link': 7, 'trunk': 12, 'trunk_link': 7, 'primary': 11, 'primary_link': 7, 'secondary': 9, 'secondary_link': 6,
+              'tertiary': 8, 'tertiary_link': 6, 'residential': 6.5, 'unclassified': 6, 'living_street': 5, 'service': 3.6, 'pedestrian': 5,
+              'footway': 2.4, 'path': 2, 'cycleway': 2.5, 'steps': 2, 'track': 3, 'bridleway': 2}
+ROAD_KINDS = list(ROAD_WIDTH) + ['tram', 'rail']
+names, name_ix = [], {}
+tile_boxes = [box(*r) for r in rects]
+tile_index = STRtree(tile_boxes)
+area_items = []
+for e in osm:
+    t = tag(e)
+    if e['type'] != 'way':
+        continue
+    hw, rw = t.get('highway'), t.get('railway')
+    if t.get('tunnel') in ('yes', 'culvert') or t.get('covered') == 'yes' and hw in ('footway', 'path'):
+        continue
+    try:
+        if int(num(t.get('layer', 0))) < 0:
+            continue
+    except ValueError:
+        pass
+    if hw == 'pedestrian' and t.get('area') == 'yes':
+        area_items.append(('paved', e))
+        continue
+    if hw in ROAD_WIDTH:
+        if hw == 'footway' and t.get('footway') in ('sidewalk', 'crossing', 'traffic_island'):
+            continue
+        kind = hw
+    elif rw == 'tram':
+        kind = 'tram'
+    elif rw in ('rail', 'light_rail', 'subway', 'narrow_gauge'):
+        kind = 'rail'
+    else:
+        continue
+    pts = [local(p) for p in e.get('geometry', []) if p]
+    if len(pts) < 2:
+        continue
+    ln = LineString(pts)
+    nm = t.get('name') if kind not in ('tram', 'rail') else None
+    for k in tile_index.query(ln):
+        g = ln.intersection(tile_boxes[k])
+        for part in getattr(g, 'geoms', [g]):
+            if part.geom_type != 'LineString' or part.length < .5:
+                continue
+            part = part.simplify(.4)
+            if nm and nm not in name_ix:
+                name_ix[nm] = len(names); names.append(nm)
+            T[k]['r'].append((ROAD_KINDS.index(kind), name_ix[nm] + 1 if nm else 0, list(part.coords)))
+
+# ---------------- Areas ----------------
+AREA_KINDS = ['grass', 'wood', 'playground', 'pitch', 'parking', 'yard', 'flowerbed', 'water', 'cemetery', 'rail', 'sand', 'rock', 'paved', 'garden']
+TAGMAP = [('natural', {'water': 'water', 'wood': 'wood', 'scrub': 'grass', 'grassland': 'grass', 'heath': 'grass', 'bare_rock': 'rock', 'sand': 'sand', 'beach': 'sand', 'wetland': 'grass'}),
+          ('waterway', {'riverbank': 'water'}),
+          ('leisure', {'park': 'grass', 'garden': 'grass', 'playground': 'playground', 'pitch': 'pitch', 'stadium': 'pitch', 'dog_park': 'grass', 'swimming_pool': 'water', 'track': 'pitch', 'golf_course': 'grass'}),
+          ('landuse', {'grass': 'grass', 'meadow': 'grass', 'recreation_ground': 'grass', 'village_green': 'grass', 'forest': 'wood', 'cemetery': 'cemetery', 'allotments': 'grass',
+                       'flowerbed': 'flowerbed', 'railway': 'rail', 'construction': 'sand', 'brownfield': 'sand', 'orchard': 'grass', 'plant_nursery': 'grass', 'farmland': 'grass',
+                       'residential': 'garden'}),
+          ('amenity', {'parking': 'parking', 'school': 'yard', 'kindergarten': 'yard', 'grave_yard': 'cemetery'})]
+for e in osm:
+    t = tag(e)
+    if e['type'] not in ('way', 'relation') or 'building' in t:
+        continue
+    for key, mp in TAGMAP:
+        if t.get(key) in mp:
+            if t.get('layer', '0').lstrip('-') != t.get('layer', '0') or (t.get('amenity') == 'parking' and t.get('parking') in ('underground', 'multi-storey')):
+                break
+            area_items.append((mp[t[key]], e))
+            break
+for kind, e in area_items:
+    for poly in rings_of(e):
+        for k in tile_index.query(poly):
+            g = poly.intersection(tile_boxes[k])
+            for part in getattr(g, 'geoms', [g]):
+                if part.geom_type != 'Polygon' or part.area < 15:
+                    continue
+                part = part.simplify(.6 if part.area < 20000 else 1.2)
+                if part.is_empty or part.geom_type != 'Polygon':
+                    continue
+                if kind == 'garden':
+                    # Villa land is gardens (green, with seeded trees); a residential area that is mostly buildings (the blocks of
+                    # flats in the inner west) is left to the plain ground.
+                    built = sum(b.intersection(part).area for b in T[k]['bpolys'] if b.intersects(part))
+                    if built > .28 * part.area:
+                        continue
+                T[k]['areas_raw'].append((part.area, kind, list(part.exterior.coords)[:-1]))
+
+# ---------------- Trees, sea, places, stations ----------------
+for e in osm:
+    if e['type'] == 'node' and tag(e).get('natural') == 'tree':
+        x, s_ = local(e)
+        ti = tile_of(x, s_)
+        if ti >= 0 and not any(b.contains(Point(x, s_)) for b in T[ti]['bpolys']):
+            T[ti]['t'].append((x, s_))
+places, stations = [], []
+seen_station = set()
+for e in osm:
+    t = tag(e)
+    if e['type'] != 'node' or 'name' not in t:
+        continue
+    x, s_ = local(e)
+    if tile_of(x, s_) < 0:
+        continue
+    if t.get('place') in ('suburb', 'quarter', 'neighbourhood'):
+        places.append({'name': t['name'], 'x': round(x), 's': round(s_), 'k': t['place'][0]})
+    elif t.get('railway') in ('station', 'halt') and t['name'] not in seen_station:
+        seen_station.add(t['name'])
+        stations.append({'name': t['name'], 'x': round(x, 1), 's': round(s_, 1), 'k': 'metro' if t.get('station') == 'subway' else 'tram' if t.get('station') == 'light_rail' else 'train'})
+
+
+# ---------------- Encoding ----------------
+def varint(out, v):
+    v = int(v); assert v >= 0, v
+    while v >= 128:
+        out.append((v & 127) | 128); v >>= 7
+    out.append(v)
+
+
+def zz(v):
+    v = int(v)
+    return v * 2 if v >= 0 else -v * 2 - 1
+
+
+def put_line(out, pts, ox, os_):
+    q = [(int(round((x - ox) / Q)), int(round((s - os_) / Q))) for x, s in pts]
+    varint(out, q[0][0]); varint(out, q[0][1])
+    for a, b in zip(q, q[1:]):
+        varint(out, zz(b[0] - a[0])); varint(out, zz(b[1] - a[1]))
+
+
+class Bits:
+    def __init__(self):
+        self.b = bytearray(); self.n = 0
+
+    def put(self, bit):
+        if self.n % 8 == 0:
+            self.b.append(0)
+        if bit:
+            self.b[-1] |= 1 << (7 - self.n % 8)
+        self.n += 1
+
+
+b64 = lambda b: base64.b64encode(bytes(b)).decode('ascii')
+land_polys_all = []
+tiles_out, sizes = [], {'h': 0, 'b': 0, 'r': 0, 'a': 0, 't': 0, 'sea': 0}
+for k, (x0, s0, x1, s1) in enumerate(rects):
+    nx, ns = (x1 - x0) // STEP + 1, (s1 - s0) // STEP + 1
+    g = np.zeros((ns, nx), dtype=np.int64)
+    for j in range(ns):
+        for i in range(nx):
+            x, s_ = x0 + i * STEP, s0 + j * STEP
+            o = other_rel(x, s_)
+            g[j, i] = int(round(o)) if o is not None else int(round((dtm_at(x, s_) - H_DOOR) * 10))
+    bits = Bits()
+    for j in range(ns):
+        for i in range(nx):
+            W = g[j, i - 1] if i else 0; N = g[j - 1, i] if j else 0; NW = g[j - 1, i - 1] if i and j else 0
+            pred = W + N - NW if i and j else W if i else N if j else 0
+            z = zz(g[j, i] - pred); q = z >> 1
+            if q < 16:
+                for _ in range(q):
+                    bits.put(1)
+                bits.put(0); bits.put(z & 1)
+            else:
+                assert z < 65536, z
+                for _ in range(16):
+                    bits.put(1)
+                for kk in range(15, -1, -1):
+                    bits.put((z >> kk) & 1)
+    ox, os_ = x0 - PAD, s0 - PAD
+    bb = bytearray()
+    for ring, flags, hq in T[k]['b']:
+        varint(bb, len(ring)); varint(bb, flags); varint(bb, hq); put_line(bb, ring, ox, os_)
+    rb = bytearray()
+    for kind, nm, pts in T[k]['r']:
+        varint(rb, kind); varint(rb, nm); varint(rb, len(pts)); put_line(rb, pts, ox, os_)
+    ab = bytearray()
+    for _, kind, pts in sorted(T[k]['areas_raw'], key=lambda a: -a[0]):
+        varint(ab, AREA_KINDS.index(kind)); varint(ab, len(pts)); put_line(ab, pts, ox, os_)
+    tb = bytearray()
+    if T[k]['t']:
+        varint(tb, len(T[k]['t']))
+        for x, s_ in T[k]['t']:
+            varint(tb, round((x - ox) / Q)); varint(tb, round((s_ - os_) / Q))
+    # Sea: where the terrain model is at sea level and OSM has no land there (4 m cells).
+    cells = []
+    for jj in range(int((s1 - s0) / 4)):
+        run = None; sc = s0 + jj * 4 + 2
+        for ii in range(int((x1 - x0) / 4) + 1):
+            xc = x0 + ii * 4 + 2
+            wet = xc < x1 and dtm_at(xc, sc) <= .05
+            if wet and run is None:
+                run = xc - 2
+            elif not wet and run is not None:
+                cells.append(box(run, sc - 2, xc - 2, sc + 2)); run = None
+    sea = []
+    if cells:
+        sg = unary_union(cells).buffer(1).buffer(-1)
+        land = [p.buffer(6) for p in T[k]['bpolys']] + [Polygon(pts).buffer(0) for _, kind, pts in T[k]['areas_raw'] if kind not in ('water', 'garden')]
+        if land:
+            sg = sg.difference(unary_union(land))
+        sg = sg.buffer(-1).buffer(1).simplify(2.5)
+        sea = [[round(v, 1) for p in poly.exterior.coords[:-1] for v in p] for poly in getattr(sg, 'geoms', [sg]) if poly.geom_type == 'Polygon' and poly.area > 4000]
+    wet_share = sum(Polygon([(f[i], f[i + 1]) for i in range(0, len(f), 2)]).area for f in sea) / ((x1 - x0) * (s1 - s0))
+    if wet_share > .97 and not T[k]['b']:
+        print('tile', k, (x0, s0, x1, s1), 'is sea: left out')
+        continue
+    item = {'x0': x0, 's0': s0, 'x1': x1, 's1': s1, 'h': b64(bits.b), 'b': b64(bb), 'r': b64(rb), 'a': b64(ab), 't': b64(tb), 'sea': sea, 'nb': len(T[k]['b'])}
+    for key in ('h', 'b', 'r', 'a', 't'):
+        sizes[key] += len(item[key])
+    sizes['sea'] += len(json.dumps(sea))
+    tiles_out.append(item)
+
+data = {
+    'attribution': 'Map data © OpenStreetMap contributors (ODbL). Height data © Kartverket (CC BY 4.0).',
+    'step': STEP, 'door': round(H_DOOR, 3), 'seaRel': SEA_REL, 'q': Q, 'pad': PAD,
+    'names': names, 'roadKinds': ROAD_KINDS, 'roadWidth': ROAD_WIDTH, 'areaKinds': AREA_KINDS, 'kinds': KINDS,
+    'tiles': tiles_out, 'landmarks': landmarks, 'places': places, 'stations': stations,
+}
+out = (f'/* Generated by tools/make-west.py (issue #192: the west of Oslo, x {GX0}..{GX1}, s {GS0}..{GS1}, {len(tiles_out)} tiles). ' + data['attribution'] + ' */\n'
+       '(typeof window === \'undefined\' ? globalThis : window).WEST = ' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + ';\n')
+with open(os.path.join(ROOT, 'west-data.js'), 'w', encoding='utf-8', newline='\n') as f:
+    f.write(out)
+print(f'buildings {counts["kept"]} (hip roofs {counts["hip"]}, left to the old data {counts["old"]}), tiles {len(tiles_out)}, names {len(names)}, places {len(places)}, stations {len(stations)}, landmarks {[l["name"] for l in landmarks]}')
+print(f'{len(out) // 1024} KB: ' + ', '.join(f'{k} {v // 1024}' for k, v in sizes.items()))

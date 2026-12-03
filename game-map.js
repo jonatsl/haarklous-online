@@ -136,7 +136,7 @@
       const poly = (flat, fill, stroke) => {g.beginPath();pairs(flat).forEach(([x, s], i) => {const [u, v] = P(x, s);i ? g.lineTo(u, v) : g.moveTo(u, v);});g.closePath();if (fill) {g.fillStyle = fill;g.fill();}if (stroke) {g.strokeStyle = stroke;g.lineWidth = 1;g.stroke();}};
       for (const f of feats.areas) if (seen(f)) poly(f.item.o, {grass: '#b9d39b', wood: '#9cbf83', playground: '#e8d9a8', pitch: '#a8cf8f', parking: '#d6d3cc', yard: '#ddd6c4', flowerbed: '#c9d6a0', water: '#a8c8e0'}[f.item.k] || '#ddd');
       for (const f of feats.roads) {
-        if (!seen(f)) continue;const r = f.item, path = PATHS.includes(r.k);
+        if (!seen(f)) continue;const r = f.item, path = PATHS.includes(r.k);if (path && k < .25) continue;
         g.strokeStyle = path ? '#c9a77b' : r.k === 'tram' ? '#888' : '#ffffff';g.lineWidth = Math.max(1, (path ? 1.4 : r.w) * k * .9);g.setLineDash(path ? [4 * devicePixelRatio, 3 * devicePixelRatio] : []);
         g.lineCap = 'round';g.beginPath();pairs(r.p).forEach(([x, s], i) => {const [u, v] = P(x, s);i ? g.lineTo(u, v) : g.moveTo(u, v);});g.stroke();
         if (!path && r.k !== 'tram') {g.strokeStyle = '#bfb9ad';g.lineWidth = 1;g.stroke();}
@@ -154,7 +154,8 @@
         let ang = Math.atan2(v2 - v1, u2 - u1);if (ang > Math.PI / 2) ang -= Math.PI;if (ang < -Math.PI / 2) ang += Math.PI;
         const m = Math.floor(n / 2), [um, vm] = P(p[m * 2], p[m * 2 + 1]);g.save();g.translate(um, vm);g.rotate(ang);g.lineWidth = 3 * devicePixelRatio;g.strokeStyle = '#fff';g.strokeText(name, 0, -6 * devicePixelRatio);g.fillStyle = '#9a4a10';g.fillText(name, 0, -6 * devicePixelRatio);g.restore();
       }
-      for (const f of feats.buildings) if (seen(f)) poly(f.item.r.o, f.item.s === 'brick' ? '#c9a08a' : '#c8c2b8', '#a8826e');
+      // (zoomed far out over the west, issue #192: tens of thousands of houses would be specks; the streets show the town)
+      if (k >= .25) for (const f of feats.buildings) if (seen(f)) poly(f.item.r.o, f.item.s === 'brick' ? '#c9a08a' : '#c8c2b8', '#a8826e');
       poly(data.ownLocal, '#e0703c', '#7a2e10');
       g.font = `${12 * devicePixelRatio}px system-ui, sans-serif`;g.fillStyle = '#4a4a4a';g.textAlign = 'center';
       for (const [name, s] of feats.named) {const [u1, v1] = P(...s.a), [u2, v2] = P(...s.b);if (Math.max(u1, u2) < 0 || Math.min(u1, u2) > w || Math.max(v1, v2) < 0 || Math.min(v1, v2) > h || Math.hypot(u2 - u1, v2 - v1) < g.measureText(name).width * .6) continue;let ang = Math.atan2(v2 - v1, u2 - u1);if (ang > Math.PI / 2) ang -= Math.PI;if (ang < -Math.PI / 2) ang += Math.PI;g.save();g.translate((u1 + u2) / 2, (v1 + v2) / 2);g.rotate(ang);g.fillText(name, 0, -3 * devicePixelRatio);g.restore();}
@@ -206,7 +207,7 @@
       if (map.open && player) {const l = toLocal(player.x, player.z);map.cx = l.x;map.cs = l.s;}draw(player);
     };
     map.pan = (dx, ds) => {map.cx += dx / map.scale;map.cs += ds / map.scale;};
-    map.zoom = f => {map.scale = Math.max(.5, Math.min(12, map.scale * f));};
+    map.zoom = f => {map.scale = Math.max(.08, Math.min(12, map.scale * f));};// (out to the whole west, issue #192)
     map.draw = draw;
     // Set the waypoint at a map point, or remove it when that point is on it (within 16 screen pixels).
     // map.snap(x, s, r) (optional) moves the point to what it is on: a metro station's entrance (issue #143).
