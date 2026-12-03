@@ -58,12 +58,29 @@
   // The old square's terrain (surroundings.js squareTerrain) cannot have a stair cut into it, only the district patches can:
   // an entrance the game places itself keeps out of it (Løren, issue #143).
   const oldSquare = (x, s) => {const h = (window.Surroundings && window.Surroundings.PLAY_HALF || 760) + 2;return Math.abs(x) < h && Math.abs(s) < h;};
-  function plan(data, ground, built) {
+  // Is a point (local) on a service road of the district patches? An entrance's pavilion keeps off them:
+  // Helsfyr's stood across the service road by the station (issue #231).
+  function roadTest(districts) {
+    const CAR = new Set(['service']);// (only service roads: the city's pavilions beside the big streets stay where they are)
+    const grid = new Map(), C = 32;
+    for (const d of districts || []) for (const r of d.roads || []) {
+      if (!CAR.has(r.k)) continue;
+      for (let i = 0; i + 3 < r.p.length; i += 2) {
+        const sg = {ax: r.p[i], as: r.p[i + 1], bx: r.p[i + 2], bs: r.p[i + 3], h: (r.w || 6) / 2};
+        for (let a = Math.floor((Math.min(sg.ax, sg.bx) - sg.h) / C); a <= Math.floor((Math.max(sg.ax, sg.bx) + sg.h) / C); a++) for (let b = Math.floor((Math.min(sg.as, sg.bs) - sg.h) / C); b <= Math.floor((Math.max(sg.as, sg.bs) + sg.h) / C); b++) {const k = a + ',' + b;if (!grid.has(k)) grid.set(k, []);grid.get(k).push(sg);}
+      }
+    }
+    return (x, s) => (grid.get(Math.floor(x / C) + ',' + Math.floor(s / C)) || []).some(q => {
+      const dx = q.bx - q.ax, ds = q.bs - q.as, l2 = dx * dx + ds * ds || 1, t = Math.max(0, Math.min(1, ((x - q.ax) * dx + (s - q.as) * ds) / l2));
+      return Math.hypot(x - q.ax - dx * t, s - q.as - ds * t) < q.h;
+    });
+  }
+  function plan(data, ground, built, road) {
     const TT = window.TransitTimetable, TS = window.TransitStations, N = TT.decode(data);
     return stationStops(TT, N).filter(q => q.stops.length).map(({st, stops}) => {
       const layer = Math.min(0, ...st.platforms.map(p => p.layer || 0));
       const sp = TS.spec(st, stops, {ground, layer, built});
-      return {sp, L: TS.layout(sp, ground, built, {avoid: oldSquare})};
+      return {sp, L: TS.layout(sp, ground, built, {avoid: oldSquare, road})};
     });
   }
   // prepare() plans with the patches' raw terrain; the street you walk on is the road surface (issue #112), up to 4 m higher (Carl
@@ -128,7 +145,7 @@
     const patchOf = (x, s) => districts.find(d => x >= d.x0 && x <= d.x1 && s >= d.s0 && s <= d.s1);
     const WK = westKit(data);if (WK) WK.west.cuts = [];
     const ground = (x, s) => {const d = patchOf(x, s);if (d) return groundY + heightOf(d, x, s);const w = WK && WK.height(x, s);return groundY + (w === null || !WK ? 0 : w);};
-    PLAN = plan(data, ground, buildingTest(WK ? [...districts, ...WK.buildings] : districts));
+    PLAN = plan(data, ground, buildingTest(WK ? [...districts, ...WK.buildings] : districts), roadTest(districts));
     for (const {L} of PLAN) for (const c of L.cuts) {
       const xs = c.map(p => p[0]), ss = c.map(p => p[1]);
       for (const d of districts) if (Math.max(...xs) >= d.x0 && Math.min(...xs) <= d.x1 && Math.max(...ss) >= d.s0 && Math.min(...ss) <= d.s1) d.cuts = (d.cuts || []).concat([c]);

@@ -188,6 +188,26 @@ test('a tunnel mouth is not built in a car street', () => {
   assert.equal(GT.portalInStreet(L, -5, 5, (x, s) => Math.abs(x + 10) < 4.5), true, 'across the open cut');
   assert.equal(GT.portalInStreet(L, -5, 5, (x, s) => Math.abs(x - 30) < 4.5), false, 'across the buried box, 30 m in: fine');
   assert.equal(GT.portalInStreet(L, -5, 5, (x, s) => Math.abs(s - 40) < 4.5), false, 'a street 40 m away');
+  // issue #231: a street across the cut 10 m in front of the mouth (Grefsenveien at Storo): with walls 8 m long it is clear of it
+  const across = (x, s) => Math.abs(x + 13) < 4.5;
+  assert.equal(GT.portalInStreet(L, -5, 5, across, 8), false, 'walls 8 m out');
+  assert.equal(GT.portalInStreet(L, -5, 5, across, 10), true, 'walls 10 m out');
+  const short = GT.portalWalls({end: 10, rail0: 10, H: 5.4, railAt: () => 10, v0: -5, v1: 5, vm: 0, wing: 8}).filter(w => w.t < 1);
+  assert.equal(Math.min(...short.map(w => w.ua)), -8);assert.equal(short.length, 2 * (8 + 10) / 2);
+});
+
+// Storo (issue #231): the metro ran on over the hill and sank into the ground with no mouth, 1.1 m over Grefsenveien before it.
+// OpenStreetMap has its tunnel start under the Grefsenveien bridge, at (87, -1002) southbound and (76, -1000) northbound; the
+// transit data put it 50 m and 25 m off (tools/make-transit.cjs read the first half of a way's first piece as the way before).
+test('Storo: the metro goes into its tunnel where the map has it, under the Grefsenveien bridge', () => {
+  const TT = require(path.join(ROOT, 'transit-timetable.js')), N = TT.decode(require(path.join(ROOT, 'transit-data.js')));
+  const ends = [];
+  for (const d of N.dirs) {
+    if (d.line.mode !== 'metro') continue;
+    for (let k = 1; k < d.n; k++) if (d.tunnel[k] !== d.tunnel[k - 1] && Math.hypot(d.X[k] - 82, d.S[k] + 1000) < 60) ends.push([d.line.ref, d.X[k], d.S[k]]);
+  }
+  assert.ok(ends.length >= 2, JSON.stringify(ends));
+  for (const [ref, x, s] of ends) assert.ok(Math.min(Math.hypot(x - 87, s + 1002), Math.hypot(x - 76, s + 1000)) < 6, `line ${ref} at ${x.toFixed(1)}, ${s.toFixed(1)}`);
 });
 
 // Streets through buildings (issue #231): Edvard Griegs allé under its two houses, Mastrups gate through its gateway, Tore Hunds
