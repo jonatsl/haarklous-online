@@ -338,7 +338,9 @@
       vehiclePoints.visible = on && !!(o.vehicles && o.vehicles.length);vMat.uniforms.uFar.value = 1e5;vMat.uniforms.uFogD.value = o.fogNear || 0;
       if (vehiclePoints.visible) vehicleLights(o.vehicles, o.own);
     }
-    const stats = () => ({windows: win.pos.length / 3, offices: offices.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3, fields: fields.length});
+    // (issue #242: only the counts are kept; the build-time lists of numbers go once the fields are made)
+    const counts = {windows: win.pos.length / 3, offices: offices.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3};
+    const stats = () => ({...counts, fields: fields.length});
     return {update, lampsNear, addField, stats, fields, lamps};
   }
 

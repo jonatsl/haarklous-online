@@ -279,16 +279,17 @@
       return c;
     }
     const NEAR_EXT = 300, FAR_EXT = 800;// the terrain data reaches ±800 m
-    const nearPaint = paint(4096, NEAR_EXT), nearBase = document.createElement('canvas');nearBase.width = nearBase.height = 4096;nearBase.getContext('2d').drawImage(nearPaint, 0, 0);
-    const farPaint = paint(2048, FAR_EXT), farBase = document.createElement('canvas');farBase.width = farBase.height = 2048;farBase.getContext('2d').drawImage(farPaint, 0, 0);
-    const outerPaint = paint(2048, PLAY_HALF), outerBase = document.createElement('canvas');outerBase.width = outerBase.height = 2048;outerBase.getContext('2d').drawImage(outerPaint, 0, 0);
-    const classCanvas = paint(1024, PLAY_HALF, true), classData = classCanvas.getContext('2d').getImageData(0, 0, 1024, 1024).data;
+    // (issue #242: no copies of the paintings are kept, and the textures hold their canvases only until they are on the graphics
+    // card, texture-memory.js; the aerial photo switch paints them again. Painted in the same order as before: lib.rand.)
+    const nearPaint = paint(4096, NEAR_EXT), farPaint = paint(2048, FAR_EXT), outerPaint = paint(2048, PLAY_HALF);
+    // The surface classes (what you walk on, for footsteps and grip): one byte a texel.
+    const classData = (() => {const d = paint(1024, PLAY_HALF, true).getContext('2d').getImageData(0, 0, 1024, 1024).data, out = new Uint8Array(1024 * 1024);for (let i = 0; i < out.length; i++) out[i] = d[i * 4];return out;})();
     const surfaceNames = ['grass', 'grass', 'asphalt', 'gravel', 'sand', 'none'];
     function surfaceAt(x, z) {
       const l = toLocal(x, z);
       if (westWorld && !RSW.gridFor(l.x, l.s)) {const w = westWorld.surfaceAt(l.x, l.s);if (w) return w;}
       if (Math.abs(l.x) > PLAY_HALF || Math.abs(l.s) > PLAY_HALF) {const P = patchAt(l.x, l.s);if (P) {const d = P.d, n = P.classSize, i = Math.min(n - 1, Math.floor((l.x - d.x0) / (d.x1 - d.x0) * n)), j = Math.min(n - 1, Math.floor((l.s - d.s0) / (d.s1 - d.s0) * n));return surfaceNames[P.classes[j * n + i]] || 'grass';}}
-      const i = Math.floor((l.x + PLAY_HALF) / (2 * PLAY_HALF) * 1024), j = Math.floor((l.s + PLAY_HALF) / (2 * PLAY_HALF) * 1024);if (i < 0 || j < 0 || i > 1023 || j > 1023) return 'grass';return surfaceNames[classData[(j * 1024 + i) * 4]] || 'grass';}
+      const i = Math.floor((l.x + PLAY_HALF) / (2 * PLAY_HALF) * 1024), j = Math.floor((l.s + PLAY_HALF) / (2 * PLAY_HALF) * 1024);if (i < 0 || j < 0 || i > 1023 || j > 1023) return 'grass';return surfaceNames[classData[j * 1024 + i]] || 'grass';}
     const nearTerrain = squareTerrain(geoNear, NEAR_EXT, nearPaint, 'Terrain (near)', 0, holes.filter(h => h.cutGround));
     // Walkable ground from ±300 m out to ±PLAY_HALF: same 4 m grid as the walking surface, so what you see is what you stand on.
     const outerTerrain = squareTerrain(geoNear, PLAY_HALF, outerPaint, 'Terrain (outer)', NEAR_EXT, holes.filter(h => h.cutGround));
@@ -673,24 +674,31 @@
       tc.putImageData(img, 0, 0);
     }
     // 'copy': the base's alpha (texel classes) replaces the target's instead of being blended over it.
-    function restore(target, base) {const c = target.getContext('2d');c.globalCompositeOperation = 'copy';c.drawImage(base, 0, 0);c.globalCompositeOperation = 'source-over';}
+    const copyOf = src => {const c = document.createElement('canvas');c.width = src.width;c.height = src.height;c.getContext('2d').drawImage(src, 0, 0);return c;};
     // The map's streets over the aerial photo (issue #98): its blurry roads and pavements, with the parked cars on them, get the
     // painted asphalt, kerbs and pavements at 90 %, so their edges are sharp and the photo's texture still shows a little.
     function overlayStreets(target, roads, P, k) {const c = target.getContext('2d');c.globalAlpha = .9;paintStreets(c, roads, P, k, false, true);c.globalAlpha = 1;}
     const squareP = (target, ext) => {const k = target.width / (2 * ext);return [(x, s) => [(x + ext) * k, (s + ext) * k], k];};
+    // The old square's near and outer paintings with the photo on them: painted again (map, then photo) when it is switched.
+    let squarePhoto = false;
+    function squarePainting(tex, size, ext, tiles) {
+      const target = paint(size, ext);
+      if (tiles) {const base = copyOf(target);drawInto(target, ext, tiles, true);maskLean(target, base, ext);overlayStreets(target, data.roads, ...squareP(target, ext));fillShadows(target, base);}
+      tex.image = target;tex.needsUpdate = true;
+    }
     async function setImagery(on) {
       const token = ++imageryToken;
       patchesImagery(on, token);
-      if (!on) {restore(nearPaint, nearBase);restore(outerPaint, outerBase);restore(farPaint, farBase);nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;setHorizonMap(horizonTex);imageryState = 'off';city.setPhoto(false);onStatus('Map-based ground (aerial imagery off).');return;}
+      if (!on) {if (squarePhoto) {squarePainting(nearTerrain.tex, 4096, NEAR_EXT);squarePainting(outerTerrain.tex, 2048, PLAY_HALF);squarePhoto = false;}setHorizonMap(horizonTex);imageryState = 'off';city.setPhoto(false);onStatus('Map-based ground (aerial imagery off).');return;}
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {imageryState = 'offline';onStatus('Offline: map-based ground. Aerial imagery loads when online.');return;}
       imageryState = 'loading';onStatus('Loading aerial imagery…');
       // (issue #228: what you see far away stays the drawn map even with the photo on: the view from Grefsenkollen, the air)
       const [nearTiles, outerTiles] = await Promise.all([loadTiles(18, NEAR_EXT, token), loadTiles(17, PLAY_HALF, token)]);
       if (token !== imageryToken) return;
       if (nearTiles.loaded <= nearTiles.failed) {imageryState = 'failed';onStatus('Aerial imagery could not load; map-based ground.');return;}
-      drawInto(nearPaint, NEAR_EXT, nearTiles, true);maskLean(nearPaint, nearBase, NEAR_EXT);overlayStreets(nearPaint, data.roads, ...squareP(nearPaint, NEAR_EXT));fillShadows(nearPaint, nearBase);
-      if (outerTiles.loaded > outerTiles.failed) {drawInto(outerPaint, PLAY_HALF, outerTiles, true);maskLean(outerPaint, outerBase, PLAY_HALF);overlayStreets(outerPaint, data.roads, ...squareP(outerPaint, PLAY_HALF));fillShadows(outerPaint, outerBase);}
-      nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;imageryState = 'on';city.setPhoto(true);onStatus('Aerial imagery: Esri World Imagery (loaded live, not stored).');
+      squarePainting(nearTerrain.tex, 4096, NEAR_EXT, nearTiles);
+      if (outerTiles.loaded > outerTiles.failed) squarePainting(outerTerrain.tex, 2048, PLAY_HALF, outerTiles);else if (squarePhoto) squarePainting(outerTerrain.tex, 2048, PLAY_HALF);
+      squarePhoto = true;imageryState = 'on';city.setPhoto(true);onStatus('Aerial imagery: Esri World Imagery (loaded live, not stored).');
     }
 
     // ---------- Trees and bushes (issue #229: tree-models.js, one tree library for every tree in the game) ----------
@@ -814,7 +822,8 @@
     // The same painting in steps of a few milliseconds (the west's near tiles paint 1024² while you walk or drive, issue #219).
     // opts: grain (pixel noise, default on), wood (far paintings, issue #228: forest areas get alpha .95, so the far ground's snow
     // leaves them dark: GameLight's WL_FARGROUND).
-    function* paintPatchSteps(d, size, classes = false, {grain = true, wood = false} = {}) {
+    // grainScale: the noise's strength (a half-size painting has half: a full-size one seen from as far is averaged that much)
+    function* paintPatchSteps(d, size, classes = false, {grain = true, wood = false, grainScale = 1} = {}) {
       const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d'), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
@@ -837,7 +846,7 @@
       // the grain, in strips of 256 rows
       if (grain) for (let y0 = 0; y0 < size; y0 += 256) {
         const h = Math.min(256, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
-        for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
+        for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12 * grainScale;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }
       yield* streetClassSteps(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));
       // (and the buildings .84: seen from far, a block's walls and shadows keep a share of the snow off it)
@@ -908,11 +917,27 @@
     }
     const patchMats = {water: new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})};// always in front of the sea-level ground under it
     patchMats.water.userData.noSnow = true;// (issue #191: water takes no snow)
-    const groundOf = canvas => {const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;return {tex, mat: new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35})};};
+    const groundTex = canvas => {const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;return tex;};
+    const groundMat = tex => ({tex, mat: new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35})});
+    const groundOf = canvas => groundMat(groundTex(canvas));
+    // (a painting made when it is first drawn, not at the start: TexMemory.lazyCanvas)
+    const groundLazy = (size, make) => groundMat(TXM.lazyCanvas(T, size, size, make, tex => {tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;}));
+    // A patch's near painting (issue #242): at full size (nearSize, up to 4096²: 85 MB on the graphics card) only while you are
+    // near the patch (TXM.sharp: within 600 m, back to half size beyond 900 m), painted then in steps of a few ms
+    // (paintJobs, run in update); the half-size one (lowSize) and the far painting are painted when they are first drawn (a
+    // patch you never see is never painted) and then kept on the graphics card only. The random numbers the paintings used at
+    // the start are skipped, so everything made after them is as before.
+    const TXM = W.TexMemory, paintJobs = TXM && lib.skipRand ? TXM.Runner(() => performance.now()) : null;
     const patches = districts.map(d => {
       const P = {d, farTrees: [], nearImagery: 'none'}, W = d.x1 - d.x0, H = d.s1 - d.s0;
       P.nearSize = Math.min(4096, 2 ** Math.ceil(Math.log2(Math.max(W, H) / .8)));P.farSize = Math.min(2048, P.nearSize / 2);
-      P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize, false, {wood: true}));city.ground(P.near.mat);P.far.mat.userData.farGround = true;
+      P.lowSize = paintJobs ? TXM.halfSize(P.nearSize) : P.nearSize;P.sharpTex = null;P.want = false;P.job = null;P.photo = false;
+      if (paintJobs) {
+        const lowSize = P.lowSize, farSize = P.farSize;
+        P.near = groundLazy(lowSize, () => paintPatch(d, lowSize, false, {grainScale: lowSize / P.nearSize}));lib.skipRand(P.nearSize * P.nearSize);
+        P.far = groundLazy(farSize, () => paintPatch(d, farSize, false, {wood: true}));lib.skipRand(farSize * farSize);
+      } else {P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize, false, {wood: true}));}
+      P.low = P.near.tex;city.ground(P.near.mat);P.far.mat.userData.farGround = true;
       // The near ground tiles are cut from the street surface when the camera first comes near (update), not all at the start.
       for (let tx = d.x0; tx < d.x1 - 1e-6; tx += PATCH_TILE) for (let ts = d.s0; ts < d.s1 - 1e-6; ts += PATCH_TILE) {
         const x1 = Math.min(d.x1, tx + PATCH_TILE), s1 = Math.min(d.s1, ts + PATCH_TILE);
@@ -982,8 +1007,8 @@
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
     }
     // Aerial imagery for a patch: tiles are drawn straight into its ground canvas (a mosaic of a whole patch would be too big).
-    function patchImagery(P, which, zoom, token) {
-      const d = P.d, target = P[which].tex.image, ctx = target.getContext('2d'), kx = target.width / (d.x1 - d.x0), ks = target.height / (d.s1 - d.s0);
+    function patchImagery(P, target, zoom, token) {
+      const d = P.d, ctx = target.getContext('2d'), kx = target.width / (d.x1 - d.x0), ks = target.height / (d.s1 - d.s0);
       const lat0 = data.origin.lat, lon0 = data.origin.lon, lonOf = x => lon0 + x / KX, latOf = s => lat0 - s / 111320;
       const x0 = Math.floor(lonToX(lonOf(d.x0), zoom)), x1 = Math.floor(lonToX(lonOf(d.x1), zoom)), y0 = Math.floor(latToY(latOf(d.s0), zoom)), y1 = Math.floor(latToY(latOf(d.s1), zoom));
       const tmp = document.createElement('canvas');tmp.width = tmp.height = 256;const t = tmp.getContext('2d', {willReadFrequently: true}), lut = new Uint8ClampedArray(256);for (let i = 0; i < 256; i++) lut[i] = 255 * Math.pow(i / 255, .58);
@@ -1007,8 +1032,8 @@
       });
     }
     // Roofs lean in the photo: cover the lean zones with the map painting (as maskLean does for the old square).
-    function patchLean(P, which, base) {
-      const d = P.d, target = P[which].tex.image, size = target.width, kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), lean = data.imageryLean || [0, 0];
+    function patchLean(P, target, base) {
+      const d = P.d, size = target.width, kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), lean = data.imageryLean || [0, 0];
       const mask = document.createElement('canvas');mask.width = mask.height = size;const m = mask.getContext('2d');m.fillStyle = '#000';
       const poly = pts => {m.beginPath();pts.forEach((p, i) => {const u = (p[0] - d.x0) * kx, v = (p[1] - d.s0) * ks;i ? m.lineTo(u, v) : m.moveTo(u, v);});m.closePath();m.fill();};
       const sweep = (ring, h) => {const dx = lean[0] * h, dz = lean[1] * h;poly(ring);poly(ring.map(p => [p[0] + dx, p[1] + dz]));ring.forEach((a, i) => {const b = ring[(i + 1) % ring.length];poly([a, b, [b[0] + dx, b[1] + dz], [a[0] + dx, a[1] + dz]]);});};
@@ -1017,19 +1042,44 @@
       const fill = document.createElement('canvas');fill.width = fill.height = size;const f = fill.getContext('2d');f.drawImage(base, 0, 0);f.globalCompositeOperation = 'destination-in';f.filter = 'blur(2px)';f.drawImage(mask, 0, 0);
       target.getContext('2d').drawImage(fill, 0, 0);
     }
-    async function loadPatchImagery(P, which, token) {
-      const zoom = which === 'near' ? 17 : 15, r = await patchImagery(P, which, zoom, token);
-      if (token !== imageryToken || r.loaded <= r.failed) return false;
-      const img = P[which].tex.image, base = paintPatch(P.d, img.width), d = P.d, kx = img.width / (d.x1 - d.x0), ks = img.height / (d.s1 - d.s0);
-      if (which === 'near') {patchLean(P, which, base);overlayStreets(img, d.roads, (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks], kx);}
-      fillShadows(img, base);
-      P[which].tex.needsUpdate = true;return true;
+    // The photo goes into the patch's near painting as it is now (full size when you are near): the map is painted again under it
+    // (where a tile does not load), then the photo, the roofs' lean and the streets over it.
+    async function loadPatchImagery(P, token) {
+      const tex = P.near.tex, d = P.d, size = tex === P.low ? P.lowSize : P.nearSize, base = paintPatch(d, size, false, {grainScale: size / P.nearSize}), img = copyOf(base);
+      const r = await patchImagery(P, img, 17, token);
+      if (token !== imageryToken || r.loaded <= r.failed || P.near.tex !== tex) return false;
+      const kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0);
+      patchLean(P, img, base);overlayStreets(img, d.roads, (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks], kx);fillShadows(img, base);
+      tex.image = img;tex.needsUpdate = true;P.photo = true;return true;
     }
     function patchesImagery(on, token) {
       for (const P of patches) {
-        if (!on) {for (const w of ['near', 'far']) {restore(P[w].tex.image, paintPatch(P.d, P[w].tex.image.width));P[w].tex.needsUpdate = true;}P.nearImagery = 'none';continue;}
+        if (!on) {
+          // (the photo goes: a full-size painting is given back, and painted again from the map by update; a half-size one now)
+          if (P.photo) {if (P.sharpTex) unsharpen(P);else {P.low.image = paintPatch(P.d, P.lowSize, false, {grainScale: P.lowSize / P.nearSize});P.low.needsUpdate = true;}P.photo = false;}
+          P.nearImagery = 'none';continue;
+        }
         P.nearImagery = 'wanted';// (the far ground stays drawn, issue #228)
       }
+    }
+    // Full size near the patch, half size far from it (see TXM.sharp above).
+    function unsharpen(P) {
+      if (P.job) {paintJobs.cancel(P.job);P.job = null;}
+      if (!P.sharpTex) return;
+      P.near.mat.map = P.near.tex = P.low;P.sharpTex.dispose();P.sharpTex = null;
+      if (P.photo) {P.photo = false;if (imageryState === 'on') P.nearImagery = 'wanted';}
+    }
+    function sharpen(P, dist) {
+      if (!paintJobs || P.lowSize >= P.nearSize) return;
+      P.want = TXM.sharp(P.want, dist);
+      if (!P.want) {unsharpen(P);return;}
+      if (P.sharpTex || P.job) return;
+      const job = P.job = paintPatchSteps(P.d, P.nearSize);
+      paintJobs.add(job, canvas => {
+        if (P.job !== job) return;P.job = null;
+        const tex = groundTex(canvas);P.sharpTex = P.near.tex = P.near.mat.map = tex;
+        if (P.photo || imageryState === 'on') {P.photo = false;P.nearImagery = 'wanted';}// (the photo again, into the full-size painting)
+      });
     }
     // Near imagery for a patch loads when the camera first comes within 700 m of it (a few hundred tiles at zoom 17).
     function update(camera) {
@@ -1042,9 +1092,11 @@
       if (!patches.length) return;
       for (const P of patches) {
         const d = P.d, dist = Math.hypot(l.x - Math.max(d.x0, Math.min(d.x1, l.x)), l.s - Math.max(d.s0, Math.min(d.s1, l.s)));
-        if (P.nearImagery === 'wanted' && imageryState === 'on' && dist < 700) {P.nearImagery = 'loading';const token = imageryToken;loadPatchImagery(P, 'near', token).then(ok => {if (token === imageryToken) P.nearImagery = ok ? 'on' : 'failed';});}
+        sharpen(P, dist);
+        if (P.nearImagery === 'wanted' && imageryState === 'on' && dist < 700 && !P.job) {P.nearImagery = 'loading';const token = imageryToken;loadPatchImagery(P, token).then(ok => {if (token === imageryToken && P.nearImagery === 'loading') P.nearImagery = ok ? 'on' : 'failed';});}
         for (const t of P.farTrees) t.group.visible = Math.hypot(l.x - t.x, l.s - t.s) < FAR_TREE_REACH;
       }
+      if (paintJobs && paintJobs.busy) paintJobs.step(4);// (a full-size near painting, a few ms a frame)
     }
 
     // ---------- Sky and hills ----------
@@ -1266,7 +1318,7 @@
       // (issue #231) a point (world x, z) in a street's passage through a building or on a taken-away shed: no parked vehicle there
       passageAt: (x, z) => {const l = toLocal(x, z);return !!passFound.list && (passFound.list.some(P => P.quads.some(q => BP.inside(l.x, l.s, q))) || passFound.goneRings.some(r => BP.inside(l.x, l.s, r)));},
       passages: passFound,
-      west: westWorld, districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill, facadeFills};
+      west: westWorld, districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, get groundPaintings() {return patches.map(P => ({name: P.d.name, size: P.near.tex === P.low ? P.lowSize : P.nearSize, full: P.nearSize, painting: !!P.job}));}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill, facadeFills};
   }
   return {create, walkRects, openEdges, PLAY_HALF};
 });
