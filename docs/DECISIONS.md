@@ -105,7 +105,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Where:** `game-beds.js` (new: the beds, the rules, the fade), `game-homes.js` (`bedsOf`), `game-main.js` (`beds`, `bedPrompt`, `wakeInBed`, the start, the map marker), `game-arsenal-ops.js` (a lost mission while down wakes you in your bed), `case-game.js` (`onFinish` says if you were down), `game-progress.js` (the key `haarklous-spawn-v1` is part of the account progress), `index.html` (the script and the controls), `tests/beds.test.cjs`.
 - **Checked:** `node --test tests/beds.test.cjs` (the fallback rules, set / reset, the bed prompt's distance and direction, the saved text, the progress key). In the browser: beside the 17A bed the prompt shows; □ fades to "You slept" and saves the spawn; the prompt then says "Your spawn point"; the 🛏 is on the map; the prompt shows at the Rathkes gate 501 double bed; no prompt from the hall behind the wall the 17A bed stands against (it did show there before the wall check was added); a wake from far away puts you beside the bed; a new start of the game (same browser profile) starts beside the bed; □ at the bed again resets it.
 - **Not checked:** a real knock-out in the hostage rescue or an Arsenalet mission (the wake itself was checked); a bed in a bought flat with a real account online (the rules for it are Node-tested).
-- **Status:** PR (branch `fix/issues-181-182-185`), not merged yet.
+- **Status:** PR #201 (https://github.com/jonatsl/haarklous-online/pull/201, branch `fix/issues-181-182-185`), not merged yet.
 
 ### 2026-12-03 · Camouflage covers the whole body (issue #182)
 - **What:** the camouflage clothes from Arsenalet now cover the whole figure: jacket and sleeves, trousers, gloves, the neck and a balaclava over the head and face. Only a band round the eyes, the eyes and the boots stay as they are. The vest is still worn over the suit; the separate hood is gone (the balaclava does its work).
@@ -116,7 +116,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Not changed:** your own first-person view in the arena shows only the weapon (no arms are drawn there), so there is nothing to dress. The mission people (guards, police, robbers, dealers) do not wear camouflage.
 - **Checked:** the game starts without errors (load check). Screenshots of a team deathmatch bot standing in the pine wood, before and after: before, teal sleeves, dark trousers and a bare face; after, the whole figure in the woodland pattern, close up the eye opening shows.
 - **Not checked:** a real second player online wearing it (the same `dress` code runs for remote players as for bots).
-- **Status:** PR (branch `fix/issues-181-182-185`), not merged yet.
+- **Status:** PR #201 (https://github.com/jonatsl/haarklous-online/pull/201, branch `fix/issues-181-182-185`), not merged yet.
 
 ### 2026-12-03 · No enemies on the map in shooting games and prop hunt (issue #181)
 - **What:** while you play a game against other players, the minimap and the big map no longer show your enemies (no arrow, no name).
@@ -128,7 +128,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Where:** `game-map.js` (`hiddenOnMap`, pure), `game-main.js` (`mapSide`: which game, game id and team each player is in; `lobbyArrows` uses both), `tests/map.test.cjs`.
 - **Checked:** `node --test tests/map.test.cjs` (the rule for every mode: who is hidden for whom). The game starts without errors (load check) and `mapSide()` gives your side in an arena game.
 - **Not checked:** two real players online in one game (the hiding of a real remote player's arrow was not seen on screen).
-- **Status:** PR (branch `fix/issues-181-182-185`), not merged yet.
+- **Status:** PR #201 (https://github.com/jonatsl/haarklous-online/pull/201, branch `fix/issues-181-182-185`), not merged yet.
 
 ### 2026-11-24 · Doors open again, and a jump no longer goes through a closed door
 - **What was wrong:**
