@@ -16,10 +16,10 @@
  * SkiJump.Wind(seed) -> {at(t) -> {head, side}} gentle changes and gusts.
  */
 (function (root, factory) {
-  const api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
+  const node = typeof module === 'object' && module.exports, api = factory(node ? require('./ski-kit.js') : root.SkiKit);
+  if (node) module.exports = api;
   else root.SkiJump = api;
-})(typeof window === 'undefined' ? globalThis : window, function () {
+})(typeof window === 'undefined' ? globalThis : window, function (Kit) {
   'use strict';
   const G = 9.81, RAD = Math.PI / 180, RHO = 1.15, MASS = 72;// air (cold, 370 m), the jumper with skis, suit and helmet
   const TABLE = 3.0, K = 120, HS = 134, METER = 1.8;// take-off table height over the knoll; distance points per metre (large hill)
@@ -143,8 +143,8 @@
         // Crouch (left stick down): less air drag. Balance: drifts a little, the stick holds it; off balance costs speed.
         j.crouch += (clamp(input.crouch ?? .5, 0, 1) - j.crouch) * Math.min(1, dt * 4);
         j.balance = clamp(j.balance + ((rng() - .5) * 1.4 + j.balance * .9 - (input.balance || 0) * 2.2) * dt, -1, 1);
-        const p = H.inrun.at(j.sb), drag = .5 * RHO * inrunDrag(j.crouch) * j.v * j.v / MASS, fr = MU * (G * Math.cos(p.a) + (isFinite(p.r) ? j.v * j.v / p.r : 0)) * (1 + Math.abs(j.balance) * .8);
-        j.v = Math.max(0, j.v + (G * Math.sin(p.a) - fr - drag) * dt);
+        const p = H.inrun.at(j.sb);
+        j.v = Math.max(0, j.v + Kit.accel({v: j.v, slope: p.a, mu: MU * (1 + Math.abs(j.balance) * .8), cdA: inrunDrag(j.crouch), mass: MASS, curv: isFinite(p.r) ? 1 / p.r : 0}) * dt);
         if (input.takeoff && j.pressT == null) j.pressT = j.t;
         j.sb -= j.v * dt;
         if (j.sb <= 0) {
@@ -188,7 +188,7 @@
       // Landed (sliding out) or fallen (tumbling down): along the profile, braking in the out-run, stopping on the counter-slope.
       const s = H.slope(j.d), fall = j.phase === 'fall';
       const brake = j.d > 150 ? 2.6 + 3 * clamp(input.brake || 0, 0, 1) : 2.2 * clamp(input.brake || 0, 0, 1);
-      j.v += (G * Math.sin(s) - (fall ? .45 : .04) * G * Math.cos(s) - .5 * RHO * .45 * j.v * j.v / MASS - (j.v > .3 ? brake : 0)) * dt;
+      j.v += Kit.accel({v: j.v, slope: s, mu: fall ? .45 : .04, cdA: .45, mass: MASS, brake: j.v > .3 ? brake : 0}) * dt;
       if (j.v <= .25 && (s <= .05 || fall)) {j.v = 0;j.phase = 'done';ev('stop');return j.events;}
       j.v = Math.max(j.v, s > .05 ? .3 : 0);
       j.d += j.v * Math.cos(s) * dt;j.y = H.groundY(j.d);j.o *= Math.max(0, 1 - dt * .5);
