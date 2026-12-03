@@ -77,7 +77,7 @@
   // Holmenkollen (issue #193): the ski jump, the chapel and the hotel are modelled by holmenkollen-model.js; the ground under the landing hill takes its profile.
   if (window.HolmenkollenModel && window.HOLMENKOLLEN && window.SkiJump) window.HolmenkollenModel.prepare(DISTRICTS, window.HOLMENKOLLEN, window.District, window.SkiJump.hill(window.HOLMENKOLLEN.jump).groundY);
   // Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200): their rooms are cut in now.
-  const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District) : [];
+  const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District, window.WEST && window.WestTiles ? {W: window.WEST, WT: window.WestTiles} : null) : [];
   // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js (round the café room the places cut, issue #212), so the patch's plain block goes.
   if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.

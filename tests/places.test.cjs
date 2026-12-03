@@ -80,7 +80,8 @@ function planOf(q) {
 test('every place is cut into its real building, behind a street wall, and no room overlaps another', () => {
   const {preps, before, oldBefore, taken, oldTaken} = world();
   assert.ok(preps.length >= 60, `${preps.length} rooms cut`);
-  assert.ok(preps.length >= list.length - 3, `only ${preps.length} of ${list.length} places fit (${list.filter(p => !preps.some(q => q.p === p)).map(p => p.id).join(', ')})`);
+  const here = list.filter(p => p.patch !== 'west');// (the west's rooms: tests/west-places.test.cjs)
+  assert.ok(preps.length >= here.length - 3, `only ${preps.length} of ${here.length} places fit (${here.filter(p => !preps.some(q => q.p === p)).map(p => p.id).join(', ')})`);
   const rects = [];
   for (const q of preps) {
     const F = q.frame, at = q.at, room = [at(0, 0), at(F.W, 0), at(F.W, F.D), at(0, F.D)];

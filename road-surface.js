@@ -131,7 +131,7 @@
     return {segs, get: (x, s) => map.get((Math.floor(x / cell) + 32768) * 65536 + Math.floor(s / cell) + 32768)};
   }
 
-  function create({natural, grids = [], gridFor = () => null, sets = [], slabsAt = null, sigma = SIGMA, bridges = [], paths = [], playHalf = 0}) {
+  function create({natural, grids = [], gridFor = () => null, sets = [], slabsAt = null, sigma = SIGMA, bridges = [], paths = [], playHalf = 0, easeFrom = .5}) {
     const all = chainsOf(sets, slabsAt), t0 = Date.now();
     // Paths of their own (issue #147, river-path.js: Akerselva's turvei): a band like a street with no kerb, no pavement and
     // no traffic, flat across and smoothed along; it has its say only on its own band, and the car streets it meets or
@@ -630,6 +630,8 @@
       return P && P.step > g.step ? {P, db, ox, os} : null;
     }
     const easeStep = (g, x, s) => {const q = seamOf(g, x, s);return q ? g.step + (q.P.step - g.step) * (1 - smooth(0, SEAM_IN, q.db)) : g.step;};
+    // (easeFrom: where the easing starts, in grid steps past the kerb; the west starts it at the kerb, issue #219, so the ground
+    // beside a street held up over the metro's cut at Bekkestua slopes away evenly instead of a shelf and a steep bank)
     function side(e, R, nat, g, st = g.step) {
       let dP = Infinity, dR = Infinity, ed = 99, slab = 0, line = 0, deep = -Infinity, inside = 0, pk = 0, onCar = false, under = false;
       for (const {c, Y, T} of e) {
@@ -642,7 +644,7 @@
       }
       const dS = Math.min(dP, dR), S = R + (dP <= dR ? KERB_H : -VERGE);
       // (the white edge line stops where carriageways overlap: junctions, slip roads)
-      return {h: Number.isNaN(R) ? nat : S + (nat - S) * smooth(.5 * st, 2 * st, dS), ed, pd: Math.min(99, dP), slab, line: inside === 1 ? line : 0, dS, pk: onCar && !under ? 0 : pk};
+      return {h: Number.isNaN(R) ? nat : S + (nat - S) * smooth(easeFrom * st, 2 * st, dS), ed, pd: Math.min(99, dP), slab, line: inside === 1 ? line : 0, dS, pk: onCar && !under ? 0 : pk};
     }
     const entriesOf = list => list.map(o => ({c: chains[o.c], Y: Math.abs(o.y), T: o.t}));
     function fieldsAt(x, s, nat, g, list = near(x, s, [])) {

@@ -878,7 +878,7 @@
     if (westTer) {
       westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
-        geoNear, geoFar, horizonMat, paint: paintPatch, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld,
+        geoNear, geoFar, horizonMat, paint: paintPatch, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, facadeFills,
         plantTrees: (parent, list, shadow, kind) => plantTrees(parent, list, shadow, kind === 'far' ? crownGeoFar : lightCrowns, lightTrunk),
         waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});

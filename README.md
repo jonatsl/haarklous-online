@@ -22,7 +22,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Ski down the pistes of Grefsenkleiva, the ski centre on Grefsenkollen, and race the slalom against the clock. The pistes have snow all year.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
-- Walk into about 85 real shops, cafés, pubs and churches, at their real addresses in the centre and near home.
+- Walk into about 130 real shops, cafés, pubs and churches, at their real addresses in the centre, near home and in the west.
 - Buy new clothes in the clothes shops and get a new haircut, beard or moustache at the barbers. Other players see your look.
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
 - With the money you earn you can buy a flat: in the stairwells round Haarklous plass or in one of 50 real buildings round the city (the map shows which are for sale). It is yours alone: nobody else can own it or unlock its door.
