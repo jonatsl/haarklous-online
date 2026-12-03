@@ -529,11 +529,17 @@
         vec2 ddx = dFdx(uvT * 1024.0), ddy = dFdy(uvT * 1024.0);
         float lod = max(0.0, .5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
         vec4 tc = texture2D(uTrAtlas, uvT);
-        vec4 tex = vec4(tc.rgb, tc.a * (1.0 + lod * (.32 - .14 * bare)) * (1.0 - .28 * bare));// (bare twigs: thin lines, a light haze far away)
+        vec4 tex = vec4(tc.rgb, tc.a * (1.0 + lod * (.32 - .14 * bare)));
+        #ifndef TR_BAKE
+          tex.a *= 1.0 - .28 * bare;// (bare twigs near: thin lines; in the impostors they stay a haze round the branches)
+        #endif
         #ifndef TR_DEPTH
         vec3 fn = normalize(cross(dFdx(vTrP), dFdy(vTrP)));
         if (isBark < .5) tex.rgb *= mix(1.0, .55, smoothstep(.0, -.75, fn.y));// (the underside of a branch is in its own shade)
         if (isBark > .5) {vec3 bc = texture2D(uTrBark, vTrUvA).rgb;tex = vec4(bc * mix(uTrBarkLo, uTrBarkHi, smoothstep(uTrBarkMix.x, uTrBarkMix.y, vTrP.y)), 1.0);}
+        #ifdef TR_BAKE
+          if (isBark > .5) tex.rgb *= .72;// (far away a white birch trunk is not a bright tick)
+        #endif
         // autumn: the leaves turn yellow (most), orange-red (some trees), at slightly different times
         if (isLeaf > .5 && uTrAutumn > .001 && bare < .5) {
           float k = clamp(uTrAutumn * 1.35 - vTrSeed * .45, 0.0, 1.0), n = trHash(floor(uvT * 96.0));
@@ -706,15 +712,17 @@
 
     // ---------------- The near field: full models round the camera ----------------
     function nearField(parent) {
-      const meshes = [], sources = new Set(), buf = [], buckets = Array.from({length: MODELS.length}, () => []), local = new T.Vector3();
+      // Two meshes a model: within SHADOW_R of the camera they cast shadows (the sun's shadow covers ±42 m round you), beyond not.
+      const SHADOW_R = 46, NM = MODELS.length, meshes = [], sources = new Set(), buf = [], buckets = Array.from({length: 2 * NM}, () => []), local = new T.Vector3();
       let last = null, dirty = true, total = 0;
       function meshFor(i, need) {
         let im = meshes[i];
         if (!im || im.userData.cap < need) {
           if (im) {im.removeFromParent();im.dispose();}
           const cap = Math.max(64, 1 << Math.ceil(Math.log2(need + 1)));
-          im = new T.InstancedMesh(geos[i], nearMat(MODELS[i].kind), cap);im.userData.cap = cap;im.userData.noMerge = true;im.name = 'Trees (near) ' + MODELS[i].id;
-          im.castShadow = true;im.receiveShadow = true;im.frustumCulled = false;im.customDepthMaterial = depthMat;im.count = 0;parent.add(im);meshes[i] = im;
+          const mi = i % NM, sh = i < NM;
+          im = new T.InstancedMesh(geos[mi], nearMat(MODELS[mi].kind), cap);im.userData.cap = cap;im.userData.noMerge = true;im.name = 'Trees (near' + (sh ? '' : ', no shadow') + ') ' + MODELS[mi].id;
+          im.castShadow = sh;im.receiveShadow = true;im.frustumCulled = false;im.customDepthMaterial = depthMat;im.count = 0;parent.add(im);meshes[i] = im;
         }
         return im;
       }
@@ -725,7 +733,7 @@
         for (const b of buckets) b.length = 0;buf.length = 0;
         const rr = NEAR_R + 6, rr2 = rr * rr;
         for (const src of sources) src.near(local.x, local.z, rr, buf);
-        for (const r of buf) {const dx = r.x - local.x, dy = r.y - local.y, dz = r.s - local.z;if (dx * dx + dy * dy + dz * dz < rr2) buckets[r.m].push(r);}
+        for (const r of buf) {const dx = r.x - local.x, dy = r.y - local.y, dz = r.s - local.z;if (dx * dx + dy * dy + dz * dz < rr2) buckets[r.m + (dx * dx + dz * dz < SHADOW_R * SHADOW_R ? 0 : NM)].push(r);}
         total = 0;
         buckets.forEach((b, i) => {
           if (!b.length) {if (meshes[i]) {meshes[i].count = 0;meshes[i].visible = false;}return;}
