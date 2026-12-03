@@ -21,7 +21,16 @@ require(path.join(ROOT, 'surroundings-data.js'));window.District = require(path.
 for (const f of ['gamle-oslo', 'myrens', 'loren', 'okern']) require(path.join(ROOT, `${f}-data.js`));
 require(path.join(ROOT, 'surroundings.js'));
 const D = window.SURROUNDINGS, DIST = window.DISTRICTS.map(d => window.District.decode(d));
-const RECTS = window.Surroundings.walkRects(D.terrain.half, window.Surroundings.PLAY_HALF, DIST);
+// The west of Oslo (issue #219): its tiles' walkable boxes too (west-data.js, built round the player as you come near).
+const WEST_RECTS = (() => {
+  const keep = window.DISTRICTS;window.DISTRICTS = [];
+  for (const f of ['mollergata', 'grefsen', 'holmenkollen']) require(path.join(ROOT, `${f}-data.js`));
+  const all = [...keep, ...window.DISTRICTS].map(d => window.District.decode(d));window.DISTRICTS = keep;
+  require(path.join(ROOT, 'west-data.js'));const WT = require(path.join(ROOT, 'west-tiles.js'));window.WestTiles = WT;const WW = require(path.join(ROOT, 'west-world.js'));
+  const half = D.terrain.half, others = (x, s) => (Math.abs(x) <= half && Math.abs(s) <= half) || all.some(d => window.District.covers(d, x, s));
+  return WW.playBoxes(window.WEST, others, WT).map(b => b.play);
+})();
+const RECTS = [...window.Surroundings.walkRects(D.terrain.half, window.Surroundings.PLAY_HALF, DIST), ...WEST_RECTS];
 const osm = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'assets/osm/transit-osm.json.gz'))).toString());
 const LAT0 = D.origin.lat, LON0 = D.origin.lon, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
 const loc = p => [(p.lon - LON0) * KX, (LAT0 - p.lat) * 111320];

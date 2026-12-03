@@ -466,7 +466,12 @@
     // static solids (a car that fails keeps its number but is never drawn or in the way).
     // Every parked bicycle and moped can be ridden (issue #195): game-bikes.js gives the fleet their classes.
     const bikes = window.GameBikes ? window.GameBikes.create({T, lib, audio, VH}) : null;
-    fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, ok: q => {
+    // The west of Oslo's parked vehicles (issue #219, west-parking-data.js): made with the rest, numbered after every older vehicle
+    // (below); each place is checked once its west tile is built (its street surface and solids come with the tile).
+    const WP = window.WEST_PARKING && world.west && window.WestTiles ? window.WEST_PARKING : null, westIx = WP ? window.WestTiles.index(window.WEST) : null;
+    const extra = WP ? {cars: GP.unpack(WP.cars), small: GP.unpack(WP.small)} : null;
+    const ready = westIx ? (x, z) => {const l = world.toLocal(x, z), k = westIx.at(l.x, l.s);return k < 0 || world.west.level(k) === 2;} : null;
+    fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, extra, ready, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
       if (atDoor(q)) {fleet.voidAtDoors = (fleet.voidAtDoors || 0) + 1;return false;}// in front of a shop's door: an empty number
       // not in a bus or tram lane (issue #111): the bus's swept path and the car's half width (a refused place keeps its number)
@@ -504,6 +509,8 @@
   }
   // The parked bicycles and mopeds you can ride (issue #195), after every older vehicle so their numbers stay.
   if (fleet && fleet.smallVehicles) {fleet.smallVehicles.forEach((v, k) => {v.index = vehicles.length + k;});vehicles.push(...fleet.smallVehicles);}
+  // The west of Oslo's parked vehicles (issue #219): after every older vehicle (9232 and on), the cars first, then the bicycles and mopeds.
+  if (fleet && fleet.extraCars) {for (const v of [...fleet.extraCars, ...fleet.extraSmallVehicles]) {v.index = vehicles.length;vehicles.push(v);}if (world.west) world.west.onTile(() => fleet.touch());}
   vehicles.forEach(v => {v.spawn = v.netGet();});
   vehicles.forEach(v => {if (!v.lazy) scene.add(v.group);});// a parked fleet vehicle adds its own when it is built
   vehicles.filter(v => v.kind === 'excavator').forEach(ex => {

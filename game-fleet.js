@@ -41,7 +41,11 @@
   SHAPES.taxi = {...SHAPES.estate, sign: true};
   const C = {glass: 0x29323b, trim: 0x1e2124, tyre: 0x17181a, rim: 0xaab0b6, light: 0xe4ebef, red: 0xa3191c, plate: 0xf2f2ee, sign: 0xf6dc6a, cargo: 0xeeeeea, chassis: 0x2a2c2f, seat: 0x222326, chrome: 0xc4c8cc, orange: 0xe08a1e};
 
-  function create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok = () => true, bikes = null}) {
+  // extra: a second plan (the west of Oslo, issue #219: west-parking-data.js) made the same way, returned as extraCars and
+  //   extraSmallVehicles so the game can number them after every older vehicle; they share the instanced meshes and the layer.
+  // ready(x, z): may the place be checked now? (A west place only once its tile is built: its ground and solids come with it.)
+  //   Until then it is not drawn; touch() redraws when a tile came in.
+  function create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok = () => true, bikes = null, extra = null, ready = null}) {
     const P = window.GameParking, TYPES = P.TYPES, COLOURS = P.COLOURS;
     // ---------- One material, paint by instance ----------
     const mat = new T.MeshStandardMaterial({vertexColors: true, roughness: .42, metalness: .22});
@@ -298,21 +302,25 @@
       const v = it.v, k = tkey(v ? v.x : it.x, v ? v.z : it.z);
       if (it.tile !== k) {if (it.tile !== null) {const l = tiles.get(it.tile);l.splice(l.indexOf(it), 1);}if (!tiles.has(k)) tiles.set(k, []);tiles.get(k).push(it);it.tile = k;}
     }
-    const t0 = performance.now(), cars = [], small = [], smallVehicles = [];let voids = 0, okMs = 0, checked = 0;
-    for (const rec of plan.cars) {
-      const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), v = rec.type === 'motorcycle' ? new FleetBike(rec, p, yaw) : new FleetCar(rec, p, yaw);
-      moved(v.item);cars.push(v);
+    const t0 = performance.now(), cars = [], small = [], smallVehicles = [], extraCars = [], extraSmallVehicles = [];let voids = 0, okMs = 0, checked = 0;
+    function make(part, carList, smallList, isExtra) {
+      for (const rec of part.cars) {
+        const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), v = rec.type === 'motorcycle' ? new FleetBike(rec, p, yaw) : new FleetCar(rec, p, yaw);
+        if (isExtra) v.item.extra = true;moved(v.item);carList.push(v);
+      }
+      for (const rec of part.small) {
+        if (smallClass[rec.type]) {const v = new smallClass[rec.type](rec, toWorld(rec.x, rec.s), localHeadingToYaw(rec.heading));if (isExtra) v.item.extra = true;moved(v.item);small.push(v.item);smallList.push(v);continue;}
+        const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), t = TYPES[rec.type], f = {x: -Math.sin(yaw), z: -Math.cos(yaw)}, r = {x: -f.z, z: f.x}, y = heightAt(p.x, p.z);
+        const it = {x: p.x, z: p.z, y, yaw, rec, type: rec.type, colour: colourOf(rec.colour), name: nameOf(rec.type, rec.colour), m: new Float32Array(16), tile: null, state: 0, extra: isExtra};
+        it.foot = {points: [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => ({x: p.x + f.x * a * t.L / 2 + r.x * b * t.W / 2, z: p.z + f.z * a * t.L / 2 + r.z * b * t.W / 2})), minY: y - .2, maxY: y + t.H, kind: 'vehicle'};
+        const xs = it.foot.points.map(q => q.x), zs = it.foot.points.map(q => q.z);it.foot.bounds = {minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs)};
+        moved(it);small.push(it);
+      }
     }
-    for (const rec of plan.small) {
-      if (smallClass[rec.type]) {const v = new smallClass[rec.type](rec, toWorld(rec.x, rec.s), localHeadingToYaw(rec.heading));moved(v.item);small.push(v.item);smallVehicles.push(v);continue;}
-      const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), t = TYPES[rec.type], f = {x: -Math.sin(yaw), z: -Math.cos(yaw)}, r = {x: -f.z, z: f.x}, y = heightAt(p.x, p.z);
-      const it = {x: p.x, z: p.z, y, yaw, rec, type: rec.type, colour: colourOf(rec.colour), name: nameOf(rec.type, rec.colour), m: new Float32Array(16), tile: null, state: 0};
-      it.foot = {points: [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => ({x: p.x + f.x * a * t.L / 2 + r.x * b * t.W / 2, z: p.z + f.z * a * t.L / 2 + r.z * b * t.W / 2})), minY: y - .2, maxY: y + t.H, kind: 'vehicle'};
-      const xs = it.foot.points.map(q => q.x), zs = it.foot.points.map(q => q.z);it.foot.bounds = {minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs)};
-      moved(it);small.push(it);
-    }
+    make(plan, cars, smallVehicles, false);
+    if (extra) make(extra, extraCars, extraSmallVehicles, true);
     // Every parked one is solid from the start (a place that fails its check is taken out of the layer again).
-    layer = collision.parkedLayer([...cars.map(v => v.footprint()), ...small.map(it => it.v ? it.v.footprint() : it.foot)]);
+    layer = collision.parkedLayer([...cars.map(v => v.footprint()), ...extraCars.map(v => v.footprint()), ...small.map(it => it.v ? it.v.footprint() : it.foot)]);
     const buildMs = performance.now() - t0;
     // The game's check (ok), the same on every computer: a car that fails it is `void` (keeps its number, never drawn or in
     // the way). One that passes stands level on the ground with all its wheels down (unless somebody has moved it already).
@@ -339,7 +347,7 @@
     // ---------- Instanced drawing ----------
     const group = new T.Group();group.name = 'Parked vehicles (issue #113)';scene.add(group);
     const lods = {};// type -> {near, far} InstancedMesh
-    const count = {};for (const v of cars) count[v.type] = (count[v.type] || 0) + 1;for (const it of small) count[it.type] = (count[it.type] || 0) + 1;
+    const count = {};for (const v of [...cars, ...extraCars]) count[v.type] = (count[v.type] || 0) + 1;for (const it of small) count[it.type] = (count[it.type] || 0) + 1;
     for (const type of Object.keys(count)) {
       const m = model(type), mk = (geo, shadow) => {
         if (!geo) return null;const im = new T.InstancedMesh(geo, mat, count[type]);im.count = 0;im.frustumCulled = false;im.castShadow = shadow;im.receiveShadow = true;
@@ -360,14 +368,14 @@
           const v = it.v;if (it.state < 0 || (v && v.built)) continue;
           const x = v ? v.x : it.x, z = v ? v.z : it.z, d = Math.hypot(x - cx, z - cz), L = lods[it.type];
           const two = it.type === 'bicycle' || it.type === 'moped' || it.type === 'motorcycle', im = d < (it.type === 'bicycle' ? 60 : NEAR) ? L.near : d < (two ? farTwo : far) ? L.far : null;if (!im) continue;
-          if (!it.state) {pending.push([d, it]);continue;}// drawn once it is checked
+          if (!it.state) {if (!it.extra || !ready || ready(x, z)) pending.push([d, it]);continue;}// drawn once it is checked (a west place once its tile is built)
           if (v) {const k = it.key;if (k[0] !== v.x || k[1] !== v.y || k[2] !== v.z || k[3] !== v.yaw || k[4] !== v.pitch || k[5] !== v.roll) {k[0] = v.x;k[1] = v.y;k[2] = v.z;k[3] = v.yaw;k[4] = v.pitch;k[5] = v.roll;poseMatrix(it.m, v.x, v.y, v.z, v.yaw, v.pitch, v.roll || 0);}}
           const n = im.count++;im.instanceMatrix.array.set(it.m, n * 16);const c = it.colour;im.instanceColor.array[n * 3] = c.r;im.instanceColor.array[n * 3 + 1] = c.g;im.instanceColor.array[n * 3 + 2] = c.b;
           if (im === L.near) drawn.near++;else drawn.far++;
         }
       }
       pending.sort((a, b) => a[0] - b[0]);
-      for (const L of Object.values(lods)) for (const im of [L.near, L.far]) if (im) {im.instanceMatrix.needsUpdate = true;im.instanceColor.needsUpdate = true;}
+      for (const L of Object.values(lods)) for (const im of [L.near, L.far]) if (im) {im.instanceMatrix.needsUpdate = true;im.instanceColor.needsUpdate = true;im.visible = im.count > 0;}// (an empty one is no draw call)
     }
     // Checks the places that came in sight, nearest first, for at most `budget` ms a frame.
     function checkPending(budget = 3) {
@@ -400,10 +408,12 @@
       }
       return best;
     }
-    const stats = () => ({cars: cars.length, rideable: smallVehicles.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
+    const stats = () => ({cars: cars.length, extra: extraCars.length + extraSmallVehicles.length, rideable: smallVehicles.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
     // Every place checked at once (tests and stills): returns how many were left.
-    const checkAll = () => {const n = [...cars.map(v => v.item), ...small].filter(it => !it.state);n.forEach(it => check(it));return n.length;};
-    return {cars, small, smallVehicles, group, lods, material: mat, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
+    const checkAll = () => {const n = [...cars.map(v => v.item), ...extraCars.map(v => v.item), ...small].filter(it => !it.state && (!it.extra || !ready || ready(it.v ? it.v.x : it.x, it.v ? it.v.z : it.z)));n.forEach(it => check(it));return n.length;};
+    // Something the checks wait for has changed (a west tile was built): look again at the next refresh.
+    const touch = () => {fleet.version++;};
+    return {cars, small, smallVehicles, extraCars, extraSmallVehicles, touch, group, lods, material: mat, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
   }
   return {create, NEAR, FAR};
 });
