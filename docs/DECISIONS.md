@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- More of Bygdøy and the fjord (issue #219, last part, PR to come, 3 Dec 2026): most of the north and middle of Bygdøy, the land by Bygdøynes and one piece in the south of Bygdøy now have their streets and buildings (about 630 more). The parked vehicles in the west were planned again on the new map.
+- More of Bygdøy and the fjord (issue #219, last part, PR #223 (https://github.com/jonatsl/haarklous-online/pull/223), 3 Dec 2026): most of the north and middle of Bygdøy, the land by Bygdøynes and one piece in the south of Bygdøy now have their streets and buildings (about 630 more). The parked vehicles in the west were planned again on the new map.
 
 On `main`:
 - Bridges, flats and landmarks in the west (issue #219 part 3, PR #222, merged and live 3 Dec 2026): the streets that cross over a cut or another road in the west are real bridge decks you can drive over and walk under (Bekkestua centre over the metro, Lysaker, Ring 3 and more: 112 bridge pieces from OpenStreetMap). Five flats for sale in the west (Majorstuen, Frogner, Skøyen, Jar, Bekkestua). Better models of the Royal Palace (three pale yellow wings, the columned front with the balcony, the flag, Slottsplassen with the Karl Johan statue), Bislett stadion and Colosseum, and new ones of the National Theatre, the City Hall (two brown brick towers), the Vigeland bridge and the fountain. No hitch when a west tile is painted, and a faster start.
@@ -129,7 +129,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - To fill them later: `python tools/fetch-west.py --osm-only` (run it more than once; the servers often refuse), then `python tools/fetch-west.py --osm-only --from-cache`, `python tools/make-west.py`, `node tools/make-west-places.cjs`, `node tools/make-homes.cjs`, `node tools/make-west-parking.cjs`, `node tools/make-transit.cjs`, and the tests. The west's vehicle numbers may change again; the older ones must not.
 - **Where:** `assets/osm/west-osm.json.gz`, `west-data.js`, `west-parking-data.js`, `transit-data.js`, `haarklous-game.html`; docs. No code change, no Worker change, no new controls.
 - **Checked:** the whole suite once after the last change (510 tests pass; no test pins the vehicle total, the west traffic test checks the plan is up to date and that no vehicle stands in a building or the water); load check (vehicles 12,598, the file 14.2 MB); Bygdøy from the air in headless Chrome (streets and houses on the north and middle of Bygdøy).
-- **Status:** branch `feat/west-fjord`, pull request to come; closes #219; not merged.
+- **Status:** branch `feat/west-fjord`, PR #223 (https://github.com/jonatsl/haarklous-online/pull/223); closes #219; not merged.
 
 ### 2026-12-03 · Bridges, flats and landmarks in the west; no paint hitch (issue #219, part 3)
 - **What:**
