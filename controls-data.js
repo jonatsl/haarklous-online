@@ -26,7 +26,7 @@
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
@@ -40,6 +40,7 @@
       ['air', 'In the Caravan\'s cockpit in the air: the game\'s pilot takes over and you go to the door'],
       ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
       ['skijump', 'Push off from the bar · at the edge: jump · in the air: Telemark landing · result board: jump again'],
+      ['ski', 'Hop (over a bump: bigger air) · on the T-bar: hold to ride up faster · result board: the same course again'],
       ['drone', 'Reset after a crash'],
       ['weapons', 'Hold in the yellow ring: start a gun game'],
       ['paintball', 'Admin: hold to start'],
@@ -55,6 +56,7 @@
       ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
       ['skydive', 'Back to your seat · freefall: back loop'],
       ['skijump', 'Leave the start bar · out-run: brake · result board: done'],
+      ['ski', 'Standing still: skis off · in a run: give up · on the T-bar: let go · result board: ski on'],
       ['drone', 'Pack the drone away'],
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
@@ -71,6 +73,7 @@
       ['skydive', 'Go to the door, open or close the roll-up door · freefall: front loop'],
       ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
       ['skijump', 'The lift (museum lobby, viewing platform) · in the start house: sit on the bar · in the air: two-foot landing'],
+      ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
       ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
       ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
       ['paintball', 'Reload'],
@@ -87,6 +90,7 @@
       ['air', 'Jumper in the Caravan: the game\'s pilot flies you up'],
       ['skydive', 'Freefall: barrel roll'],
       ['skijump', 'Result board: the replay from the judges\' tower'],
+      ['ski', 'Result board: ski on'],
       ['weapons', 'Next weapon'],
       ['paintball', 'Admin: paint / reball · hold: leave'],
       ['prophunt', 'Hider: taunt · hold: leave'],
@@ -114,6 +118,7 @@
       ['vehicle', 'Brake, reverse'],
       ['board', 'Foot brake'],
       ['skijump', 'Out-run: brake'],
+      ['ski', 'Brake: snow-plough · fast: a hockey stop with a snow spray'],
       ['site', 'Brake, reverse · excavator: left track back · cranes: hoist down'],
       ['air', 'Plane: wheel brakes'],
       ['weapons', 'Aim'], ['paintball', 'Aim'], ['prophunt', 'Hunter: aim'],
@@ -130,6 +135,7 @@
       ['site', 'Throttle · excavator: right track back · cranes: hoist up'],
       ['kayak', 'Hold while paddling: sprint'],
       ['skijump', 'In the air: hold to open the V'],
+      ['ski', 'Hold: tuck (faster, wider turns)'],
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
@@ -138,14 +144,15 @@
       ['foot', 'Run on / off (until you stop)'],
       ['kayak', 'Hold: sprint'],
       ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
-      ['weapons', 'Hostage rescue: run']]},
+      ['weapons', 'Hostage rescue: run'],
+      ['ski', 'Hold: tuck (as R2)']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
       ['air', 'Chase camera, other views'],
       ['drone', 'FPV ↔ view from behind the drone'],
       ['skydive', 'Outside view'],
-      ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'],
+      ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'],
       ['menu', 'Pause menu: the feed']]},
     {id: 'options', glyph: 'Options', name: 'Options', uses: [
       ['foot', 'Pause and settings'],
@@ -183,6 +190,7 @@
       ['kayak', '↑ paddle, ↓ back-paddle, ←→ turn'],
       ['board', '←→ lean to carve'],
       ['skijump', 'In-run: ↓ crouch (faster), ←→ balance · in the air: ↑↓ lean forward / back, ←→ roll'],
+      ['ski', '←→ carve turns · ↑ skate (push off) · ↓ brake (snow-plough)'],
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
@@ -191,7 +199,7 @@
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -217,7 +225,7 @@
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
-    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
     KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
@@ -287,6 +295,11 @@
       ['Flight', 'left stick ↑ lean forward, ↓ lean back (too far forward and you dive, too far back and you stall) · ←→ roll level against the gusts · hold R2 (or the right stick ↑) to open the V – it carries you much further'],
       ['Landing', 'Just before the snow: ✕ Telemark (best style marks) or □ two feet · too late, too hard or leaning and you fall · L2 / ○ brake in the out-run'],
       ['Points', '60 at the K line (red) and 1.8 a metre, five judges (the highest and the lowest are struck out), wind and gate points · the board shows your best and your top 10 and the longest jump today in your lobby · ✕ jump again · △ replay from the judges\' tower · ○ done · R3 camera: first person, chase, TV']]},
+    {id: 'ski', title: 'Skiing and slalom in Grefsenkleiva', items: [
+      ['Grefsenkleiva', 'The ski centre on Grefsenkollen (🚩 on the map) has its own snow all year · □ on the snow puts on skis (free) · □ at the bottom of a lift takes the T-bar up (hold ✕ faster, ○ let go) · ○ standing still takes the skis off'],
+      ['Skiing', 'left stick ←→ carve turns (easy at once) · hold R2 or L3 to tuck (faster) · L2 or left stick ↓ brake: slow it is a snow-plough, fast a hockey stop · left stick ↑ skate · ✕ hop · trees, pylons and huts make you fall · R3 chase camera ↔ first person'],
+      ['Slalom', 'The start huts at the top of the pistes (□): a slalom on Grefsenkleiva (red and blue poles) and a giant slalom on Familieløypa (panels) · the clock starts at the start wand · pass every gate between its two poles; a missed gate is +5 s · two split times · the board shows your time, your best, your top 10, the best today in your lobby and the prize money · ✕ again · ○ ski on'],
+      ['At night', 'The pistes are floodlit: ski any time']]},
     {id: 'site', title: 'Construction site and the excavator', items: [
       ['Construction site', 'North in Torshovdalen, through the gate: dozer, 30 t excavator, wheel loader, hauler, tipper truck, mobile crane and tower crane · □ climb in · R2 / W, L2 / S drive (excavator: tracks) · [[the right stick|the arrow keys]] work the blade, bucket, body or boom · mobile crane: L1 outriggers · cranes: ✕ hook or set down a load · R3 view: cab, outside, above the hook · □ get out'],
       ['Excavator', '[[L1 / L2 left track forward / back · R1 / R2 right track|Q / S left track forward / back · X / W right track forward / back]] · left stick: swing and stick · [[right stick|arrow keys]]: boom and bucket · R3 first / third person (the mouse turns the camera)']]},

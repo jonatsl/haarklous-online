@@ -10,7 +10,8 @@
  *   SkiKit.netState(p) / SkiKit.readNet(a). kind: 1 ski jump, 2 slalom; phase: PHASES index. Older clients ignore it (they see a
  *   walking figure where the skier is).
  * Pure (Node-tested): accel, legIK, netState, readNet, PHASES, SURFACE. Browser: SkiKit.create({T}) -> {skier(av, opts), poseRemote(av,
- *   ski, g, dt, key), drop(key)}; skier(av, {suit, helmet}) -> {pose(p), body(visible), skis, dispose()}.
+ *   ski, g, dt, key), drop(key)}; skier(av, {suit, helmet, ski, alpine}) -> {pose(p), body(visible), skis, dispose()} (alpine: short
+ *   skis and poles). poseRemote poses every kind (a ski jumper or an alpine skier), so one SkiKit instance serves all other players.
  * p for pose: {phase, crouch 0..1, lean (deg, the whole body forward from upright, about the feet, in every phase: on a slope the
  *   body stands at right angles to it), skiPitch (deg, tips up from
  *   level), vee (deg), roll (deg), tele (0..1 into the landing), spin (rad, tumbling), t (s)}.
@@ -58,18 +59,30 @@
       const p = g.attributes.position;for (let i = 0; i < p.count; i++) {const z = p.getZ(i);if (z < -1.2) p.setY(i, p.getY(i) + (z + 1.2) * (z + 1.2) * 1.6);}
       g.computeVertexNormals();return g;
     })();
+    // An alpine ski (issue #194): 1.65 m, 7 cm wide, the boot in the middle, the tip and the tail turned up a little.
+    const alpineGeo = (() => {
+      const shape = new T.Shape();const w = .035;shape.moveTo(-w, .78);shape.quadraticCurveTo(-w, .83, 0, .84);shape.quadraticCurveTo(w, .83, w, .78);shape.lineTo(w * 1.15, -.7);shape.quadraticCurveTo(w, -.8, 0, -.82);shape.quadraticCurveTo(-w, -.8, -w * 1.15, -.7);shape.closePath();
+      const g = new T.ExtrudeGeometry(shape, {depth: .02, bevelEnabled: false});g.rotateX(Math.PI / 2);g.translate(0, .005, 0);
+      const p = g.attributes.position;for (let i = 0; i < p.count; i++) {const z = p.getZ(i);if (z < -.62) p.setY(i, p.getY(i) + (z + .62) * (z + .62) * 1.4);if (z > .7) p.setY(i, p.getY(i) + (z - .7) * (z - .7) * 1.2);}
+      g.computeVertexNormals();return g;
+    })();
+    // A ski pole (1.2 m, grip at the top, a basket near the tip), along -y from the hand.
+    const poleGeo = new T.CylinderGeometry(.009, .007, 1.2, 5);poleGeo.translate(0, -.6, 0);const basketGeo = new T.CylinderGeometry(.045, .045, .01, 8);basketGeo.translate(0, -1.08, 0);
+    const poleMat = new T.MeshStandardMaterial({color: 0x9aa3ad, roughness: .35, metalness: .6});
     const bindGeo = new T.BoxGeometry(.11, .06, .3), helmetGeo = new T.SphereGeometry(.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * .58), goggleGeo = new T.CylinderGeometry(.122, .122, .05, 18, 1, true, -1.1, 2.2);
     const skiMats = [0xd32f2f, 0x1565c0, 0xf9a825, 0x111418, 0xffffff].map(c => new T.MeshStandardMaterial({color: c, roughness: .35, metalness: .1}));
     const bindMat = new T.MeshStandardMaterial({color: 0x202326, roughness: .5}), goggleMat = new T.MeshStandardMaterial({color: 0x1b1b1f, roughness: .1, metalness: .6, emissive: 0x332200, emissiveIntensity: .2});
     const suits = new Map(), helmets = new Map();
     const suitMat = c => {if (!suits.has(c)) suits.set(c, new T.MeshStandardMaterial({color: c, roughness: .55, metalness: .05}));return suits.get(c);};
     const helmetMat = c => {if (!helmets.has(c)) helmets.set(c, new T.MeshStandardMaterial({color: c, roughness: .3, metalness: .2}));return helmets.get(c);};
-    function skier(av, {suit = 0x1565c0, helmet = 0xf5f5f5, ski = 0} = {}) {
-      const J = av.joints, g = av.group, skis = [];
+    function skier(av, {suit = 0x1565c0, helmet = 0xf5f5f5, ski = 0, alpine = false} = {}) {
+      const J = av.joints, g = av.group, skis = [], poles = [];
       for (const side of [-1, 1]) {
-        const s = new T.Group(), m = new T.Mesh(skiGeo, skiMats[ski % skiMats.length]);m.castShadow = true;s.add(m);
+        const s = new T.Group(), m = new T.Mesh(alpine ? alpineGeo : skiGeo, skiMats[ski % skiMats.length]);m.castShadow = true;s.add(m);
         const b = new T.Mesh(bindGeo, bindMat);b.position.set(0, .035, -.02);s.add(b);s.rotation.order = 'XYZ';s.userData.side = side;g.add(s);skis.push(s);
       }
+      // alpine: a pole in each hand (at the end of the forearm, pointing down and back)
+      if (alpine) for (const arm of [J.L, J.R]) {const q = new T.Group();q.position.set(0, -.27, 0);q.add(new T.Mesh(poleGeo, poleMat), new T.Mesh(basketGeo, poleMat));arm.el.add(q);poles.push({q, arm});}
       const hel = new T.Mesh(helmetGeo, helmetMat(helmet));hel.position.set(0, .035, .01);hel.castShadow = true;J.head.add(hel);
       const gog = new T.Mesh(goggleGeo, goggleMat);gog.position.set(0, .03, -.005);gog.rotation.y = Math.PI;J.head.add(gog);
       av.wear(suitMat(suit), {clothes: true});
@@ -82,6 +95,8 @@
       }
       function pose(p) {
         const ph = p.phase || 'stand', c = clamp(p.crouch ?? 0, 0, 1), lean = (p.lean || 0) * RAD, vee = (p.vee || 0) * RAD, tele = clamp(p.tele || 0, 0, 1);
+        // the poles: tips back and out (tucked: along the body)
+        for (const {q} of poles) q.rotation.set(-.9 - .5 * (ph === 'tuck' ? c : ph === 'turn' ? c * .6 : 0), 0, 0);
         av.pose({stance: 'stand', speed: 0, dt: 0});// resets every joint
         let hipsY = .95, feet, skiPitch = (p.skiPitch || 0) * RAD, torso = 0, neck = 0, armX = 0, armZ = .12, elb = .2, groupLean = lean, spin = 0, footY = .045;
         if (ph === 'bar') {
@@ -112,7 +127,7 @@
         });
       }
       function body(visible) {J.hips.visible = visible;}
-      function dispose() {skis.forEach(s => g.remove(s));J.head.remove(hel);J.head.remove(gog);av.wear(null);J.hips.visible = true;}
+      function dispose() {skis.forEach(s => g.remove(s));poles.forEach(({q, arm}) => arm.el.remove(q));J.head.remove(hel);J.head.remove(gog);av.wear(null);J.hips.visible = true;}
       pose({phase: 'stand'});
       return {pose, body, skis, dispose};
     }
@@ -121,7 +136,9 @@
     function poseRemote(av, st, g, dt, key) {
       let r = remote.get(key);const s = st && readNet(st.ski);
       if (!s) {if (r) {r.dispose();remote.delete(key);}return false;}
-      if (!r) {r = skier(av, {suit: 0xc62828, helmet: 0xffffff, ski: 1});remote.set(key, r);}
+      if (r && r.kind !== s.kind) {r.dispose();remote.delete(key);r = null;}
+      // kind 1: a ski jumper (long skis, red suit); kind 2: an alpine skier (short skis and poles, issue #194)
+      if (!r) {r = s.kind === 2 ? skier(av, {suit: 0x2e7d32, helmet: 0x212121, ski: 2, alpine: true}) : skier(av, {suit: 0xc62828, helmet: 0xffffff, ski: 1});r.kind = s.kind;remote.set(key, r);}
       r.pose({phase: s.phase, crouch: s.crouch, lean: s.lean, vee: s.vee, roll: s.roll, skiPitch: s.skiPitch, tele: s.tele, spin: s.phase === 'fall' ? (performance.now() / 1000 * 4) % (Math.PI * 2) : 0});
       return true;
     }
