@@ -91,7 +91,10 @@
       put(wallsGeo(shellRing, y0, eave, yb), wallMat);put(capGeo(shellRing, eave), slate);
       if (l.door) {
         const [E0, E1] = [l.door.E0, l.door.E1], m = [(E0[0] + E1[0]) / 2, (E0[1] + E1[1]) / 2], yd = yAt(m[0], m[1]) + 3.3, len = Math.hypot(E1[0] - E0[0], E1[1] - E0[1]);
-        if (eave - yd > .2) {const lin = new T.BoxGeometry(len + .1, eave - yd, .5);lin.rotateY(-Math.atan2(E1[1] - E0[1], E1[0] - E0[0]));lin.translate(m[0], (yd + eave) / 2, m[1]);put(lin, wallMat);}
+        if (eave - yd > .2) {const lin = new T.BoxGeometry(len + .1, eave - yd, .5), uv = lin.attributes.uv;
+          // The bricks in metres, as on the walls (a box's own UVs would stretch them).
+          for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (len + .1), uv.getY(k) * (eave - yd) + yd - yb);
+          lin.rotateY(-Math.atan2(E1[1] - E0[1], E1[0] - E0[0]));lin.translate(m[0], (yd + eave) / 2, m[1]);put(lin, wallMat);}
       }
       // Nave roof: a 48° gable over the nave's typical width, from the far end to the tower.
       const a0 = end > 0 ? -l.L / 2 - .3 : -l.L / 2 + side, a1 = end > 0 ? l.L / 2 - side : l.L / 2 + .3, widths = [];

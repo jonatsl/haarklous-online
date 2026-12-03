@@ -1470,8 +1470,8 @@
     if (kayak) kayak.tick(dt);
     if (rathkes) rathkes.tick(camera);
     if (mgl) mgl.tick(dt, camera, player);
-    if (police) police.tick(dt, camera, player);
-    if (places) places.tick(dt, camera, player);// near rooms built, doors, staff, the visit counter (issue #200)// doors, hatches, the officers, the police cars' blue lights and siren
+    if (police) police.tick(dt, camera, player);// doors, hatches, the officers, the police cars' blue lights and siren
+    if (places) places.tick(dt, camera, player);// near rooms built, doors, staff, the visit counter (issue #200)
     if (oslos) oslos.tick(dt, camera, player);
     for (const r of remoteKayaks) if (!mp.remotes.has(r.id)) {scene.remove(r.kayak);remoteKayaks.delete(r);}
     hushed = Math.max(0, hushed - dt);

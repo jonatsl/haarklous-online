@@ -888,7 +888,14 @@
         if (Q.staff) Q.staff.av.update(dt, camera);
       }
     }
-    const poi = () => rooms.map(R => {const d = R.prep.at(R.plan.aDoor, 1.5);return {x: d[0], s: d[1], color: R.K.colour, label: `${R.p.name} · ${R.K.label}${visitList.has(R.id) ? ' ✓' : ''}`, glyph: R.K.glyph, zoomLabel: 2.5};});
+    // A line in the big map's legend (added the first time the map asks for the icons).
+    const legend = () => {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.places-legend')) return;
+      const s = document.createElement('span');s.className = 'places-legend';
+      s.innerHTML = '<i class="lg" style="background:#8d6e63"></i>Shops, cafés, pubs and churches you can walk into (✓ = visited; zoom in for the name)';
+      box.insertBefore(s, box.querySelector('small'));
+    };
+    const poi = () => {legend();return rooms.map(R => {const d = R.prep.at(R.plan.aDoor, 1.5);return {x: d[0], s: d[1], color: R.K.colour, label: `${R.p.name} · ${R.K.label}${visitList.has(R.id) ? ' ✓' : ''}`, glyph: R.K.glyph, zoomLabel: 2.5};});};
     const keepClear = () => rooms.map(R => {const [x, , z] = R.F.W3(R.plan.aDoor, -(R.prep.passage || 0) - 1.5, 0);return {x, z, r: 3};});
     return {group, floors, obstacles, hitboxes: [], rooms, visits: visitList, roomAt, inside, lampAt, placeName, shopAt, prompt, tick, poi, keepClear, build, drop, openMenu, buy, sitAt,
       get current() {return current;}, places: () => rooms.map(R => R.place),
