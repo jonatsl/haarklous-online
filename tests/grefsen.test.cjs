@@ -163,4 +163,8 @@ test('the restaurant is a walk-in café: last in the places list, cut into the t
   assert.ok(along > 3 && along < GG.DECK.L - 3, `door ${along.toFixed(1)} m along the terrace`);
   let top = -Infinity;for (let a = 0; a <= GG.DECK.L; a += 3) for (let b = 0; b <= GG.DECK.D; b += 3) top = Math.max(top, District.height(d, GG.DECK.o[0] + GG.DECK.u[0] * a + GG.DECK.n[0] * b, GG.DECK.o[1] + GG.DECK.u[1] * a + GG.DECK.n[1] * b));
   assert.ok(Math.abs(q.floorRel - (top + .3)) < .01, 'floor at the terrace');
+  // In the game the room's floor is taken from the terrace's top over the drawn ground (prep.floorAt, game-places.js).
+  const fake = {yLocal: (x, s) => District.height(d, x, s) + 7};
+  assert.equal(typeof q.floorAt, 'function', 'the café floor comes from the terrace');
+  assert.ok(Math.abs(q.floorAt(fake) - (top + 7.3)) < .01, 'floorAt = the terrace top');
 });

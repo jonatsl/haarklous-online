@@ -615,6 +615,7 @@
     for (const prep of preps) {
       const p = prep.p, K = KINDS[p.kind];let floorY = null, top = null;
       if (prep.floorRel !== undefined && District && prep.patch) {const d = doorOf(prep), w = toW(d[0], d[1]);floorY = world.heightWorld(w.x, w.z) - District.height(prep.patch, d[0], d[1]) + prep.floorRel;}
+      if (typeof prep.floorAt === 'function') floorY = prep.floorAt(world);// a room set by its own module (the Grefsenkollen café: the terrace's height)
       if (prep.landmark) {const c = prep.landmark.c, w = toW(c[0], c[1]);top = (world.yLocal ? world.yLocal(c[0], c[1]) : world.heightWorld(w.x, w.z)) + prep.landmark.eave;}
       else if (prep.bldg && Number.isFinite(prep.bldg.top)) top = prep.bldg.top;
       const P = plan(prep, {toWorld: (x, s) => toW(x, s), height: world.heightWorld, top, floorY});

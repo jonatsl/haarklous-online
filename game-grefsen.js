@@ -27,7 +27,7 @@
   'use strict';
   // Where the photo was taken (GPS of the photo), its heading and its (wide) lens; the restaurant's OSM id.
   const VIEW = {x: 1308.6, s: -2245.1, heading: 248, hfov: 106}, RESTAURANT_ID = 'w61815190', RAD = Math.PI / 180;
-  const DETAIL_R = 230, VIEW_CLEAR = {from: 198, to: 302, reach: 700, crown: 36, around: 11, left: 224, leftCrown: 9};
+  const DETAIL_R = 230, VIEW_CLEAR = {from: 175, to: 302, reach: 700, crown: 36, around: 11, left: 224, leftCrown: 9};
   // How far under the eye a tree's top may reach at bearing b: on the photo's left (up to 224°) the tall dark spruces reach to 9°
   // under it; elsewhere in the view 36° (the slope falls about 38° from the rock, so the houses of Grefsen show over the crowns).
   const crownAt = b => b < VIEW_CLEAR.left ? VIEW_CLEAR.leftCrown : VIEW_CLEAR.crown;
@@ -61,7 +61,7 @@
   }
   const bearing = (x0, s0, x1, s1) => ((Math.atan2(x1 - x0, -(s1 - s0)) / RAD) % 360 + 360) % 360;
   // Would a tree (top at y, local frame) stand in the photo's view? Close round the spot, or in the wedge the photo shows
-  // (bearings 198–302°) and above its crown line (crownAt; the city lies 2–12° below the eye, the near villas 20–38°).
+  // (bearings 175–302°: a near spruce left of the frame reaches into it) and above its crown line (crownAt; the city lies 2–12° below the eye, the near villas 20–38°).
   function blocksView(x, s, top, eyeY, v = VIEW) {
     const d = Math.hypot(x - v.x, s - v.s);if (d < VIEW_CLEAR.around) return true;if (d > VIEW_CLEAR.reach) return false;
     const b = bearing(v.x, v.s, x, s);
@@ -75,12 +75,14 @@
   // The café room the places cut into the restaurant (game-places.js, issue #212), taken over by prepare: {ring (with the
   // notch), frame, deckY}. The room's floor is the terrace's, so you walk from the terrace straight in.
   let cafe = null;
+  // The terrace's top in world heights: 0.3 m over the highest drawn ground under it (world.yLocal: the ground with the streets).
+  const deckTop = world => {let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);top = Math.max(top, world.yLocal(x, s));}return top + .3;};
   function prepare(DISTRICTS, placePrep = null) {
     const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;cafe = null;if (!d) return;
     const q = (placePrep || []).find(q => q.p && q.p.bkey === RESTAURANT_ID && q.patch === d), b = d.buildings.find(x => x.id === RESTAURANT_ID);
     if (q && b && DZ) {
       let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let bb = 0; bb <= DECK.D; bb += 3) {const [x, s] = deckAt(a, bb);top = Math.max(top, DZ.height(d, x, s));}
-      q.floorRel = top + .3;cafe = {ring: b.ring.map(p => [p[0], p[1]]), frame: q.frame, deckY: top + .3, id: q.p.id, patch: d, door: q.at(q.frame.aDoor, -(q.passage || 0) - .8)};
+      q.floorRel = top + .3;q.floorAt = deckTop;cafe = {ring: b.ring.map(p => [p[0], p[1]]), frame: q.frame, deckY: top + .3, id: q.p.id};
     }
     d.buildings = d.buildings.filter(b => b.id !== RESTAURANT_ID);
     if (DZ) {const eye = DZ.height(d, VIEW.x, VIEW.s) + 1.6;d.trees = d.trees.filter(t => !blocksView(t.x, t.s, DZ.height(d, t.x, t.s) + (t.h || 12), eye));}
@@ -137,9 +139,8 @@
     // The walls follow the footprint with the café's notch (when the places cut one); the windows' lights the plain footprint,
     // less those in front of the café (its own room is lit).
     const ring = cafe ? cafe.ring : pairs(G.restaurant), ring0 = pairs(G.restaurant), ringCCW = area(ring0) > 0 ? ring0 : ring0.slice().reverse();
-    // The café's floor in world heights, exactly as game-places.js works it out from the door (patch heights are relative ones and
-    // the drawn ground differs a little at the door), so the terrace and the room meet with no step.
-    const DZw = (typeof window === 'undefined' ? globalThis : window).District, cafeY = cafe && DZw ? yAt(...cafe.door) - DZw.height(cafe.patch, ...cafe.door) + cafe.deckY : null;
+    // The café's floor is the terrace's (deckTop; game-places.js takes it through prep.floorAt), so you walk straight in.
+    const cafeY = cafe ? deckTop(world) : null;
     const inCafe = (x, s) => {if (!cafe) return false;const f = cafe.frame, a = (x - f.o[0]) * f.u[0] + (s - f.o[1]) * f.u[1], b = -(x - f.o[0]) * f.u[1] + (s - f.o[1]) * f.u[0];return a > -.8 && a < f.W + .8 && b > -1.2 && b < f.D + .5;};
     let gMin = Infinity, gMax = -Infinity;for (const [x, s] of ring) {gMin = Math.min(gMin, yNat(x, s));gMax = Math.max(gMax, yNat(x, s));}
     const eaves = gMax + 6.9, wallBase = gMin - 1.4;
@@ -349,12 +350,16 @@
     // ---------------- The spruce forest ----------------
     const eye = rockY(VIEW.x, VIEW.s) + 1.62;
     // A spruce in the photo's view is cut down to its crown line under the eye (crownAt: dark crowns on the slope below the rock,
-    // as in the photo, with the houses of Grefsen seen over them) or, when that leaves less than 1.2 m, left out.
+    // as in the photo, with the houses of Grefsen seen over them); when that leaves less than 1.2 m it is a low young spruce
+    // within 90 m or left out.
     const keep = t => {
       for (const [x, s, r] of keepOut) if (Math.abs(t.x - x) < r && Math.abs(t.s - s) < r && Math.hypot(t.x - x, t.s - s) < r) return false;
       const g = yNat(t.x, t.s);if (!blocksView(t.x, t.s, g + t.h, eye)) return true;
       const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return false;
-      const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;if (room < 1.2) return false;t.h = room;return true;
+      const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;
+      if (room >= 1.2) {t.h = Math.min(t.h, room);return true;}
+      // On the steep slope just under the rock: low young spruces (2.4–4.8 m), a dark band over the snow as in the photo.
+      if (d > 90) return false;t.h = 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);return true;
     };
     // A spruce: stacked crowns (y0 base, y1 tip, r base radius, all × the tree's size). jit: the crowns' edge goes in and out
     // and droops a little (each tier its own pattern), so the near trees read as spruce, not as a cone.
@@ -472,13 +477,13 @@
     // The streets glow at night (the lamps make lines of light, as in the photo): a soft warm band along every street of the
     // patch, faded out near you (there the real lamp pools do it) and far off; lifted a little with distance so the coarser far
     // ground does not cover it.
-    const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .6, .28)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .74, .45)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
       vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);w.y += min(vD * .004, 8.0);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
-      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .5, 1.0);}'});
+      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .26, 1.0);}'});
     {
       const pos = [], av = [], idx = [], STREET = /^(primary|secondary|tertiary|trunk|residential|unclassified|living_street)/;
       for (const r of patch.roads) {
-        if (!STREET.test(r.k || '')) continue;const hw = (r.w || 6) / 2 + 3.5;
+        if (!STREET.test(r.k || '')) continue;const hw = (r.w || 6) / 2 + 2.5;
         for (let i = 0; i + 3 < r.p.length; i += 2) {
           const x0 = r.p[i], s0 = r.p[i + 1], x1 = r.p[i + 2], s1 = r.p[i + 3], L = Math.hypot(x1 - x0, s1 - s0);if (L < .5) continue;
           const nx = -(s1 - s0) / L * hw, ns = (x1 - x0) / L * hw, n = Math.max(1, Math.ceil(L / 16)), base = pos.length / 3;
