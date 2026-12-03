@@ -9,7 +9,7 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- The streets at the foot of Torshovdalen and south of it lie on the ground again (issue #183): Mailundveien, Fagerheimgata, Christian Michelsens gate, Trondheimsveien, Carl Berners plass, Hasleveien, Grenseveien and the side streets stood 9–17 m above the ground with walls beside them; now they are within about 0.5 m of it, with the normal kerb. The old square's ground also meets the ground around it with no step.
+- The streets at the foot of Torshovdalen and south of it lie on the ground again (issue #183, PR #206): Mailundveien, Fagerheimgata, Christian Michelsens gate, Trondheimsveien, Carl Berners plass, Hasleveien, Grenseveien and the side streets stood 9–17 m above the ground with walls beside them; now they are within about 0.5 m of it, with the normal kerb. The old square's ground also meets the ground around it with no step.
 - Tunnels closer to the owner's photo and video (issue #188, PR #205): round cables in the trays, the round black district-heating pipe with straps and the white elbow, a snaking walkway, the main corridor evenly lit and light grey, the shaft's boards running in to the hatch ring, grey stair rails, a small alarm box, the hatch in paving with no tree beside it.
 
 On `main`:
@@ -116,7 +116,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - Before and after pictures from the same camera spots (headless Chrome).
   - Not checked: driving through the area with a controller; frames per second on a real PC.
   - Not fixed (seen while measuring): a small pit about 2 m deep and 4 × 4 m in the road at about (30, 758) from 17A, caused by a service road with a hairpin; the real ground beside Mailundveien at the bottom of the park drops about 3.8 m within 7 m (a real bank, kept).
-- **Status:** branch `fix/torshovdalen-road`, PR (number below); not merged, not live.
+- **Status:** branch `fix/torshovdalen-road`, PR #206 (https://github.com/jonatsl/haarklous-online/pull/206); not merged, not live.
 
 ### 2026-12-03 · Tunnels: closer to the owner's photo and video (issue #188, polish)
 - **What:**
