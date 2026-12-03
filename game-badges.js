@@ -84,6 +84,9 @@
       test: f => ['kjell', 'bente', 'tore', 'mona', 'even'].every(id => ((f.storgata || {}).q || {})[id]?.s === 'done')},
     {id: 'wizard', icon: '🍄', name: 'Mushroom apprentice', how: 'Learn all four magic powers from Sopp-Sigvald, the mushroom wizard in Storgata.', kr: 250,
       test: f => ['levitate', 'blink', 'gust', 'orb'].every(id => ((f.storgata || {}).powers || {})[id])},
+    {id: 'places-10', icon: '🛍️', name: 'Out and about', how: 'Walk into 10 different shops, cafés, pubs or public buildings.', kr: 100, test: f => !!f.records.marks?.['places-10']},
+    {id: 'places-30', icon: '🏙️', name: 'Knows the town', how: 'Walk into 30 different shops, cafés, pubs or public buildings.', kr: 250, test: f => !!f.records.marks?.['places-30']},
+    {id: 'places-all', icon: '🗝️', name: 'Been everywhere', how: 'Walk into every shop, café, pub and public building you can enter.', kr: 1000, test: f => !!f.records.marks?.['places-all']},
     {id: 'inner', icon: '🎾', name: 'The inner game', how: 'Open The Inner Game of Tennis at Deichman Grünerløkka.', kr: 150, hidden: true, test: f => !!f.records.marks?.inner}
   ];
   const shown = (got = {}) => BADGES.filter(b => !b.hidden || got[b.id]);
