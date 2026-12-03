@@ -75,6 +75,11 @@ function othersOf(districts, DZ) {
   const transitData = req('transit-data.js') || window.TRANSIT, transit = req('game-transit.js');step(() => transit.prepare(districts, transitData || window.TRANSIT, DZ.height, window.SURROUNDINGS.ground));
   const mg = req('minigolf-data.js') || window.MINIGOLF, minigolf = req('game-minigolf.js');step(() => minigolf.prepare(districts, mg || window.MINIGOLF));
   const ccd = req('construction-city-data.js') || window.CONSTRUCTION_CITY, cc = req('game-construction-city.js');step(() => cc.prepare(districts, ccd || window.CONSTRUCTION_CITY));
+  const ug = req('game-underground.js') || window.GameUnderground;step(() => ug.prepare(districts));
+  // The walk-in places (issue #200): their rooms are cut into buildings; their doors are kept 8 m from a flat's street door.
+  const doors = [];
+  const plData = req('places-data.js') || window.PLACES, places = req('game-places.js') || window.GamePlaces;
+  step(() => {for (const q of places.prepare(districts, window.SURROUNDINGS, places.decode(plData), DZ)) {const p = q.at(q.frame.aDoor, 0);doors.push([p[0], p[1], q.p.name]);}});
   const taken = new Set();
   for (const d of districts) for (const b of d.buildings) if (snap.get(b) !== JSON.stringify(b.ring)) taken.add(`${d.name}:${b.id}`);
   for (const [b] of snap) if (!districts.some(d => d.buildings.includes(b))) taken.add(`gone:${b.id}`);
@@ -82,7 +87,7 @@ function othersOf(districts, DZ) {
   const points = [];
   try {const UL = req('underground-layout.js'), TT = req('transit-timetable.js'), go = districts.find(d => d.name === 'gamle-oslo');if (UL && go) {const e = UL.entrancePoint ? UL.entrancePoint() : null;if (e) points.push([e.x ?? e[0], e.s ?? e[1], 'tunnel hatch']);}} catch {}
   for (const d of districts) for (const st of d.stations || []) points.push([st.x, st.s, 'station']);
-  return {taken, points};
+  return {taken, points, doors};
 }
 
 // ---------- Geometry ----------
@@ -92,23 +97,23 @@ const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000
 
 // ---------- What we want: 50 flats ----------
 // hood (for the price), streets (the address's street; the flat's wall faces it), plan, style, floor: a number, 'top' or 'high'.
-// face: 'south' = the wall must face south (the fjord). shop: prefer a building with a shop on the ground floor. bal: balcony.
+// face: 'south' = the wall must face south (the fjord); anyRoad: the wall may face any street (a square's houses). shop: prefer a building with a shop on the ground floor. bal: balcony.
 const PLACE = {Bjørvika: 1.5, Sørenga: 1.45, Vulkan: 1.4, Sentrum: 1.3, Youngstorget: 1.3, Grünerløkka: 1.22, Fredensborg: 1.18, Sofienberg: 1.12, Kampen: 1.08, Gamlebyen: 1.04,
   Vålerenga: 1.04, Galgeberg: 1.0, Grønland: .9, Tøyen: .92, Vaterland: .9, Ensjø: 1.02, Løren: 1.0, Økern: .94, Hasle: .96, Sinsen: .98, Sagene: 1.06, Rodeløkka: 1.05, Etterstad: .95};
 const STYLE_F = {lux: 1.15, student: .85, loft: 1.05, bourgeois: 1.05, scandi: 1};
 const WANT = [
   // Bjørvika / Sørenga: the Barcode penthouse with a fjord view, modern flats on the quay.
-  {hood: 'Bjørvika', streets: ['Dronning Eufemias gate'], plan: 'grand', style: 'lux', n: 'top', face: 'south', bal: 'terrace', name: 'Barcode penthouse'},
+  {hood: 'Bjørvika', streets: ['Dronning Eufemias gate'], plan: 'grand', style: 'lux', n: 'top', face: 'south', bal: 'terrace', name: 'Barcode penthouse', size: 'l'},
   {hood: 'Bjørvika', streets: ['Operagata'], plan: 'two', style: 'lux', n: 'high', bal: 'balcony'},
   {hood: 'Bjørvika', streets: ['Dronning Eufemias gate', 'Operagata'], plan: 'one', style: 'scandi', n: 5},
   {hood: 'Sørenga', streets: ['Sørengkaia'], plan: 'two', style: 'scandi', n: 'high', bal: 'balcony'},
   {hood: 'Sørenga', streets: ['Sørengkaia'], plan: 'one', style: 'lux', n: 4, bal: 'balcony'},
   {hood: 'Sørenga', streets: ['Sørengkaia'], plan: 'studio', style: 'scandi', n: 3},
   // Sentrum: Storgata (the tiny studio over a shop), Karl Johan's east end, Youngstorget, Torggata, Hammersborg, Brugata.
-  {hood: 'Sentrum', streets: ['Storgata'], plan: 'studio', style: 'student', n: 2, shop: true, name: 'Studio over the shop'},
+  {hood: 'Sentrum', streets: ['Storgata'], plan: 'studio', style: 'student', n: 2, shop: true, name: 'Studio over the shop', size: 's'},
   {hood: 'Sentrum', streets: ['Storgata'], plan: 'two', style: 'bourgeois', n: 3},
   {hood: 'Sentrum', streets: ['Storgata'], plan: 'one', style: 'scandi', n: 4},
-  {hood: 'Sentrum', streets: ['Karl Johans gate', 'Prinsens gate', 'Skippergata', 'Dronningens gate'], plan: 'two', style: 'bourgeois', n: 3},
+  {hood: 'Sentrum', streets: ["Osterhaus' gate", 'Calmeyers gate', 'Bernt Ankers gate', 'Mariboes gate', 'Stenersgata'], plan: 'two', style: 'bourgeois', n: 3},
   {hood: 'Youngstorget', streets: ['Møllergata', 'Youngs gate', 'Pløens gate'], plan: 'one', style: 'bourgeois', n: 3},
   {hood: 'Youngstorget', streets: ['Torggata'], plan: 'studio', style: 'student', n: 4},
   {hood: 'Sentrum', streets: ['Torggata'], plan: 'two', style: 'scandi', n: 2},
@@ -123,7 +128,8 @@ const WANT = [
   {hood: 'Grünerløkka', streets: ['Seilduksgata', 'Fossveien'], plan: 'loft', style: 'loft', n: 'top', name: 'Grünerløkka loft'},
   {hood: 'Grünerløkka', streets: ['Thorvald Meyers gate'], plan: 'two', style: 'bourgeois', n: 3, near: [-960, 1450]},
   {hood: 'Grünerløkka', streets: ['Thorvald Meyers gate'], plan: 'one', style: 'student', n: 5, near: [-985, 1650]},
-  {hood: 'Grünerløkka', streets: ['Olaf Ryes plass'], plan: 'grand', style: 'bourgeois', n: 2},
+  {hood: 'Grünerløkka', streets: ['Olaf Ryes plass'], plan: 'two', style: 'bourgeois', n: 2, size: 'l', anyRoad: true},
+  {hood: 'Grünerløkka', streets: ['Thorvald Meyers gate', 'Grüners gate', 'Markveien', 'Sofienberggata'], plan: 'grand', style: 'bourgeois', n: 3, name: 'Grand old flat'},
   {hood: 'Grünerløkka', streets: ['Markveien'], plan: 'two', style: 'scandi', n: 4, near: [-1070, 1250]},
   {hood: 'Grünerløkka', streets: ['Markveien'], plan: 'studio', style: 'student', n: 3, near: [-1060, 1800]},
   {hood: 'Grünerløkka', streets: ['Grüners gate'], plan: 'one', style: 'scandi', n: 2},
@@ -145,7 +151,6 @@ const WANT = [
   {hood: 'Gamlebyen', streets: ['St. Halvards gate'], plan: 'studio', style: 'scandi', n: 2},
   {hood: 'Gamlebyen', streets: ['Schweigaards gate'], plan: 'one', style: 'student', n: 4, near: [-200, 3150]},
   {hood: 'Vålerenga', streets: ['Vålerenggata'], plan: 'two', style: 'scandi', n: 2},
-  {hood: 'Galgeberg', streets: ['Galgeberg', 'Sverres gate'], plan: 'one', style: 'bourgeois', n: 2},
   // A few round the rest of the map.
   {hood: 'Sagene', streets: ['Sandakerveien', 'Maridalsveien'], plan: 'two', style: 'bourgeois', n: 3, near: [-950, 300]},
   {hood: 'Rodeløkka', streets: ['Helgesens gate', 'Jens Bjelkes gate'], plan: 'two', style: 'scandi', n: 3, near: [-350, 1500]},
@@ -162,12 +167,16 @@ const PLANS = {
   loft: {W: [7.0, 9.4], D: [9.0, 11.6], rooms: 2, beds: 1},
   grand: {W: [9.4, 11.6], D: [10.0, 12.4], rooms: 4, beds: 3}
 };
-const STOREY = 3.1, FLOOR0 = .5, VF = 10.02, OUTER = .3, HALL_W = 2.2, HALL_D = 3.0, GAP = .5, END = .45, SPREAD = 60;
+const STOREY = 3.1, FLOOR0 = .5, VF = 10.02, OUTER = .3, HALL_W = 2.2, HALL_D = 3.0, GAP = .5, END = .45, SPREAD = 60, MARGIN = 12, RISE = .6;
 const ceilOf = style => style === 'loft' ? 3.2 : style === 'bourgeois' ? 3.0 : 2.6;
-const floorFactor = n => n <= 4 ? [.9, .9, 1, 1.08, 1.16][n] : 1.16 + .03 * (n - 4);
+const floorFactor = n => n <= 4 ? [.9, .9, 1, 1.08, 1.16][n] : 1.16 + .015 * (n - 4);
+// The size each wanted flat aims at, 0 = the plan's smallest, 1 = its largest: 'size' if given, else small / middle / large in turn
+// (student studios are small).
+const SIZES = {s: 0, m: .5, l: 1};
+const sizeOf = (w, wi) => SIZES[w.size || (w.plan === 'studio' && w.style === 'student' ? 's' : 'sml'[wi % 3])];
 
 function cityFlats({quiet = false} = {}) {
-  const {DZ, districts} = loadMap(), {taken, points} = othersOf(districts, DZ);
+  const {DZ, districts} = loadMap(), {taken, points, doors: placeDoors} = othersOf(districts, DZ);
   const O = JSON.parse(zlib.gunzipSync(fs.readFileSync(ASSET)));
   // Addresses per building (the address point inside the outline).
   const addrOf = new Map();
@@ -201,12 +210,12 @@ function cityFlats({quiet = false} = {}) {
   const chosen = [], used = new Set();
   const out = [];
   WANT.forEach((w, wi) => {
-    const P = PLANS[w.plan], C = ceilOf(w.style);let best = null;
+    const P = PLANS[w.plan], C = ceilOf(w.style), z = sizeOf(w, wi), Wwant = P.W[0] + (P.W[1] - P.W[0]) * z, Dwant = P.D[0] + (P.D[1] - P.D[0]) * z;let best = null;
     for (const [b, addrs] of addrOf) {
       const d = b.patch, ida = `${d.name}:${b.id}`;if (taken.has(ida) || used.has(b)) continue;
       const mine = addrs.filter(a => w.streets.includes(a.street));if (!mine.length) continue;
       const play = d.play, [bx0, bs0, bx1, bs1] = b.box;
-      if (bx0 < play.x0 + 30 || bx1 > play.x1 - 30 || bs0 < play.s0 + 30 || bs1 > play.s1 - 30) continue;
+      if (bx0 < play.x0 + MARGIN || bx1 > play.x1 - MARGIN || bs0 < play.s0 + MARGIN || bs1 > play.s1 - MARGIN) continue;
       if (chosen.some(c => Math.hypot(c.x - (bx0 + bx1) / 2, c.s - (bs0 + bs1) / 2) < SPREAD)) continue;
       if (points.some(p => Math.hypot(p[0] - (bx0 + bx1) / 2, p[1] - (bs0 + bs1) / 2) < 40)) continue;
       const ring = b.ring, n = ring.length;let cx = 0, cs = 0;for (const p of ring) {cx += p[0];cs += p[1];}cx /= n;cs /= n;
@@ -222,7 +231,7 @@ function cityFlats({quiet = false} = {}) {
         let faces = null;
         for (let k = 2; k <= 28 && !faces; k += 1) {
           const p = [mid[0] + m[0] * k, mid[1] + m[1] * k];if (insideAnyOther(b, p[0], p[1]) || inPoly(p[0], p[1], ring)) break;
-          for (const q of segsNear(d, p)) {if (!w.streets.includes(q.r.n) && w.face !== 'south') continue;if (segDist(p, q.a, q.b) < (q.r.w || 6) / 2 + .6) {faces = {road: q.r, k};break;}}
+          for (const q of segsNear(d, p)) {if (!w.streets.includes(q.r.n) && w.face !== 'south' && !w.anyRoad) continue;if (segDist(p, q.a, q.b) < (q.r.w || 6) / 2 + .6) {faces = {road: q.r, k};break;}}
         }
         if (!faces) continue;
         // The frame's turn: local z (v) = outward, local x (u) = (m.s, -m.x); flip u if the edge runs the other way.
@@ -240,7 +249,7 @@ function cityFlats({quiet = false} = {}) {
           return true;
         };
         // Try the hall at either end of the flat and the flat at a few places along the wall.
-        for (const W of [P.W[1], (P.W[0] + P.W[1]) / 2, P.W[0]]) {
+        for (const W of [P.W[0], (P.W[0] + P.W[1]) / 2, P.W[1]].sort((a, b) => Math.abs(a - Wwant) - Math.abs(b - Wwant))) {
           if (W + HALL_W + GAP + 2 * END > L) continue;
           const tries = [];
           for (let f0 = END; f0 + W + END <= L + 1e-9; f0 += 1) {tries.push({f0, h0: f0 + W + GAP});tries.push({f0, h0: f0 - GAP - HALL_W});}
@@ -249,14 +258,16 @@ function cityFlats({quiet = false} = {}) {
             if (!rectIn(t.h0, t.h0 + HALL_W, .05, HALL_D + .3)) continue;
             // Depth: as deep as fits up to the plan's most; the back wall is an outer wall when just beyond it is outside.
             if (!rectIn(t.f0 - .3, t.f0 + W + .3, .05, P.D[0] + OUTER * 2)) continue;
-            let Dfit = P.D[0];for (let D = P.D[1]; D > P.D[0]; D -= .2) if (rectIn(t.f0 - .3, t.f0 + W + .3, .05, D + OUTER * 2)) {Dfit = D;break;}
-            if (!Dfit) continue;
+            let Dfit = P.D[0];for (let D = Dwant; D > P.D[0]; D -= .2) if (rectIn(t.f0 - .3, t.f0 + W + .3, .05, D + OUTER * 2)) {Dfit = D;break;}
             const backOut = [t.f0 + .4, t.f0 + W / 2, t.f0 + W - .4].every(a => {const p = at(a, Dfit + OUTER * 2 + .9);return !inPoly(p[0], p[1], ring);});
             // The street door: 6 m clear of every shop point, and the ground in front of it free.
             const door = at(t.h0 + HALL_W / 2, 0), outside = at(t.h0 + HALL_W / 2, -1.2);
             if (shopsNear(door[0], door[1], 6).length) continue;
+            if (placeDoors.some(p => Math.hypot(p[0] - door[0], p[1] - door[1]) < 8)) continue;
             if (insideAnyOther(b, outside[0], outside[1])) continue;
             const doorRel = DZ.height(d, outside[0], outside[1]);
+            // The hall's floor follows the street: the ground inside may rise only a little (steps lead up to the door).
+            if (Math.max(...[[.2, .3], [2.0, .3], [.2, 2.8], [2.0, 2.8]].map(([a, dd]) => {const p = at(t.h0 + a, dd);return DZ.height(d, p[0], p[1]);})) - doorRel > RISE) continue;
             const storeys = Math.floor((topRel - doorRel - FLOOR0 - C - .5) / STOREY) + 1;
             let n = w.n === 'top' ? storeys : w.n === 'high' ? Math.max(2, storeys - 1) : w.n;
             if (n < 2 || n > storeys) continue;
@@ -269,10 +280,9 @@ function cityFlats({quiet = false} = {}) {
             }
             const shopBelow = O.shops.some(p => inPoly(p[0], p[1], ring));
             const nearW = w.near ? Math.hypot(w.near[0] - cx, w.near[1] - cs) : 0;
-            const score = (backOut ? 30 : 0) + Dfit * 2 + W * 3 + (w.shop && shopBelow ? 40 : 0) + (b.style === 'brick' && w.style === 'bourgeois' ? 10 : 0) + (b.style === 'modern' && (w.style === 'lux' || w.style === 'scandi') ? 6 : 0) - nearW * .05 - faces.k * .2 + (bal ? 5 : 0);
+            const score = (backOut ? 30 : 0) - Math.abs(Dfit - Dwant) * 2 - Math.abs(W - Wwant) * 4 + (w.shop && shopBelow ? 40 : 0) + (b.style === 'brick' && w.style === 'bourgeois' ? 10 : 0) + (b.style === 'modern' && (w.style === 'lux' || w.style === 'scandi') ? 6 : 0) - nearW * .05 - faces.k * .2 + (bal ? 5 : 0);
             if (!best || score > best.score) best = {score, b, d, e, W, D: Dfit, backOut, t, n, storeys, at, ux, m, start, doorRel, addrs: mine, bal, shopBelow, cx, cs};
           }
-          if (best && best.b === b) break;// the widest that fits in this building
         }
       }
     }
@@ -287,7 +297,7 @@ function cityFlats({quiet = false} = {}) {
     const ff = floorFactor(n) + (w.n === 'top' ? .1 : 0);
     const price = Math.round(area * 115 * ff * (PLACE[w.hood] || 1) * (STYLE_F[w.style] || 1) * (best.bal ? 1.05 : 1) / 100) * 100;
     const id = `c${String(out.length + 1).padStart(2, '0')}`, P0 = at(t.h0, 0), P1 = at(t.h0 + HALL_W, 0);
-    out.push({id, k: 'city', d: best.d.name, b: best.b.id, n, side: 1, W: r2(W), vb, vf: VF, area, rooms: P.rooms, beds: P.beds, plan: w.plan === 'one' || w.plan === 'two' ? 'band' : w.plan === 'grand' ? 'band' : w.plan, style: w.style, ceil: ceilOf(w.style),
+    out.push({id, k: 'city', d: best.d.name, b: best.b.id, n, side: 1, W: r2(W), vb, vf: VF, area, rooms: P.rooms, beds: P.beds, plan: w.plan === 'studio' ? 'studio' : 'band', style: w.style, ceil: ceilOf(w.style),
       back: best.backOut ? 1 : 0, bal: best.bal || 0, price, unit: `H${String(n).padStart(2, '0')}0${1 + (wi % 2)}`, street: ad.street, no: ad.no, post: ad.post, hood: w.hood, name: w.name || '',
       o: [r2(o[0]), r2(o[1])], r: r3(r), hall: {p0: [r2(P0[0]), r2(P0[1])], p1: [r2(P1[0]), r2(P1[1])], d: HALL_D, lift: best.storeys >= 6 || w.style === 'lux' || best.b.style === 'modern' ? 1 : 0},
       storeys: best.storeys, bh: best.b.h});

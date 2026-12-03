@@ -32,7 +32,7 @@
  * GameHomes.create({T, lib, homes, towers [{stair, matrix, inverse}] (in SURROUNDINGS.enterable order), xf,
  *     city {world, prep (from prepare), theta, geo {x, z}} (optional)}) ->
  *   {group, hitboxes (door plates userData.homePlate = id, lifts userData.flatLift = {id, up}), floors, obstacles, doors (the
- *    street doors, game doors), voids(t) (world coordinates), cityVoids(osm id), byId, inside(x, z, feet) -> {home, room, u, v,
+ *    street doors, game doors), voids(t) (world coordinates), cityVoids('<patch>:<building id>'), byId, inside(x, z, feet) -> {home, room, u, v,
  *    hall?} | null, lampAt(x, z, feet), tick(player, dt), setRegistry(reg), doorOf(id), doorWorld(id), hallSpot(id),
  *    streetSpot(id) (in the entrance hall, facing the street door), mapSpot(id) -> {x, s} (map metres), bedsOf(id) -> [{id, name,
  *    y, pts}] (the flat's beds in world coordinates, issue #185), city (the city flats that were built), built}
@@ -83,7 +83,7 @@
   }
   const mid = (a, b) => (a + b) / 2;
   function bandPlan(h) {
-    const W = h.W, vb = h.vb, vf = h.vf, hw = W < 4.6 ? 1.55 : 1.8, beds = h.beds || (h.rooms >= 3 ? 2 : 1), three = beds >= 2, C = ceilOf(h);
+    const W = h.W, vb = h.vb, vf = h.vf, hw = W < 4.6 && !isCity(h) ? 1.55 : 1.8, beds = h.beds || (h.rooms >= 3 ? 2 : 1), three = beds >= 2, C = ceilOf(h);
     // The walls between the bedrooms (u of their near face): one between two bedrooms, two between three.
     const each = (W - hw - TH - (beds - 1) * TH) / beds;
     const um = three ? (beds === 2 ? hw + TH + (W - hw - TH) / 2 - TH / 2 : hw + TH + each) : W, um2 = beds >= 3 ? um + TH + each : W;
@@ -127,13 +127,22 @@
       add('bed', b0, b1, 2.8, 4.85, 0, .3, 'wood', true);add('mattress', b0 + .02, b1 - .02, 2.82, 4.83, .3, .5, 'linen');add('duvet', b0 + .01, b1 - .01, 2.81, 4.25, .5, .57, 'accent');
       for (let k = 0; k < (bw > 1.3 ? 2 : 1); k++) {const pw = (bw - .12) / (bw > 1.3 ? 2 : 1);add('pillow', b0 + .06 + k * pw, b0 + .02 + (k + 1) * pw, 4.36, 4.8, .5, .62, 'linen');}
       if (w >= bw + 1.45) add('bedside table', b0 - .5, b0 - .08, 4.4, 4.85, 0, .5, 'wood', true);
-      add('wardrobe', LIN + .04, hw + TH - .15, vb + .04, vb + .64, 0, 2.1, 'front', true);
+      // The wardrobe in the corner behind the bathroom; in a shallow flat (no such corner) against the bedroom's back wall.
+      if (vb + .64 <= 1.1) add('wardrobe', LIN + .04, hw + TH - .15, vb + .04, vb + .64, 0, 2.1, 'front', true);
+      else add('wardrobe', r.u0 + .04, Math.min(r.u0 + 1.24, b0 - .1), vb + .04, vb + .64, 0, 2.1, 'front', true);
     }
     if (three) {
       const r = rooms[3];
       add('bed', r.u1 - .93, r.u1 - .03, vb + .1, vb + 2.1, 0, .3, 'wood', true);add('mattress', r.u1 - .91, r.u1 - .05, vb + .12, vb + 2.08, .3, .5, 'linen');add('duvet', r.u1 - .92, r.u1 - .04, vb + .6, vb + 2.09, .5, .57, 'accent2');add('pillow', r.u1 - .85, r.u1 - .11, vb + .14, vb + .56, .5, .62, 'linen');
-      add('desk', r.u0 + .05, r.u0 + .65, vb + 2.6, vb + 3.8, .7, .74, 'wood');add('desk side', r.u0 + .05, r.u0 + .65, vb + 2.6, vb + 2.64, 0, .7, 'wood');add('desk side', r.u0 + .05, r.u0 + .65, vb + 3.76, vb + 3.8, 0, .7, 'wood');
-      add('desk footprint', r.u0 + .05, r.u0 + .65, vb + 2.6, vb + 3.8, 0, .74, null, true);add('chair', r.u0 + .75, r.u0 + 1.17, vb + 3.0, vb + 3.42, 0, .45, 'accent2', true);add('chair back', r.u0 + 1.13, r.u0 + 1.17, vb + 3.0, vb + 3.42, .45, .9, 'accent2');
+      if (vb + 3.8 <= 3.95) {
+        add('desk', r.u0 + .05, r.u0 + .65, vb + 2.6, vb + 3.8, .7, .74, 'wood');add('desk side', r.u0 + .05, r.u0 + .65, vb + 2.6, vb + 2.64, 0, .7, 'wood');add('desk side', r.u0 + .05, r.u0 + .65, vb + 3.76, vb + 3.8, 0, .7, 'wood');
+        add('desk footprint', r.u0 + .05, r.u0 + .65, vb + 2.6, vb + 3.8, 0, .74, null, true);add('chair', r.u0 + .75, r.u0 + 1.17, vb + 3.0, vb + 3.42, 0, .45, 'accent2', true);add('chair back', r.u0 + 1.13, r.u0 + 1.17, vb + 3.0, vb + 3.42, .45, .9, 'accent2');
+      } else {
+        // A shallow flat (a city flat): the desk against the back wall beside the bed, so the way in from the doorway stays free.
+        const d1 = Math.min(r.u0 + 1.25, r.u1 - .98);
+        add('desk', r.u0 + .05, d1, vb + .05, vb + .65, .7, .74, 'wood');add('desk side', r.u0 + .05, r.u0 + .09, vb + .05, vb + .65, 0, .7, 'wood');add('desk side', d1 - .04, d1, vb + .05, vb + .65, 0, .7, 'wood');
+        add('desk footprint', r.u0 + .05, d1, vb + .05, vb + .65, 0, .74, null, true);const c = (r.u0 + d1) / 2;add('chair', c - .21, c + .21, vb + .75, vb + 1.17, 0, .45, 'accent2', true);add('chair back', c - .21, c + .21, vb + 1.13, vb + 1.17, .45, .9, 'accent2');
+      }
     }
     if (beds >= 3) {
       // The third bedroom: a double bed (a single in a narrow room) like the main bedroom's, and a wardrobe at the back.
@@ -201,7 +210,8 @@
       const t0 = LIN + .35, t1 = t0 + .7, tv0 = vf - 1.25, tv1 = vf - .55;
       add('table top', t0, t1, tv0, tv1, .72, .76, 'wood');add('table footprint', t0, t1, tv0, tv1, 0, .76, null, true);
       for (const [a, b] of [[t0 + .04, tv0 + .04], [t1 - .1, tv0 + .04], [t0 + .04, tv1 - .1], [t1 - .1, tv1 - .1]]) add('table leg', a, a + .06, b, b + .06, 0, .72, 'wood');
-      add('chair', t0 + .14, t0 + .56, tv0 - .5, tv0 - .08, 0, .45, 'accent2', true);add('chair back', t0 + .14, t0 + .56, tv0 - .5, tv0 - .46, .45, .9, 'accent2');
+      // The chair on the room's side of the table (the way in from the entry stays free).
+      add('chair', t1 + .08, t1 + .5, tv0 + .14, tv0 + .56, 0, .45, 'accent2', true);add('chair back', t1 + .46, t1 + .5, tv0 + .14, tv0 + .56, .45, .9, 'accent2');
       add('rug', LIN + .3, b0 - .1, bv + .5, vf - 1.4, 0, .012, 'rug');
     }
     return {hw, three: false, um: W, rooms, walls, windows, furniture: F, floor: {u0: 0, u1: W, v0: vb, v1: vf}, entry: {v0: bv + .35, v1: bv + 1.2}, ceil: C};
@@ -305,7 +315,7 @@
     if (B) {
       const [d0, d1] = B.door, out = vf + OUTER + .02, far = out + B.depth;
       blocks.push({r: R(0, d0, vf, vf + .3), y0: -.1, y1: C}, {r: R(d1, W, vf, vf + .3), y0: -.1, y1: C});
-      voids.push(R(d0, d1, vf - .02, out + .02));
+      voids.push(R(d0, d1, vf - .02, out + .3));// on through the facade until you are clear of it (the walker's radius)
       floors.push({name: 'balcony', r: R(Math.min(B.u0, d0), Math.max(B.u1, d1), vf, far)});
       blocks.push({r: R(B.u0 - .05, B.u1 + .05, far - .05, far), y0: -.1, y1: 1.1, rail: true}, {r: R(B.u0 - .05, B.u0, out, far), y0: -.1, y1: 1.1, rail: true}, {r: R(B.u1, B.u1 + .05, out, far), y0: -.1, y1: 1.1, rail: true});
     } else blocks.push({r: R(0, W, vf, vf + .3), y0: -.1, y1: C});
@@ -345,7 +355,7 @@
       }
       if (edge < 0) continue;
       const nt = notchFor(ring, edge, t0, t1, h.hall.d);
-      b.ring = nt.ring;out.set(h.id, {d, b, nt});
+      b.ring = nt.ring;b.hip = null;out.set(h.id, {d, b, nt});// a flat roof (a hip roof's outline would not fit the notch)
     }
     return out;
   }
@@ -396,6 +406,9 @@
         frames.set(h.id, F);cityList.push(h);
         const door = xf(hm, 1.1, .6);streetDoors.push({id: h.id, x: door.x, z: door.z});
       }
+      // The building's wall above each entrance hall, in its own look (one mesh for all).
+      const fills = cityList.map(h => {const H = frames.get(h.id).hall;return [H.b, H.nt.P0, H.nt.P1, H.y + HALL_H];});
+      if (fills.length && W.facadeFills) W.facadeFills(fills);else if (W.facadeFill) for (const f of fills) W.facadeFill(...f);
     }
     const world4 = (F, [x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => xf(F.matrix, x, z));
     for (const h of [...tower, ...cityList]) {
@@ -404,7 +417,7 @@
       floors.push({name: `Flat ${h.id}`, points: world4(F, S.floor), y, ceilingHeight: C, surfaceKind: 'wood', home: h.id});
       for (const f of S.floors || []) floors.push({name: `Flat ${h.id} ${f.name}`, points: world4(F, f.r), y, ceilingHeight: Infinity, surfaceKind: 'stone', home: h.id});
       const vl = S.voids.map(v => ({points: world4(F, v), minY: y - .05, maxY: y + C}));
-      if (isCity(h)) {const id = frames.get(h.id).hall.b.id;if (!cityVoidMap.has(id)) cityVoidMap.set(id, []);cityVoidMap.get(id).push(...vl);}
+      if (isCity(h)) {const id = `${h.d}:${h.b}`;if (!cityVoidMap.has(id)) cityVoidMap.set(id, []);cityVoidMap.get(id).push(...vl);}
       else voidList[h.t].push(...vl);
       for (const k of S.blocks) obstacles.push({points: world4(F, k.r), minY: y + k.y0, maxY: y + k.y1, kind: 'home', ...(k.rail ? {noJump: true} : {})});
     }
@@ -417,10 +430,13 @@
     for (const h of cityList) {
       const F = frames.get(h.id), H = F.hall, hw4 = r => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(([a, c]) => xf(H.matrix, a, c)), hy = H.y;
       floors.push({name: `Entrance hall ${h.id}`, points: hw4([0, -h.hall.d, HALL_W, 0]), y: hy, ceilingHeight: HALL_H, surfaceKind: 'stone', home: h.id});
-      // Steps from the street up to the door when the floor is higher than the street there.
-      const rise = hy - H.base, nSteps = rise > .1 ? Math.min(4, Math.ceil(rise / .17)) : 0;
-      for (let k = 0; k < nSteps; k++) floors.push({name: `Entrance step ${h.id}`, points: hw4([.05, 0, 2.15, .32 * (nSteps - k)]), y: hy - rise * (k + 1) / (nSteps + 1), ceilingHeight: Infinity, surfaceKind: 'stone'});
-      H.steps = nSteps;H.rise = rise;
+      // A slab from the door down to the street: it falls by `rise` over `rl` metres, so its far edge meets the ground (walk floors
+      // only join within 5 cm; as Oslo politihus's entrance).
+      const down = c => {const p = xf(H.matrix, .76, c);return hy - city.world.heightWorld(p.x, p.z);};
+      let rl = 1.2;for (let it = 0; it < 3; it++) rl = Math.max(1.2, Math.abs(down(rl)) / .22);
+      const rise = down(rl), o = xf(H.matrix, .76, 0), q = xf(H.matrix, .76, 1), grad = rise / rl;
+      floors.push({name: `Entrance slab ${h.id}`, points: hw4([.22, 0, 1.3, rl]), y: hy, slope: {x: -(q.x - o.x) * grad, z: -(q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone', home: h.id});
+      H.rise = rise;H.rl = rl;
       // The front beside the door (the door is a game door: a dynamic solid when shut), the post boxes, the lift / stair door.
       obstacles.push({points: hw4([0, -.1, .25, .02]), minY: hy - .5, maxY: hy + HALL_H, kind: 'home'}, {points: hw4([1.27, -.1, HALL_W, .02]), minY: hy - .5, maxY: hy + HALL_H, kind: 'home'});
       obstacles.push({points: hw4([.02, -2.4, .3, -.9]), minY: hy, maxY: hy + 1.6, kind: 'home'});
@@ -601,12 +617,19 @@
       box(.02, .05, -D + .02, -.1, 0, HALL_H, wallM);box(HALL_W - .05, HALL_W - .02, -D + .02, -.1, 0, HALL_H, wallM);box(.05, HALL_W - .05, -D + .02, -D + .05, 0, HALL_H, wallM);
       box(.05, .07, -D + .05, -.1, .95, 1.0, trimM);box(HALL_W - .07, HALL_W - .05, -D + .05, -.1, .95, 1.0, trimM);
       box(.7, 1.5, -1.8, -1.5, HALL_H - .03, HALL_H, lamp);
-      // The front above and beside the door: frame posts, a transom, the side window (dark glass), the step(s) out to the street.
+      // The front above and beside the door: frame posts, a transom, the side window (dark glass).
       box(0, .25, -.1, 0, 0, HALL_H, frame);box(1.27, 1.37, -.1, 0, 0, HALL_H, frame);box(.25, 1.27, -.1, 0, 2.2, 2.3, frame);
       box(1.37, HALL_W, -.1, 0, 0, .45, frame);box(1.37, HALL_W, -.1, 0, 2.2, HALL_H, frame);
       {const o = box(1.42, HALL_W - .05, -.06, -.04, .45, 2.2, mat('hallGlass', () => new T.MeshStandardMaterial({color: 0x26313a, roughness: .12, metalness: .35})));o.userData.noMerge = false;}
       box(.25, 1.27, -.1, 0, 2.3, HALL_H, mat('hallGlass', () => new T.MeshStandardMaterial({color: 0x26313a, roughness: .12, metalness: .35})));
-      for (let k = 0; k < H.steps; k++) {const y = -H.rise * (k + 1) / (H.steps + 1);box(.05, 2.15, 0, .32 * (H.steps - k), y - .4, y, mat('step', () => lit(lib.concrete(0x9c9a94), .02)));}
+      // The slab down to the street (its walk floor is made in create): a wedge, its sides closed down into the ground.
+      if (H.rise > .02) {
+        const a0 = .22, a1 = 1.3, r = H.rise, L = H.rl, pos = new Float32Array([a0, 0, 0, a1, 0, 0, a1, -r, L, a0, -r, L, a0, -r - .4, 0, a1, -r - .4, 0]);
+        const rg = new T.BufferGeometry();rg.setAttribute('position', new T.BufferAttribute(pos, 3));rg.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 1, 5, 2]);rg.computeVertexNormals();
+        const ramp = new T.Mesh(rg, mat('slab', () => {const m = lit(lib.concrete(0x9c9a94), .02);m.side = T.DoubleSide;return m;}));ramp.receiveShadow = true;ramp.userData.noMerge = true;g.add(ramp);
+      }
+      // The plinth under the threshold (down into the ground, so no gap shows below the hall's floor).
+      box(0, HALL_W, -.12, -.02, -Math.max(0, H.rise) - .5, -.06, mat('plinth', () => lit(lib.concrete(0x6f6c66), .02)));
       // Post boxes on the left wall: two rows of four, with their slots.
       for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {const c0 = -2.35 + c * .36, y = 1.0 + r * .3;box(.05, .28, c0, c0 + .34, y, y + .28, steel);box(.28, .285, c0 + .06, c0 + .28, y + .18, y + .2, frame);}
       // The lift (steel doors, the call button) or the stair door (wood with a window, the sign TRAPP).
@@ -643,7 +666,7 @@
     }
     const built = new Map(), plates = new Map(), halls = new Map();// id -> {group, t (last needed)}, tower index / 'c'+id -> {meshes, version}, id -> {g, bg}
     const drop = o => o.traverse(m => {if (m.isMesh) {m.geometry.dispose();if (m.material.map && (m.name.startsWith('Door plate') || m.material.map.isCanvasTexture)) {m.material.map.dispose();m.material.dispose();}}});
-    // The roofs over the halls' notches (flat roofs only; a hip roof covers them), one mesh for all.
+    // The roofs over the halls' notches (the building's flat roof leaves them open), one mesh for all.
     if (cityList.length) {
       const caps = new T.Group();caps.name = 'Roofs over the entrance halls';
       const roofM = lib.roof ? lib.roof() : lib.concrete(0x6a6a68);
