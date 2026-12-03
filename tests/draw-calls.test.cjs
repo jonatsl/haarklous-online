@@ -106,3 +106,20 @@ test('the firepit: still parts merged, the flames, embers, smoke and light stay,
   f.throwLog({x: 6, z: 6});f.update(.1, 3, {position: new T.Vector3(10, 2, 10)});
   globalThis.document = doc;
 });
+
+test('mergeStatic share: alike opaque materials share a mesh; different, glass or shadowless ones do not', () => {
+  const RM = require('../materials.js');
+  const lib = (globalThis.RealMaterials || RM).create(T, {capabilities: {getMaxAnisotropy: () => 1}});
+  const g = new T.Group(), tex = new T.Texture();
+  const add = (mat, cast = true) => {const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), mat);m.castShadow = cast;g.add(m);return m;};
+  add(new T.MeshStandardMaterial({color: 0xff0000, map: tex}));add(new T.MeshStandardMaterial({color: 0xff0000, map: tex}));
+  add(new T.MeshStandardMaterial({color: 0xff0000, map: new T.Texture()}));// another texture
+  add(new T.MeshStandardMaterial({color: 0xff0001, map: tex}));// another colour
+  add(new T.MeshStandardMaterial({color: 0xff0000, map: tex}), false);// casts no shadow
+  add(new T.MeshPhysicalMaterial({color: 0xffffff}));add(new T.MeshPhysicalMaterial({color: 0xffffff}));
+  add(new T.MeshStandardMaterial({color: 0x88ccff, transparent: true, opacity: .3}));add(new T.MeshStandardMaterial({color: 0x88ccff, transparent: true, opacity: .3}));
+  assert.equal(lib.mergeStatic(g, () => false, {share: true}), 7);
+  const shadowless = g.children.filter(m => !m.castShadow);assert.equal(shadowless.length, 3);// the one that cast none and the two glasses
+  const g2 = new T.Group();for (let i = 0; i < 3; i++) g2.add(new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({color: 0xff0000})));
+  assert.equal(lib.mergeStatic(g2), 3, 'without share every material keeps its own mesh, as before');
+});
