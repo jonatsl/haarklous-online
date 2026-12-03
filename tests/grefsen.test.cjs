@@ -146,3 +146,21 @@ test('the restaurant: the patch\'s plain block is replaced by the module\'s buil
   assert.ok(!inside(mid, ring), 'the deck is outside');
   const b = GG.bearing(1512, -2504, ...mid);assert.ok(b > 200 && b < 300, `faces the city (${b.toFixed(0)}°)`);
 });
+
+test('the restaurant is a walk-in café: last in the places list, cut into the terrace wall, its floor at the terrace (issue #212)', () => {
+  const GP = require(path.join(root, 'game-places.js')), PL = require(path.join(root, 'places-data.js')), list = GP.decode(PL);
+  const last = list[list.length - 1];
+  assert.equal(last.id, 'cafe-w61815190');assert.equal(last.kind, 'cafe');assert.equal(last.patch, 'grefsen');
+  assert.equal(list.filter(p => p.patch === 'grefsen').length, 1, 'only the restaurant in the patch');
+  const copy = window.DISTRICTS.map(District.decode), d = copy.find(x => x.name === 'grefsen'), prep = GP.prepare(copy, window.SURROUNDINGS, list, District);
+  const q = prep.find(x => x.p.id === last.id);assert.ok(q, 'the room is cut');
+  window.District = District;GG.prepare(copy, prep);
+  assert.ok(!d.buildings.some(b => b.id === 'w61815190'), 'the plain block is gone');
+  // The room's front lies on the terrace wall (DECK: origin and u), its door opens onto the terrace, its floor is the terrace's.
+  const f = q.frame, off = (f.o[0] - GG.DECK.o[0]) * GG.DECK.n[0] + (f.o[1] - GG.DECK.o[1]) * GG.DECK.n[1];
+  assert.ok(Math.abs(off) < .05 && Math.abs(Math.abs(f.u[0] * GG.DECK.u[0] + f.u[1] * GG.DECK.u[1]) - 1) < .01, 'front on the terrace wall');
+  const along = (f.o[0] + f.u[0] * f.aDoor - GG.DECK.o[0]) * GG.DECK.u[0] + (f.o[1] + f.u[1] * f.aDoor - GG.DECK.o[1]) * GG.DECK.u[1];
+  assert.ok(along > 3 && along < GG.DECK.L - 3, `door ${along.toFixed(1)} m along the terrace`);
+  let top = -Infinity;for (let a = 0; a <= GG.DECK.L; a += 3) for (let b = 0; b <= GG.DECK.D; b += 3) top = Math.max(top, District.height(d, GG.DECK.o[0] + GG.DECK.u[0] * a + GG.DECK.n[0] * b, GG.DECK.o[1] + GG.DECK.u[1] * a + GG.DECK.n[1] * b));
+  assert.ok(Math.abs(q.floorRel - (top + .3)) < .01, 'floor at the terrace');
+});

@@ -464,10 +464,11 @@
       }
     }
     // The streets glow at night (the lamps make lines of light, as in the photo): a soft warm band along every street of the
-    // patch, faded out near you (there the real lamp pools do it) and far off.
+    // patch, faded out near you (there the real lamp pools do it) and far off; lifted a little with distance so the coarser far
+    // ground does not cover it.
     const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .6, .28)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
-      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .32, 1.0);}'});
+      vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);w.y += min(vD * .004, 8.0);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
+      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .5, 1.0);}'});
     {
       const pos = [], av = [], idx = [], STREET = /^(primary|secondary|tertiary|trunk|residential|unclassified|living_street)/;
       for (const r of patch.roads) {

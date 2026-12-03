@@ -166,7 +166,7 @@
                 cover *= 1.0 - .7 * cRoad - .3 * (cPave + cKerb);// the driven road keeps the least; the pavements a little less than grass
                 snowC = mix(snowC, vec3(.45, .46, .48), cRoad * .55);// slush where the cars drive
               #endif
-              snowC *= 1.0 - .3 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
+              snowC *= 1.0 - .4 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
               diffuseColor.rgb = mix(diffuseColor.rgb, snowC, cover);
               roughnessFactor = mix(roughnessFactor, .72, cover);
             }
@@ -181,9 +181,9 @@
               totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .22) * wall * uWlNight * .3;
             }
             #endif
-            // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls and roofs 100 m off
+            // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 30 m off
             // and more are lit by the sky alone. After the lamp pools above, so they keep their light.
-            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .6 * uWlNight * smoothstep(90.0, 420.0, distance(vWlPos.xz, cameraPosition.xz));
+            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .7 * uWlNight * smoothstep(30.0, 260.0, distance(vWlPos.xz, cameraPosition.xz));
           }`);
       };
       mat.customProgramCacheKey = () => prevKey() + key;

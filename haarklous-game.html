@@ -21587,7 +21587,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
                 cover *= 1.0 - .7 * cRoad - .3 * (cPave + cKerb);// the driven road keeps the least; the pavements a little less than grass
                 snowC = mix(snowC, vec3(.45, .46, .48), cRoad * .55);// slush where the cars drive
               #endif
-              snowC *= 1.0 - .3 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
+              snowC *= 1.0 - .4 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
               diffuseColor.rgb = mix(diffuseColor.rgb, snowC, cover);
               roughnessFactor = mix(roughnessFactor, .72, cover);
             }
@@ -21602,9 +21602,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
               totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .22) * wall * uWlNight * .3;
             }
             #endif
-            // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls and roofs 100 m off
+            // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 30 m off
             // and more are lit by the sky alone. After the lamp pools above, so they keep their light.
-            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .6 * uWlNight * smoothstep(90.0, 420.0, distance(vWlPos.xz, cameraPosition.xz));
+            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .7 * uWlNight * smoothstep(30.0, 260.0, distance(vWlPos.xz, cameraPosition.xz));
           }`);
       };
       mat.customProgramCacheKey = () => prevKey() + key;
@@ -26368,10 +26368,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       }
     }
     // The streets glow at night (the lamps make lines of light, as in the photo): a soft warm band along every street of the
-    // patch, faded out near you (there the real lamp pools do it) and far off.
+    // patch, faded out near you (there the real lamp pools do it) and far off; lifted a little with distance so the coarser far
+    // ground does not cover it.
     const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .6, .28)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
-      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .32, 1.0);}'});
+      vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);w.y += min(vD * .004, 8.0);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
+      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .5, 1.0);}'});
     {
       const pos = [], av = [], idx = [], STREET = /^(primary|secondary|tertiary|trunk|residential|unclassified|living_street)/;
       for (const r of patch.roads) {
