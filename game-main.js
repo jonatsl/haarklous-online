@@ -259,6 +259,8 @@
   apt.drinks.forEach(d => d.object.traverse(o => {if (o.isMesh) {o.userData.drink = d;interactables.push(o);}}));
   interactables.push(...stash.hitboxes, ...shops.hitboxes, ...gyms.flatMap(g => g.hitboxes), ...(storgata ? storgata.hitboxes : []));
   interactables.push(...grl.flatMap(m => m.hitboxes || []), ...(homes ? homes.hitboxes : []));
+  // Beds and your spawn point (issue #185, game-beds.js). A flat's bed counts as yours once the server's list says so.
+  const beds = window.GameBeds ? window.GameBeds.create({root: view, apartment: window.APARTMENT, rathkes, homes, mine: () => account.user && homeReg.known === homeReg.uid ? homeReg.mine : undefined}) : null;
 
   // ---------- Vehicles ----------
   const toWorld = world.toWorld, heightAt = groundAt;
@@ -579,9 +581,9 @@
       spawnAreas: () => apt.spawnAreas, stairSpawns, missionStart, audioContext: () => audio.context, audioOutput: () => audio.output,
       entrance: () => {const d = apt.doors.find(d => d.name === 'Entrance door');return d ? d.leaf.getWorldPosition(new T.Vector3()) : {x: 1.66, z: 5.83};},
       timeScale: () => worldScale(),
-      onFinish: (result, info) => {if (result === 'success') earn(400, 'Reward for rescuing the hostage');badges.record('mission', {success: result === 'success', time: info && info.time});},
+      onFinish: (result, info) => {caseKO = !!(info && info.down);if (result === 'success') earn(400, 'Reward for rescuing the hostage');badges.record('mission', {success: result === 'success', time: info && info.time});},
       setPose: (x, z, yaw, tilt, y) => place(x, z, yaw, y), enterWalk: () => {}, enterImmersive: () => {},
-      leave: () => {const yaw = player.yaw;place(player.x, player.z, yaw, player.feet);updateDynamic();notice(inApartment() ? 'Mission over – you are home. Make yourself comfortable.' : 'Mission over.', 4);}});
+      leave: () => {if (caseKO && wakeInBed()) {caseKO = false;return;}caseKO = false;const yaw = player.yaw;place(player.x, player.z, yaw, player.feet);updateDynamic();notice(inApartment() ? 'Mission over – you are home. Make yourself comfortable.' : 'Mission over.', 4);}});
   }
 
   // ---------- Minigames, photo camera, map ----------
@@ -637,6 +639,7 @@
     ...gyms.map(g => ({x: g.local.x, s: g.local.s, color: '#c4161c', label: g.name, glyph: '🧗'})),
     {...world.toLocal(AIR.jump.x, AIR.jump.z), color: '#c8322c', label: 'Skydiving (jump plane)', glyph: '🪂'},
     ...landmarks.poi, ...(route ? route.poi() : []),
+    ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
     ...(catacomb ? catacomb.poi() : []),
@@ -658,7 +661,7 @@
       mates: () => mp ? [...mp.remotes.values()].filter(r => r.st && r.st.op && typeof r.st.op === 'object' && r.seen).map(r => ({id: r.id, name: r.name, x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, stance: r.st.v !== undefined ? 'sit' : r.st.st || 'stand', car: r.st.v !== undefined, op: r.st.op})) : [],
       stance: next => {if (player.mode === 'foot') setStance(next);},
       get player() {return player;}, camera, groundAt, toWorld: world.toWorld, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why),
-      place: (x, z, yaw) => {const l = world.toLocal(x, z);world.buildGround(l.x, l.s, 60);place(x, z, yaw);updateDynamic();},
+      place: (x, z, yaw) => {const l = world.toLocal(x, z);world.buildGround(l.x, l.s, 60);place(x, z, yaw);updateDynamic();}, wake: () => wakeInBed(),
       // A shot or a look stops at the first building, wall, tree trunk or parked car (the walk world's solids at its height), or the ground.
       blockDist: (o, d, max) => {const mv = walkWorld.moving;walkWorld.moving = null;try {for (let t = .35; t < max; t += .35) {const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;if (collision.hitsSolid(walkWorld, {x, z}, y - .02, y + .02) || y < terrainAt(x, z) - .05) return t;}return Infinity;} finally {walkWorld.moving = mv;}},
       moveActor: (p, dx, dz) => {const r = collision.move(walkWorld, {x: p.x, z: p.z}, {x: dx, z: dz}, 1.6, p.y);return {x: r.x, z: r.z, y: r.y};},
@@ -746,6 +749,7 @@
     const jp = boardPrompt();if (jp) return jp;
     {const tp = transit && transit.prompt(player);if (tp) return tp;}
     {const lp = licPrompt();if (lp) return lp;}
+    {const bp = bedPrompt();if (bp) return bp;}
     const v = nearestVehicle();
     if (v) {
       const i = vehicles.indexOf(v), drv = mp.occupant(i, 'd'), free = freeSeat(v);
@@ -1466,7 +1470,23 @@
   // ---------- Start / pause overlays ----------
   function lockPointer() {try {const r = canvas.requestPointerLock && canvas.requestPointerLock();if (r && r.catch) r.catch(() => {});} catch {}}
   let started = false, paused = false;
-  function begin() {if (started) return;started = true;$('start').hidden = true;audio.resume();lockPointer();world.setImagery(imageryWanted());const q = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase();if (!(q && mp.net.connect(q))) mp.net.home();}
+  function begin() {if (started) return;started = true;$('start').hidden = true;audio.resume();lockPointer();world.setImagery(imageryWanted());const q = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase();if (!(q && mp.net.connect(q))) mp.net.home();wakeInBed('You wake up in your bed');}
+  // Your spawn point (issue #185): the bed you slept in, when it is still yours. Fades to it; false when there is none.
+  let caseKO = false;
+  function wakeInBed(words = 'You were knocked out – you wake up in your bed') {
+    const s = beds && player.mode === 'foot' && beds.current(name => notice(`${name.replace(/^./, c => c.toUpperCase())} is no longer yours: you start by Haarklous plass 17A again.`, 5));if (!s) return false;
+    const l = world.toLocal(s.x, s.z);world.buildGround(l.x, l.s, 60);
+    beds.fade(words, () => {place(s.x, s.z, s.yaw, s.y);updateDynamic();});return true;
+  }
+  function bedPrompt() {
+    // No wall between you and the bed (a bed against the wall of the next room): the way is free above the bed's height.
+    const see = (bed, q) => {const d = Math.hypot(q.x - player.x, q.z - player.z), k = Math.max(0, d - .15) / Math.max(d, 1e-3);for (let i = 1; i <= 6; i++) {const t = i / 6 * k;if (collision.hitsSolid(walkWorld, {x: player.x + (q.x - player.x) * t, z: player.z + (q.z - player.z) * t}, player.feet + .9, player.feet + 1.6)) return false;}return true;};
+    const b = beds && player.mode === 'foot' ? beds.near({x: player.x, z: player.z, feet: player.feet}, {x: -Math.sin(player.yaw), z: -Math.cos(player.yaw)}, see) : null;if (!b) return null;
+    const own = beds.owns(b.id);
+    if (own !== true) return {text: own === false ? '🛏 Not your bed – buy the flat to sleep here' : '🛏 Not your bed yet (log in to sleep in your own flat)', act: () => {}};
+    if (beds.isSpawn(b.id)) return {text: '🛏 Your spawn point · □ Reset it (start by Haarklous plass 17A again)', act: () => {beds.reset();audio.sfx('click', {gain: .5});notice('Spawn point reset: you start by the street door of Haarklous plass 17A again.', 4);}};
+    return {text: '□ Sleep here – set spawn point', act: () => beds.sleep(b, {x: player.x, y: player.feet, z: player.z, yaw: player.yaw}, () => notice(`Spawn point set: ${b.name}. You start here, and wake up here after a knock-out.`, 5))};
+  }
   function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') !== 'off';} catch {return true;}}
   $('startButton').onclick = begin;
   function setPaused(p) {paused = p;$('pause').hidden = !p;if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
@@ -2362,7 +2382,7 @@
   function homeRefresh() {
     if (!homes || !account.available) return Promise.resolve();
     homeReg.at = performance.now();const logged = !!account.user;
-    return homeFetch(logged ? '/api/homes?mine=1' : '/api/homes').then(r => {if (r.ok && r.j) homeApply(logged ? r.j : {...r.j, mine: null});}).catch(() => {});
+    return homeFetch(logged ? '/api/homes?mine=1' : '/api/homes').then(r => {if (r.ok && r.j) {homeApply(logged ? r.j : {...r.j, mine: null});if (logged) homeReg.known = homeReg.uid;}}).catch(() => {});
   }
   function homesTick(dt) {
     if (!homes) return;
@@ -2835,7 +2855,7 @@
   }
   window.haarklousGame = {player, vehicles, cc, transit, arsenal, place, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
-  Object.assign(window.haarklousGame, {mapSide, lobbyArrows});
+  Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
   Object.assign(window.haarklousGame, {rides, get rentals() {return rentals;}, jobs, openPhone, rentDrive, JOB_SIGNS});
   // Licences (issue #59). Browser tests that need to drive: haarklousGame.licences.grant('B') (or every id in GameLicences.IDS).

@@ -20,7 +20,7 @@
  * GameHomes.create({T, lib, homes, towers [{stair, matrix, inverse}] (in SURROUNDINGS.enterable order), xf}) ->
  *   {group, hitboxes (the door plates, userData.homePlate = id), floors, obstacles, voids(t) (world coordinates), byId,
  *    inside(x, z, feet) -> {home, room, u, v} | null, lampAt(x, z, feet), tick(player, dt), setRegistry(reg), doorOf(id),
- *    doorWorld(id), hallSpot(id)}
+ *    doorWorld(id), hallSpot(id), bedsOf(id) -> [{id, name, y, pts}] (the flat's beds in world coordinates, issue #185)}
  */
 (function (root, factory) {
   const api = factory();
@@ -287,7 +287,13 @@
     function doorWorld(id) {const h = byId.get(id), t = towers[h.t], p = xf(t.matrix, h.side < 0 ? -1.2 : 1.405, 5.8);return {x: p.x, z: p.z, y: levelY(h.n) + t.matrix.elements[13]};}
     // Stand just inside the door, facing into the hall.
     function hallSpot(id) {const h = byId.get(id), t = towers[h.t], p = toTower(h, .9, 6.3), w = xf(t.matrix, p.x, p.z);return {x: w.x, z: w.z, y: levelY(h.n) + t.matrix.elements[13]};}
-    return {group: root, hitboxes, floors, obstacles, voids: i => voidList[i], byId, plans, inside, lampAt, tick, setRegistry, get registry() {return reg;}, doorOf: id => doors.get(id), doorWorld, hallSpot, built};
+    // The flat's beds (issue #185, game-beds.js): id 'flat:<flat id>:<n>', the four corners (world) and the floor height.
+    function bedsOf(id) {
+      const h = byId.get(id), t = h && towers[h.t];if (!t) return [];
+      return plans.get(id).furniture.filter(f => f.name === 'bed').map((f, k) => ({id: `flat:${id}:${k + 1}`, name: `your bed in ${address(h)}`, y: levelY(h.n) + t.matrix.elements[13],
+        pts: [[f.u0, f.v0], [f.u1, f.v0], [f.u1, f.v1], [f.u0, f.v1]].map(([u, v]) => {const p = toTower(h, u, v), w = xf(t.matrix, p.x, p.z);return [w.x, w.z];})}));
+    }
+    return {bedsOf, group: root, hitboxes, floors, obstacles, voids: i => voidList[i], byId, plans, inside, lampAt, tick, setRegistry, get registry() {return reg;}, doorOf: id => doors.get(id), doorWorld, hallSpot, built};
   }
   return {plan, pieces, solids, toTower, levelY, label, address, floorName, money, status, canBuy, refund, create, XL, XA, STOREY, TOP, DOOR, DOOR_H, CEIL, LIN, SELL_BACK};
 });

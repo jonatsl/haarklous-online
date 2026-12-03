@@ -9,6 +9,7 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Beds: your spawn point (issue #185): □ beside your bed (17A, a flat you own, Rathkes gate 501) to sleep there; you start there and wake there after a knock-out in a mission; □ again resets it; 🛏 on the map.
 - Camouflage covers the whole body (issue #182): arms, legs, body, gloves and a balaclava; also the team clothes in team deathmatch.
 - No enemies on the map (issue #181): in the arena games, paintball and prop hunt the minimap and the big map do not show your enemies; team mates stay.
 
@@ -90,6 +91,21 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · Sleep in a bed: your spawn point (issue #185)
+- **What:** like in Minecraft, a bed you may sleep in becomes your spawn point.
+  - **Which beds:** the bed in your own flat (Haarklous plass 17A), the beds in a flat you own ("Flats you can buy"), and the three beds in Rathkes gate flat 501 (its door is open to everybody, so its beds are too). In somebody else's flat (or one for sale) the prompt says it is not your bed.
+  - **Use:** stand beside the bed (within 0.9 m of it, on its floor, with no wall between) and look at it: "□ Sleep here – set spawn point". The screen fades, "You slept", and a notice says where your spawn point is now. The time of day does not change.
+  - **From then on:** you start the game in the bed (beside it, where you stood), and you wake up there after being shot in a mission (the hostage rescue, or an Arsenalet mission that is lost while you are down). Without a bed the game works as before (start by the street door of 17A; a lost Arsenalet mission puts you at its door; after the hostage rescue you stay where you are).
+  - **Reset:** □ at the same bed again ("Your spawn point · □ Reset it").
+  - **Map:** a 🛏 marker on the map and the minimap (its label when you zoom in).
+  - **Sold the flat:** the next time the game would use that bed, it forgets it, says so, and you start by 17A again.
+- **Why:** issue #185 (from Henrik): "click on beds to change spawn point similarly to Minecraft".
+- **Decisions:** no pause-menu button (another builder is reworking the menus; the same bed resets it). A flat's bed only counts as yours when you are logged in and the server's list of flats says it is yours; while that is not known yet, the bed is neither used nor forgotten (you start at 17A that time). There is no general "knocked out in the street" in the game, so only the missions' knock-outs wake you in your bed; the arena, paintball and prop hunt keep their own respawns. Falling out of the world was not changed.
+- **Where:** `game-beds.js` (new: the beds, the rules, the fade), `game-homes.js` (`bedsOf`), `game-main.js` (`beds`, `bedPrompt`, `wakeInBed`, the start, the map marker), `game-arsenal-ops.js` (a lost mission while down wakes you in your bed), `case-game.js` (`onFinish` says if you were down), `game-progress.js` (the key `haarklous-spawn-v1` is part of the account progress), `index.html` (the script and the controls), `tests/beds.test.cjs`.
+- **Checked:** `node --test tests/beds.test.cjs` (the fallback rules, set / reset, the bed prompt's distance and direction, the saved text, the progress key). In the browser: beside the 17A bed the prompt shows; □ fades to "You slept" and saves the spawn; the prompt then says "Your spawn point"; the 🛏 is on the map; the prompt shows at the Rathkes gate 501 double bed; no prompt from the hall behind the wall the 17A bed stands against (it did show there before the wall check was added); a wake from far away puts you beside the bed; a new start of the game (same browser profile) starts beside the bed; □ at the bed again resets it.
+- **Not checked:** a real knock-out in the hostage rescue or an Arsenalet mission (the wake itself was checked); a bed in a bought flat with a real account online (the rules for it are Node-tested).
+- **Status:** PR (branch `fix/issues-181-182-185`), not merged yet.
 
 ### 2026-12-03 · Camouflage covers the whole body (issue #182)
 - **What:** the camouflage clothes from Arsenalet now cover the whole figure: jacket and sleeves, trousers, gloves, the neck and a balaclava over the head and face. Only a band round the eyes, the eyes and the boots stay as they are. The vest is still worn over the suit; the separate hood is gone (the balaclava does its work).

@@ -589,7 +589,7 @@
     function ended(o, win, text, pay) {
       if (o.over) return;o.over = true;
       S.result = {win, title: win ? `${o.def.name}: done` : `${o.def.name}: failed`, text, pay, t: 8};
-      api.sfx(win ? 'cheer' : 'thud', .7);o.endT = win ? 2.5 : 1.2;o.home = !win;
+      api.sfx(win ? 'cheer' : 'thud', .7);o.endT = win ? 2.5 : 1.2;o.home = !win;o.ko = !win && (S.down || S.hp <= 0);// knocked out: wake in your bed (issue #185)
     }
     function finish(o, result, text, pay = 0) {if (o.over) return;o.res = [result === 'win' ? 1 : 0, text, pay];ended(o, result === 'win', text, pay);}
 
@@ -602,7 +602,7 @@
       o.t += dt;
       if (o.over) {
         for (const a of o.actors) {if (o.mirror) stepMirror(o, a, dt);else {a.hostile = false;stepActor(o, a, dt);}}
-        if ((o.endT -= dt) <= 0) {const pay = S.result ? S.result.pay : 0, home = o.home, name = o.def.name;stop();if (pay > 0) ctx.earn(pay, name);if (home) {const h = api.home();ctx.place(h.x, h.z, h.yaw);}}
+        if ((o.endT -= dt) <= 0) {const pay = S.result ? S.result.pay : 0, home = o.home, ko = o.ko, name = o.def.name;stop();if (pay > 0) ctx.earn(pay, name);if (home && !(ko && ctx.wake && ctx.wake())) {const h = api.home();ctx.place(h.x, h.z, h.yaw);}}
         return;
       }
       if (o.mirror) {follow(o, dt);if (S.cur !== o || o.over) return;}
