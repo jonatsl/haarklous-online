@@ -145,7 +145,7 @@ function plan() {
   const board = (id, kind, anchor, opt = {}) => {
     let p, yaw;
     if (kind === 'poster') {const w = wall(Wd, anchor, opt);p = w.p;yaw = w.yaw;}
-    else {p = spot(Wd, anchor, {R: 40, ...(kind === 'screen' ? {r: .5, test: q => Wd.roadEdge(q).d < 5} : {r: .6}), ...opt});yaw = opt.yaw ?? facingRoad(Wd, p);}
+    else {p = spot(Wd, anchor, {R: 40, ...(kind === 'screen' ? {r: .5, test: q => Wd.roadEdge(q).d > 2.2 && Wd.roadEdge(q).d < 6} : {r: .6, test: q => Wd.roadEdge(q).d > 2}), ...opt});yaw = opt.yaw ?? facingRoad(Wd, p);}
     boards.push([id, kind, r1(p[0]), r1(p[1]), r2(yaw)]);
   };
   board('home', 'poster', [14, 6], {r: 40});
@@ -188,8 +188,11 @@ function plan() {
   // Christmas trees: a stand in Birkelunden (a free circle of 4.5 m).
   const xmas = spot(Wd, [-960, 1135], {R: 60, r: 4.5, road: 1});
   jobs.xmas = {start: P(xmas), yaw: r2(facingRoad(Wd, xmas))};
-  // Snow / leaves: the pavement along a wall near home (a strip 14 m long, 0.8 to 3.8 m out from the wall).
-  {const w = stripWall(Wd, [30, 30]);jobs.clear = {start: P(w.c), strip: [r2(w.a[0]), r2(w.a[1]), r2(w.u[0]), r2(w.u[1]), r2(w.n[0]), r2(w.n[1]), 14, 3]};}
+  // Snow / leaves: the pavement along a wall near home (a strip 14 m long by 2.5 m, next to the kerb).
+  // The pavement part of the strip: the 2.5 m next to the kerb (the grass verge by the wall stays as it is); from = where it starts.
+  {const w = stripWall(Wd, [30, 30]), kerb = Math.min(...[0, 7, 14].map(e => Wd.roadEdge([w.a[0] + w.u[0] * e, w.a[1] + w.u[1] * e]).d));
+    // the sign stands on the verge (2.3 m from the wall, checked free), beside the pavement it is about
+    jobs.clear = {start: P([w.a[0] + w.u[0] * 7 + w.n[0] * 2.3, w.a[1] + w.u[1] * 7 + w.n[1] * 2.3]), strip: [r2(w.a[0]), r2(w.a[1]), r2(w.u[0]), r2(w.u[1]), r2(w.n[0]), r2(w.n[1]), 14, 2.5], from: r2(Math.max(.8, kerb - 2.8))};}
   // River clean-up: from the kayak rack at Sagene (the game finds it), down to Vaterland.
   jobs.river = {rack: 1, t: [2300, 4300]};
   // Removal: the boxes on the pavement by Sandaker senter; the door is picked in the game.

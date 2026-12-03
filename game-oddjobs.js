@@ -39,7 +39,7 @@
     const M = {
       metal: lib.metal(0x2d3238, .45), steel: lib.metal(0x8a9096, .35), green: lib.paint(0x2e4a35, .6), wood: lib.paint(0x7a5634, .75), dark: lib.paint(0x1b1e22, .6),
       paper: new T.MeshStandardMaterial({color: 0xf2eee4, roughness: .9}), cork: lib.paint(0xa77b4f, .95), grey: lib.paint(0x8d9196, .7), card: lib.paint(0xb8895a, .9),
-      red: lib.paint(0xb3261e, .5), orange: lib.paint(0xd9822b, .6), white: lib.paint(0xf0f0ea, .6), yellow: lib.paint(0xf2c230, .5), fur: lib.paint(0x6b5f55, .95), pink: lib.paint(0xd99a9a, .8)
+      red: lib.paint(0xb3261e, .5), orange: lib.paint(0xd9822b, .6), white: lib.paint(0xf0f0ea, .6), yellow: lib.paint(0xf2c230, .5), fur: lib.paint(0x4a4038, .95), pink: lib.paint(0xd99a9a, .8)
     };
     // ---------- Poster pictures (canvas) ----------
     const jobsOf = id => OJ.boardJobs(id).map(j => OJ.job(j) || OJ.OLD[j]).filter(Boolean);
@@ -75,7 +75,7 @@
       });
       const j = rows[k % rows.length];if (!j) return;
       g.fillStyle = '#ffffff14';g.fillRect(0, h * .78, w, h * .22);g.fillStyle = '#ffd166';g.font = `800 ${w * .05}px Arial, sans-serif`;g.fillText(`${j.icon} ${j.name}`, w * .05, h * .82);
-      g.fillStyle = '#e8f1fb';g.font = `${w * .034}px Arial, sans-serif`;wrap(g, signText(j.text), w * .05, h * .865, w * .9, w * .042);
+      g.fillStyle = '#e8f1fb';g.font = `${w * .045}px Arial, sans-serif`;wrap(g, signText(j.text), w * .05, h * .87, w * .9, w * .052);
     }
     // One poster of a column / notice board: one job, big.
     function onePoster(g, x, y, w, h, j, tint) {
@@ -97,7 +97,7 @@
         const t = tex(512, 720, (c, W2, H2) => paperPoster(c, W2, H2, b.meta, list)), face = new T.MeshStandardMaterial({map: t, roughness: .95});
         mesh(new T.BoxGeometry(.86, 1.2, .012), [M.paper, M.paper, M.paper, M.paper, face, M.paper], 0, 1.62, 0, g).castShadow = false;
         // two older posters half torn beside it
-        const old = tex(128, 180, c => {c.fillStyle = '#d9d2bf';c.fillRect(0, 0, 128, 180);c.fillStyle = '#7a3b2e';c.font = '900 26px Arial Black';c.fillText('KONSERT', 6, 40);c.fillStyle = '#555';c.font = '14px Arial';c.fillText('Blå · fredag', 10, 70);c.fillStyle = '#f4efe2';c.beginPath();c.moveTo(80, 180);c.lineTo(128, 120);c.lineTo(128, 180);c.fill();});
+        const old = tex(128, 180, c => {c.fillStyle = '#d9d2bf';c.fillRect(0, 0, 128, 180);c.fillStyle = '#7a3b2e';c.font = '900 21px Arial Black, Arial';c.fillText('KONSERT', 6, 40);c.fillStyle = '#555';c.font = '14px Arial';c.fillText('Blå · fredag', 10, 70);c.fillStyle = '#f4efe2';c.beginPath();c.moveTo(80, 180);c.lineTo(128, 120);c.lineTo(128, 180);c.fill();});
         mesh(new T.BoxGeometry(.44, .62, .01), [M.paper, M.paper, M.paper, M.paper, new T.MeshStandardMaterial({map: old, roughness: .95}), M.paper], .72, 1.45, -.004, g).castShadow = false;
       } else if (b.kind === 'column') {
         // A poster column (plakatsøyle): dark green base and cap, three job posters round it.
@@ -235,12 +235,13 @@
       const m = models[gearNow];
       if (gearNow === 'r') {
         const a = gun.aimT, rl = gun.reloadT > 0 ? Math.sin(Math.PI * (1 - gun.reloadT / (AIR.reload + .25))) : 0, k = Math.min(1, gun.kick);
-        vm.position.set(.17 * (1 - a) + bx * (1 - a), -.19 + (-.08 + .19) * a + by * (1 - a) - rl * .1, -.62 + .06 * a + k * .03);vm.rotation.set(k * .05 - rl * .5, .09 * (1 - a), rl * .4);
+        vm.position.set(.17 * (1 - a) + bx * (1 - a), -.19 + (-.118 + .19) * a + by * (1 - a) - rl * .1, -.62 + .06 * a + k * .03);vm.rotation.set(k * .05 - rl * .5, .09 * (1 - a), rl * .4);
         flash.visible = flashT > 0;
       } else if (gearNow === 's' || gearNow === 'm' || gearNow === 'k') {
         // Shovel: held down to the right; a swing comes over from the right and down in front.
-        const sw = Math.sin(clamp(swing, 0, 1) * Math.PI), push = gearNow !== 's' ? (st.pushing ? Math.sin(performance.now() / 120) * .05 : 0) : 0;
-        vm.position.set(.2 + bx - sw * .15, -.32 + by + sw * .12, -.35 + push);vm.rotation.set(-.55 - sw * .9 + push, .25 - sw * .5, -.15 + sw * .6);
+        // (rotation.x > 0 lifts the blade.) A swing: up over the first third, then down hard to the ground in front.
+        const k = 1 - clamp(swing, 0, 1), lift = swing > 0 ? (k < .35 ? .8 * k / .35 : .8 - 1.4 * (k - .35) / .65) : 0, push = gearNow !== 's' ? (st.pushing ? Math.sin(performance.now() / 120) * .05 : 0) : 0;
+        vm.position.set(.2 + bx - lift * .08, -.3 + by, -.32 + push);vm.rotation.set((gearNow === 's' ? -.1 : -.35) + lift + push, .3 - Math.abs(lift) * .25, -.1);
       } else if (gearNow === 'b') {vm.position.set(bx, -.42 + by, -.55);vm.rotation.set(.05, 0, 0);}
       else if (gearNow === 't') {vm.position.set(.32 + bx, -.85 + by, -.6);vm.rotation.set(-.15, 0, -.2);}
       else if (gearNow === 'c') {vm.position.set(.05 + bx, -.38 + by, -.45);vm.rotation.set(.1, Math.sin(performance.now() / 500) * .1, 0);}
@@ -484,7 +485,7 @@
   RT['rat-rifle'] = {
     site: K => startOf(K, 'rat-rifle'),
     begin(K, c) {
-      const d = K.data['rat-rifle'], holes = RAT.holes(K, d.t[0], d.t[1], 225);if (holes.length < 8) {K.ctx.notice('The river bank is not ready here yet – try again in a moment.', 3);return false;}
+      const d = K.data['rat-rifle'], home = startOf(K, 'rat-rifle'), holes = RAT.holes(K, d.t[0], d.t[1], 225).filter(h => K.distL(h, home) < 95);// within reach of the startif (holes.length < 8) {K.ctx.notice('The river bank is not ready here yet – try again in a moment.', 3);return false;}
       c.st.holes = holes;c.st.pack = new K.OJ.RatPack({holes, n: 11, maxOut: 6, fear: 6});c.st.S = RAT.scene(K, c, holes);c.st.home = startOf(K, 'rat-rifle');
       K.gearSet('r');c.st.hello = 'You got an air rifle. Rats come out of their holes and bushes on both banks: R2 shoots, L2 aims, □ / R reloads. Two minutes!';
     },
@@ -522,15 +523,15 @@
       return {bike};
     },
     begin(K, c) {
-      const d = K.data['rat-shovel'], holes = RAT.holes(K, d.t[0], d.t[1], 77);if (holes.length < 8) {K.ctx.notice('The river bank is not ready here yet – try again in a moment.', 3);return false;}
-      c.st.pack = new K.OJ.RatPack({holes, n: 12, maxOut: 6, fear: 6.5, run: 3.4});c.st.S = RAT.scene(K, c, holes);c.st.home = startOf(K, 'rat-shovel');c.sack = 0;c.st.delivered = 0;
-      K.gearSet('s');c.st.hello = 'Find the rats (listen for squeaks), R2 swings the shovel – close, they are fast (run: L3 / Shift). □ puts a knocked-out rat in the sack; bring it back to the cargo bike.';
+      const d = K.data['rat-shovel'], home = startOf(K, 'rat-shovel'), holes = RAT.holes(K, d.t[0], d.t[1], 77).filter(h => K.distL(h, home) < 110);// a short walk from the cargo bikeif (holes.length < 8) {K.ctx.notice('The river bank is not ready here yet – try again in a moment.', 3);return false;}
+      c.st.pack = new K.OJ.RatPack({holes, n: 12, maxOut: 6, fear: 3.5, run: 2.8});c.st.S = RAT.scene(K, c, holes);c.st.home = startOf(K, 'rat-shovel');c.sack = 0;c.st.delivered = 0;
+      K.gearSet('s');c.st.hello = 'Find the rats (listen for squeaks) and sneak up (crouch: ○), R2 swings the shovel – they are fast (run: L3 / Shift). □ puts a knocked-out rat in the sack; bring it back to the cargo bike.';
     },
     swing(K, c) {
       const pl = K.ctx.player, L = K.here(), f = K.ctx.camera.getWorldDirection(new K.T.Vector3()), fl = K.toL(pl.x + f.x, pl.z + f.z), fx = fl.x - L.x, fs = fl.s - L.s, fn = Math.hypot(fx, fs) || 1;
       const pack = c.st.pack;let hit = false;
       pack.rats.forEach((r, i) => {
-        if (!pack.visible(i) || r.mode === 'stunned') return;const dx = r.x - L.x, ds = r.s - L.s, d = Math.hypot(dx, ds);if (d > 1.9 || d < .05) return;
+        if (!pack.visible(i) || r.mode === 'stunned') return;const dx = r.x - L.x, ds = r.s - L.s, d = Math.hypot(dx, ds);if (d > 2.2 || d < .05) return;
         if ((dx * fx + ds * fs) / (d * fn) < .45) return;pack.hit(i, 'shovel');hit = true;K.sfxAt('squeak', K.toW(r.x, r.s), 20, 1);
       });
       if (hit) K.sfx('bonk');
@@ -543,7 +544,8 @@
       return null;
     },
     tick(K, c, dt) {
-      const L = K.here(), pack = c.st.pack;RAT.events(K, c, pack, pack.step(dt, [L]));RAT.draw(K, c, pack, c.st.S);
+      // They hear you late when you sneak (crouch: ○): 3.5 m standing, 2 m crouching.
+      const L = K.here(), pack = c.st.pack;pack.fear = K.ctx.player.stance === 'stand' ? 3.5 : 2;RAT.events(K, c, pack, pack.step(dt, [L]));RAT.draw(K, c, pack, c.st.S);
       if (c.sack > 0 || c.shift.n) K.keepWaypoint(c.st.home.x, c.st.home.s);
       if (K.distL(L, c.st.home) > 160) {K.ctx.notice('You left the river: the rat catching is over.', 4);c.endWhy = 'left';}
     },

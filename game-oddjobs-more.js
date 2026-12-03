@@ -368,14 +368,15 @@
   RT.clear = {
     site: K => startOf(K, 'clear'),
     begin(K, c) {
-      const st = c.st, {T} = K;st.home = startOf(K, 'clear');st.grid = new K.OJ.Grid(K.data.clear.strip);st.snow = !!(K.ctx.snowy && K.ctx.snowy());
+      const st = c.st, {T} = K;st.home = startOf(K, 'clear');st.grid = new K.OJ.Grid(K.data.clear.strip, .5, K.data.clear.from || .8);st.snow = !!(K.ctx.snowy && K.ctx.snowy());
       const n = st.grid.left.length, geo = new T.IcosahedronGeometry(st.snow ? .34 : .2, 1);
-      st.mesh = new T.InstancedMesh(geo, st.snow ? new T.MeshStandardMaterial({color: 0xf4f7fb, roughness: .9}) : new T.MeshStandardMaterial({color: 0xffffff, roughness: .95}), n);
+      // Leaves: brown-orange, each heap a little lighter or darker (the instance colour multiplies the material's).
+      st.mesh = new T.InstancedMesh(geo, st.snow ? new T.MeshStandardMaterial({color: 0xf4f7fb, roughness: .9}) : new T.MeshStandardMaterial({color: 0xb4581f, roughness: .95}), n);
       const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), col = new T.Color();
       for (let i = 0; i < n; i++) {
         const p = st.grid.centre(i), j = {x: p.x + (Math.random() - .5) * .2, s: p.s + (Math.random() - .5) * .2}, w = K.toW(j.x, j.s);
         m.compose(v.set(w.x, K.yAt(w.x, w.z) + (st.snow ? .02 : .015), w.z), q.setFromEuler(e.set(0, Math.random() * 6, 0)), st.snow ? sc.set(1, .32 + Math.random() * .12, 1) : sc.set(1.2, .16, 1.2));st.mesh.setMatrixAt(i, m);
-        if (!st.snow) st.mesh.setColorAt(i, col.setHSL(.06 + Math.random() * .06, .7, .3 + Math.random() * .15));
+        if (!st.snow) st.mesh.setColorAt(i, col.setRGB(.75 + Math.random() * .25, .7 + Math.random() * .3, .55 + Math.random() * .3));
       }
       st.mesh.castShadow = false;st.mesh.receiveShadow = true;c.objs.add(st.mesh);st.sound = 0;
       K.gearSet(st.snow ? 'm' : 'k');st.hello = st.snow ? 'Snow on the pavement by the co-op. Hold R2 and walk over it with the snow shovel.' : 'Leaves all over the pavement by the co-op. Hold R2 and walk over them with the broom.';
@@ -536,11 +537,13 @@
       if (K.distL(L, st.home) > 5) {K.ctx.notice('You walked away from your guitar case: the show is over.', 4);c.endWhy = 'left';}
     },
     draw(st) {
-      const g = st.cv.getContext('2d'), W = st.cv.width, H = st.cv.height, hitY = H - 40, ahead = 2;
+      const g = st.cv.getContext('2d'), W = st.cv.width, H = st.cv.height, hitY = H - 40, ahead = 2, KN = root.GameKeyNames;
+      // The lane's name for the device you play with (✕ or Space …): the key-name helper, as the other texts.
+      const label = b => KN && KN.device ? KN.translate(LANE[b][0], KN.device) : LANE[b][0];
       g.clearRect(0, 0, W, H);g.fillStyle = 'rgba(10,14,22,.82)';g.fillRect(0, 0, W, H);
-      K4.forEach((b, i) => {const x = 60 + i * 90;g.fillStyle = 'rgba(255,255,255,.07)';g.fillRect(x - 30, 0, 60, H);g.fillStyle = LANE[b][1];g.font = '700 22px Segoe UI Symbol, Arial';g.textAlign = 'center';g.fillText(LANE[b][0], x, H - 8);});
+      K4.forEach((b, i) => {const x = 60 + i * 90;g.fillStyle = 'rgba(255,255,255,.07)';g.fillRect(x - 30, 0, 60, H);g.fillStyle = LANE[b][1];g.font = '700 22px Segoe UI Symbol, Arial';g.textAlign = 'center';g.fillText(label(b), x, H - 8);});
       g.fillStyle = '#fff';g.fillRect(20, hitY, W - 40, 3);
-      for (const n of st.song) {if (n.done) continue;const dtn = n.t - st.t;if (dtn > ahead || dtn < -.25) continue;const i = K4.indexOf(n.b), x = 60 + i * 90, y = hitY - dtn / ahead * (hitY - 10);g.fillStyle = LANE[n.b][1];g.beginPath();g.arc(x, y, 17, 0, 7);g.fill();g.fillStyle = '#fff';g.font = '700 18px Segoe UI Symbol, Arial';g.textAlign = 'center';g.fillText(LANE[n.b][0], x, y + 6);}
+      for (const n of st.song) {if (n.done) continue;const dtn = n.t - st.t;if (dtn > ahead || dtn < -.25) continue;const i = K4.indexOf(n.b), x = 60 + i * 90, y = hitY - dtn / ahead * (hitY - 10);g.fillStyle = LANE[n.b][1];g.beginPath();g.arc(x, y, 17, 0, 7);g.fill();g.fillStyle = '#fff';g.font = `700 ${label(n.b).length > 2 ? 11 : 18}px Segoe UI Symbol, Arial`;g.textAlign = 'center';g.fillText(label(n.b), x, y + 6);}
       g.textAlign = 'left';g.fillStyle = '#ffd166';g.font = '700 16px Arial';g.fillText(`🎸 ${st.coinsN} kr in the case · combo ${st.combo}`, 12, 22);
       if (st.gradeT > 0) {g.textAlign = 'right';g.fillStyle = st.grade === 'perfect' ? '#7CFC9A' : st.grade === 'good' ? '#ffd166' : '#ff6b6b';g.fillText(st.grade.toUpperCase(), W - 12, 22);}
       if (st.t < 0) {g.textAlign = 'center';g.fillStyle = '#fff';g.font = '800 30px Arial';g.fillText('Ready…', W / 2, H / 2);}
