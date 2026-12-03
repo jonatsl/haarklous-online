@@ -447,7 +447,7 @@
   // The weapon stands along -z (the muzzle), +y up, the origin at the pistol grip. A few boxes and tubes in its real size.
   const GUN_MATS = new Map();
   function buildGun(T, id) {
-    const w = weapon(id), g = new T.Group();g.name = w.name;
+    const w = typeof id === 'object' && id ? id : weapon(id), g = new T.Group();g.name = w.name;// (an own weapon object too: the odd jobs' air rifle, issue #225)
     // One material per colour for all the weapons (so a wall of them merges into a few meshes).
     const M = (color, rough = .5, metal = .4) => {const k = `${color}/${rough}/${metal}`;if (!GUN_MATS.has(k)) GUN_MATS.set(k, new T.MeshStandardMaterial({color, roughness: rough, metalness: metal}));return GUN_MATS.get(k);};
     const steel = M(0x1b1d20, .42, .6), poly = M(w.tan ? 0x8a7650 : 0x222427, .7, .1), wood = M(0x6b4423, .6, 0), light = M(0x9aa0a6, .3, .8);
