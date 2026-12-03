@@ -405,6 +405,7 @@
       }
       // Forearms in the car frame, solved each frame from the shoulders to the wrists (they follow the wheel).
       P.arms = new T.Group();P.arms.visible = false;g.add(P.arms);P.forearms = [-1, 1].map(() => mesh(P.arms, new T.CapsuleGeometry(.036, .26, 6, 12), sleeve));
+      lib.mergeStatic(P.steeringWheel);// rim, spokes and hub turn together: one mesh (issue #242); the hidden hands stay
     }
     // The interior on its own, built once; cabin() gives a copy with its moving parts (wheel, hands, forearms) found.
     let cabinP = null;
