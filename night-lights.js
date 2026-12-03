@@ -12,6 +12,7 @@
  *     car streets: a lamp hung over the middle every 28 m (as Oslo's wire-hung lamps), main roads brighter; footways, paths and
  *     cycleways: a lamp beside them every 38 m; none within 12 m of a mapped lamp in `avoid` ([x, s, …]).
  *   NightLights.lampPoints(lamps, yAt) -> {pos, col, info}   NightLights.LAMP_COLOURS
+ *   NightLights.officeLights(buildings) -> {pos, col, info}: the big offices and towers lit cool-white, seen from far (issue #228)
  * Browser part: NightLights.create({T, world, renderer}) -> {
  *   update(camera, {night, share, fogNear, fogFar, nearFar, time, vehicles, own}) once a frame,
  *   lampsNear(x, z, n) -> the n nearest lamps [{x, y, z, w}] (world) for the lamp pools,
@@ -58,6 +59,29 @@
     });
     return {pos, col, info};
   }
+  // The offices and towers seen from far away (issue #228: the Barcode row, Oslo Plaza, Postgirobygget and the other big lit blocks
+  // of the centre stand out white-blue in the owner's photo from Grefsenkollen): buildings 24 m or more high with 600 m² or more
+  // of plan (or 40 m or more), one cool-white point every 12 m of wall on every other storey, about a third of them lit, not thinned
+  // with distance (kind 0). -> {pos, col, info}
+  function officeLights(buildings, {seed = 228} = {}) {
+    const pos = [], col = [], info = [];
+    buildings.forEach((b, bi) => {
+      const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
+      const h = b.top - b.base;if (h < 24 || (Math.abs(signedArea(ring)) < 600 && h < 40)) return;
+      const cw = signedArea(ring) > 0;
+      for (let e = 0; e < ring.length; e++) {
+        const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 6) continue;
+        const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len;
+        for (let u = 4; u < len - 2; u += 12) for (let f = 1; f * 3.3 < h - 2; f += 2) {
+          const r = hash3(bi * 37 + seed, e * 131 + Math.round(u), f);if (r > .32) continue;
+          const t = u / len, k = .5 + .35 * hash3(bi, e, f * 7 + seed), cool = r < .14;
+          pos.push(a[0] + (c[0] - a[0]) * t + nx * .8, b.base + f * 3.3, a[1] + (c[1] - a[1]) * t + ns * .8);
+          col.push((cool ? 1.6 : 2.3) * k, (cool ? 2.0 : 2.35) * k, (cool ? 2.8 : 2.4) * k);info.push(1.4, r * 1.8, 0);
+        }
+      }
+    });
+    return {pos, col, info};
+  }
 
   const CAR = new Set(['residential', 'tertiary', 'secondary', 'primary', 'trunk', 'trunk_link', 'unclassified', 'living_street', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway', 'motorway_link']);
   const MAIN = new Set(['primary', 'trunk', 'trunk_link', 'motorway', 'motorway_link', 'primary_link', 'secondary']);
@@ -101,17 +125,27 @@
       vec4 mv = modelViewMatrix * vec4(position, 1.0);float dist = max(-mv.z, .1);gl_Position = projectionMatrix * mv;
       // A building's windows (kind 4) thin out with distance: a city kilometres away is a carpet of single dots, not a white blur.
       // The far towns' lights (kind 5, issue #189) thin out more gently: the land kilometres away is not one white band.
-      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) : 1.0;
+      // (issue #228: and fewer again beyond 2 km, so the city centre seen from Grefsenkollen is single points with dark between)
+      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .5 * smoothstep(500.0, 1500.0, dist)) * (1.0 - .9 * smoothstep(1500.0, 5000.0, dist)) : 1.0;
       float on = uOn * step(aInfo.y, uShare * thin);
+      // A street's far lamps thin out too (kind 3): a side street keeps about (1.8 km / distance)^1.6 of them, a main road (bigger
+      // lamps) (3.5 km / distance)^1.2, so the far streets are lines of single points, not bands of white.
+      if (abs(kind - 3.0) < .5) on *= step(fract(sin(dot(floor(position.xz), vec2(12.9898, 78.233))) * 43758.5453), aInfo.x < 2.0 ? pow(1400.0 / dist, 1.6) : pow(3500.0 / dist, 1.2));
       // Near field: gone at the near pass's end. Far field: street lamps (kind 3) only beyond it (the near field shows them there);
       // windows need no fade, the near pass's own buildings cover their points.
       float fade = uMode < .5 ? 1.0 - smoothstep(uFar * .86, uFar * .99, dist) : abs(kind - 3.0) < .5 ? smoothstep(uFar * .86, uFar * .99, dist) : 1.0;
       if (abs(kind - 1.0) < .5) on *= .15 + .85 * step(.72, fract(uTime * .55 + aInfo.y * 7.3 + position.x * .013));
       if (abs(kind - 2.0) < .5) on *= .75 + .25 * sin(uTime * 3.1 + position.x * .7 + position.z * 1.3);
-      float px = aInfo.x * uPx / dist, size = max(min(px, 16.0), uMin);
+      float px = aInfo.x * uPx / dist, size = max(min(px, 16.0), uMin * (1.0 - .3 * smoothstep(1500.0, 6000.0, dist)));// (smaller still far away)
       float k = on * fade * exp(-dist * dist * uFogD * uFogD * .45) * min(1.0, .45 + .55 * px / uMin);
       if (kind > 3.5) k *= 1.0 - .45 * smoothstep(900.0, 5000.0, dist);
       if (kind > 4.5) k *= .65;
+      // A side street's lamps grow fainter far away, the main roads' (bigger lamps) stay bright: Ring 3 and the big roads read as
+      // ribbons of light across the city (issue #228).
+      if (abs(kind - 3.0) < .5 && aInfo.x < 2.0) k *= 1.0 - .45 * smoothstep(1500.0, 6000.0, dist);
+      // The city kilometres off is a fine dust, dimmer than the streets below you (the owner's photo): all but the red aviation
+      // lights and the main roads' lamps fade by half from 1.5 km to 6 km.
+      if (abs(kind - 1.0) > .5 && !(abs(kind - 3.0) < .5 && aInfo.x >= 2.0)) k *= 1.0 - .5 * smoothstep(1500.0, 6000.0, dist);
       if (dist > 1500.0) k *= .82 + .18 * sin(uTime * 2.3 + position.x * 1.7 + position.z * .9);// the air shimmers far away
       vC = aCol * k;gl_PointSize = k > .002 ? min(size * 3.0, 110.0) : 0.0;
     }`;
@@ -140,6 +174,8 @@
     for (const b of world.data.buildings) if (b.base !== undefined) {const o = b.r.o, ring = [];for (let i = 0; i < o.length; i += 2) ring.push([o[i], o[i + 1]]);blds.push({ring, base: b.base, top: b.top, look: b.look});}
     for (const d of world.districts) for (const b of d.buildings) if (b.base !== undefined) blds.push({ring: b.ring, base: b.base, top: b.top, look: b.look});
     const win = windowLights(blds);
+    // (Storo and Nydalen have their own, game-grefsen.js)
+    const offices = officeLights([...world.districts.filter(d => d.name !== 'grefsen').flatMap(d => d.buildings), ...world.data.buildings.map(b => ({ring: b.r ? (() => {const o = b.r.o, r = [];for (let i = 0; i < o.length; i += 2) r.push([o[i], o[i + 1]]);return r;})() : null, base: b.base, top: b.top}))].filter(b => b.base !== undefined));
     // ---------- Street lamps ---------- (the map's own: world.streetLamps gives each head's height; wire-hung ones hang higher, issue #226)
     const mapped = [];for (let i = 0; i + 1 < world.data.lamps.length; i += 2) mapped.push(world.data.lamps[i], world.data.lamps[i + 1]);
     const pathLamps = world.riverPath ? world.riverPath.lamps : [];for (const l of pathLamps) mapped.push(l.x, l.s);
@@ -200,6 +236,7 @@
     // the same geometry, shown only while the near pass reaches far (on foot the facades' own lit windows do it).
     const farLampInfo = lp.info.map((v, i) => i % 3 === 2 ? 3 : v);
     const winFar = points(win.pos, win.col, win.info, true, 'Night lights (windows)', farRoot);
+    if (offices.pos.length) points(offices.pos, offices.col, offices.info, true, 'Night lights (offices and towers)', farRoot);
     points(flat(flat([], lp.pos), hz.pos), flat(flat([], lp.col), hz.col), flat(flat([], farLampInfo), hz.info), true, 'Night lights (far)', farRoot);
     points(lp.pos, lp.col.map(v => v * .9), lp.info.map((v, i) => i % 3 === 0 ? v * .55 : v), false, 'Night lights (street lamps)', nearRoot);
     const winNear = points(null, null, null, false, 'Night lights (windows, near pass)', nearRoot, winFar.geometry);winNear.userData.flyingOnly = true;
@@ -240,14 +277,14 @@
     function update(camera, o) {
       const on = o.night > .002;shared.uOn.value = o.night;shared.uShare.value = o.share ?? 1;shared.uTime.value = o.time || 0;
       const h = renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(new T.Vector2()).y : 720;shared.uPx.value = h / (2 * Math.tan(camera.fov * Math.PI / 360));
-      for (const f of fields) {f.visible = on && !(f.userData.flyingOnly && (o.nearFar || camera.far) < 600);f.material.uniforms.uFar.value = o.nearFar || camera.far;f.material.uniforms.uFogD.value = f.userData.far ? o.fogFar || 0 : o.fogNear || 0;}
+      for (const f of fields) {f.visible = on && !f.userData.off && !(f.userData.flyingOnly && (o.nearFar || camera.far) < 600);f.material.uniforms.uFar.value = o.nearFar || camera.far;f.material.uniforms.uFogD.value = f.userData.far ? o.fogFar || 0 : o.fogNear || 0;}
       if (!attached && o.scene) {o.scene.add(vehiclePoints);attached = true;}
       vehiclePoints.visible = on && !!(o.vehicles && o.vehicles.length);vMat.uniforms.uFar.value = 1e5;vMat.uniforms.uFogD.value = o.fogNear || 0;
       if (vehiclePoints.visible) vehicleLights(o.vehicles, o.own);
     }
-    const stats = () => ({windows: win.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3, fields: fields.length});
+    const stats = () => ({windows: win.pos.length / 3, offices: offices.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3, fields: fields.length});
     return {update, lampsNear, addField, stats, fields, lamps};
   }
 
-  return {windowLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
+  return {windowLights, officeLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
 });

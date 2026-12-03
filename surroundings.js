@@ -134,7 +134,7 @@
     const RP = W.RIVER_PATH && W.RiverPath ? W.RIVER_PATH : null, pathIx = RP ? W.RiverPath.index(RP) : null, offPath = (x, s, r) => W.RiverPath ? W.RiverPath.clear(pathIx, x, s, r) : true;
     if (pathIx) for (const d of districts) d.trees = d.trees.filter(t => offPath(t.x, t.s, .4));
     const streets = W.RoadSurface.create({...RSW, bridges: bridgeWays, paths: RP ? W.RiverPath.pieces(RP, W.AKERSELVA) : [], slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika'].includes(CT.zoneAt(x, s))});
-    let westWorld = null;
+    let westWorld = null, westHigh = false;// (westHigh: the camera is high up, the west's high view, issue #228)
     const naturalLocal = RSW.natural, streetsHeight = streets.height;
     const relLocal = westTer ? (x, s) => westWorld && !RSW.gridFor(x, s) && westWorld.covers(x, s) ? westWorld.height(x, s) : streetsHeight(x, s) : streetsHeight;
     const yLocal = (x, s) => ground + relLocal(x, s), yNatural = (x, s) => ground + naturalLocal(x, s);
@@ -208,7 +208,7 @@
       for (let j = 0; j < count - 1; j++) for (let i = 0; i < count - 1; i++) {if (inHole(i, j) || inCut(i, j)) continue;const a = j * count + i, b = a + 1, c = a + count, d = c + 1;index.push(a, c, b, b, c, d);}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setIndex(index);g.computeVertexNormals();
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
-      const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});if (detail) city.ground(mat);
+      const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});if (detail) city.ground(mat);else mat.userData.farGround = true;// (far: streets dark in the snow, issue #228)
       const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);return {mesh: m, tex};
     }
 
@@ -322,9 +322,13 @@
       sh.fragmentShader = 'varying vec3 vTint;varying float vTown;uniform float uPhoto;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
         vec4 sampledDiffuseColor = texture2D(map, vMapUv);float inMap = uPhoto * step(abs(vMapUv.x - .5), .5) * step(abs(vMapUv.y - .5), .5);
         diffuseColor.rgb *= mix(mix(vTint, sampledDiffuseColor.rgb * .46, vTown), sampledDiffuseColor.rgb * .46, inMap);
+        diffuseColor.a = mix(.95, .78, smoothstep(.2, .6, max(vTown, inMap)));// (GameLight's far snow leaves forest dark and towns grey-mottled, issue #228)
         #endif`);
     };
     landMat.customProgramCacheKey = () => 'farLand1';
+    // Under snow the forests out to the horizon (Nordmarka, the ridges) stay dark green-grey and the towns keep some of their
+    // streets and walls: not one pale flat land (issue #228).
+    landMat.userData.farGround = true;
     function setHorizonMap(tex) {horizonMat.map = landMat.map = tex;horizonMat.needsUpdate = landMat.needsUpdate = true;landPhoto.value = tex === horizonImgTex ? 1 : 0;}
     let apronBox = null;
     // The flat land beyond the terrain data lies below the lowest ground in the data, so it never floats above the real ground
@@ -376,7 +380,9 @@
       }
       const geo = new T.BufferGeometry();geo.setAttribute('position', new T.BufferAttribute(pos, 3));geo.setAttribute('uv', new T.BufferAttribute(uv, 2));geo.setIndex(index);geo.computeVertexNormals();
       if (FL) landTint(geo);
-      const apron = new T.Mesh(geo, FL ? landMat : horizonMat);apron.name = 'Terrain (apron)';apron.receiveShadow = true;geoFar.add(apron);
+      // In 3 × 3 pieces (the same number of cells each way), so the pieces behind you are not drawn (issue #228: about half of its
+      // 140,000 triangles saved, from the hills too).
+      for (const part of splitCells(geo, index, nx, nz, 3)) {const apron = new T.Mesh(part, FL ? landMat : horizonMat);apron.name = 'Terrain (apron)';apron.receiveShadow = true;geoFar.add(apron);}
       apronBox = {x0: xt[0], x1: xt[nx - 1], s0: zt[0], s1: zt[nz - 1]};
     }
     if (FL) farLandMeshes();
@@ -384,6 +390,18 @@
     horizon.rotation.x = -Math.PI / 2;horizon.position.y = BASE_Y - .5;geoFar.add(horizon);
     const fjord = new T.Mesh(new T.PlaneGeometry(7000, 6000), new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .18, metalness: .15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));fjord.material.userData.noSnow = true;
     fjord.rotation.x = -Math.PI / 2;fjord.position.set(-600, horizon.position.y + 2, 6200);if (!FL) geoFar.add(fjord);// (the far land has the real fjord)
+    // A grid mesh's cells (two triangles each, from index) in n × n pieces by their grid column and row, each piece with only its
+    // own vertices (copies of every attribute), so each has its own bounds for frustum culling.
+    function splitCells(geo, index, nx, nz, n) {
+      const parts = [...Array(n * n)].map(() => []);
+      for (let t = 0; t < index.length; t += 6) {const a = index[t], i = a % nx, j = (a - i) / nx;parts[Math.min(n - 1, Math.floor(i * n / (nx - 1))) + n * Math.min(n - 1, Math.floor(j * n / (nz - 1)))].push(...index.slice(t, t + 6));}
+      return parts.filter(p => p.length).map(p => {
+        const map = new Map(), idx = new Uint32Array(p.length);for (let k = 0; k < p.length; k++) {let v = map.get(p[k]);if (v === undefined) {v = map.size;map.set(p[k], v);}idx[k] = v;}
+        const g = new T.BufferGeometry();
+        for (const [name, at] of Object.entries(geo.attributes)) {const w = at.itemSize, arr = new Float32Array(map.size * w);for (const [o, v] of map) for (let c = 0; c < w; c++) arr[v * w + c] = at.array[o * w + c];g.setAttribute(name, new T.BufferAttribute(arr, w));}
+        g.setIndex(new T.BufferAttribute(idx, 1));g.computeBoundingSphere();return g;
+      });
+    }
     // Each vertex of the far land: its forest colour (a little varied) and how built-up it is.
     function landTint(geo) {
       const P = geo.attributes.position, n = P.count, tint = new Float32Array(n * 3), town = new Float32Array(n), c = new T.Color(), a = new T.Color(0x2f4027), b = new T.Color(0x45573a);
@@ -659,13 +677,12 @@
       if (!on) {restore(nearPaint, nearBase);restore(outerPaint, outerBase);restore(farPaint, farBase);nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;setHorizonMap(horizonTex);imageryState = 'off';city.setPhoto(false);onStatus('Map-based ground (aerial imagery off).');return;}
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {imageryState = 'offline';onStatus('Offline: map-based ground. Aerial imagery loads when online.');return;}
       imageryState = 'loading';onStatus('Loading aerial imagery…');
-      const [nearTiles, outerTiles, farTiles, horizonTiles] = await Promise.all([loadTiles(18, NEAR_EXT, token), loadTiles(17, PLAY_HALF, token), loadTiles(15, FAR_EXT, token), loadTiles(12, 9000, token)]);
+      // (issue #228: what you see far away stays the drawn map even with the photo on: the view from Grefsenkollen, the air)
+      const [nearTiles, outerTiles] = await Promise.all([loadTiles(18, NEAR_EXT, token), loadTiles(17, PLAY_HALF, token)]);
       if (token !== imageryToken) return;
       if (nearTiles.loaded <= nearTiles.failed) {imageryState = 'failed';onStatus('Aerial imagery could not load; map-based ground.');return;}
       drawInto(nearPaint, NEAR_EXT, nearTiles, true);maskLean(nearPaint, nearBase, NEAR_EXT);overlayStreets(nearPaint, data.roads, ...squareP(nearPaint, NEAR_EXT));fillShadows(nearPaint, nearBase);
       if (outerTiles.loaded > outerTiles.failed) {drawInto(outerPaint, PLAY_HALF, outerTiles, true);maskLean(outerPaint, outerBase, PLAY_HALF);overlayStreets(outerPaint, data.roads, ...squareP(outerPaint, PLAY_HALF));fillShadows(outerPaint, outerBase);}
-      drawInto(farPaint, FAR_EXT, farTiles, true);fillShadows(farPaint, farBase);
-      if (horizonTiles.loaded > horizonTiles.failed) {const c = horizonImg.getContext('2d');c.drawImage(horizonCanvas, 0, 0, 2048, 2048);drawInto(horizonImg, 9000, horizonTiles, true);horizonImgTex.needsUpdate = true;setHorizonMap(horizonImgTex);}
       nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;imageryState = 'on';city.setPhoto(true);onStatus('Aerial imagery: Esri World Imagery (loaded live, not stored).');
     }
 
@@ -786,9 +803,11 @@
     const patchColors = {...colors, cemetery: '#56703a', rail: '#7a7266', sand: '#b3a07a', rock: '#8a8780', paved: '#9a968e', garden: '#6a7653'};
     const patchClass = {parking: 'asphalt', paved: 'asphalt', playground: 'sand', sand: 'sand', yard: 'gravel', rail: 'gravel', rock: 'gravel'};
     const patchRoadOrder = [...roadOrder, 'bridleway', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway_link', 'motorway', 'rail'];
-    function paintPatch(d, size, classes = false) {const g = paintPatchSteps(d, size, classes);let r;while (!(r = g.next()).done);return r.value;}
+    function paintPatch(d, size, classes = false, opts = {}) {const g = paintPatchSteps(d, size, classes, opts);let r;while (!(r = g.next()).done);return r.value;}
     // The same painting in steps of a few milliseconds (the west's near tiles paint 1024² while you walk or drive, issue #219).
-    function* paintPatchSteps(d, size, classes = false) {
+    // opts: grain (pixel noise, default on), wood (far paintings, issue #228: forest areas get alpha .95, so the far ground's snow
+    // leaves them dark: GameLight's WL_FARGROUND).
+    function* paintPatchSteps(d, size, classes = false, {grain = true, wood = false} = {}) {
       const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d'), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
@@ -809,11 +828,13 @@
       if (classes) return c;
       yield 'buildings';
       // the grain, in strips of 256 rows
-      for (let y0 = 0; y0 < size; y0 += 256) {
+      if (grain) for (let y0 = 0; y0 < size; y0 += 256) {
         const h = Math.min(256, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
         for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }
       yield* streetClassSteps(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));
+      // (and the buildings .84: seen from far, a block's walls and shadows keep a share of the snow off it)
+      if (wood) {ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = .05;for (const a of d.areas) if (a.k === 'wood') ring(a.o, '#000');ctx.globalAlpha = .16;for (const b of d.buildings) ring(b.ring.flat(), '#000');ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';}
       return c;
     }
     // Ground on a regular grid with normals from the height data itself, so neighbouring tiles light the same at their seams.
@@ -884,7 +905,7 @@
     const patches = districts.map(d => {
       const P = {d, farTrees: [], nearImagery: 'none'}, W = d.x1 - d.x0, H = d.s1 - d.s0;
       P.nearSize = Math.min(4096, 2 ** Math.ceil(Math.log2(Math.max(W, H) / .8)));P.farSize = Math.min(2048, P.nearSize / 2);
-      P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize));city.ground(P.near.mat);
+      P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize, false, {wood: true}));city.ground(P.near.mat);P.far.mat.userData.farGround = true;
       // The near ground tiles are cut from the street surface when the camera first comes near (update), not all at the start.
       for (let tx = d.x0; tx < d.x1 - 1e-6; tx += PATCH_TILE) for (let ts = d.s0; ts < d.s1 - 1e-6; ts += PATCH_TILE) {
         const x1 = Math.min(d.x1, tx + PATCH_TILE), s1 = Math.min(d.s1, ts + PATCH_TILE);
@@ -998,7 +1019,7 @@
     function patchesImagery(on, token) {
       for (const P of patches) {
         if (!on) {for (const w of ['near', 'far']) {restore(P[w].tex.image, paintPatch(P.d, P[w].tex.image.width));P[w].tex.needsUpdate = true;}P.nearImagery = 'none';continue;}
-        P.nearImagery = 'wanted';loadPatchImagery(P, 'far', token);
+        P.nearImagery = 'wanted';// (the far ground stays drawn, issue #228)
       }
     }
     // Near imagery for a patch loads when the camera first comes within 700 m of it (a few hundred tiles at zoom 17).
@@ -1007,7 +1028,7 @@
       treeField.update(camera);
       // Ground: the tiles round the camera at once, then the nearest missing one within GROUND_REACH, one a frame.
       buildGround(l.x, l.s, 60);
-      if (westWorld) westWorld.update(l.x, l.s, camera.y - yLocal(l.x, l.s) > 40);
+      if (westWorld) {const above = camera.y - yLocal(l.x, l.s);westHigh = W.WestWorld.highNow(westHigh, above, camera.y - ground);westWorld.update(l.x, l.s, above > 40, westHigh);}
       {let best = null, bd = GROUND_REACH;for (const t of groundTiles) if (!t.done) {const dd = tileDist(t, l.x, l.s);if (dd < bd) {bd = dd;best = t;}}if (best) buildGroundTile(best);}
       if (!patches.length) return;
       for (const P of patches) {

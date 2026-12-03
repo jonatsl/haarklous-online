@@ -192,7 +192,7 @@
   // The west's lights (issue #192): a far field for every tile at once, exact windows and lamps for each tile that is built.
   if (nightLights && world.west) world.west.lights = window.WestWorld.attachLights({west: world.west, lights: nightLights, NL: window.NightLights, yAt: world.yLocal});
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
-    setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
+    setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage, airK: () => 1 - .45 * Math.min(1, Math.max(0, (camera.position.y - world.data.ground - 40) / 260))});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
   const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights, lightDirector: light}) : null;
   // Holmenkollen (issue #193): Holmenkollbakken (the lift, the platform, the in-run, the landing hill, the stands), ski jumping, the chapel, the hotel.
@@ -1692,7 +1692,7 @@
     if (!wardrobe) return;if (player.mode !== 'foot') {notice('Stand on your feet to change your look.', 3);return;}
     setPaused(false);wardrobe.open('wardrobe', {});
   }
-  function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') !== 'off';} catch {return true;}}
+  function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') === 'on';} catch {return false;}}// (the drawn map by default, issue #228: the owner finds it looks better)
   $('startButton').onclick = begin;
   // The controls (issue #198): "I play with", the controls picture and the "How to play" lists, in both screens, with a cursor for the controller.
   const keyNames = window.GameKeyNames, ctlMenu = window.GameControlsMenu;

@@ -137,10 +137,10 @@
     function patch(mat, opts = {}) {
       if (!mat || !mat.isMeshStandardMaterial || mat.userData.noWorldLight) return mat;
       const was = patched.get(mat);if (was && mat.onBeforeCompile === was.fn) return mat;
-      const o = {snow: opts.snow !== false && !mat.userData.noSnow, ground: !!(opts.ground || mat.userData.cityGround), lamps: !!opts.lamps, far: !!opts.far};
+      const o = {snow: opts.snow !== false && !mat.userData.noSnow, ground: !!(opts.ground || mat.userData.cityGround), lamps: !!opts.lamps, far: !!(opts.far || mat.userData.farWalls), farGround: !!mat.userData.farGround};
       const prev = mat.onBeforeCompile, own = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') && !(was && mat.customProgramCacheKey === was.keyFn);
       const prevKey = own ? mat.customProgramCacheKey.bind(mat) : (src => () => src)(prev.toString());
-      const key = `|wl1${o.snow ? 's' : ''}${o.ground ? 'g' : ''}${o.lamps ? 'l' : ''}${o.far ? 'f' : ''}`;
+      const key = `|wl2${o.snow ? 's' : ''}${o.ground ? 'g' : ''}${o.lamps ? 'l' : ''}${o.far ? 'f' : ''}${o.farGround ? 'G' : ''}`;
       mat.onBeforeCompile = function (sh, r) {
         prev.call(this, sh, r);
         Object.assign(sh.uniforms, U);
@@ -150,13 +150,14 @@
             wlP = instanceMatrix * wlP;wlN = mat3(instanceMatrix) * wlN;
           #endif
           vWlPos = (modelMatrix * wlP).xyz;vWlN = normalize(mat3(modelMatrix) * wlN);}`);
-        const defs = (o.snow ? '#define WL_SNOW\n' : '') + (o.ground ? '#define WL_GROUND\n' : '') + (o.lamps ? '#define WL_LAMPS\n' : '') + (o.far ? '#define WL_FAR\n' : '');
+        const defs = (o.snow ? '#define WL_SNOW\n' : '') + (o.ground ? '#define WL_GROUND\n' : '') + (o.lamps ? '#define WL_LAMPS\n' : '') + (o.far ? '#define WL_FAR\n' : '') + (o.farGround ? '#define WL_FARGROUND\n' : '');
         sh.fragmentShader = defs + GLSL + '\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           {
             vec3 wlNw = normalize(vWlN);
             #ifdef DOUBLE_SIDED
               wlNw *= faceDirection;// the side you see (the hills' and roofs' triangles may face down)
             #endif
+            float wlCover = 0.0;
             #ifdef WL_SNOW
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
@@ -166,24 +167,42 @@
                 cover *= 1.0 - .7 * cRoad - .3 * (cPave + cKerb);// the driven road keeps the least; the pavements a little less than grass
                 snowC = mix(snowC, vec3(.45, .46, .48), cRoad * .55);// slush where the cars drive
               #endif
+              #ifdef WL_FARGROUND
+                // The far ground's map painting keeps what is street in its alpha (.55 road … 1 other ground): the streets stay dark
+                // lines in the snow, as from a hill in winter, and the forests dark (issue #228).
+                // (the share of street in a texel, also where many streets are averaged far away; .93–.97 is forest: it stays dark)
+                float a = diffuseColor.a, fRoad = clamp((1.0 - a) / .45, 0.0, 1.0) * (1.0 - smoothstep(.9, .92, a)), fWood = smoothstep(.91, .93, a) * (1.0 - smoothstep(.965, .985, a));
+                cover *= (1.0 - .85 * fRoad) * (1.0 - .75 * fWood);
+                // kilometres off the snow lets the map show through a little (walls, yards and trees between the roofs): no pale flat land
+                cover *= 1.0 - .35 * smoothstep(3000.0, 9000.0, distance(vWlPos.xz, cameraPosition.xz));
+                snowC = mix(snowC, vec3(.42, .43, .45), fRoad * .5);
+              #endif
               snowC *= 1.0 - .5 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
               diffuseColor.rgb = mix(diffuseColor.rgb, snowC, cover);
-              roughnessFactor = mix(roughnessFactor, .72, cover);
+              roughnessFactor = mix(roughnessFactor, .72, cover);wlCover = cover;
             }
             #endif
             #ifdef WL_LAMPS
             if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight * (1.0 - .65 * smoothstep(120.0, 350.0, distance(vWlPos.xz, cameraPosition.xz)));// (seen from far, e.g. from a hill, the lamps' pools on walls are faint: houses stay dark)
             #endif
             #ifdef WL_FAR
-            if (uWlNight > .002) {
-              vec3 wc = floor(vWlPos / vec3(3.2, 3.0, 3.2));float wh = wlHash(wc.xz + wc.y * 7.13 + wc.zx * .37);
+            {
+              // Rows of windows on the far buildings' walls (issue #228): 3.2 m bays, 3 m storeys, the glass a little darker by day and
+              // a share of them lit at night; where a bay is smaller than a pixel the pattern fades to its average (no shimmer).
               float wall = 1.0 - smoothstep(.25, .5, abs(wlNw.y));
-              totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .22) * wall * uWlNight * .3;
+              vec2 wt = normalize(vec2(-wlNw.z, wlNw.x) + vec2(1e-4, 0.0)), wq = vec2(dot(vWlPos.xz, wt) / 3.2, vWlPos.y / 3.0), wf = fract(wq), wc = floor(wq), dw = fwidth(wq);
+              float win = mix(.33, step(.2, wf.x) * step(wf.x, .8) * step(.3, wf.y) * step(wf.y, .85), 1.0 - smoothstep(.3, .7, max(dw.x, dw.y)));
+              diffuseColor.rgb *= 1.0 - .4 * win * wall;
+              if (uWlNight > .002) {
+                float wh = wlHash(wc * vec2(1.0, 7.13) + floor(vWlPos.xz / 61.0) * 3.71);
+                totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .24) * win * wall * uWlNight * .5;
+              }
             }
             #endif
             // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 20 m off
             // and more are lit by the sky alone. After the lamp pools above, so they keep their light.
-            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .8 * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
+            // (snow keeps a little more: under the town's lit clouds the snowy roofs and gardens below a hill stay grey, as in the photo)
+            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - (.8 - .25 * wlCover) * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
           }`);
       };
       mat.customProgramCacheKey = () => prevKey() + key;
@@ -226,6 +245,8 @@
     let hourOver = num(q.get('hour')), timeOver = null, snowOver = num(q.get('snow'));if (hourOver !== null) real = true;
     if (snowOver !== null) snowOver = clamp01(snowOver);
     const base = {sun: sunL.intensity, sky: skyL.intensity, sunColor: sunL.color.clone(), skyColor: skyL.color.clone(), groundColor: skyL.groundColor.clone(), fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), dir: sunDir.clone(), env: scene.environment};
+    // High up the far haze is thinner (issue #228: the view from Grefsenkollen; c.airK() from the camera's height, else 1).
+    const air = () => (c.airK ? c.airK() : 1);
     let weather = null, cover = 0, indoorK = 0, saveT = 0, lampT = 0, S = null, astro = null, astroT = -1, applyT = 0, envT = 0;
     {const saved = (() => {try {return JSON.parse(get(KEY_COVER) || 'null');} catch {return null;}})();if (saved && Number.isFinite(saved.c)) {cover = clamp01(saved.c);c.pendingAway = Math.min(48 * 3600, Math.max(0, (Date.now() - (saved.t || Date.now())) / 1000));}}
     const now = () => timeOver !== null ? timeOver : hourOver !== null ? atOsloHour(hourOver, Date.now()) : Date.now();
@@ -245,7 +266,7 @@
       if (!real) {
         S = null;sunDir.copy(base.dir);sunL.color.copy(base.sunColor);sunL.intensity = base.sun * (1 - .72 * Math.pow(ov, 1.3));
         skyL.color.copy(base.skyColor);skyL.groundColor.copy(base.groundColor);skyL.intensity = base.sky * (1 + .12 * ov);
-        c.setNearFog(hz.near);farScene.fog.density = hz.far;scene.fog.color.copy(base.fogColor).lerp(COL.grey, ov);farScene.fog.color.copy(scene.fog.color);
+        c.setNearFog(hz.near);farScene.fog.density = hz.far * air();scene.fog.color.copy(base.fogColor).lerp(COL.grey, ov);farScene.fog.color.copy(scene.fog.color);
         c.exposure = 1.05;if (scene.environment !== base.env) scene.environment = base.env;
         world.setOvercast(ov);world.setLight({night: 0, lowSun: 0, stars: 0, moonOn: 0, sunTrue: base.dir, key: base.dir, farSun: {k: 1, color: world.FAR_LIGHT.sun}, farSky: {k: 1, color: world.FAR_LIGHT.sky, ground: world.FAR_LIGHT.ground}, lights: 0});
         U.uWlNight.value = 0;if (c.city) c.city.night.night.value = 0;
@@ -273,7 +294,7 @@
       // photo from Grefsenkollen, issue #189.)
       skyL.intensity = base.sky * (1 + .12 * ov) * (S.sky + (Math.max(S.sky, .75) - S.sky) * inK) * (1 - .33 * S.night * (1 - inK));
       // Haze: clearer air at night; its colour is the sky's at the horizon.
-      c.setNearFog(hz.near * (1 - .35 * S.night));farScene.fog.density = hz.far * (1 - .3 * S.night);
+      c.setNearFog(hz.near * (1 - .35 * S.night));farScene.fog.density = hz.far * (1 - .3 * S.night) * air();
       blend(sky3.hor, [[LIN.twiHor, twiW], [LIN.nightHor, nightW]]).add(tmp.copy(LIN.cityHaze).multiplyScalar(nightW * (.6 + .4 * (1 - ov))));
       blend(sky3.zen, [[LIN.twiZen, twiW], [LIN.nightZen, nightW]]);
       blend(sky3.cloudLit, [[LIN.twiCloud, twiW], [LIN.nightCloud, nightW * (1 + .35 * snow)]]);
