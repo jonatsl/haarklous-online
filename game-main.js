@@ -6,6 +6,7 @@
 (() => {
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
+  if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
   let caseGame = null;

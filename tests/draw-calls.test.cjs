@@ -68,3 +68,21 @@ test('wired: the script, the cache in game-main, the site and the stair towers',
   assert.match(main, /shadowCache\.frame\(scene, camera/);assert.match(main, /scene\.matrixWorldAutoUpdate = false/);assert.match(main, /lib\.mergeInto\(/);
   assert.match(fs.readFileSync(path.join(root, 'game-site.js'), 'utf8'), /lib\.mergeStatic\(props\)/);
 });
+
+test('scene-matrices: still things are not recomputed, moving things and their children are', () => {
+  const SM = require('../scene-matrices.js');SM.install(T);
+  const scene = new T.Scene(), car = new T.Group(), wheel = new T.Mesh(new T.BoxGeometry(1, 1, 1)), house = new T.Mesh(new T.BoxGeometry(1, 1, 1));
+  wheel.position.set(1, 0, 0);car.add(wheel);house.position.set(5, 0, 0);scene.add(car, house);
+  scene.updateMatrixWorld();
+  const n0 = SM.stats().composed;scene.updateMatrixWorld();assert.equal(SM.stats().composed, n0, 'nothing moved: nothing composed');
+  car.position.x = 10;scene.updateMatrixWorld();
+  assert.equal(new T.Vector3().setFromMatrixPosition(wheel.matrixWorld).x, 11, 'the wheel follows its car');
+  assert.equal(new T.Vector3().setFromMatrixPosition(house.matrixWorld).x, 5);
+  car.rotation.y = Math.PI / 2;scene.updateMatrixWorld();
+  const w = new T.Vector3().setFromMatrixPosition(wheel.matrixWorld);assert.ok(Math.abs(w.x - 10) < 1e-9 && Math.abs(w.z + 1) < 1e-9, JSON.stringify(w));
+  house.scale.set(2, 2, 2);scene.updateMatrixWorld();assert.equal(house.matrixWorld.elements[0], 2);
+  // moved to another parent with the same local position: the world matrix follows the new parent
+  car.add(house);scene.updateMatrixWorld();assert.equal(new T.Vector3().setFromMatrixPosition(house.matrixWorld).z, -5);
+  // a matrix set by hand (matrixAutoUpdate off) is kept
+  const sign = new T.Mesh();sign.matrixAutoUpdate = false;sign.matrix.makeTranslation(0, 3, 0);scene.add(sign);scene.updateMatrixWorld();assert.equal(sign.matrixWorld.elements[13], 3);
+});
