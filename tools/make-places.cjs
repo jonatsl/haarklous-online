@@ -304,7 +304,7 @@ function main() {
   const inPatch = {};for (const p of list) inPatch[p[5] || 'old square'] = (inPatch[p[5] || 'old square'] || 0) + 1;console.log(inPatch);
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-module.exports = {ASSET, local, load, main};
+module.exports = {ASSET, local, load, main, gameName, kindOf};
 if (require.main === module) {
   (async () => {
     if (process.argv.includes('--fetch') || !fs.existsSync(ASSET)) await fetchAsset();

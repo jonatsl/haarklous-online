@@ -147,9 +147,9 @@ test('the restaurant: the patch\'s plain block is replaced by the module\'s buil
   const b = GG.bearing(1512, -2504, ...mid);assert.ok(b > 200 && b < 300, `faces the city (${b.toFixed(0)}°)`);
 });
 
-test('the restaurant is a walk-in café: last in the places list, cut into the terrace wall, its floor at the terrace (issue #212)', () => {
+test('the restaurant is a walk-in café: last in the places list (before the west, issue #219), cut into the terrace wall, its floor at the terrace (issue #212)', () => {
   const GP = require(path.join(root, 'game-places.js')), PL = require(path.join(root, 'places-data.js')), list = GP.decode(PL);
-  const last = list[list.length - 1];
+  const old = list.filter(p => p.patch !== 'west'), last = old[old.length - 1];// (the west's rows come after it, issue #219)
   assert.equal(last.id, 'cafe-w61815190');assert.equal(last.kind, 'cafe');assert.equal(last.patch, 'grefsen');
   assert.equal(list.filter(p => p.patch === 'grefsen').length, 1, 'only the restaurant in the patch');
   const copy = window.DISTRICTS.map(District.decode), d = copy.find(x => x.name === 'grefsen'), prep = GP.prepare(copy, window.SURROUNDINGS, list, District);
