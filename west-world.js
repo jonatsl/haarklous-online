@@ -97,11 +97,14 @@
     // A unit box (walls white, roof grey: multiplied by each building's colour) and a house with a hip roof.
     const unitBox = (() => {const g = new T.BoxGeometry(1, 1, 1);g.translate(0, .5, 0);const c = [], p = g.attributes.position;for (let i = 0; i < p.count; i++) {const top = p.getY(i) > .99 && g.attributes.normal.getY(i) > .9;c.push(top ? .62 : 1, top ? .6 : 1, top ? .58 : 1);}g.setAttribute('color', new T.Float32BufferAttribute(c, 3));return g;})();
     const boxMat = new T.MeshStandardMaterial({vertexColors: true, roughness: .9, metalness: 0});
+    // West of Majorstuen a small low building OSM calls only 'yes' is a villa: wooden walls (the 'house' look, as Grefsen's).
+    const ringArea = r => {let a = 0;for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]);return a / 2;};
+    const villa = (kind, area, h, x) => (!kind || kind === 'yes') && x < -4200 && area < 260 && h < 11 ? 'house' : kind;
     function farBoxes(A) {
       const list = WT.farBoxes(W, A.t);if (!list.length) return;
       const mesh = new T.InstancedMesh(unitBox, boxMat, list.length), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
       list.forEach((b, i) => {
-        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: b.kind, h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003});
+        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003});
         q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 1, b.s), q, sc.set(Math.max(1, b.L), b.h + 1, Math.max(1, b.W)));mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, K.city.farColour(look.upper, col.set(look.tint)));
       });
@@ -190,7 +193,7 @@
           let lo = Infinity;for (const p of ring) lo = Math.min(lo, K.natural(p[0], p[1]));
           const g0 = ground + K.natural(cx, cs), bottom = ground + lo - STREET_DROP - .6, top = g0 + b.h, seed = (A.k * 104729 + b.i * 7919) % 1000003;
           Object.assign(b, {base: g0, bottom, top});
-          const look = CT.classify({style: b.style, kind: b.kind, h: b.h, x: cx, s: cs, seed}), tint = new T.Color(look.tint), hs = K.hashSeed(seed);
+          const look = CT.classify({style: b.style, kind: villa(b.kind, Math.abs(ringArea(ring)), b.h, cx), h: b.h, x: cx, s: cs, seed}), tint = new T.Color(look.tint), hs = K.hashSeed(seed);
           K.cityWalls(set, ring, look, bottom, g0, top, tint, hs);K.cityRoof(set, ring, b.hip, top, look, hs);
           K.farBuilding(farSet, ring, b.hip, look, bottom, top, tint);
         }

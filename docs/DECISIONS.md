@@ -112,7 +112,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **How it stays fast:** the west is not built at the start. At the start every tile gets only its far ground and one box per building (@STARTMS@ ms). In the background each tile's far ground gets its own painting. Within about 650 m of you (1 km when flying) a tile is built in small steps, one or two a frame: its streets, ground, buildings with facades, trees, sea, landmarks and the solids you bump into. Tiles far behind you are dropped again.
 - **Choices made (the owner can change them):**
   - Trees: OpenStreetMap maps few trees in gardens, so trees are also planted in woods, parks and gardens on a fixed pattern (the same on every computer).
-  - Building looks: Bislett, St. Hanshaugen, Majorstuen and Frogner get mostly 1890s tenements; further west houses and newer blocks.
+  - Building looks: Bislett, St. Hanshaugen, Majorstuen and Frogner get mostly 1890s tenements; further west the small low buildings are wooden villas (the look Grefsen got) and the bigger ones newer blocks.
   - No parked cars in the west (see "Not done").
 - **Not done (said clearly):**
   - No parked cars in the west: the parked-vehicle system keeps one layer of vehicles for the whole game, numbered before the helicopters and police cars, so new ones could not be added at the end without a bigger change.
