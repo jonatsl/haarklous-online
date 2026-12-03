@@ -149,19 +149,19 @@
       for (const f of d.sea) if (inFlat(x, s, f)) return false;
       return true;
     };
-    const fill = (o, step, salt) => {
+    const fill = (o, step, salt, mix) => {
       const b = bb(pairs(o)), x0 = Math.max(d.x0, b[0]), x1 = Math.min(d.x1, b[2]), s0 = Math.max(d.s0, b[1]), s1 = Math.min(d.s1, b[3]);
       for (let i = Math.floor(x0 / step); i <= Math.floor(x1 / step); i++) for (let j = Math.floor(s0 / step); j <= Math.floor(s1 / step); j++) {
         const h0 = hash(i * 7349 + j * 1361 + salt);if (h0 < .18) continue;
         const x = (i + .15 + .7 * hash(i * 911 + j * 3571 + salt)) * step, s = (j + .15 + .7 * hash(i * 2741 + j * 613 + salt + 1)) * step;
         if (x < d.x0 || x >= d.x1 || s < d.s0 || s >= d.s1 || !inFlat(x, s, o) || !free(x, s)) continue;
-        out.push({x: r2(x), s: r2(s), h: 8 + 9 * hash(i * 53 + j * 97 + salt), seeded: true});
+        out.push({x: r2(x), s: r2(s), h: 8 + 9 * hash(i * 53 + j * 97 + salt), seeded: true, mix});// (mix: which trees grow there, tree-models.js)
       }
     };
     for (const a of d.areas) {
-      if (a.k === 'wood') fill(a.o, wood, 11);
-      else if (a.k === 'garden') fill(a.o, garden, 23);
-      else if (a.k === 'grass' && park) fill(a.o, park, 37);
+      if (a.k === 'wood') fill(a.o, wood, 11, 'wood');
+      else if (a.k === 'garden') fill(a.o, garden, 23, 'villa');
+      else if (a.k === 'grass' && park) fill(a.o, park, 37, 'city');
     }
     return out;
   }

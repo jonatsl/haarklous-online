@@ -787,7 +787,7 @@
       get impostorTexture() {return impUniform.value;}, get season() {return lastSeason;},
       // Garden bushes and hedges (the same leaves), and one small tree for prop hunt's disguises.
       bushGeo: geos[MODELS.findIndex(m => m.kind === 'bush')], get bushMat() {return staticMat('bush');},
-      propTree: {geo: geos[MODELS.findIndex(m => m.id === 'lime-b')], get mat() {return staticMat('broad');}, model: MODELS.findIndex(m => m.id === 'lime-b')},
+      depthMaterial: depthMat, propTree: {geo: geos[MODELS.findIndex(m => m.id === 'lime-b')], get mat() {return staticMat('broad');}, depth: depthMat, model: MODELS.findIndex(m => m.id === 'lime-b')},
       stats: () => ({bakes, season: lastSeason, nearMats: Object.keys(nearMats).length, impMats: impMats.size})
     };
     bake();
