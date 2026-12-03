@@ -138,6 +138,20 @@ test('no wall across any car street in the old square and the patches', () => {
   assert.deepEqual(walls, []);
 });
 
+// The streets that still stop at a building are real ends (issue #231), each listed here with its reason; a new one fails.
+//  - 40 service roads: 24 bus bays under the Bjørvika bus terminal (Galleri Oslo, about -1033..-918, 2730..2764), garage
+//    doors, loading bays and courtyards the map fills in.
+//  - Landstads gate's service way at (-1459, 820): into the courtyard of a block the map draws as one building.
+//  - Kongeveien at (-6148, -3096) (Holmenkollen): the map runs the street's last metres into a building.
+// Stops the game has that this scan does not build (found by the scan in the browser, 3 Dec 2026): fences at the edges of the
+// world; the two closed gates in Oslo prison's wall (-131, 2934) and (-70, 2965), where service roads meet the wall; the
+// Bjørvika trunk road at (-1140, 2704), whose bridge deck ends at the bus terminal (OSM layer 1 over a road at the ground).
+test('every street that still stops at a building is a known real end', () => {
+  const others = PF.ends.filter(e => e.k !== 'service').map(e => `${e.n} at ${e.at.map(v => Math.round(v)).join(', ')}`);
+  assert.deepEqual(others, ['Kongeveien at -6148, -3096']);
+  assert.ok(PF.ends.length <= 42, `${PF.ends.length} ends: ` + PF.ends.map(e => `${e.n || e.k} at ${e.at.map(v => Math.round(v)).join(', ')}`).join('; '));
+});
+
 test('the test finds the old wall: without the Myrens / Gamle Oslo seam (before 4 Nov 2026) Vogts gate is blocked at s 520', () => {
   const old = walkWorld(rects.filter(r => r.name !== 'Seam gamle-oslo / myrens').filter(r => r.x0 < -400 && r.s1 > 0 && r.s0 < 1600));
   const stops = walkLine(old, line(VOGTS, 0));
