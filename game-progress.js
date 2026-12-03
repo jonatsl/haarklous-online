@@ -33,8 +33,9 @@
   // haarklous-look-v1 (issue #197): your look (hair, beard, clothes …) and the clothes you have bought (game-look.js).
   // haarklous-skijump-v1 (issue #193): your ski jumps in Holmenkollbakken (the longest, the top 10, how many, today's longest).
   // haarklous-slalom-v1 (issue #194): your slalom and giant slalom runs in Grefsenkleiva (the best, the top 10, how many, today's best).
+  // haarklous-ice-v1, haarklous-badminton-v1 (issue #227): your shoot-out best, km skated, hockey wins; badminton games and wins per level.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -59,6 +60,8 @@
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
+      if (k === 'haarklous-ice-v1') {const o = obj(t);if (num(o.rounds) > 0 || num(o.km) > 0) return true;continue;}// skating and hockey (issue #227)
+      if (k === 'haarklous-badminton-v1') {if (num(obj(t).games) > 0) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
       if (k === 'haarklous-licences-v1') {const l = obj(t);if (Object.keys(plain(l.have)).length || Object.keys(plain(l.theory)).length) return true;continue;}
@@ -123,6 +126,9 @@
       const SS = (typeof window === 'undefined' ? globalThis : window).SkiSlope, x = obj(a), y = obj(b);
       return JSON.stringify(SS ? SS.merge(x, y) : num(y.runs) > num(x.runs) ? y : x);
     },
+    // Ice skating and hockey, badminton (issue #227): their own merges (ice-rules.js, badminton.js): the better of each number.
+    'haarklous-ice-v1': (a, b) => {const IR = (typeof window === 'undefined' ? globalThis : window).IceRules;return JSON.stringify(IR ? IR.merge(obj(a), obj(b)) : num(obj(b).rounds) > num(obj(a).rounds) ? obj(b) : obj(a));},
+    'haarklous-badminton-v1': (a, b) => {const BD = (typeof window === 'undefined' ? globalThis : window).Badminton;return JSON.stringify(BD ? BD.merge(obj(a), obj(b)) : num(obj(b).games) > num(obj(a).games) ? obj(b) : obj(a));},
     // The tunnels: what either has seen, every hatch opened, every duck found.
     'haarklous-underground-v1': (a, b) => {
       const x = obj(a), y = obj(b), union = (p, q) => [...new Set([...(Array.isArray(p) ? p : []), ...(Array.isArray(q) ? q : [])])];

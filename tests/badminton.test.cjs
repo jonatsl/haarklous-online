@@ -68,3 +68,19 @@ test('records, badges, merge', () => {
   assert.deepEqual(B.badgesFor({won: true, versus: true}), ['badminton-versus']);
   assert.equal(B.merge({v: 1, wins: [1, 0, 0]}, {v: 1, wins: [0, 2, 0], games: 4}).wins[1], 2);
 });
+
+test('the halls: Grefsenhallen and Hovseterhallen are found, take courts inside their real walls, the block leaves the patch', () => {
+  global.window = globalThis;if (!global.atob) global.atob = s => Buffer.from(s, 'base64').toString('binary');
+  require('../grefsen-data.js');require('../holmenkollen-data.js');require('../sports-data.js');
+  const District = require('../district.js'), GB = require('../game-badminton.js');
+  const ds = window.DISTRICTS.filter(d => d.name === 'grefsen' || d.name === 'holmenkollen').map(d => District.decode(d));
+  const before = ds.map(d => d.buildings.length), plans = GB.prepare(ds, window.SPORTS.halls, District);
+  assert.deepEqual(plans.map(p => p.name).sort(), ['Grefsenhallen', 'Hovseterhallen']);
+  for (const p of plans) {
+    assert.ok(p.courts.length >= 1, p.name + ' has a court');assert.ok(p.H >= 7.5, 'tall enough for a clear');
+    assert.ok(!p.d.buildings.some(b => b.id === p.id), 'the plain block is gone');
+    const ins = (x, s) => {let r = false;for (let i = 0, j = p.ring.length - 1; i < p.ring.length; j = i++) {const a = p.ring[i], b = p.ring[j];if ((a[1] > s) !== (b[1] > s) && x < (b[0] - a[0]) * (s - a[1]) / (b[1] - a[1]) + a[0]) r = !r;}return r;};
+    for (const c of p.courts) for (const du of [-6.7, 6.7]) for (const dv of [-3.05, 3.05]) assert.ok(ins(c.c[0] + c.u[0] * du - c.u[1] * dv, c.c[1] + c.u[1] * du + c.u[0] * dv), p.name + ' court corner inside');
+  }
+  assert.equal(ds.reduce((n, d) => n + d.buildings.length, 0), before.reduce((a, b) => a + b, 0) - 2);
+});
