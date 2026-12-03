@@ -2865,6 +2865,8 @@
     if (light.state && light.state.lights > 0) vehicles.forEach((v, i) => {if (v === own || (v.group.visible && !v.aircraft && (Math.abs(v.speed || 0) > .4 || mp.remoteDriven(i)))) litVehicles.push(v);});
     light.tick(dt, {camera, indoor: weatherIndoor, deep: deepNow, vehicles: litVehicles, own, time: t});
     if (!deepNow) renderer.toneMappingExposure = light.exposure;
+    // the trees (tree-models.js): wind sway, snow, bare or autumn leaves (by the real date when real light is on), the clip distance
+    if (world.treeKit) world.treeKit.tick(dt, {far: camera.far, snow: light.snow, wind: Math.hypot(weatherWind.x, weatherWind.z), real: light.real});
   }
   function updateAmbience() {
     const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet), placeIn = places && places.inside(player.x, player.z, player.feet);
