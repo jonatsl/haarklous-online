@@ -180,8 +180,9 @@
         const f = C.line.at(C.a1), hf = C.half - 1.2;
         const posts = [-hf, hf].map(k => {const x = f.x - f.us * k, s = f.s + f.ux * k, w = toW(x, s), y = snowH(x, s);add(darks, w.x, y + 2.2, w.z, .22, 4.4, .22, wy);rect(x, s, f.ux, f.us, .2, .2, y - .3, y + 4.4);return {w, y};});
         const len = Math.hypot(posts[1].w.x - posts[0].w.x, posts[1].w.z - posts[0].w.z), by = Math.max(posts[0].y, posts[1].y) + 3.6;
-        const ban = new T.Mesh(new T.PlaneGeometry(len, 1.05), new T.MeshStandardMaterial({map: bannerTex, roughness: .7, side: T.DoubleSide}));
-        ban.position.set((posts[0].w.x + posts[1].w.x) / 2, by, (posts[0].w.z + posts[1].w.z) / 2);ban.rotation.y = Math.atan2(-(posts[1].w.z - posts[0].w.z), posts[1].w.x - posts[0].w.x);near.add(ban);
+        // two faces back to back, 4 cm apart (no coplanar flicker), so it reads from above and from below
+        const banGeo = new T.PlaneGeometry(len, 1.05), banMat = new T.MeshStandardMaterial({map: bannerTex, roughness: .7}), bry = Math.atan2(-(posts[1].w.z - posts[0].w.z), posts[1].w.x - posts[0].w.x);
+        for (const k of [0, 1]) {const ban = new T.Mesh(banGeo, banMat), nx = Math.sin(bry + k * Math.PI) * .02, nz = Math.cos(bry + k * Math.PI) * .02;ban.position.set((posts[0].w.x + posts[1].w.x) / 2 + nx, by, (posts[0].w.z + posts[1].w.z) / 2 + nz);ban.rotation.y = bry + k * Math.PI;ban.name = 'Finish banner';near.add(ban);}
         const sp = startSpot(C);poi.push({x: sp.x, s: sp.s, label: `${COURSE_NAME[kind]} start (${C.name})`, glyph: '🚩', color: kind === 'sl' ? '#c62828' : '#1e5bd8'});
       }
       merge(boxes, new T.MeshStandardMaterial({color: 0xb71c1c, roughness: .8}), 'Start huts');merge(darks, new T.MeshStandardMaterial({color: 0x2b2f33, roughness: .6, metalness: .3}), 'Start and finish posts');
