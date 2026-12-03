@@ -129,7 +129,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - It sits above the wallet (top 2 px, 11 px text), so it covers nothing.
 - **Why:** issue #243 (the owner wants to see the fps while the game is being made faster, issue #242).
 - **Where:** `game-fps.js` (new), `game-main.js` (3 lines), `index.html` (the box, two check boxes, the script), `style.css` (`#fpsBox`), `controls-data.js` (KeyI → `fps`, `ALIAS.fps = share`, Share's pause-menu use, a line in "Real light, snow and the fps display"), `tests/fps.test.cjs` (new).
-- **Checked:** `tests/fps.test.cjs`, `tests/keynames.test.cjs`; the whole test suite; the load check: the I key turned it on (box shown, both check boxes ticked, saved "on"), the number showed in the corner by day and behind the pause menu, a second press turned it off; Share in the pause menu with a fake controller.
+- **Checked:** `tests/fps.test.cjs`, `tests/keynames.test.cjs`; the whole test suite (580 of 580); the load check: the I key turned it on (box shown, both check boxes ticked, saved "on"), the number showed in the corner by day and behind the pause menu, a second press turned it off; with a fake controller Share in the game opened quick chat (not the fps), Share in the pause menu turned it on and off.
 - **Not checked:** a real PS4 controller.
 - **Status:** branch `feat/fps-display`, pull request open, not merged.
 
