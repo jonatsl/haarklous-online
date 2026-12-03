@@ -41,12 +41,13 @@
       const d = (districts || []).find(x => x && x.name === h.patch), bi = d ? d.buildings.findIndex(b => b.id === h.id) : -1;if (bi < 0) continue;
       const b = d.buildings[bi];let ring = b.ring.map(p => [p[0], p[1]]);if (area(ring) < 0) ring = ring.reverse();
       let e = 0, L = 0;for (let i = 0; i < ring.length; i++) {const p = ring[i], q = ring[(i + 1) % ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);if (l > L) {L = l;e = i;}}
+      ring = ring.slice(e).concat(ring.slice(0, e));e = 0;// the longest wall first: the hall's frame starts there (the door is in it)
       const p = ring[e], q = ring[(e + 1) % ring.length], u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], n = [-u[1], u[0]];// n: inward (counter-clockwise ring)
       const courts = planCourts(ring, p, u, n);if (!courts.length) continue;
       // the door: in the longest wall, in front of the gap between the first two courts (or beside the only one)
       const doorA = clamp(courts.length > 1 ? (courts[0].a + courts[1].a) / 2 : courts[0].a - COURT_V / 2 - .2, 1.6, L - 1.6);
       const outside = [p[0] + u[0] * doorA - n[0] * 2, p[1] + u[1] * doorA - n[1] * 2], rel = District.height(d, outside[0], outside[1]) + .05;
-      District.flatten(d, ring, rel - .2, 2);
+      District.flatten(d, ring, rel - .2, (d.step || 8) + 1);// a whole grid cell round the walls, so no slope pokes up through the floor
       d.buildings.splice(bi, 1);
       out.push({id: h.id, name: h.name, d, ring, o: p, u, n, L, doorA, rel, H: Math.max(7.5, Math.min(12, b.h || 9)), courts, style: b.style, District});
     }
@@ -57,12 +58,18 @@
   function createHall({T, lib, world, plan, audio, avatars, net}) {
     const B = (typeof window !== 'undefined' ? window : globalThis).Badminton, C = B.COURT;
     const P = plan, toW = world.toWorld, doorL = [P.o[0] + P.u[0] * P.doorA - P.n[0] * 1.5, P.o[1] + P.u[1] * P.doorA - P.n[1] * 1.5], dw = toW(doorL[0], doorL[1]);
-    const Y0 = world.heightWorld(dw.x, dw.z) - P.District.height(P.d, doorL[0], doorL[1]) + P.rel, H = P.H;
+    const Y00 = world.heightWorld(dw.x, dw.z) - P.District.height(P.d, doorL[0], doorL[1]) + P.rel, H = P.H;
     // the hall frame: a along the longest wall, b inward, y up from the floor
     const O = toW(P.o[0], P.o[1]), UA = toW(P.o[0] + P.u[0], P.o[1] + P.u[1]), ux = UA.x - O.x, uz = UA.z - O.z, vx = -uz, vz = ux;
     const Wp = (a, b) => ({x: O.x + ux * a + vx * b, z: O.z + uz * a + vz * b});
     const toFrame = (x, z) => {const dx = x - O.x, dz = z - O.z;return {a: dx * ux + dz * uz, b: dx * vx + dz * vz};};
+    // the floor lies just above the highest ground inside the walls (the ground model can sit a little above the flattened grid)
+    let Y0 = Y00;{const fr0 = P.ring.map(p => [(p[0] - P.o[0]) * P.u[0] + (p[1] - P.o[1]) * P.u[1], (p[0] - P.o[0]) * P.n[0] + (p[1] - P.o[1]) * P.n[1]]), A = fr0.map(p => p[0]), Bs = fr0.map(p => p[1]);
+      for (let a = Math.min(...A); a <= Math.max(...A); a += 1) for (let b = Math.min(...Bs); b <= Math.max(...Bs); b += 1) if (insidePoly([a, b], fr0)) {const w = toW(P.o[0] + P.u[0] * a + P.n[0] * b, P.o[1] + P.u[1] * a + P.n[1] * b);Y0 = Math.max(Y0, world.heightWorld(w.x, w.z) + .04);}}
     const fr = P.ring.map(p => [(p[0] - P.o[0]) * P.u[0] + (p[1] - P.o[1]) * P.u[1], (p[0] - P.o[0]) * P.n[0] + (p[1] - P.o[1]) * P.n[1]]);
+    // the camera stays inside the walls (it slides toward the court's middle until it is at least 0.8 m from every wall)
+    const wallGap = (a, b) => {let m = Infinity;for (let i = 0; i < fr.length; i++) {const p = fr[i], q = fr[(i + 1) % fr.length], da = q[0] - p[0], db = q[1] - p[1], t = clamp(((a - p[0]) * da + (b - p[1]) * db) / (da * da + db * db || 1), 0, 1);m = Math.min(m, Math.hypot(a - p[0] - t * da, b - p[1] - t * db));}return insidePoly([a, b], fr) ? m : -m;};
+    const inHall = v => {const f = toFrame(v.x, v.z), c = toFrame(...(m => [m.x, m.z])(CW(S.ct, 0, 0, 0)));let a = f.a, b = f.b;for (let k = 0; k < 12 && wallGap(a, b) < .8; k++) {a += (c.a - a) * .25;b += (c.b - b) * .25;}const w = Wp(a, b);v.x = w.x;v.z = w.z;return v;};
     const group = new T.Group();group.name = P.name;const hall = new T.Group();hall.position.set(O.x, Y0, O.z);hall.rotation.y = Math.atan2(-uz, ux);group.add(hall);
     const mk = (p, noSnow = false) => {const m = new T.MeshStandardMaterial(p);if (noSnow) m.userData.noSnow = true;return m;};
     const outMat = P.style === 'industrial' ? (lib.metal ? lib.metal(0x7f8c96, .35) : mk({color: 0x7f8c96})) : (lib.plaster ? lib.plaster(0xd9cfbf) : mk({color: 0xd9cfbf}));
@@ -87,8 +94,11 @@
     add(shp(fr, false), roofMat, 0, H + .02, 0);add(shp(fr, true), ceilMat, 0, H - .02, 0).castShadow = false;
     add(shp(fr, false), floorMat, 0, 0, 0).castShadow = false;
     floors.push({name: P.name, points: fr.map(([a, b]) => Wp(a, b)), y: Y0, ceilingHeight: H - .1, surfaceKind: 'wood'});
-    floors.push({name: `${P.name} door`, points: [Wp(P.doorA - DW, -1.6), Wp(P.doorA + DW, -1.6), Wp(P.doorA + DW, .3), Wp(P.doorA - DW, .3)], y: Y0, ceilingHeight: Infinity, surfaceKind: 'stone'});
-    const door = new T.Mesh(new T.PlaneGeometry(2 * DW, DH), mk({color: 0x9fb4c4, roughness: .1, metalness: .4, transparent: true, opacity: .35, side: T.DoubleSide}));door.position.set(P.doorA, DH / 2, -.04);door.userData.noMerge = true;hall.add(door);
+    // the doorstep: a short ramp from the ground outside up to the floor
+    {const wo = Wp(P.doorA, -3), yOut = Math.min(Y0, world.heightWorld(wo.x, wo.z));
+      floors.push({name: `${P.name} door`, points: [Wp(P.doorA - DW, -3), Wp(P.doorA + DW, -3), Wp(P.doorA + DW, .3), Wp(P.doorA - DW, .3)], height: q => yOut + (Y0 - yOut) * clamp((toFrame(q.x, q.z).b + 3) / 3, 0, 1), ceilingHeight: Infinity, surfaceKind: 'stone'});
+      if (Y0 - yOut > .08) {const g = new T.BoxGeometry(2 * DW, 1, 3);const pa = g.attributes.position;for (let i = 0; i < pa.count; i++) {const z = pa.getZ(i), y = pa.getY(i);pa.setY(i, y > 0 ? (yOut - Y0) * (.5 - z / 3) + .0 : yOut - Y0 - .3);}g.computeVertexNormals();add(g, mk({color: 0x9a968e, roughness: .9}), P.doorA, 0, -1.5);}}
+    const door = new T.Mesh(new T.PlaneGeometry(2 * DW, DH), mk({color: 0x9fb4c4, roughness: .1, metalness: .4, transparent: true, opacity: .35, side: T.DoubleSide}));door.position.set(P.doorA - DW, DH / 2, -DW);door.rotation.y = Math.PI / 2;door.userData.noMerge = true;hall.add(door);
     // the sign over the door
     if (typeof document !== 'undefined') {
       const c = document.createElement('canvas');c.width = 512;c.height = 96;const g = c.getContext('2d');g.fillStyle = '#123a5c';g.fillRect(0, 0, 512, 96);g.fillStyle = '#fff';g.font = 'bold 44px Arial';g.textAlign = 'center';g.fillText(P.name.toUpperCase(), 256, 52);g.font = '22px Arial';g.fillText('Badminton · rackets lent inside', 256, 84);
@@ -207,7 +217,7 @@
       if (me) {me.group.position.set(st.x, Y0, st.z);me.group.rotation.y = Math.atan2(-(look.x - st.x), -(look.z - st.z));poseSwing(me, S.me.swing, .32);me.update(dt, camera || {position: new T.Vector3()}, false);}
       if (npc && !S.vs) {const q = CWm(S.ai.u, 0, S.ai.v), l2 = CWm(-4, 0, 0);npc.group.position.set(q.x, Y0, q.z);npc.group.rotation.y = Math.atan2(-(l2.x - q.x), -(l2.z - q.z));S.ai.swing = S.ai.swing >= 0 ? (S.ai.swing + dt > .35 ? -1 : S.ai.swing + dt) : -1;poseSwing(npc, S.ai.swing, .35);npc.update(dt, camera || {position: new T.Vector3()}, true);}
       if (S.sh) {shuttle.visible = true;shuttle.position.copy(CWm(S.sh.u, Math.max(.02, S.sh.y), S.sh.v));const vel = CWm(S.sh.u - S.sh.vu * .05, Math.max(.02, S.sh.y - S.sh.vy * .05), S.sh.v - S.sh.vv * .05);shuttle.lookAt(vel);shuttle.rotateX(Math.PI / 2);} else shuttle.visible = false;
-      const cy = Math.max(3.0, S.sh ? Math.min(6, S.sh.y * .5 + 2) : 3), cp = CWm(S.me.u - 4.2, cy, S.me.v * .6), la = CWm(Math.min(6.5, S.me.u + 7), S.sh ? clamp(S.sh.y * .45, .8, 3) : 1, S.me.v * .3);
+      const cy = Math.max(3.0, S.sh ? Math.min(6, S.sh.y * .5 + 2) : 3), cp = inHall(CWm(S.me.u - 4.2, cy, S.me.v * .6)), la = CWm(Math.min(6.5, S.me.u + 7), S.sh ? clamp(S.sh.y * .45, .8, 3) : 1, S.me.v * .3);
       renderHud();
       return {stand: {x: st.x, z: st.z, y: Y0}, camera: {x: cp.x, y: cp.y, z: cp.z, lookAt: la}};
     };

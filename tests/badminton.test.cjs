@@ -77,7 +77,7 @@ test('the halls: Grefsenhallen and Hovseterhallen are found, take courts inside 
   const before = ds.map(d => d.buildings.length), plans = GB.prepare(ds, window.SPORTS.halls, District);
   assert.deepEqual(plans.map(p => p.name).sort(), ['Grefsenhallen', 'Hovseterhallen']);
   for (const p of plans) {
-    assert.ok(p.courts.length >= 1, p.name + ' has a court');assert.ok(p.H >= 7.5, 'tall enough for a clear');
+    assert.ok(p.courts.length >= 1, p.name + ' has a court');assert.ok(Math.abs(Math.hypot(p.ring[1][0] - p.ring[0][0], p.ring[1][1] - p.ring[0][1]) - p.L) < 1e-6 && p.o === p.ring[0], 'the ring starts with the longest wall (the door wall)');assert.ok(p.H >= 7.5, 'tall enough for a clear');
     assert.ok(!p.d.buildings.some(b => b.id === p.id), 'the plain block is gone');
     const ins = (x, s) => {let r = false;for (let i = 0, j = p.ring.length - 1; i < p.ring.length; j = i++) {const a = p.ring[i], b = p.ring[j];if ((a[1] > s) !== (b[1] > s) && x < (b[0] - a[0]) * (s - a[1]) / (b[1] - a[1]) + a[0]) r = !r;}return r;};
     for (const c of p.courts) for (const du of [-6.7, 6.7]) for (const dv of [-3.05, 3.05]) assert.ok(ins(c.c[0] + c.u[0] * du - c.u[1] * dv, c.c[1] + c.u[1] * du + c.u[0] * dv), p.name + ' court corner inside');
