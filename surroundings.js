@@ -729,7 +729,7 @@
     const patchRoadOrder = [...roadOrder, 'bridleway', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway_link', 'motorway', 'rail'];
     function paintPatch(d, size, classes = false) {const g = paintPatchSteps(d, size, classes);let r;while (!(r = g.next()).done);return r.value;}
     // The same painting in steps of a few milliseconds (the west's near tiles paint 1024² while you walk or drive, issue #219).
-    function* paintPatchSteps(d, size, classes = false) {
+    function* paintPatchSteps(d, size, classes = false, {grain = true} = {}) {
       const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d'), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
@@ -750,7 +750,7 @@
       if (classes) return c;
       yield 'buildings';
       // the grain, in strips of 256 rows
-      for (let y0 = 0; y0 < size; y0 += 256) {
+      if (grain) for (let y0 = 0; y0 < size; y0 += 256) {
         const h = Math.min(256, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
         for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }

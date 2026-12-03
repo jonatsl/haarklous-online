@@ -154,25 +154,24 @@
       big.computeBoundingSphere();big.name = 'Buildings (west, far away)';big.userData.noMerge = true;K.geoFar.add(big);
     }
     // Which boxes a tile shows (no two boxes in one place): within DETAIL m its own (until it is built), beyond it its big buildings
-    // in the shared mesh; high up (the high view below) the whole west's boxes and roofs once the tile is in them.
-    let highOn = false;
+    // in the shared mesh; high up, once the high view is ready (below), neither: the high view's two meshes show them all.
+    let highOn = false, highReady = false, filled = false;
     function refresh(A) {
-      const useAll = highOn && A.inAll, bigOn = !A.detail && !useAll, allOn = A.level < 2;
-      if (A.boxes) A.boxes.visible = A.detail && A.level < 2 && !useAll;
-      const r = big && bigRange.get(A.k);
+      if (A.boxes) A.boxes.visible = A.detail && A.level < 2 && !highReady;
+      const r = big && bigRange.get(A.k), bigOn = !A.detail;
       if (r && A.bigOn !== bigOn) {A.bigOn = bigOn;for (let i = r[0]; i < r[1]; i++) big.setMatrixAt(i, bigOn ? bigList[i].m : ZERO);big.instanceMatrix.needsUpdate = true;}
-      if (A.inAll && A.allOn !== allOn) {A.allOn = allOn;showAll(A, allOn);}
     }
     // detail on: the tile's own ground and boxes
     function setDetail(A, on) {if (A.detail === on) return;A.detail = on;A.farGround.visible = on;refresh(A);}
     for (const A of S) {A.detail = false;A.farGround.visible = false;A.bigOn = true;refresh(A);}
 
     // ---------- The high view (issue #228): Grefsenkollen, Holmenkollen's tower, a helicopter, the Barcode's top floor ----------
-    // High up (highNow) every tile of the west is painted once, nearest first and a few ms a frame, into one map texture for the
-    // shared coarse ground (the drawn map at 3.1 m a pixel: single streets and blocks read from the hill), and every building of the
-    // west is shown as a box with its hip roof (two instanced meshes) instead of the big buildings alone. Each tile's decoded data
-    // goes past the onHigh listeners on the way (the street lamps at night), then {done: true}.
-    const AT = atlasLayout(W), totalBoxes = S.reduce((n, A) => n + (A.boxes ? A.boxes.count : 0), 0);
+    // High up (highNow) the west's buildings are shown as boxes with their hip roofs in two instanced meshes: every building of the
+    // tiles within HIGH_REACH m, the big ones beyond (the meshes are filled again when a tile crosses that line or is built or
+    // dropped); and every tile is painted once, nearest first and a few ms a frame, into one map texture for the shared coarse
+    // ground (the drawn map at 3.1 m a pixel: single streets and blocks read from the hill). Each tile's decoded data goes past the
+    // onHigh listeners on the way (the street lamps at night), then {done: true}.
+    const HIGH_REACH = 5500, AT = atlasLayout(W), totalBoxes = S.reduce((n, A) => n + (A.boxes ? A.boxes.count : 0), 0), CAP = Math.max(1, totalBoxes);
     const wallBox = (() => {// a box without its bottom (10 triangles), its flat roof dark grey
       const g = new T.BoxGeometry(1, 1, 1);g.translate(0, .5, 0);g.clearGroups();const N = g.attributes.normal, c = [], keep = [], idx = g.index.array;
       for (let i = 0; i < N.count; i++) {const top = N.getY(i) > .9;c.push(top ? .5 : 1, top ? .49 : 1, top ? .48 : 1);}
@@ -184,36 +183,42 @@
       const pos = [A, B, R1, A, R1, R0, C, D, R0, C, R0, R1, B, C, R1, D, A, R0].flat(), g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('color', new T.Float32BufferAttribute(new Array(pos.length).fill(1), 3));g.computeVertexNormals();return g;
     })();
-    const all = new T.InstancedMesh(wallBox, boxMat, Math.max(1, totalBoxes)), roofs = new T.InstancedMesh(hipGeo, boxMat, Math.max(1, totalBoxes));
+    const all = new T.InstancedMesh(wallBox, boxMat, CAP), roofs = new T.InstancedMesh(hipGeo, boxMat, CAP);
     all.name = 'Buildings (west, high view)';roofs.name = 'Roofs (west, high view)';
-    for (const m of [all, roofs]) {m.count = 0;m.visible = false;m.frustumCulled = false;m.userData.noMerge = true;K.geoFar.add(m);}
-    const allKeep = new Float32Array(Math.max(1, totalBoxes) * 16), roofKeep = new Float32Array(Math.max(1, totalBoxes) * 16);// (to put a built tile's share back)
-    function fillAll(A) {
-      const list = WT.farBoxes(W, A.t), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color(), rc = new T.Color(), a0 = all.count, r0 = roofs.count;
+    for (const m of [all, roofs]) {m.setColorAt(0, new T.Color(1, 1, 1));m.count = 0;m.visible = false;m.frustumCulled = false;m.userData.noMerge = true;K.geoFar.add(m);}
+    // A tile's boxes and roofs, kept: matrices, colours, and which are big (shown beyond HIGH_REACH too).
+    function fillTile(A) {
+      const list = WT.farBoxes(W, A.t), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
+      const box = {m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3), big: new Uint8Array(list.length), n: 0}, roof = {m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3), big: new Uint8Array(list.length), n: 0};
       list.forEach((b, i) => {
-        if (all.count >= totalBoxes) return;
-        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003});
+        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003}), isBig = b.h >= BIG_H || b.L * b.W >= BIG_AREA ? 1 : 0;
         // (6 m into the ground: the coarse ground under it lies a little low)
-        q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 6, b.s), q, sc.set(Math.max(1, b.L), b.h + 6, Math.max(1, b.W)));all.setMatrixAt(all.count, m);
-        all.setColorAt(all.count, K.city.farColour(look.upper, col.set(look.tint)));all.count++;
-        if (b.hip && b.W < 30) {m.compose(p.set(b.x, g + b.h, b.s), q, sc.set(Math.max(1, b.L) + .6, .26 * b.W, Math.max(1, b.W) + .6));roofs.setMatrixAt(roofs.count, m);roofs.setColorAt(roofs.count, K.city.farColour(look.roof, rc.set(look.roofTint)));roofs.count++;}
+        q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 6, b.s), q, sc.set(Math.max(1, b.L), b.h + 6, Math.max(1, b.W)));m.toArray(box.m, box.n * 16);
+        K.city.farColour(look.upper, col.set(look.tint)).toArray(box.c, box.n * 3);box.big[box.n++] = isBig;
+        if (b.hip && b.W < 30) {
+          m.compose(p.set(b.x, g + b.h, b.s), q, sc.set(Math.max(1, b.L) + .6, .26 * b.W, Math.max(1, b.W) + .6));m.toArray(roof.m, roof.n * 16);
+          K.city.farColour(look.roof, col.set(look.roofTint)).toArray(roof.c, roof.n * 3);roof.big[roof.n++] = isBig;
+        }
       });
-      allKeep.set(all.instanceMatrix.array.subarray(a0 * 16, all.count * 16), a0 * 16);roofKeep.set(roofs.instanceMatrix.array.subarray(r0 * 16, roofs.count * 16), r0 * 16);
-      for (const o of [all, roofs]) {o.instanceMatrix.needsUpdate = true;if (o.instanceColor) o.instanceColor.needsUpdate = true;}
-      A.allRange = [a0, all.count, r0, roofs.count];A.inAll = true;A.allOn = true;refresh(A);
+      A.hv = {box, roof};A.hvKey = -1;
     }
-    function showAll(A, on) {
-      const [a0, a1, r0, r1] = A.allRange;
-      if (on) {all.instanceMatrix.array.set(allKeep.subarray(a0 * 16, a1 * 16), a0 * 16);roofs.instanceMatrix.array.set(roofKeep.subarray(r0 * 16, r1 * 16), r0 * 16);} else {all.instanceMatrix.array.fill(0, a0 * 16, a1 * 16);roofs.instanceMatrix.array.fill(0, r0 * 16, r1 * 16);}
-      all.instanceMatrix.needsUpdate = roofs.instanceMatrix.needsUpdate = true;
+    // Fill the two meshes from the kept tiles: 0 a built tile (its own buildings show), 1 its big buildings, 2 all of them.
+    const hvKey = (A, x, s) => A.level === 2 ? 0 : dist(A, x, s) < HIGH_REACH ? 2 : 1;
+    function compact(x, s) {
+      let a = 0, r = 0;const AM = all.instanceMatrix.array, AC = all.instanceColor.array, RM = roofs.instanceMatrix.array, RC = roofs.instanceColor.array;
+      const put = (src, M, Cc, at, key) => {let n = at;for (let i = 0; i < src.n; i++) {if (key < 2 && !src.big[i]) continue;M.set(src.m.subarray(i * 16, i * 16 + 16), n * 16);Cc.set(src.c.subarray(i * 3, i * 3 + 3), n * 3);n++;}return n;};
+      for (const A of S) {const key = A.hvKey = hvKey(A, x, s);if (!A.hv || !key) continue;a = put(A.hv.box, AM, AC, a, key);r = put(A.hv.roof, RM, RC, r, key);}
+      all.count = a;roofs.count = r;for (const o of [all, roofs]) {o.instanceMatrix.needsUpdate = true;o.instanceColor.needsUpdate = true;}
     }
     const highListeners = [];let highJob = null, atlasState = 'none', atlasMat = null;
     function* highWork(x, s) {
-      const order = S.slice().sort((a, b) => dist(a, x, s) - dist(b, x, s)), atlas = document.createElement('canvas');atlas.width = AT.w;atlas.height = AT.h;const actx = atlas.getContext('2d');
+      const order = S.slice().sort((a, b) => dist(a, x, s) - dist(b, x, s));
+      for (const A of order) if (!A.hv) {fillTile(A);yield 'high boxes';}
+      filled = true;if (highOn) {highReady = true;compact(x, s);for (const A of S) refresh(A);}yield 'high ready';
+      const atlas = document.createElement('canvas');atlas.width = AT.w;atlas.height = AT.h;const actx = atlas.getContext('2d');
       for (const A of order) {
-        if (!A.inAll) {fillAll(A);yield 'high boxes';}
         const d = A.d || Object.assign(WT.decode(W, A.t), {landmarks: W.landmarks.filter(l => l.ring && ix.at(l.c[0], l.c[1]) === A.k)});yield 'high decode';
-        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t));let canvas;
+        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t), false, {grain: false});let canvas;// (no grain at 3 m a pixel)
         for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'high ' + r.value;}
         actx.clearRect(R.x, R.y, R.w, R.h);actx.drawImage(canvas, R.x, R.y, R.w, R.h);
         for (const f of highListeners) f({k: A.k, d});
@@ -418,9 +423,10 @@
     // (a far painting in steps of a few ms, issue #219: it was about 40 ms in one go)
     function update(x, s, flying = false, high = false) {
       const reach = flying ? FLY_NEAR : NEAR, t0 = performance.now();
-      if (high !== highOn) {highOn = high;for (const A of S) refresh(A);}
+      if (high !== highOn) {highOn = high;if (!high && highReady) {highReady = false;for (const A of S) refresh(A);} else if (high && filled) {highReady = true;compact(x, s);for (const A of S) refresh(A);}}
       if (highOn && atlasState === 'none') {atlasState = 'painting';highJob = highWork(x, s);}
-      all.visible = roofs.visible = highOn && all.count > 0;if (big) big.visible = !(highOn && atlasState === 'done');
+      if (highReady && S.some(A => A.hv && A.hvKey !== hvKey(A, x, s))) compact(x, s);// (a tile built, dropped or crossing HIGH_REACH)
+      all.visible = roofs.visible = highReady;if (big) big.visible = !highReady;
       for (const A of S) if (A.level === 2 && dist(A, x, s) > reach + DROP) {drop(A);stats.drops++;}
       for (const A of S) if (A.R && A.level < 2 && !A.job && dist(A, x, s) > reach + DROP && !A.adj.some(U => U.level === 2 || U.job)) {A.R = null;A.G = null;}
       for (const A of S) if (A.d && A.level < 2 && !A.job && dist(A, x, s) > reach + DROP + 800) {A.d = null;}
@@ -468,7 +474,7 @@
     const listeners = [];
     const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, onFloors: null, deckAt, coarse, big, surfaceTiles, buildingTop,
       solids: () => S.filter(A => A.solids).map(A => ({k: A.k, list: A.solids})), level: k => S[k].level, data: W, B, NEAR,
-      onHigh: f => highListeners.push(f), high: () => ({on: highOn, atlas: atlasState, boxes: all.count, roofs: roofs.count, total: totalBoxes}), highMeshes: {all, roofs}};
+      onHigh: f => highListeners.push(f), high: () => ({on: highOn, ready: highReady, atlas: atlasState, boxes: all.count, roofs: roofs.count, total: totalBoxes}), highMeshes: {all, roofs}};
     return api;
   }
   // Night lights (night-lights.js, issue #190) for the west: from the start a few lit windows on every building of every tile (from

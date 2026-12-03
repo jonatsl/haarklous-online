@@ -5896,25 +5896,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       big.computeBoundingSphere();big.name = 'Buildings (west, far away)';big.userData.noMerge = true;K.geoFar.add(big);
     }
     // Which boxes a tile shows (no two boxes in one place): within DETAIL m its own (until it is built), beyond it its big buildings
-    // in the shared mesh; high up (the high view below) the whole west's boxes and roofs once the tile is in them.
-    let highOn = false;
+    // in the shared mesh; high up, once the high view is ready (below), neither: the high view's two meshes show them all.
+    let highOn = false, highReady = false, filled = false;
     function refresh(A) {
-      const useAll = highOn && A.inAll, bigOn = !A.detail && !useAll, allOn = A.level < 2;
-      if (A.boxes) A.boxes.visible = A.detail && A.level < 2 && !useAll;
-      const r = big && bigRange.get(A.k);
+      if (A.boxes) A.boxes.visible = A.detail && A.level < 2 && !highReady;
+      const r = big && bigRange.get(A.k), bigOn = !A.detail;
       if (r && A.bigOn !== bigOn) {A.bigOn = bigOn;for (let i = r[0]; i < r[1]; i++) big.setMatrixAt(i, bigOn ? bigList[i].m : ZERO);big.instanceMatrix.needsUpdate = true;}
-      if (A.inAll && A.allOn !== allOn) {A.allOn = allOn;showAll(A, allOn);}
     }
     // detail on: the tile's own ground and boxes
     function setDetail(A, on) {if (A.detail === on) return;A.detail = on;A.farGround.visible = on;refresh(A);}
     for (const A of S) {A.detail = false;A.farGround.visible = false;A.bigOn = true;refresh(A);}
 
     // ---------- The high view (issue #228): Grefsenkollen, Holmenkollen's tower, a helicopter, the Barcode's top floor ----------
-    // High up (highNow) every tile of the west is painted once, nearest first and a few ms a frame, into one map texture for the
-    // shared coarse ground (the drawn map at 3.1 m a pixel: single streets and blocks read from the hill), and every building of the
-    // west is shown as a box with its hip roof (two instanced meshes) instead of the big buildings alone. Each tile's decoded data
-    // goes past the onHigh listeners on the way (the street lamps at night), then {done: true}.
-    const AT = atlasLayout(W), totalBoxes = S.reduce((n, A) => n + (A.boxes ? A.boxes.count : 0), 0);
+    // High up (highNow) the west's buildings are shown as boxes with their hip roofs in two instanced meshes: every building of the
+    // tiles within HIGH_REACH m, the big ones beyond (the meshes are filled again when a tile crosses that line or is built or
+    // dropped); and every tile is painted once, nearest first and a few ms a frame, into one map texture for the shared coarse
+    // ground (the drawn map at 3.1 m a pixel: single streets and blocks read from the hill). Each tile's decoded data goes past the
+    // onHigh listeners on the way (the street lamps at night), then {done: true}.
+    const HIGH_REACH = 5500, AT = atlasLayout(W), totalBoxes = S.reduce((n, A) => n + (A.boxes ? A.boxes.count : 0), 0), CAP = Math.max(1, totalBoxes);
     const wallBox = (() => {// a box without its bottom (10 triangles), its flat roof dark grey
       const g = new T.BoxGeometry(1, 1, 1);g.translate(0, .5, 0);g.clearGroups();const N = g.attributes.normal, c = [], keep = [], idx = g.index.array;
       for (let i = 0; i < N.count; i++) {const top = N.getY(i) > .9;c.push(top ? .5 : 1, top ? .49 : 1, top ? .48 : 1);}
@@ -5926,36 +5925,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const pos = [A, B, R1, A, R1, R0, C, D, R0, C, R0, R1, B, C, R1, D, A, R0].flat(), g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('color', new T.Float32BufferAttribute(new Array(pos.length).fill(1), 3));g.computeVertexNormals();return g;
     })();
-    const all = new T.InstancedMesh(wallBox, boxMat, Math.max(1, totalBoxes)), roofs = new T.InstancedMesh(hipGeo, boxMat, Math.max(1, totalBoxes));
+    const all = new T.InstancedMesh(wallBox, boxMat, CAP), roofs = new T.InstancedMesh(hipGeo, boxMat, CAP);
     all.name = 'Buildings (west, high view)';roofs.name = 'Roofs (west, high view)';
-    for (const m of [all, roofs]) {m.count = 0;m.visible = false;m.frustumCulled = false;m.userData.noMerge = true;K.geoFar.add(m);}
-    const allKeep = new Float32Array(Math.max(1, totalBoxes) * 16), roofKeep = new Float32Array(Math.max(1, totalBoxes) * 16);// (to put a built tile's share back)
-    function fillAll(A) {
-      const list = WT.farBoxes(W, A.t), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color(), rc = new T.Color(), a0 = all.count, r0 = roofs.count;
+    for (const m of [all, roofs]) {m.setColorAt(0, new T.Color(1, 1, 1));m.count = 0;m.visible = false;m.frustumCulled = false;m.userData.noMerge = true;K.geoFar.add(m);}
+    // A tile's boxes and roofs, kept: matrices, colours, and which are big (shown beyond HIGH_REACH too).
+    function fillTile(A) {
+      const list = WT.farBoxes(W, A.t), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
+      const box = {m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3), big: new Uint8Array(list.length), n: 0}, roof = {m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3), big: new Uint8Array(list.length), n: 0};
       list.forEach((b, i) => {
-        if (all.count >= totalBoxes) return;
-        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003});
+        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003}), isBig = b.h >= BIG_H || b.L * b.W >= BIG_AREA ? 1 : 0;
         // (6 m into the ground: the coarse ground under it lies a little low)
-        q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 6, b.s), q, sc.set(Math.max(1, b.L), b.h + 6, Math.max(1, b.W)));all.setMatrixAt(all.count, m);
-        all.setColorAt(all.count, K.city.farColour(look.upper, col.set(look.tint)));all.count++;
-        if (b.hip && b.W < 30) {m.compose(p.set(b.x, g + b.h, b.s), q, sc.set(Math.max(1, b.L) + .6, .26 * b.W, Math.max(1, b.W) + .6));roofs.setMatrixAt(roofs.count, m);roofs.setColorAt(roofs.count, K.city.farColour(look.roof, rc.set(look.roofTint)));roofs.count++;}
+        q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 6, b.s), q, sc.set(Math.max(1, b.L), b.h + 6, Math.max(1, b.W)));m.toArray(box.m, box.n * 16);
+        K.city.farColour(look.upper, col.set(look.tint)).toArray(box.c, box.n * 3);box.big[box.n++] = isBig;
+        if (b.hip && b.W < 30) {
+          m.compose(p.set(b.x, g + b.h, b.s), q, sc.set(Math.max(1, b.L) + .6, .26 * b.W, Math.max(1, b.W) + .6));m.toArray(roof.m, roof.n * 16);
+          K.city.farColour(look.roof, col.set(look.roofTint)).toArray(roof.c, roof.n * 3);roof.big[roof.n++] = isBig;
+        }
       });
-      allKeep.set(all.instanceMatrix.array.subarray(a0 * 16, all.count * 16), a0 * 16);roofKeep.set(roofs.instanceMatrix.array.subarray(r0 * 16, roofs.count * 16), r0 * 16);
-      for (const o of [all, roofs]) {o.instanceMatrix.needsUpdate = true;if (o.instanceColor) o.instanceColor.needsUpdate = true;}
-      A.allRange = [a0, all.count, r0, roofs.count];A.inAll = true;A.allOn = true;refresh(A);
+      A.hv = {box, roof};A.hvKey = -1;
     }
-    function showAll(A, on) {
-      const [a0, a1, r0, r1] = A.allRange;
-      if (on) {all.instanceMatrix.array.set(allKeep.subarray(a0 * 16, a1 * 16), a0 * 16);roofs.instanceMatrix.array.set(roofKeep.subarray(r0 * 16, r1 * 16), r0 * 16);} else {all.instanceMatrix.array.fill(0, a0 * 16, a1 * 16);roofs.instanceMatrix.array.fill(0, r0 * 16, r1 * 16);}
-      all.instanceMatrix.needsUpdate = roofs.instanceMatrix.needsUpdate = true;
+    // Fill the two meshes from the kept tiles: 0 a built tile (its own buildings show), 1 its big buildings, 2 all of them.
+    const hvKey = (A, x, s) => A.level === 2 ? 0 : dist(A, x, s) < HIGH_REACH ? 2 : 1;
+    function compact(x, s) {
+      let a = 0, r = 0;const AM = all.instanceMatrix.array, AC = all.instanceColor.array, RM = roofs.instanceMatrix.array, RC = roofs.instanceColor.array;
+      const put = (src, M, Cc, at, key) => {let n = at;for (let i = 0; i < src.n; i++) {if (key < 2 && !src.big[i]) continue;M.set(src.m.subarray(i * 16, i * 16 + 16), n * 16);Cc.set(src.c.subarray(i * 3, i * 3 + 3), n * 3);n++;}return n;};
+      for (const A of S) {const key = A.hvKey = hvKey(A, x, s);if (!A.hv || !key) continue;a = put(A.hv.box, AM, AC, a, key);r = put(A.hv.roof, RM, RC, r, key);}
+      all.count = a;roofs.count = r;for (const o of [all, roofs]) {o.instanceMatrix.needsUpdate = true;o.instanceColor.needsUpdate = true;}
     }
     const highListeners = [];let highJob = null, atlasState = 'none', atlasMat = null;
     function* highWork(x, s) {
-      const order = S.slice().sort((a, b) => dist(a, x, s) - dist(b, x, s)), atlas = document.createElement('canvas');atlas.width = AT.w;atlas.height = AT.h;const actx = atlas.getContext('2d');
+      const order = S.slice().sort((a, b) => dist(a, x, s) - dist(b, x, s));
+      for (const A of order) if (!A.hv) {fillTile(A);yield 'high boxes';}
+      filled = true;if (highOn) {highReady = true;compact(x, s);for (const A of S) refresh(A);}yield 'high ready';
+      const atlas = document.createElement('canvas');atlas.width = AT.w;atlas.height = AT.h;const actx = atlas.getContext('2d');
       for (const A of order) {
-        if (!A.inAll) {fillAll(A);yield 'high boxes';}
         const d = A.d || Object.assign(WT.decode(W, A.t), {landmarks: W.landmarks.filter(l => l.ring && ix.at(l.c[0], l.c[1]) === A.k)});yield 'high decode';
-        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t));let canvas;
+        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t), false, {grain: false});let canvas;// (no grain at 3 m a pixel)
         for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'high ' + r.value;}
         actx.clearRect(R.x, R.y, R.w, R.h);actx.drawImage(canvas, R.x, R.y, R.w, R.h);
         for (const f of highListeners) f({k: A.k, d});
@@ -6160,9 +6165,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     // (a far painting in steps of a few ms, issue #219: it was about 40 ms in one go)
     function update(x, s, flying = false, high = false) {
       const reach = flying ? FLY_NEAR : NEAR, t0 = performance.now();
-      if (high !== highOn) {highOn = high;for (const A of S) refresh(A);}
+      if (high !== highOn) {highOn = high;if (!high && highReady) {highReady = false;for (const A of S) refresh(A);} else if (high && filled) {highReady = true;compact(x, s);for (const A of S) refresh(A);}}
       if (highOn && atlasState === 'none') {atlasState = 'painting';highJob = highWork(x, s);}
-      all.visible = roofs.visible = highOn && all.count > 0;if (big) big.visible = !(highOn && atlasState === 'done');
+      if (highReady && S.some(A => A.hv && A.hvKey !== hvKey(A, x, s))) compact(x, s);// (a tile built, dropped or crossing HIGH_REACH)
+      all.visible = roofs.visible = highReady;if (big) big.visible = !highReady;
       for (const A of S) if (A.level === 2 && dist(A, x, s) > reach + DROP) {drop(A);stats.drops++;}
       for (const A of S) if (A.R && A.level < 2 && !A.job && dist(A, x, s) > reach + DROP && !A.adj.some(U => U.level === 2 || U.job)) {A.R = null;A.G = null;}
       for (const A of S) if (A.d && A.level < 2 && !A.job && dist(A, x, s) > reach + DROP + 800) {A.d = null;}
@@ -6210,7 +6216,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const listeners = [];
     const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, onFloors: null, deckAt, coarse, big, surfaceTiles, buildingTop,
       solids: () => S.filter(A => A.solids).map(A => ({k: A.k, list: A.solids})), level: k => S[k].level, data: W, B, NEAR,
-      onHigh: f => highListeners.push(f), high: () => ({on: highOn, atlas: atlasState, boxes: all.count, roofs: roofs.count, total: totalBoxes}), highMeshes: {all, roofs}};
+      onHigh: f => highListeners.push(f), high: () => ({on: highOn, ready: highReady, atlas: atlasState, boxes: all.count, roofs: roofs.count, total: totalBoxes}), highMeshes: {all, roofs}};
     return api;
   }
   // Night lights (night-lights.js, issue #190) for the west: from the start a few lit windows on every building of every tile (from
@@ -7245,7 +7251,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const patchRoadOrder = [...roadOrder, 'bridleway', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway_link', 'motorway', 'rail'];
     function paintPatch(d, size, classes = false) {const g = paintPatchSteps(d, size, classes);let r;while (!(r = g.next()).done);return r.value;}
     // The same painting in steps of a few milliseconds (the west's near tiles paint 1024² while you walk or drive, issue #219).
-    function* paintPatchSteps(d, size, classes = false) {
+    function* paintPatchSteps(d, size, classes = false, {grain = true} = {}) {
       const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d'), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
@@ -7266,7 +7272,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (classes) return c;
       yield 'buildings';
       // the grain, in strips of 256 rows
-      for (let y0 = 0; y0 < size; y0 += 256) {
+      if (grain) for (let y0 = 0; y0 < size; y0 += 256) {
         const h = Math.min(256, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
         for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }
@@ -23266,6 +23272,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     let hourOver = num(q.get('hour')), timeOver = null, snowOver = num(q.get('snow'));if (hourOver !== null) real = true;
     if (snowOver !== null) snowOver = clamp01(snowOver);
     const base = {sun: sunL.intensity, sky: skyL.intensity, sunColor: sunL.color.clone(), skyColor: skyL.color.clone(), groundColor: skyL.groundColor.clone(), fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), dir: sunDir.clone(), env: scene.environment};
+    // High up the far haze is thinner (issue #228: the view from Grefsenkollen; c.airK() from the camera's height, else 1).
+    const air = () => (c.airK ? c.airK() : 1);
     let weather = null, cover = 0, indoorK = 0, saveT = 0, lampT = 0, S = null, astro = null, astroT = -1, applyT = 0, envT = 0;
     {const saved = (() => {try {return JSON.parse(get(KEY_COVER) || 'null');} catch {return null;}})();if (saved && Number.isFinite(saved.c)) {cover = clamp01(saved.c);c.pendingAway = Math.min(48 * 3600, Math.max(0, (Date.now() - (saved.t || Date.now())) / 1000));}}
     const now = () => timeOver !== null ? timeOver : hourOver !== null ? atOsloHour(hourOver, Date.now()) : Date.now();
@@ -23285,7 +23293,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       if (!real) {
         S = null;sunDir.copy(base.dir);sunL.color.copy(base.sunColor);sunL.intensity = base.sun * (1 - .72 * Math.pow(ov, 1.3));
         skyL.color.copy(base.skyColor);skyL.groundColor.copy(base.groundColor);skyL.intensity = base.sky * (1 + .12 * ov);
-        c.setNearFog(hz.near);farScene.fog.density = hz.far;scene.fog.color.copy(base.fogColor).lerp(COL.grey, ov);farScene.fog.color.copy(scene.fog.color);
+        c.setNearFog(hz.near);farScene.fog.density = hz.far * air();scene.fog.color.copy(base.fogColor).lerp(COL.grey, ov);farScene.fog.color.copy(scene.fog.color);
         c.exposure = 1.05;if (scene.environment !== base.env) scene.environment = base.env;
         world.setOvercast(ov);world.setLight({night: 0, lowSun: 0, stars: 0, moonOn: 0, sunTrue: base.dir, key: base.dir, farSun: {k: 1, color: world.FAR_LIGHT.sun}, farSky: {k: 1, color: world.FAR_LIGHT.sky, ground: world.FAR_LIGHT.ground}, lights: 0});
         U.uWlNight.value = 0;if (c.city) c.city.night.night.value = 0;
@@ -23313,7 +23321,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       // photo from Grefsenkollen, issue #189.)
       skyL.intensity = base.sky * (1 + .12 * ov) * (S.sky + (Math.max(S.sky, .75) - S.sky) * inK) * (1 - .33 * S.night * (1 - inK));
       // Haze: clearer air at night; its colour is the sky's at the horizon.
-      c.setNearFog(hz.near * (1 - .35 * S.night));farScene.fog.density = hz.far * (1 - .3 * S.night);
+      c.setNearFog(hz.near * (1 - .35 * S.night));farScene.fog.density = hz.far * (1 - .3 * S.night) * air();
       blend(sky3.hor, [[LIN.twiHor, twiW], [LIN.nightHor, nightW]]).add(tmp.copy(LIN.cityHaze).multiplyScalar(nightW * (.6 + .4 * (1 - ov))));
       blend(sky3.zen, [[LIN.twiZen, twiW], [LIN.nightZen, nightW]]);
       blend(sky3.cloudLit, [[LIN.twiCloud, twiW], [LIN.nightCloud, nightW * (1 + .35 * snow)]]);
@@ -23473,14 +23481,17 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       // A building's windows (kind 4) thin out with distance: a city kilometres away is a carpet of single dots, not a white blur.
       // The far towns' lights (kind 5, issue #189) thin out more gently: the land kilometres away is not one white band.
       // (issue #228: and fewer again beyond 2 km, so the city centre seen from Grefsenkollen is single points with dark between)
-      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .72 * smoothstep(1800.0, 5500.0, dist)) : 1.0;
+      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .8 * smoothstep(1500.0, 5000.0, dist)) : 1.0;
       float on = uOn * step(aInfo.y, uShare * thin);
+      // A street's far lamps thin out too (kind 3): a side street keeps about (1.8 km / distance)^1.6 of them, a main road (bigger
+      // lamps) (3.5 km / distance)^1.2, so the far streets are lines of single points, not bands of white.
+      if (abs(kind - 3.0) < .5) on *= step(fract(sin(dot(floor(position.xz), vec2(12.9898, 78.233))) * 43758.5453), aInfo.x < 2.0 ? pow(1800.0 / dist, 1.6) : pow(3500.0 / dist, 1.2));
       // Near field: gone at the near pass's end. Far field: street lamps (kind 3) only beyond it (the near field shows them there);
       // windows need no fade, the near pass's own buildings cover their points.
       float fade = uMode < .5 ? 1.0 - smoothstep(uFar * .86, uFar * .99, dist) : abs(kind - 3.0) < .5 ? smoothstep(uFar * .86, uFar * .99, dist) : 1.0;
       if (abs(kind - 1.0) < .5) on *= .15 + .85 * step(.72, fract(uTime * .55 + aInfo.y * 7.3 + position.x * .013));
       if (abs(kind - 2.0) < .5) on *= .75 + .25 * sin(uTime * 3.1 + position.x * .7 + position.z * 1.3);
-      float px = aInfo.x * uPx / dist, size = max(min(px, 16.0), uMin);
+      float px = aInfo.x * uPx / dist, size = max(min(px, 16.0), uMin * (1.0 - .3 * smoothstep(1500.0, 6000.0, dist)));// (smaller still far away)
       float k = on * fade * exp(-dist * dist * uFogD * uFogD * .45) * min(1.0, .45 + .55 * px / uMin);
       if (kind > 3.5) k *= 1.0 - .45 * smoothstep(900.0, 5000.0, dist);
       if (kind > 4.5) k *= .65;
@@ -40194,7 +40205,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // The west's lights (issue #192): a far field for every tile at once, exact windows and lamps for each tile that is built.
   if (nightLights && world.west) world.west.lights = window.WestWorld.attachLights({west: world.west, lights: nightLights, NL: window.NightLights, yAt: world.yLocal});
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
-    setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
+    setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage, airK: () => 1 - .45 * Math.min(1, Math.max(0, (camera.position.y - world.data.ground - 40) / 260))});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
   const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights, lightDirector: light}) : null;
   // Holmenkollen (issue #193): Holmenkollbakken (the lift, the platform, the in-run, the landing hill, the stands), ski jumping, the chapel, the hotel.

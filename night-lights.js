@@ -102,14 +102,17 @@
       // A building's windows (kind 4) thin out with distance: a city kilometres away is a carpet of single dots, not a white blur.
       // The far towns' lights (kind 5, issue #189) thin out more gently: the land kilometres away is not one white band.
       // (issue #228: and fewer again beyond 2 km, so the city centre seen from Grefsenkollen is single points with dark between)
-      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .72 * smoothstep(1800.0, 5500.0, dist)) : 1.0;
+      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .8 * smoothstep(1500.0, 5000.0, dist)) : 1.0;
       float on = uOn * step(aInfo.y, uShare * thin);
+      // A street's far lamps thin out too (kind 3): a side street keeps about (1.8 km / distance)^1.6 of them, a main road (bigger
+      // lamps) (3.5 km / distance)^1.2, so the far streets are lines of single points, not bands of white.
+      if (abs(kind - 3.0) < .5) on *= step(fract(sin(dot(floor(position.xz), vec2(12.9898, 78.233))) * 43758.5453), aInfo.x < 2.0 ? pow(1800.0 / dist, 1.6) : pow(3500.0 / dist, 1.2));
       // Near field: gone at the near pass's end. Far field: street lamps (kind 3) only beyond it (the near field shows them there);
       // windows need no fade, the near pass's own buildings cover their points.
       float fade = uMode < .5 ? 1.0 - smoothstep(uFar * .86, uFar * .99, dist) : abs(kind - 3.0) < .5 ? smoothstep(uFar * .86, uFar * .99, dist) : 1.0;
       if (abs(kind - 1.0) < .5) on *= .15 + .85 * step(.72, fract(uTime * .55 + aInfo.y * 7.3 + position.x * .013));
       if (abs(kind - 2.0) < .5) on *= .75 + .25 * sin(uTime * 3.1 + position.x * .7 + position.z * 1.3);
-      float px = aInfo.x * uPx / dist, size = max(min(px, 16.0), uMin);
+      float px = aInfo.x * uPx / dist, size = max(min(px, 16.0), uMin * (1.0 - .3 * smoothstep(1500.0, 6000.0, dist)));// (smaller still far away)
       float k = on * fade * exp(-dist * dist * uFogD * uFogD * .45) * min(1.0, .45 + .55 * px / uMin);
       if (kind > 3.5) k *= 1.0 - .45 * smoothstep(900.0, 5000.0, dist);
       if (kind > 4.5) k *= .65;

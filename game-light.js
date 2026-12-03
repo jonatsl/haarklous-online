@@ -240,6 +240,8 @@
     let hourOver = num(q.get('hour')), timeOver = null, snowOver = num(q.get('snow'));if (hourOver !== null) real = true;
     if (snowOver !== null) snowOver = clamp01(snowOver);
     const base = {sun: sunL.intensity, sky: skyL.intensity, sunColor: sunL.color.clone(), skyColor: skyL.color.clone(), groundColor: skyL.groundColor.clone(), fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), dir: sunDir.clone(), env: scene.environment};
+    // High up the far haze is thinner (issue #228: the view from Grefsenkollen; c.airK() from the camera's height, else 1).
+    const air = () => (c.airK ? c.airK() : 1);
     let weather = null, cover = 0, indoorK = 0, saveT = 0, lampT = 0, S = null, astro = null, astroT = -1, applyT = 0, envT = 0;
     {const saved = (() => {try {return JSON.parse(get(KEY_COVER) || 'null');} catch {return null;}})();if (saved && Number.isFinite(saved.c)) {cover = clamp01(saved.c);c.pendingAway = Math.min(48 * 3600, Math.max(0, (Date.now() - (saved.t || Date.now())) / 1000));}}
     const now = () => timeOver !== null ? timeOver : hourOver !== null ? atOsloHour(hourOver, Date.now()) : Date.now();
@@ -259,7 +261,7 @@
       if (!real) {
         S = null;sunDir.copy(base.dir);sunL.color.copy(base.sunColor);sunL.intensity = base.sun * (1 - .72 * Math.pow(ov, 1.3));
         skyL.color.copy(base.skyColor);skyL.groundColor.copy(base.groundColor);skyL.intensity = base.sky * (1 + .12 * ov);
-        c.setNearFog(hz.near);farScene.fog.density = hz.far;scene.fog.color.copy(base.fogColor).lerp(COL.grey, ov);farScene.fog.color.copy(scene.fog.color);
+        c.setNearFog(hz.near);farScene.fog.density = hz.far * air();scene.fog.color.copy(base.fogColor).lerp(COL.grey, ov);farScene.fog.color.copy(scene.fog.color);
         c.exposure = 1.05;if (scene.environment !== base.env) scene.environment = base.env;
         world.setOvercast(ov);world.setLight({night: 0, lowSun: 0, stars: 0, moonOn: 0, sunTrue: base.dir, key: base.dir, farSun: {k: 1, color: world.FAR_LIGHT.sun}, farSky: {k: 1, color: world.FAR_LIGHT.sky, ground: world.FAR_LIGHT.ground}, lights: 0});
         U.uWlNight.value = 0;if (c.city) c.city.night.night.value = 0;
@@ -287,7 +289,7 @@
       // photo from Grefsenkollen, issue #189.)
       skyL.intensity = base.sky * (1 + .12 * ov) * (S.sky + (Math.max(S.sky, .75) - S.sky) * inK) * (1 - .33 * S.night * (1 - inK));
       // Haze: clearer air at night; its colour is the sky's at the horizon.
-      c.setNearFog(hz.near * (1 - .35 * S.night));farScene.fog.density = hz.far * (1 - .3 * S.night);
+      c.setNearFog(hz.near * (1 - .35 * S.night));farScene.fog.density = hz.far * (1 - .3 * S.night) * air();
       blend(sky3.hor, [[LIN.twiHor, twiW], [LIN.nightHor, nightW]]).add(tmp.copy(LIN.cityHaze).multiplyScalar(nightW * (.6 + .4 * (1 - ov))));
       blend(sky3.zen, [[LIN.twiZen, twiW], [LIN.nightZen, nightW]]);
       blend(sky3.cloudLit, [[LIN.twiCloud, twiW], [LIN.nightCloud, nightW * (1 + .35 * snow)]]);

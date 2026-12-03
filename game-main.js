@@ -189,7 +189,7 @@
   // The west's lights (issue #192): a far field for every tile at once, exact windows and lamps for each tile that is built.
   if (nightLights && world.west) world.west.lights = window.WestWorld.attachLights({west: world.west, lights: nightLights, NL: window.NightLights, yAt: world.yLocal});
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
-    setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
+    setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage, airK: () => 1 - .45 * Math.min(1, Math.max(0, (camera.position.y - world.data.ground - 40) / 260))});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
   const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights, lightDirector: light}) : null;
   // Holmenkollen (issue #193): Holmenkollbakken (the lift, the platform, the in-run, the landing hill, the stands), ski jumping, the chapel, the hotel.
