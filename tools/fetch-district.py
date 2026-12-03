@@ -53,7 +53,8 @@ query = f'''[out:json][timeout:170][bbox:{bbox}];
  way[natural];relation[natural];way[amenity~"^(parking|school|kindergarten|grave_yard)$"];way[waterway];
  node[man_made=chimney];way[man_made=chimney];node[natural=tree];
  node[place~"^(suburb|neighbourhood|quarter)$"];node[railway=station];);out geom;'''
-req = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': query}).encode(), headers={'User-Agent': AGENT})
+OVERPASS = os.environ.get('OVERPASS', 'https://overpass-api.de/api/interpreter')   # or the mirror https://overpass.kumi.systems/api/interpreter
+req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({'data': query}).encode(), headers={'User-Agent': AGENT})
 osm = json.loads(urllib.request.urlopen(req, timeout=240).read().decode('utf-8'))
 r7 = lambda v: round(v, 7)
 for e in osm['elements']:
