@@ -15,7 +15,9 @@ const District = require(path.join(root, 'district.js')), SS = require(path.join
 const Badges = require(path.join(root, 'game-badges.js'));
 const grefsen = District.decode(window.DISTRICTS.find(d => d.name === 'grefsen'));
 const real = {h: (x, s) => District.height(grefsen, x, s), mu: () => .05, hit: () => false};
-const piste = name => window.GREFSEN.pistes.find(p => p.name === name);
+const piste = name => window.GREFSEN.pistes.find(p => p.name === name), rings = grefsen.buildings.map(b => b.ring);
+// the courses as the game makes them: the finish 45 m before the first building on the run-out
+const courseOf = (name, kind) => {const P = piste(name);return SS.course(P, kind, {clear: SS.clearUntil(SS.line(P.p), P.w, rings)});};
 
 // A plane falling to the south (s grows downhill) at `deg` degrees, with optional bumps and trees.
 const plane = (deg, extra = {}) => ({h: (x, s) => -Math.tan(deg * Math.PI / 180) * s + (extra.bump ? extra.bump(x, s) : 0), mu: () => .05, hit: extra.hit || (() => false)});
@@ -80,9 +82,11 @@ test('crashes and air: a tree at speed is a fall, a roller throws you, a hard la
   assert.ok(ev4.some(e => e.type === 'land'), 'hop lands');
 });
 
-test('the courses: 28 slalom gates on Grefsenkleiva, 19 giant slalom gates on Familieløypa, alternating, inside the piste', () => {
-  for (const [kind, name, n] of [['sl', 'Grefsenkleiva', 28], ['gs', 'Familieløypa', 19]]) {
-    const P = piste(name), C = SS.course(P, kind);
+test('the courses: 21 slalom gates on Grefsenkleiva, 17 giant slalom gates on Familieløypa, alternating, inside the piste', () => {
+  for (const [kind, name, n] of [['sl', 'Grefsenkleiva', 21], ['gs', 'Familieløypa', 17]]) {
+    const P = piste(name), C = courseOf(name, kind), clear = SS.clearUntil(C.line, P.w, rings);
+    assert.ok(clear < C.line.L && C.a1 <= clear - 45, `${kind}: the finish ${C.a1} keeps clear of the building at ${clear}`);
+    assert.ok(SS.course(P, kind).gates.length > n, 'without a building the course runs to the end');
     assert.equal(C.gates.length, n, `${kind} gates`);
     assert.ok(C.a0 < C.gates[0].a && C.gates.at(-1).a < C.a1 && C.a1 < C.line.L);
     for (let i = 0; i < C.gates.length; i++) {
@@ -98,7 +102,7 @@ test('the courses: 28 slalom gates on Grefsenkleiva, 19 giant slalom gates on Fa
 });
 
 test('the clock: the start wand starts it, gates pass or miss (+5 s each), splits, the finish line, a DNF', () => {
-  const C = SS.course(piste('Grefsenkleiva'), 'sl'), R = SS.run(C);
+  const C = courseOf('Grefsenkleiva', 'sl'), R = SS.run(C);
   const ev = [];let a = C.a0 - 2;const step = (da, o, dt = .1) => {const prev = a;a += da;ev.push(...R.tick(dt, a, o));return prev;};
   step(0, 0);step(4, 0);assert.equal(R.state, 'running');assert.ok(ev.some(e => e.type === 'start'));
   // ride along each gate's centre, except gate 3 (far outside)
@@ -113,7 +117,7 @@ test('the clock: the start wand starts it, gates pass or miss (+5 s each), split
 
 test('on the real hill a careful pilot skis both courses clean, near par', () => {
   for (const [kind, name, vmax] of [['sl', 'Grefsenkleiva', 14], ['gs', 'Familieløypa', 22]]) {
-    const C = SS.course(piste(name), kind), R = SS.run(C), st = C.line.at(C.a0 - 4), S = SS.skier({x: st.x, s: st.s, yaw: Math.atan2(st.ux, -st.us)});S.y = real.h(S.x, S.s);
+    const C = courseOf(name, kind), R = SS.run(C), st = C.line.at(C.a0 - 4), S = SS.skier({x: st.x, s: st.s, yaw: Math.atan2(st.ux, -st.us)});S.y = real.h(S.x, S.s);
     let a = C.a0 - 4, res = null, falls = 0;
     for (let t = 0; t < 200 && !res; t += 1 / 60) {
       const pr = C.line.project(S.x, S.s, a);a = pr.a;
@@ -139,10 +143,11 @@ test('records: personal best, top 10, today; badges and prize money; two saves m
   assert.equal(save.sl.best.total, 38);assert.equal(save.today.sl, 38);assert.equal(save.runs, 3);
   store.setItem(SS.STORE, JSON.stringify(save));assert.equal(SS.readSave(store).sl.top.length, 3);
   assert.deepEqual(SS.badgesFor('sl', {missed: 1, total: 30}), ['slalom']);
-  assert.deepEqual(SS.badgesFor('sl', {missed: 0, total: 32}), ['slalom', 'slalom-clean', 'slalom-fast']);
+  assert.deepEqual(SS.badgesFor('sl', {missed: 0, total: 24}), ['slalom', 'slalom-clean', 'slalom-fast']);
+  assert.deepEqual(SS.badgesFor('sl', {missed: 0, total: 26}), ['slalom', 'slalom-clean']);
   assert.deepEqual(SS.badgesFor('gs', {missed: 0, total: 60}), ['slalom', 'gs-clean']);
   for (const id of ['slalom', 'slalom-clean', 'slalom-fast', 'gs-clean']) assert.ok(Badges.BADGES.some(b => b.id === id), `badge ${id}`);
-  assert.equal(SS.prize('sl', {missed: 2, total: 60}), 5);assert.ok(SS.prize('sl', {missed: 0, total: 30}) > 20);assert.ok(SS.prize('sl', {missed: 0, total: 30}) <= 60);
+  assert.equal(SS.prize('sl', {missed: 2, total: 60}), 5);assert.ok(SS.prize('sl', {missed: 0, total: 25}) > 10);assert.ok(SS.prize('sl', {missed: 0, total: 20}) <= 60);
   const other = SS.record(SS.readSave(null), 'gs', {time: 50, missed: 0, total: 50}, '2026-12-04T09:00:00Z').save;
   const m = SS.merge(save, other);assert.equal(m.sl.best.total, 38);assert.equal(m.gs.best.total, 50);assert.equal(m.today.date, '2026-12-04');assert.equal(m.runs, 3);
   // the progress sync knows the key and uses the same merge

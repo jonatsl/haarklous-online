@@ -89,7 +89,7 @@
     // Grefsenkleiva (issue #194): slalom and giant slalom.
     {id: 'slalom', icon: '🚩', name: 'Through the gates', how: 'Finish a slalom or a giant slalom run in Grefsenkleiva (□ at a start hut at the top of the pistes).', kr: 50, test: f => !!f.records.marks?.slalom},
     {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
-    {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 33 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
+    {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 25 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
     {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.

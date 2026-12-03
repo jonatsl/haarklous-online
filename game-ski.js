@@ -117,7 +117,9 @@
 
     // ---------------- The courses: gates, start huts, finish banners ----------------
     const courses = {};
-    {const a = byName('Grefsenkleiva'), b = byName('Familieløypa');if (a) courses.sl = SS.course(a, 'sl');if (b) courses.gs = SS.course(b, 'gs');}
+    // the first building standing on a piste's lower half (the base area): the finish line keeps clear of it
+    const rings = (world.districts || []).filter(d => d.name === 'grefsen').flatMap(d => (d.buildings || []).map(b => b.ring)), clearOf = P => SS.clearUntil(P.ln, P.w, rings);
+    {const a = byName('Grefsenkleiva'), b = byName('Familieløypa');if (a) courses.sl = SS.course(a, 'sl', {clear: clearOf(a)});if (b) courses.gs = SS.course(b, 'gs', {clear: clearOf(b)});}
     const COURSE_NAME = {sl: 'Slalom', gs: 'Giant slalom'};
     const startSpot = C => {const p = C.line.at(C.a0 - 4);return {x: p.x, s: p.s, yaw: Math.atan2(p.ux, -p.us)};};
     const RED = new T.Color(0xd32f2f), BLUE = new T.Color(0x1e5bd8);
@@ -285,7 +287,7 @@
       if (S.fall > 0) return {phase: 'fall', spin: S.spin, crouch: 0, lean: 0};
       if (S.air) return {phase: 'tuck', crouch: .45 + .3 * S.tuck, lean: 12, skiPitch: 0, roll: S.edge * .3};
       const sa = slopeAlong(S);
-      return {phase: 'turn', crouch: clamp(.18 + .62 * S.tuck + (S.hockey ? .3 : 0) + Math.abs(S.edge) / 200, 0, 1), lean: sa * .75 + 8 * S.tuck - (S.hockey ? 8 : 0), skiPitch: -sa, roll: S.edge * .85, vee: S.plough ? -26 * S.plough : 0};
+      return {phase: 'turn', crouch: clamp(.18 + .62 * S.tuck + (S.hockey ? .3 : 0) + Math.abs(S.edge) / 200, 0, 1), lean: sa * .75 + 8 * S.tuck - (S.hockey ? 8 : 0), skiPitch: -sa, roll: S.edge * .65, vee: S.plough ? -26 * S.plough : 0};
     }
     function feet(S) {const w = toW(S.x, S.s);return {x: w.x, y: S.y, z: w.z};}
     function poseSkier(S, pose) {
@@ -341,7 +343,7 @@
           else {R.msg = 'Slow down to take your skis off';R.msgT = 2;}
         }
       }
-      const inp = readInput(input);if (R.board) {inp.brake = Math.max(inp.brake, .5);inp.push = 0;}
+      const inp = readInput(input);if (R.board) {inp.brake = 1;inp.push = 0;inp.steer = 0;}
       inp.hop = p.has('cross') && !R.board && !S.air && !S.fall && S.v > .5;
       const n = Math.max(1, Math.ceil(dt / (1 / 120))), evs = [];
       for (let i = 0; i < n; i++) evs.push(...SS.step(S, dt / n, i === 0 ? inp : {...inp, hop: false}, env));

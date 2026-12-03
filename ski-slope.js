@@ -11,9 +11,10 @@
  *   when slow, a hockey stop (the skis across, snow spraying) when fast; push = skating / poling on the flat; hop = a small jump.
  *   Where the snow bends away faster than gravity can follow (a roller, a bump) you fly; a hard landing or a crash at speed is a fall.
  *   Events: {type: 'air'}, {type: 'land', vn}, {type: 'spray', v}, {type: 'fall', why}, {type: 'up'}, {type: 'bump'} (a soft hit).
- * - course(piste, kind 'sl' | 'gs') -> {kind, name, line, a0 (the start wand), a1 (the finish line), gates [{n, a, c, w, colour,
+ * - course(piste, kind 'sl' | 'gs', {clear}) -> {kind, name, line, a0 (the start wand), a1 (the finish line), gates [{n, a, c, w, colour,
  *   poles [{x, s}, {x, s}]}], splits [gate numbers]} : slalom gates every 14 m (two poles 4.2 m apart), giant slalom every 32 m
- *   (6.5 m), alternately left and right of the centre line, red and blue.
+ *   (6.5 m), alternately left and right of the centre line, red and blue; the finish is 45 m before `clear` (the first
+ *   building on the piste's run-out: clearUntil(line, w, building rings)).
  * - run(course) -> {state 'ready' | 'running' | 'done' | 'dnf', t, next, missed [n], splits [{k, t}], tick(dt, a, o) -> events}:
  *   the clock starts when you pass the start wand and stops at the finish line; each gate is passed (between its poles) or missed
  *   (+ PENALTY s each: a time penalty, not a disqualification). Events: start, gate {n, ok}, split {k, t}, finish {time, missed,
@@ -28,8 +29,8 @@
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const G = 9.81, RHO = 1.15, MASS = 75, STORE = 'haarklous-slalom-v1', PENALTY = 5;
-  // Par times (s): a clean run at a good pace (the test's pilot: about 5 % slower). Under par on the slalom earns a badge.
-  const PAR = {sl: 33, gs: 48};
+  // Par times (s): a clean run at a good pace (the test's pilot skis about par). Under par on the slalom earns a badge.
+  const PAR = {sl: 25, gs: 45};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
 
   // ---------------- A piste's centre line ----------------
@@ -166,9 +167,10 @@
 
   // ---------------- The courses ----------------
   const hash = n => {let h = (n | 0) ^ 0x9e3779b9;h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);return ((h ^ (h >>> 16)) >>> 0) / 4294967296;};
-  function course(piste, kind = 'sl') {
+  function course(piste, kind = 'sl', opts = {}) {
     const ln = line(piste.p), half = piste.w / 2, gs = kind === 'gs';
-    const a0 = gs ? 20 : 22, a1 = ln.L - (gs ? 22 : 25), first = gs ? 45 : 40, every = gs ? 32 : 14, w = gs ? 6.5 : 4.2, off = gs ? 5.5 : 3.2;
+    // opts.clear: where the run-out stops being clear (a building at the bottom); the finish is at least 45 m before it
+    const a0 = gs ? 20 : 22, a1 = Math.min(ln.L - (gs ? 22 : 25), opts.clear > 0 ? opts.clear - 45 : Infinity), first = gs ? 45 : 40, every = gs ? 32 : 14, w = gs ? 6.5 : 4.2, off = gs ? 5.5 : 3.2;
     const gates = [];let side = 1, n = 0;
     for (let a = first; a <= a1 - (gs ? 25 : 16); a += every) {
       n++;let c = side * (off + (hash(n * 31 + (gs ? 7 : 3)) - .5) * (gs ? 2.5 : 1.2));
@@ -180,6 +182,16 @@
     }
     const k = gates.length, splits = [Math.round(k / 3), Math.round(2 * k / 3)].filter((v, i, arr) => v > 0 && v < k && arr.indexOf(v) === i);
     return {kind, name: piste.name, line: ln, a0, a1, gates, splits, half};
+  }
+  // clearUntil(line, w, rings [[[x, s], ...], ...]) -> metres along the line to the first building corner standing on the piste's
+  // lower half (inside w/2 - 2 m of the centre), Infinity if none: course()'s opts.clear.
+  function clearUntil(ln, w, rings) {
+    const L = ln.L, end = ln.at(L);let clear = Infinity;
+    for (const ring of rings) for (const [x, s] of ring) {
+      if (Math.abs(x - end.x) > L / 2 || Math.abs(s - end.s) > L / 2) continue;
+      const pr = ln.project(x, s, Math.max(0, L - 100));if (pr.a > L / 2 && pr.a < L - .5 && Math.abs(pr.o) < w / 2 - 2) clear = Math.min(clear, pr.a);
+    }
+    return clear;
   }
   function run(C) {
     const R = {state: 'ready', t: 0, next: 0, missed: [], splits: [], last: null, maxA: -Infinity, result: null};
@@ -260,5 +272,5 @@
   // bump height at (x, s) from rollers [{x, s, r, h}]: a smooth hump, cos² across its radius.
   function bumpAt(list, x, s) {let y = 0;for (const b of list) {const d = Math.hypot(x - b.x, s - b.s);if (d < b.r) {const c = Math.cos(Math.PI / 2 * d / b.r);y = Math.max(y, b.h * c * c);}}return y;}
 
-  return {line, skier, step, course, run, readSave, record, badgesFor, prize, merge, lift, bumpAt, fmtTime, wrap, PAR, PENALTY, STORE, G};
+  return {line, skier, step, course, clearUntil, run, readSave, record, badgesFor, prize, merge, lift, bumpAt, fmtTime, wrap, PAR, PENALTY, STORE, G};
 });
