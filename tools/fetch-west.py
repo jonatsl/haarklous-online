@@ -1,7 +1,7 @@
 """Download the source data for the west of Oslo (issue #192: St. Hanshaugen, Majorstuen, Frogner, Skøyen, Ullern, Smestad,
 Lysaker, Jar and Bekkestua) into assets/osm/.
 
-    python tools/fetch-west.py [--osm-only | --dtm-only]   (then python tools/make-west.py and python build.py)
+    python tools/fetch-west.py [--osm-only | --dtm-only] [--from-cache]   (then python tools/make-west.py and python build.py)
 
 The area is too big for one Overpass request, so it is fetched in chunks of about 1.9 x 1.9 km (cut in four when a server cannot answer; kept in a cache folder in the temp folder) and joined (each OSM element
 once). Writes:
@@ -87,6 +87,12 @@ if os.path.exists(os.path.join(ROOT, 'west-data.js')):
 needed = lambda x0, s0, x1, s1: not TILES or any(a < x1 and c > x0 and b < s1 and d > s0 for a, b, c, d in TILES)
 
 
+# --from-cache: no network; join what the cache holds (a box not downloaded yet is listed in MISSING and left empty), so
+# the data can be made while a busy server still holds some boxes back. Run without it later to fill them in.
+FROM_CACHE = '--from-cache' in sys.argv
+MISSING = []
+
+
 def fetch_chunk(x0, s0, x1, s1):
     name = os.path.join(CACHE, f'{x0:.0f}_{s0:.0f}_{x1:.0f}_{s1:.0f}.json.gz')
     if os.path.exists(name):
@@ -96,6 +102,11 @@ def fetch_chunk(x0, s0, x1, s1):
         return {'elements': []}
     mx, ms = (x0 + x1) / 2, (s0 + s1) / 2
     quarters = ((x0, s0, mx, ms), (mx, s0, x1, ms), (x0, ms, mx, s1), (mx, ms, x1, s1))
+    if FROM_CACHE:
+        if x1 - x0 < 400:
+            MISSING.append((round(x0), round(s0), round(x1), round(s1)))
+            return {'elements': []}
+        return {'elements': [e for q in quarters for e in fetch_chunk(*q)['elements']]}
     bbox = f'{LAT0 - s1 / 111320:.5f},{LON0 + x0 / KX:.5f},{LAT0 - s0 / 111320:.5f},{LON0 + x1 / KX:.5f}'
     # Relations are found through the ways in the box (much faster on busy servers than relation[...] in a box); a
     # relation with 400 members or more (a whole forest, the fjord) is left out here, after the download.
@@ -146,7 +157,9 @@ if '--dtm-only' not in sys.argv:
             elements.append(e)
         print(f'chunk x {x0:.0f}..{x1:.0f} s {s0:.0f}..{s1:.0f}: {len(osm["elements"])} elements, {len(elements) - n0} new', flush=True)
     out = {'note': f'OpenStreetMap extract for the west of Oslo (issue #192), local box {(X0, S0, X1, S1)} (Overpass, in chunks). Data (c) OpenStreetMap contributors, ODbL 1.0.',
-           'elements': elements}
+           'missing': MISSING, 'elements': elements}
+    if MISSING:
+        print('not downloaded yet (empty in this extract):', MISSING)
     with gzip.open(osm_path, 'wt', encoding='utf-8') as f:
         json.dump(out, f, separators=(',', ':'), ensure_ascii=False)
     print('OSM:', len(elements), 'elements')
