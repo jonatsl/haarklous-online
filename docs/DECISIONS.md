@@ -9,6 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Less memory for buildings and still meshes (issue #242, part, branch `perf/buildings`): the game tab keeps far fewer numbers in memory after the city is built; nothing looks or plays differently.
 - An fps display (issue #243, branch `feat/fps-display`): a small "60 fps · 16.7 ms" in the top-right corner, off at first; the box on the start screen or in the pause menu, the I key, or Share in the pause menu switches it; remembered on this PC.
 
 On `main`:
@@ -119,6 +120,20 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Less memory: building lists and still mesh data (issue #242, steps "Memory 1" and "Memory 3")
+- **What:**
+  - **Building lists go after the mesh is made** (`surroundings.js` `finish`): the number lists used to build walls and roofs (district patches, the old square, the west's tiles) are dropped once the mesh exists. Why they stayed: each district patch is built inside one function, and the ground tiles' build functions made there keep that function's variables alive for the whole game, the tile builders with them (about 300 MB of plain number arrays). The tile maps are cleared too. Same fix in `road-bridges.js` (its lists were kept alive by the deck look-up functions).
+  - **Still meshes drop the page's copy of their data** once it is on the graphics card: `lib.freeAfterUpload(root)` in `materials.js` (next to `mergeStatic`): each attribute's array becomes an empty array of the same kind right after its first upload; the bounds are worked out first (camera and shadow culling need them). Used for: building tiles near and far (old square, districts, west), the street-surface ground tiles (near terrain of the old square, the districts and the west), the far terrain grids, the edge fence, the road bridges, the construction site's soil (made again when you dig a tile), the night light fields, the badminton halls (their merged meshes) and the minigolf courses.
+  - **Meshes out of view get sent too** (`lib.uploadStill`, called every 15 frames from `renderFrame`): three.js only uploads what the camera has seen, so the meshes still waiting are drawn once into a 1 × 1 picture with one plain material (about 48 MB at a time) and their page copy goes. Meshes under a hidden group (minigolf courses far away) wait until they are shown.
+- **Why:** issue #242 (the game tab used 2.4 GB). The owner's rule for this run: keep no build-time lists after a mesh is made.
+- **Not freed on purpose:** meshes that are read or changed later: the west's coarse far land (its UVs change when the high view is painted), vehicles, anything raycast (the apartment, doors, the case game), instanced meshes.
+- **Measured** (headless Chrome, standing at home, after a forced clean-up, `perf/memcheck.mjs --wait 25`): main (811755c) MAIN_NUMBERS; this branch NEW_NUMBERS.
+- **Pictures** at home, a district street (Grünerløkka), the Grefsenkollen viewpoint by day and night, and a helicopter 250 m over the city, before and after: the same picture (home moved a few pixels with the camera's bob; the night view, taken alone on both builds, differs in 0.03 % of the pixels).
+- **Where:** `materials.js`, `surroundings.js`, `west-world.js`, `road-bridges.js`, `game-site.js`, `game-badminton.js`, `game-minigolf.js`, `game-main.js` (two lines).
+- **Checked:** the whole test suite; the load check; the pictures above.
+- **Not checked:** a WebGL context loss (the graphics card dropping the game's data): the freed meshes would come back empty, as the textures already do; a real PS4 controller; digging the soil in a browser (the code path that refills a freed soil tile was read, not run).
+- **Status:** branch `perf/buildings`, pull request open (part of #242), not merged.
 
 ### 2026-12-03 · An optional fps display (issue #243)
 - **What:** a small number in the top-right corner: frames per second and the time of one frame in ms (for example "58 fps · 17.2 ms"), written 4 times a second.
