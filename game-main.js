@@ -423,7 +423,9 @@
     const wCar = worldFor(1.25), wBike = worldFor(.6);
     // The game's own check when a place first comes in sight: not in Construction City, not too steep, room round it between the
     // static solids (a car that fails keeps its number but is never drawn or in the way).
-    fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok: q => {
+    // Every parked bicycle and moped can be ridden (issue #195): game-bikes.js gives the fleet their classes.
+    const bikes = window.GameBikes ? window.GameBikes.create({T, lib, audio, VH}) : null;
+    fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
       // not in a bus or tram lane (issue #111): the bus's swept path and the car's half width (a refused place keeps its number)
       if (transit && !q.small && transit.keepClear(q.x, q.z, (q.W || 1.8) / 2, .15)) {transit.parked.fleet = (transit.parked.fleet || 0) + 1;return false;}
@@ -458,6 +460,8 @@
     policeCars.push(...police.makeCars(VH, places.map(c => ({x: c.at.x, z: c.at.z, yaw: c.yaw})), {notice: (t, s) => notice(t, s)}));
     vehicles.push(...policeCars);
   }
+  // The parked bicycles and mopeds you can ride (issue #195), after every older vehicle so their numbers stay.
+  if (fleet && fleet.smallVehicles) {fleet.smallVehicles.forEach((v, k) => {v.index = vehicles.length + k;});vehicles.push(...fleet.smallVehicles);}
   vehicles.forEach(v => {v.spawn = v.netGet();});
   vehicles.forEach(v => {if (!v.lazy) scene.add(v.group);});// a parked fleet vehicle adds its own when it is built
   vehicles.filter(v => v.kind === 'excavator').forEach(ex => {
@@ -505,6 +509,20 @@
   }
   const missionStart = () => {const p = toWorld(...D.vehicles.missionStart);return {x: p.x, z: p.z, y: heightAt(p.x, p.z), yaw: Math.atan2(-(ownStair.doorOutside.x - p.x), -(ownStair.doorOutside.z - p.z))};};
   {const s = missionStart(), f = {x: Math.sin(s.yaw), z: Math.cos(s.yaw)};place(s.x + f.x * 4, s.z + f.z * 4, s.yaw);}
+  // The pink pennyboard (issue #195, game-pennyboard.js): one lies by the street door of 17A, one at Schous plass; once you
+  // have picked one up it is yours, in the bag (use it to ride) or where you left it.
+  const penny = window.GamePennyboard ? (() => {
+    const safe = (x, z, y) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: y ?? heightAt(x, z), maxDistance: 3});
+    const s = missionStart(), r = {x: Math.cos(s.yaw), z: -Math.sin(s.yaw)}, sch = world.toWorld(-904.5, 1760.5);
+    // On the nearest path (asphalt) within reach, where there is one.
+    const paved = (x, z, reach) => {for (let d = 0; d <= reach; d += .5) for (let i = 0, n = Math.max(1, Math.round(d * 8)); i < n; i++) {const a = i / n * 2 * Math.PI, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;if (world.surfaceAt(px, pz) === 'asphalt') return [px, pz];}return [x, z];};
+    const spots = [[...paved(s.x + r.x * 1.3, s.z + r.z * 1.3, 4), s.yaw + 1.2], [...paved(sch.x, sch.z, 14), .4]].map(([x, z, yaw]) => {const p = safe(x, z);return p ? {x: p.x, z: p.z, y: p.y, yaw} : null;}).filter(Boolean);
+    return window.GamePennyboard.create({T, lib, scene, audio, collision, world: () => walkWorld, spots, store: localStorage, notice, safeSpot: safe, third: () => player.third,
+      surfaceAt: (x, z, y) => cc && cc.inside(x, z, y) ? cc.surfaceAt(x, z, y) : y - heightAt(x, z) > .4 ? 'tile' : world.surfaceAt(x, z),
+      onBadge: () => markBadge('pennyboard'),
+      onRide: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'board';player.lookYaw = 0;player.lookPitch = 0;player.air = null;player.jumpY = 0;chase.reset();},
+      onOff: (p, why) => {player.mode = 'foot';player.x = p.x;player.z = p.z;player.feet = p.y;player.pitch = 0;player.lookYaw = player.lookPitch = 0;$('speedo').hidden = true;if (why === 'fall') {player.dipT = 0;player.dipAmp = .25;}}});
+  })() : null;
   function setStance(next) {
     if (next === player.stance) return;
     if (stanceEye(next) > stanceEye(player.stance) && !collision.canStand(walkWorld, player, stanceEye(next), player.feet)) {notice('No room to stand up here.');return;}
@@ -724,8 +742,8 @@
   function findPrompt() {
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
-    if (player.mode === 'skydive' || player.mode === 'kayak') return null;
-    if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
+    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board') return null;
+    if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
     if (player.mode === 'climb' || player.mode === 'hang' || player.mode === 'belay') return null;
@@ -735,6 +753,7 @@
     {const lp = living && living.busy ? living.prompt(null, player) : null;if (lp) return lp;}
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
+    {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -834,7 +853,7 @@
   }
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
   function thirdPersonTick(dt) {
-    const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0;
+    const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0, kick = 0;
     if (m === 'passenger' && v) {player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw + (player.lookYaw || 0);if (!third) passengerView(v);}
     if (third && (m === 'vehicle' || m === 'passenger') && v) {
       const a = v.hipAnchor(m === 'vehicle' ? 'd' : player.seat || 'p');
@@ -847,6 +866,8 @@
         const rig = v.aircraft ? v.passRig || (v.passRig = {dist: v.chaseDist, up: v.chaseDist * .3 + v.gearH, aim: 1.2 + v.gearH, ahead: 6}) : v.chaseRig || (v.chaseRig = CH.rigFor(v));
         chaseCamera(dt, rig, 'road', v.y, 72);
       }
+    } else if (third && m === 'board' && penny && penny.riding) {
+      g = ownAvatar().group;const o = penny.poseOwn(g);stance = o.stance;kick = o.kick;
     } else if (third && m === 'kayak' && kayak && kayak.pose) {
       const k = kayak.pose;g = ownAvatar().group;g.position.set(k.x, k.y + .28, k.z);g.rotation.set(0, k.yaw, 0);
     } else if (third && m === 'drone') {
@@ -856,7 +877,7 @@
     }
     if (ownDrone) ownDrone.visible = third && m === 'drone';
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
-    g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0});ownAv.update(dt, camera, false);
+    g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});ownAv.update(dt, camera, false);
   }
   function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
   function tryDrive(v) {
@@ -1133,8 +1154,8 @@
     if (basket.length) {const total = basket.reduce((t, b) => t + b.price, 0);bk.innerHTML = '<b>Basket</b>' + basket.map(b => `<div>${b.product.name}<span>${KR(b.price)}</span></div>`).join('') + `<div class="total">Total<span>${KR(total)}</span></div><small>Pay at the till</small>`;}
   }
   // The bag: what you have bought (D-pad ↓ / ↓ key on foot).
-  const USE = {beer: 'drink: +30 s drunk, a bottle for the deposit', soda: 'drink: a bottle for the deposit', energy: 'drink: 15 s of 3× speed', food: 'eat: sobers you up', coffee: 'drink: hot, sobers you up a little', wood: 'empty onto the firepit (+3)'};
-  const bagItems = () => Object.entries(wallet.bag).map(([id, n]) => ({p: shops.products.find(x => x.id === id), n})).filter(e => e.p);
+  const USE = {beer: 'drink: +30 s drunk, a bottle for the deposit', soda: 'drink: a bottle for the deposit', energy: 'drink: 15 s of 3× speed', food: 'eat: sobers you up', coffee: 'drink: hot, sobers you up a little', wood: 'empty onto the firepit (+3)', board: 'put it down and ride it'};
+  const bagItems = () => [...Object.entries(wallet.bag).map(([id, n]) => ({p: shops.products.find(x => x.id === id), n})).filter(e => e.p), ...(penny && penny.inBag() ? [{p: penny.item, n: 1}] : [])];
   function openBag() {bag = {sel: 0, stick: false};watch.hide();renderBag();}
   function renderBag() {
     const el = $('bag');el.hidden = !bag;if (!bag) return;const items = bagItems();bag.sel = Math.max(0, Math.min(bag.sel, items.length - 1));
@@ -1152,6 +1173,7 @@
     renderBag();input.move.x = input.move.y = 0;['cross', 'circle', 'up', 'down', 'square', 'triangle'].forEach(b => input.pressed.delete(b));
   }
   function useItem(p) {
+    if (p.use === 'board') {bag = null;renderBag();if (player.mode !== 'foot' || player.air || !penny.use(player)) notice('Stand on the ground first.', 2);return;}
     if (p.use === 'wood') {
       if (Math.hypot(player.x - FIRE_POS.x, player.z - FIRE_POS.z) > 8) {notice('Take the firewood to the firepit in the park first.', 3);return;}
       for (let i = 0; i < 3; i++) setTimeout(() => {fire.throwLog({x: player.x, y: player.feet + 1.3, z: player.z});mp.addWood();}, i * 350);notice('You empty the sack of firewood onto the fire.', 3);markBadge('fire');
@@ -1376,6 +1398,26 @@
     const k = kayak && kayak.prompt(player);if (k) return {text: k.text, act: () => startKayak(k.rack.i)};
     return null;
   }
+  // Riding the pennyboard (issue #195): the board's own physics in game-pennyboard.js; here the camera and the speedometer.
+  const BOARD_RIG = {dist: 3.4, up: 1.5, aim: 1.1, ahead: .6};
+  function updateBoard(dt, input, dl) {
+    if (viewPressed(input)) toggleThird();
+    if (player.third) orbitInput(input, dt, true);
+    else {
+      player.lookYaw = Math.max(-2.2, Math.min(2.2, (player.lookYaw || 0) - input.mouse.dx * .0024 * sensitivity.mouse - input.look.x * 2.2 * dt));player.lookPitch = Math.max(-1.3, Math.min(.9, (player.lookPitch || 0) - input.mouse.dy * .0024 * sensitivity.mouse - input.look.y * 1.6 * dt));
+      if (!input.mouse.dx && !input.look.x) player.lookYaw *= Math.max(0, 1 - dt * 1.5);
+    }
+    const r = penny.ride(dt * worldScale(), input, {third: player.third, drunk: dl});if (!r || r.done) return;
+    player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
+    if (player.third) {chaseAt.x = r.x;chaseAt.y = r.y;chaseAt.z = r.z;chaseAt.yaw = r.yaw;chaseCamera(dt, BOARD_RIG, 'road', r.y, 70);}
+    else {
+      // Standing or rolling slowly you look down at the board and your feet; pushing off, the view comes up to the way ahead.
+      player.boardLook = (player.boardLook ?? -1.2) + ((r.speed < 1.2 ? -1.2 : r.speed > 3 ? -.22 : -1.2 + (r.speed - 1.2) / 1.8 * .98) - (player.boardLook ?? -1.2)) * Math.min(1, dt * 2.5);
+      camera.position.set(r.x, r.y + 1.52 - r.drop, r.z);camera.rotation.order = 'YXZ';
+      camera.rotation.set(Math.max(-1.45, r.pitch * .5 + player.lookPitch + player.boardLook), r.yaw + player.lookYaw, -r.roll);if (camera.fov !== 70) {camera.fov = 70;camera.updateProjectionMatrix();}
+    }
+    $('speedo').hidden = false;$('speedo').textContent = penny.hud();
+  }
   function startKayak(i) {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'kayak';player.lookYaw = 0;player.lookPitch = 0;notice(kayak.start(i), 8);}
   function updateKayak(dt, input, dl) {
     // R3 / V: first ↔ third person (issue #129: the shared chase camera and your avatar in the cockpit).
@@ -1464,7 +1506,7 @@
     input.freeLook = flying && (k('ShiftLeft') || k('ShiftRight') || mouse.right);
     if (mouse.left) input.r2 = Math.max(input.r2, 1);if (mouse.right && !flying) input.l2 = Math.max(input.l2, 1);
     if (mouse.leftUp) input.released.add('mouseLeft');if (mouse.leftEdge) input.pressed.add('mouseLeft');
-    if (k('KeyW') && player.mode === 'vehicle') input.r2 = 1;if (k('KeyS') && player.mode === 'vehicle') input.l2 = 1;
+    const wheels = player.mode === 'vehicle' || player.mode === 'board';if (k('KeyW') && wheels) input.r2 = 1;if (k('KeyS') && wheels) input.l2 = 1;
     mouse.dx = mouse.dy = 0;mouse.leftEdge = mouse.leftUp = false;mouse.wheel = 0;keyEdges.clear();
     if (edges.length || (st && (Math.abs(st.move.x) + Math.abs(st.move.y) + Math.abs(st.look.x) + Math.abs(st.look.y) > 0))) audio.resume();
     return input;
@@ -1637,7 +1679,9 @@
     else if (player.mode === 'hang') updateHang(dt, input, dl);
     else if (player.mode === 'belay') updateBelay(dt, input, dl);
     else if (player.mode === 'kayak') updateKayak(dt, input, dl);
+    else if (player.mode === 'board') updateBoard(dt, input, dl);
     else updateFoot(dt, input, dl);
+    if (penny) penny.tick(dt, input, player);
     if (player.air && player.mode !== 'foot' && player.mode !== 'minigame') {player.air = null;player.jumpY = player.jumpV = 0;}// got into a seat mid-jump
     // Other vehicles: parked ones idle (far ones are hidden and skipped), ones driven by other players are posed by the lobby.
     cullT -= dt;if (cullT <= 0) {cullT = .4;for (const v of vehicles) {const near = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < (v.cullDistance || 170);v.group.visible = near || v === player.vehicle;}remoteDyn = vehicles.some((v, i) => mp.remoteDriven(i));}
@@ -2259,6 +2303,7 @@
     if (player.mode === 'climb' && gym.climber.state !== 'off') {const c = gym.climber, ps = c.pose();s.p = [r(ps.feet.x), r(ps.feet.y), r(ps.feet.z)];s.y = r(ps.yaw);s.st = ps.hang ? 'hang' : 'climb';s.cr = c.route.id;}
     // Kayaking (issue #45): sitting in a kayak on Akerselva; running (the librarian in Deichman shushes runners, issue #47).
     if (player.mode === 'kayak' && kayak && kayak.pose) {const k = kayak.pose;s.st = 'sit';s.p = [r(k.x), r(k.y + .28), r(k.z)];s.y = r(k.yaw);s.ky = [r(k.x), r(k.y), r(k.z), r(k.yaw)];}
+    if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
@@ -2514,6 +2559,7 @@
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
     onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)),
+    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
     showTag: id => (!paintball || !paintball.rules.inGame() || !paintball.rules.memberPlaying(id) || paintball.rules.teamOfMember(id) === paintball.rules.myTeam()) && (!arsenal || arsenal.showTag(id))});
@@ -2576,7 +2622,7 @@
     // Rathkes gate 1C (issue #72): the same lamp lights the room or stair landing of flat 501 you are in.
     const rl = !tw && r501 ? rathkes.lampAt(player.x, player.z, player.feet) : !tw && homeAt ? (l => l && {...l, reach: l.distance})(homes.lampAt(player.x, player.z, player.feet)) : !tw && golfIn ? mgl.lampAt(player.x, player.z, player.feet) : !tw && policeIn ? police.lampAt(player.x, player.z, player.feet) : null;
     if (tw) {const l = tw.t.stair.lampAt({x: tw.l.x, z: tw.l.z}, player.feet - tw.t.matrix.elements[13]);if (l) {const p = new T.Vector3(l.x, l.y, l.z).applyMatrix4(tw.t.matrix);towerLamp.position.copy(p);towerLamp.intensity = 5.5;towerLamp.distance = 7;}} else if (rl) {towerLamp.position.set(rl.x, rl.y, rl.z);towerLamp.intensity = rl.power;towerLamp.distance = rl.reach;} else towerLamp.intensity = 0;
-    if (!['vehicle', 'passenger', 'jumpseat', 'skydive', 'kayak'].includes(player.mode)) $('speedo').hidden = true;
+    if (!['vehicle', 'passenger', 'jumpseat', 'skydive', 'kayak', 'board'].includes(player.mode)) $('speedo').hidden = true;
     const dl = drunkLevel();$('drunk').hidden = !dl;if (dl) $('drunk').textContent = `Drunk · ${Math.ceil(drunk)} s`;
   }
 
@@ -2874,7 +2920,7 @@
   Object.assign(window.haarklousGame, {licences: lic, licBegin, licVehicle, openLicPlace, openLicPhone, schoolCar, schoolBike, LIC_SIGNS});
   Object.assign(window.haarklousGame, {police, policeCars});// issue #140
   Object.defineProperty(window.haarklousGame, 'licTest', {get: () => licTest});
-  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH});
+  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH, penny});
   Object.assign(window.haarklousGame, {renderer, chase, orbit, toggleThird});Object.defineProperties(window.haarklousGame, {third: {get: () => player.third}, ownAvatar: {get: () => ownAv}, ownDrone: {get: () => ownDrone}});// third person (issue #129)
   // Minigolf (issue #114): paying, the bar's drinks (the same drunk effect as a beer), records and badges, the shared clock.
   if (mgl) {

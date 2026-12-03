@@ -8,7 +8,8 @@
  * cars:  drivable vehicles (Car / Motorcycle subclasses) to append to the game's `vehicles` – each builds its full model
  *        (paint shell, wheels, the hatchback's interior with the steering wheel and hands) only when it is driven, pushed or
  *        moved by another player, and drops it again when it has stood still out of the way for a while (`built`).
- * small: parked bicycles and mopeds (not ridable; □ near one says it is locked).
+ * small: parked bicycles and mopeds. With `bikes` (GameBikes.create(...), issue #195) each is a lazy Bicycle / Moped as
+ *        well (`smallVehicles`, to append to `vehicles` after every older vehicle); without it they are locked (lockedNear).
  * Drawing: every parked vehicle that is not built is an instance in one InstancedMesh per body type and level of detail
  *   (near: the shaped model within NEAR m of the camera; far: two boxes out to FAR m), so the whole fleet is about 20 draw
  *   calls. The instance lists are refilled from a 100 m tile grid when the camera has moved a few metres.
@@ -40,7 +41,7 @@
   SHAPES.taxi = {...SHAPES.estate, sign: true};
   const C = {glass: 0x29323b, trim: 0x1e2124, tyre: 0x17181a, rim: 0xaab0b6, light: 0xe4ebef, red: 0xa3191c, plate: 0xf2f2ee, sign: 0xf6dc6a, cargo: 0xeeeeea, chassis: 0x2a2c2f, seat: 0x222326, chrome: 0xc4c8cc, orange: 0xe08a1e};
 
-  function create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok = () => true}) {
+  function create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok = () => true, bikes = null}) {
     const P = window.GameParking, TYPES = P.TYPES, COLOURS = P.COLOURS;
     // ---------- One material, paint by instance ----------
     const mat = new T.MeshStandardMaterial({vertexColors: true, roughness: .42, metalness: .22});
@@ -160,10 +161,11 @@
     function twoWheeler(type, b, far) {
       const t = TYPES[type], hl = t.L / 2;
       if (type === 'bicycle') {
-        for (const z of [-hl + .36, hl - .36]) b.add(new T.TorusGeometry(.34, .022, 4, 14), C.tyre, 0, b.at(0, .36, z, 0, Math.PI / 2));
+        for (const z of [-.53, .5]) b.add(new T.TorusGeometry(.32, .022, 4, 14), C.tyre, 0, b.at(0, .34, z, 0, Math.PI / 2));
         const tube = (z0, y0, z1, y1, r = .022) => {const len = Math.hypot(z1 - z0, y1 - y0);b.add(new T.CylinderGeometry(r, r, len, 5), 0, 1, b.at(0, (y0 + y1) / 2, (z0 + z1) / 2, Math.atan2(z1 - z0, y1 - y0)));};
-        tube(.16, .4, -.28, .8);tube(.16, .4, .05, .86);tube(.05, .86, -.28, .8);tube(.16, .4, .51, .36, .016);tube(.05, .86, .51, .36, .016);tube(-.28, .8, -.51, .36, .02);tube(-.28, .8, -.3, 1.0);
-        b.box(.13, .05, .26, 0, .9, .07, C.seat, 0);b.box(.5, .025, .025, 0, 1.0, -.3, C.trim, 0);
+        // The same frame as the one you ride (game-bikes.js), so nothing jumps when it is taken.
+        tube(.06, .33, -.43, .64, .026);tube(.06, .33, .17, .86);tube(.14, .82, -.37, .8);tube(.06, .33, .5, .34, .016);tube(.14, .82, .5, .34, .016);tube(-.43, .62, -.53, .34, .02);tube(-.43, .62, -.31, .99, .02);
+        b.box(.15, .05, .27, 0, .95, .21, C.seat, 0);b.box(.56, .025, .025, 0, .99, -.26, C.trim, 0);
         return;
       }
       if (far) {b.box(.3, .55, t.L * .85, 0, .55, 0, 0, 1);b.box(.2, .6, t.L * .9, 0, .3, 0, C.trim, 0);return;}
@@ -227,7 +229,7 @@
         this.built = true;this.idle = 0;fleet.built.add(this);fleet.version++;scene.add(this.group);this.place();
       }
       unbuild() {
-        if (!this.built) return;scene.remove(this.group);
+        if (!this.built) return;scene.remove(this.group);this.parts = null;this.hands = null;
         for (const c of [...this.group.children]) this.group.remove(c);// shared geometry and materials stay
         this.taxiSign = null;this.built = false;fleet.built.delete(this);fleet.version++;moved(this.item);relayer(this);
       }
@@ -279,6 +281,12 @@
         return {x: this.x - r.x * .37 - f.x * back, y: this.y + 1.24 + this.cab.dy - this.squash, z: this.z - r.z * .37 - f.z * back, yaw: this.yaw, pitch: this.pitch, roll: this.roll || 0};
       }
     }
+    // Bicycles and mopeds you can ride (issue #195): upright on their stand until somebody takes one.
+    const smallClass = {};
+    if (bikes) for (const [type, Base] of [['bicycle', bikes.Bicycle], ['moped', bikes.Moped]]) smallClass[type] = class extends lazy(Base) {
+      constructor(rec, p, yaw) {super(p.x, p.z, yaw, {lazy: true});this.fleetInit(rec);this.lean = 0;this.roll = 0;}
+      buildBody() {super.buildBody(this.colourHex);}
+    };
     class FleetBike extends lazy(VH.Motorcycle) {
       constructor(rec, p, yaw) {super(p.x, p.z, yaw, COLOURS[rec.colour][1], {lazy: true});this.fleetInit(rec);this.lean = -.12;this.roll = .12;}// on its side stand
       buildBody() {super.buildBody(this.colourHex);if (this.active) {this.hands.visible = true;this.arms.visible = true;}}
@@ -290,12 +298,13 @@
       const v = it.v, k = tkey(v ? v.x : it.x, v ? v.z : it.z);
       if (it.tile !== k) {if (it.tile !== null) {const l = tiles.get(it.tile);l.splice(l.indexOf(it), 1);}if (!tiles.has(k)) tiles.set(k, []);tiles.get(k).push(it);it.tile = k;}
     }
-    const t0 = performance.now(), cars = [], small = [];let voids = 0, okMs = 0, checked = 0;
+    const t0 = performance.now(), cars = [], small = [], smallVehicles = [];let voids = 0, okMs = 0, checked = 0;
     for (const rec of plan.cars) {
       const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), v = rec.type === 'motorcycle' ? new FleetBike(rec, p, yaw) : new FleetCar(rec, p, yaw);
       moved(v.item);cars.push(v);
     }
     for (const rec of plan.small) {
+      if (smallClass[rec.type]) {const v = new smallClass[rec.type](rec, toWorld(rec.x, rec.s), localHeadingToYaw(rec.heading));moved(v.item);small.push(v.item);smallVehicles.push(v);continue;}
       const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), t = TYPES[rec.type], f = {x: -Math.sin(yaw), z: -Math.cos(yaw)}, r = {x: -f.z, z: f.x}, y = heightAt(p.x, p.z);
       const it = {x: p.x, z: p.z, y, yaw, rec, type: rec.type, colour: colourOf(rec.colour), name: nameOf(rec.type, rec.colour), m: new Float32Array(16), tile: null, state: 0};
       it.foot = {points: [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => ({x: p.x + f.x * a * t.L / 2 + r.x * b * t.W / 2, z: p.z + f.z * a * t.L / 2 + r.z * b * t.W / 2})), minY: y - .2, maxY: y + t.H, kind: 'vehicle'};
@@ -303,7 +312,7 @@
       moved(it);small.push(it);
     }
     // Every parked one is solid from the start (a place that fails its check is taken out of the layer again).
-    layer = collision.parkedLayer([...cars.map(v => v.footprint()), ...small.map(it => it.foot)]);
+    layer = collision.parkedLayer([...cars.map(v => v.footprint()), ...small.map(it => it.v ? it.v.footprint() : it.foot)]);
     const buildMs = performance.now() - t0;
     // The game's check (ok), the same on every computer: a car that fails it is `void` (keeps its number, never drawn or in
     // the way). One that passes stands level on the ground with all its wheels down (unless somebody has moved it already).
@@ -311,10 +320,10 @@
       if (it.state) return;const t = performance.now();checked++;
       if (it.v) {
         const v = it.v, r = v.rec, p = toWorld(r.x, r.s), yaw = localHeadingToYaw(r.heading), atPlace = v.x === p.x && v.z === p.z && v.yaw === yaw;
-        if (!ok({x: p.x, z: p.z, yaw, L: v.length, W: v.width, type: v.type}) && !keepIt && !v.built) {it.state = -1;if (v.fp) layer.remove(v.fp);v.void = true;v.y = -1e4;voids++;}
+        if (!ok({x: p.x, z: p.z, yaw, L: v.length, W: v.width, type: v.type, small: !!v.small}) && !keepIt && !v.built) {it.state = -1;if (v.fp) layer.remove(v.fp);v.void = true;v.y = -1e4;voids++;}
         else {
           it.state = 1;
-          if (atPlace && !v.built) {const sp = v.spawn && Math.abs(v.spawn[0] - v.x) < .002 && Math.abs(v.spawn[2] - v.z) < .002;v.settle(1);if (v.kind !== 'motorcycle') v.roll = v.terrainRoll || 0;if (sp) v.spawn = v.netGet();relayer(v);}
+          if (atPlace && !v.built) {const sp = v.spawn && Math.abs(v.spawn[0] - v.x) < .002 && Math.abs(v.spawn[2] - v.z) < .002;v.settle(1);if (v.small) {v.lean = 0;v.roll = 0;} else if (v.kind !== 'motorcycle') v.roll = v.terrainRoll || 0;if (sp) v.spawn = v.netGet();relayer(v);}
         }
       } else {
         const T = TYPES[it.type], f = {x: -Math.sin(it.yaw), z: -Math.cos(it.yaw)};
@@ -391,10 +400,10 @@
       }
       return best;
     }
-    const stats = () => ({cars: cars.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
+    const stats = () => ({cars: cars.length, rideable: smallVehicles.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
     // Every place checked at once (tests and stills): returns how many were left.
     const checkAll = () => {const n = [...cars.map(v => v.item), ...small].filter(it => !it.state);n.forEach(it => check(it));return n.length;};
-    return {cars, small, group, lods, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
+    return {cars, small, smallVehicles, group, lods, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
   }
   return {create, NEAR, FAR};
 });

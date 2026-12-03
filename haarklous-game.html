@@ -363,6 +363,7 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
           <dt>□ / E</dt><dd>Use: doors, drinks, beds (sleep there: your spawn point), vehicles, games, mission · at a tram, bus or metro stop: the timetable · at an open door: get on (get off when the doors open)</dd>
           <dt>△ / F</dt><dd>Tap: photo camera (L2 / right mouse raises it, R2 / left mouse takes a photo, □ / G gallery, ✕ / Delete twice deletes a photo) · hold: choose camera, binoculars or FPV drone · with the camera or binoculars raised: zoom with D-pad ↑↓, the mouse wheel or + −; the right stick / mouse only looks, and you can walk</dd>
           <dt>D-pad ↑ / ↑</dt><dd>Check the time on your wristwatch</dd>
+          <dt>Pennyboard</dt><dd>From your bag (D-pad ↓ / ↓): R2 / W push · left stick lean · L2 / S brake · ✕ / Space ollie · □ step off · hold □ pick it up</dd>
           <dt>D-pad → / P</dt><dd>Phone: delivery and taxi jobs, the nearest e-scooter and city bike dock, your licences (and the drone test)</dd>
           <dt>Touchpad / M</dt><dd>Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it</dd>
           <dt>Share / Enter or T</dt><dd>Chat with the other players (quick chat on the controller)</dd>
@@ -460,6 +461,8 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
           <dt>Beds</dt><dd>□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before</dd>
           <dt>E-scooters</dt><dd>On the pavements around Torshov and Grünerløkka · □ unlock (10 kr + 3 kr a started minute) · R2 / W go (20 km/h at most), L2 / S brake, left stick steer · R3 / V first / third person · no passenger · □ get off: the ride ends and is paid; the scooter stays there, for everyone online</dd>
           <dt>City bikes</dt><dd>Oslo Bysykkel's real docks (🚲 on the map with the free bikes) · □ take a bike or e-bike (8 kr + 1 kr a minute after the first, e-bike 2 kr) · R2 / W pedal (harder uphill; the e-bike helps up to 25 km/h) · R3 / V first / third person · □ at any dock with a free slot returns it · elsewhere □ locks it and the trip goes on – return it within 15 minutes or pay 250 kr</dd>
+          <dt>Bicycles and mopeds</dt><dd>Every bicycle and moped parked in the streets can be ridden: □ get on · bicycle: R2 / W pedal (about 25 km/h on the flat, faster downhill), no licence · moped: R2 / W throttle (45 km/h at most), needs class B · L2 / S brake · left stick steer · R3 / V first / third person · □ get off: it stays where you leave it (online too)</dd>
+          <dt>Pink pennyboard</dt><dd>One lies by the street door of 17A and one at Schous plass: □ picks it up – it is yours and goes in your bag · bag (D-pad ↓ / ↓) → use it: put it down and step on · R2 / W push (hold for a steady rhythm, about 18 km/h on the flat, faster downhill) · left stick / A D lean to carve · L2 / S foot brake · ✕ / Space ollie (over a kerb) · R3 / V first / third person · □ step off (it stays there; □ beside it steps on again) · hold □ step off and pick it up · a kerb or wall hit fast, or stairs, and you fall off · smooth on asphalt, slow on gravel and grass</dd>
           <dt>Trams, buses, metro</dt><dd>Ruter's real lines on a timetable (the map shows every line and stop) · □ at a stop: its timetable – where each line goes and when the next ones come (↑↓ shows a line's stops, ○ closes) · □ at an open door: get on (a ticket is 46 kr and lasts 60 minutes) · look around with the right stick · left stick / WASD: stand up and walk through the tram, bus or metro set (the gangways between the sections are open) · □ by a free seat: sit down · □ when the doors open at a stop: get off · the metro stations' stairs go down from the T signs</dd>
           <dt>Shops</dt><dd>Joker and Kiwi at their real places: □ takes an item, pay at the till, □ at the machine returns empty bottles (2 kr each) · D-pad ↓ / ↓ opens your bag · money: missions, disc golf, petanque, bottle deposit</dd>
           <dt>Stashes</dt><dd>Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time</dd>
@@ -8051,8 +8054,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1'];
   // haarklous-storgata-v1 (issue #65): the quests of the people at Kiwi Storgata and the magic powers you have learned.
   // haarklous-spawn-v1 (issue #185): the bed you sleep in, your spawn point (game-beds.js); the account's own one wins.
+  // haarklous-pennyboard-v1 (issue #195): whether you have the pink pennyboard, where you left it, how far you have ridden it.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-spawn-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -8416,8 +8420,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         bubble.tex.needsUpdate = true;bubble.s.visible = true;bubbleT = 7;
       }
       const set = (o, x = 0, y = 0, z = 0) => o.rotation.set(x, y, z);
-      // stance: stand | crouch | prone | sit | drive | ride | pillion | cycle | scoot | drone | climb | hang | belay ; seat poses put the hip at the group origin.
-      function pose({stance = 'stand', speed = 0, dt = 0, beer = false, marker = false, jump = false}) {
+      // stance: stand | crouch | prone | sit | drive | ride | pillion | cycle | scoot | board | drone | climb | hang | belay ; seat poses put the hip at the group origin.
+      // kick: on the pennyboard, where the push is (0..1, 0 = riding).
+      function pose({stance = 'stand', speed = 0, dt = 0, beer = false, marker = false, jump = false, kick = 0}) {
         phase += speed * dt * (stance === 'cycle' ? 1.5 : 3.2);const sw = Math.sin(phase), amp = Math.min(1, speed / 3.6);
         hips.position.set(0, .95, 0);set(hips);set(torso);set(neck);set(head);
         for (const [s, side] of [[1, L], [-1, R]]) {set(side.leg.hip);set(side.leg.kn);set(side.arm.sh, 0, 0, s * .08);set(side.arm.el);}
@@ -8434,6 +8439,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           // Standing on an e-scooter (issue #57): one foot ahead of the other, knees soft, both hands forward on the bar.
           torso.rotation.x = -.08;set(L.leg.hip, -.18);set(R.leg.hip, .2);set(L.leg.kn, -.12);set(R.leg.kn, -.2);hips.position.y = .93;
           for (const side of [L, R]) {side.arm.sh.rotation.x = .85;side.arm.el.rotation.x = .25;}
+        } else if (stance === 'board') {
+          // On the pennyboard (issue #195): side-on, left foot by the nose (the body faces right of the way you ride), knees soft,
+          // the head turned to look ahead, the arms out a little. A push turns the body forward and the right leg pushes off.
+          const k = kick > 0 && kick < 1 ? Math.sin(Math.PI * Math.min(1, kick / .85)) : 0, sweep = kick < .43 ? .45 : .45 - (kick - .43) / .57 * 1.3;
+          hips.rotation.y = -Math.PI / 2 * (1 - k * .8);neck.rotation.y = Math.PI / 2 * .85 * (1 - k * .8);hips.position.y = .9 - k * .14;torso.rotation.x = -.08 - k * .2;
+          L.leg.hip.rotation.set(.3 + k * .55, 0, -.07 * (1 - k));L.leg.kn.rotation.x = -.5 - k * .75;
+          R.leg.hip.rotation.set(.18 * (1 - k) + sweep * k, 0, .07 * (1 - k));R.leg.kn.rotation.x = -.4 * (1 - k) - .1;
+          for (const [s, side] of [[1, L], [-1, R]]) {set(side.arm.sh, .25 + k * .3, 0, s * .5 * (1 - k * .5));set(side.arm.el, .35);}
         } else if (stance === 'crouch') {
           hips.position.y = .62;torso.rotation.x = -.35;
           for (const side of [L, R]) {set(side.leg.hip, 1.25 + sw * .25 * amp);set(side.leg.kn, -1.95);side.arm.sh.rotation.x = .5;side.arm.el.rotation.x = .6;}
@@ -8646,7 +8659,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const av = avatars.avatar(p.slot, p.name);av.group.visible = false;scene.add(av.group);
       r = {id, slot: p.slot, name: p.name, st: null, av, pos: new T.Vector3(), yaw: 0, speed: 0, drone: null, seen: false};remotes.set(id, r);return r;
     }
-    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);}
+    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
     function onMessage(m) {
       switch (m.t) {
         case 'welcome':
@@ -8738,7 +8751,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           if (ctx.skyPose) ctx.skyPose(r, st, g);// skydiving: belly-down in freefall, a canopy over them (game-main)
           if (st.sit) stance = 'sit';
         }
-        r.seen = true;r.av.pose({stance, speed: stance === 'stand' || stance === 'crouch' || stance === 'prone' || stance === 'climb' || stance === 'cycle' ? r.speed : 0, dt, beer: !!st.b, jump: !!st.j && !anchor, marker: ctx.holdsMarker ? ctx.holdsMarker(r.id) : false});r.av.update(dt, cam, ctx.showTag ? ctx.showTag(r.id) : true);
+        r.seen = true;r.av.pose({stance, speed: stance === 'stand' || stance === 'crouch' || stance === 'prone' || stance === 'climb' || stance === 'cycle' ? r.speed : 0, dt, beer: !!st.b, jump: !!st.j && !anchor, marker: ctx.holdsMarker ? ctx.holdsMarker(r.id) : false});if (ctx.afterPose) ctx.afterPose(r, st, g, dt);r.av.update(dt, cam, ctx.showTag ? ctx.showTag(r.id) : true);
         // Their drone.
         if (st.dr) {if (!r.drone) {r.drone = avatars.drone();scene.add(r.drone);}r.drone.visible = true;r.drone.position.set(st.dr[0], st.dr[1], st.dr[2]);r.drone.quaternion.set(st.dr[3], st.dr[4], st.dr[5], st.dr[6]);}
         else if (r.drone) r.drone.visible = false;
@@ -13290,6 +13303,501 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
   }
   return {plan, pack, unpack, keep, TYPES, COLOURS, box, overlap, segBox, inPoly, industrial};
 });
+</script><script>/* Ride the bicycles and mopeds that stand in the streets (issue #195).
+ *
+ * Pure (Node-tested): bikeAccel(v, input, pitch, air) and mopedAccel(v, input, pitch, air) give the acceleration (m/s²);
+ *   BIKE and MOPED hold their numbers.
+ * Browser: GameBikes.create({T, lib, audio, VH}) -> {Bicycle, Moped}
+ *   Both extend VH.Vehicle like the city bike: kinematic steering with the rider leaning into the turn. They are made with
+ *   {lazy: true} by game-fleet.js (no model until somebody rides one or it is moved), so the ~1100 parked ones stay instances.
+ *   Bicycle: pedalled (about 230 W), up to about 25 km/h on the flat, no licence. Moped: 45 km/h at most (governed), class B.
+ *   kind 'bicycle' / 'moped', small = true, hips stance 'cycle' / 'drive'; netExtra [bar, lean].
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.GameBikes = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const G = 9.81, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Bicycle: rider + bike 95 kg, about 230 W at most 130 N, gears run out near 29 km/h; rolling + air resistance like the city bike.
+  const BIKE = {mass: 95, watts: 230, force: 130, top: 8.0, brake: 4.5, wb: 1.03, r: .34, maxLean: .45};
+  // Moped (EU class L1e): 45 km/h at most, about 3 kW, 160 kg with the rider.
+  const MOPED = {mass: 160, watts: 3000, max: 2.2, top: 12.5, brake: 6, wb: 1.42, r: .2, maxLean: .5};
+  const resist = (v, a, b) => Math.abs(v) > .05 ? Math.sign(v) * (a + b * v * v) : 0;
+  function bikeAccel(v, inp, pitch = 0, air = false) {
+    const pedal = air ? 0 : clamp(inp.throttle || 0, 0, 1), human = pedal * Math.min(BIKE.force, BIKE.watts / Math.max(.6, v)) * clamp((BIKE.top - v) / 1.1, 0, 1);
+    const brake = air ? 0 : (inp.brake || 0) * (v > .2 ? BIKE.brake : 0);
+    return human / BIKE.mass - brake - resist(v, .118, .0041) - (air ? 0 : G * Math.sin(pitch));
+  }
+  function mopedAccel(v, inp, pitch = 0, air = false) {
+    const thr = air ? 0 : clamp(inp.throttle || 0, 0, 1), drive = thr * Math.min(MOPED.max, MOPED.watts / MOPED.mass / Math.max(.5, v)) * clamp((MOPED.top + .1 - v) / .5, 0, 1);
+    const brake = air ? 0 : (inp.brake || 0) * (v > .2 ? MOPED.brake : 0);
+    return drive - brake - resist(v, .14, .0055) - (air ? 0 : G * Math.sin(pitch));
+  }
+
+  function create({T, lib, audio, VH}) {
+    const P = VH.parts, V3 = (x, y, z) => new T.Vector3(x, y, z);
+    const black = lib.polymer(0x17181a), rubber = new T.MeshStandardMaterial({color: 0x161616, roughness: .9}), alu = lib.metal(0xb8bdc2, .35), grey = lib.metal(0x55595e, .5);
+    const lightM = new T.MeshStandardMaterial({color: 0xe4ebef, emissive: 0x2a2f33, roughness: .2}), redM = new T.MeshStandardMaterial({color: 0xa3191c, emissive: 0x300000, roughness: .3});
+    const PAINT = lib.paint(0xffffff, .38);// the prototype's paint; each bike gets its own colour in its place
+    const paints = new Map(), paintOf = hex => {if (!paints.has(hex)) paints.set(hex, lib.paint(hex, .38));return paints.get(hex);};
+    const named = (o, name) => {o.name = name;return o;};
+    const noShadow = g => g.traverse(o => {if (o.isMesh) o.castShadow = false;});
+
+    // ---------- Models: built once, then cloned (the clones share geometry; the paint is swapped) ----------
+    // Bicycle: 26" wheels 1.03 m apart (like the parked ones), a diamond frame, a saddle at 0.95 m, flat bars.
+    function bicycleProto() {
+      const root = new T.Group(), body = named(new T.Group(), 'body');root.add(body);
+      const tube = (a, b, r = .022, m = PAINT) => P.rod(body, a, b, r, m);
+      tube([0, .33, .06], [0, .64, -.43], .026);tube([0, .33, .06], [0, .86, .17]);tube([0, .82, .14], [0, .8, -.37]);
+      for (const s of [-1, 1]) {tube([0, .33, .06], [s * .055, .34, .5], .013);tube([0, .82, .14], [s * .055, .34, .5], .012);}
+      tube([0, .625, -.432], [0, .815, -.368], .03);// head tube (on the steering axis)
+      P.rod(body, [0, .86, .17], [0, .92, .2], .014, alu);P.mesh(body, P.rounded(.15, .05, .27, .025), black, 0, .95, .21);
+      P.rod(body, [-.04, .3, .14], [-.15, .03, .26], .008, black);// kickstand
+      P.mesh(body, new T.CylinderGeometry(.38, .38, .05, 16, 1, true, -Math.PI * .1, Math.PI * .7), black, 0, .34, .5).rotation.z = Math.PI / 2;// rear mudguard
+      P.box(body, .06, .03, .02, 0, .66, .78, redM);
+      const rw = named(P.wheel(root, .34, .045, alu, rubber, 6), 'rw');rw.position.set(0, .34, .5);
+      const crank = named(new T.Group(), 'crank');crank.position.set(0, .33, .06);root.add(crank);
+      for (const s of [-1, 1]) {P.box(crank, .02, .17, .03, s * .09, s * -.085, 0, alu);P.box(crank, .1, .025, .06, s * .14, s * -.17, 0, black);}
+      P.cyl(crank, .09, .09, .012, .05, 0, 0, alu, 18).rotation.z = Math.PI / 2;
+      // Steering: the axis is raked 19° (top toward the rider); `turn` turns about it.
+      const steer = named(new T.Group(), 'steer');steer.position.set(0, .72, -.4);steer.rotation.x = .33;root.add(steer);
+      const turn = named(new T.Group(), 'turn');steer.add(turn);
+      for (const s of [-1, 1]) P.rod(turn, [s * .05, -.1, 0], [s * .05, -.4, 0], .012, PAINT);
+      P.rod(turn, [0, .1, 0], [0, .28, 0], .016, alu);P.rod(turn, [0, .28, 0], [0, .3, .05], .016, alu);
+      const bar = P.cyl(turn, .012, .012, .56, 0, .3, .05, black, 8);bar.rotation.z = Math.PI / 2;
+      for (const s of [-1, 1]) {const g = P.cyl(turn, .017, .017, .1, s * .25, .3, .05, black, 10);g.rotation.z = Math.PI / 2;}
+      P.box(turn, .07, .05, .04, 0, .2, -.04, lightM);
+      P.mesh(turn, new T.CylinderGeometry(.38, .38, .05, 16, 1, true, -Math.PI * .65, Math.PI * .5), black, 0, -.4, 0).rotation.z = Math.PI / 2;
+      const fork = named(new T.Group(), 'fork');fork.position.y = -.4;turn.add(fork);
+      named(P.wheel(fork, .34, .045, alu, rubber, 6), 'fw');
+      const hands = named(new T.Group(), 'hands');turn.add(hands);hands.visible = false;
+      for (const s of [-1, 1]) {P.hand(hands, s * .25, .305, .05, new T.Euler(0, 0, 0), s < 0);P.forearm(hands, [s * .24, .34, .09], [s * .19, .62, .5]);}
+      for (const g of [rw, crank, steer]) g.userData.noMerge = true;lib.mergeStatic(body);
+      for (const g of [fork, hands]) g.userData.noMerge = true;lib.mergeStatic(turn);
+      noShadow(rw);noShadow(fork);noShadow(crank);noShadow(hands);
+      return root;
+    }
+    // Moped: a small-wheeled step-through (12" wheels), leg shield, floorboard, the engine under the seat.
+    function mopedProto() {
+      const root = new T.Group(), body = named(new T.Group(), 'body');root.add(body);
+      P.box(body, .34, .06, .62, 0, .3, -.06, black);// floorboard
+      P.mesh(body, P.rounded(.44, .62, .08, .03), PAINT, 0, .62, -.5).rotation.x = -.18;// leg shield
+      P.mesh(body, P.rounded(.4, .36, .78, .1), PAINT, 0, .5, .42);// body over the engine
+      P.mesh(body, P.rounded(.3, .1, .56, .04), black, 0, .73, .36);// seat
+      P.box(body, .16, .05, .03, 0, .62, .82, redM);
+      const ex = P.cyl(body, .045, .045, .42, .16, .22, .58, grey, 10);ex.rotation.x = Math.PI / 2 - .15;
+      P.rod(body, [-.05, .26, .3], [-.18, .03, .4], .01, black);// side stand
+      const rw = named(P.wheel(root, .2, .09, grey, rubber, 5), 'rw');rw.position.set(0, .2, .68);
+      const steer = named(new T.Group(), 'steer');steer.position.set(0, .86, -.5);steer.rotation.x = .35;root.add(steer);
+      const turn = named(new T.Group(), 'turn');steer.add(turn);
+      P.rod(turn, [0, .05, 0], [0, -.68, 0], .025, grey);
+      P.mesh(turn, P.rounded(.32, .12, .16, .04), PAINT, 0, .22, 0);P.box(turn, .14, .09, .03, 0, .22, -.09, lightM);
+      const bar = P.cyl(turn, .012, .012, .6, 0, .27, .03, black, 8);bar.rotation.z = Math.PI / 2;
+      for (const s of [-1, 1]) {const g = P.cyl(turn, .018, .018, .11, s * .26, .27, .03, black, 10);g.rotation.z = Math.PI / 2;P.rod(turn, [s * .14, .32, .02], [s * .2, .42, .02], .006, black);P.box(turn, .07, .045, .02, s * .21, .45, .02, black);}
+      P.mesh(turn, new T.CylinderGeometry(.24, .24, .1, 14, 1, true, -Math.PI * .65, Math.PI * .55), PAINT, 0, -.7, 0).rotation.z = Math.PI / 2;// front mudguard
+      const fork = named(new T.Group(), 'fork');fork.position.y = -.7;turn.add(fork);
+      named(P.wheel(fork, .2, .09, grey, rubber, 5), 'fw');
+      const hands = named(new T.Group(), 'hands');turn.add(hands);hands.visible = false;
+      for (const s of [-1, 1]) {P.hand(hands, s * .26, .275, .03, new T.Euler(0, 0, 0), s < 0);P.forearm(hands, [s * .25, .31, .07], [s * .19, .5, .5]);}
+      for (const g of [rw, steer]) g.userData.noMerge = true;lib.mergeStatic(body);
+      for (const g of [fork, hands]) g.userData.noMerge = true;lib.mergeStatic(turn);
+      noShadow(rw);noShadow(fork);noShadow(hands);
+      return root;
+    }
+    const protos = {};
+    function modelOf(kind, hex) {
+      const proto = protos[kind] || (protos[kind] = kind === 'moped' ? mopedProto() : bicycleProto()), m = proto.clone(true), paint = paintOf(hex);
+      m.traverse(o => {if (o.isMesh) {if (o.material === PAINT) o.material = paint;else if (Array.isArray(o.material)) o.material = o.material.map(x => x === PAINT ? paint : x);}});
+      return m;
+    }
+    const partsOf = m => ({rw: m.getObjectByName('rw'), fw: m.getObjectByName('fw'), turn: m.getObjectByName('turn'), hands: m.getObjectByName('hands'), crank: m.getObjectByName('crank')});
+
+    // ---------- Riding (shared) ----------
+    class Two extends VH.Vehicle {
+      constructor(x, z, yaw, spec, length, opt) {
+        super(x, z, yaw, .3, length);this.spec = spec;this.flies = true;this.bumpFeel = 1.3;this.lean = 0;this.bar = 0;this.wheelSpin = 0;this.restLean = -.08;this.rested = true;this.small = true;this.motor = null;this.parts = null;
+      }
+      // Without opt.lazy the model is made at once (the fleet makes its bikes lazily).
+      ready(opt) {if (!opt.lazy) {this.buildBody(opt.colour || 0x1f3f6e);this.settle(1);this.place();}}
+      buildBody(hex) {const m = modelOf(this.kind, hex);this.group.add(m);this.parts = partsOf(m);this.hands = this.parts.hands;this.hands.visible = !!this.active;}
+      steerRide(dt, input) {
+        const wob = input.drunk ? Math.sin(performance.now() / 360) * .35 * input.drunk : 0, steer = clamp(input.steer + wob, -1, 1), wb = this.spec.wb;
+        if (!this.airborne) {this.bar += (steer * .6 / (1 + Math.abs(this.speed) * .3) - this.bar) * Math.min(1, dt * 7);this.yaw -= this.speed * Math.tan(this.bar) / wb * dt;}
+        const lat = this.speed * this.speed * Math.tan(this.bar) / wb;this.lean += (clamp(Math.atan(lat / G), -this.spec.maxLean, this.spec.maxLean) - this.lean) * Math.min(1, dt * 5);
+      }
+      // The speed from the acceleration; L2 when stopped walks it backwards.
+      ride(dt, input) {
+        const v = this.speed, air = this.airborne, back = !air && input.brake > .5 && v < .2 && input.throttle < .1;
+        const a = this.accel(v, input, this.powerOff ? 0 : 1);
+        this.speed = back ? Math.max(-1, Math.min(0, v) - 1.5 * dt) : clamp(v + a * dt, v > .2 ? 0 : -1, 22);
+        if (!back && Math.abs(this.speed) < .04 && input.throttle < .05 && Math.abs(G * Math.sin(this.pitch)) < .4) this.speed = 0;
+        this.steerRide(dt, input);
+      }
+      park(dt) {this.speed *= Math.max(0, 1 - dt * 3);this.bar *= Math.max(0, 1 - dt * 3);this.lean += (this.restLean - this.lean) * Math.min(1, dt * 3);}
+      update(dt, input) {
+        if (!this.active && this.rested) return;
+        if (this.active) this.ride(dt, input);else this.park(dt);
+        this.roll = -this.lean;this.move(dt);this.settle(dt);if (this.parts) this.animate(dt, input);this.place();
+        if (!this.active && Math.abs(this.speed) < .01 && Math.abs(this.lean - this.restLean) < .005) this.rested = true;
+      }
+      seat() {const f = this.forward(), up = this.eye;return {x: this.x + f.x * this.eyeZ, y: this.y + up * Math.cos(this.lean) - this.squash, z: this.z + f.z * this.eyeZ, lateral: Math.sin(this.lean) * up, yaw: this.yaw, pitch: this.pitch, roll: this.lean};}
+      enter() {this.active = true;this.rested = false;if (this.hands) this.hands.visible = true;}
+      exit() {this.active = false;if (this.hands) this.hands.visible = false;if (this.motor) this.motor.stop();this.motor = null;this.speed = 0;this.rested = false;return this.exitPoint(-1);}
+      hud() {return `${Math.round(Math.abs(this.speed) * 3.6)} km/h`;}
+      netExtra() {return [this.bar, this.lean];}
+      netApply(a) {this.bar = a[0] || 0;this.lean = a[1] || 0;this.rested = false;}
+      netAnimate(dt) {if (this.parts) this.animate(dt, null);}
+    }
+    class Bicycle extends Two {
+      constructor(x, z, yaw, opt = {}) {
+        super(x, z, yaw, BIKE, 1.75, opt);this.width = .6;this.height = 1.0;this.kind = 'bicycle';this.name = 'bicycle';this.verb = 'Ride the';this.crankA = 0;
+        this.eye = 1.7;this.eyeZ = -.06;this.camPitch = -.1;this.hips = {d: {pos: V3(0, .96, .2), stance: 'cycle'}};
+        this.help = 'Bicycle · R2 / W pedal (about 25 km/h on the flat) · L2 / S brake · left stick steer · R3 / V first / third person · □ get off: it stays where you leave it';
+        this.ready(opt);
+      }
+      accel(v, input) {return bikeAccel(v, input, this.pitch, this.airborne);}
+      ride(dt, input) {super.ride(dt, input);this.pedalling = !this.airborne && input.throttle > .05;}
+      enter() {super.enter();audio.sfx('unlock');}
+      // Wheels turn with the speed; the cranks only while pedalling (a freewheel), about 2.2 wheel turns a crank turn.
+      animate(dt, input) {
+        const p = this.parts;this.wheelSpin += this.speed * dt / BIKE.r;p.fw.rotation.x = p.rw.rotation.x = -this.wheelSpin;p.turn.rotation.y = -this.bar;
+        const pedalling = input ? this.pedalling : this.speed > .5;if (pedalling && this.speed > 0) this.crankA += this.speed * dt / BIKE.r / 2.2;p.crank.rotation.x = -this.crankA;
+      }
+    }
+    class Moped extends Two {
+      constructor(x, z, yaw, opt = {}) {
+        super(x, z, yaw, MOPED, 1.85, opt);this.width = .7;this.height = 1.15;this.kind = 'moped';this.name = 'moped';this.verb = 'Ride the';this.rpm = 1800;
+        this.eye = 1.56;this.eyeZ = -.24;this.camPitch = -.1;this.hips = {d: {pos: V3(0, .8, .34), stance: 'drive'}};
+        this.help = 'Moped · R2 / W throttle (45 km/h at most) · L2 / S brake · left stick steer · R3 / V first / third person · □ get off';
+        this.ready(opt);
+      }
+      accel(v, input, power) {return mopedAccel(v, power ? input : {...input, throttle: 0}, this.pitch, this.airborne);}
+      enter() {super.enter();audio.sfx('starter');this.motor = audio.engine('moped');this.rpm = 1800;}
+      ride(dt, input) {
+        super.ride(dt, input);
+        // A CVT: the engine note rises quickly with the throttle, then with the speed.
+        const target = 1800 + Math.abs(this.speed) / MOPED.top * 5200 + input.throttle * 1500;this.rpm += (Math.min(8500, target) - this.rpm) * Math.min(1, dt * 5);
+        if (this.motor) this.motor.set(this.rpm, input.throttle);
+      }
+      animate(dt) {const p = this.parts;this.wheelSpin += this.speed * dt / MOPED.r;p.fw.rotation.x = p.rw.rotation.x = -this.wheelSpin;p.turn.rotation.y = -this.bar;}
+    }
+    return {Bicycle, Moped};
+  }
+  return {create, bikeAccel, mopedAccel, BIKE, MOPED};
+});
+</script><script>/* The pink pennyboard (issue #195): an 18-inch plastic cruiser you find, keep in your bag and ride anywhere.
+ *
+ * Pure (Node-tested):
+ *   step(b, inp, dt, env) -> events   one step of riding. b = newBoard(x, z, y, yaw); inp = {push, brake 0..1, steer -1..1, jump};
+ *     env = {ground(x, z, y) -> height | null, surface(x, z, y) -> 'asphalt' | 'gravel' | 'grass' | ..., move?(p, d, y) -> {x, z}
+ *     (walls), airMove?(p, d, y) -> {x, z}}. Events: 'push', 'pop', 'land', 'stop' (wheels against a kerb), 'fall'
+ *     (b.fell = 'kerb' | 'wall' | 'stairs' | 'landing').
+ *   Pushing: each push is a 0.3 s kick in a 0.7 s stroke (holding the button keeps the rhythm); up to about 18 km/h on the flat.
+ *   Rolling resistance and push grip by surface (SURF), gravity along the slope, air drag; foot brake; carving with the lean
+ *   (radius about 1.6 m at full lean, less when the wheels would slide); speed wobble over 35 km/h; an ollie (about 34 cm).
+ *   A kerb or a wall hit fast, stairs, or a hard landing throw you off.
+ *   load(text) / save(state): the saved state {owned, placed: {x, y, z, yaw} | null, dist}.
+ * Browser: GamePennyboard.create(ctx) -> manager (see create).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.GamePennyboard = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const G = 9.81, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const KEY = 'haarklous-pennyboard-v1';
+  // Board: 18" (0.457 m) x 0.13 m, deck top 10.5 cm up, 59 mm wheels.
+  const BOARD = {L: .457, W: .13, deck: .105, wheelR: .03};
+  const P = {cycle: .7, contact: .3, pushA: 2.6, pushTop: 5.5, pushRamp: 2.5, drag: .0036, brake: 3.2, maxLean: .35, carve: .55, grip: .8 * G,
+    kickTurn: 2.4, wobble: 35 / 3.6, ollie: 2.6, kerb: .04, fallKerb: 1.2, fallHit: 2.8, fallLand: 4.6, steep: .45};
+  // crr: rolling resistance (× g); push: how much of a push grips (soft ground eats it).
+  const SURF = {asphalt: {crr: .012, push: 1, rough: .1}, tile: {crr: .01, push: 1, rough: 0}, wood: {crr: .011, push: 1, rough: .05}, metal: {crr: .011, push: 1, rough: .05},
+    stone: {crr: .03, push: .9, rough: .5}, gravel: {crr: .09, push: .6, rough: .9}, sand: {crr: .25, push: .3, rough: 1}, grass: {crr: .2, push: .35, rough: .8}};
+  SURF.none = SURF.grass;
+  const newBoard = (x, z, y, yaw) => ({x, z, y, yaw, v: 0, vy: 0, air: false, lean: 0, pitch: 0, pt: 0, pushes: 0, t: 0, wob: 0, wobLean: 0, dist: 0, fell: null, kappa: 0, surface: 'asphalt'});
+
+  // Is the ground ahead a stair (two or more steps within a metre) or steeper than P.steep?
+  function stairsAhead(b, env, dir) {
+    const f = {x: -Math.sin(b.yaw) * dir, z: -Math.cos(b.yaw) * dir};let prev = b.y, steps = 0;
+    for (let i = 1; i <= 4; i++) {
+      const d = i * .25, h = env.ground(b.x + f.x * d, b.z + f.z * d, prev);if (h === null || h === undefined) return true;
+      if (Math.abs(h - prev) > .08) steps++;prev = h;
+      if (i === 2 && Math.abs(h - b.y) / .5 > P.steep && steps === 0) return true;
+    }
+    return steps >= 2;
+  }
+  function step(b, inp, dt, env) {
+    const ev = [];if (b.fell || dt <= 0) return ev;
+    b.t += dt;const fall = why => {b.fell = why;ev.push('fall');return ev;};
+    const sName = env.surface(b.x, b.z, b.y) || 'asphalt', S = SURF[sName] || SURF.asphalt;b.surface = sName;
+    let f = {x: -Math.sin(b.yaw), z: -Math.cos(b.yaw)};
+    // The slope under the board: 0.8 m ahead and behind; where one half has a step in it (a kerb) the other half counts, so a
+    // kerb is not a hill. Smoothed.
+    if (!b.air) {
+      const hf = env.ground(b.x + f.x * .8, b.z + f.z * .8, b.y), hb = env.ground(b.x - f.x * .8, b.z - f.z * .8, b.y);
+      const s1 = hf != null ? (hf - b.y) / .8 : null, s2 = hb != null ? (b.y - hb) / .8 : null;
+      const sl = s1 === null ? s2 || 0 : s2 === null ? s1 : Math.abs(s1 - s2) > .05 ? (Math.abs(s1) < Math.abs(s2) ? s1 : s2) : (s1 + s2) / 2;
+      b.pitch += (clamp(Math.atan(sl), -.35, .35) - b.pitch) * Math.min(1, dt * 8);
+    }
+    // Pushing: a stroke starts when the last one is over and the button is down (held = the rhythm goes on by itself).
+    b.pt = Math.max(0, b.pt - dt);
+    if (inp.push && b.pt <= 0 && !b.air && b.v < P.pushTop + .5 && b.v > -.3) {b.pt = P.cycle;b.pushes++;ev.push('push');}
+    const contact = b.pt > P.cycle - P.contact;b.kick = b.pt > 0 ? 1 - b.pt / P.cycle : 0;
+    const v0 = b.v, sgn = Math.sign(v0);let a = 0;
+    if (!b.air) {
+      if (contact) a += P.pushA * S.push * clamp((P.pushTop - b.v) / P.pushRamp, 0, 1);
+      a -= sgn * (S.crr * G + P.drag * v0 * v0) + G * Math.sin(b.pitch);
+      if (inp.brake > .05) a -= sgn * P.brake * clamp(inp.brake, 0, 1);
+    } else a -= sgn * P.drag * v0 * v0;
+    b.v = v0 + a * dt;
+    // Friction and the brake stop the board, they do not push it back; standing on a gentle slope it stays.
+    if (!b.air && !contact) {
+      const pull = -G * Math.sin(b.pitch), hold = S.crr * G * 1.5 + (inp.brake > .05 ? P.brake : 0);
+      if ((sgn && Math.sign(b.v) !== sgn) || (Math.abs(b.v) < .03 && Math.abs(pull) < hold)) b.v = Math.abs(pull) < hold ? 0 : b.v;
+    }
+    // Leaning (left stick) carves; standing still it is a kick turn.
+    const steer = clamp(inp.steer || 0, -1, 1), sp = Math.abs(b.v);
+    b.lean += (steer * P.maxLean - b.lean) * Math.min(1, dt * 6);
+    if (!b.air) {
+      let k = Math.sin(b.lean) / P.carve;const kmax = P.grip / Math.max(.01, b.v * b.v);if (Math.abs(k) > kmax) k = Math.sign(k) * kmax;
+      b.kappa = k;b.yaw -= b.v * k * dt;
+      if (sp < .4) b.yaw -= steer * P.kickTurn * dt * (1 - sp / .4);
+    }
+    // Speed wobble over 35 km/h: the board shakes and wanders a little (the foot brake calms it).
+    b.wob = sp > P.wobble ? Math.min(1, (sp - P.wobble) / 3.5) * (inp.brake > .3 ? .4 : 1) : Math.max(0, b.wob - dt * 2);
+    b.wobLean = b.wob * .16 * Math.sin(b.t * Math.PI * 2 * 6.5);if (!b.air) b.yaw += b.wobLean * dt * 1.2;
+    // Jump: an ollie.
+    if (inp.jump && !b.air) {b.air = true;b.vy = P.ollie;b.y += .005;ev.push('pop');}
+    f = {x: -Math.sin(b.yaw), z: -Math.cos(b.yaw)};
+    const d = b.v * dt, want = {x: f.x * d, z: f.z * d};
+    if (b.air) {
+      const r = Math.abs(d) < 1e-7 ? {x: b.x, z: b.z} : env.airMove ? env.airMove(b, want, b.y) : {x: b.x + want.x, z: b.z + want.z}, got = Math.hypot(r.x - b.x, r.z - b.z);
+      if (Math.abs(d) > 1e-5 && got < Math.abs(d) * .5) {if (sp > P.fallHit) return fall('wall');b.v = 0;}
+      b.dist += got;b.x = r.x;b.z = r.z;b.vy -= G * dt;b.y += b.vy * dt;
+      const g = env.ground(b.x, b.z, b.y + Math.max(.05, -b.vy * dt + .02));
+      if (g !== null && g !== undefined && b.y <= g) {
+        const impact = -b.vy;b.y = g;b.vy = 0;b.air = false;ev.push('land');
+        if (impact > P.fallLand) return fall('landing');
+        if (sp > .8 && stairsAhead(b, env, Math.sign(b.v))) return fall('stairs');
+      }
+      return ev;
+    }
+    if (Math.abs(d) < 1e-7) {const g = env.ground(b.x, b.z, b.y);if (g != null) b.y = g;return ev;}
+    // Walls: the game's walker collision slides along them; hit fast, you fall off.
+    const r = env.move ? env.move(b, want, b.y) : {x: b.x + want.x, z: b.z + want.z}, got = Math.hypot(r.x - b.x, r.z - b.z);
+    if (got < Math.abs(d) * .6) {if (sp > P.fallHit) return fall('wall');b.v *= got / Math.abs(d);}
+    // Kerbs and steps: up – a stop (slow) or a fall (fast); down – you roll off it and drop.
+    const h1 = env.ground(r.x, r.z, b.y), dist = Math.max(got, 1e-4);
+    if (h1 === null || h1 === undefined || h1 < b.y - P.kerb && (b.y - h1) > dist * .6) {
+      if (sp > .8 && stairsAhead(b, env, Math.sign(b.v))) return fall('stairs');
+      b.x = r.x;b.z = r.z;b.dist += got;b.air = true;b.vy = 0;return ev;
+    }
+    if (h1 - b.y > P.kerb && (h1 - b.y) > dist * .6) {
+      if (sp > P.fallKerb) return fall('kerb');
+      b.v = 0;ev.push('stop');return ev;
+    }
+    if ((h1 - b.y) / dist > P.steep && sp > .8) return fall('stairs');
+    b.x = r.x;b.z = r.z;b.y = h1;b.dist += got;
+    return ev;
+  }
+  function load(text) {
+    let o = null;try {o = JSON.parse(text);} catch {}
+    o = o && typeof o === 'object' ? o : {};const p = o.placed;
+    const placed = p && [p.x, p.y, p.z, p.yaw].every(Number.isFinite) ? {x: p.x, y: p.y, z: p.z, yaw: p.yaw} : null;
+    return {owned: !!o.owned, placed: o.owned ? placed : null, dist: Number.isFinite(+o.dist) ? +o.dist : 0};
+  }
+  const save = s => JSON.stringify({v: 1, owned: !!s.owned, placed: s.placed ? {x: +s.placed.x.toFixed(2), y: +s.placed.y.toFixed(2), z: +s.placed.z.toFixed(2), yaw: +s.placed.yaw.toFixed(3)} : null, dist: Math.round(s.dist || 0)});
+
+  /* ---------- In the game ----------
+   * create({T, lib, scene, audio, collision, world: () => walkWorld, surfaceAt(x, z, y), safeSpot(x, z, y) -> {x, z, y} | null,
+   *   spots: [{x, z}] (where the boards lie until you have one), store (localStorage), notice(text, s), onBadge(), onRide(), onOff(p)})
+   * -> {item, inBag(), use(player), prompt(player), tick(dt, input, player, camera, mode), ride(dt, input, look) -> view,
+   *     netState(), hud(), poseRider(av, s, g, dt, key), drop(key), state, riding}
+   */
+  function create(ctx) {
+    const {T, lib, scene, audio, collision} = ctx;
+    const store = ctx.store || {getItem: () => null, setItem() {}};
+    let raw = null, S = load(null);
+    const state = () => {const t = store.getItem(KEY);if (t !== raw) {raw = t;S = load(t);}return S;};
+    const persist = () => {raw = save(S);store.setItem(KEY, raw);};
+    // ---------- The model ----------
+    function waffle() {
+      const c = document.createElement('canvas');c.width = c.height = 64;const x = c.getContext('2d');
+      x.fillStyle = '#ff7fb5';x.fillRect(0, 0, 64, 64);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {x.fillStyle = '#e45b98';x.fillRect(i * 16, j * 16, 16, 3);x.fillRect(i * 16, j * 16, 3, 16);x.fillStyle = '#ffa3cb';x.fillRect(i * 16 + 4, j * 16 + 4, 9, 2);}
+      const t = new T.CanvasTexture(c);t.wrapS = t.wrapT = T.RepeatWrapping;t.repeat.set(25, 25);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;return t;
+    }
+    let parts = null;
+    function partsOnce() {
+      if (parts) return parts;
+      const wt = waffle(), deckM = new T.MeshStandardMaterial({color: 0xffffff, map: wt, bumpMap: wt, bumpScale: 1.2, roughness: .55});
+      // The deck: a rounded Penny outline (a little narrower at the nose), 12 mm thick, the tail and nose turned up.
+      const s = new T.Shape(), n = 40, a = BOARD.W / 2, bl = BOARD.L / 2;
+      for (let i = 0; i <= n; i++) {const t = i / n * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t), y = bl * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / 2.8), x = a * Math.sign(c) * Math.pow(Math.abs(c), 2 / 2.8) * (y > 0 ? 1 - .1 * y / bl : 1);i ? s.lineTo(x, y) : s.moveTo(x, y);}
+      const deck = new T.ExtrudeGeometry(s, {depth: .012, bevelEnabled: true, bevelThickness: .002, bevelSize: .002, bevelSegments: 1, curveSegments: 4});
+      deck.rotateX(-Math.PI / 2);deck.translate(0, BOARD.deck - .014, 0);
+      const p = deck.attributes.position;for (let i = 0; i < p.count; i++) {const z = p.getZ(i), e = Math.abs(z) - .16;if (e > 0) p.setY(i, p.getY(i) + Math.pow(e, 1.25) * (z > 0 ? .75 : .38));}
+      deck.computeVertexNormals();
+      const metal = lib.metal(0xc9cdd2, .3), wheelM = new T.MeshStandardMaterial({color: 0x37d3c4, roughness: .45}), bushM = new T.MeshStandardMaterial({color: 0xf2e14a, roughness: .6});
+      const shoeM = new T.MeshStandardMaterial({color: 0x2b2f36, roughness: .8}), soleM = new T.MeshStandardMaterial({color: 0xf1f1ee, roughness: .7}), pantsM = lib.fabric ? lib.fabric(0x30394a) : new T.MeshStandardMaterial({color: 0x30394a, roughness: .9});
+      parts = {deck, deckM, metal, wheelM, bushM, shoeM, soleM, pantsM, wheel: new T.CylinderGeometry(BOARD.wheelR, BOARD.wheelR, .044, 16), plate: new T.BoxGeometry(.05, .012, .075), hanger: new T.BoxGeometry(.11, .022, .03), axle: new T.CylinderGeometry(.005, .005, .17, 6),
+        bush: new T.CylinderGeometry(.012, .012, .02, 10), shoe: new T.CapsuleGeometry(.045, .17, 4, 12).rotateX(Math.PI / 2).scale(1.05, .75, 1), sole: new T.CapsuleGeometry(.047, .18, 4, 12).rotateX(Math.PI / 2).scale(1.05, .3, 1),
+        shin: new T.CapsuleGeometry(.045, .3, 4, 10)};
+      return parts;
+    }
+    // One board: deck, trucks, wheels (named for spinning) and, for your own, your shoes on it (seen in first person).
+    function boardMesh(withFeet) {
+      const q = partsOnce(), g = new T.Group(), mk = (geo, m, x, y, z, parent = g) => {const o = new T.Mesh(geo, m);o.position.set(x, y, z);o.castShadow = true;o.receiveShadow = true;parent.add(o);return o;};
+      mk(q.deck, q.deckM, 0, 0, 0);g.userData.wheels = [];
+      for (const z of [-.15, .15]) {
+        mk(q.plate, q.metal, 0, BOARD.deck - .02, z);mk(q.bush, q.bushM, 0, .068, z);mk(q.hanger, q.metal, 0, .048, z);mk(q.axle, q.metal, 0, BOARD.wheelR, z).rotation.z = Math.PI / 2;
+        for (const x of [-.075, .075]) {const w = mk(q.wheel, q.wheelM, x, BOARD.wheelR, z);w.rotation.z = Math.PI / 2;g.userData.wheels.push(w);}
+      }
+      if (withFeet) {
+        // Regular stance: left foot by the nose, right foot on the tail; both across the board, toes to the right.
+        const feet = new T.Group();g.add(feet);g.userData.feet = feet;
+        const foot = (z, turn) => {const f = new T.Group();f.position.set(0, BOARD.deck + .002, z);f.rotation.y = turn;feet.add(f);mk(q.sole, q.soleM, 0, .012, -.01, f);mk(q.shoe, q.shoeM, 0, .04, 0, f);const sh = mk(q.shin, q.pantsM, 0, .28, .07, f);sh.rotation.x = -.12;return f;};
+        g.userData.front = foot(-.13, Math.PI / 2 - .25);g.userData.back = foot(.15, Math.PI / 2 + .1);
+      }
+      return g;
+    }
+    // Where a board stands: on the ground at (x, y, z), turned yaw, tipped by pitch and lean.
+    const poseBoard = (g, x, y, z, yaw, pitch = 0, lean = 0) => {g.position.set(x, y, z);g.rotation.set(pitch, yaw, -lean, 'YXZ');};
+    const spin = (g, v, dt) => {for (const w of g.userData.wheels) w.rotation.x -= v * dt / BOARD.wheelR;};
+
+    // ---------- The boards lying in the world (until you have one) and yours ----------
+    const found = (ctx.spots || []).map(sp => {const m = boardMesh(false);poseBoard(m, sp.x, sp.y, sp.z, sp.yaw || 0);m.visible = false;scene.add(m);return {...sp, m};});
+    const mine = boardMesh(true);mine.visible = false;scene.add(mine);
+    let b = null, hold = null, roll = null, tumble = null, sinceBadge = 0;
+    const item = {id: 'pennyboard', name: '🛹 Pink pennyboard', use: 'board'};
+    const world = () => ctx.world();
+    const q = {x: 0, z: 0};
+    const env = {
+      ground(x, z, y) {q.x = x;q.z = z;const w = world(), s = collision.supportAt(w, q, y);if (s) return s.y;const g = collision.groundBelow(w, q, y + .05);return g ? g.y : null;},
+      surface: (x, z, y) => ctx.surfaceAt(x, z, y),
+      move(p, d, y) {const r = collision.move(world(), {x: p.x, z: p.z}, d, 1.5, y);return {x: r.x, z: r.z};},
+      airMove(p, d, y) {return collision.airMove(world(), {x: p.x, z: p.z}, d, 1.5, y + .02, 3);}
+    };
+    function showMine() {
+      const s = state();
+      if (b) return;
+      if (s.owned && s.placed) {mine.visible = true;mine.userData.feet.visible = false;poseBoard(mine, s.placed.x, s.placed.y, s.placed.z, s.placed.yaw);}
+      else mine.visible = false;
+    }
+    // Riding starts on the board at (x, y, z) facing yaw.
+    function begin(x, y, z, yaw) {
+      const s = state();s.placed = null;persist();b = newBoard(x, z, y, yaw);hold = null;tumble = null;
+      mine.visible = true;mine.userData.feet.visible = !ctx.third();roll = audio.engine('board');ctx.onRide();
+      ctx.notice('🛹 Pennyboard · R2 / W push (hold for a steady rhythm) · left stick lean to carve · L2 / S foot brake · ✕ / Space ollie · R3 / V first / third person · □ step off · hold □ step off and pick it up', 8);
+    }
+    function end(pick, why) {
+      if (!b) return;const s = state(), f = {x: -Math.sin(b.yaw), z: -Math.cos(b.yaw)};
+      if (roll) {roll.stop();roll = null;}
+      // You step off to the heel side (left of the way you ride); the board stays, or goes into your bag.
+      const side = {x: -f.z, z: f.x}, off = ctx.safeSpot(b.x - side.x * .45, b.z - side.z * .45, b.y) || {x: b.x, z: b.z, y: b.y};
+      if (pick) {s.placed = null;mine.visible = false;ctx.notice('🛹 The pennyboard is in your bag (D-pad ↓ / ↓)', 2.5);}
+      else {s.placed = {x: b.x, y: b.y, z: b.z, yaw: b.yaw};mine.userData.feet.visible = false;poseBoard(mine, b.x, b.y, b.z, b.yaw);}
+      persist();b = null;hold = null;tumble = null;ctx.onOff(off, why);
+    }
+    function use(player) {
+      const s = state();if (!s.owned || s.placed || b) return false;
+      begin(player.x, player.feet, player.z, player.yaw);audio.sfx('boardLand');return true;
+    }
+    function prompt(player) {
+      const s = state(), near = (x, z, y) => Math.hypot(player.x - x, player.z - z) < 1.3 && Math.abs(player.feet - y) < 1.2;
+      if (!s.owned) for (const sp of found) if (near(sp.x, sp.z, sp.y)) return {text: '🛹 □ Pick up the pink pennyboard (18-inch, plastic)', act: () => {
+        s.owned = true;s.placed = null;persist();for (const o of found) o.m.visible = false;audio.sfx('boardPop');
+        ctx.notice('🛹 The pink pennyboard is yours. Open your bag (D-pad ↓ / ↓) and use it to put it down and ride.', 6);
+      }};
+      if (s.owned && s.placed && near(s.placed.x, s.placed.z, s.placed.y)) return {text: '🛹 □ Step on the pennyboard · hold □ pick it up', act: () => {hold = {t: 0, foot: true};}};
+      return null;
+    }
+    // Every frame (any mode): the found boards' visibility, a □ press being held on foot, your board when it is not ridden.
+    function tick(dt, input, player) {
+      const s = state();for (const o of found) o.m.visible = !s.owned && Math.hypot(o.x - player.x, o.z - player.z) < 120;
+      if (hold && hold.foot) {
+        if (!s.placed) hold = null;
+        else if (input.held.square) {hold.t += dt;if (hold.t > .45) {hold = null;s.placed = null;persist();mine.visible = false;audio.sfx('boardPop');ctx.notice('🛹 The pennyboard is in your bag (D-pad ↓ / ↓)', 2.5);}}
+        else {const p = s.placed;hold = null;begin(p.x, p.y, p.z, p.yaw);}
+      }
+      if (!b) showMine();
+    }
+    // Riding, every frame in the board mode. input: the game's input; look: {third}. Returns where you are and how the
+    // camera should look: {x, y (deck top), z, yaw, pitch, roll, eye drop, speed}.
+    function ride(dt, input, look) {
+      if (!b) return null;
+      if (tumble) {
+        tumble.t += dt;const k = Math.min(1, tumble.t / tumble.T);b.v *= Math.exp(-dt * 3);
+        if (k >= 1) {const p = tumble.to;b.v = 0;end(false, 'fall');return {x: p.x, y: p.y, z: p.z, yaw: tumble.yaw, pitch: 0, roll: 0, drop: 0, speed: 0, done: true};}
+        const p = {x: tumble.from.x + (tumble.to.x - tumble.from.x) * k, z: tumble.from.z + (tumble.to.z - tumble.from.z) * k};
+        return {x: p.x, y: tumble.from.y + (tumble.to.y - tumble.from.y) * k, z: p.z, yaw: tumble.yaw, pitch: -.4 * Math.sin(Math.PI * k), roll: tumble.side * .9 * Math.sin(Math.PI * Math.min(1, k * 1.4)), drop: 1.05 * Math.sin(Math.PI * Math.min(1, k * 1.2)), speed: 0, tumbling: true};
+      }
+      // □: tap steps off, hold picks it up.
+      if (input.pressed.has('square')) hold = {t: 0};
+      if (hold && !hold.foot) {if (input.held.square) {hold.t += dt;if (hold.t > .45) {audio.sfx('boardPop');end(true, 'pick');return {done: true};}} else {end(false, 'off');return {done: true};}}
+      const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
+      const inp = {push: input.r2 > .4, brake: input.l2, steer: steer + (look.drunk ? Math.sin(performance.now() / 700) * .4 * look.drunk : 0), jump: input.pressed.has('cross')};
+      const ev = step(b, inp, dt, env), s = state();
+      for (const e of ev) {
+        if (e === 'push') audio.sfx('boardPush', {gain: .7});
+        else if (e === 'pop') audio.sfx('boardPop');
+        else if (e === 'land') audio.sfx('boardLand');
+        else if (e === 'stop') audio.sfx('thud', {gain: .25});
+      }
+      s.dist += Math.abs(b.v) * dt;sinceBadge += Math.abs(b.v) * dt;
+      if (sinceBadge > 20) {sinceBadge = 0;persist();if (s.dist >= 500 && ctx.onBadge) ctx.onBadge();}
+      if (b.fell) {
+        // A short tumble forward and to the side, then you stand up; the board rolls on a little and stops.
+        audio.sfx('boardFall');if (roll) {roll.stop();roll = null;}
+        const f = {x: -Math.sin(b.yaw), z: -Math.cos(b.yaw)}, v = Math.min(4, Math.abs(b.v)), to = ctx.safeSpot(b.x + f.x * (.8 + v * .35), b.z + f.z * (.8 + v * .35), b.y) || {x: b.x, z: b.z, y: b.y};
+        tumble = {t: 0, T: .95, from: {x: b.x, y: b.y, z: b.z}, to, yaw: b.yaw, side: b.lean >= 0 ? 1 : -1, why: b.fell};
+        const back = b.fell === 'wall' || b.fell === 'kerb' ? -.25 : .6;b.x += f.x * back;b.z += f.z * back;b.v = 0;b.lean = 0;b.wobLean = 0;
+        poseBoard(mine, b.x, b.y, b.z, b.yaw);mine.userData.feet.visible = false;
+        ctx.notice(b.fell === 'stairs' ? '💥 Stairs – you fell off' : b.fell === 'kerb' ? '💥 The kerb stopped the wheels – you fell off (✕ / Space ollies over it)' : b.fell === 'landing' ? '💥 Too hard a landing' : '💥 You hit it and fell off', 2.5);
+        return {x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: 0, roll: 0, drop: 0, speed: 0, tumbling: true};
+      }
+      if (roll) roll.set(b.air ? 0 : Math.abs(b.v), (SURF[b.surface] || SURF.asphalt).rough, inp.brake && Math.abs(b.v) > .2 ? inp.brake : 0);
+      const lean = b.lean * .55 + b.wobLean;
+      poseBoard(mine, b.x, b.y, b.z, b.yaw, b.air ? Math.min(.35, b.vy * .12) : b.pitch, lean);spin(mine, b.v, dt);
+      mine.userData.feet.visible = !look.third;
+      // The back foot pushes: off the tail, down beside the board (toe side) and back, then onto the tail again.
+      const bk = mine.userData.back, k = b.kick;
+      if (k > 0 && k < 1) {const down = Math.sin(Math.PI * Math.min(1, k / .85)), along = k < .43 ? -.1 + k / .43 * .45 : .35 - (k - .43) / .57 * .5;bk.position.set(.17 * down, BOARD.deck + .002 - (BOARD.deck + .002) * down, .15 + (along - .15) * down);bk.rotation.y = Math.PI / 2 + .1 - 1.2 * down;}
+      else {bk.position.set(0, BOARD.deck + .002, .15);bk.rotation.y = Math.PI / 2 + .1;}
+      return {x: b.x, y: b.y + BOARD.deck, z: b.z, yaw: b.yaw, pitch: b.pitch, roll: lean * .6, drop: 0, speed: Math.abs(b.v), air: b.air};
+    }
+    const hud = () => b ? `🛹 ${Math.round(Math.abs(b.v) * 3.6)} km/h${b.wob > .2 ? ' · wobble!' : ''}` : '';
+    // For the lobby: [lean, kick 0..1, 1 = tumbling]; the position goes in st.p (the deck top) and st.y.
+    const netState = () => b ? [Math.round((b.lean * .55 + b.wobLean) * 100) / 100, Math.round((b.kick || 0) * 100) / 100, tumble ? 1 : 0] : null;
+    // Other players on their boards (game-multiplayer.js calls this after posing the avatar): the board under their feet,
+    // the avatar sideways on it, the push leg; key = their id.
+    const remote = new Map();
+    function poseRider(av, st, g, dt, key) {
+      let m = remote.get(key);
+      if (st.st !== 'board' || !Array.isArray(st.pn)) {if (m) m.visible = false;return false;}
+      if (!m) {m = boardMesh(false);scene.add(m);remote.set(key, m);}
+      const lean = +st.pn[0] || 0, kick = +st.pn[1] || 0, yaw = g.rotation.y;m.visible = true;
+      poseBoard(m, g.position.x, g.position.y - BOARD.deck, g.position.z, yaw, 0, lean);
+      const last = m.userData.last;if (last) spin(m, Math.hypot(g.position.x - last.x, g.position.z - last.z), 1);m.userData.last = {x: g.position.x, z: g.position.z};
+      if (st.pn[2]) {av.pose({stance: 'crouch', speed: 0, dt});return true;}
+      g.rotation.set(0, yaw, -lean, 'YXZ');av.pose({stance: 'board', speed: 0, dt, kick});
+      return true;
+    }
+    function drop(key) {const m = remote.get(key);if (m) {scene.remove(m);remote.delete(key);}}
+    // Your own avatar in third person: places it on the board and says how to pose it ({stance, kick}).
+    function poseOwn(g) {
+      if (!b) return null;
+      if (tumble) {const k = Math.min(1, tumble.t / tumble.T);g.position.set(tumble.from.x + (tumble.to.x - tumble.from.x) * k, tumble.from.y + (tumble.to.y - tumble.from.y) * k, tumble.from.z + (tumble.to.z - tumble.from.z) * k);g.rotation.set(0, b.yaw, 0);return {stance: 'crouch', kick: 0};}
+      g.position.set(b.x, b.y + BOARD.deck, b.z);g.rotation.set(0, b.yaw, -(b.lean * .55 + b.wobLean), 'YXZ');return {stance: 'board', kick: b.kick || 0};
+    }
+    return {item, KEY, get state() {return state();}, get riding() {return !!b;}, get board() {return b;}, inBag: () => {const s = state();return s.owned && !s.placed && !b;},
+      use, prompt, tick, ride, hud, netState, poseRider, poseOwn, drop, end, found, mine, env};
+  }
+  return {step, newBoard, stairsAhead, load, save, KEY, BOARD, P, SURF, create};
+});
 </script><script>/* Parked vehicles in every street (issue #113): draws the vehicles GameParking.plan places and makes the motor vehicles drivable.
  *
  * GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok}) ->
@@ -13300,7 +13808,8 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
  * cars:  drivable vehicles (Car / Motorcycle subclasses) to append to the game's `vehicles` – each builds its full model
  *        (paint shell, wheels, the hatchback's interior with the steering wheel and hands) only when it is driven, pushed or
  *        moved by another player, and drops it again when it has stood still out of the way for a while (`built`).
- * small: parked bicycles and mopeds (not ridable; □ near one says it is locked).
+ * small: parked bicycles and mopeds. With `bikes` (GameBikes.create(...), issue #195) each is a lazy Bicycle / Moped as
+ *        well (`smallVehicles`, to append to `vehicles` after every older vehicle); without it they are locked (lockedNear).
  * Drawing: every parked vehicle that is not built is an instance in one InstancedMesh per body type and level of detail
  *   (near: the shaped model within NEAR m of the camera; far: two boxes out to FAR m), so the whole fleet is about 20 draw
  *   calls. The instance lists are refilled from a 100 m tile grid when the camera has moved a few metres.
@@ -13332,7 +13841,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
   SHAPES.taxi = {...SHAPES.estate, sign: true};
   const C = {glass: 0x29323b, trim: 0x1e2124, tyre: 0x17181a, rim: 0xaab0b6, light: 0xe4ebef, red: 0xa3191c, plate: 0xf2f2ee, sign: 0xf6dc6a, cargo: 0xeeeeea, chassis: 0x2a2c2f, seat: 0x222326, chrome: 0xc4c8cc, orange: 0xe08a1e};
 
-  function create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok = () => true}) {
+  function create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok = () => true, bikes = null}) {
     const P = window.GameParking, TYPES = P.TYPES, COLOURS = P.COLOURS;
     // ---------- One material, paint by instance ----------
     const mat = new T.MeshStandardMaterial({vertexColors: true, roughness: .42, metalness: .22});
@@ -13452,10 +13961,11 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     function twoWheeler(type, b, far) {
       const t = TYPES[type], hl = t.L / 2;
       if (type === 'bicycle') {
-        for (const z of [-hl + .36, hl - .36]) b.add(new T.TorusGeometry(.34, .022, 4, 14), C.tyre, 0, b.at(0, .36, z, 0, Math.PI / 2));
+        for (const z of [-.53, .5]) b.add(new T.TorusGeometry(.32, .022, 4, 14), C.tyre, 0, b.at(0, .34, z, 0, Math.PI / 2));
         const tube = (z0, y0, z1, y1, r = .022) => {const len = Math.hypot(z1 - z0, y1 - y0);b.add(new T.CylinderGeometry(r, r, len, 5), 0, 1, b.at(0, (y0 + y1) / 2, (z0 + z1) / 2, Math.atan2(z1 - z0, y1 - y0)));};
-        tube(.16, .4, -.28, .8);tube(.16, .4, .05, .86);tube(.05, .86, -.28, .8);tube(.16, .4, .51, .36, .016);tube(.05, .86, .51, .36, .016);tube(-.28, .8, -.51, .36, .02);tube(-.28, .8, -.3, 1.0);
-        b.box(.13, .05, .26, 0, .9, .07, C.seat, 0);b.box(.5, .025, .025, 0, 1.0, -.3, C.trim, 0);
+        // The same frame as the one you ride (game-bikes.js), so nothing jumps when it is taken.
+        tube(.06, .33, -.43, .64, .026);tube(.06, .33, .17, .86);tube(.14, .82, -.37, .8);tube(.06, .33, .5, .34, .016);tube(.14, .82, .5, .34, .016);tube(-.43, .62, -.53, .34, .02);tube(-.43, .62, -.31, .99, .02);
+        b.box(.15, .05, .27, 0, .95, .21, C.seat, 0);b.box(.56, .025, .025, 0, .99, -.26, C.trim, 0);
         return;
       }
       if (far) {b.box(.3, .55, t.L * .85, 0, .55, 0, 0, 1);b.box(.2, .6, t.L * .9, 0, .3, 0, C.trim, 0);return;}
@@ -13519,7 +14029,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
         this.built = true;this.idle = 0;fleet.built.add(this);fleet.version++;scene.add(this.group);this.place();
       }
       unbuild() {
-        if (!this.built) return;scene.remove(this.group);
+        if (!this.built) return;scene.remove(this.group);this.parts = null;this.hands = null;
         for (const c of [...this.group.children]) this.group.remove(c);// shared geometry and materials stay
         this.taxiSign = null;this.built = false;fleet.built.delete(this);fleet.version++;moved(this.item);relayer(this);
       }
@@ -13571,6 +14081,12 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
         return {x: this.x - r.x * .37 - f.x * back, y: this.y + 1.24 + this.cab.dy - this.squash, z: this.z - r.z * .37 - f.z * back, yaw: this.yaw, pitch: this.pitch, roll: this.roll || 0};
       }
     }
+    // Bicycles and mopeds you can ride (issue #195): upright on their stand until somebody takes one.
+    const smallClass = {};
+    if (bikes) for (const [type, Base] of [['bicycle', bikes.Bicycle], ['moped', bikes.Moped]]) smallClass[type] = class extends lazy(Base) {
+      constructor(rec, p, yaw) {super(p.x, p.z, yaw, {lazy: true});this.fleetInit(rec);this.lean = 0;this.roll = 0;}
+      buildBody() {super.buildBody(this.colourHex);}
+    };
     class FleetBike extends lazy(VH.Motorcycle) {
       constructor(rec, p, yaw) {super(p.x, p.z, yaw, COLOURS[rec.colour][1], {lazy: true});this.fleetInit(rec);this.lean = -.12;this.roll = .12;}// on its side stand
       buildBody() {super.buildBody(this.colourHex);if (this.active) {this.hands.visible = true;this.arms.visible = true;}}
@@ -13582,12 +14098,13 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
       const v = it.v, k = tkey(v ? v.x : it.x, v ? v.z : it.z);
       if (it.tile !== k) {if (it.tile !== null) {const l = tiles.get(it.tile);l.splice(l.indexOf(it), 1);}if (!tiles.has(k)) tiles.set(k, []);tiles.get(k).push(it);it.tile = k;}
     }
-    const t0 = performance.now(), cars = [], small = [];let voids = 0, okMs = 0, checked = 0;
+    const t0 = performance.now(), cars = [], small = [], smallVehicles = [];let voids = 0, okMs = 0, checked = 0;
     for (const rec of plan.cars) {
       const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), v = rec.type === 'motorcycle' ? new FleetBike(rec, p, yaw) : new FleetCar(rec, p, yaw);
       moved(v.item);cars.push(v);
     }
     for (const rec of plan.small) {
+      if (smallClass[rec.type]) {const v = new smallClass[rec.type](rec, toWorld(rec.x, rec.s), localHeadingToYaw(rec.heading));moved(v.item);small.push(v.item);smallVehicles.push(v);continue;}
       const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), t = TYPES[rec.type], f = {x: -Math.sin(yaw), z: -Math.cos(yaw)}, r = {x: -f.z, z: f.x}, y = heightAt(p.x, p.z);
       const it = {x: p.x, z: p.z, y, yaw, rec, type: rec.type, colour: colourOf(rec.colour), name: nameOf(rec.type, rec.colour), m: new Float32Array(16), tile: null, state: 0};
       it.foot = {points: [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => ({x: p.x + f.x * a * t.L / 2 + r.x * b * t.W / 2, z: p.z + f.z * a * t.L / 2 + r.z * b * t.W / 2})), minY: y - .2, maxY: y + t.H, kind: 'vehicle'};
@@ -13595,7 +14112,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
       moved(it);small.push(it);
     }
     // Every parked one is solid from the start (a place that fails its check is taken out of the layer again).
-    layer = collision.parkedLayer([...cars.map(v => v.footprint()), ...small.map(it => it.foot)]);
+    layer = collision.parkedLayer([...cars.map(v => v.footprint()), ...small.map(it => it.v ? it.v.footprint() : it.foot)]);
     const buildMs = performance.now() - t0;
     // The game's check (ok), the same on every computer: a car that fails it is `void` (keeps its number, never drawn or in
     // the way). One that passes stands level on the ground with all its wheels down (unless somebody has moved it already).
@@ -13603,10 +14120,10 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
       if (it.state) return;const t = performance.now();checked++;
       if (it.v) {
         const v = it.v, r = v.rec, p = toWorld(r.x, r.s), yaw = localHeadingToYaw(r.heading), atPlace = v.x === p.x && v.z === p.z && v.yaw === yaw;
-        if (!ok({x: p.x, z: p.z, yaw, L: v.length, W: v.width, type: v.type}) && !keepIt && !v.built) {it.state = -1;if (v.fp) layer.remove(v.fp);v.void = true;v.y = -1e4;voids++;}
+        if (!ok({x: p.x, z: p.z, yaw, L: v.length, W: v.width, type: v.type, small: !!v.small}) && !keepIt && !v.built) {it.state = -1;if (v.fp) layer.remove(v.fp);v.void = true;v.y = -1e4;voids++;}
         else {
           it.state = 1;
-          if (atPlace && !v.built) {const sp = v.spawn && Math.abs(v.spawn[0] - v.x) < .002 && Math.abs(v.spawn[2] - v.z) < .002;v.settle(1);if (v.kind !== 'motorcycle') v.roll = v.terrainRoll || 0;if (sp) v.spawn = v.netGet();relayer(v);}
+          if (atPlace && !v.built) {const sp = v.spawn && Math.abs(v.spawn[0] - v.x) < .002 && Math.abs(v.spawn[2] - v.z) < .002;v.settle(1);if (v.small) {v.lean = 0;v.roll = 0;} else if (v.kind !== 'motorcycle') v.roll = v.terrainRoll || 0;if (sp) v.spawn = v.netGet();relayer(v);}
         }
       } else {
         const T = TYPES[it.type], f = {x: -Math.sin(it.yaw), z: -Math.cos(it.yaw)};
@@ -13683,10 +14200,10 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
       }
       return best;
     }
-    const stats = () => ({cars: cars.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
+    const stats = () => ({cars: cars.length, rideable: smallVehicles.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
     // Every place checked at once (tests and stills): returns how many were left.
     const checkAll = () => {const n = [...cars.map(v => v.item), ...small].filter(it => !it.state);n.forEach(it => check(it));return n.length;};
-    return {cars, small, group, lods, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
+    return {cars, small, smallVehicles, group, lods, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
   }
   return {create, NEAR, FAR};
 });
@@ -28234,7 +28751,7 @@ window.RIDES={"source":"Oslo Bysykkel open data (GBFS 2.3, https://gbfs.urbansha
       for (const d of docks) {const dd = Math.hypot(l.x - d.x, l.s - d.s) - (d.slots - 1) / 2 * SLOT;if (dd < bd) {bd = dd;best = d;}}
       return best;
     }
-    function bikesNear(d) {return ctx.vehicles.filter(v => v.kind === 'bicycle' && Math.abs(v.x - d.centre.x) < 12 && Math.abs(v.z - d.centre.z) < 12);}
+    function bikesNear(d) {return ctx.vehicles.filter(v => v.rental && v.kind === 'bicycle' && Math.abs(v.x - d.centre.x) < 12 && Math.abs(v.z - d.centre.z) < 12);}
     function recount(d) {
       const list = bikesNear(d).map(v => {const l = localOf(v);return {x: l.x, s: l.s, electric: v.electric, inUse: v.active || ctx.inUse(v)};});
       d.count = dockCount(d, list, SLOT);return d.count;
@@ -28778,6 +29295,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (k === 'scooter' || k === 'bicycle' || k === 'kayak') return null;
     if (k === 'car') return 'B';
     if (k === 'motorcycle') return 'A';
+    if (k === 'moped') return 'B';// a parked moped (issue #195): class B includes AM
     if (k === 'tipper' || k === 'lorry') return 'C';// a parked lorry (issue #113) needs class C like the site's tipper
     if (MACHINES.includes(k)) return 'M';
     if (k === 'crane' || k === 'tower') return 'G';
@@ -30741,7 +31259,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const wCar = worldFor(1.25), wBike = worldFor(.6);
     // The game's own check when a place first comes in sight: not in Construction City, not too steep, room round it between the
     // static solids (a car that fails keeps its number but is never drawn or in the way).
-    fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok: q => {
+    // Every parked bicycle and moped can be ridden (issue #195): game-bikes.js gives the fleet their classes.
+    const bikes = window.GameBikes ? window.GameBikes.create({T, lib, audio, VH}) : null;
+    fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
       // not in a bus or tram lane (issue #111): the bus's swept path and the car's half width (a refused place keeps its number)
       if (transit && !q.small && transit.keepClear(q.x, q.z, (q.W || 1.8) / 2, .15)) {transit.parked.fleet = (transit.parked.fleet || 0) + 1;return false;}
@@ -30776,6 +31296,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     policeCars.push(...police.makeCars(VH, places.map(c => ({x: c.at.x, z: c.at.z, yaw: c.yaw})), {notice: (t, s) => notice(t, s)}));
     vehicles.push(...policeCars);
   }
+  // The parked bicycles and mopeds you can ride (issue #195), after every older vehicle so their numbers stay.
+  if (fleet && fleet.smallVehicles) {fleet.smallVehicles.forEach((v, k) => {v.index = vehicles.length + k;});vehicles.push(...fleet.smallVehicles);}
   vehicles.forEach(v => {v.spawn = v.netGet();});
   vehicles.forEach(v => {if (!v.lazy) scene.add(v.group);});// a parked fleet vehicle adds its own when it is built
   vehicles.filter(v => v.kind === 'excavator').forEach(ex => {
@@ -30823,6 +31345,20 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   }
   const missionStart = () => {const p = toWorld(...D.vehicles.missionStart);return {x: p.x, z: p.z, y: heightAt(p.x, p.z), yaw: Math.atan2(-(ownStair.doorOutside.x - p.x), -(ownStair.doorOutside.z - p.z))};};
   {const s = missionStart(), f = {x: Math.sin(s.yaw), z: Math.cos(s.yaw)};place(s.x + f.x * 4, s.z + f.z * 4, s.yaw);}
+  // The pink pennyboard (issue #195, game-pennyboard.js): one lies by the street door of 17A, one at Schous plass; once you
+  // have picked one up it is yours, in the bag (use it to ride) or where you left it.
+  const penny = window.GamePennyboard ? (() => {
+    const safe = (x, z, y) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: y ?? heightAt(x, z), maxDistance: 3});
+    const s = missionStart(), r = {x: Math.cos(s.yaw), z: -Math.sin(s.yaw)}, sch = world.toWorld(-904.5, 1760.5);
+    // On the nearest path (asphalt) within reach, where there is one.
+    const paved = (x, z, reach) => {for (let d = 0; d <= reach; d += .5) for (let i = 0, n = Math.max(1, Math.round(d * 8)); i < n; i++) {const a = i / n * 2 * Math.PI, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;if (world.surfaceAt(px, pz) === 'asphalt') return [px, pz];}return [x, z];};
+    const spots = [[...paved(s.x + r.x * 1.3, s.z + r.z * 1.3, 4), s.yaw + 1.2], [...paved(sch.x, sch.z, 14), .4]].map(([x, z, yaw]) => {const p = safe(x, z);return p ? {x: p.x, z: p.z, y: p.y, yaw} : null;}).filter(Boolean);
+    return window.GamePennyboard.create({T, lib, scene, audio, collision, world: () => walkWorld, spots, store: localStorage, notice, safeSpot: safe, third: () => player.third,
+      surfaceAt: (x, z, y) => cc && cc.inside(x, z, y) ? cc.surfaceAt(x, z, y) : y - heightAt(x, z) > .4 ? 'tile' : world.surfaceAt(x, z),
+      onBadge: () => markBadge('pennyboard'),
+      onRide: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'board';player.lookYaw = 0;player.lookPitch = 0;player.air = null;player.jumpY = 0;chase.reset();},
+      onOff: (p, why) => {player.mode = 'foot';player.x = p.x;player.z = p.z;player.feet = p.y;player.pitch = 0;player.lookYaw = player.lookPitch = 0;$('speedo').hidden = true;if (why === 'fall') {player.dipT = 0;player.dipAmp = .25;}}});
+  })() : null;
   function setStance(next) {
     if (next === player.stance) return;
     if (stanceEye(next) > stanceEye(player.stance) && !collision.canStand(walkWorld, player, stanceEye(next), player.feet)) {notice('No room to stand up here.');return;}
@@ -31042,8 +31578,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function findPrompt() {
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
-    if (player.mode === 'skydive' || player.mode === 'kayak') return null;
-    if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
+    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board') return null;
+    if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
     if (player.mode === 'climb' || player.mode === 'hang' || player.mode === 'belay') return null;
@@ -31053,6 +31589,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     {const lp = living && living.busy ? living.prompt(null, player) : null;if (lp) return lp;}
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
+    {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -31152,7 +31689,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   }
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
   function thirdPersonTick(dt) {
-    const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0;
+    const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0, kick = 0;
     if (m === 'passenger' && v) {player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw + (player.lookYaw || 0);if (!third) passengerView(v);}
     if (third && (m === 'vehicle' || m === 'passenger') && v) {
       const a = v.hipAnchor(m === 'vehicle' ? 'd' : player.seat || 'p');
@@ -31165,6 +31702,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
         const rig = v.aircraft ? v.passRig || (v.passRig = {dist: v.chaseDist, up: v.chaseDist * .3 + v.gearH, aim: 1.2 + v.gearH, ahead: 6}) : v.chaseRig || (v.chaseRig = CH.rigFor(v));
         chaseCamera(dt, rig, 'road', v.y, 72);
       }
+    } else if (third && m === 'board' && penny && penny.riding) {
+      g = ownAvatar().group;const o = penny.poseOwn(g);stance = o.stance;kick = o.kick;
     } else if (third && m === 'kayak' && kayak && kayak.pose) {
       const k = kayak.pose;g = ownAvatar().group;g.position.set(k.x, k.y + .28, k.z);g.rotation.set(0, k.yaw, 0);
     } else if (third && m === 'drone') {
@@ -31174,7 +31713,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     if (ownDrone) ownDrone.visible = third && m === 'drone';
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
-    g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0});ownAv.update(dt, camera, false);
+    g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});ownAv.update(dt, camera, false);
   }
   function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
   function tryDrive(v) {
@@ -31451,8 +31990,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (basket.length) {const total = basket.reduce((t, b) => t + b.price, 0);bk.innerHTML = '<b>Basket</b>' + basket.map(b => `<div>${b.product.name}<span>${KR(b.price)}</span></div>`).join('') + `<div class="total">Total<span>${KR(total)}</span></div><small>Pay at the till</small>`;}
   }
   // The bag: what you have bought (D-pad ↓ / ↓ key on foot).
-  const USE = {beer: 'drink: +30 s drunk, a bottle for the deposit', soda: 'drink: a bottle for the deposit', energy: 'drink: 15 s of 3× speed', food: 'eat: sobers you up', coffee: 'drink: hot, sobers you up a little', wood: 'empty onto the firepit (+3)'};
-  const bagItems = () => Object.entries(wallet.bag).map(([id, n]) => ({p: shops.products.find(x => x.id === id), n})).filter(e => e.p);
+  const USE = {beer: 'drink: +30 s drunk, a bottle for the deposit', soda: 'drink: a bottle for the deposit', energy: 'drink: 15 s of 3× speed', food: 'eat: sobers you up', coffee: 'drink: hot, sobers you up a little', wood: 'empty onto the firepit (+3)', board: 'put it down and ride it'};
+  const bagItems = () => [...Object.entries(wallet.bag).map(([id, n]) => ({p: shops.products.find(x => x.id === id), n})).filter(e => e.p), ...(penny && penny.inBag() ? [{p: penny.item, n: 1}] : [])];
   function openBag() {bag = {sel: 0, stick: false};watch.hide();renderBag();}
   function renderBag() {
     const el = $('bag');el.hidden = !bag;if (!bag) return;const items = bagItems();bag.sel = Math.max(0, Math.min(bag.sel, items.length - 1));
@@ -31470,6 +32009,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     renderBag();input.move.x = input.move.y = 0;['cross', 'circle', 'up', 'down', 'square', 'triangle'].forEach(b => input.pressed.delete(b));
   }
   function useItem(p) {
+    if (p.use === 'board') {bag = null;renderBag();if (player.mode !== 'foot' || player.air || !penny.use(player)) notice('Stand on the ground first.', 2);return;}
     if (p.use === 'wood') {
       if (Math.hypot(player.x - FIRE_POS.x, player.z - FIRE_POS.z) > 8) {notice('Take the firewood to the firepit in the park first.', 3);return;}
       for (let i = 0; i < 3; i++) setTimeout(() => {fire.throwLog({x: player.x, y: player.feet + 1.3, z: player.z});mp.addWood();}, i * 350);notice('You empty the sack of firewood onto the fire.', 3);markBadge('fire');
@@ -31694,6 +32234,26 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const k = kayak && kayak.prompt(player);if (k) return {text: k.text, act: () => startKayak(k.rack.i)};
     return null;
   }
+  // Riding the pennyboard (issue #195): the board's own physics in game-pennyboard.js; here the camera and the speedometer.
+  const BOARD_RIG = {dist: 3.4, up: 1.5, aim: 1.1, ahead: .6};
+  function updateBoard(dt, input, dl) {
+    if (viewPressed(input)) toggleThird();
+    if (player.third) orbitInput(input, dt, true);
+    else {
+      player.lookYaw = Math.max(-2.2, Math.min(2.2, (player.lookYaw || 0) - input.mouse.dx * .0024 * sensitivity.mouse - input.look.x * 2.2 * dt));player.lookPitch = Math.max(-1.3, Math.min(.9, (player.lookPitch || 0) - input.mouse.dy * .0024 * sensitivity.mouse - input.look.y * 1.6 * dt));
+      if (!input.mouse.dx && !input.look.x) player.lookYaw *= Math.max(0, 1 - dt * 1.5);
+    }
+    const r = penny.ride(dt * worldScale(), input, {third: player.third, drunk: dl});if (!r || r.done) return;
+    player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
+    if (player.third) {chaseAt.x = r.x;chaseAt.y = r.y;chaseAt.z = r.z;chaseAt.yaw = r.yaw;chaseCamera(dt, BOARD_RIG, 'road', r.y, 70);}
+    else {
+      // Standing or rolling slowly you look down at the board and your feet; pushing off, the view comes up to the way ahead.
+      player.boardLook = (player.boardLook ?? -1.2) + ((r.speed < 1.2 ? -1.2 : r.speed > 3 ? -.22 : -1.2 + (r.speed - 1.2) / 1.8 * .98) - (player.boardLook ?? -1.2)) * Math.min(1, dt * 2.5);
+      camera.position.set(r.x, r.y + 1.52 - r.drop, r.z);camera.rotation.order = 'YXZ';
+      camera.rotation.set(Math.max(-1.45, r.pitch * .5 + player.lookPitch + player.boardLook), r.yaw + player.lookYaw, -r.roll);if (camera.fov !== 70) {camera.fov = 70;camera.updateProjectionMatrix();}
+    }
+    $('speedo').hidden = false;$('speedo').textContent = penny.hud();
+  }
   function startKayak(i) {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'kayak';player.lookYaw = 0;player.lookPitch = 0;notice(kayak.start(i), 8);}
   function updateKayak(dt, input, dl) {
     // R3 / V: first ↔ third person (issue #129: the shared chase camera and your avatar in the cockpit).
@@ -31782,7 +32342,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     input.freeLook = flying && (k('ShiftLeft') || k('ShiftRight') || mouse.right);
     if (mouse.left) input.r2 = Math.max(input.r2, 1);if (mouse.right && !flying) input.l2 = Math.max(input.l2, 1);
     if (mouse.leftUp) input.released.add('mouseLeft');if (mouse.leftEdge) input.pressed.add('mouseLeft');
-    if (k('KeyW') && player.mode === 'vehicle') input.r2 = 1;if (k('KeyS') && player.mode === 'vehicle') input.l2 = 1;
+    const wheels = player.mode === 'vehicle' || player.mode === 'board';if (k('KeyW') && wheels) input.r2 = 1;if (k('KeyS') && wheels) input.l2 = 1;
     mouse.dx = mouse.dy = 0;mouse.leftEdge = mouse.leftUp = false;mouse.wheel = 0;keyEdges.clear();
     if (edges.length || (st && (Math.abs(st.move.x) + Math.abs(st.move.y) + Math.abs(st.look.x) + Math.abs(st.look.y) > 0))) audio.resume();
     return input;
@@ -31955,7 +32515,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     else if (player.mode === 'hang') updateHang(dt, input, dl);
     else if (player.mode === 'belay') updateBelay(dt, input, dl);
     else if (player.mode === 'kayak') updateKayak(dt, input, dl);
+    else if (player.mode === 'board') updateBoard(dt, input, dl);
     else updateFoot(dt, input, dl);
+    if (penny) penny.tick(dt, input, player);
     if (player.air && player.mode !== 'foot' && player.mode !== 'minigame') {player.air = null;player.jumpY = player.jumpV = 0;}// got into a seat mid-jump
     // Other vehicles: parked ones idle (far ones are hidden and skipped), ones driven by other players are posed by the lobby.
     cullT -= dt;if (cullT <= 0) {cullT = .4;for (const v of vehicles) {const near = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < (v.cullDistance || 170);v.group.visible = near || v === player.vehicle;}remoteDyn = vehicles.some((v, i) => mp.remoteDriven(i));}
@@ -32577,6 +33139,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (player.mode === 'climb' && gym.climber.state !== 'off') {const c = gym.climber, ps = c.pose();s.p = [r(ps.feet.x), r(ps.feet.y), r(ps.feet.z)];s.y = r(ps.yaw);s.st = ps.hang ? 'hang' : 'climb';s.cr = c.route.id;}
     // Kayaking (issue #45): sitting in a kayak on Akerselva; running (the librarian in Deichman shushes runners, issue #47).
     if (player.mode === 'kayak' && kayak && kayak.pose) {const k = kayak.pose;s.st = 'sit';s.p = [r(k.x), r(k.y + .28), r(k.z)];s.y = r(k.yaw);s.ky = [r(k.x), r(k.y), r(k.z), r(k.yaw)];}
+    if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
@@ -32832,6 +33395,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
     onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)),
+    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
     showTag: id => (!paintball || !paintball.rules.inGame() || !paintball.rules.memberPlaying(id) || paintball.rules.teamOfMember(id) === paintball.rules.myTeam()) && (!arsenal || arsenal.showTag(id))});
@@ -32894,7 +33458,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Rathkes gate 1C (issue #72): the same lamp lights the room or stair landing of flat 501 you are in.
     const rl = !tw && r501 ? rathkes.lampAt(player.x, player.z, player.feet) : !tw && homeAt ? (l => l && {...l, reach: l.distance})(homes.lampAt(player.x, player.z, player.feet)) : !tw && golfIn ? mgl.lampAt(player.x, player.z, player.feet) : !tw && policeIn ? police.lampAt(player.x, player.z, player.feet) : null;
     if (tw) {const l = tw.t.stair.lampAt({x: tw.l.x, z: tw.l.z}, player.feet - tw.t.matrix.elements[13]);if (l) {const p = new T.Vector3(l.x, l.y, l.z).applyMatrix4(tw.t.matrix);towerLamp.position.copy(p);towerLamp.intensity = 5.5;towerLamp.distance = 7;}} else if (rl) {towerLamp.position.set(rl.x, rl.y, rl.z);towerLamp.intensity = rl.power;towerLamp.distance = rl.reach;} else towerLamp.intensity = 0;
-    if (!['vehicle', 'passenger', 'jumpseat', 'skydive', 'kayak'].includes(player.mode)) $('speedo').hidden = true;
+    if (!['vehicle', 'passenger', 'jumpseat', 'skydive', 'kayak', 'board'].includes(player.mode)) $('speedo').hidden = true;
     const dl = drunkLevel();$('drunk').hidden = !dl;if (dl) $('drunk').textContent = `Drunk · ${Math.ceil(drunk)} s`;
   }
 
@@ -33192,7 +33756,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   Object.assign(window.haarklousGame, {licences: lic, licBegin, licVehicle, openLicPlace, openLicPhone, schoolCar, schoolBike, LIC_SIGNS});
   Object.assign(window.haarklousGame, {police, policeCars});// issue #140
   Object.defineProperty(window.haarklousGame, 'licTest', {get: () => licTest});
-  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH});
+  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH, penny});
   Object.assign(window.haarklousGame, {renderer, chase, orbit, toggleThird});Object.defineProperties(window.haarklousGame, {third: {get: () => player.third}, ownAvatar: {get: () => ownAv}, ownDrone: {get: () => ownDrone}});// third person (issue #129)
   // Minigolf (issue #114): paying, the bar's drinks (the same drunk effect as a beer), records and badges, the shared clock.
   if (mgl) {

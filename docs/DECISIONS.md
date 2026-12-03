@@ -9,6 +9,7 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Ride every bike in the streets, and the pink pennyboard (issue #195): every parked bicycle (about 25 km/h pedalling, no licence) and moped (45 km/h, class B) can be ridden with □; it stays where you leave it, online too. An 18-inch pink pennyboard lies by the street door of 17A and one at Schous plass: pick one up and it is yours, in your bag. Use it from the bag to ride: R2 / W push (about 18 km/h on the flat, faster downhill), lean to carve, L2 / S foot brake, ✕ / Space ollie; □ step off, hold □ pick it up. A kerb or wall hit fast, or stairs, throw you off. Others see you ride. Badge 🛹 Pink cruiser (500 m).
 - Car drifting (issue #196): ✕ / Space is the handbrake. Pull it in a turn and the back slides out; keep the throttle and the steering to hold the slide, let go of the steering (or steer the other way) to catch it. Strong cars can slide on the throttle alone. Rain, snow and ice give less grip. Tyre squeal, smoke, skid marks that fade, a little camera turn and controller rumble. A drift scores points (🌀 on the speedometer); a long one pays a few kroner. Lorries hardly slide. Badge 🌀 Sideways.
 - Beds: your spawn point (issue #185): □ beside your bed (17A, a flat you own, Rathkes gate 501) to sleep there; you start there and wake there after a knock-out in a mission; □ again resets it; 🛏 on the map.
 - Camouflage covers the whole body (issue #182): arms, legs, body, gloves and a balaclava; also the team clothes in team deathmatch.
@@ -92,6 +93,34 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · Ride every bike in the map, and a pink pennyboard (issue #195)
+- **What:**
+  - **Bicycles and mopeds:** all 1061 parked bicycles and mopeds (the ones in bike racks and by the kerbs) can now be ridden. Before, □ said "locked".
+    - Bicycle: R2 / W pedal, about 25 km/h on the flat (a little less on a real street), faster downhill. No licence.
+    - Moped: R2 / W throttle, 45 km/h at most (governed), its own engine sound. Needs class B (B includes AM).
+    - L2 / S brake, left stick steer, R3 / V first / third person, □ get off. It stays where you leave it, also for the others in the lobby.
+    - The bicycle you ride has the same shape as the parked one, in its own colour, with turning wheels, pedals and bars and your hands on the bars.
+  - **The pennyboard:** an 18-inch (46 cm) pink plastic board with a waffle top, a kicktail, silver trucks and turquoise wheels.
+    - One lies by the street door of 17A (on the path), one at Schous plass by the table tennis table. □ picks it up; it is yours and goes in your bag.
+    - Bag (D-pad ↓ / ↓) → use it: you put it down and step on.
+    - R2 / W push: each push is a kick of about 1 m/s; hold the button and you push in a steady rhythm, up to about 18 km/h on the flat.
+    - Left stick / A D: lean to carve (a tight turn, about 1.6 m radius slow; wider when fast). Standing still it turns on the spot.
+    - L2 / S: foot brake (from 18 km/h to a stop in about 1.5 s).
+    - ✕ / Space: ollie, about 34 cm high – enough for a kerb.
+    - Smooth and fast on asphalt; gravel and grass slow it down a lot. Downhill it rolls faster and faster; over 35 km/h it starts to wobble.
+    - A kerb hit at more than about 4 km/h, a wall hit fast, stairs or a very hard landing: a short tumble and you are off. Slowly into a kerb, the wheels just stop.
+    - □ step off: the board stays there (□ beside it steps on again). Hold □: step off and pick it up.
+    - First person: standing or slow you look down at the board and your shoes; pushing off the view comes up. Third person: you stand side-on, left foot forward, and push with the right foot.
+    - The rolling sound changes with the speed and the ground; push, ollie, landing and fall sounds.
+    - Online: others see you on the board, side-on, with your lean and your pushes.
+    - Badge 🛹 Pink cruiser (100 kr): ride it 500 m.
+- **Why:** issue #195, the owner: "Any bike in the map that isn't a bicycle? Any normal bike? Should be possible to ride. Also, you should be able to ride an 18-inch pink pennyboard."
+- **Decisions:** the parked bikes are lazy vehicles like the parked cars (instances until somebody rides one), and their vehicle numbers come after every older vehicle (after the police cars: 8171–9231), so older numbers do not change. The city bikes and e-scooters are unchanged (the docks only count the rental bikes now). The pennyboard is not a vehicle: it is a mode of its own (`player.mode === 'board'`) on the walking collision, so it goes where you can walk (paths, squares, indoors) and needs no Worker change. Hold □ picks it up because □ alone is step off.
+- **Where:** `game-bikes.js` (new: Bicycle, Moped), `game-fleet.js` (the parked ones are riders now; the parked bicycle model matches), `game-pennyboard.js` (new: the physics, the model, the bag item, the found boards, the lobby pose), `game-main.js` (wiring: vehicle numbers, the bag, the board mode, camera, prompt, the lobby), `game-avatars.js` (stance `board`), `game-multiplayer.js` (hooks `afterPose`, `onDrop`), `game-licences.js` (moped = B), `game-rentals.js` (docks count rental bikes only), `game-audio.js` (moped engine, board sounds), `game-badges.js` (badge), `game-progress.js` (key `haarklous-pennyboard-v1`), `index.html` (controls), `tests/bikes.test.cjs`, `tests/pennyboard.test.cjs`.
+- **Checked:** `node --test tests/pennyboard.test.cjs tests/bikes.test.cjs` (push, rhythm, top speed, coasting by surface, downhill, carve radius, kick turn, brake, kerb fall / stop / ollie / drop, stairs, wall, hard landing, saved state; bike and moped speeds; licences). In the browser (headless Chrome, a fake controller): a parked green bicycle – the prompt "□ Ride the green bicycle", ridden in first and third person, left 10 m away, it went back to an instance and stayed there; a moped ridden (Licensed badge after granting B); on a long flat street the bicycle reached 23.8 km/h and the moped 44.3 km/h. The pennyboard: the prompt by 17A, picked up, used from the bag, pushed to 17.3 km/h in 6 s on a flat street, an ollie, tap □ (it stays, the prompt to step on), hold □ (back in the bag); downhill without pushing on a real 5 % street (local x −244, z 68): 0.9 → 13.2 km/h in 8 s. Screenshots of the board by 17A and at Schous plass, first person looking down at the board and the shoes, third person pushing and side-on, and another player on a board (posed by the lobby's hook).
+- **Not checked:** two real players online (the lobby pose was checked with a stand-in avatar); a real DualShock 4; the speed wobble and a fall on real stairs in the browser (Node-tested).
+- **Status:** branch `feat/drift-bikes-pennyboard`, not merged yet.
 
 ### 2026-12-03 · Car drifting is easier (issue #196)
 - **What:** a slide model on top of the old car model. Normal driving is exactly as before (Node test: same numbers).
