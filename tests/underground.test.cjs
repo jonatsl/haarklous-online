@@ -122,3 +122,19 @@ test('the explorer map: blank at first, fills in with what you can see, saved an
   const saved = ex.save(), ex2 = UL.explorer(L, saved);assert.equal(ex2.count, ex.count);assert.deepEqual(Array.from(ex2.seen), Array.from(ex.seen));
   assert.equal(UL.explorer(L, 'not base64!!').count, 0);
 });
+
+test('the street outside the 7-Eleven: the hatch is in paving, no tree beside it, the ground cut round it', () => {
+  window.UndergroundLayout = UL;
+  require(path.join(root, 'game-underground.js'));// sets window.GameUnderground
+  const copy = districts.map(d => ({...d, trees: d.trees.slice(), areas: d.areas.slice(), cuts: (d.cuts || []).slice()}));
+  const E = UL.entrancePoint(go.roads), near = d => d.trees.filter(t => Math.hypot(t.x - E.x, t.s - E.s) < 3.5).length;
+  assert.ok(copy.some(near), 'a mapped tree stands beside the hatch before');
+  const got = window.GameUnderground.prepare(copy);
+  assert.ok(got && Math.hypot(got.x - E.x, got.s - E.s) < 1e-9);
+  assert.equal(copy.reduce((a, d) => a + near(d), 0), 0, 'no tree within 3.5 m of the hatch');
+  const g2 = copy.find(d => d.name === 'gamle-oslo'), pave = g2.areas.find(a => a.k === 'pavement');
+  assert.ok(pave, 'a pavement area round the hatch');
+  const P = [];for (let i = 0; i < pave.o.length; i += 2) P.push([pave.o[i], pave.o[i + 1]]);
+  for (const [dx, ds] of [[0, 0], [1.8, 0], [-1.8, 0], [0, 1.8], [0, -1.8]]) assert.ok(inPoly(E.x + dx, E.s + ds, P), 'the paving reaches round the collar');
+  assert.ok(g2.cuts.some(c => c.every(([x, s]) => Math.abs(Math.hypot(x - E.x, s - E.s) - 1.35) < 1e-6)), 'the hole in the ground');
+});
