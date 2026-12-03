@@ -1,5 +1,5 @@
 /* Procedural soundtrack (Web Audio API, no sound files). Every track is composed here as notes and synthesised live,
- * scheduled bar by bar 4 s ahead on the audio clock (see `due`), and loops seamlessly.
+ * scheduled bar by bar 8 s ahead on the audio clock (see `due`), and loops seamlessly.
  *   main      "Torshov Evening" – calm lo-fi / ambient (electric piano, pad, soft bass, brushed drums, bells), D major,
  *                                  72 bpm, 45 bars = exactly 150 s (2.5 minutes)
  *   discgolf  "Fairway Breeze"  – breezy acoustic guitar picking, shaker, claps, whistled tune, G major, 96 bpm, 32 bars = 80 s
@@ -421,12 +421,12 @@
 
   // ---------- The music's clock (issue #244) ----------
   // Bars are put on the audio clock (ctx.currentTime, which the sound card keeps) AHEAD seconds before they sound, by a timer.
-  // The page can stand still for a long moment (a big memory clean-up, a map piece being built, a very slow frame); the sound
-  // card plays on what is already on the clock, so a stand-still shorter than AHEAD is not heard. It used to be 1.2 s, so
-  // every longer stand-still made a hole. After a still longer one the music goes on at once, never with a burst of late notes.
+  // The page can stand still for a long moment (a big memory clean-up, a map piece being built, a very slow frame: up to
+  // 6 s measured); the sound card plays on what is already on the clock, so a stand-still shorter than AHEAD is not heard.
+  // It used to be 1.2 s, so every longer stand-still made a hole. After a still longer one the music goes on at once, never with a burst of late notes.
   // s = {nextT, bar} (changed in place); keepGrid: skip the missed bars and stay on the bar lines (the record: in step with
   // the lobby). -> {list: [[bar, t], ...] to render, lost: seconds of music that were not played (0 = no hole)}
-  const AHEAD = 4;
+  const AHEAD = 8;
   function due(s, now, barLen, bars, ahead = AHEAD, keepGrid = false) {
     let lost = 0;
     if (s.nextT < now) {
@@ -480,16 +480,19 @@
     // The soundtrack steps back (0..1) while a record or the TV is heard.
     function duck(k) {k = Math.max(0, Math.min(1, k));if (Math.abs(k - duckK) < .01) return;duckK = k;if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .4);}
     function lane(name) {
-      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;dry.connect(out.master);wet.connect(out.reverb);lanes[name] = {name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0};}
+      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;lanes[name] = {name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0, on: false};}
       return lanes[name];
     }
+    // A lane that has faded out is taken off the output, so the bars it had already put on the clock cost nothing.
+    function wire(L, on) {if (L.on === on) return;L.on = on;try {if (on) {L.bus.dry.connect(out.master);L.bus.wet.connect(out.reverb);} else {L.bus.dry.disconnect();L.bus.wet.disconnect();}} catch {}}
     function fade(L, to, dur) {const now = ctx.currentTime;for (const g of [L.bus.dry.gain, L.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(to, now + dur);}}
-    // Crossfade to a track (null = silence). A track that comes back continues where it left off.
+    // Crossfade to a track (null = silence). A track that comes back continues where it left off (after the bars it had
+    // already put on the clock, so two bars never play over each other).
     function play(name) {
       if (name !== null && !TRACKS[name]) name = null;
       if (name === current) return;current = name;if (!ctx) return;
       for (const L of Object.values(lanes)) if (L.name !== name && L.active && !L.until) {fade(L, 0, 2.5);L.until = ctx.currentTime + 2.6;}
-      if (name) {const L = lane(name);if (!L.active) {L.active = true;L.nextT = ctx.currentTime + .12;}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
+      if (name) {const L = lane(name);wire(L, true);if (!L.active) {L.active = true;L.nextT = Math.max(L.nextT, ctx.currentTime + .12);}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
       tick();
     }
     function tick() {
@@ -497,7 +500,7 @@
       const now = ctx.currentTime;
       for (const L of Object.values(lanes)) {
         if (!L.active) continue;
-        if (L.until && now > L.until) {L.active = false;L.until = 0;continue;}
+        if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);continue;}
         const beat = 60 / L.def.bpm, d = due(L, now, beat * L.def.beats, L.def.bars);
         if (d.lost > 0) {stats.skips++;stats.lostS += d.lost;}
         for (const [bar, t] of d.list) {stats.bars++;L.def.render(kit, L.bus, bar, t, beat, barSeed(L.name, bar));}

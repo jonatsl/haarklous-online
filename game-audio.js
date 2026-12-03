@@ -11,7 +11,7 @@
  * Steady sound (issue #150): one context with a large output buffer ('playback'), one master limiter, at most MAX_VOICES
  * one-shot sounds at once (the oldest gives way), engines glide (smoother when the frame rate is low) and only write a value
  * that changed, nothing non-finite reaches an AudioParam, and the sound starts again by itself after the browser or a
- * device change paused it.
+ * device change paused it (issue #244: a device change no longer stops and starts the output).
  */
 (function (root, factory) {
   root.GameAudio = factory();
@@ -48,20 +48,25 @@
       try {const r = ctx.resume();if (r && r.catch) r.catch(() => {});} catch {}
     }
     function resume() {if (!init()) return;wake();}
-    // A sound device came or went (a PS4 controller on USB has its own speaker; a Bluetooth headset changes to its
-    // hands-free mode when a microphone opens): stop and start the output, so it opens again on the device Windows uses now.
+    // The output device failed ('error', newer browsers): stop and start the output, so it opens again on the device Windows
+    // uses now. (A device that only came or went is not a reason: the browser moves the sound to the new default device by
+    // itself, and stopping the output for it made a cut of 0.1-0.5 s at every 'devicechange', issue #244.)
     function restart() {
       if (!ctx || ctx.state !== 'running' || restarting) return;restarting = true;
-      ctx.suspend().then(() => ctx.resume()).catch(() => {}).then(() => {restarting = false;if (ctx.state !== 'running') wake(true);});
+      // A device that is gone can leave suspend() or resume() unanswered: after 3 s wake() may try again (it used to wait for ever).
+      const done = () => {if (!restarting) return;restarting = false;if (ctx.state !== 'running') wake(true);};setTimeout(done, 3000);
+      ctx.suspend().then(() => ctx.resume()).catch(() => {}).then(done);
     }
     function watch() {
       ctx.onstatechange = () => {if (ctx.state !== 'running') wake(true);};
-      if (ctx.addEventListener) ctx.addEventListener('error', restart);// the output device failed (newer browsers)
+      if (ctx.addEventListener) ctx.addEventListener('error', restart);
       document.addEventListener('visibilitychange', () => {if (!document.hidden) wake(true);});
       for (const e of ['focus', 'pageshow', 'gamepadconnected']) window.addEventListener(e, () => wake(true));
       for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
+      // A resume the browser turned down is tried again every second (before, only a click, key or focus tried again).
+      setInterval(() => {if (!document.hidden) wake();}, 1000);
       const md = navigator.mediaDevices;
-      if (md && md.addEventListener) md.addEventListener('devicechange', () => {clearTimeout(devTimer);devTimer = setTimeout(() => {restart();if (api.ondevicechange) try {api.ondevicechange();} catch {}}, 1200);});
+      if (md && md.addEventListener) md.addEventListener('devicechange', () => {clearTimeout(devTimer);devTimer = setTimeout(() => {wake(true);if (api.ondevicechange) try {api.ondevicechange();} catch {}}, 1200);});
     }
     const now = () => ctx.currentTime;
     function noise(loop = true) {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.loop = loop;s.loopStart = Math.random();return s;}

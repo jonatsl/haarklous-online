@@ -17,9 +17,9 @@ function simulate(stalls, ahead = M.AHEAD, barLen = 60 / 72 * 4, keepGrid = fals
   return {played, lost, holes};
 }
 
-test('the music is on the audio clock 4 s ahead: stand-stills up to almost 4 s make no hole and no shift', () => {
-  assert.ok(M.AHEAD >= 4);
-  const {played, holes, lost} = simulate([[10, .5], [20, 1.5], [33, 2.5], [50, 3.6], [80, 3.85]]);
+test('the music is on the audio clock 8 s ahead: stand-stills up to almost 8 s make no hole and no shift', () => {
+  assert.ok(M.AHEAD >= 8);
+  const {played, holes, lost} = simulate([[10, .5], [20, 1.5], [33, 3.5], [50, 6.2], [80, 7.85]]);
   assert.strictEqual(holes, 0);assert.strictEqual(lost, 0);
   const barLen = 60 / 72 * 4;
   for (let i = 1; i < played.length; i++) {
@@ -35,13 +35,13 @@ test('the old 1.2 s look-ahead made holes in the music at stand-stills of 1.5–
 });
 
 test('after a stand-still longer than the look-ahead the music goes on at once, with no burst of missed notes', () => {
-  const {played, holes, lost} = simulate([[30, 9]]);
-  assert.strictEqual(holes, 1);assert.ok(lost > 0 && lost < 9);
+  const {played, holes, lost} = simulate([[30, 12]]);
+  assert.strictEqual(holes, 1);assert.ok(lost > 0 && lost < 12);
   // No two bars start closer than a bar apart (no squeezed-in catch-up).
   for (let i = 1; i < played.length; i++) assert.ok(played[i][1] - played[i - 1][1] > 60 / 72 * 4 - 1e-9);
 });
 
 test('the record player keeps its bar lines (in step with the lobby) after a stand-still', () => {
-  const barLen = 2.5, {played} = simulate([[30, 9]], M.AHEAD, barLen, true);
+  const barLen = 2.5, {played} = simulate([[30, 14]], M.AHEAD, barLen, true);
   for (const [bar, t] of played) {const k = Math.round((t - .12) / barLen);assert.ok(Math.abs(t - .12 - k * barLen) < 1e-9);assert.strictEqual(bar, k % 45);}
 });
