@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- (none)
+- No invisible walls across streets (issue #226, branch `fix/vogts-wall`): Vogts gate is open end to end (its old wall went on 4 Nov); the metro tunnel mouths no longer stand across Trondheimsveien by Sinsen and Grefsenveien at Storo; street lamps that hang over the street on a wire no longer stand as poles in the lanes; a test walks every street of the map and fails on a wall across one.
 
 On `main`:
 - More of Bygdøy and the fjord (issue #219, last part, PR #223, merged and live 3 Dec 2026): most of the north and middle of Bygdøy, the land by Bygdøynes and one piece in the south of Bygdøy now have their streets and buildings (about 630 more). The parked vehicles in the west were planned again on the new map.
@@ -112,6 +112,17 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · No invisible walls across streets (issue #226)
+- **What the wall was:** the owner's wall across Vogts gate stood where the gamle-oslo district (south) met the Myren piece (north): from 4 Nov 2026 back, there was no walk floor between them (local s 520 … 600, around (-844, 599) on Vogts gate, just south of Sandaker), so walkers and cars stopped at a straight line from building to building while trams ran through. It went with PR #80 (4 Nov 2026, the gamle-oslo / Myren seam, commit 9c96a94). A rebuilt game from before #80 still shows it: the new test stops at s 520 going south and s 600 going north, and finds walls on Holsts gate, Sandakerveien and Valdresgata at the same seam.
+- **Still on today's main (found while checking and fixed here):**
+  - Driving Vogts gate: the car stopped about every 25 m on street lamps that OpenStreetMap puts in the middle of the street (they hang on wires there in real life, e.g. (-733, 326) about 1 m off the centre line). Lamps inside a carriageway now hang 6.4 m up on a span wire between the two pavements, with no pole and no solid.
+  - Metro tunnel mouths drawn across streets: on Trondheimsveien by Sinsen (297, -17) a white tunnel roof and walls stood across the road with the tram running through it, and on Grefsenveien at Storo (82, -975) the side walls stood in the lanes. A tunnel mouth whose roof would stand out of a carriageway is now not built (5 of 21: Sinsen, two at Storo, and two on the east lines at (1390, 1049) and (1470, 2689)); the trains still run there. The solid walls of the other mouths are now exactly as high as the drawn walls (they were up to 1.2 m higher).
+- **Why:** issue #226 (the owner: an invisible wall across Vogts gate where the tram goes; walking and driving cannot pass).
+- **Where:** `game-transit.js` (`portalWalls`, `portalInStreet`, skipped mouths in `portals.skipped`), `surroundings.js` (hung lamps, `streetLamps`), `night-lights.js` (lamp lights at the hung height), new test `tests/through-streets.test.cjs` (walks Vogts gate on the centre line, both tram lines and both pavements, both ways; walks every car street on the map and fails on a wall across one; checks the old seam gap is found; checks the tunnel mouth solids), `haarklous-game.html`; docs. No Worker change, no new controls, vehicles unchanged (12,598).
+- **Left as it is (the map-wide scan, listed in HANDOFF):** streets that run into buildings (e.g. Edvard Griegs allé, Mastrups gate, Tore Hunds vei, Eikenga, the Bjørvika trunk roads under a building), streets at the fenced edges of the districts, prison and other walls on service roads, the Helsfyr station entrance on a service road, the Darres gate bridge railing (walkers pass), and the 10–30 cm steps of some places' entrance slabs on pavements (Lincoln Sports Bar, Sushi Thai, Frida on Vogts gate). The metro at Grefsenveien now goes into the ground there without a tunnel mouth (its height was not changed).
+- **Checked:** in headless Chrome on the built game: Vogts gate walked 1,164 m on the centre line and both tram lines in both directions with no stop, and driven in all lanes with no stop; W-key walks through the old Trondheimsveien and Grefsenveien mouths; the scan of 6,634 streets (579 km) finds no wall across a street except the list above; screenshots before and after. The new test passes; the whole suite and load check: see below.
+- **Status:** branch `fix/vogts-wall`, PR to come.
 
 ### 2026-12-03 · More of Bygdøy and the fjord (issue #219, last part)
 - **What:**
