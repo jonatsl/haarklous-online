@@ -441,6 +441,7 @@
       ok: c => {
         const p = toWorld(c.x, c.s), h = heightAt(p.x, p.z), yaw = localHeadingToYaw(c.heading), f = {x: -Math.sin(yaw), z: -Math.cos(yaw)};c.at = p;c.yaw = yaw;
         if ((cc && cc.cutsGround(p.x, p.z)) || (RB && RB.over(p.x, p.z))) return false;// (not on or under a road bridge, issue #139)
+        if (world.passageAt && world.passageAt(p.x, p.z)) return false;// (not in a street's passage through a building, issue #231)
         if (Math.abs(heightAt(p.x + f.x * 2, p.z + f.z * 2) - heightAt(p.x - f.x * 2, p.z - f.z * 2)) > .9) return false;
         return [0, 1.6, -1.6].every(k => collision.canStand(w, {x: p.x + f.x * k, z: p.z + f.z * k}, 1.4, h));
       }});
@@ -451,7 +452,7 @@
     for (const v of vehicles) {
       if (v.aircraft || v.site || v.y > heightAt(v.x, v.z) + 1) continue;
       const qs = transit.keepClear(v.x, v.z, (v.width || 1.8) / 2);if (!qs) continue;
-      const q = qs.find(p => collision.canStand(w, p, 1.4, heightAt(p.x, p.z)) && !vehicles.some(o => o !== v && Math.hypot(o.x - p.x, o.z - p.z) < 4.5));
+      const q = qs.find(p => collision.canStand(w, p, 1.4, heightAt(p.x, p.z)) && !(world.passageAt && world.passageAt(p.x, p.z)) && !vehicles.some(o => o !== v && Math.hypot(o.x - p.x, o.z - p.z) < 4.5));
       if (q) {v.x = q.x;v.z = q.z;v.groundPrev = undefined;v.y = heightAt(q.x, q.z);if (v.place) v.place();transit.parked.moved++;} else transit.parked.left++;
     }
   }
