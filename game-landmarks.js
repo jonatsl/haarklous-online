@@ -85,7 +85,17 @@
       const P = (a, b) => [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b];
       const wallMat = new T.MeshStandardMaterial({map: churchTex, color: new T.Color(l.wall), roughness: .85}), slate = new T.MeshStandardMaterial({map: roofTex, color: new T.Color(l.spire), roughness: .55, metalness: .25});
       const side = l.tower.side, end = l.tower.end, eave = yb + l.eave, spireH = l.top * .42, towerTop = yb + l.top - spireH;
-      put(wallsGeo(ring, y0, eave, yb), wallMat);put(capGeo(ring, eave), slate);
+      // A church you can walk into (issue #200, game-places.js): the door's passage is cut through the wall (l.door.ring), with
+      // the wall over it, and the nave is hollow in the solid.
+      const shellRing = l.door ? l.door.ring : ring;
+      put(wallsGeo(shellRing, y0, eave, yb), wallMat);put(capGeo(shellRing, eave), slate);
+      if (l.door) {
+        const [E0, E1] = [l.door.E0, l.door.E1], m = [(E0[0] + E1[0]) / 2, (E0[1] + E1[1]) / 2], yd = yAt(m[0], m[1]) + 3.3, len = Math.hypot(E1[0] - E0[0], E1[1] - E0[1]);
+        if (eave - yd > .2) {const lin = new T.BoxGeometry(len + .1, eave - yd, .5), uv = lin.attributes.uv;
+          // The bricks in metres, as on the walls (a box's own UVs would stretch them).
+          for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (len + .1), uv.getY(k) * (eave - yd) + yd - yb);
+          lin.rotateY(-Math.atan2(E1[1] - E0[1], E1[0] - E0[0]));lin.translate(m[0], (yd + eave) / 2, m[1]);put(lin, wallMat);}
+      }
       // Nave roof: a 48° gable over the nave's typical width, from the far end to the tower.
       const a0 = end > 0 ? -l.L / 2 - .3 : -l.L / 2 + side, a1 = end > 0 ? l.L / 2 - side : l.L / 2 + .3, widths = [];
       for (let k = 1; k < 10; k++) {const w = widthAt(ring, c, u, n, a0 + (a1 - a0) * k / 10);if (w > 2) widths.push(w);}
@@ -111,7 +121,8 @@
       }
       const spire = new T.ConeGeometry(side * .5, spireH, 8);spire.rotateY(Math.PI / 8 - yaw);spire.translate(tc[0], towerTop + spireH / 2, tc[1]);put(spire, slate);
       const cross = new T.BoxGeometry(.18, 2.2, .18);cross.translate(tc[0], towerTop + spireH + 1.1, tc[1]);put(cross, lib.metal(0xc9a64a, .35));
-      obstacle(ring, y0 - .5, ridge + 2);obstacle(tr, y0 - .5, yb + l.top);
+      obstacle(shellRing, y0 - .5, ridge + 2);obstacle(tr, y0 - .5, yb + l.top);
+      if (l.door) obstacles[obstacles.length - 2].voids = [{points: l.door.room.map(([x, s]) => toW(x, s)), minY: y0 - 1, maxY: eave}];
       poi.push({x: tc[0], s: tc[1], label: l.name, glyph: '✝', color: '#6d4c41'});
     }
 

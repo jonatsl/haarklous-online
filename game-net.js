@@ -9,15 +9,15 @@
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  // The deployed lobby server. When the game itself is served from workers.dev it uses its own host.
-  const DEPLOYED = 'haarklous-online.server-smoke.workers.dev';
+  // The deployed lobby server. When the game itself is served by the Worker (its own address or workers.dev) it uses that host.
+  const DEPLOYED = 'haarklous-online.no';
   const store = {get(k) {try {return localStorage.getItem(k);} catch {return null;}}, set(k, v) {try {localStorage.setItem(k, v);} catch {}}};
   const randomCode = () => Array.from({length: 4}, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
   const validCode = c => /^[A-HJ-NP-Z2-9]{4}$/.test(c);
   function serverBase() {
     const q = new URLSearchParams(location.search).get('server');
     if (q) return q.replace(/\/$/, '');
-    if (location.protocol === 'https:' && /workers\.dev$/.test(location.hostname)) return `wss://${location.host}`;
+    if (location.protocol === 'https:' && /(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname)) return `wss://${location.host}`;
     return `wss://${DEPLOYED}`;
   }
   function create({onMessage, onStatus}) {

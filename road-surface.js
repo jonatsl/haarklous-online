@@ -40,6 +40,11 @@
   // ... and its steepest grade along (a city bike pedals up 10 % at walking pace; game-rentals.js).
   const PATH_GRADE = .1;
   const SIGMA = 8, DS = 2, LAMBDA = 3, MASK = 6, PIN = 30;
+  // A ramp up to a bridge: how fast its rise over the ground fades at least, as a share of its grade (issue #183).
+  // The ground beside the streets eases back to the real ground over the patches' distances this close to the old square's
+  // edge (issue #183).
+  const SEAM_IN = 24;
+  const LIFT_FADE = .5, LIFT_KEEP = 30;
   const smooth = (a, b, x) => {const t = Math.max(0, Math.min(1, (x - a) / (b - a)));return t * t * (3 - 2 * t);};
 
   // ---------- Streets: pieces per data set, joined end to end into chains ----------
@@ -126,7 +131,7 @@
     return {segs, get: (x, s) => map.get((Math.floor(x / cell) + 32768) * 65536 + Math.floor(s / cell) + 32768)};
   }
 
-  function create({natural, grids = [], gridFor = () => null, sets = [], slabsAt = null, sigma = SIGMA, bridges = [], paths = []}) {
+  function create({natural, grids = [], gridFor = () => null, sets = [], slabsAt = null, sigma = SIGMA, bridges = [], paths = [], playHalf = 0}) {
     const all = chainsOf(sets, slabsAt), t0 = Date.now();
     // Paths of their own (issue #147, river-path.js: Akerselva's turvei): a band like a street with no kerb, no pavement and
     // no traffic, flat across and smoothed along; it has its say only on its own band, and the car streets it meets or
@@ -368,10 +373,30 @@
       }
       if (!need.length) return;
       const RR = 12, cone = (d, G) => d < RR ? G * d * d / (2 * RR) : G * (d - RR / 2);
+      // Away from the bridge the rise also shrinks by at least LIFT_FADE × G per metre, so a ramp always comes down to the ground:
+      // where the ground falls away from a bridge faster than the ramp's grade, a ramp at a fixed grade never met it, and the rise
+      // was handed on from street to street (issue #183: Carl Berners plass and the foot of Torshovdalen stood up to 17 m above
+      // the ground). The street's own deck, and LIFT_KEEP metres each side of a crossing under it, keep the rise they need (the
+      // crest and the room under the bridge stay as they were); a rise handed on from another street fades from where it meets.
+      // (a deck keeps its rise where a crossing under a bridge lies on it or within LIFT_KEEP of it)
+      const keep = new Uint8Array(n);
+      if (c.bridged) for (let k = 0; k < n;) {
+        if (c.bs[k] < 0) {k++;continue;}
+        let e = k;while (e < n && c.bs[e] >= 0) e++;
+        const t0 = k * c.ds - LIFT_KEEP, t1 = (e - 1) * c.ds + LIFT_KEEP;
+        if (need.some(q => q.b && q.t >= t0 && q.t <= t1)) keep.fill(1, k, e);
+        k = e;
+      }
+      for (const q of need) {const r = q.b ? LIFT_KEEP : 0;for (let k = Math.max(0, Math.floor((q.t - r) / c.ds)); k <= Math.min(n - 1, Math.ceil((q.t + r) / c.ds)); k++) keep[k] = 1;}
       let lift = null;
       for (const G of [.05, .07, .09, .12]) {
         lift = new Float64Array(n);
         for (let k = 0; k < n; k++) {let top = -Infinity;for (const q of need) top = Math.max(top, q.y - cone(Math.abs(k * c.ds - q.t) + q.off, G));lift[k] = Math.max(0, top - P[k]);}
+        // (the fade is a cone too, rounded at the top like the ramp, so it never cuts into a crest)
+        {
+          const ka = [];for (let k = 0; k < n; k++) if (keep[k] && lift[k] > 0) ka.push(k);
+          for (let k = 0; k < n; k++) if (!keep[k] && lift[k] > 0) {let m = 0;for (const a of ka) m = Math.max(m, lift[a] - cone(Math.abs(k - a) * c.ds, G * LIFT_FADE));lift[k] = Math.min(lift[k], m);}
+        }
         if ((lift[0] < .05 || c.ends[0] !== 'D') && (lift[n - 1] < .05 || c.ends[1] !== 'D')) break;
       }
       // ease the foot of each ramp (a light smoothing that only adds height), keeping the crest exact
@@ -595,7 +620,17 @@
     // Beside the streets: the level the ground starts at (a pavement's top, or 4 cm below a road with no pavement) easing to the
     // real ground. Distances are to each street's bands as rectangles in its own coordinates (beside it, or past its end).
     // e: [{c, Y (|offset|), T (along)}]. Also the shader's numbers: how far outside the nearest carriageway (ed) and pavement (pd).
-    function side(e, R, nat, g) {
+    // The edge of the old square (issue #183): its 4 m grid meets a patch's 8 m grid there. Within SEAM_IN of it the ground beside
+    // the streets eases back to the real ground over the patch's distances (blended), and the old grid's corners on the edge line
+    // lie on the patch's edge (vertex()), so the two grids meet with no step.
+    function seamOf(g, x, s) {
+      if (!playHalf || g.id !== 0) return null;
+      const db = playHalf - Math.max(Math.abs(x), Math.abs(s));if (db > SEAM_IN || db < -1e-6) return null;
+      const ox = Math.abs(x) >= Math.abs(s) ? Math.sign(x) : 0, os = ox ? 0 : Math.sign(s), P = gridFor(ox ? ox * (playHalf + 1) : x, os ? os * (playHalf + 1) : s);
+      return P && P.step > g.step ? {P, db, ox, os} : null;
+    }
+    const easeStep = (g, x, s) => {const q = seamOf(g, x, s);return q ? g.step + (q.P.step - g.step) * (1 - smooth(0, SEAM_IN, q.db)) : g.step;};
+    function side(e, R, nat, g, st = g.step) {
       let dP = Infinity, dR = Infinity, ed = 99, slab = 0, line = 0, deep = -Infinity, inside = 0, pk = 0, onCar = false, under = false;
       for (const {c, Y, T} of e) {
         if (beyondB(c, T)) continue;
@@ -607,7 +642,7 @@
       }
       const dS = Math.min(dP, dR), S = R + (dP <= dR ? KERB_H : -VERGE);
       // (the white edge line stops where carriageways overlap: junctions, slip roads)
-      return {h: Number.isNaN(R) ? nat : S + (nat - S) * smooth(.5 * g.step, 2 * g.step, dS), ed, pd: Math.min(99, dP), slab, line: inside === 1 ? line : 0, dS, pk: onCar && !under ? 0 : pk};
+      return {h: Number.isNaN(R) ? nat : S + (nat - S) * smooth(.5 * st, 2 * st, dS), ed, pd: Math.min(99, dP), slab, line: inside === 1 ? line : 0, dS, pk: onCar && !under ? 0 : pk};
     }
     const entriesOf = list => list.map(o => ({c: chains[o.c], Y: Math.abs(o.y), T: o.t}));
     function fieldsAt(x, s, nat, g, list = near(x, s, [])) {
@@ -616,7 +651,7 @@
       // Far from every street's carriageway the weights all vanish: the nearest street's level.
       let R = level(e, NaN);
       if (Number.isNaN(R)) {const o = list.reduce((m, q) => q.d - chains[q.c].hw < m.d - chains[m.c].hw ? q : m);R = profAt(chains[o.c], o.t);}
-      const sd = side(e, R, nat, g);
+      const sd = side(e, R, nat, g, easeStep(g, x, s));
       return {list, R, out: sd.h, dS: sd.dS};
     }
     // The ground beside the streets (not on a road or a pavement) in a trench under a bridge is the trench: not eased up to a
@@ -719,7 +754,7 @@
       // (a piece beside a deck keeps the ground's height on the deck's side line; a piece under it is held below it)
       const inDeck = pc => {if (!dlines.length) return true;let c = [0, 0, 0];for (const vi of pc.ids) for (let a = 0; a < 3; a++) c[a] += verts[vi][a] / pc.ids.length;const q = xyB(c);return decksAt(q[0], q[1], dScratch2).some(o => Math.abs(o.y) < o.d.W + PARAPET - .05);};
       let clampCut = true;const under = (vi, h) => {if (vi < 3 || !decks.length || !clampCut) return h;const q = xyB(verts[vi]);return underDeck(q[0], q[1], h);};// (the corners' out is already)
-      for (const pc of out) clampCut = inDeck(pc), pc.h = pc.ids.map(vi => under(vi, pc.cls === C.ROAD ? (vi < 3 ? underDeck(cn[vi].x, cn[vi].s, Rat(vi)) : Rat(vi)) : vi < 3 ? cn[vi].out : (() => {const q = xyB(verts[vi]);return besideTrench(q[0], q[1], side(at(verts[vi]), Rat(vi), natB(verts[vi]), g));})()));
+      for (const pc of out) clampCut = inDeck(pc), pc.h = pc.ids.map(vi => under(vi, pc.cls === C.ROAD ? (vi < 3 ? underDeck(cn[vi].x, cn[vi].s, Rat(vi)) : Rat(vi)) : vi < 3 ? cn[vi].out : (() => {const q = xyB(verts[vi]);return besideTrench(q[0], q[1], side(at(verts[vi]), Rat(vi), natB(verts[vi]), g, easeStep(g, q[0], q[1])));})()));
       return {simple: false, verts, pieces: out, at};
     }
 
@@ -728,8 +763,18 @@
     function vertex(g, i, j, keepList) {
       const k = j * g.nx + i, x = g.x0 + i * g.step, s = g.s0 + j * g.step, given = g.lists.get(k);
       if (g.done[k]) return {x, s, nat: g.N[k], R: g.R[k], out: g.out[k], list: given || near(x, s, [])};
-      const nat = corridors.length ? trench(x, s, g.nat(i, j, x, s)) : g.nat(i, j, x, s), f = fieldsAt(x, s, nat, g, given);g.N[k] = nat;g.R[k] = f.R;g.out[k] = underDeck(x, s, besideTrench(x, s, {h: f.out, dS: f.dS}));g.done[k] = 1;if (keepList && !given) g.lists.set(k, f.list);
-      return {x, s, nat, R: f.R, out: f.out, list: f.list};
+      let nat = corridors.length ? trench(x, s, g.nat(i, j, x, s)) : g.nat(i, j, x, s);const f = fieldsAt(x, s, nat, g, given);let out = underDeck(x, s, besideTrench(x, s, {h: f.out, dS: f.dS})), ret = f.out;
+      // (a corner on the old square's edge line: the patch's edge there, its height and its real ground, issue #183)
+      const q = seamOf(g, x, s);
+      if (q && q.db < 1e-6) {
+        const P = q.P, ex = x + q.ox * 1e-4, es = s + q.os * 1e-4;
+        const fi = Math.min(P.nx - 1.000001, Math.max(0, (ex - P.x0) / P.step)), fj = Math.min(P.ns - 1.000001, Math.max(0, (es - P.s0) / P.step)), pi = Math.floor(fi), pj = Math.floor(fj), u = fi - pi, v = fj - pj, tri = u + v > 1 ? 1 : 0;
+        out = ret = heightIn(triAt(P, pi, pj, tri), baryOf(u, v, tri), x, s);
+        const a = q.ox ? Math.floor((s - P.s0) / P.step + 1e-9) : Math.floor((x - P.x0) / P.step + 1e-9), f2 = (q.ox ? (s - P.s0) : (x - P.x0)) / P.step - a;
+        if (f2 > 1e-6) {const at2 = b => q.ox ? [x, P.s0 + b * P.step] : [P.x0 + b * P.step, s], nb = b => {const [X, S] = at2(b);return corridors.length ? trench(X, S, natural(X, S)) : natural(X, S);};nat = nb(a) * (1 - f2) + nb(a + 1) * f2;}
+      }
+      g.N[k] = nat;g.R[k] = f.R;g.out[k] = out;g.done[k] = 1;if (keepList && !given) g.lists.set(k, f.list);
+      return {x, s, nat, R: f.R, out: ret, list: f.list};
     }
     // The street lists of a block of grid vertices at once (inclusive range): each segment near the block is measured against
     // the corners within its reach (much faster than one query per corner).
@@ -976,7 +1021,7 @@
       return inSquare(x, s) ? old : null;
     };
     const sets = [{roads: square.roads || [], owns: inSquare}, ...districts.map(d => ({roads: d.roads, owns: (x, s) => DZ.covers(d, x, s) && !inSquare(x, s)}))];
-    return {natural, grids, gridFor, sets, old};
+    return {natural, grids, gridFor, sets, old, playHalf};
   }
   // The bridges of bridges-data.js (tools/make-bridges.py) as objects: {id, k, n (name), L (layer), w, p, under: [{k, n, L, tun,
   // x, s, dx, ds, w}], car, kayak, layered}. A car street's bridge becomes a deck here (layered), except Akerselva's bridges,

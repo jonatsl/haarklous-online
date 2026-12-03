@@ -35,7 +35,7 @@ from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.server-smoke.workers.dev)'
+AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)'
 LAT0, LON0 = 59.936404, 10.776657
 KX = 111320 * math.cos(math.radians(LAT0))
 BUILDING = 1333507389

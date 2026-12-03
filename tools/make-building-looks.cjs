@@ -14,7 +14,7 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
 const ASSET = path.join(ROOT, 'assets/osm/building-looks-osm-2026-11-03.json.gz');
-const AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.server-smoke.workers.dev)';
+const AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)';
 const BBOX = '59.90047,10.74795,59.94359,10.80881';// the old square ±800 m and both district patches
 const KEEP = ['building', 'roof:shape', 'roof:colour', 'building:colour', 'building:material', 'roof:material', 'start_date', 'heritage', 'architect'];
 const LAT0 = 59.936404, LON0 = 10.776657, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);

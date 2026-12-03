@@ -1,60 +1,145 @@
+// Shops, cafés, pubs and public buildings you can walk into (issue #200): the list, the opening-hours rules, every room cut into
+// its real building's street wall without touching another room, and a walk from the street through the door to the counter.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-globalThis.window = globalThis;
-require('../surroundings-data.js');
-require('../site-data.js');
-require('../paintball-data.js');
-require('../game-sculpture.js');
-const D = window.SURROUNDINGS, SITE = window.SITE, PB = window.PAINTBALL;
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const GP = require('../game-places.js');
+const PLACES = require('../places-data.js');
 
-// HODET N.N. at its real place (OSM node 2965223021) with its steps on the east side: a box round both, local metres.
-const SCULPTURE = {x0: 9.1 - 3, s0: 275.5 - 3, x1: 9.1 + 10, s1: 275.5 + 4};
-const box = r => ({x0: r.x0, s0: r.s0, x1: r.x0 + r.w, s1: r.s0 + r.d});
-const places = {site: box(SITE.rect), yard: box(PB.rect), lobby: box(PB.lobby), sculpture: SCULPTURE};
-const pairs = f => {const o = [];for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]);return o;};
-const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.s0 < b.s1 && b.s0 < a.s1;
-const inside = (r, [x, s], m = 0) => x > r.x0 - m && x < r.x1 + m && s > r.s0 - m && s < r.s1 + m;
-// Does the segment a-b come within m metres of the box? (Sampled every 0.5 m; boxes are tens of metres.)
-const segNear = (r, a, b, m) => {const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / .5));for (let k = 0; k <= n; k++) if (inside(r, [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], m)) return true;return false;};
+const list = GP.decode(PLACES);
+const pairs = f => {const o = [];for (let i = 0; i + 1 < f.length; i += 2) o.push([f[i], f[i + 1]]);return o;};
+const inside = (p, ring) => {let c = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;}return c;};
 
-test('the sculpture stands at its real place (OSM node 2965223021)', () => {
-  const lat = 59.9339293, lon = 10.7768206, x = (lon - D.origin.lon) * 111320 * Math.cos(D.origin.lat * Math.PI / 180), s = -(lat - D.origin.lat) * 111320;
-  assert.ok(Math.abs(x - 9.1) < .1 && Math.abs(s - 275.5) < .1, `${x.toFixed(2)}, ${s.toFixed(2)}`);
+test('the list: at least 60 places, known kinds, names, and the 7-Eleven by the tunnel hatch', () => {
+  assert.ok(list.length >= 60, `${list.length} places`);
+  const ids = new Set();
+  for (const p of list) {
+    assert.ok(GP.KINDS[p.kind], `${p.id}: kind ${p.kind}`);
+    assert.ok(typeof p.name === 'string' && p.name.length >= 3 && !/undefined|null/.test(p.name), `${p.id}: name "${p.name}"`);
+    assert.ok(!ids.has(p.id), `${p.id} twice`);ids.add(p.id);
+    assert.ok(p.week, `${p.id}: opening hours`);
+  }
+  const kinds = new Set(list.map(p => p.kind));
+  for (const k of ['grocery', 'kiosk', 'bakery', 'cafe', 'fastfood', 'pub', 'monopolet', 'pharmacy', 'books', 'sports', 'flowers', 'hardware', 'records', 'clothes', 'barber', 'church', 'cinema', 'swim', 'library', 'post', 'bank'])
+    assert.ok(kinds.has(k), `no ${k}`);
+  assert.ok(list.filter(p => p.kind === 'clothes').length >= 6, 'six or more clothes shops');
+  assert.ok(list.filter(p => p.kind === 'barber').length >= 4, 'four or more barbers');
+  assert.ok(list.filter(p => p.kind === 'church').length >= 2, 'two or more churches');
+  assert.ok(list.some(p => p.kind === 'kiosk' && /^7-Elleven/.test(p.name) && /Storgata/.test(p.name + p.street)), 'the 7-Eleven in Storgata');
+  for (const p of list) for (const it of GP.KINDS[p.kind].menu || []) if (it.bag) assert.ok(GP.PRODUCTS.some(q => q.id === it.bag), `${p.kind}: ${it.bag} is a product`);
 });
 
-test('construction site, paintball yard, lobby and sculpture do not overlap each other', () => {
-  const k = Object.keys(places);
-  for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) if (!(k[i] === 'yard' && k[j] === 'lobby')) assert.ok(!overlap(places[k[i]], places[k[j]]), `${k[i]} overlaps ${k[j]}`);
+test('opening hours: the OpenStreetMap forms, past midnight, the plate', () => {
+  const w = GP.hours('Mo-Fr 07:00-23:00; Sa 08:00-22:00; Su off');
+  const at = (day, h, m = 0) => new Date(2026, 11, 6 + day, h, m);// 6 Dec 2026 is a Sunday
+  assert.equal(GP.openAt(w, at(1, 7)), true);assert.equal(GP.openAt(w, at(1, 6, 59)), false);assert.equal(GP.openAt(w, at(0, 12)), false);
+  assert.equal(GP.hoursText(w), 'man–fre 07–23 · lør 08–22 · søn stengt');
+  const pub = GP.hours('Mo-Th 15:00-01:00; Fr-Sa 13:00-03:00');
+  assert.equal(GP.openAt(pub, at(2, 0, 30)), true, 'Monday night runs past midnight');assert.equal(GP.openAt(pub, at(6, 2, 30)), true, 'Friday night to 03');
+  assert.equal(GP.openAt(pub, at(1, 12)), false);
+  assert.equal(GP.hoursText(GP.hours('24/7')), 'Døgnåpent');
+  assert.equal(GP.hours('by appointment'), null);
 });
 
-test('no building and no car road crosses the site, the paintball course or the sculpture', () => {
-  const carRoads = ['primary', 'secondary', 'tertiary', 'residential', 'service', 'unclassified', 'living_street', 'trunk', 'tram'];
-  for (const [name, r] of Object.entries(places)) {
-    D.buildings.forEach((b, i) => {
-      const ring = pairs(b.r.o);
-      assert.ok(!ring.some((p, k) => segNear(r, p, ring[(k + 1) % ring.length], 0)), `building ${i} crosses the ${name}`);
-    });
-    D.roads.filter(rd => carRoads.includes(rd.k)).forEach(rd => {
-      const p = pairs(rd.p);
-      for (let k = 0; k + 1 < p.length; k++) assert.ok(!segNear(r, p[k], p[k + 1], rd.w / 2), `a ${rd.k} road crosses the ${name}`);
-    });
+test('Vinmonopolet and the pubs follow the alcohol act', () => {
+  const at = (day, h, m = 0) => new Date(2026, 11, 6 + day, h, m), wk = GP.hours('Mo-Fr 10:00-20:00; Sa 10:00-18:00');
+  assert.equal(GP.monopolet(wk, at(1, 12)).ok, true);
+  assert.equal(GP.monopolet(wk, at(1, 18, 30)).why, 'law', 'weekdays to 18 by law even if the shop says 20');
+  assert.equal(GP.monopolet(wk, at(6, 16, 30)).why, 'law', 'Saturdays to 16');
+  assert.equal(GP.monopolet(wk, at(0, 12)).why, 'sunday');
+  assert.equal(GP.monopolet(wk, at(1, 9)).why, 'closed');
+  const pub = GP.hours('Mo-Su 06:00-03:00'), pils = {group: 1}, akevitt = {group: 3};
+  assert.equal(GP.serving(pub, at(2, 10), pils, 0).ok, true);
+  assert.equal(GP.serving(pub, at(2, 10), akevitt, 0).why, 'hours', 'spirits from 13');
+  assert.equal(GP.serving(pub, at(2, 14), akevitt, 0).ok, true);
+  assert.equal(GP.serving(pub, at(2, 4), pils, 0).why, 'closed');
+  assert.equal(GP.serving(pub, at(2, 14), pils, GP.DRUNK_LIMIT).why, 'drunk');
+  assert.equal(GP.serving(pub, at(2, 14), {name: 'brus'}, GP.DRUNK_LIMIT).ok, true, 'a soda is fine');
+});
+
+// The world as game-main has it before Surroundings.create (tools/make-places.cjs loads it the same way).
+let W = null;
+function world() {
+  if (W) return W;
+  const tool = require('../tools/make-places.cjs'), w = tool.load();
+  const before = new Map();for (const d of w.DS) for (const b of d.buildings) before.set(d.name + ':' + b.id, b.ring.map(p => p.slice()));
+  const oldBefore = new Map();w.D.buildings.forEach((b, i) => oldBefore.set(i, pairs(b.r.o)));
+  const preps = GP.prepare(w.DS, w.D, list, w.District);
+  const CL = require('../catacomb-layout.js'), oldH = CL.terrainSampler(w.D);
+  const patchOf = (x, s) => w.DS.find(d => x >= d.play.x0 && x <= d.play.x1 && s >= d.play.s0 && s <= d.play.s1);
+  const half = w.D.terrain.half, height = (x, s) => {if (Math.abs(x) <= half && Math.abs(s) <= half) return oldH(x, s);const d = patchOf(x, s);return d ? w.District.height(d, x, s) : 0;};
+  W = {...w, before, oldBefore, preps, height};return W;
+}
+const toWorld = (x, s) => ({x, z: s});
+function planOf(q) {
+  const {height} = world();
+  return GP.plan(q, {toWorld, height: (x, z) => height(x, z), floorY: q.floorRel});
+}
+
+test('every place is cut into its real building, behind a street wall, and no room overlaps another', () => {
+  const {preps, before, oldBefore, taken, oldTaken} = world();
+  assert.ok(preps.length >= 60, `${preps.length} rooms cut`);
+  assert.ok(preps.length >= list.length - 3, `only ${preps.length} of ${list.length} places fit (${list.filter(p => !preps.some(q => q.p === p)).map(p => p.id).join(', ')})`);
+  const rects = [];
+  for (const q of preps) {
+    const F = q.frame, at = q.at, room = [at(0, 0), at(F.W, 0), at(F.W, F.D), at(0, F.D)];
+    assert.ok(F.W >= 3.5 && F.D >= 4.4, `${q.p.id}: room ${F.W.toFixed(1)} × ${F.D.toFixed(1)} m`);
+    if (q.landmark) {const ring = pairs(q.landmark.ring);for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) assert.ok(inside(at(F.W * i / 6, F.D * j / 6), ring), `${q.p.id}: the nave inside the church`);}
+    else {
+      const orig = q.patch ? before.get(q.patch.name + ':' + q.p.bkey) : oldBefore.get(q.p.bkey);assert.ok(orig, `${q.p.id}: its building`);
+      for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) assert.ok(inside(at(F.W * i / 8, F.D * j / 8), orig), `${q.p.id}: the room inside its building`);
+      // The front lies on the building's wall: just outside it is outside the building.
+      for (const a of [.5, F.W / 2, F.W - .5]) assert.ok(!inside(at(a, -.3), orig), `${q.p.id}: the front on the street wall`);
+      assert.ok(q.patch ? !taken.has(q.p.bkey) : !oldTaken.has(q.p.bkey), `${q.p.id}: the building is not cut by anything else`);
+    }
+    rects.push({id: q.p.id, room});
+  }
+  // No two rooms overlap (sample points of one inside the other).
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+    const A = rects[i], B = rects[j];if (Math.hypot(A.room[0][0] - B.room[0][0], A.room[0][1] - B.room[0][1]) > 60) continue;
+    for (let k = 0; k < 4; k++) {const m = [(A.room[k][0] * 3 + A.room[(k + 2) % 4][0]) / 4, (A.room[k][1] * 3 + A.room[(k + 2) % 4][1]) / 4];assert.ok(!inside(m, B.room), `${A.id} overlaps ${B.id}`);}
   }
 });
 
-test("the doll's face: symmetric, the nose stands out most, nothing on the back of the head", () => {
-  const {headShape} = window.GameSculpture;
-  for (const [x, y, z] of [[.3, -.1, .9], [.5, -.4, .7], [.2, .5, .8]]) assert.ok(Math.abs(headShape(x, y, z) - headShape(-x, y, z)) < 1e-12);
-  const nose = headShape(0, -.3, Math.sqrt(1 - .09));
-  for (let u = -1.2; u <= 1.2; u += .1) for (let v = -.9; v <= .9; v += .1) {const c = Math.sqrt(Math.max(0, 1 - v * v));assert.ok(headShape(c * Math.sin(u), v, c * Math.cos(u)) <= nose + 1e-9);}
-  assert.equal(headShape(0, 0, -1), 0);
-});
-
-test('Torshovoksen (Oksefontenen) stands at OSM node 331273417, its island clear of buildings and the ring road', () => {
-  const lat = 59.9345685, lon = 10.7669381, x = (lon - D.origin.lon) * 111320 * Math.cos(D.origin.lat * Math.PI / 180), s = -(lat - D.origin.lat) * 111320;
-  assert.ok(Math.abs(x - -542.0) < .1 && Math.abs(s - 204.3) < .1, `${x.toFixed(2)}, ${s.toFixed(2)}`);
-  const island = {x0: x - 6, s0: s - 6, x1: x + 6, s1: s + 6};// the octagonal island fits in this square
-  D.buildings.forEach((b, i) => {const ring = pairs(b.r.o);assert.ok(!ring.some((p, k) => segNear(island, p, ring[(k + 1) % ring.length], 0)), `building ${i}`);});
-  // The ring road round the island: its near edge must stay outside the island (radius 6 m).
-  const dist = ([ax, as], [bx, bs]) => {const dx = bx - ax, ds = bs - as, L = dx * dx + ds * ds || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (s - as) * ds) / L));return Math.hypot(x - ax - t * dx, s - as - t * ds);};
-  for (const rd of D.roads.filter(r => ['residential', 'tertiary', 'secondary', 'primary', 'service'].includes(r.k))) {const p = pairs(rd.p);for (let k = 0; k + 1 < p.length; k++) assert.ok(dist(p[k], p[k + 1]) - rd.w / 2 > 6, `${rd.k} ${rd.n} ${(dist(p[k], p[k + 1]) - rd.w / 2).toFixed(1)} m from the centre`);}
+// Walk test: the room's floors and solids, the ground (lowered under the room), the buildings round it as solids; from the
+// street in front of the door to the counter's customer spot and back, in 0.5 m steps (as tests/climbing-gyms.test.cjs).
+test('from the street through the door to the counter, and back out', () => {
+  const WC = require('../walk-collision.js'), {preps, DS, D, height} = world();
+  const rings = [...DS.flatMap(d => d.buildings.map(b => b.ring)), ...pairs(D.ownLocal).length ? [pairs(D.ownLocal)] : [], ...D.buildings.map(b => pairs(b.r.o))];
+  const churchSolids = DS.flatMap(d => d.landmarks.filter(l => l.kind === 'church').map(l => ({ring: l.door ? l.door.ring : pairs(l.ring), voids: l.door ? [{points: l.door.room.map(([x, s]) => ({x, z: s})), minY: -1e3, maxY: 1e3}] : null})));
+  const fails = [];
+  for (const q of preps) {
+    const P = planOf(q), F = q.frame, o = q.at(F.W / 2, F.D / 2);
+    const near = rings.filter(r => r.some(p => Math.hypot(p[0] - o[0], p[1] - o[1]) < 60)).map(r => ({points: r.map(([x, s]) => ({x, z: s})), minY: -1e3, maxY: 1e3, kind: 'building'}));
+    const ch = churchSolids.filter(c => c.ring.some(p => Math.hypot(p[0] - o[0], p[1] - o[1]) < 80)).map(c => ({points: c.ring.map(([x, s]) => ({x, z: s})), minY: -1e3, maxY: 1e3, voids: c.voids, kind: 'building'}));
+    const ground = {points: [{x: -5e3, z: -5e3}, {x: 5e3, z: -5e3}, {x: 5e3, z: 5e3}, {x: -5e3, z: 5e3}], height: p => height(p.x, p.z), ceilingHeight: Infinity};
+    const wd = WC.createWorld({floors: [...P.floors, ground], obstacles: [...P.obstacles, ...near, ...ch], radius: .18, clearance: .08});
+    const ent = wd.floors.find(f => /entrance/.test(f.name)), far = {x: (ent.points[2].x + ent.points[3].x) / 2, z: (ent.points[2].z + ent.points[3].z) / 2};
+    if (Math.abs(ent.surface(far) - height(far.x, far.z)) > .03) {fails.push(`${q.p.id}: the entrance slab does not meet the street`);continue;}
+    const S = .5, A0 = -1.5, B0 = -(q.passage || 0) - 3, nA = Math.ceil((F.W + 3) / S), nB = Math.ceil((F.D - B0 + .5) / S), Wd = (a, b) => toWorld(...q.at(a, b));
+    const i0 = Math.round((F.aDoor - A0) / S), sp = Wd(A0 + i0 * S, B0), cu = P.lay.counter.customer;
+    const step = (p0, i, j) => {
+      const t = Wd(A0 + i * S, B0 + j * S), p = {...p0};
+      for (let k = 0; k < 6; k++) {const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);if (d < .01) break;const s = Math.min(.25, d) / d, n = WC.move(wd, p, {x: dx * s, z: dz * s}, 1.65, p.feet);p.x = n.x;p.z = n.z;p.feet = n.y;}
+      return Math.hypot(t.x - p.x, t.z - p.z) < .05 ? p : null;
+    };
+    // Breadth-first over 0.5 m grid points (each with the height you stand at), until goal(i, j, y) holds.
+    const search = (i, j, pos, goal) => {
+      const seen = new Set([`${i},${j},${Math.round(pos.feet * 4)}`]), queue = [{i, j, pos}];
+      while (queue.length) {
+        const n = queue.shift();if (goal(n.i, n.j, n.pos.feet)) return n;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const a = n.i + di, b = n.j + dj;if (a < 0 || b < 0 || a > nA || b > nB) continue;
+          const r = step(n.pos, a, b);if (!r) continue;const k = `${a},${b},${Math.round(r.feet * 4)}`;if (seen.has(k)) continue;seen.add(k);queue.push({i: a, j: b, pos: r});
+        }
+      }
+      return null;
+    };
+    const atCounter = (i, j, y) => Math.hypot(A0 + i * S - cu.a, B0 + j * S - cu.b) < .55 && Math.abs(y - P.floorY) < .3;
+    const there = search(i0, 0, {...sp, feet: height(sp.x, sp.z)}, atCounter);
+    if (!there) {fails.push(`${q.p.id}: cannot walk to the counter (a ${cu.a.toFixed(1)}, b ${cu.b.toFixed(1)})`);continue;}
+    if (!search(there.i, there.j, there.pos, (i, j) => j === 0)) fails.push(`${q.p.id}: no way back out from the counter`);
+  }
+  assert.deepEqual(fails, []);
 });

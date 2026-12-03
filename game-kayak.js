@@ -587,7 +587,7 @@
       if (look.third !== undefined) view = look.third ? 1 : 0;
       else if (input.pressed && (input.pressed.has('r3') || input.pressed.has('view'))) view = 1 - view;
       for (const h of paddle.userData.gloves) h.visible = view === 0;// in third person your avatar's hands are seen instead
-      if (input.pressed && input.pressed.has('square')) {if (canExit() || boat.done) out.exit = exitPoint();else out.notice = 'Slow down beside a bank to get out (back-paddle with ↓ / S).';}
+      if (input.pressed && input.pressed.has('square')) {if (canExit() || boat.done) out.exit = exitPoint();else out.notice = 'Slow down beside a bank to get out (back-paddle with left stick ↓ / S).';}
       // Pose the kayak on the water.
       const w = toW(boat.x, boat.s), y = yOf(R.level(boat.t)) + .02 + Math.sin(performance.now() / 700) * .02, yaw = worldYaw();
       kayak.position.set(w.x, y, w.z);kayak.rotation.order = 'YXZ';kayak.rotation.set(-boat.pitch, yaw, boat.roll);

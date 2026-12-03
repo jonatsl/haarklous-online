@@ -76,6 +76,8 @@
   if (window.GameUnderground && DISTRICTS.length) window.GameUnderground.prepare(DISTRICTS);
   // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js, so the patch's plain block goes.
   if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS);
+  // Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200): their rooms are cut in now.
+  const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District) : [];
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -103,7 +105,9 @@
   const mgl = MG_DATA ? window.GameMinigolf.create({T, lib, world, audio, avatars: window.GameAvatars.create({T, lib}), root: view, data: MG_DATA, now: () => golfHooks.now ? golfHooks.now() : Date.now() / 1000, hooks: golfHooks}) : null;
   // Oslo politihus (reception, officer, glattceller), Oslo fengsel (walls, gates, cell wing A) and the police cars (issue #140).
   const police = window.GamePolice && DISTRICTS.length ? window.GamePolice.create({T, lib, world, audio, avatars: window.GameAvatars.create({T, lib})}) : null;
-  const grl = [library, pingpong, rathkes, kayak, cc, transit, mgl, police].filter(Boolean);grl.forEach(m => {scene.add(m.group);m.group.updateMatrixWorld(true);});
+  const placesHooks = {};// filled in below, once the wallet and the menu exist
+  const places = PLACE_PREP.length ? window.GamePlaces.create({T, world, avatars: window.GameAvatars.create({T, lib}), audio, hooks: placesHooks, preps: PLACE_PREP, District: window.District}) : null;
+  const grl = [library, pingpong, rathkes, kayak, cc, transit, mgl, police, places].filter(Boolean);grl.forEach(m => {scene.add(m.group);m.group.updateMatrixWorld(true);});
   // Oslo S (issue #141): Tigeren on Jernbanetorget, the station front, and the people round the square (□ gives 10 kr to the one who asks).
   const oslos = window.GameOsloS && DISTRICTS.length ? window.GameOsloS.create({T, lib, world, avatars: window.GameAvatars.create({T, lib}), notice: (t, s) => notice(t, s),
     give: kr => {if (!wallet.pay(kr)) return false;walletT = 6;audio.sfx('coin');return true;}}) : null;
@@ -166,7 +170,7 @@
   // Real weather (issue #23): MET Norway's forecast for Haarklous plass through the game's Worker (/weather), every hour. Clouds
   // dim the sun and grey the sky, fog thickens the haze, rain / sleet / snow fall around you outdoors, the wind blows them and is
   // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day.
-  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.server-smoke.workers.dev/weather');
+  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.no/weather');
   const BASE_LIGHT = {sun: sun.intensity, sky: sky.intensity, fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), skyColor: sky.color.clone(), groundColor: sky.groundColor.clone()};
   // The near haze is tuned for a 450 m view on foot; when the view reaches further (flying, skydiving) it thins in step,
   // so the ground below is not washed out while the far layer beyond it looks clear.
@@ -351,7 +355,7 @@
     const areas = [...D.areas, ...PLAN_DISTRICTS.flatMap(d => d.areas)], wR = worldFor(7), local = (x, z) => world.toLocal(x, z);
     const water = [...areas.filter(a => a.k === 'water').map(a => a.o), ...PLAN_DISTRICTS.flatMap(d => d.sea)];
     const clear = [...vehicles.map(v => ({...local(v.x, v.z), r: 20})), {...local(AIR.heli.x, AIR.heli.z), r: 200}, {...local(SKY_TARGET.x, SKY_TARGET.z), r: 30}, ...(rides ? rides.keepOut.map(k => ({...local(k.x, k.z), r: k.r + 12})) : []),
-      ...JOB_SIGNS.map(j => ({...local(j.x, j.z), r: 12})), ...Object.values(LIC_SIGNS).map(j => ({...local(j.x, j.z), r: 12})), ...(mgl ? mgl.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 10})) : [])];
+      ...JOB_SIGNS.map(j => ({...local(j.x, j.z), r: 12})), ...Object.values(LIC_SIGNS).map(j => ({...local(j.x, j.z), r: 12})), ...(mgl ? mgl.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 10})) : []), ...(places ? places.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 6})) : [])];
     return window.GameHelipads.plan({areas, water, clear, ok: (x, s) => {
       const p = toWorld(x, s), h = heightAt(p.x, p.z);
       if (cc && cc.cutsGround(p.x, p.z)) return false;
@@ -428,7 +432,7 @@
     // Left out: the ones on the helicopter pad, the firepit, the skydivers' target, a bike dock, a job or licence sign, the driving
     // test's route, the airstrip, or a vehicle that is there already.
     const clear = [lp(AIR.heli.x, AIR.heli.z, 16), ...HELIPADS.map(p => ({x: p.x, s: p.s, r: 16})),lp(FIRE_POS.x, FIRE_POS.z, 10), lp(SKY_TARGET.x, SKY_TARGET.z, 14), ...(rides ? rides.keepOut.map(k => lp(k.x, k.z, k.r + 2)) : []),
-      ...JOB_SIGNS.map(j => lp(j.x, j.z, 3)), ...Object.values(LIC_SIGNS).map(j => lp(j.x, j.z, 3)), ...(mgl ? mgl.keepClear().map(k => lp(k.x, k.z, k.r)) : [])];// minigolf lanes, gates, kiosks, the bar's door (issue #114)
+      ...JOB_SIGNS.map(j => lp(j.x, j.z, 3)), ...Object.values(LIC_SIGNS).map(j => lp(j.x, j.z, 3)), ...(mgl ? mgl.keepClear().map(k => lp(k.x, k.z, k.r)) : []), ...(places ? places.keepClear().map(k => lp(k.x, k.z, k.r)) : [])];// minigolf lanes, gates, kiosks, the bar's door (issue #114)
     const course = [GL.COURSES.road.start, ...GL.COURSES.road.gates.map(q => q.p)], lines = course.slice(1).map((q, i) => ({p: [...course[i], ...q], r: 8}));
     {const a = local(AIR.plane.x, AIR.plane.z), b = local(AIR.plane.x - Math.sin(AIR.plane.yaw) * 300, AIR.plane.z - Math.cos(AIR.plane.yaw) * 300);lines.push({p: [a.x, a.s, b.x, b.s], r: 20});}
     const taken = vehicles.flatMap(v => [].concat(v.footprint())).filter(f => f.points.length === 4).map(f => f.points.flatMap(q => {const l = local(q.x, q.z);return [l.x, l.s];}));
@@ -498,7 +502,7 @@
     }
   };
   function notice(text, seconds = 3) {const el = $('notice');el.textContent = text;el.hidden = !text;clearTimeout(notice.t);if (text) notice.t = setTimeout(() => {el.hidden = true;}, seconds * 1000);}
-  const prompt = text => {const el = $('prompt');if (el.textContent !== (text || '')) el.textContent = text || '';el.hidden = !text;};
+  const prompt = text => {const el = $('prompt');if (prompt.raw !== (text || '')) {prompt.raw = text || '';el.textContent = prompt.raw;}el.hidden = !text;};
 
   // ---------- Player ----------
   const player = {x: 0, z: 0, feet: D.ground, yaw: 0, pitch: 0, stance: 'stand', eye: 1.65, eyeNow: 1.65, jumpY: 0, jumpV: 0, run: false, stride: 0, mode: 'foot', vehicle: null, minigame: null};
@@ -516,7 +520,7 @@
     const ring = new T.Mesh(new T.TorusGeometry(1.1, .05, 8, 48), new T.MeshStandardMaterial({color: 0xb71c1c, emissive: 0xb71c1c, emissiveIntensity: .8}));ring.rotation.x = -Math.PI / 2;ring.position.y = .04;g.add(ring);
     const post = new T.Mesh(new T.CylinderGeometry(.04, .04, 1.4, 10), lib.metal(0x5c6166, .4));post.position.set(0, .7, -1.25);post.castShadow = true;g.add(post);
     const c = document.createElement('canvas');c.width = 512;c.height = 256;const x = c.getContext('2d');x.fillStyle = '#7f1010';x.fillRect(0, 0, 512, 256);x.strokeStyle = '#fff';x.lineWidth = 10;x.strokeRect(10, 10, 492, 236);
-    x.fillStyle = '#fff';x.textAlign = 'center';x.font = 'bold 64px Segoe UI, Arial, sans-serif';x.fillText('HOSTAGE', 256, 100);x.fillText('RESCUE', 256, 168);x.font = '600 34px Segoe UI, Arial, sans-serif';x.fillText('stand in the ring · □ start', 256, 222);
+    x.fillStyle = '#fff';x.textAlign = 'center';x.font = 'bold 64px Segoe UI, Arial, sans-serif';x.fillText('HOSTAGE', 256, 100);x.fillText('RESCUE', 256, 168);x.font = '600 34px Segoe UI, Arial, sans-serif';x.fillText('stand in the ring to start', 256, 222);
     const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;const sign = new T.Mesh(new T.PlaneGeometry(.9, .45), new T.MeshStandardMaterial({map: tex, side: T.DoubleSide, roughness: .6}));sign.position.set(0, 1.5, -1.25);sign.castShadow = true;g.add(sign);
     MISSION_MARK.ring = ring;
   }
@@ -779,6 +783,7 @@
     {const tp = tunnels && player.mode === 'foot' ? tunnels.prompt(player) : null;if (tp) return tp;}
     {const sg = storgataPrompt();if (sg) return sg;}
     const shp = shopPrompt();if (shp) return shp;
+    {const pp = places && player.mode === 'foot' ? places.prompt(player) : null;if (pp) return pp;}
     {const ccp = ccPrompt();if (ccp) return ccp;}
     const grp = grunerPrompt();if (grp) return grp;
     const fp = firePrompt();if (fp) return fp;
@@ -815,9 +820,9 @@
 
   // ---------- Vehicles: enter / exit ----------
   const AIR_HELP = {
-    helicopter: 'Helicopter (Mode 2) · left stick ↑↓ collective (centre = hover), ←→ pedals · right stick pitch/roll · R3 / V chase camera · Keyboard + mouse: W/S collective, A/D pedals, mouse pitch/roll (up = nose down), hold Shift to look around · the rotor needs a few seconds to spool up',
-    plane: 'Plane (Mode 2) · left stick ↑ to add throttle (it stays), ←→ rudder/nose wheel · right stick pitch/roll · pull back at about 85 km/h · L2 brakes · R3 / V view · Keyboard + mouse: W/S throttle, A/D rudder, mouse pitch/roll (up = nose down), hold Shift to look around',
-    jumpplane: 'Caravan jump plane (Mode 2, flies like the plane) · left stick ↑ throttle (it stays), ←→ rudder/nose wheel · right stick pitch/roll · the flaps are automatic: pull back at about 110 km/h · L2 brakes · R3 / V view · others board at the door (□) and can jump any time in the air · △ / F: the game\'s pilot takes over (you go to the back) · ✕ / Space in the air: the game\'s pilot takes over and you go to the jump door (□ / E opens it, ✕ / Space jumps; below 300 m the parachute may not open in time) · Keyboard + mouse: W/S throttle, A/D rudder, mouse pitch/roll, hold Shift to look around'};
+    helicopter: 'Helicopter · [[Mode 2: left stick ↑↓ collective (centre = hover), ←→ pedals · right stick pitch/roll|W/S collective, A/D pedals · mouse pitch/roll (up = nose down) · hold Shift to look around]] · R3 chase camera · the rotor needs a few seconds to spool up',
+    plane: 'Plane · [[Mode 2: left stick ↑ to add throttle (it stays), ←→ rudder/nose wheel · right stick pitch/roll|W/S throttle (it stays), A/D rudder/nose wheel · mouse pitch/roll (up = nose down) · hold Shift to look around]] · pull back at about 85 km/h · L2 / S brakes · R3 view',
+    jumpplane: 'Caravan jump plane (flies like the plane) · [[Mode 2: left stick ↑ throttle (it stays), ←→ rudder/nose wheel · right stick pitch/roll|W/S throttle (it stays), A/D rudder/nose wheel · mouse pitch/roll · hold Shift to look around]] · the flaps are automatic: pull back at about 110 km/h · L2 / S brakes · R3 view · others board at the door (□) and can jump any time in the air · △: the game\'s pilot takes over (you go to the back) · ✕ in the air: the game\'s pilot takes over and you go to the jump door (□ opens it, ✕ jumps; below 300 m the parachute may not open in time)'};
   function setClip(near, far) {if (camera.near !== near || camera.far !== far) {camera.near = near;camera.far = far;camera.updateProjectionMatrix();applyNearFog();}}
   // ---------- Third person in the vehicles (issue #129) ----------
   // R3 / V switches between first and third person in every vehicle you drive, ride, fly or paddle; the choice is kept while
@@ -1159,7 +1164,7 @@
   }
   function shopsTick(dt) {
     shops.update(dt, player, camera);walletT = Math.max(0, walletT - dt);
-    const s = player.mode === 'foot' ? shops.shopAt(player, player.feet) : null;
+    const s = player.mode === 'foot' ? shops.shopAt(player, player.feet) || (places && places.shopAt(player)) : null;
     if (s && s !== lastShop) s.say(GREET[Math.floor(Math.random() * 2)]);
     // Walking out with unpaid items sets off the alarm, and the items go back on the shelves.
     if (lastShop && s !== lastShop && basket.some(b => b.shop === lastShop)) {audio.sfx('alarm');basket = basket.filter(b => b.shop !== lastShop);notice('BEEP BEEP – the alarm at the door goes off. You put the unpaid items back.', 4);}
@@ -1169,7 +1174,8 @@
     if (basket.length) {const total = basket.reduce((t, b) => t + b.price, 0);bk.innerHTML = '<b>Basket</b>' + basket.map(b => `<div>${b.product.name}<span>${KR(b.price)}</span></div>`).join('') + `<div class="total">Total<span>${KR(total)}</span></div><small>Pay at the till</small>`;}
   }
   // The bag: what you have bought (D-pad ↓ / ↓ key on foot).
-  const USE = {beer: 'drink: +30 s drunk, a bottle for the deposit', soda: 'drink: a bottle for the deposit', energy: 'drink: 15 s of 3× speed', food: 'eat: sobers you up', coffee: 'drink: hot, sobers you up a little', wood: 'empty onto the firepit (+3)', board: 'put it down and ride it'};
+  if (places) for (const pr of window.GamePlaces.PRODUCTS) if (!shops.products.some(q => q.id === pr.id)) shops.products.push(pr);// the places' goods (issue #200)
+  const USE = {wine: 'drink some: +45 s drunk', read: 'read a bit', keep: 'look at it', parcel: 'open it', beer: 'drink: +30 s drunk, a bottle for the deposit', soda: 'drink: a bottle for the deposit', energy: 'drink: 15 s of 3× speed', food: 'eat: sobers you up', coffee: 'drink: hot, sobers you up a little', wood: 'empty onto the firepit (+3)', board: 'put it down and ride it'};
   const bagItems = () => [...Object.entries(wallet.bag).map(([id, n]) => ({p: shops.products.find(x => x.id === id), n})).filter(e => e.p), ...(penny && penny.inBag() ? [{p: penny.item, n: 1}] : [])];
   function openBag() {bag = {sel: 0, stick: false};watch.hide();renderBag();}
   function renderBag() {
@@ -1192,7 +1198,10 @@
     if (p.use === 'wood') {
       if (Math.hypot(player.x - FIRE_POS.x, player.z - FIRE_POS.z) > 8) {notice('Take the firewood to the firepit in the park first.', 3);return;}
       for (let i = 0; i < 3; i++) setTimeout(() => {fire.throwLog({x: player.x, y: player.feet + 1.3, z: player.z});mp.addWood();}, i * 350);notice('You empty the sack of firewood onto the fire.', 3);markBadge('fire');
-    } else if (p.use === 'beer') {audio.sfx('bottleOpen');audio.sfx('gulp');drunk += 30;beerT = 20;wallet.addPant(1);notice(`You drink a ${p.name}. (+30 s drunk, +1 bottle for the deposit)`, 3);}
+    } else if (p.use === 'read' || p.use === 'keep') {notice(p.line || `You look at your ${p.name}. Nice.`, 4);return;}
+    else if (p.use === 'wine') {audio.sfx('bottleOpen');audio.sfx('gulp');drunk += 45;beerT = 20;notice(`You drink some of the ${p.name}. (+45 s drunk)`, 3);}
+    else if (p.use === 'parcel') {const P = window.GamePlaces.PARCEL;audio.sfx('click');notice(`You open the parcel: ${P[Math.floor(Math.random() * P.length)]}.`, 5);}
+    else if (p.use === 'beer') {audio.sfx('bottleOpen');audio.sfx('gulp');drunk += 30;beerT = 20;wallet.addPant(1);notice(`You drink a ${p.name}. (+30 s drunk, +1 bottle for the deposit)`, 3);}
     else if (p.use === 'soda') {audio.sfx('bottleOpen');audio.sfx('gulp');drunk = Math.max(0, drunk - 10);wallet.addPant(1);notice(`${p.name} – refreshing. (+1 bottle for the deposit)`, 3);}
     else if (p.use === 'energy') {audio.sfx('bottleOpen');audio.sfx('gulp');boost = {kind: 'speed', t: 15};wallet.addPant(1);notice(`${p.name}: 15 s of 3× speed! (+1 can for the deposit)`, 3);}
     else {drunk = Math.max(0, drunk - (p.sober || 10));audio.sfx('gulp');notice(`You ${p.use === 'coffee' ? 'drink' : 'eat'} ${p.name}.${p.sober ? ` (−${p.sober} s drunk)` : ''}`, 3);}
@@ -1227,7 +1236,7 @@
     const c = gym.begin(r);player.mode = 'climb';player.yaw = Math.atan2(c.n.x, c.n.z);player.pitch = .3;gripPrev = {L: false, R: false};
     if ((r.kind === 'rope' || r.kind === 'lead') && gym.siri) gym.siri.say('Partnersjekk: knute, sele, karabin, brems – klar!');
     const off = r.kind === 'rope' || r.kind === 'lead' ? '○ / C take (hang on the rope), ○ again to be lowered' : r.kind === 'auto' ? '○ / C let go, the autobelay lowers you' : '○ / C drop off onto the mat';
-    notice(`Hold L2 + R2 (both mouse buttons, or Q + R) to grip. Let go with one hand, look at the next hold and grip again · left stick: move your body, push up to stand tall · ✕ jump for a far hold · □ ${r.kind === 'lead' ? 'clip the next bolt, then the anchor' : 'chalk up'} · ${off}`, 10);
+    notice(`[[Hold L2 + R2 (or L1 + R1)|Hold both mouse buttons (or Q + R)]] to grip. Let go with one hand, look at the next hold and grip again · left stick: move your body, push up to stand tall · ✕ jump for a far hold · □ ${r.kind === 'lead' ? 'clip the next bolt, then the anchor' : 'chalk up'} · ${off}`, 10);
   }
   function endClimb() {
     const c = gym.climber, ps = c.pose(), n = c.n, floor = c.floorY(ps.feet), x = ps.feet.x + n.x * .6, z = ps.feet.z + n.z * .6;
@@ -1262,7 +1271,7 @@
       + `<span>Pump</span><i class="meter pump"><u style="width:${Math.round(c.pump * 100)}%;background:${c.pump > .8 ? '#ff5252' : c.pump > .55 ? '#ffb02e' : '#66d17a'}"></u></i>`
       + `<span>Height ${hgt.toFixed(1)} m${c.style === 'lead' ? ` · clips ${c.clipped}/${c.bolts.length}${c.anchorClipped ? ' · anchor ✓' : ''}` : ''}${c.feetOn ? '' : ' · feet hanging'}${c.chalk ? '' : ' · no chalk'}</span>`
       + (climbMsgT > 0 && c.msg ? `<small class="msg">${c.msg}</small>` : '')
-      + `<small>${c.state === 'hang' ? 'Hanging on the rope: grip a hold to climb on · ○ / C lower' : c.state === 'lower' ? 'Lowering…' : 'Hold L2 / R2 (mouse buttons, Q / R) to grip · ✕ jump · □ ' + (c.style === 'lead' ? 'clip' : 'chalk') + ' · ○ ' + (c.style === 'boulder' || c.style === 'moon' || c.style === 'campus' ? 'drop off' : 'take')}</small>`;
+      + `<small>${c.state === 'hang' ? 'Hanging on the rope: grip a hold to climb on · ○ / C lower' : c.state === 'lower' ? 'Lowering…' : '[[Hold L2 / R2|Hold the mouse buttons (or Q / R)]] to grip · ✕ jump · □ ' + (c.style === 'lead' ? 'clip' : 'chalk') + ' · ○ ' + (c.style === 'boulder' || c.style === 'moon' || c.style === 'campus' ? 'drop off' : 'take')}</small>`;
     if (c.state === 'done') {const msg = c.decked ? c.msg : c.lowered ? (c.sent ? 'Back on the ground.' : 'Lowered to the ground.') : c.sent ? '' : c.msg;endClimb();if (msg) notice(msg, 4);}
   }
   // The hangboard: hold L2 + R2 on the 20 mm edge for as long as you can (your best time is saved).
@@ -1270,7 +1279,7 @@
   function startHang() {
     if (!gym.visit().paid) {notice(`Pay entry at the reception first (${gym.priceAt(new Date())} kr).`, 3);return;}
     watch.hide();if (photo.active) photo.toggle();player.mode = 'hang';hangT = 0;hangPump = 0;player.pitch = .5;
-    notice('Hangboard, 20 mm edge: hold L2 + R2 (both mouse buttons) to hang – let go to drop off. Seven seconds on, three off is a classic set.', 6);
+    notice('Hangboard, 20 mm edge: hold [[L2 + R2|both mouse buttons]] to hang – let go to drop off. Seven seconds on, three off is a classic set.', 6);
   }
   function updateHang(dt, input) {
     const both = (input.mouse.left && input.mouse.right) || (input.l2 > .5 && input.r2 > .5) || (input.held.l1 && input.held.r1);
@@ -1279,7 +1288,7 @@
     if (input.pressed.has('circle') || input.pressed.has('square') || Math.hypot(input.move.x, input.move.y) > .5) {player.mode = 'foot';$('climbHud').hidden = true;return;}
     const curve = v => Math.sign(v) * v * v;player.yaw -= input.mouse.dx * .0024 * sensitivity.mouse + curve(input.look.x) * 2 * dt;player.pitch = Math.max(-1.2, Math.min(1.4, player.pitch - input.mouse.dy * .0024 * sensitivity.mouse - curve(input.look.y) * 1.5 * dt));
     camera.position.set(player.x, player.feet + (both ? 1.9 : player.eye), player.z);camera.rotation.order = 'YXZ';camera.rotation.set(player.pitch, player.yaw, 0);
-    const el = $('climbHud');el.hidden = false;el.innerHTML = `<b>Hangboard · 20 mm edge</b><span>${both ? `Hanging ${hangT.toFixed(1)} s` : 'Hold L2 + R2 to hang'}</span><i class="meter pump"><u style="width:${Math.round(hangPump * 100)}%;background:${hangPump > .8 ? '#ff5252' : '#66d17a'}"></u></i><small>Best ${(gym.state.bestHang || 0).toFixed(1)} s · ○ / C / move to step away</small>`;
+    const el = $('climbHud');el.hidden = false;el.innerHTML = `<b>Hangboard · 20 mm edge</b><span>${both ? `Hanging ${hangT.toFixed(1)} s` : 'Hold [[L2 + R2|both mouse buttons]] to hang'}</span><i class="meter pump"><u style="width:${Math.round(hangPump * 100)}%;background:${hangPump > .8 ? '#ff5252' : '#66d17a'}"></u></i><small>Best ${(gym.state.bestHang || 0).toFixed(1)} s · ○ / C / move to step away</small>`;
   }
   // Belaying Siri (the brattkort test, or for fun once you have a brattkort).
   let belay = null;
@@ -1467,6 +1476,7 @@
     if (rathkes) rathkes.tick(camera);
     if (mgl) mgl.tick(dt, camera, player);
     if (police) police.tick(dt, camera, player);// doors, hatches, the officers, the police cars' blue lights and siren
+    if (places) places.tick(dt, camera, player);// near rooms built, doors, staff, the visit counter (issue #200)
     if (oslos) oslos.tick(dt, camera, player);
     for (const r of remoteKayaks) if (!mp.remotes.has(r.id)) {scene.remove(r.kayak);remoteKayaks.delete(r);}
     hushed = Math.max(0, hushed - dt);
@@ -1513,8 +1523,8 @@
       held: Object.assign({}, st?.buttons || {}), pressed: new Set(edges), released: new Set(released), r2: st ? st.run : 0, l2: st ? st.aim : 0, gamepad: Boolean(gp), pad: gp, mouse: {...mouse}
     };
     if (kx || ky) {input.move.x = kx;input.move.y = ky;}
-    const map = {Space: 'cross', KeyC: 'circle', KeyE: 'square', KeyF: 'triangle', Escape: 'options', KeyM: 'touchpad', KeyG: 'gallery', KeyZ: 'prone', KeyR: 'reload', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ShiftLeft: 'l3', KeyQ: 'l1', KeyV: 'view', KeyY: 'share', KeyP: 'phone', KeyB: 'badges', KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren'};
-    for (const [code, name] of Object.entries(map)) {if (ke(code)) input.pressed.add(name);if (k(code)) input.held[name] = true;}
+    // The keys come from the bindings table (controls-data.js, issue #198), which the controls picture and the prompts share.
+    for (const [code, name] of Object.entries(window.ControlsData.KEYMAP)) {if (ke(code)) input.pressed.add(name);if (k(code)) input.held[name] = true;}
     for (const code of keys) if (zoomKeys[code]) input.held[zoomKeys[code]] = true;
     // Flying (helicopter, plane, drone): hold Shift or the right mouse button to look around (Battlefield's free look, issue #16).
     const flying = player.mode === 'drone' || (player.mode === 'vehicle' && !!player.vehicle?.aircraft);
@@ -1524,6 +1534,7 @@
     const wheels = player.mode === 'vehicle' || player.mode === 'board';if (k('KeyW') && wheels) input.r2 = 1;if (k('KeyS') && wheels) input.l2 = 1;
     mouse.dx = mouse.dy = 0;mouse.leftEdge = mouse.leftUp = false;mouse.wheel = 0;keyEdges.clear();
     if (edges.length || (st && (Math.abs(st.move.x) + Math.abs(st.move.y) + Math.abs(st.look.x) + Math.abs(st.look.y) > 0))) audio.resume();
+    if (edges.length || (st && Math.max(Math.abs(st.move.x), Math.abs(st.move.y), Math.abs(st.look.x), Math.abs(st.look.y)) > .5)) keyNames.used('pad');
     return input;
   }
 
@@ -1549,7 +1560,12 @@
   }
   function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') !== 'off';} catch {return true;}}
   $('startButton').onclick = begin;
-  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
+  // The controls (issue #198): "I play with", the controls picture and the "How to play" lists, in both screens, with a cursor for the controller.
+  const keyNames = window.GameKeyNames, ctlMenu = window.GameControlsMenu;
+  ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
+  const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
+  startNav.reset();
+  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
@@ -1587,7 +1603,7 @@
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
-    if (!started) {if (input.pressed.has('cross') || input.pressed.has('options')) begin();lightTick(dt, t);renderFrame(dt, t);return;}
+    if (!started) {const used = startNav.input(input, dt);if ((input.pressed.has('cross') && !used.has('cross')) || input.pressed.has('options')) begin();lightTick(dt, t);renderFrame(dt, t);return;}
     // Global toggles.
     if (input.pressed.has('badges') && !paused && !caseGame?.active && player.mode === 'foot') {setPaused(true);badges.open();input.pressed.delete('badges');}
     if (input.pressed.has('options') && badges.isOpen) {badges.close();input.pressed.delete('options');}
@@ -1611,10 +1627,10 @@
       else if (input.pressed.has('l1') || input.pressed.has('friends')) friends.open();
       else if (input.pressed.has('r3') || input.pressed.has('feed')) feed.open();
       else {
+        // The cursor (issue #198): ↑↓ / left stick move, ✕ presses, ←→ change a slider or a choice; the rest keeps its shortcuts.
+        for (const b of pauseNav.input(input, dt)) input.pressed.delete(b);
         if (input.pressed.has('left') || input.pressed.has('right')) {music.setVolume(music.volume + (input.pressed.has('right') ? .1 : -.1));renderSettings();}
         if (input.pressed.has('triangle')) openCodePad();if (input.pressed.has('square') && mp.net.code !== mp.net.ownCode) {mp.net.home();notice('Back in your own lobby.', 3);}
-        if (input.pressed.has('down')) {map.minimap = !map.minimap;renderSettings();}
-        if (input.pressed.has('up')) {light.setReal(!light.real);renderSettings();}
         if (input.pressed.has('l2')) {const M = window.GameLight.SNOW_MODES;light.setSnowMode(M[(M.indexOf(light.snowMode) + 1) % M.length]);renderSettings();}
       }
       if (progress.status !== $('acctProgress').textContent) $('acctProgress').textContent = progress.status;
@@ -1764,7 +1780,7 @@
     const alt = player.mode === 'drone' || player.mode === 'skydive' || player.vehicle?.aircraft ? camera.position.y - groundAt(at.x, at.z) : 0;
     if (map.guide({dt, camera, x: at.x, z: at.z, you: player, heading, view, alt, others: lobbyArrows(), ground: groundAt, show: !photo.active}) === 'reached') notice('Waypoint reached.', 2.5);
   }
-  function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const u = tunnels && tunnels.placeName(player);if (u) return u;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
+  function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const r = places && places.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const u = tunnels && tunnels.placeName(player);if (u) return u;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
     if (storgata && Math.hypot(player.x - storgata.people.kjell.at.x, player.z - storgata.people.kjell.at.z) < 60) return 'Kiwi Storgata 33, Oslo';
     // In a district patch: the nearest mapped neighbourhood (Ensjø, Kampen, Vålerenga, Gamlebyen …).
     const l = world.toLocal(player.x, player.z);if (Math.abs(l.x) > world.playHalf || Math.abs(l.s) > world.playHalf) {const near = DISTRICTS.flatMap(d => d.places).sort((a, b) => Math.hypot(a.x - l.x, a.s - l.s) - Math.hypot(b.x - l.x, b.s - l.s))[0];if (near) return `${near.name}, Oslo`;}
@@ -1876,8 +1892,8 @@
     if (v.police && (input.pressed.has('siren') || (input.pressed.has('l3') && !keys.has('ShiftLeft')))) notice(v.cycleBlue(), 2.5);
     const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
     // Construction machines: the arrow keys work as the right stick on a keyboard.
-    const kb = (a, b) => (input.held[a] ? 1 : 0) - (input.held[b] ? 1 : 0), rx = Math.max(-1, Math.min(1, input.look.x + (v.site ? kb('right', 'left') : 0))), ry = Math.max(-1, Math.min(1, input.look.y + (v.site ? kb('down', 'up') : 0)));
-    v.update(dt, {throttle: input.r2, brake: input.l2, steer, handbrake: !!input.held.cross, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
+    const arrows = v.site || v.kind === 'excavator' || v.rightStickTool, kb = (a, b) => (input.held[a] ? 1 : 0) - (input.held[b] ? 1 : 0), rx = Math.max(-1, Math.min(1, input.look.x + (arrows ? kb('right', 'left') : 0))), ry = Math.max(-1, Math.min(1, input.look.y + (arrows ? kb('down', 'up') : 0)));
+    v.update(dt, {throttle: input.r2, brake: input.l2, steer, handbrake: !!input.held.cross, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1 || input.held.cast, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
     // Look around from the seat (right stick / mouse); the excavators use the right stick for the boom, so mouse only there.
     const tool = v.kind === 'excavator' || v.rightStickTool, lookX = tool ? 0 : input.look.x, lookY = tool ? 0 : input.look.y;
     // R3 / V: first ↔ third person (the construction-site machines cycle their own views in siteMachineView).
@@ -2669,14 +2685,14 @@
     if (!deepNow) renderer.toneMappingExposure = light.exposure;
   }
   function updateAmbience() {
-    const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet);
-    const inApt = inFlat(), tw = towerAt(player.x, player.z, player.feet), under = catacomb?.state.depth > .3 || tunnels?.state.depth > .3, r501 = rathkes && rathkes.inside(player.x, player.z, player.feet), homeAt = homes && homes.inside(player.x, player.z, player.feet), indoor = inApt || tw || under || r501 || homeAt || golfIn || policeIn || (arsenal && (arsenal.inHouse(player.x, player.z, player.feet) || (arsenal.bank && arsenal.bank.inside(player.x, player.z, player.feet)))) || shops.shopAt(player, player.feet) || (library && library.inside(player.x, player.z, player.feet)) || gym.zoneAt(player, player.feet) || (cc && cc.indoor(player.x, player.z, player.feet)) ? 1 : player.mode === 'jumpseat' ? .6 : player.mode === 'transit' || (transit && transit.deep) ? .8 : player.vehicle && player.vehicle.kind === 'car' ? .7 : player.vehicle && player.vehicle.aircraft ? .4 : 0;
+    const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet), placeIn = places && places.inside(player.x, player.z, player.feet);
+    const inApt = inFlat(), tw = towerAt(player.x, player.z, player.feet), under = catacomb?.state.depth > .3 || tunnels?.state.depth > .3, r501 = rathkes && rathkes.inside(player.x, player.z, player.feet), homeAt = homes && homes.inside(player.x, player.z, player.feet), indoor = inApt || tw || under || r501 || homeAt || golfIn || policeIn || placeIn || (arsenal && (arsenal.inHouse(player.x, player.z, player.feet) || (arsenal.bank && arsenal.bank.inside(player.x, player.z, player.feet)))) || shops.shopAt(player, player.feet) || (library && library.inside(player.x, player.z, player.feet)) || gym.zoneAt(player, player.feet) || (cc && cc.indoor(player.x, player.z, player.feet)) ? 1 : player.mode === 'jumpseat' ? .6 : player.mode === 'transit' || (transit && transit.deep) ? .8 : player.vehicle && player.vehicle.kind === 'car' ? .7 : player.vehicle && player.vehicle.aircraft ? .4 : 0;
     weatherIndoor = indoor >= 1 && player.mode !== 'drone';
     const skyAir = player.mode === 'skydive' && skyd.jumper ? Math.hypot(skyd.jumper.vel.x, skyd.jumper.vel.y, skyd.jumper.vel.z) : 0;const ws = weather.state, wet = ws && ['rain', 'sleet', 'snow'].includes(ws.kind) ? ws.intensity : 0;
     audio.ambience({indoor, rain: ws && ws.kind === 'rain' ? wet : ws && ws.kind === 'sleet' ? wet * .6 : 0, windSpeed: Math.max(ws ? ws.wind : 4, skyAir), green: world.greenery(player.x, player.z), traffic: world.trafficDistance(player.x, player.z), height: Math.max(0, player.feet - heightAt(player.x, player.z)) + (inApt ? 10 : 0), stair: Boolean(tw) || under || (r501 && r501.place === 'stair'), kitchen: inApt && roomAt() === 'kitchen'});
     // Stair-tower light follows the player into whichever stairwell they are in.
     // Rathkes gate 1C (issue #72): the same lamp lights the room or stair landing of flat 501 you are in.
-    const rl = !tw && r501 ? rathkes.lampAt(player.x, player.z, player.feet) : !tw && homeAt ? (l => l && {...l, reach: l.distance})(homes.lampAt(player.x, player.z, player.feet)) : !tw && golfIn ? mgl.lampAt(player.x, player.z, player.feet) : !tw && policeIn ? police.lampAt(player.x, player.z, player.feet) : null;
+    const rl = !tw && r501 ? rathkes.lampAt(player.x, player.z, player.feet) : !tw && homeAt ? (l => l && {...l, reach: l.distance})(homes.lampAt(player.x, player.z, player.feet)) : !tw && golfIn ? mgl.lampAt(player.x, player.z, player.feet) : !tw && policeIn ? police.lampAt(player.x, player.z, player.feet) : !tw && placeIn ? places.lampAt(player.x, player.z, player.feet) : null;
     if (tw) {const l = tw.t.stair.lampAt({x: tw.l.x, z: tw.l.z}, player.feet - tw.t.matrix.elements[13]);if (l) {const p = new T.Vector3(l.x, l.y, l.z).applyMatrix4(tw.t.matrix);towerLamp.position.copy(p);towerLamp.intensity = 5.5;towerLamp.distance = 7;}} else if (rl) {towerLamp.position.set(rl.x, rl.y, rl.z);towerLamp.intensity = rl.power;towerLamp.distance = rl.reach;} else towerLamp.intensity = 0;
     if (!['vehicle', 'passenger', 'jumpseat', 'skydive', 'kayak', 'board'].includes(player.mode)) $('speedo').hidden = true;
     const dl = drunkLevel();$('drunk').hidden = !dl;if (dl) $('drunk').textContent = `Drunk · ${Math.ceil(drunk)} s`;
@@ -2686,7 +2702,7 @@
   const ghost = $('ghost'), gctx = ghost.getContext('2d');
   function renderFrame(dt, t, forPhoto = false) {
     // Sun shadow frustum follows the player (wide outdoors, tight indoors for crisp shadows).
-    const flying = player.mode === 'drone' || player.vehicle?.aircraft, indoor = !flying && (inApartment() || towerAt(player.x, player.z, player.feet) || !!(mgl && mgl.inside(player.x, player.z, player.feet)) || !!(homes && homes.inside(player.x, player.z, player.feet)) || !!gym.zoneAt(player, player.feet) || catacomb?.state.inside || tunnels?.state.inside || !!(rathkes && rathkes.inside(player.x, player.z, player.feet)) || !!(police && police.inside(player.x, player.z, player.feet))), reach = indoor ? 16 : 42;
+    const flying = player.mode === 'drone' || player.vehicle?.aircraft, indoor = !flying && (inApartment() || towerAt(player.x, player.z, player.feet) || !!(mgl && mgl.inside(player.x, player.z, player.feet)) || !!(homes && homes.inside(player.x, player.z, player.feet)) || !!gym.zoneAt(player, player.feet) || catacomb?.state.inside || tunnels?.state.inside || !!(rathkes && rathkes.inside(player.x, player.z, player.feet)) || !!(police && police.inside(player.x, player.z, player.feet)) || !!(places && places.inside(player.x, player.z, player.feet))), reach = indoor ? 16 : 42;
     if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
     if (sun.shadow.camera.right !== reach) {Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: indoor ? 100 : 240});sun.shadow.camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
@@ -2962,6 +2978,7 @@
     if (tunnels && tunnels.state.inside) markBadge('underground');
     if (grefsen && grefsen.atTop(camera.position.x, camera.position.z)) markBadge('grefsenkollen');
     if (tunnels && tunnels.found.size >= tunnels.DUCKS) markBadge('tunnel-ducks');
+    if (places) {const n = places.visits.count;if (n >= 10) markBadge('places-10');if (n >= 30) markBadge('places-30');if (n >= places.rooms.length) markBadge('places-all');}
     if (library && library.reading && (library.reading.which === 'moby' || library.reading.which === 'inner')) markBadge(library.reading.which);
     const v = player.vehicle;if (player.mode === 'vehicle' && v && v.aircraft && v.y - groundAt(v.x, v.z) > 50) markBadge('airborne');
     // A paintball game you played in ended: won or lost (a win counts only with somebody on the other team).
@@ -2971,7 +2988,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, vehicles, cc, transit, arsenal, place, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
@@ -2988,6 +3005,15 @@
       now: () => (mp && mp.net ? mp.net.serverNow() : Date.now()) / 1000, onEvent: (kind, d) => badges.record(kind, d).best,
       drink: it => {audio.sfx(it.group ? 'bottleOpen' : 'click');audio.sfx('gulp');if (it.drunk > 0) {drunk += it.drunk;beerT = 20;} else drunk = Math.max(0, drunk + it.drunk);notice(`${it.name}${it.drunk > 0 ? ` (+${it.drunk} s drunk)` : it.drunk < 0 ? ` (${it.drunk} s drunk)` : ''}`, 3);}});
     Object.assign(window.haarklousGame, {minigolf: mgl});
+  }
+  // Walk-in places (issue #200): paying, the counter menus, the bag, sitting, the basket and till of the grocery shops.
+  if (places) {
+    Object.assign(placesHooks, {pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, menu: lic.menu, drunk: () => drunk,
+      drink: it => {audio.sfx('bottleOpen');audio.sfx('gulp');drunk += it.drunk;beerT = 20;notice(`${it.name} (+${it.drunk} s drunk)`, 3);},
+      eat: (name, s) => {audio.sfx('gulp');drunk = Math.max(0, drunk - s);void name;}, bag: id => {wallet.add(id);walletT = 6;}, hasBag: id => (wallet.bag[id] || 0) > 0, pant: () => wallet.addPant(1),
+      sit: sitDown, sitTaken: id => mp.sitTaken(id), take: (shop, pr, price) => takeProduct(shop, pr, price), payAt, basket: s => basket.filter(b => b.shop === s), products: () => shops.products,
+      lights: () => light.state ? light.state.lights : 0, visited: (pl, n, of) => notice(`New place: ${pl.name} · ${n} of ${of} places visited`, 4)});
+    Object.assign(window.haarklousGame, {places});
   }
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});

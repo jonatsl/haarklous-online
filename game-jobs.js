@@ -115,7 +115,7 @@
       const g = new T.Group(), y = heightAt(x, z);g.position.set(x, y, z);g.rotation.y = yaw;group.add(g);
       const c = document.createElement('canvas');c.width = 256;c.height = 320;const k = c.getContext('2d');
       k.fillStyle = '#0f2a44';k.fillRect(0, 0, 256, 320);k.fillStyle = '#ffc23d';k.fillRect(0, 0, 256, 70);k.fillStyle = '#0f2a44';k.font = 'bold 44px system-ui, Arial';k.textAlign = 'center';k.fillText('JOBB', 128, 52);
-      k.fillStyle = '#fff';k.font = 'bold 30px system-ui, Arial';k.fillText('🛵 Matlevering', 128, 130);k.fillText('🚕 Taxi', 128, 180);k.font = '22px system-ui, Arial';k.fillText('Bud & sjåfør søkes', 128, 236);k.fillText('□ for å starte', 128, 280);
+      k.fillStyle = '#fff';k.font = 'bold 30px system-ui, Arial';k.fillText('🛵 Matlevering', 128, 130);k.fillText('🚕 Taxi', 128, 180);k.font = '22px system-ui, Arial';k.fillText('Bud & sjåfør søkes', 128, 236);k.fillText('Start her', 128, 280);
       const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;const face = new T.MeshStandardMaterial({map: t, roughness: .5}), post = lib.metal(0x3a3f45, .45);
       const board = new T.Mesh(new T.BoxGeometry(.8, 1, .05), [post, post, post, post, face, face]);board.position.y = 1.6;board.castShadow = true;g.add(board);
       for (const s of [-1, 1]) {const p = new T.Mesh(new T.CylinderGeometry(.03, .03, 2.1, 8), post);p.position.set(s * .36, 1.05, 0);p.castShadow = true;g.add(p);}

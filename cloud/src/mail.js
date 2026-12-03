@@ -22,7 +22,7 @@ export function message(kind, {name, url, minutes = LINK_MINUTES}) {
   const hello = `Hi ${String(name || '').trim() || 'player'},`;
   const after = kind === 'reset' ? `The link works once, for ${minutes} minutes. If you did not ask for this, ignore this email: your password stays the same.`
     : `The link works for ${minutes} minutes. If it has run out, log in and press "Send the email again" in the pause menu. If you did not make this account, ignore this email.`;
-  const text = `${hello}\n\n${t.lead}\n${url}\n\n${after}\n\nHaarklous online – https://haarklous-online.server-smoke.workers.dev`;
+  const text = `${hello}\n\n${t.lead}\n${url}\n\n${after}\n\nHaarklous online – https://haarklous-online.no`;
   const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1d2430;max-width:520px">
 <p>${escape(hello)}</p><p>${escape(t.lead)}</p>
 <p><a href="${escape(url)}" style="display:inline-block;background:#2f6fd6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${escape(t.button)}</a></p>
