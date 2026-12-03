@@ -24,8 +24,8 @@
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const RAD = Math.PI / 180;
-  // The landing hill's half width (m) along the axis: 11 m at the knoll, 20 m at the bottom, the out-run opening to 34 m.
-  const halfWidth = d => d < 0 ? 9 : d < 160 ? 11 + 9 * Math.min(1, d / 150) : Math.min(34, 20 + (d - 160) * .35);
+  // The landing hill's half width (m) along the axis: 11 m at the knoll, 20 m at the bottom, the out-run opening to 26 m.
+  const halfWidth = d => d < 0 ? 9 : d < 160 ? 11 + 9 * Math.min(1, d / 150) : Math.min(26, 20 + (d - 160) * .2);
   // The tower (core d, o), the start house, the viewing platform (y over the edge), the stair between them and the museum lobby.
   const TOWER = {d0: -98, d1: -90, o0: -4, o1: 4, top: 57};
   const PLATFORM = {d0: -102, d1: -74, o0: -8, o1: 7, y: 47};
@@ -34,7 +34,7 @@
   const MUSEUM = {d0: -106, d1: -84, o0: -17, o1: -4.5, door: [-96, -93.5], height: 6};
   const CABIN = {d: -93.5, o: -5.5, w: 2, l: 2.4};// the lift's glass cabin on the tower's left side
   const DECK = {o0: -2.8, o1: 2.8, track: -.9};
-  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const clamp01 = v => Math.max(0, Math.min(1, v)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const insideRect = (r, d, o) => d >= r.d0 && d <= r.d1 && o >= r.o0 && o <= r.o1;
   const hash = n => {let h = (n | 0) ^ 0x9e3779b9;h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);return ((h ^ (h >>> 16)) >>> 0) / 4294967296;};
 
@@ -56,21 +56,22 @@
     // Trees: none on the hill, the in-run or round the tower.
     d.trees = d.trees.filter(t => {const q = F.toJ(t.x, t.s);return !(q.d > -130 && q.d < 260 && Math.abs(q.o) < halfWidth(q.d) + 28);});
     // Roads and paths across the hill are cut there (the streets' surface would level the ground over the hill along them).
-    const onHill = (x, s_) => {const q = F.toJ(x, s_);return q.d > -12 && q.d < 245 && Math.abs(q.o) < halfWidth(Math.max(0, q.d)) + 8;};
+    const onHill = (x, s_) => {const q = F.toJ(x, s_);return q.d > -12 && q.d < 245 && Math.abs(q.o) < halfWidth(Math.max(0, q.d)) + 30;};
     let cut = 0;
     d.roads = d.roads.flatMap(r => {
       const out = [];let run = [];
       for (let i = 0; i < r.p.length; i += 2) {if (onHill(r.p[i], r.p[i + 1])) {if (run.length >= 4) out.push({...r, p: run});run = [];cut++;} else run.push(r.p[i], r.p[i + 1]);}
       if (run.length >= 4) out.push({...r, p: run});return out;
     });
-    // The ground under the landing hill and the out-run: the hill's profile less 0.35 m (3 m beyond its sides too, then eased into the real ground over 34 m: the 8 m grid makes a steeper bank look like a cliff).
+    // The ground under the landing hill and the out-run: the hill's profile less 0.35 m (3 m beyond its sides too, then eased into the real ground over 34 m: the 8 m grid makes a steeper bank look like a cliff;
+    // past the end of the out-run (d 200) eased into the real ground over 30 m).
     if (hillY) {
       const rel0 = J.groundAsl + 3 + d.seaRel;// the take-off edge (the table's top) relative to the stair door
       let n = 0;
       for (let j = 0; j < d.ns; j++) for (let i = 0; i < d.nx; i++) {
-        const x = d.x0 + i * d.step, s = d.s0 + j * d.step, q = F.toJ(x, s);if (q.d < -2 || q.d > 200) continue;
+        const x = d.x0 + i * d.step, s = d.s0 + j * d.step, q = F.toJ(x, s);if (q.d < -10 || q.d > 232) continue;
         const w = halfWidth(q.d), out = Math.abs(q.o) - w;if (out > 37) continue;
-        const want = rel0 + hillY(Math.max(0, q.d)) - .35, k = j * d.nx + i, t = clamp01((out - 3) / 34), e = t * t * (3 - 2 * t);
+        const want = rel0 + hillY(clamp(q.d, 0, 232)) - .35, k = j * d.nx + i, t = clamp01((out - 3) / 34), tl = clamp01((q.d - 200) / 30), e = 1 - (1 - t * t * (3 - 2 * t)) * (1 - tl * tl * (3 - 2 * tl));
         d.h[k] = want + (d.h[k] - want) * e;n++;
       }
       return {shaped: n, cut};

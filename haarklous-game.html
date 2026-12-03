@@ -26780,8 +26780,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const RAD = Math.PI / 180;
-  // The landing hill's half width (m) along the axis: 11 m at the knoll, 20 m at the bottom, the out-run opening to 34 m.
-  const halfWidth = d => d < 0 ? 9 : d < 160 ? 11 + 9 * Math.min(1, d / 150) : Math.min(34, 20 + (d - 160) * .35);
+  // The landing hill's half width (m) along the axis: 11 m at the knoll, 20 m at the bottom, the out-run opening to 26 m.
+  const halfWidth = d => d < 0 ? 9 : d < 160 ? 11 + 9 * Math.min(1, d / 150) : Math.min(26, 20 + (d - 160) * .2);
   // The tower (core d, o), the start house, the viewing platform (y over the edge), the stair between them and the museum lobby.
   const TOWER = {d0: -98, d1: -90, o0: -4, o1: 4, top: 57};
   const PLATFORM = {d0: -102, d1: -74, o0: -8, o1: 7, y: 47};
@@ -26790,7 +26790,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   const MUSEUM = {d0: -106, d1: -84, o0: -17, o1: -4.5, door: [-96, -93.5], height: 6};
   const CABIN = {d: -93.5, o: -5.5, w: 2, l: 2.4};// the lift's glass cabin on the tower's left side
   const DECK = {o0: -2.8, o1: 2.8, track: -.9};
-  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const clamp01 = v => Math.max(0, Math.min(1, v)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const insideRect = (r, d, o) => d >= r.d0 && d <= r.d1 && o >= r.o0 && o <= r.o1;
   const hash = n => {let h = (n | 0) ^ 0x9e3779b9;h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);return ((h ^ (h >>> 16)) >>> 0) / 4294967296;};
 
@@ -26812,21 +26812,22 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // Trees: none on the hill, the in-run or round the tower.
     d.trees = d.trees.filter(t => {const q = F.toJ(t.x, t.s);return !(q.d > -130 && q.d < 260 && Math.abs(q.o) < halfWidth(q.d) + 28);});
     // Roads and paths across the hill are cut there (the streets' surface would level the ground over the hill along them).
-    const onHill = (x, s_) => {const q = F.toJ(x, s_);return q.d > -12 && q.d < 245 && Math.abs(q.o) < halfWidth(Math.max(0, q.d)) + 8;};
+    const onHill = (x, s_) => {const q = F.toJ(x, s_);return q.d > -12 && q.d < 245 && Math.abs(q.o) < halfWidth(Math.max(0, q.d)) + 30;};
     let cut = 0;
     d.roads = d.roads.flatMap(r => {
       const out = [];let run = [];
       for (let i = 0; i < r.p.length; i += 2) {if (onHill(r.p[i], r.p[i + 1])) {if (run.length >= 4) out.push({...r, p: run});run = [];cut++;} else run.push(r.p[i], r.p[i + 1]);}
       if (run.length >= 4) out.push({...r, p: run});return out;
     });
-    // The ground under the landing hill and the out-run: the hill's profile less 0.35 m (3 m beyond its sides too, then eased into the real ground over 34 m: the 8 m grid makes a steeper bank look like a cliff).
+    // The ground under the landing hill and the out-run: the hill's profile less 0.35 m (3 m beyond its sides too, then eased into the real ground over 34 m: the 8 m grid makes a steeper bank look like a cliff;
+    // past the end of the out-run (d 200) eased into the real ground over 30 m).
     if (hillY) {
       const rel0 = J.groundAsl + 3 + d.seaRel;// the take-off edge (the table's top) relative to the stair door
       let n = 0;
       for (let j = 0; j < d.ns; j++) for (let i = 0; i < d.nx; i++) {
-        const x = d.x0 + i * d.step, s = d.s0 + j * d.step, q = F.toJ(x, s);if (q.d < -2 || q.d > 200) continue;
+        const x = d.x0 + i * d.step, s = d.s0 + j * d.step, q = F.toJ(x, s);if (q.d < -10 || q.d > 232) continue;
         const w = halfWidth(q.d), out = Math.abs(q.o) - w;if (out > 37) continue;
-        const want = rel0 + hillY(Math.max(0, q.d)) - .35, k = j * d.nx + i, t = clamp01((out - 3) / 34), e = t * t * (3 - 2 * t);
+        const want = rel0 + hillY(clamp(q.d, 0, 232)) - .35, k = j * d.nx + i, t = clamp01((out - 3) / 34), tl = clamp01((q.d - 200) / 30), e = 1 - (1 - t * t * (3 - 2 * t)) * (1 - tl * tl * (3 - 2 * tl));
         d.h[k] = want + (d.h[k] - want) * e;n++;
       }
       return {shaped: n, cut};
@@ -26994,10 +26995,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         for (const o of [DECK.o0 + .3, DECK.o1 - .3]) girder.quad([a.d, a.y - .06, o], [b.d, b.y - .06, o], [b.d, b.y - db, o], [a.d, a.y - da, o]);
         girder.quad([a.d, a.y - da, DECK.o1 - .3], [b.d, b.y - db, DECK.o1 - .3], [b.d, b.y - db, DECK.o0 + .3], [a.d, a.y - da, DECK.o0 + .3]);
         // the mesh screens (the wind screen) on both sides, 2.8 m high, a top rail
-        for (const o of [DECK.o0, DECK.o1]) {walls.quad([a.d, a.y - da, o], [b.d, b.y - db, o], [b.d, b.y + 2.8, o], [a.d, a.y + 2.8, o]);}
+        if (b.sb <= I.length + .01) for (const o of [DECK.o0, DECK.o1]) {walls.quad([a.d, a.y - da, o], [b.d, b.y - db, o], [b.d, b.y + 2.8, o], [a.d, a.y + 2.8, o]);}
       }
-      for (let i = 0; i < deckPts.length - 1; i += 4) {const a = deckPts[i];for (const o of [DECK.o0, DECK.o1]) rails.rod([a.d, a.y - 1.4, o], [a.d, a.y + 2.85, o], .05, 4);}
-      for (const o of [DECK.o0, DECK.o1]) for (const h of [1.05, 2.85]) {let p = deckPts[0];for (let i = 4; i < deckPts.length; i += 4) {const q = deckPts[i];rails.rod([p.d, p.y + h, o], [q.d, q.y + h, o], .04, 4);p = q;}}
+      const nIn = deckPts.findIndex(p => p.sb > I.length + .01);// the in-run's points (the flat part in the start house has no screens)
+      for (let i = 0; i < nIn; i += 4) {const a = deckPts[i];for (const o of [DECK.o0, DECK.o1]) rails.rod([a.d, a.y - 1.4, o], [a.d, a.y + 2.85, o], .05, 4);}
+      for (const o of [DECK.o0, DECK.o1]) for (const h of [1.05, 2.85]) {let p = deckPts[0];for (let i = 4; i < nIn; i += 4) {const q = deckPts[i];rails.rod([p.d, p.y + h, o], [q.d, q.y + h, o], .04, 4);p = q;}}
       // stair treads on the right side of the deck (o 1.1 .. 2.7), a step per 0.2 m of height
       for (let y = .2; y < top.y; y += .2) {let d = 0;for (let i = 1; i < deckPts.length; i++) if (deckPts[i].y >= y) {const a = deckPts[i - 1], b = deckPts[i];d = a.d + (b.d - a.d) * (y - a.y) / (b.y - a.y || 1);break;}steps.box(d - .14, y - .1, 1.9, .3, .2, 1.6);}
       add(jg, deck.geo(), darkSteel, 'In-run deck');add(jg, track.geo(), iceMat, 'In-run tracks');add(jg, girder.geo(), steel, 'In-run girder');add(jg, steps.geo(), darkSteel, 'In-run stairs');add(jg, rails.geo(), steel, 'In-run rails');
@@ -27014,7 +27016,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       // The walk floor of the deck (the stair side and the track), the walls as solids, the steps down at the take-off.
       const deckRing = [];for (const p of deckPts) deckRing.push([p.d, DECK.o0 + .15]);for (const p of deckPts.slice().reverse()) deckRing.push([p.d, DECK.o1 - .15]);
       floors.push({name: 'Holmenkollbakken in-run', points: deckRing.map(([d, o]) => Wp(d, o)), height: p => {const q = J(p.x, p.z);return Y0 + deckY(q.d);}, ceilingHeight: 3});
-      for (let i = 0; i < deckPts.length - 1; i += 6) {const a = deckPts[i], b = deckPts[Math.min(deckPts.length - 1, i + 6)], lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);for (const [o0, o1] of [[DECK.o0 - .15, DECK.o0 + .1], [DECK.o1 - .1, DECK.o1 + .15]]) rectObs(Math.min(a.d, b.d), Math.max(a.d, b.d), o0, o1, lo - 2, hi + 2.8, 'wall');}
+      for (let i = 0; i < nIn - 1; i += 6) {const a = deckPts[i], b = deckPts[Math.min(nIn - 1, i + 6)], lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);for (const [o0, o1] of [[DECK.o0 - .15, DECK.o0 + .1], [DECK.o1 - .1, DECK.o1 + .15]]) rectObs(Math.min(a.d, b.d), Math.max(a.d, b.d), o0, o1, lo - 2, hi + 2.8, 'wall');}
       // At the take-off: steps down the right side onto the hill.
       floors.push({name: 'Holmenkollbakken take-off steps', points: [Wp(-.2, 1), Wp(6, 1), Wp(6, 2.7), Wp(-.2, 2.7)], height: p => {const q = J(p.x, p.z), t = Math.max(0, Math.min(1, q.d / 6));return Y0 + (H.groundY(6) + .03) * t;}, ceilingHeight: 3});
     }
@@ -27502,6 +27504,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         line = `${(J.v * 3.6).toFixed(1)} km/h · ${tt < 3 ? `edge in ${tt.toFixed(1)} s` : `${Math.round(left)} m to the edge`}`;
         help = 'left stick ↓ crouch (faster) · ←→ balance · ✕ at the edge: jump!';
         line += `<div style="margin:5px auto 0;width:260px;height:9px;border-radius:5px;background:#2a3b52;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${(bar * 100).toFixed(0)}%;background:${tt < .18 ? '#69f0ae' : '#4f8fe0'};border-radius:5px"></div></div>`;
+        // the balance: the marker drifts; keep it in the middle with the left stick
+        const bal = clamp(J.balance, -1, 1), off = Math.abs(bal) > .5;
+        line += `<div style="margin:5px auto 0;width:160px;height:7px;border-radius:4px;background:#2a3b52;position:relative"><div style="position:absolute;left:47%;width:6%;top:0;bottom:0;background:#56677d"></div><div style="position:absolute;left:calc(${(50 + bal * 50).toFixed(0)}% - 5px);width:10px;top:-2px;bottom:-2px;border-radius:3px;background:${off ? '#ffd54f' : '#fff'}"></div></div>`;
       } else if (ph === 'air') {
         const dist = H.arcAt(J.d), h = J.y - H.groundY(J.d);
         line = `${dist.toFixed(0)} m · ${h.toFixed(1)} m over the snow · V ${Math.round(J.vee)}° · ${(Math.hypot(J.vd, J.vy) * 3.6).toFixed(0)} km/h${Math.abs(J.alpha - 34) > 14 ? (J.alpha > 34 ? ' · <span style="color:#ffd54f">sitting back: lean forward</span>' : ' · <span style="color:#ffd54f">diving: lean back</span>') : ''}`;

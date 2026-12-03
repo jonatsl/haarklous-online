@@ -244,6 +244,9 @@
         line = `${(J.v * 3.6).toFixed(1)} km/h · ${tt < 3 ? `edge in ${tt.toFixed(1)} s` : `${Math.round(left)} m to the edge`}`;
         help = 'left stick ↓ crouch (faster) · ←→ balance · ✕ at the edge: jump!';
         line += `<div style="margin:5px auto 0;width:260px;height:9px;border-radius:5px;background:#2a3b52;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${(bar * 100).toFixed(0)}%;background:${tt < .18 ? '#69f0ae' : '#4f8fe0'};border-radius:5px"></div></div>`;
+        // the balance: the marker drifts; keep it in the middle with the left stick
+        const bal = clamp(J.balance, -1, 1), off = Math.abs(bal) > .5;
+        line += `<div style="margin:5px auto 0;width:160px;height:7px;border-radius:4px;background:#2a3b52;position:relative"><div style="position:absolute;left:47%;width:6%;top:0;bottom:0;background:#56677d"></div><div style="position:absolute;left:calc(${(50 + bal * 50).toFixed(0)}% - 5px);width:10px;top:-2px;bottom:-2px;border-radius:3px;background:${off ? '#ffd54f' : '#fff'}"></div></div>`;
       } else if (ph === 'air') {
         const dist = H.arcAt(J.d), h = J.y - H.groundY(J.d);
         line = `${dist.toFixed(0)} m · ${h.toFixed(1)} m over the snow · V ${Math.round(J.vee)}° · ${(Math.hypot(J.vd, J.vy) * 3.6).toFixed(0)} km/h${Math.abs(J.alpha - 34) > 14 ? (J.alpha > 34 ? ' · <span style="color:#ffd54f">sitting back: lean forward</span>' : ' · <span style="color:#ffd54f">diving: lean back</span>') : ''}`;
