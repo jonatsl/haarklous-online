@@ -26,12 +26,13 @@
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
       ['camera', 'In the gallery: press twice to delete the photo'],
       ['vehicle', 'Car: hold for the handbrake – steer and the back slides out (drift)'],
@@ -52,6 +53,7 @@
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
       ['foot', 'Tap: crouch · hold: lie prone'],
       ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
       ['skydive', 'Back to your seat · freefall: back loop'],
@@ -64,6 +66,7 @@
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
       ['board', 'Step off · hold: step off and pick it up'],
       ['camera', 'Open the gallery'],
@@ -85,6 +88,7 @@
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
       ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
       ['camera', 'Put it away'],
       ['air', 'Jumper in the Caravan: the game\'s pilot flies you up'],
@@ -114,6 +118,7 @@
       ['look', 'The next section'],
       ['menu', 'Pause menu: badges, the photo hunt and best scores']]},
     {id: 'l2', glyph: 'L2', name: 'L2', uses: [
+      ['oddjobs', 'Air rifle (rat hunt): aim'],
       ['camera', 'Raise the camera or binoculars to your eyes'],
       ['vehicle', 'Brake, reverse'],
       ['board', 'Foot brake'],
@@ -128,6 +133,7 @@
       ['foot', 'Hangboard: hold L2 + R2 to hang'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
       ['foot', 'Hold to run · by the fire: have a beer'],
       ['camera', 'Take a photo'],
       ['vehicle', 'Throttle, pedal'],
@@ -141,6 +147,7 @@
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
       ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
+      ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
       ['foot', 'Run on / off (until you stop)'],
       ['kayak', 'Hold: sprint'],
       ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
@@ -171,15 +178,15 @@
     {id: 'down', glyph: 'D-pad ↓', name: 'D-pad down', uses: [
       ['foot', 'Your bag'], ['camera', 'Zoom out (raised)'],
       ['paintball', 'Choose your team'], ['prophunt', 'Admin: fewer rounds'],
-      ['look', 'The next item'], ['menu', 'Move down']]},
+      ['look', 'The next item'], ['oddjobs', 'Hot dog stand: start the hot dog again'], ['menu', 'Move down']]},
     {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
       ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
-      ['look', 'The colour before'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
+      ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
     {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
       ['foot', 'Phone: jobs, the nearest e-scooter and city bike dock, licences'], ['vehicle', 'Phone (taxi job)'], ['camera', 'Gallery: the next photo'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
-      ['look', 'The next colour'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
+      ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
       ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
       ['vehicle', 'Steer'],
@@ -214,7 +221,7 @@
     KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
     KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive'], ['skijump', 'In the air: lean forward']]},
     KeyE: {label: 'E', pad: 'square'},
-    KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
+    KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['oddjobs', 'Air rifle: reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
     KeyT: {label: 'T', uses: [['foot', 'Write a chat message']]},
     KeyY: {label: 'Y', pad: 'share'},
     KeyO: {label: 'O', uses: [['foot', 'The feed (opens the pause menu)'], ['menu', 'Pause menu: the feed']]},
@@ -328,6 +335,7 @@
     {id: 'magic', title: 'Magic (Sopp-Sigvald)', items: [
       ['Magic', 'The mushroom wizard on the corner by Kniwi Storgata (🍄) teaches four powers, one for each mushroom hunt once enough of Storgata trusts you · R1 casts the chosen power, D-pad ← chooses[[|, keyboard 1–4 casts one directly]] · Svev (levitation): hold to float up to 3 m, let go to sink slowly · Glimt (blink): up to 8 m the way you look · Vindkast (gust): pushes a parked car, motorcycle or e-scooter and scares pigeons · Lyskule (light orb): on / off, lights the dark (the catacombs too) · the bar is your mana; powers work on foot, not in the mission, at paintball, in the timed run or in a vehicle']]},
     {id: 'money', title: 'Jobs, shops and money', items: [
+      ['Odd jobs', 'Job boards round the city (posters, poster columns, park boards and screens; 📋 on the map) · □ at a board opens its list, ✕ takes a job and sets a waypoint to its sign, □ at the sign starts it · fifteen jobs: rat hunt with an air rifle (R2 shoot, L2 aim, □ reload) or a shovel (R2 swing, □ put the rat in the sack, bring it to the cargo bike), bottles, dog walking, papers, parking tickets, graffiti, flyers, Christmas trees, snow or leaves (hold R2), river rubbish by kayak, removal boxes, a lost cat, street music (✕ ○ □ △ in time), hot dogs (← lompe, → bread, □ ketchup, ○ mustard, △ onions, ✕ serve) · with a tool in your hands L3 runs · you are paid when the job ends'],
       ['Jobs', 'Phone (D-pad → / P) or the JOBB signs by Joker and Kiwi · Delivery: □ picks up the order at the café or shop, □ hands it over at the street door (the waypoint shows the way; faster = more money, late = much less) · Taxi: in a car as the driver, turn on taxi, stop beside the waiting passenger, drive them to their address – smooth and fast earns a tip; crashes, harsh braking, wrong turns and drinking cost it · a friend riding along gets half'],
       ['Shops', 'Joker and Kiwi at their real places: □ takes an item, pay at the till, □ at the machine returns empty bottles (2 kr each) · D-pad ↓ opens your bag · money: missions, jobs, disc golf, petanque, bottle deposit, new badges'],
       ['Flats', 'Flats are for sale in the eight stairwells round Haarklous plass and in 50 real buildings round the city, most of them in central Oslo (the green TIL SALGS signs beside the doors; the green ⌂ on the map – point at it or put the cross on it for the price) · □ on a stairwell flat’s door opens it for a look · a city flat: go in at its street door, then □ on the lift or the stair door takes you up (and back down) · □ on the sign: buy it with the money you have earned (you need an account, pause menu → Account) · a bought flat is yours alone: your name is on the door, only you unlock it, and it is on your map · one flat each; □ on your sign sells it again for 80 % · □ on a sign → All flats for sale: pick one for a waypoint'],
