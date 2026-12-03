@@ -19,6 +19,7 @@
  * setDynamic(world, list): moving solids (doors, vehicles, people); a long list is put in the same CELL m grid as the static ones.
  * parkedLayer(list) -> layer {add(o), remove(o)}; setParked(world, layer): solids that seldom change (thousands of parked
  *   vehicles, issue #113), hashed by the layer for every world's margin and changed one solid at a time.
+ * addStatic(world, list) / removeStatic(world, list): static solids that come and go with the map tiles round you (issue #192).
  * setMoving(world, list): a short list of solids that move every frame (trams, buses, metro trains), set every frame, not hashed.
  * canStand(world, point, eyeHeight, y, staticOnly): staticOnly leaves out the dynamic and parked solids.
  * Worlds snapshot geometry; recreate after walls or room heights change.
@@ -65,6 +66,12 @@
       add(o){if (set.has(o)) return;set.add(o);byPad.forEach((cells,pad)=>each(o,pad,key=>{let c=cells.get(key);if(!c){c=[];cells.set(key,c);}c.push(o);}));},
       remove(o){if (!set.delete(o)) return;byPad.forEach((cells,pad)=>each(o,pad,key=>{const c=cells.get(key);if(c){const k=c.indexOf(o);if(k>=0)c.splice(k,1);}}));}};
   }
+  // Static solids added and taken away after the world is made (issue #192: the west's tiles, built and dropped round the player).
+  // The same objects must be given to removeStatic (they get their bounds the first time).
+  function addStatic(world,list){const pad=world.radius+.8;for(const o of list){if(!o.bounds){o.bounds=bounds(o.points);if(o.minY===undefined)o.minY=-Infinity;if(o.maxY===undefined)o.maxY=Infinity;}const b=o.bounds;
+    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=i+','+j;let c=world.cells.get(key);if(!c){c={obstacles:[],boundary:[]};world.cells.set(key,c);}c.obstacles.push(o);}}}
+  function removeStatic(world,list){const pad=world.radius+.8,gone=new Set(list);for(const o of list){const b=o.bounds;if(!b)continue;
+    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const c=world.cells.get(i+','+j);if(c&&c.obstacles.some(q=>gone.has(q)))c.obstacles=c.obstacles.filter(q=>!gone.has(q));}}}
   function setParked(world,layer){world.parkedCells=layer ? layer.cellsFor(Math.round((world.radius+.8)*100)/100) : null;}
   const subtract = (a, b) => ({x:a.x-b.x, z:a.z-b.z});
   const dot = (a, b) => a.x*b.x+a.z*b.z;
@@ -513,6 +520,6 @@
     if (s2) return canStand(world,a,eyeHeight,s2.y) ? {x:a.x,z:a.z,y:s2.y,fall:false} : {...r,fall:false};
     return {x:a.x,z:a.z,y,fall:true};
   }
-  return {createWorld,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,STEP,
+  return {createWorld,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,STEP,
     groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
 });

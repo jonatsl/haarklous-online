@@ -186,6 +186,8 @@
   // melts with the weather. The city's lights at night (night-lights.js) are drawn as points; lamp pools and your headlights by
   // the world's own materials (patched at the end of the set-up).
   const nightLights = window.NightLights ? window.NightLights.create({T, world, renderer}) : null;
+  // The west's lights (issue #192): a far field for every tile at once, exact windows and lamps for each tile that is built.
+  if (nightLights && world.west) world.west.lights = window.WestWorld.attachLights({west: world.west, lights: nightLights, NL: window.NightLights, yAt: world.yLocal});
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
     setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
@@ -268,6 +270,12 @@
   // underside and its piers are solids, for vehicles too.
   const RB = world.bridges;if (RB) {walkFloors.unshift(...RB.floors);staticObstacles.push(...RB.obstacles);}
   const walkWorld = collision.createWorld({floors: walkFloors, obstacles: staticObstacles, radius: .18, clearance: .08});
+  // The west of Oslo (issue #192, west-world.js): each tile's solids come and go with the tile, in every walking and vehicle world.
+  const westSolids = new Map();
+  if (world.west) {
+    for (const {k, list} of world.west.solids()) {westSolids.set(k, list);collision.addStatic(walkWorld, list);}
+    world.west.onSolids = (k, list, on) => {const ws = [walkWorld, ...vehicleWorlds.values()];if (on) westSolids.set(k, list);else westSolids.delete(k);for (const w of ws) (on ? collision.addStatic : collision.removeStatic)(w, list);};
+  }
   const vehicleWorlds = new Map();
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
@@ -277,6 +285,7 @@
       const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])], radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
+      for (const list of westSolids.values()) collision.addStatic(w, list);
       if (fleet) fleet.applyLayer([w]);
       vehicleWorlds.set(key, w);
     }
@@ -662,10 +671,29 @@
   // The map shows the district patches as part of the neighbourhood: the same lists in the same formats (the parked cars and
   // the minigames keep reading the unchanged D).
   const mapKind = {cemetery: 'grass', rail: 'yard', sand: 'playground', rock: 'yard', paved: 'parking'};
-  const mapData = !DISTRICTS.length ? D : {...D,
+  const mapData0 = !DISTRICTS.length ? D : {...D,
     areas: [...D.areas, ...DISTRICTS.flatMap(d => [...d.areas.map(a => ({k: mapKind[a.k] || a.k, o: a.o})), ...d.sea.map(o => ({k: 'water', o}))])],
     roads: [...D.roads, ...DISTRICTS.flatMap(d => d.roads.map(r => ({...r, k: r.k === 'rail' ? 'tram' : r.k})))], turvei: window.RIVER_PATH || null,
     buildings: [...D.buildings, ...DISTRICTS.flatMap(d => [...d.buildings.map(b => ({r: {o: b.ring.flat()}, s: b.style})), ...d.landmarks.map(l => ({r: {o: l.ring}, s: 'brick'}))]), ...(window.GameRathkes ? window.GameRathkes.mapBuildings() : []), ...(CC_DATA ? window.GameConstructionCity.mapBuildings(CC_DATA) : [])]};
+  // The west of Oslo (issue #192): its streets, parks, water and buildings are read from west-data.js when the map first draws.
+  const westMap = (() => {let m = null;return () => {
+    if (m || !world.west) return m || {areas: [], roads: [], buildings: []};
+    const WT = window.WestTiles, W = window.WEST;m = {areas: [], roads: [], buildings: []};
+    for (const t of W.tiles) {
+      const d = WT.decode(W, t);
+      for (const a of d.areas) if (a.k !== 'garden') m.areas.push({k: mapKind[a.k] || a.k, o: a.o});
+      for (const o of d.sea) m.areas.push({k: 'water', o});
+      for (const r of d.roads) m.roads.push({...r, k: r.k === 'rail' ? 'tram' : r.k});
+      for (const b of d.buildings) m.buildings.push({r: {o: b.ring.flat()}, s: b.style});
+    }
+    for (const l of W.landmarks) if (l.ring) m.buildings.push({r: {o: l.ring}, s: 'brick'});
+    return m;
+  };})();
+  const mapData = !world.west ? mapData0 : Object.defineProperties({...mapData0}, {areas: {get: () => [...mapData0.areas, ...westMap().areas]},
+    roads: {get: () => [...mapData0.roads, ...westMap().roads]}, buildings: {get: () => [...mapData0.buildings, ...westMap().buildings]}});
+  const westPoi = world.west ? [...window.WEST.landmarks.map(l => ({x: l.c[0], s: l.c[1], color: '#7b5e2a', label: l.name, glyph: '★'})),
+    ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
+    ...window.WEST.stations.filter(st => st.k !== 'tram').map(st => ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
   let rentals = null, jobs = null;// the e-scooter / city bike trips and the jobs (made below, once the wallet exists)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -702,6 +730,7 @@
     ...(homes ? homeSalePoi() : []),
     ...(rentals ? rentals.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
+    ...westPoi,
   ]});
   if (transit) {map.overlay = transit.overlay;map.snap = transit.snap;transit.legend(view);}// the lines, stops and metro stations (issue #111); a waypoint on a station goes to its entrance (issue #143)
   // Wristwatch (D-pad ↑) shares the first-person overlay with the photo camera.
@@ -3131,6 +3160,8 @@
   // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
   lightPatch();
   Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
+  // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
+  Object.assign(window.haarklousGame, {renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();
