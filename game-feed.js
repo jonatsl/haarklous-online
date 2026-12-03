@@ -55,7 +55,7 @@
       <form class="fd-row fd-new" data-key="new" autocomplete="off"><textarea class="fd-text" maxlength="${MAX_TEXT}" rows="2" placeholder="Write something to your friends…"></textarea>
         <div class="fd-pick" hidden><img alt=""><span></span></div><div class="fd-acts"></div><div class="fd-osk" hidden></div><input class="fd-file" type="file" accept="image/*" hidden></form>
       <p class="fd-msg" role="status" aria-live="polite"></p><div class="fd-list"></div>
-      <p class="small">Controller: ↑↓ choose · ←→ choose a button · ✕ do it · ○ back · Keyboard: arrows, Space, C or Esc back · or use the mouse</p>
+      <p class="small">↑↓ choose · ←→ choose a button · ✕ do it · ○ / C or Esc back[[| · or use the mouse]]</p>
       <button type="button" class="fd-close">Close</button></div>`;
     const $ = s => panel.querySelector(s), form = $('.fd-new'), field = $('.fd-text'), list = $('.fd-list'), meEl = $('.fd-me'), msgEl = $('.fd-msg'), oskEl = $('.fd-osk'), pickEl = $('.fd-pick'), fileEl = $('.fd-file');
     const st = {posts: [], more: false, loaded: false, busy: false};

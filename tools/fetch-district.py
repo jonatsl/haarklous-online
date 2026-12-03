@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.server-smoke.workers.dev)'
+AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)'
 NAME = sys.argv[1] if len(sys.argv) > 1 else 'gamle-oslo'
 BOX = tuple(int(v) for v in sys.argv[2:6]) if len(sys.argv) >= 6 else (-1600, 560, 1792, 4000)
 KEEP = {'place', 'station', 'subway', 'building', 'building:levels', 'roof:levels', 'height', 'min_height', 'name', 'highway', 'footway', 'service', 'tunnel', 'layer',

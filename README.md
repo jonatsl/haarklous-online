@@ -28,7 +28,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 
 ## Play
 
-- Online: open https://haarklous-online.server-smoke.workers.dev.
+- Online: open https://haarklous-online.no.
 - On this PC: double-click `PLAY-Controller-Windows.cmd`, or open `haarklous-game.html` in Chrome, Edge or Firefox.
 - To play with friends, give them your lobby code from the pause menu.
 - With an account you can add friends (pause menu → Friends, L1 or N). You see when they are online, and you can invite them to your lobby or join theirs.
@@ -40,7 +40,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Press ✕ or Space to jump. Hold it to jump higher. Jump at a ledge to climb up onto it.
 - Press □ or E to use things (doors, vehicles, games, the record player and TV). Tap □ on a chair to carry it, hold □ to sit on it.
 - In a vehicle, press R3 or V to change between first person and third person (the camera behind you).
-- Press Options or Esc to pause. The start screen and the pause screen show all of the controls.
+- Press Options or Esc to pause. The start and pause screens show all of the controls, with a picture of the controller and the keyboard (click a button to see what it does), and "I play with": the game then shows the buttons of your controller or your keyboard.
 
 ## For developers
 

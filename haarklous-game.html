@@ -322,6 +322,47 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
 .ar-mb dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0;font-size:14px}.ar-mb dt{opacity:.65}.ar-mb dd{margin:0}
 .ar-mb .bars{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:13px}.ar-mb .bars i{display:block;height:8px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden}.ar-mb .bars u{display:block;height:100%;background:#f2c23a}
 .ar-mb .sw{display:flex;gap:4px;margin:8px 0}.ar-mb .sw b{width:44px;height:28px;border-radius:5px;border:1px solid rgba(255,255,255,.25)}
+/* Controls in the start screen and the pause menu (issue #198): "I play with", the controls picture, the collapsed "How to play" lists, the cursor. */
+#start .panel,#pause .panel{width:min(780px,calc(100% - 32px))}
+.panel .start-btn{display:block;margin:4px 0 12px}
+kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border:1px solid #ffffff59;border-bottom-width:3px;border-radius:5px;background:#ffffff14;font:600 .88em/1.35 ui-monospace,Consolas,monospace;text-align:center;color:inherit;vertical-align:.05em;white-space:nowrap}
+#prompt kbd.kc,#notice kbd.kc{border-color:#ffffff80;background:#ffffff22}
+.nav-cur{outline:2px solid var(--accent) !important;outline-offset:2px;border-radius:6px}
+.ctl-title{margin:20px 0 4px}
+.ctl-device{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:14px 0 6px}
+.ctl-device>span{font-weight:700;margin-right:4px}.ctl-device small{opacity:.7;margin-left:4px}
+.panel .ctl-device button,.panel .ctl-tabs button{margin:0;padding:6px 12px;font-size:13px;background:#ffffff12;color:var(--ink);border:1px solid #ffffff30;font-weight:600}
+.panel .ctl-device button.on,.panel .ctl-tabs button.on{background:var(--accent);color:#11161c;border-color:var(--accent)}
+.ctl-block details{border-top:1px solid #ffffff1c}
+.ctl-block details:last-child{border-bottom:1px solid #ffffff1c}
+.ctl-block summary{cursor:pointer;padding:8px 4px;font-weight:700;color:#fff;list-style:none;user-select:none}
+.ctl-block summary::-webkit-details-marker{display:none}
+.ctl-block summary::before{content:'▸';display:inline-block;width:1.1em;color:var(--accent);transition:transform .15s}
+.ctl-block details[open]>summary::before{transform:rotate(90deg)}
+.ctl-block summary small{font-weight:400;opacity:.65}
+.ctl-block summary:hover{background:#ffffff0d}
+.ctl-block .controls{margin:2px 0 12px 1.1em;font-size:13px}.ctl-block .controls dt{font:700 13px/1.45 system-ui,sans-serif}
+.ctl-head{margin:16px 0 6px}.ctl-head small{font-weight:400;opacity:.65;font-size:12px}
+.ctl-tabs{display:flex;gap:6px;margin:2px 0 8px}
+.ctl-svg{border-radius:10px;background:#0b0f13;padding:6px 8px}
+.ctl-svg.choosing{outline:2px dashed var(--accent);outline-offset:2px}
+.pic-svg{display:block;width:100%;height:auto;max-height:300px}
+.pic-svg .body{fill:#2b323b;stroke:#4d5966;stroke-width:2}
+.pic-svg .cap{fill:#1a1f25;stroke:#5a6774;stroke-width:1.5;transition:fill .12s}
+.pic-svg .ring{fill:#20262d}
+.pic-svg .gl{font:700 22px system-ui,sans-serif;text-anchor:middle;fill:#e8e4da;pointer-events:none}
+.pic-svg .gl.sm{font-size:14px}.pic-svg .gl.xs{font-size:11px}
+.pic-svg .lbl{font:600 11px system-ui,sans-serif;text-anchor:middle;fill:#9aa6b2;pointer-events:none}
+.pic-svg .hs{cursor:pointer}
+.pic-svg .hs:hover .cap{fill:#36404b}
+.pic-svg .hs.sel .cap{fill:#5a4a1c;stroke:var(--accent);stroke-width:3}
+.pic-svg .hs.dim{cursor:default;opacity:.35}.pic-svg .hs.dim:hover .cap{fill:#1a1f25}
+.pic-svg g[data-k] .cap{stroke:#8a96a2}
+.ctl-info{min-height:64px;margin:8px 0 2px;padding:8px 12px;border-radius:8px;background:#ffffff0a;font-size:13px}
+.ctl-info h4{margin:2px 0 6px;font-size:16px}.ctl-info h4 small{font-weight:400;opacity:.7;font-size:12px;margin-left:6px}
+.ctl-info .pg{color:var(--accent)}
+.ctl-info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.ctl-info dt{opacity:.7}.ctl-info dd{margin:0}
+.ctl-hint{margin:2px 0 8px}
 /* Clothes shops, barbers and the wardrobe (issue #197): the list on the left, your figure in a frame on the right. */
 #lookMenu{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:min(430px,46%);max-height:calc(100% - 120px);overflow:hidden;padding:12px;border-radius:12px;background:#0b0f14e8;border:1px solid #ffffff2a;pointer-events:none;display:flex;flex-direction:column;gap:3px;color:#fff;font-size:14px}
 #lookMenu[hidden],#lookPreview[hidden]{display:none}
@@ -361,35 +402,15 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
     <div id="petanqueHud" class="game-card" hidden></div>
     <div id="gearMenu" hidden><div class="gm-item" data-i="0"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="27" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Camera</b><small>Take photos · gallery</small></div><div class="gm-item" data-i="1"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle cx="13" cy="32" r="8"/><circle cx="35" cy="32" r="8"/><path d="M6 29l4-17h7l3 17M42 29l-4-17h-7l-3 17M20 22h8"/></g></svg><b>Binoculars</b><small>Look far · zoom 4–12×</small></div><div class="gm-item" data-i="2"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="7"/><circle cx="37" cy="11" r="7"/><circle cx="11" cy="37" r="7"/><circle cx="37" cy="37" r="7"/><path d="M16 16l16 16M32 16L16 32"/></g><rect x="19" y="19" width="10" height="10" rx="2" fill="currentColor"/></svg><b>FPV drone</b><small>Fly it in first person</small></div><p>Keep holding △ · ←/→ (or ↑/↓) to choose · release to take it out</p></div>
     <div id="osd" hidden></div>
-    <div id="chat"><div id="chatLog" aria-live="polite"></div><input id="chatInput" maxlength="200" autocomplete="off" placeholder="Say something… (Enter sends, Esc cancels)" hidden></div>
+    <div id="chat"><div id="chatLog" aria-live="polite" data-raw></div><input id="chatInput" maxlength="200" autocomplete="off" placeholder="Say something… (Enter sends, Esc cancels)" hidden></div>
     <div id="quickChat" hidden></div>
     <section id="start" class="overlay" hidden>
       <div class="panel">
         <span class="eyebrow">HAARKLOUS PLASS 17A · TORSHOV · OSLO</span>
         <h1>Haarklous online</h1>
+        <button id="startButton" class="start-btn">Click or press ✕ to start</button>
         <p>Walk the neighbourhood, go home to your 4th-floor apartment (street door of 17A, up the stairs), go into the stairwells, ride the Honda CBF600, drive the parked cars or the excavator, work the machines on the construction site (each needs its licence: take the tests at Soria Moria Trafikkskole on Vogts gate, the site office or the airstrip), go skydiving from the jump plane, go bouldering and rope climbing at Klatreverket Torshov and the other real climbing gyms (Klatreverket Løkka and Løren, Vulkan klatresenter, Brak Buldring), play paintball, disc golf in Torshovdalen and at Muselunden (alone or together with the others in your lobby) and petanque in the park, minigolf at the real courses (Torshov, Grünerløkka, Jordal park and the bar Oslo Camping in Møllergata), take photos, earn money delivering food or driving a taxi (phone: D-pad → / P), ride e-scooters and Oslo city bikes from their real docks, and start the hostage-rescue mission at the red marker beside the entrance of number 17A. At Arsenalet beside Johan Svendsens gate (below Torshovparken, on the map) you choose weapons and camouflage and start missions as a robber or as the police: the bank on Sandakerveien, the money transport, dealing. Alone, or together: one of you starts a mission, the others in the lobby join it at the same board, and a friend who is shot can be helped up (□). In the fenced arena above it your weapons are live: shoot at the targets, or stand in the yellow ring to start a gun game, free for all or team deathmatch against bots and the others in your lobby. Further south the world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera's walkable roof – with a timed run from Ensjø T-bane to Rathkes gate (green ring, □). In Grünerløkka: paddle a kayak down Akerselva from Bjølsen, Sagene or Grünerløkka to Vaterland, play table tennis at Schous plass, browse Deichman Grünerløkka (walk – the librarian hears everything) and go through the gate of Rathkes gate 1 and its backyard up stair 1C to flat 501 on the 5th floor. Play together: up to twelve players per lobby – your lobby code is in the pause menu, and there you can also log in or create an account (optional, email and password).</p>
-        <dl class="controls">
-          <dt>Move / look</dt><dd>Left stick / WASD · Right stick / mouse</dd>
-          <dt>✕ / Space</dt><dd>Jump – tap for a small hop, hold for a high jump (about 1 m); you keep your speed in the air and steer a little; land on benches, crates, walls and car roofs; jump at a ledge up to chest height (1.6 m) to pull yourself up; fences and railings up to about 1.2 m you jump over</dd>
-          <dt>○ / C · hold ○ / Z</dt><dd>Crouch · lie prone</dd>
-          <dt>□ / E</dt><dd>Use: doors, drinks, beds (sleep there: your spawn point), vehicles, games, mission · at a tram, bus or metro stop: the timetable · at an open door: get on (get off when the doors open)</dd>
-          <dt>△ / F</dt><dd>Tap: photo camera (L2 / right mouse raises it, R2 / left mouse takes a photo, □ / G gallery, ✕ / Delete twice deletes a photo) · hold: choose camera, binoculars or FPV drone · with the camera or binoculars raised: zoom with D-pad ↑↓, the mouse wheel or + −; the right stick / mouse only looks, and you can walk</dd>
-          <dt>D-pad ↑ / ↑</dt><dd>Check the time on your wristwatch</dd>
-          <dt>Pennyboard</dt><dd>From your bag (D-pad ↓ / ↓): R2 / W push · left stick lean · L2 / S brake · ✕ / Space ollie · □ step off · hold □ pick it up</dd>
-          <dt>D-pad → / P</dt><dd>Phone: delivery and taxi jobs, the nearest e-scooter and city bike dock, your licences (and the drone test)</dd>
-          <dt>Touchpad / M</dt><dd>Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it</dd>
-          <dt>Share / Enter or T</dt><dd>Chat with the other players (quick chat on the controller)</dd>
-          <dt>R2 / L3 / Shift</dt><dd>Run</dd>
-          <dt>L3 / H</dt><dd>In a police car: blue lights on → blue lights and siren → off (other players see and hear them)</dd>
-          <dt>R3 / V</dt><dd>In any vehicle (car, lorry, motorcycle, bike, e-scooter, excavator, kayak, drone, aircraft, as a passenger too): first person ↔ third person, the camera behind you and you in the seat · right stick / mouse turns the camera round (mouse only where the right stick works a tool) · the view you choose stays for the next vehicle</dd>
-          <dt>L2 / R2 · mouse buttons</dt><dd>Climbing at the climbing gyms: hold to grip with the left / right hand, let go and look at the next hold to reach it</dd>
-          <dt>L1 / Q</dt><dd>Torch on / off in the catacombs, head torch on / off in the tunnels under Oslo (□ too, where it is dark)</dd>
-          <dt>R2 · L2 · □ / R · △ / F</dt><dd>With a weapon (in the arena and in a mission from Arsenalet): fire (left mouse button) · aim (right mouse button) · reload (□ uses things first) · next weapon (mouse wheel too)</dd>
-          <dt>R1 / X · D-pad ← / ←</dt><dd>Magic, once Sopp-Sigvald at Kniwi Storgata has taught you: cast the chosen power (hold for levitation) · choose the power · keyboard 1–4 cast one directly</dd>
-          <dt>Clothes and barbers</dt><dd>In a clothes shop: □ at a rail or the counter · ↑↓ choose, ←→ colour, L1 / R1 (Q / X) section · what you try on shows at once · ✕ buy (or wear what is yours) · ○ leave (what you tried on goes back) · at a barber: □ sit in a free chair, look in the mirror, ✕ haircut, colour, beard or moustache · at home: □ at the wardrobe (17A's hall cupboard or bedroom wardrobe, or your own flat's) · pause menu R2 / L: My look</dd>
-          <dt>Options / Esc</dt><dd>Pause and settings · R1 / B there: badges, the photo hunt and your best scores · L1 / N: friends · R3 / O: the feed (posts and pictures for your friends)</dd>
-        </dl>
-        <button id="startButton">Click or press ✕ to start</button>
+        <div id="startControls"></div>
       </div>
     </section>
     <section id="askBox" class="overlay" hidden>
@@ -415,16 +436,16 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
         <label>Mouse look sensitivity <output id="sensMouseOut"></output><input id="sensMouse" type="range" min="0.25" max="3" step="0.05"></label>
         <p id="walletLine" class="small"></p>
         <p id="licLine" class="small"></p>
-        <p><button id="badgesOpen" type="button">Badges and best scores</button> <span class="small">Controller: R1 · keyboard: B</span></p>
-        <p><button id="friendsOpen" type="button">Friends</button> <span class="small">Controller: L1 · keyboard: N · add friends, see who is online, invite them or join their lobby (needs an account)</span></p>
-        <p><button id="lookOpen" type="button">My look</button> <span class="small">Controller: R2 · keyboard: L · put on the clothes you own and choose your skin tone (the first time your hair too); new clothes in the clothes shops, haircuts and beards at the barbers</span></p>
-        <p><button id="feedOpen" type="button">Feed</button> <span class="small">Controller: R3 · keyboard: O · write posts and share pictures with your friends in the game (needs an account)</span></p>
+        <p><button id="badgesOpen" type="button">Badges and best scores</button> <span class="small">R1 / B</span></p>
+        <p><button id="friendsOpen" type="button">Friends</button> <span class="small">L1 / N · add friends, see who is online, invite them or join their lobby (needs an account)</span></p>
+        <p><button id="lookOpen" type="button">My look</button> <span class="small">R2 / L · put on the clothes you own and choose your skin tone (the first time your hair too); new clothes in the clothes shops, haircuts and beards at the barbers</span></p>
+        <p><button id="feedOpen" type="button">Feed</button> <span class="small">R3 / O · write posts and share pictures with your friends in the game (needs an account)</span></p>
         <label>Music volume <output id="musicOut"></output><input id="musicVol" type="range" min="0" max="1" step="0.05"></label>
-        <p class="small">Controller: D-pad ←/→ changes the music volume. Now playing: <span id="nowPlaying">–</span></p>
-        <label class="row"><input id="minimapOn" type="checkbox"> Minimap – round, in the bottom-left corner, turns with you (controller: D-pad ↓); always on during a disc golf round</label>
-        <label class="row"><input id="realLight" type="checkbox"> Real light – the game follows the real time in Oslo: sunrise, daylight, dusk and night with lit windows, street lamps and headlights (controller: D-pad ↑); off: always day</label>
+        <p class="small">D-pad ←/→ changes the music volume. Now playing: <span id="nowPlaying">–</span></p>
+        <label class="row"><input id="minimapOn" type="checkbox"> Minimap – round, in the bottom-left corner, turns with you; always on during a disc golf round</label>
+        <label class="row"><input id="realLight" type="checkbox"> Real light – the game follows the real time in Oslo: sunrise, daylight, dusk and night with lit windows, street lamps and headlights; off: always day</label>
         <label>Snow on the ground <select id="snowGround"><option value="off">No snow on the ground</option><option value="auto">Snow lands when it snows</option><option value="always">Always snow on the ground</option></select></label>
-        <p id="lightLine" class="small">Controller: L2 changes the snow setting.</p>
+        <p id="lightLine" class="small">[[L2 changes the snow setting.|]]</p>
         <p id="weatherLine" class="small">Weather: loading the real weather…</p>
         <section class="mp acct">
           <h3>Account <small>(optional)</small></h3>
@@ -445,65 +466,19 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
           <p id="mpStatus" class="small">Offline</p>
           <div class="mp-own">Your lobby code <b id="mpOwnCode">----</b></div>
           <p id="mpWhere" class="small"></p>
-          <p class="small">Share link: <span id="mpLink" class="link"></span></p>
+          <p class="small">Link to share: <span id="mpLink" class="link"></span></p>
           <div class="mp-join"><input id="mpJoinCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false"><button id="mpJoin">Join lobby</button><button id="mpHome" hidden>Back to my own lobby</button></div>
           <div id="codePad" hidden></div>
           <label>Your name <input id="mpName" maxlength="24" autocomplete="off"></label>
           <label class="row"><input id="mpMic" type="checkbox"> Voice chat – microphone on (everyone in the lobby hears you)</label>
-          <ul id="mpPlayers"></ul>
-          <p class="small">Controller: △ enter a lobby code · □ back to your own lobby · Share: quick chat in the game · Keyboard: Enter or T to chat</p>
+          <ul id="mpPlayers" data-raw></ul>
+          <p class="small">△ enter a lobby code · □ back to your own lobby · [[Share: quick chat in the game|Enter or T: chat in the game · Y: quick chat]]</p>
         </section>
         <label class="row"><input id="imagery" type="checkbox"> Aerial imagery on the ground (loads live when online)</label>
         <p id="imageryStatus" class="small"></p>
         <label>Graphics <select id="quality"><option value="0">Fast (no shadows)</option><option value="1">Balanced</option><option value="2">Sharp</option></select></label>
-        <dl class="controls small">
-          <dt>Jumping</dt><dd>✕ / Space: tap for a small hop, hold for a high jump (about 1 m) · land on benches, crates, walls and car roofs (walk off the edge to drop down) · jump at a ledge up to chest height (1.6 m) and you pull yourself up · fences and railings up to about 1.2 m you jump over · shop counters, the water and high walls stay closed</dd>
-          <dt>Motorcycle / car</dt><dd>□ get on/in · R2 throttle · L2 brake/reverse · left stick steer · right stick look · R3 / V first / third person (kept for the next vehicle) · police car: L3 / H blue lights, again for the siren, again off</dd>
-          <dt>Drifting (cars)</dt><dd>Hold ✕ / Space (handbrake) while you steer: the back slides out · throttle + steering into the turn hold the slide · let off or steer the other way to end it · strong cars slide in a hard turn at full throttle, and rain and snow make every car slide easier · a long drift pays a few kroner (🌀 on the speedometer)</dd>
-          <dt>Police (Grønland)</dt><dd>Oslo politihus, Grønlandsleiret 44 (🚔 on the map): walk in through the glass doors, □ talk to the officer at the desk or take a queue ticket · behind the steel door: the glattceller – □ opens a cell door, □ on the hatch opens or closes it · Oslo fengsel (Botsen, 🔒) is behind the police station: □ opens the gates in the outer and inner wall, cross the yard to cell wing A, □ talk to the prison officer, □ open the cells · police cars stand outside the police station and around the city: drive them with class B</dd>
-          <dt>Excavator</dt><dd>L1/L2 left track forward/back · R1/R2 right track · left stick: swing and stick · right stick: boom and bucket · R3 / V first / third person (the mouse turns the camera)</dd>
-          <dt>Disc golf / petanque</dt><dd>Aim with the camera · hold R2, release to throw · ○ quit · disc golf: walk to the next tee after each hole (□ takes you straight there); the minimap shows the course; online you play together with the others in your lobby – □ at a tee joins their round, you see their discs fly, and the shared scorecard shows who is away (throws next, nobody has to wait)</dd>
-          <dt>Construction site</dt><dd>North in Torshovdalen, through the gate: dozer, 30 t excavator, wheel loader, hauler, tipper truck, mobile crane and tower crane · □ climb in · R2 / L2 drive (excavator: L1/L2 R1/R2 tracks) · right stick (or the arrow keys) works the blade, bucket, body or boom · mobile crane: L1 outriggers · cranes: ✕ hook or set down a load · R3 / V view: cab, outside, above the hook</dd>
-          <dt>Prop hunt (hide and seek)</dt><dd>Stand in a purple ring (Haarklous plass, Olaf Ryes plass, the backyard of Rathkes gate 1) to join; the first one there is the admin: ←→ arena, ↑↓ rounds, hold ✕ start (alone: △ hunt or hide first, the game's players fill in) · hider: □ / E become the thing you look at, R1 / X lock or free its turning, D-pad ←/→ turn it, △ / F taunt · hunter: R2 / left mouse shoot, L2 / right mouse aim – a real thing costs you health · out: D-pad ←/→ watch someone else · hold △ leave</dd>
-          <dt>Paintball</dt><dd>Walk into the lobby outside the course gate (the first one there is the admin) · ↑↓ team · admin: ←→ game, △ paint / reball, hold ✕ start · in a game: R2 / left mouse fire, L2 / right mouse aim, □ / R reload, hold △ leave</dd>
-          <dt>Helicopter</dt><dd>Mode 2: left stick ↑↓ collective (centre = hover; tilting takes lift, so add collective to keep your height), ←→ pedals · right stick pitch and roll · R3 / V chase camera · □ get out after landing · Keyboard + mouse (Battlefield): W/S collective, A/D pedals, mouse pitch and roll (mouse up = nose down), hold Shift or the right mouse button to look around</dd>
-          <dt>Plane</dt><dd>Mode 2: left stick ↑↓ throttle (stays where you leave it), ←→ rudder and nose wheel · right stick pitch and roll (pull back to lift off at about 95 km/h) · L2 brakes · R3 / V view · Keyboard + mouse: W/S throttle, A/D rudder, mouse pitch and roll, hold Shift to look around</dd>
-          <dt>Skydiving</dt><dd>Jump flight from the airstrip every 8 minutes, or the Caravan (fly it yourself, or board and press △ / F for the game's pilot): □ at the plane to board or get off · in the air you may jump at any height (below 300 m the parachute may not open in time; the green light on the jump run is the best moment): ✕ / Space or □ / E go to the door, □ / E opens or closes the roll-up door, ✕ / Space jumps, ○ / C back to your seat, right stick / mouse look out of the windows (in the Caravan's cockpit ✕ / Space: the game's pilot takes over and you go to the door) · freefall: left stick ↑ / W lean forward and track, ↓ / S lean back and back-slide, ←→ / A D turn, tricks □ / E front loop, ○ / C back loop, △ / F barrel roll, ✕ / Space pull at about 1000 m · canopy: ←→ / A D steer, ↑ / W both front risers (dive), L1 / Q or R1 / E one front riser (diving turn), ↓ / S flare just before landing (stronger after a dive) · R3 / V outside view</dd>
-          <dt>FPV drone</dt><dd>Hold △, pick the drone · left stick ↑↓ thrust, ←→ yaw · right stick tilt (angle) or rates (acro) – tilting costs height, so add thrust · L1 / Q angle ↔ acro · ✕ reset after a crash · ○ pack away · R3 / V FPV ↔ view from behind the drone · Keyboard + mouse: W/S thrust, A/D yaw, mouse tilt (up = nose down), hold Shift to look around (behind the drone: to turn the camera)</dd>
-          <dt>Multiplayer</dt><dd>Up to twelve players per lobby (code above) · □ next to a vehicle someone is driving: ride along as passenger (motorcycle, cars, helicopter, plane; R3 / V first / third person) · Share / Enter: chat</dd>
-          <dt>Real light and snow</dt><dd>In this menu: Real light on / off (D-pad ↑) – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground (L2 changes it): none, when it snows (it lands while it snows and melts slowly when it is warm), or always</dd>
-          <dt>Firepit</dt><dd>In the park in front of the building: □ sit on a bench, R2 have a beer, □ at the woodpile throws a log on the fire</dd>
-          <dt>Climbing gyms</dt><dd>Klatreverket Torshov at Myrens verksted (about 1 km west, by Akerselva; ropes, autobelays and bouldering), Klatreverket Løkka (Thorvald Meyers gate 9, the door is on the river side; bouldering), Vulkan klatresenter (Vulkan 13; ropes and three bouldering rooms), Klatreverket Løren (Kanonhallen; autobelays and bouldering islands, stairs up to the training walls on top) and Brak Buldring (Østerdalsgata 7A; bouldering on the 2nd and 3rd floors) – 🧗 on the map. Pay the day ticket at the reception (□), one ticket per gym and day; the brattkort (Torshov or Vulkan) is good in every gym – shoes, harness and chalk are included · look at a hold of a route and □ to start · hold L2 + R2 (both mouse buttons, or Q + R) to grip; let go with one hand, look at the next hold and grip again · left stick moves your body (push up to stand tall) · ✕ jump for a far hold · □ chalk up, on lead: clip the next bolt and the anchor · ○ drop off / take, ○ again to be lowered</dd>
-          <dt>Jobs</dt><dd>Phone (D-pad → / P) or the JOBB signs by Joker and Kiwi · Delivery: □ picks up the order at the café or shop, □ hands it over at the street door (the waypoint shows the way; faster = more money, late = much less) · Taxi: in a car as the driver, turn on taxi, stop beside the waiting passenger, drive them to their address – smooth and fast earns a tip; crashes, harsh braking, wrong turns and drinking cost it · a friend riding along gets half</dd>
-          <dt>Flats</dt><dd>The flats in the eight stairwells round Haarklous plass are for sale (the green TIL SALGS signs beside the doors) · □ on a door opens it for a look · □ on the sign: buy it with the money you have earned (you need an account, pause menu → Account) · a bought flat is yours alone: your name is on the door, only you unlock it, and it is on your map · one flat each; □ on your sign sells it again for 80 %</dd>
-          <dt>Beds</dt><dd>□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before</dd>
-          <dt>E-scooters</dt><dd>On the pavements around Torshov and Grünerløkka · □ unlock (10 kr + 3 kr a started minute) · R2 / W go (20 km/h at most), L2 / S brake, left stick steer · R3 / V first / third person · no passenger · □ get off: the ride ends and is paid; the scooter stays there, for everyone online</dd>
-          <dt>City bikes</dt><dd>Oslo Bysykkel's real docks (🚲 on the map with the free bikes) · □ take a bike or e-bike (8 kr + 1 kr a minute after the first, e-bike 2 kr) · R2 / W pedal (harder uphill; the e-bike helps up to 25 km/h) · R3 / V first / third person · □ at any dock with a free slot returns it · elsewhere □ locks it and the trip goes on – return it within 15 minutes or pay 250 kr</dd>
-          <dt>Bicycles and mopeds</dt><dd>Every bicycle and moped parked in the streets can be ridden: □ get on · bicycle: R2 / W pedal (about 25 km/h on the flat, faster downhill), no licence · moped: R2 / W throttle (45 km/h at most), needs class B · L2 / S brake · left stick steer · R3 / V first / third person · □ get off: it stays where you leave it (online too)</dd>
-          <dt>Pink pennyboard</dt><dd>One lies by the street door of 17A and one at Schous plass: □ picks it up – it is yours and goes in your bag · bag (D-pad ↓ / ↓) → use it: put it down and step on · R2 / W push (hold for a steady rhythm, about 18 km/h on the flat, faster downhill) · left stick / A D lean to carve · L2 / S foot brake · ✕ / Space ollie (over a kerb) · R3 / V first / third person · □ step off (it stays there; □ beside it steps on again) · hold □ step off and pick it up · a kerb or wall hit fast, or stairs, and you fall off · smooth on asphalt, slow on gravel and grass</dd>
-          <dt>Trams, buses, metro</dt><dd>Ruter's real lines on a timetable (the map shows every line and stop) · □ at a stop: its timetable – where each line goes and when the next ones come (↑↓ shows a line's stops, ○ closes) · □ at an open door: get on (a ticket is 46 kr and lasts 60 minutes) · look around with the right stick · left stick / WASD: stand up and walk through the tram, bus or metro set (the gangways between the sections are open) · □ by a free seat: sit down · □ when the doors open at a stop: get off · the metro stations' stairs go down from the T signs</dd>
-          <dt>Shops</dt><dd>Joker and Kiwi at their real places: □ takes an item, pay at the till, □ at the machine returns empty bottles (2 kr each) · D-pad ↓ / ↓ opens your bag · money: missions, disc golf, petanque, bottle deposit</dd>
-          <dt>Shops, cafés, pubs, churches</dt><dd>About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓ / ↓) · badges for 10, 30 and every place</dd>
-          <dt>Clothes shops and barbers</dt><dd>The eight clothes shops (a cheap chain, sports and outdoor, second hand, streetwear, a dear designer shop – each its own range and prices): □ at a rail or the counter opens the shop · ↑↓ choose · ←→ colour · L1 / R1 (Q / X) section · right stick / mouse turns you in the mirror · what you try on shows at once · ✕ buy it (it is yours and you wear it; ✕ on what you own puts it on) · ○ / C leave – what you tried on but did not buy goes back · barbers: □ at a free chair, the camera is the mirror: haircut, hair colour, beard, beard colour, moustache or just a trim, ✕ pays and the barber cuts · your wardrobe at home (17A: the hall cupboard or the bedroom wardrobe; a flat you own) and My look in the pause menu (R2 / L): put on what you own, free · others in your lobby see your look</dd>
-          <dt>Stashes</dt><dd>Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time</dd>
-          <dt>Catacombs</dt><dd>Three stone mausoleums in Torshovdalen (☠ on the map: the petanque lawn, the west side and the big lawn) lead down long stairs to a large catacomb · torches light the bone galleries; in the dark quarry tunnels □ / L1 / Q switches on your torch · underground the map shows only what you have seen there</dd>
-          <dt>Tunnels under Oslo</dt><dd>The open hatch with a railing on the pavement outside the 7-Eleven in Storgata (⊙ on the map) leads down a steel stair into the service tunnels under the streets of the centre · the map is blank down here and draws the tunnels you see (north is up; green ↑ = a way out, its HUD line says which street you are under and which way you face) · L1 / Q head torch · □ at a ladder: climb up to that hatch – after that □ on the hatch in the street takes you down again · □ turns valves and the break room's radio · twelve rubber ducks are hidden down there</dd>
-          <dt>Drinks</dt><dd>Beer and aquavit in the apartment: each beer or sip = 30 s drunk</dd>
-          <dt>Kayak (Akerselva)</dt><dd>□ at a kayak rack (Bjølsen, Sagene, Grünerløkka) · left stick ↑ / W paddle, R2 / Shift: sprint (hold while paddling), ↓ / S back-paddle, ←→ / A D turn · right stick / mouse look around (behind: turn the camera) · R3 / V first / third person · □ get out on a bank when slow · the run ends at Vaterland, before the culvert</dd>
-          <dt>Construction City</dt><dd>The office building at Ulven (Standardveien 1, east of Økern): walk in through the glass hall, take the hall stair or a stair core in any wing, or stand in a lift and press □ (↑↓ choose a floor, ✕ / □ go, ○ close) · the garage P1 / P2 is under the building: drive in by the ramp at the west wing's end, or take one of the cars parked there</dd>
-          <dt>Minigolf</dt><dd>The real courses: Torshov and Grünerløkka (18 holes, ticket at the kiosk), Jordal park (free) and Oslo Camping, the minigolf bar in Møllergata (ticket and drinks at the bar, 11 holes upstairs, 7 downstairs) · □ / E at a tee starts · aim with the right stick / mouse, the left stick fine-tunes · hold R2 / left mouse and let go to putt (the meter goes up and down) · L2 / right mouse shows the whole lane · max 7 strokes a hole · walk to the next tee (□ takes you there) · ○ / C quit</dd>
-          <dt>Table tennis</dt><dd>Schous plass, against Ola: R2 / left mouse swing (early = cross-court, late = down the line) · aim with the camera · L2 smash · left stick / A D move · R2 serves · first to 11 · ○ quit</dd>
-          <dt>Deichman Grünerløkka</dt><dd>□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you</dd>
-          <dt>Badges and photo hunt</dt><dd>R1 / B in this menu: your badges, the photo hunt and your best scores · photo hunt: take a good photo of each known place (in the picture, big enough – go closer or zoom in: L2, then D-pad ↑ or the mouse wheel – and nothing in the way) · every new badge pays some kroner · skydiving: land on the orange target 180 m down the airstrip (◎ on the map)</dd>
-          <dt>Licences</dt><dd>Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site's north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · □ at the sign: five questions (↑↓ choose, ✕ answer, at most one wrong), then the practical test in the test vehicle: the rings in order (orange = next, green = stop or land there), keep the speed limit, do not crash, finish in time · a failed test says why; try again for the fee · phone (D-pad → / P) · Licences: the list, the way to each test place, stop a test · bikes, e-scooters and the kayak need no licence</dd>
-          <dt>Friends</dt><dd>L1 / N in this menu (N in the game too), with an account · add a friend by their player name (name#1234 when several players have that name; your own number is at the top of the list) – they accept or decline · see who is online and in which lobby · Join goes straight into a friend’s lobby, Invite asks them into yours (they get a message and press Options, then ✕) · “Friends can join my lobby” off = by invite only · ↑↓ choose, ←→ choose a button, ✕ do it, ○ back · ⌨ On-screen keyboard: ✕ type, □ delete, △ send</dd>
-          <dt>Account progress</dt><dd>Logged in, your money, bag, photos, badges, best scores, licences and settings are saved to your account by themselves and are there on any PC; without an account they stay in this browser</dd>
-          <dt>Rathkes gate 1</dt><dd>□ opens the iron gate under the “1” on Rathkes gate · the passage leads to the backyard · □ opens door 1C · up the stair to flat 501 on the 5th floor (□ opens its doors)</dd>
-          <dt>Flat 501’s living room and bathroom</dt><dd>□ / E on the record player: put on a record, □ again: the next one (four records), then stop · □ on the sofa: sit down facing the TV – there □ turns the TV on, changes the channel (news, football, a nature film, the weather) and turns it off, hold □ / E mutes the TV (hold again: sound on; the picture keeps playing), ✕ / Space stands you up · at the TV: □ the same, hold □ mute · □ on a chair: pick it up and carry it, □ puts it down in front of you, turned the way you face · hold □ on a chair: sit on it · □ on the lava lamp (on the wall system, beside the records on show): on / off · □ on the dehumidifier (on the washing machine in the bathroom): on / off – it hums all over the flat · all of it is shared online</dd>
-          <dt>Kiwi Storgata</dt><dd>Kiwi Storgata 33 in the city centre (🛒 on the map), with a counter for coffee and hot dogs · the regulars outside (☺) ask for small favours: □ / E talks (Norwegian with English below), ↑↓ choose, ✕ / Space answer, ○ / C leave · their tasks show at the top right and set the waypoint · □ on an empty bottle picks it up</dd>
-          <dt>Oslo S</dt><dd>Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ / E gives him 10 kr</dd>
-          <dt>Magic (Sopp-Sigvald)</dt><dd>The mushroom wizard on the corner (🍄) teaches four powers, one for each mushroom hunt once enough of Storgata trusts you · R1 / X casts the chosen power, D-pad ← / ← chooses, keyboard 1–4 casts one directly · 1 Svev (levitation): hold to float up to 3 m, let go to sink slowly · 2 Glimt (blink): up to 8 m the way you look · 3 Vindkast (gust): pushes a parked car, motorcycle or e-scooter and scares pigeons · 4 Lyskule (light orb): on / off, lights the dark (the catacombs too) · the bar is your mana; powers work on foot, not in the mission, at paintball, in the timed run or in a vehicle</dd>
-        </dl>
+        <h3 class="ctl-title">Controls</h3>
+        <div id="pauseControls"></div>
         <p class="small">Map data © OpenStreetMap contributors (ODbL) · Height data © Kartverket (CC BY 4.0) · Aerial imagery, when online: Esri World Imagery.</p>
         <button id="resume">Resume</button>
       </div>
@@ -1091,6 +1066,720 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     return pads.find(pad => pad.mapping === 'standard') || pads[0] || null;
   }
   return {read, pressedEdges, pickGamepad, deadZone, DEAD_ZONE};
+});
+</script><script>/* The bindings table (issue #198): ONE place that says which controller button and which key does what.
+ * The controls picture in the menus, the "How to play" lists and the button names in every prompt come from here.
+ *   KEYMAP    keyboard code -> the input name game-main.js sets (a controller button's name, or a keyboard-only shortcut)
+ *   KEY_FOR   controller button -> its keyboard / mouse name (what game-keynames.js shows a keyboard player instead of □ …)
+ *   BUTTONS   every control of the DualShock 4: id, glyph, name, and what it does in each situation (uses: [[situation, text]])
+ *   KEYS      every key and mouse control the game uses: the button it stands for (pad) and its own extra uses
+ *   GUIDE     the "How to play" sections of the start screen and the pause menu: [{id, title, items: [[term, text]]}]
+ * Texts use the controller's names; game-keynames.js turns them into key names for keyboard players (see its header:
+ * "R2 / W" pairs and [[controller|keyboard]] markup). How to add a new control: docs/HANDOFF.md, "How to add a control".
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.ControlsData = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  // The keyboard: code -> the name game-main's readInput() adds to input.pressed / input.held.
+  const KEYMAP = {Space: 'cross', KeyC: 'circle', KeyE: 'square', KeyF: 'triangle', Escape: 'options', KeyM: 'touchpad', KeyG: 'gallery', KeyZ: 'prone', KeyR: 'reload',
+    ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ShiftLeft: 'l3', KeyQ: 'l1', KeyV: 'view', KeyY: 'share', KeyP: 'phone', KeyB: 'badges',
+    KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren', KeyL: 'look'};
+  // A controller button's keyboard / mouse name (WASD and the mouse are read in readInput: left mouse = R2, right mouse = L2).
+  const KEY_FOR = {cross: 'Space', circle: 'C', square: 'E', triangle: 'F', l1: 'Q', r1: 'X', l2: 'right mouse', r2: 'left mouse', l3: 'Shift', r3: 'V',
+    options: 'Esc', share: 'Y', touchpad: 'M', up: '↑', down: '↓', left: '←', right: '→', leftStick: 'WASD', rightStick: 'mouse'};
+  // Keyboard-only shortcuts: which controller button they stand for, and where.
+  const ALIAS = {gallery: 'square', prone: 'circle', reload: 'square', view: 'r3', phone: 'right', badges: 'r1', friends: 'l1', feed: 'r3', delete: 'cross', cast: 'r1',
+    magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
+  const SITUATIONS = {
+    foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
+    menu: 'Menus and lists', map: 'Map', start: 'Start screen'
+  };
+  const BUTTONS = [
+    {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
+      ['camera', 'In the gallery: press twice to delete the photo'],
+      ['vehicle', 'Car: hold for the handbrake – steer and the back slides out (drift)'],
+      ['board', 'Ollie (over a kerb)'],
+      ['site', 'Cranes: hook or set down a load'],
+      ['air', 'In the Caravan\'s cockpit in the air: the game\'s pilot takes over and you go to the door'],
+      ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
+      ['drone', 'Reset after a crash'],
+      ['weapons', 'Hold in the yellow ring: start a gun game'],
+      ['paintball', 'Admin: hold to start'],
+      ['prophunt', 'Admin: hold to start'],
+      ['climbing', 'Jump for a far hold · belaying: hold to lower Siri'],
+      ['flat', 'On the sofa or a chair: stand up'],
+      ['look', 'Buy, wear what is yours, get the haircut'],
+      ['menu', 'Choose, answer, take, send · open or close a list · start the game'],
+      ['map', 'Set a waypoint at the cross'],
+      ['start', 'Start (or what the cursor is on)']]},
+    {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['foot', 'Tap: crouch · hold: lie prone'],
+      ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
+      ['skydive', 'Back to your seat · freefall: back loop'],
+      ['drone', 'Pack the drone away'],
+      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'],
+      ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
+      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair'],
+      ['menu', 'Close, back, leave'],
+      ['map', 'Close the map']]},
+    {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
+      ['board', 'Step off · hold: step off and pick it up'],
+      ['camera', 'Open the gallery'],
+      ['vehicle', 'Get on / in · get off / out when (nearly) stopped · ride along beside a vehicle someone drives'],
+      ['site', 'Climb in · get out'],
+      ['air', 'Board the plane, get off · get out after landing'],
+      ['skydive', 'Go to the door, open or close the roll-up door · freefall: front loop'],
+      ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
+      ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
+      ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
+      ['paintball', 'Reload'],
+      ['prophunt', 'Hider: become the thing you look at'],
+      ['throwing', 'Go straight to the next tee'], ['minigolf', 'Start at a tee · go to the next tee'],
+      ['climbing', 'Start a route · chalk up · on lead: clip the bolt and the anchor'],
+      ['flat', 'Record player, TV, lava lamp, chairs · hold: mute the TV, sit on a chair'],
+      ['look', 'Clothes shop: look at the clothes (at a rail or the counter) · barber: sit in a free chair · at home: open your wardrobe'],
+      ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
+      ['map', 'Remove the waypoint']]},
+    {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
+      ['camera', 'Put it away'],
+      ['air', 'Jumper in the Caravan: the game\'s pilot flies you up'],
+      ['skydive', 'Freefall: barrel roll'],
+      ['weapons', 'Next weapon'],
+      ['paintball', 'Admin: paint / reball · hold: leave'],
+      ['prophunt', 'Hider: taunt · hold: leave'],
+      ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
+    {id: 'l1', glyph: 'L1', name: 'L1', uses: [
+      ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
+      ['site', 'Excavator: left track forward · mobile crane: outriggers down / up'],
+      ['drone', 'Angle ↔ acro'],
+      ['skydive', 'Canopy: left front riser (diving turn)'],
+      ['climbing', 'Grip with the left hand (as L2)'],
+      ['look', 'The section before'],
+      ['menu', 'Pause menu: friends']]},
+    {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['magic', 'Cast the chosen power (hold for levitation)'],
+      ['prophunt', 'Hider: lock or free your thing\'s turning'],
+      ['site', 'Excavator: right track forward'],
+      ['skydive', 'Canopy: right front riser (diving turn)'],
+      ['climbing', 'Grip with the right hand (as R2)'],
+      ['look', 'The next section'],
+      ['menu', 'Pause menu: badges, the photo hunt and best scores']]},
+    {id: 'l2', glyph: 'L2', name: 'L2', uses: [
+      ['camera', 'Raise the camera or binoculars to your eyes'],
+      ['vehicle', 'Brake, reverse'],
+      ['board', 'Foot brake'],
+      ['site', 'Brake, reverse · excavator: left track back · cranes: hoist down'],
+      ['air', 'Plane: wheel brakes'],
+      ['weapons', 'Aim'], ['paintball', 'Aim'], ['prophunt', 'Hunter: aim'],
+      ['throwing', 'Petanque: hold to shoot instead of point'],
+      ['minigolf', 'Show the whole lane'], ['tabletennis', 'Smash'],
+      ['climbing', 'Grip with the left hand · belaying: brake'],
+      ['foot', 'Hangboard: hold L2 + R2 to hang'],
+      ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
+    {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['foot', 'Hold to run · by the fire: have a beer'],
+      ['camera', 'Take a photo'],
+      ['vehicle', 'Throttle, pedal'],
+      ['board', 'Push (hold for a steady rhythm)'],
+      ['site', 'Throttle · excavator: right track back · cranes: hoist up'],
+      ['kayak', 'Hold while paddling: sprint'],
+      ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
+      ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
+      ['climbing', 'Grip with the right hand · belaying: take in the rope'],
+      ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair)']]},
+    {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
+      ['foot', 'Run on / off (until you stop)'],
+      ['kayak', 'Hold: sprint'],
+      ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
+      ['weapons', 'Hostage rescue: run']]},
+    {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
+      ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
+      ['site', 'View: cab, outside, above the hook'],
+      ['air', 'Chase camera, other views'],
+      ['drone', 'FPV ↔ view from behind the drone'],
+      ['skydive', 'Outside view'],
+      ['kayak', 'First / third person'], ['board', 'First / third person'],
+      ['menu', 'Pause menu: the feed']]},
+    {id: 'options', glyph: 'Options', name: 'Options', uses: [
+      ['foot', 'Pause and settings'],
+      ['weapons', 'Hostage rescue: pause'],
+      ['camera', 'Close the gallery'],
+      ['menu', 'Close the pause menu, badges, friends or the feed · close a book'],
+      ['map', 'Close the map'], ['start', 'Start']]},
+    {id: 'share', glyph: 'Share', name: 'Share', uses: [
+      ['foot', 'Quick chat: short messages to the others in your lobby']]},
+    {id: 'touchpad', glyph: 'Touchpad', name: 'Touchpad (press it)', uses: [
+      ['foot', 'Open the map'], ['map', 'Close the map'], ['weapons', 'Hostage rescue, paused: a new case']]},
+    {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
+      ['foot', 'Look at your wristwatch'], ['camera', 'Zoom in (raised)'],
+      ['paintball', 'Choose your team'], ['prophunt', 'Admin: more rounds'],
+      ['look', 'The item before'], ['menu', 'Move up']]},
+    {id: 'down', glyph: 'D-pad ↓', name: 'D-pad down', uses: [
+      ['foot', 'Your bag'], ['camera', 'Zoom out (raised)'],
+      ['paintball', 'Choose your team'], ['prophunt', 'Admin: fewer rounds'],
+      ['look', 'The next item'], ['menu', 'Move down']]},
+    {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
+      ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'],
+      ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'],
+      ['look', 'The colour before'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
+    {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
+      ['foot', 'Phone: jobs, the nearest e-scooter and city bike dock, licences'], ['vehicle', 'Phone (taxi job)'], ['camera', 'Gallery: the next photo'],
+      ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'],
+      ['look', 'The next colour'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
+    {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
+      ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
+      ['vehicle', 'Steer'],
+      ['site', 'Steer · excavator: swing and stick · cranes: slew, telescope / trolley'],
+      ['air', 'Mode 2: ↑↓ collective (helicopter) or throttle (plane), ←→ pedals / rudder'],
+      ['drone', '↑↓ thrust, ←→ yaw'],
+      ['skydive', 'Freefall: lean, track and turn · canopy: steer, dive, flare'],
+      ['kayak', '↑ paddle, ↓ back-paddle, ←→ turn'],
+      ['board', '←→ lean to carve'],
+      ['transit', 'Stand up and walk through the vehicle'],
+      ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
+      ['climbing', 'Move your body (push up to stand tall)'],
+      ['menu', 'Move up and down'], ['map', 'Move the map']]},
+    {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
+      ['site', 'Blade, bucket, body or boom'],
+      ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
+      ['minigolf', 'Aim'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+    {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
+  ];
+  // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
+  const KEYS = {
+    Escape: {label: 'Esc', pad: 'options'},
+    Digit1: {label: '1', uses: [['magic', 'Cast Svev (levitation) directly – hold to float up']]},
+    Digit2: {label: '2', uses: [['magic', 'Cast Glimt (blink) directly']]},
+    Digit3: {label: '3', uses: [['magic', 'Cast Vindkast (gust) directly']]},
+    Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly']]},
+    Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)']]},
+    Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)']]},
+    KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
+    KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive']]},
+    KeyE: {label: 'E', pad: 'square'},
+    KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
+    KeyT: {label: 'T', uses: [['foot', 'Write a chat message']]},
+    KeyY: {label: 'Y', pad: 'share'},
+    KeyO: {label: 'O', uses: [['foot', 'The feed (opens the pause menu)'], ['menu', 'Pause menu: the feed']]},
+    KeyP: {label: 'P', uses: [['foot', 'Phone (as D-pad →)'], ['vehicle', 'Phone (taxi job)']]},
+    KeyA: {label: 'A', pad: 'leftStick', uses: [['foot', 'Walk left'], ['vehicle', 'Steer left'], ['air', 'Pedals / rudder left'], ['drone', 'Yaw left'], ['kayak', 'Turn left']]},
+    KeyS: {label: 'S', pad: 'leftStick', uses: [['foot', 'Walk back'], ['vehicle', 'Brake, reverse (as L2)'], ['board', 'Foot brake (as L2)'], ['air', 'Collective / throttle down · plane: brakes'], ['drone', 'Thrust down'], ['kayak', 'Back-paddle'], ['skydive', 'Lean back · canopy: flare']]},
+    KeyD: {label: 'D', pad: 'leftStick', uses: [['foot', 'Walk right'], ['vehicle', 'Steer right'], ['air', 'Pedals / rudder right'], ['drone', 'Yaw right'], ['kayak', 'Turn right']]},
+    KeyF: {label: 'F', pad: 'triangle'},
+    KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
+    KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
+    KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)']]},
+    KeyC: {label: 'C', pad: 'circle'},
+    KeyV: {label: 'V', pad: 'r3'},
+    KeyB: {label: 'B', uses: [['foot', 'Badges and best scores (opens the pause menu)'], ['menu', 'Pause menu: badges']]},
+    KeyN: {label: 'N', uses: [['foot', 'Friends (opens the pause menu)'], ['menu', 'Pause menu: friends']]},
+    KeyL: {label: 'L', uses: [['foot', 'My look (your clothes, skin tone, the first time your hair)'], ['menu', 'Pause menu: my look']]},
+    KeyM: {label: 'M', pad: 'touchpad'},
+    Space: {label: 'Space', pad: 'cross'},
+    Enter: {label: 'Enter', uses: [['foot', 'Write a chat message (Enter sends, Esc cancels)'], ['weapons', 'Hostage rescue: begin, a new case']]},
+    Delete: {label: 'Delete', uses: [['camera', 'Gallery: press twice to delete a photo'], ['map', 'Remove the waypoint'], ['menu', 'On-screen keyboard: delete']]},
+    ArrowUp: {label: '↑', pad: 'up'}, ArrowDown: {label: '↓', pad: 'down'}, ArrowLeft: {label: '←', pad: 'left', uses: [['site', 'Arrow keys: the blade, bucket, body or boom (as the right stick)']]}, ArrowRight: {label: '→', pad: 'right'},
+    MouseLeft: {label: 'left mouse', pad: 'r2'},
+    MouseRight: {label: 'right mouse', pad: 'l2', uses: [['air', 'Hold: look around (not the brakes)']]},
+    Wheel: {label: 'mouse wheel', uses: [['camera', 'Zoom (raised)'], ['weapons', 'Next weapon'], ['map', 'Zoom']]},
+    MouseMove: {label: 'mouse', pad: 'rightStick', uses: [['air', 'Pitch and roll (mouse up = nose down)'], ['drone', 'Tilt (mouse up = nose down)'], ['map', 'Drag the map, click sets a waypoint']]}
+  };
+  // The "How to play" lists: sections, each [term, text]. Terms and texts use controller names (see game-keynames.js).
+  const GUIDE = [
+    {id: 'foot', title: 'On foot – the basics', items: [
+      ['left stick · right stick', 'Move · look'],
+      ['✕', 'Jump – tap for a small hop, hold for a high jump (about 1 m); you keep your speed in the air and steer a little · land on benches, crates, walls and car roofs (walk off the edge to drop down) · jump at a ledge up to chest height (1.6 m) and you pull yourself up · fences and railings up to about 1.2 m you jump over · shop counters, the water and high walls stay closed'],
+      ['○ · hold ○ / Z', 'Crouch · lie prone (✕ stands you up)'],
+      ['R2 / L3 / Shift', '[[Run: hold R2, or click L3 to keep running until you stop|Run: hold Shift, or tap it to keep running until you stop]]'],
+      ['□', 'Use: doors, drinks, beds (sleep there: your spawn point), vehicles, games, people, the missions · at a tram, bus or metro stop: the timetable · at an open door: get on (get off when the doors open)'],
+      ['△', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone (keep holding △, ←/→ to choose, let go to take it out)'],
+      ['D-pad ↑', 'Check the time on your wristwatch'],
+      ['D-pad ↓', 'Your bag: what you bought (↑↓ choose, ✕ use, ○ close)'],
+      ['D-pad → / P', 'Phone: delivery and taxi jobs, the nearest e-scooter and city bike dock, your licences (and the drone test)'],
+      ['Touchpad', 'Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it · [[left stick moves the map, right stick zooms|drag the map, the mouse wheel zooms]] · ○ closes'],
+      ['[[Share|Enter or T]]', '[[Quick chat with the other players in your lobby|Write to the other players in your lobby (Y: quick chat)]]'],
+      ['Options', 'Pause and settings · R1 / B there: badges, the photo hunt and your best scores · L1 / N: friends · R3 / O: the feed (posts and pictures for your friends)']]},
+    {id: 'camera', title: 'Camera, binoculars and the FPV drone', items: [
+      ['Camera', 'Tap △ to take it out (△ or ○ puts it away) · L2 raises it to your eyes · R2 takes a photo · □ / G: gallery (←/→ browse, ✕ / Delete twice deletes a photo, ○ closes) · zoom with [[D-pad ↑↓|↑↓, the mouse wheel or + −]] while it is raised · the right stick only looks, and you can walk'],
+      ['Binoculars', 'Hold △, choose the binoculars, let go · L2 raises them · zoom 4–12× as with the camera'],
+      ['FPV drone', 'Hold △ and pick the drone (it needs the drone certificate A1/A3: the free test is on the phone) · [[left stick ↑↓ thrust, ←→ yaw · right stick tilt (angle) or rates (acro)|W/S thrust, A/D yaw · mouse tilt (mouse up = nose down)]] – tilting costs height, so add thrust · L1 angle ↔ acro · ✕ reset after a crash · ○ pack away · R3 FPV ↔ view from behind the drone[[| · hold Shift to look around (behind the drone: to turn the camera)]]']]},
+    {id: 'drive', title: 'Cars, motorcycles and police cars', items: [
+      ['Motorcycle / car', '□ get on / in (□ again gets you off when nearly stopped) · R2 / W throttle · L2 / S brake / reverse · left stick ←→ steer · right stick look'],
+      ['R3', 'In any vehicle (car, lorry, motorcycle, bike, e-scooter, excavator, kayak, drone, aircraft, as a passenger too): first person ↔ third person, the camera behind you and you in the seat · [[the right stick turns the camera round (the mouse only where the right stick works a tool)|the mouse turns the camera round]] · the view you choose stays for the next vehicle'],
+      ['Drifting (cars)', 'Hold ✕ (handbrake) while you steer: the back slides out · throttle + steering into the turn hold the slide · let off or steer the other way to end it · strong cars slide in a hard turn at full throttle, and rain and snow make every car slide easier · a long drift pays a few kroner (🌀 on the speedometer)'],
+      ['Police car', 'Police cars stand outside the police station and around the city: drive them with class B · L3 / H blue lights on → blue lights and siren → off (other players see and hear them)'],
+      ['Passenger', 'Online: □ next to a vehicle someone is driving rides along (motorcycle, cars, helicopter, plane) · look around with the right stick · R3 first / third person · □ get out when stopped'],
+      ['Taxi', 'On the phone (D-pad → / P) in a car as the driver: turn on taxi – see Jobs']]},
+    {id: 'bikes', title: 'Bicycles, mopeds, city bikes, e-scooters and the pennyboard', items: [
+      ['Bicycles and mopeds', 'Every bicycle and moped parked in the streets can be ridden: □ get on · bicycle: R2 / W pedal (about 25 km/h on the flat, faster downhill), no licence · moped: R2 / W throttle (45 km/h at most), needs class B · L2 / S brake · left stick ←→ steer · R3 first / third person · □ get off: it stays where you leave it (online too)'],
+      ['Pink pennyboard', 'One lies by the street door of 17A and one at Schous plass: □ picks it up – it is yours and goes in your bag · bag (D-pad ↓) → use it: put it down and step on · R2 / W push (hold for a steady rhythm, about 18 km/h on the flat, faster downhill) · left stick ←→ lean to carve · L2 / S foot brake · ✕ ollie (over a kerb) · R3 first / third person · □ step off (it stays there; □ beside it steps on again) · hold □ step off and pick it up · a kerb or wall hit fast, or stairs, and you fall off · smooth on asphalt, slow on gravel and grass'],
+      ['E-scooters', 'On the pavements around Torshov and Grünerløkka · □ unlock (10 kr + 3 kr a started minute) · R2 / W go (20 km/h at most), L2 / S brake, left stick ←→ steer · R3 first / third person · no passenger · □ get off: the ride ends and is paid; the scooter stays there, for everyone online'],
+      ['City bikes', 'Oslo Bysykkel\'s real docks (🚲 on the map with the free bikes) · □ take a bike or e-bike (8 kr + 1 kr a minute after the first, e-bike 2 kr) · R2 / W pedal (harder uphill; the e-bike helps up to 25 km/h) · L2 / S brake · R3 first / third person · □ at any dock with a free slot returns it · elsewhere □ locks it and the trip goes on – return it within 15 minutes or pay 250 kr']]},
+    {id: 'transit', title: 'Trams, buses and the metro', items: [
+      ['Ruter', 'Ruter\'s real lines on a timetable (the map shows every line and stop) · □ at a stop: its timetable – where each line goes and when the next ones come (↑↓ shows a line\'s stops, ○ closes) · □ at an open door: get on (a ticket is 46 kr and lasts 60 minutes) · look around with the right stick · left stick: stand up and walk through the tram, bus or metro set (the gangways between the sections are open) · □ by a free seat: sit down · □ when the doors open at a stop: get off · the metro stations\' stairs go down from the T signs']]},
+    {id: 'air', title: 'Helicopter and plane', items: [
+      ['Helicopter', '[[Mode 2: left stick ↑↓ collective (centre = hover; tilting takes lift, so add collective to keep your height), ←→ pedals · right stick pitch and roll|Battlefield style: W/S collective (tilting takes lift, so add collective to keep your height), A/D pedals · mouse pitch and roll (mouse up = nose down) · hold Shift or the right mouse button to look around]] · R3 chase camera · □ get out after landing'],
+      ['Plane', '[[Mode 2: left stick ↑↓ throttle (stays where you leave it), ←→ rudder and nose wheel · right stick pitch and roll (pull back to lift off at about 95 km/h)|W/S throttle (stays where you leave it), A/D rudder and nose wheel · mouse pitch and roll (mouse down pulls back: lift off at about 95 km/h) · hold Shift to look around]] · L2 / S brakes · R3 view'],
+      ['Licences', 'PPL(A) for planes and PPL(H) for the helicopter at the flight school by the airstrip – see Licences']]},
+    {id: 'skydive', title: 'Skydiving', items: [
+      ['The plane', 'Jump flight from the airstrip every 8 minutes, or the Caravan (fly it yourself, or board and press △ for the game\'s pilot) · □ at the plane to board or get off'],
+      ['In the air', 'You may jump at any height (below 300 m the parachute may not open in time; the green light on the jump run is the best moment): ✕ or □ go to the door, □ opens or closes the roll-up door, ✕ jumps, ○ back to your seat, the right stick looks out of the windows (in the Caravan\'s cockpit ✕: the game\'s pilot takes over and you go to the door)'],
+      ['Freefall', 'left stick ↑ lean forward and track, left stick ↓ lean back and back-slide, left stick ←→ turn · tricks: □ front loop, ○ back loop, △ barrel roll · ✕ pull at about 1000 m · R3 outside view'],
+      ['Canopy', 'left stick ←→ steer · left stick ↑ both front risers (dive) · L1 or R1 / E one front riser (diving turn) · left stick ↓ flare just before landing (stronger after a dive)'],
+      ['Target', 'Land on the orange target 180 m down the airstrip (◎ on the map) for a badge']]},
+    {id: 'kayak', title: 'Kayak on Akerselva', items: [
+      ['Kayak', '□ at a kayak rack (Bjølsen, Sagene, Grünerløkka) · left stick ↑ paddle, R2 / Shift: sprint (hold while paddling), left stick ↓ back-paddle, left stick ←→ turn · right stick look around (behind: turn the camera) · R3 first / third person · □ get out on a bank when slow · the run ends at Vaterland, before the culvert']]},
+    {id: 'site', title: 'Construction site and the excavator', items: [
+      ['Construction site', 'North in Torshovdalen, through the gate: dozer, 30 t excavator, wheel loader, hauler, tipper truck, mobile crane and tower crane · □ climb in · R2 / W, L2 / S drive (excavator: tracks) · [[the right stick|the arrow keys]] work the blade, bucket, body or boom · mobile crane: L1 outriggers · cranes: ✕ hook or set down a load · R3 view: cab, outside, above the hook · □ get out'],
+      ['Excavator', '[[L1 / L2 left track forward / back · R1 / R2 right track|Q / S left track forward / back · X / W right track forward / back]] · left stick: swing and stick · [[right stick|arrow keys]]: boom and bucket · R3 first / third person (the mouse turns the camera)']]},
+    {id: 'weapons', title: 'Arsenalet, weapons and the missions', items: [
+      ['Arsenalet', 'Beside Johan Svendsens gate (below Torshovparken, on the map): choose weapons and camouflage and start missions as a robber or as the police – the bank on Sandakerveien, the money transport, dealing · alone, or together: one of you starts a mission, the others in the lobby join it at the same board · a friend who is shot can be helped up (□)'],
+      ['The arena', 'In the fenced arena above Arsenalet your weapons are live: shoot at the targets, or stand in the yellow ring to start a gun game, free for all or team deathmatch against bots and the others in your lobby (←→ game, ↑↓ bots, hold ✕ start)'],
+      ['With a weapon', 'R2 fire · L2 aim · □ / R reload (□ uses things first) · △ next weapon[[| (the mouse wheel too)]]'],
+      ['Hostage rescue', 'The red marker beside the entrance of number 17A: stand in the ring and press □ · [[left stick move (click L3 to run) · right stick look · L2 aim down sights · R2 fire|WASD move (Shift runs) · mouse look · right mouse aim down sights · left mouse fire]] · □ opens or closes the door in front, otherwise reloads[[| (R reloads too)]] · ✕ jump · ○ crouch[[, hold: lie prone| (Z: lie prone)]] · Options pause'],
+      ['Timed run', 'Further south: from Ensjø T-bane to Rathkes gate – stand in the green ring and press □ · any way counts: run, ride or drive · □ in the green ring restarts']]},
+    {id: 'paintball', title: 'Paintball', items: [
+      ['Paintball', 'Walk into the lobby outside the course gate (the first one there is the admin) · ↑↓ team · admin: ←→ game, △ paint / reball, hold ✕ start · in a game: R2 fire, L2 aim, □ / R reload, hold △ leave']]},
+    {id: 'prophunt', title: 'Prop hunt (hide and seek)', items: [
+      ['Prop hunt', 'Stand in a purple ring (Haarklous plass, Olaf Ryes plass, the backyard of Rathkes gate 1) to join; the first one there is the admin: ←→ arena, ↑↓ rounds, hold ✕ start (alone: △ hunt or hide first, the game\'s players fill in) · hider: □ become the thing you look at, R1 lock or free its turning, D-pad ←/→ turn it, △ taunt · hunter: R2 shoot, L2 aim – a real thing costs you health · out: D-pad ←/→ watch someone else · hold △ leave']]},
+    {id: 'throwing', title: 'Disc golf and petanque', items: [
+      ['Disc golf / petanque', 'Disc golf in Torshovdalen and at Muselunden (alone or together with the others in your lobby), petanque in the park · □ at a tee or the petanque court · aim with the camera · hold R2, let go to throw (disc golf: left stick ←→ hyzer / anhyzer; petanque: hold L2 to shoot instead of point) · ○ quit'],
+      ['Disc golf round', 'Walk to the next tee after each hole (□ takes you straight there); the minimap shows the course · online you play together with the others in your lobby – □ at a tee joins their round, you see their discs fly, and the shared scorecard shows who is away (throws next, nobody has to wait)']]},
+    {id: 'minigolf', title: 'Minigolf', items: [
+      ['Minigolf', 'The real courses: Torshov and Grünerløkka (18 holes, ticket at the kiosk), Jordal park (free) and Oslo Camping, the minigolf bar in Møllergata (ticket and drinks at the bar, 11 holes upstairs, 7 downstairs) · □ at a tee starts · aim with the right stick (the left stick fine-tunes) · hold R2 and let go to putt (the meter goes up and down) · L2 shows the whole lane · max 7 strokes a hole · walk to the next tee (□ takes you there) · ○ quit']]},
+    {id: 'tabletennis', title: 'Table tennis', items: [
+      ['Table tennis', 'Schous plass, against Ola: R2 swing (early = cross-court, late = down the line) · aim with the camera · L2 smash · left stick ←→ move · R2 serves · first to 11 · ○ quit']]},
+    {id: 'climbing', title: 'Climbing gyms', items: [
+      ['The gyms', 'Klatreverket Torshov at Myrens verksted (about 1 km west, by Akerselva; ropes, autobelays and bouldering), Klatreverket Løkka (Thorvald Meyers gate 9, the door is on the river side; bouldering), Vulkan klatresenter (Vulkan 13; ropes and three bouldering rooms), Klatreverket Løren (Kanonhallen; autobelays and bouldering islands, stairs up to the training walls on top) and Brak Buldring (Østerdalsgata 7A; bouldering on the 2nd and 3rd floors) – 🧗 on the map · pay the day ticket at the reception (□), one ticket per gym and day; the brattkort (Torshov or Vulkan) is good in every gym – shoes, harness and chalk are included'],
+      ['Climbing', 'Look at a hold of a route and □ to start · [[hold L2 + R2 (or L1 + R1)|hold both mouse buttons (or Q + R)]] to grip; let go with one hand, look at the next hold and grip again · left stick moves your body (push up to stand tall) · ✕ jump for a far hold · □ chalk up, on lead: clip the next bolt and the anchor · ○ drop off / take, ○ again to be lowered'],
+      ['Belaying Siri', 'With a brattkort, □ when you look at Siri · R2 takes in the rope as she climbs (keep the slack in the green) · L2 is your brake hand – hold it the moment she falls · at the top hold ✕ to lower her · ○ stop'],
+      ['Hangboard and Moonwall', 'Hangboard: □, then hold [[L2 + R2|both mouse buttons]] to hang · Moonwall: □ at the control box chooses a problem and lights it up']]},
+    {id: 'magic', title: 'Magic (Sopp-Sigvald)', items: [
+      ['Magic', 'The mushroom wizard on the corner by Kniwi Storgata (🍄) teaches four powers, one for each mushroom hunt once enough of Storgata trusts you · R1 casts the chosen power, D-pad ← chooses[[|, keyboard 1–4 casts one directly]] · Svev (levitation): hold to float up to 3 m, let go to sink slowly · Glimt (blink): up to 8 m the way you look · Vindkast (gust): pushes a parked car, motorcycle or e-scooter and scares pigeons · Lyskule (light orb): on / off, lights the dark (the catacombs too) · the bar is your mana; powers work on foot, not in the mission, at paintball, in the timed run or in a vehicle']]},
+    {id: 'money', title: 'Jobs, shops and money', items: [
+      ['Jobs', 'Phone (D-pad → / P) or the JOBB signs by Joker and Kiwi · Delivery: □ picks up the order at the café or shop, □ hands it over at the street door (the waypoint shows the way; faster = more money, late = much less) · Taxi: in a car as the driver, turn on taxi, stop beside the waiting passenger, drive them to their address – smooth and fast earns a tip; crashes, harsh braking, wrong turns and drinking cost it · a friend riding along gets half'],
+      ['Shops', 'Joker and Kiwi at their real places: □ takes an item, pay at the till, □ at the machine returns empty bottles (2 kr each) · D-pad ↓ opens your bag · money: missions, jobs, disc golf, petanque, bottle deposit, new badges'],
+      ['Flats', 'The flats in the eight stairwells round Haarklous plass are for sale (the green TIL SALGS signs beside the doors) · □ on a door opens it for a look · □ on the sign: buy it with the money you have earned (you need an account, pause menu → Account) · a bought flat is yours alone: your name is on the door, only you unlock it, and it is on your map · one flat each; □ on your sign sells it again for 80 %'],
+      ['Firepit', 'In the park in front of the building: □ sit on a bench, R2 have a beer, □ at the woodpile throws a log on the fire'],
+      ['Drinks', 'Beer and aquavit in the apartment: each beer or sip = 30 s drunk'],
+      ['Stashes', 'Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time']]},
+    {id: 'places', title: 'Places to visit', items: [
+      ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
+      ['Clothes shops and barbers', 'Eight clothes shops (cheap chain, sports, second-hand, street, one dear designer shop) and six barbers · in a clothes shop □ at a rail or the counter: ↑↓ choose, ←→ colour, L1 / R1 section, what you choose shows on you at once, ✕ buys it (or wears what is yours), ○ leaves and what you did not buy goes back · at a barber □ sits you in a free chair: you see yourself in the mirror; haircut, hair colour, beard, moustache or just a trim, ✕ pays and the barber cuts · R2 / L in the pause menu (or □ at your wardrobe at home): my look – put on what you own, choose your skin tone (and the first time your hair); others see your look'],
+      ['Beds', '□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before'],
+      ['Tunnels under Oslo', 'The open hatch with a railing on the pavement outside the 7-Eleven in Storgata (⊙ on the map) leads down a steel stair into the service tunnels under the streets of the centre · the map is blank down here and draws the tunnels you see (north is up; green ↑ = a way out, its HUD line says which street you are under and which way you face) · L1 head torch · □ at a ladder: climb up to that hatch – after that □ on the hatch in the street takes you down again · □ turns valves and the break room\'s radio · twelve rubber ducks are hidden down there'],
+      ['Police (Grønland)', 'Oslo politihus, Grønlandsleiret 44 (🚔 on the map): walk in through the glass doors, □ talk to the officer at the desk or take a queue ticket · behind the steel door: the glattceller – □ opens a cell door, □ on the hatch opens or closes it · Oslo fengsel (Botsen, 🔒) is behind the police station: □ opens the gates in the outer and inner wall, cross the yard to cell wing A, □ talk to the prison officer, □ open the cells'],
+      ['Catacombs', 'Three stone mausoleums in Torshovdalen (☠ on the map: the petanque lawn, the west side and the big lawn) lead down long stairs to a large catacomb · torches light the bone galleries; in the dark quarry tunnels □ / L1 switches on your torch · underground the map shows only what you have seen there'],
+      ['Construction City', 'The office building at Ulven (Standardveien 1, east of Økern): walk in through the glass hall, take the hall stair or a stair core in any wing, or stand in a lift and press □ (↑↓ choose a floor, ✕ / □ go, ○ close) · the garage P1 / P2 is under the building: drive in by the ramp at the west wing\'s end, or take one of the cars parked there'],
+      ['Rathkes gate 1', '□ opens the iron gate under the “1” on Rathkes gate · the passage leads to the backyard · □ opens door 1C · up the stair to flat 501 on the 5th floor (□ opens its doors)'],
+      ['Flat 501', '□ on the record player: put on a record, □ again: the next one (four records), then stop · □ on the sofa: sit down facing the TV – there □ turns the TV on, changes the channel (news, football, a nature film, the weather) and turns it off, hold □ mutes the TV (hold again: sound on; the picture keeps playing), ✕ stands you up · at the TV: □ the same, hold □ mute · □ on a chair: pick it up and carry it, □ puts it down in front of you, turned the way you face · hold □ on a chair: sit on it · □ on the lava lamp (on the wall system, beside the records on show): on / off · □ on the dehumidifier (on the washing machine in the bathroom): on / off – it hums all over the flat · all of it is shared online'],
+      ['Kiwi Storgata', 'Kiwi Storgata 33 in the city centre (🛒 on the map), with a counter for coffee and hot dogs · the regulars outside (☺) ask for small favours: □ talks (Norwegian with English below), ↑↓ choose, ✕ answer, ○ leave · their tasks show at the top right and set the waypoint · □ on an empty bottle picks it up'],
+      ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
+      ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
+      ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
+    {id: 'settings', title: 'Real light and snow', items: [
+      ['Real light and snow', 'In the pause menu: Real light on / off – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always']]},
+    {id: 'licences', title: 'Licences', items: [
+      ['Licences', 'Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site\'s north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · bikes, e-scooters and the kayak need no licence'],
+      ['The tests', '□ at the sign: five questions (↑↓ choose, ✕ answer, at most one wrong), then the practical test in the test vehicle: the rings in order (orange = next, green = stop or land there), keep the speed limit, do not crash, finish in time · a failed test says why; try again for the fee · phone (D-pad → / P) · Licences: the list, the way to each test place, stop a test']]},
+    {id: 'online', title: 'Playing together, friends and badges', items: [
+      ['Lobby', 'Up to twelve players per lobby – your lobby code is in the pause menu (△ there enters another code, □ goes back to your own lobby) · share the link to play together · voice chat in the pause menu'],
+      ['Chat', '[[Share: quick chat (↑↓ choose, ✕ send, ○ close)|Enter or T: write a message (Enter sends, Esc cancels) · Y: quick chat]]'],
+      ['Friends', 'L1 / N in the pause menu (N in the game too), with an account · add a friend by their player name (name#1234 when several players have that name; your own number is at the top of the list) – they accept or decline · see who is online and in which lobby · Join goes straight into a friend’s lobby, Invite asks them into yours (they get a message and press Options, then ✕) · “Friends can join my lobby” off = by invite only · ↑↓ choose, ←→ choose a button, ✕ do it, ○ back · on-screen keyboard: ✕ type, □ delete, △ send'],
+      ['Feed', 'R3 / O in the pause menu (O in the game too), with an account: write posts and share pictures with your friends'],
+      ['Badges and photo hunt', 'R1 / B in the pause menu: your badges, the photo hunt and your best scores · photo hunt: take a good photo of each known place (in the picture, big enough – go closer or zoom in: L2, then [[D-pad ↑|↑ or the mouse wheel]] – and nothing in the way) · every new badge pays some kroner'],
+      ['Account', 'Optional (email and password, in the pause menu): logged in, your money, bag, photos, badges, best scores, licences and settings are saved to your account by themselves and are there on any PC; without an account they stay in this browser']]}
+  ];
+  return {KEYMAP, KEY_FOR, ALIAS, SITUATIONS, BUTTONS, KEYS, GUIDE};
+});
+</script><script>/* Button names for the device the player uses (issue #198): "I play with" controller / keyboard and mouse / automatic.
+ * Every text in the game is written with the controller's names (□ ✕ ○ △ L1 R2 "D-pad ↑" "left stick" "Options" …).
+ * This module turns such a text into the names of the current device, in one place:
+ *   translate(text, device) -> plain text            device: 'pad' | 'keys'
+ *   parts(text, device)     -> [{s, key}]            key = true: a key name (shown as a small key cap)
+ *   html(text, device)      -> HTML with <kbd class="kc"> key caps (the text is escaped)
+ * The rules, for the people who write texts (see docs/HANDOFF.md, "How to add a control"):
+ *   - Write the controller's name: "□ Open the door", "Hold R2 to throw", "D-pad ↓ opens your bag".
+ *     On a keyboard each name becomes the key from the bindings table (controls-data.js, KEY_FOR): □ → E, R2 → left mouse …
+ *   - Where the keyboard key differs from that default, give both, controller first: "R2 / W go", "D-pad → / P phone",
+ *     "R2 / L3 / Shift run". The controller player sees "R2 go", the keyboard player "W go".
+ *   - Where the texts differ more, write [[controller text|keyboard text]]: "[[Hold L2 + R2|Hold both mouse buttons]] to grip".
+ *     Either side may be empty. The markup must be inside one text node (do not split it with HTML tags).
+ * In the page (not in Node) the module also keeps the chosen device (localStorage haarklous-input-device-v1:
+ * 'auto' | 'pad' | 'keys'), follows the last used device in 'auto', and translates every text that appears in the page
+ * through a MutationObserver (elements with data-raw, and their children, are left alone: chat, player names).
+ */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameKeyNames = api;
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const data = typeof module === 'object' && module.exports && typeof require === 'function' ? require('./controls-data.js') : root.ControlsData;
+  const KEY_FOR = data.KEY_FOR;
+  // Controller names, longest first. [regex source, keyboard name]
+  const ARROWS = '(?:↑↓|↓↑|←→|←/→|↑/↓|↑ ↓|← →|↑|↓|←|→)';
+  const PAD = [
+    ['D-pad ↑↓', '↑↓'], ['D-pad ↑/↓', '↑/↓'], ['D-pad ←→', '←→'], ['D-pad ←/→', '←/→'],
+    ['D-pad ↑', '↑'], ['D-pad ↓', '↓'], ['D-pad ←', '←'], ['D-pad →', '→'], ['D-pad', 'arrow keys'],
+    ['[Ll]eft stick ↑↓', 'W/S'], ['[Ll]eft stick ←→', 'A/D'], ['[Ll]eft stick ←/→', 'A/D'], ['[Ll]eft stick X', 'A/D'],
+    ['[Ll]eft stick ↑', 'W'], ['[Ll]eft stick ↓', 'S'], ['[Ll]eft stick ←', 'A'], ['[Ll]eft stick →', 'D'], ['[Ll]eft stick', 'WASD'],
+    ['[Rr]ight stick', 'mouse'],
+    ['✕', KEY_FOR.cross], ['○', KEY_FOR.circle], ['□', KEY_FOR.square], ['△', KEY_FOR.triangle],
+    ['L1', KEY_FOR.l1], ['R1', KEY_FOR.r1], ['L2', KEY_FOR.l2], ['R2', KEY_FOR.r2], ['L3', KEY_FOR.l3], ['R3', KEY_FOR.r3],
+    ['Options', KEY_FOR.options], ['Share', KEY_FOR.share], ['[Tt]ouchpad', KEY_FOR.touchpad]
+  ];
+  // Keyboard and mouse names that may stand after a " / " beside a controller name.
+  const KEY = ['left mouse button', 'right mouse button', 'left mouse', 'right mouse', 'both mouse buttons', 'mouse buttons', 'the mouse wheel', 'mouse wheel', 'wheel', 'mouse', 'click', 'drag',
+    'Space', 'Shift', 'Esc', 'Enter', 'Delete', 'Backspace', 'Tab', 'WASD', 'W/S', 'A/D', 'A D', 'W S', '\\+ −', '\\+', '−', '[A-Z]', '[0-9]'];
+  const B = '(?![\\w’\'])';// no letter straight after a name
+  const padRe = new RegExp('^(?:' + PAD.map(p => p[0] + B).join('|') + ')');
+  const padArrowRe = new RegExp('^' + ARROWS);
+  const keyRe = new RegExp('^(?:(?:' + KEY.join('|') + ')' + B + '(?: or (?:' + KEY.join('|') + ')' + B + ')*|' + ARROWS + ')');
+  const ANY = new RegExp('[□✕○△]|\\b[LR][123]\\b|D-pad|\\bOptions\\b|\\bShare\\b|\\b[Tt]ouchpad\\b|\\b[Ll]eft stick|\\b[Rr]ight stick|\\[\\[');
+  const keyName = pad => {for (const [re, k] of PAD) if (new RegExp('^(?:' + re + ')$').test(pad)) return k;return pad;};
+  const wordStart = (s, i) => i === 0 || !/[\w’']/.test(s[i - 1]);
+  // Key names inside the keyboard side of [[…|…]] get key caps too.
+  const CAP = new RegExp('(?:Space|Shift|Esc|Enter|Delete|Backspace|Tab|WASD|left mouse(?: button)?|right mouse(?: button)?|both mouse buttons|mouse wheel|[A-Z]|[0-9])' + B + '|[↑↓←→]+');
+  function capParts(s, out) {
+    let i = 0, plain = '';
+    while (i < s.length) {
+      const m = wordStart(s, i) ? CAP.exec(s.slice(i)) : null;
+      if (m && m.index === 0) {if (plain) out.push({s: plain, key: false});plain = '';out.push({s: m[0], key: true});i += m[0].length;}
+      else plain += s[i++];
+    }
+    if (plain) out.push({s: plain, key: false});
+  }
+  // The text in pieces for one device; the keyboard's key names are marked {key: true}.
+  function parts(text, device) {
+    const out = [];if (text == null) return out;text = String(text);
+    const keys = device === 'keys';let plain = '';
+    const flush = () => {if (plain) out.push({s: plain, key: false});plain = '';};
+    let i = 0;
+    while (i < text.length) {
+      if (text.startsWith('[[', i)) {// [[controller|keyboard]]
+        const bar = text.indexOf('|', i + 2), end = text.indexOf(']]', i + 2);
+        if (bar > 0 && end > bar) {
+          flush();const side = keys ? text.slice(bar + 1, end) : text.slice(i + 2, bar);
+          if (keys) capParts(translate(side, 'keys'), out);else out.push(...parts(side, 'pad'));
+          i = end + 2;continue;
+        }
+      }
+      const rest = text.slice(i);
+      let m = wordStart(text, i) ? padRe.exec(rest) : null;
+      if (!m) {// a bare arrow starts a group only when a " / " pair follows it
+        const a = padArrowRe.exec(rest);
+        if (a && /^ \/ /.test(rest.slice(a[0].length))) m = a;
+      }
+      if (!m) {plain += text[i++];continue;}
+      // A group: name ( / name)* – controller names and keyboard names, controller first.
+      const pads = [m[0]], keyNames = [];let j = i + m[0].length;
+      while (text.startsWith(' / ', j)) {
+        const r = text.slice(j + 3), p = keyNames.length ? null : padRe.exec(r), k = p ? null : keyRe.exec(r);
+        if (p) {pads.push(p[0]);j += 3 + p[0].length;} else if (k) {keyNames.push(k[0]);j += 3 + k[0].length;} else break;
+      }
+      flush();
+      if (!keys) out.push({s: pads.join(' / '), key: false});
+      else {
+        const names = keyNames.length ? keyNames : [...new Set(pads.map(keyName))];
+        names.forEach((k, n) => {if (n) out.push({s: ' / ', key: false});splitOr(k, out);});
+      }
+      i = j;
+    }
+    flush();
+    return merge(out);
+  }
+  function splitOr(k, out) {k.split(' or ').forEach((x, n) => {if (n) out.push({s: ' or ', key: false});out.push({s: x, key: !/^(mouse|click|drag|wheel|the mouse wheel)$/.test(x)});});}
+  function merge(list) {const out = [];for (const p of list) {const last = out[out.length - 1];if (last && !last.key && !p.key) last.s += p.s;else out.push({...p});}return out;}
+  function translate(text, device) {return parts(text, device).map(p => p.s).join('');}
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  function html(text, device) {return parts(text, device).map(p => p.key ? `<kbd class="kc">${esc(p.s)}</kbd>` : esc(p.s)).join('');}
+  const has = text => ANY.test(String(text || ''));
+
+  // ---------- In the page: the chosen device and the live translation ----------
+  const STORE = 'haarklous-input-device-v1';
+  const state = {choice: 'auto', last: 'pad', listeners: []};
+  const api = {translate, parts, html, has, STORE, PAD, KEY_FOR,
+    get choice() {return state.choice;},
+    get device() {return state.choice === 'auto' ? state.last : state.choice;},
+    text: t => translate(t, api.device), htmlNow: t => html(t, api.device),
+    onChange(fn) {state.listeners.push(fn);}
+  };
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return api;
+  try {const v = localStorage.getItem(STORE);if (v === 'pad' || v === 'keys' || v === 'auto') state.choice = v;} catch {}
+  // Automatic starts with the controller when one is plugged in, otherwise the keyboard.
+  try {state.last = navigator.getGamepads && [...navigator.getGamepads()].some(p => p && p.connected) ? 'pad' : 'keys';} catch {state.last = 'keys';}
+  let current = api.device;
+  function changed() {const d = api.device;if (d === current) return;current = d;retranslate();document.documentElement.dataset.input = d;for (const fn of state.listeners) try {fn(d);} catch (e) {console.error(e);}}
+  api.choose = c => {state.choice = c === 'pad' || c === 'keys' ? c : 'auto';try {localStorage.setItem(STORE, state.choice);} catch {}changed();for (const fn of state.listeners) try {fn(api.device, true);} catch (e) {console.error(e);}};
+  api.used = d => {if (state.last === d) return;state.last = d;if (state.choice === 'auto') changed();};
+  // A key, a mouse button, the wheel or a mouse move in the game (pointer locked) means the keyboard; game-main reports the controller.
+  document.addEventListener('keydown', () => api.used('keys'), true);
+  document.addEventListener('mousedown', () => api.used('keys'), true);
+  document.addEventListener('wheel', () => api.used('keys'), {capture: true, passive: true});
+  document.addEventListener('mousemove', e => {if (document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) > 3) api.used('keys');}, true);
+  window.addEventListener('gamepadconnected', () => api.used('pad'));
+  document.documentElement.dataset.input = current;
+
+  // Text nodes we wrote: node -> {src, out}. A node is re-rendered from its source when the device changes.
+  const own = new WeakMap(), tracked = new Set();
+  const skip = node => {const p = node.parentElement;return !p || p.closest('[data-raw], script, style, textarea, kbd.kc') !== null;};
+  function render(node, src) {
+    const ps = parts(src, current), plainOut = ps.every(p => !p.key);
+    if (plainOut) {
+      const s = ps.map(p => p.s).join('');
+      if (node.nodeType === 3) {if (node.data !== s) node.data = s;own.set(node, {src, out: s});tracked.add(node);return node;}
+      const t = document.createTextNode(s);own.set(t, {src, out: s});tracked.add(t);tracked.delete(node);node.replaceWith(t);return t;
+    }
+    const span = document.createElement('span');span.className = 'kn';
+    for (const p of ps) {if (p.key) {const k = document.createElement('kbd');k.className = 'kc';k.textContent = p.s;span.appendChild(k);} else span.appendChild(document.createTextNode(p.s));}
+    own.set(span, {src});tracked.add(span);tracked.delete(node);node.replaceWith(span);return span;
+  }
+  function visit(node) {
+    if (node.nodeType === 3) {
+      const o = own.get(node);if (o && node.data === o.out) return;// ours, unchanged
+      if (!has(node.data) || skip(node)) return;
+      render(node, node.data);return;
+    }
+    if (node.nodeType !== 1 || own.has(node) || node.closest('[data-raw]')) return;
+    if (/^(SCRIPT|STYLE|TEXTAREA|CANVAS|SVG)$/i.test(node.nodeName)) return;
+    const walker = document.createTreeWalker(node, 4), list = [];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) if (has(t.data)) list.push(t);
+    for (const t of list) visit(t);
+  }
+  function retranslate() {
+    for (const n of [...tracked]) {if (!n.isConnected) {tracked.delete(n);continue;}render(n, own.get(n).src);}
+    visit(document.body);
+  }
+  const mo = new MutationObserver(records => {
+    for (const r of records) {
+      if (r.type === 'characterData') visit(r.target);
+      else for (const n of r.addedNodes) if (n.isConnected) visit(n);
+    }
+    if (tracked.size > 400) for (const n of tracked) if (!n.isConnected) tracked.delete(n);
+  });
+  function startObserving() {visit(document.body);mo.observe(document.body, {childList: true, characterData: true, subtree: true});}
+  if (document.body) startObserving();else document.addEventListener('DOMContentLoaded', startObserving);
+  return api;
+});
+</script><script>/* The controls in the start screen and the pause menu (issue #198):
+ *  - "I play with": automatic / controller / keyboard and mouse (game-keynames.js keeps and saves the choice)
+ *  - the controls picture: a drawn DualShock 4 and a drawn keyboard + mouse; a button or key opens what it does in each situation
+ *  - the "How to play" lists, every section collapsed at first (the open ones are remembered for the session)
+ *  - a cursor for the controller (and the arrow keys) in both screens: ↑↓ / left stick move, ✕ opens / presses,
+ *    ←→ change a slider, a choice or a tab, the right stick scrolls; on the picture ✕ starts choosing a button, ○ stops.
+ * Everything comes from controls-data.js. Hooks for game-main.js:
+ *   GameControlsMenu.mount(hostElement, {id}) -> builds the block into hostElement
+ *   GameControlsMenu.nav(panelElement, {first}) -> {input(input, dt) -> Set of consumed button names, reset(), cur}
+ * Test handle: window.GameControlsMenu (pictureSelect(id), guideOpen(id)).
+ */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameControlsMenu = api;
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const data = root.ControlsData, KN = root.GameKeyNames;
+  if (!data || !KN || typeof document === 'undefined') return {};
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const BTN = Object.fromEntries(data.BUTTONS.map(b => [b.id, b]));
+  const OPEN_KEY = 'haarklous-guide-open-v1';
+  // The picture is open at first; every "How to play" part is closed until the player opens it.
+  const openSet = new Set((() => {try {return JSON.parse(sessionStorage.getItem(OPEN_KEY) || '["picture"]');} catch {return ['picture'];}})());
+  const saveOpen = () => {try {sessionStorage.setItem(OPEN_KEY, JSON.stringify([...openSet]));} catch {}};
+  const blocks = [];// every mounted block: {el, tab, sel}
+
+  // ---------- The DualShock 4 (front, with the shoulder buttons drawn above it) ----------
+  function padSvg() {
+    const face = (id, x, y, glyph, color) => `<g class="hs" data-b="${id}"><circle cx="${x}" cy="${y}" r="18" class="cap"/><text x="${x}" y="${y + 6}" class="gl" style="fill:${color}">${glyph}</text></g>`;
+    const dpad = (id, x, y, w, h, arrow) => `<g class="hs" data-b="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" class="cap"/><text x="${x + w / 2}" y="${y + h / 2 + 5}" class="gl sm">${arrow}</text></g>`;
+    const shoulder = (id, x, y, w, h, r, label) => `<g class="hs" data-b="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="cap"/><text x="${x + w / 2}" y="${y + h / 2 + 5}" class="gl sm">${label}</text></g>`;
+    const stick = (id, l3, x, y, label) => `<g class="hs" data-b="${id}"><circle cx="${x}" cy="${y}" r="36" class="cap ring"/><text x="${x}" y="${y + 52}" class="lbl">${label}</text></g><g class="hs" data-b="${l3}"><circle cx="${x}" cy="${y}" r="17" class="cap"/><text x="${x}" y="${y + 5}" class="gl sm">${l3.toUpperCase()}</text></g>`;
+    return `<svg viewBox="0 0 640 372" class="pic-svg" role="img" aria-label="DualShock 4 controller">
+      <text x="125" y="10" class="lbl">shoulder buttons (top)</text><text x="515" y="10" class="lbl">shoulder buttons (top)</text>
+      ${shoulder('l2', 60, 16, 130, 28, 12, 'L2')}${shoulder('l1', 60, 48, 130, 22, 8, 'L1')}
+      ${shoulder('r2', 450, 16, 130, 28, 12, 'R2')}${shoulder('r1', 450, 48, 130, 22, 8, 'R1')}
+      <path class="body" d="M150 78H490C540 78 565 92 578 130L615 262C628 312 600 345 565 340C540 336 520 318 500 290L462 240H178L140 290C120 318 100 336 75 340C40 345 12 312 25 262L62 130C75 92 100 78 150 78Z"/>
+      <g class="hs" data-b="touchpad"><rect x="232" y="84" width="176" height="90" rx="10" class="cap"/><text x="320" y="134" class="lbl">Touchpad</text></g>
+      <g class="hs" data-b="share"><rect x="194" y="92" width="16" height="36" rx="8" class="cap"/><text x="202" y="146" class="lbl">Share</text></g>
+      <g class="hs" data-b="options"><rect x="430" y="92" width="16" height="36" rx="8" class="cap"/><text x="438" y="146" class="lbl">Options</text></g>
+      ${dpad('up', 127, 128, 26, 30, '▲')}${dpad('down', 127, 180, 26, 30, '▼')}${dpad('left', 95, 156, 30, 26, '◀')}${dpad('right', 155, 156, 30, 26, '▶')}
+      <text x="140" y="228" class="lbl">D-pad</text>
+      ${face('triangle', 500, 130, '△', '#3fd0a0')}${face('circle', 538, 168, '○', '#ff6b7a')}${face('cross', 500, 206, '✕', '#7ab0ff')}${face('square', 462, 168, '□', '#ef8fd0')}
+      ${stick('leftStick', 'l3', 238, 238, 'left stick')}${stick('rightStick', 'r3', 402, 238, 'right stick')}
+      <g class="hs dim" data-b="ps"><circle cx="320" cy="238" r="12" class="cap"/><text x="320" y="242" class="gl xs">PS</text></g>
+    </svg>`;
+  }
+  // ---------- The keyboard and the mouse ----------
+  const KB_ROWS = [
+    [8, [['Escape', 'Esc', 8, 44], ...'1234567890'.split('').map((c, i) => ['Digit' + c, c, 64 + i * 44]), ['Minus', '−', 504], ['Equal', '+', 548]]],
+    [52, [['Tab', 'Tab', 8, 60], ...'QWERTYUIOP'.split('').map((c, i) => ['Key' + c, c, 72 + i * 44])]],
+    [96, [['CapsLock', 'Caps', 8, 70], ...'ASDFGHJKL'.split('').map((c, i) => ['Key' + c, c, 82 + i * 44]), ['Enter', 'Enter', 478, 74]]],
+    [140, [['ShiftLeft', 'Shift', 8, 92], ...'ZXCVBNM'.split('').map((c, i) => ['Key' + c, c, 104 + i * 44])]],
+    [184, [['ControlLeft', 'Ctrl', 8, 56], ['Space', 'Space', 112, 260]]],
+    [96, [['Delete', 'Delete', 584, 72]]],
+    [140, [['ArrowUp', '↑', 612]]],
+    [184, [['ArrowLeft', '←', 568], ['ArrowDown', '↓', 612], ['ArrowRight', '→', 656]]]
+  ];
+  function keysSvg() {
+    let s = '<svg viewBox="0 0 820 236" class="pic-svg" role="img" aria-label="Keyboard and mouse">';
+    for (const [y, keys] of KB_ROWS) for (const [code, label, x, w = 40] of keys) {
+      const used = !!data.KEYS[code];
+      s += `<g class="hs${used ? '' : ' dim'}"${used ? ` data-k="${code}"` : ''}><rect x="${x}" y="${y}" width="${w}" height="40" rx="6" class="cap"/><text x="${x + w / 2}" y="${y + 25}" class="gl ${label.length > 2 ? 'xs' : 'sm'}">${esc(label)}</text></g>`;
+    }
+    // The mouse: left and right buttons, the wheel, and the body (moving it looks around).
+    s += `<g class="hs" data-k="MouseMove"><rect x="730" y="40" width="80" height="150" rx="40" class="cap"/><text x="770" y="160" class="gl xs">move</text></g>
+      <g class="hs" data-k="MouseLeft"><path d="M770 40C748 40 730 58 730 80V104H768V40Z" class="cap"/><text x="750" y="86" class="gl xs">L</text></g>
+      <g class="hs" data-k="MouseRight"><path d="M772 40C794 40 810 58 810 80V104H772Z" class="cap"/><text x="791" y="86" class="gl xs">R</text></g>
+      <g class="hs" data-k="Wheel"><rect x="763" y="56" width="14" height="30" rx="7" class="cap"/></g>
+      <text x="770" y="214" class="lbl">mouse</text></svg>`;
+    return s;
+  }
+  // ---------- What a button or key does ----------
+  function infoHtml(tab, id) {
+    const rows = uses => uses.map(([sit, text]) => `<dt>${esc(data.SITUATIONS[sit] || sit)}</dt><dd>${KN.html(text, tab)}</dd>`).join('');
+    if (!id) return `<p class="small">${tab === 'pad' ? 'Click a button on the controller' : 'Click a key or the mouse'} to see what it does – or move the cursor onto the picture, press ${KN.html('✕', KN.device)} and choose with ${KN.html('D-pad', KN.device)} or ${KN.html('left stick', KN.device)} (${KN.html('○', KN.device)} back).</p>`;
+    if (tab === 'pad') {
+      const b = BTN[id], key = data.KEY_FOR[id];
+      return `<h4><span class="pg">${esc(b.glyph)}</span>${b.name && !b.name.startsWith(b.glyph) && !b.glyph.startsWith('D-pad') ? ' ' + esc(b.name) : ''}${key ? ` <small>keyboard: ${KN.html(b.glyph, 'keys')}</small>` : ''}</h4><dl>${rows(b.uses)}</dl>`;
+    }
+    const k = data.KEYS[id], b = k.pad && BTN[k.pad], own = k.uses || [];
+    const list = b && !(own.length && /Stick$/.test(k.pad)) ? [...own, ...b.uses.filter(u => !own.some(o => o[0] === u[0]))] : own;
+    return `<h4><kbd class="kc">${esc(k.label)}</kbd>${b ? ` <small>does what ${esc(b.glyph)} does on the controller</small>` : ''}</h4><dl>${rows(list)}</dl>`;
+  }
+  // ---------- Mounting a block (start screen or pause menu) ----------
+  function mount(host, opts = {}) {
+    const B = {el: host, tab: null, sel: {pad: null, keys: null}};blocks.push(B);
+    host.classList.add('ctl-block');
+    host.innerHTML = `<div class="ctl-device" data-nav-row><span>I play with</span><button type="button" data-dev="auto">Automatic</button><button type="button" data-dev="pad">Controller</button><button type="button" data-dev="keys">Keyboard and mouse</button><small class="ctl-now"></small></div>
+      <details class="ctl-pic" data-sec="picture"><summary tabindex="-1">Controls picture <small>– click a button to see what it does</small></summary>
+        <div class="ctl-tabs" data-nav-row><button type="button" data-tab="pad">Controller</button><button type="button" data-tab="keys">Keyboard and mouse</button></div>
+        <div class="ctl-svg" data-raw data-nav="picture"></div><div class="ctl-info" data-raw></div>
+</details>
+      <h3 class="ctl-head">How to play <small>– open a part to read it</small></h3><div class="guide">${data.GUIDE.map(sec => `<details data-sec="${sec.id}"><summary tabindex="-1">${esc(sec.title)}</summary><dl class="controls">${sec.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`).join('')}</div>`;
+    for (const d of host.querySelectorAll('details[data-sec]')) {
+      d.open = openSet.has(d.dataset.sec);
+      d.addEventListener('toggle', () => {if (d.open) openSet.add(d.dataset.sec);else openSet.delete(d.dataset.sec);saveOpen();for (const o of blocks) for (const x of o.el.querySelectorAll(`details[data-sec="${d.dataset.sec}"]`)) if (x !== d && x.open !== d.open) x.open = d.open;});
+    }
+    host.querySelectorAll('[data-dev]').forEach(b => b.addEventListener('click', () => KN.choose(b.dataset.dev)));
+    host.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {B.tab = b.dataset.tab;renderPic(B);}));
+    host.querySelector('.ctl-svg').addEventListener('click', e => {const h = e.target.closest('.hs[data-b], .hs[data-k]');if (h) select(B, h.dataset.b || h.dataset.k);});
+    renderDevice(B);renderPic(B);
+    return B;
+  }
+  function renderDevice(B) {
+    for (const b of B.el.querySelectorAll('[data-dev]')) b.classList.toggle('on', b.dataset.dev === KN.choice);
+    B.el.querySelector('.ctl-now').textContent = KN.choice === 'auto' ? `now: ${KN.device === 'pad' ? 'controller' : 'keyboard and mouse'}` : '';
+  }
+  function renderPic(B) {
+    const tab = B.tab || KN.device;
+    for (const b of B.el.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
+    const box = B.el.querySelector('.ctl-svg');
+    if (box.dataset.tab !== tab) {box.dataset.tab = tab;box.innerHTML = tab === 'pad' ? padSvg() : keysSvg();}
+    const id = B.sel[tab];
+    for (const h of box.querySelectorAll('.hs')) h.classList.toggle('sel', (h.dataset.b || h.dataset.k) === id);
+    B.el.querySelector('.ctl-info').innerHTML = infoHtml(tab, id);
+  }
+  function select(B, id) {const tab = B.tab || KN.device;B.sel[tab] = id;renderPic(B);}
+  KN.onChange(() => {for (const B of blocks) {renderDevice(B);renderPic(B);}});
+
+  // ---------- The cursor: controller and arrow keys in a menu panel ----------
+  const SEL = 'button, summary, input[type=checkbox], input[type=range], select, [data-nav]';
+  function visibleItems(panel) {
+    return [...panel.querySelectorAll(SEL)].filter(el => {
+      if (el.offsetParent === null || el.disabled || el.closest('[hidden]')) return false;
+      const closed = el.closest('details:not([open])');
+      return !closed || (el.tagName === 'SUMMARY' && el.parentElement === closed);
+    });
+  }
+  function nav(panel, opts = {}) {
+    let cur = null, pic = null, rep = {dir: 0, t: 0};
+    // A mouse click moves the cursor there; buttons lose the focus so Space does not press them a second time.
+    panel.addEventListener('click', e => {
+      const el = e.target.closest(SEL);if (el && panel.contains(el)) set(el, false);
+      if (el && /^(BUTTON|SUMMARY)$/.test(el.tagName)) setTimeout(() => el.blur(), 0);
+    });
+    function set(el, scroll = true) {
+      if (cur) cur.classList.remove('nav-cur');cur = el;
+      if (el) {el.classList.add('nav-cur');if (scroll) el.scrollIntoView({block: 'nearest'});}
+      if (!el || el.dataset.nav !== 'picture') leavePic();
+    }
+    function blockOf(el) {return blocks.find(b => b.el.contains(el));}
+    function leavePic() {if (!pic) return;pic.box.classList.remove('choosing');pic = null;}
+    function picMove(dx, dy) {
+      const B = blockOf(pic.box), hs = [...pic.box.querySelectorAll('.hs[data-b]:not(.dim), .hs[data-k]')];if (!hs.length) return;
+      const center = h => {const r = h.getBoundingClientRect();return {x: r.left + r.width / 2, y: r.top + r.height / 2};};
+      const tab = B.tab || KN.device, now = hs.find(h => (h.dataset.b || h.dataset.k) === B.sel[tab]);
+      if (!now) {select(B, hs[0].dataset.b || hs[0].dataset.k);return;}
+      const c = center(now);let best = null, bestS = Infinity;
+      for (const h of hs) {if (h === now) continue;const p = center(h), ax = p.x - c.x, ay = p.y - c.y, along = ax * dx + ay * dy, side = Math.abs(ax * dy - ay * dx);if (along <= 2) continue;const s = along + side * 2.2;if (s < bestS) {bestS = s;best = h;}}
+      if (best) select(B, best.dataset.b || best.dataset.k);
+    }
+    function step(d) {
+      const list = visibleItems(panel);if (!list.length) return;
+      let i = list.indexOf(cur);
+      if (i < 0) {// start at the first item that is on screen
+        const top = panel.getBoundingClientRect().top;i = list.findIndex(el => el.getBoundingClientRect().bottom > top + 10);if (i < 0) i = 0;set(list[i]);return;
+      }
+      set(list[Math.max(0, Math.min(list.length - 1, i + d))]);
+    }
+    function side(d) {// ←→ on the cursor; false when it has no use for it
+      if (!cur) return false;
+      if (cur.type === 'range') {const min = +cur.min, max = +cur.max, s = (max - min) / 20;cur.value = Math.max(min, Math.min(max, +cur.value + d * s));cur.dispatchEvent(new Event('input', {bubbles: true}));return true;}
+      if (cur.tagName === 'SELECT') {cur.selectedIndex = Math.max(0, Math.min(cur.options.length - 1, cur.selectedIndex + d));cur.dispatchEvent(new Event('change', {bubbles: true}));return true;}
+      const row = cur.closest('[data-nav-row]');
+      if (row) {const bs = [...row.querySelectorAll('button')], j = bs.indexOf(cur) + d;if (bs[j]) {set(bs[j]);bs[j].click();}return true;}
+      return false;
+    }
+    function press() {
+      if (!cur) return false;
+      if (cur.dataset.nav === 'picture') {if (!pic) {pic = {box: cur};cur.classList.add('choosing');picMove(0, 0);}return true;}
+      if (cur.tagName === 'SUMMARY') {// open or close it; an opened part is scrolled into view (as much of it as fits)
+        const d = cur.parentElement;d.open = !d.open;
+        if (d.open) {const r = d.getBoundingClientRect(), pr = panel.getBoundingClientRect();if (r.bottom > pr.bottom) panel.scrollTop += Math.min(r.bottom - pr.bottom + 12, r.top - pr.top - 8);}
+        return true;
+      }
+      if (cur.type === 'range' || cur.tagName === 'SELECT') return true;
+      cur.click();return true;
+    }
+    function input(inp, dt) {
+      const used = new Set(), p = inp.pressed;
+      if (!panel.offsetParent && panel.closest('[hidden]')) return used;
+      if (cur && !cur.isConnected) set(null);
+      // The left stick repeats like a held key; the D-pad and the arrow keys step once a press.
+      const sy = inp.move.y, sx = inp.move.x;let dir = Math.abs(sy) > .55 ? (sy > 0 ? 2 : -2) : Math.abs(sx) > .6 ? (sx > 0 ? 1 : -1) : 0, fire = false;
+      if (dir !== rep.dir) {rep.dir = dir;rep.t = .38;fire = !!dir;} else if (dir && (rep.t -= dt) <= 0) {rep.t = .12;fire = true;}
+      let dy = p.has('up') ? -1 : p.has('down') ? 1 : 0, dx = p.has('left') ? -1 : p.has('right') ? 1 : 0;
+      if (fire) {if (Math.abs(dir) === 2) dy = Math.sign(dir);else dx = dir;}
+      if (pic) {
+        if (dx || dy) picMove(dx, dy);
+        if (p.has('circle')) leavePic();
+        ['up', 'down', 'left', 'right', 'cross', 'circle', 'triangle', 'square'].forEach(n => {if (p.has(n)) used.add(n);});
+        return used;
+      }
+      if (dy) {step(dy);used.add(dy < 0 ? 'up' : 'down');}
+      if (dx && side(dx)) used.add(dx < 0 ? 'left' : 'right');
+      if (p.has('cross') && press()) used.add('cross');
+      if (inp.look.y) panel.scrollTop += inp.look.y * 900 * dt;
+      return used;
+    }
+    function reset() {set(opts.first ? opts.first() : null, false);panel.scrollTop = 0;}
+    return {input, reset, get cur() {return cur;}, get choosing() {return !!pic;}};
+  }
+  return {mount, nav, padSvg, keysSvg, infoHtml,
+    pictureSelect(id, tab) {for (const B of blocks) {if (tab) B.tab = tab;select(B, id);}},
+    guideOpen(id, on = true) {for (const B of blocks) for (const d of B.el.querySelectorAll(`details[data-sec="${id}"]`)) d.open = on;}};
 });
 </script><script>/* Procedural physically based materials for the realistic first-person view.
  * Every texture is painted on a canvas at start-up, so the viewer stays offline and self-contained.
@@ -7502,15 +8191,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  // The deployed lobby server. When the game itself is served from workers.dev it uses its own host.
-  const DEPLOYED = 'haarklous-online.server-smoke.workers.dev';
+  // The deployed lobby server. When the game itself is served by the Worker (its own address or workers.dev) it uses that host.
+  const DEPLOYED = 'haarklous-online.no';
   const store = {get(k) {try {return localStorage.getItem(k);} catch {return null;}}, set(k, v) {try {localStorage.setItem(k, v);} catch {}}};
   const randomCode = () => Array.from({length: 4}, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
   const validCode = c => /^[A-HJ-NP-Z2-9]{4}$/.test(c);
   function serverBase() {
     const q = new URLSearchParams(location.search).get('server');
     if (q) return q.replace(/\/$/, '');
-    if (location.protocol === 'https:' && /workers\.dev$/.test(location.hostname)) return `wss://${location.host}`;
+    if (location.protocol === 'https:' && /(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname)) return `wss://${location.host}`;
     return `wss://${DEPLOYED}`;
   }
   function create({onMessage, onStatus}) {
@@ -7565,7 +8254,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
 });
 </script><script>/* Player accounts (optional): log in with email and password. The game's Cloudflare Worker runs Better Auth with the accounts
  * in Supabase (cloud/src/auth.js); the session is an HttpOnly cookie on that host, so accounts work only in the online version
- * (https://haarklous-online.server-smoke.workers.dev, or `npx wrangler dev` on localhost). Playing needs no account.
+ * (https://haarklous-online.no, the old workers.dev link, or `npx wrangler dev` on localhost). Playing needs no account.
  * When you are logged in, your account name is your name in the lobbies.
  * Email (issue #55, when the server can send it, see cloud/src/mail.js): sign-up sends a "confirm your email" link, and
  * "Forgot password?" sends a reset link. Both links open the game again (?verified=1 or ?reset=1&token=…), see link().
@@ -7583,7 +8272,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   else root.GameAccount = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const ONLINE = 'https://haarklous-online.server-smoke.workers.dev';
+  const ONLINE = 'https://haarklous-online.no';
   const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   function check({mode, name, email, password, again}) {
     if (mode === 'signup' && !String(name || '').trim()) return 'Choose a player name.';
@@ -7606,7 +8295,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     if (q.get('reset') === '1') return error || !q.get('token') ? {kind: 'reset', error: error || 'INVALID_TOKEN'} : {kind: 'reset', token: q.get('token')};
     return null;
   }
-  const available = loc => (loc.protocol === 'https:' && /workers\.dev$/.test(loc.hostname)) || /^(localhost|127\.0\.0\.1)$/.test(loc.hostname);
+  // Served by the Worker: its own address (haarklous-online.no, Dec 2026) or the old workers.dev one.
+  const available = loc => (loc.protocol === 'https:' && /(^|\.)haarklous-online\.no$|workers\.dev$/.test(loc.hostname)) ||/^(localhost|127\.0\.0\.1)$/.test(loc.hostname);
   // Better Auth's error codes in plain words.
   const WORDS = {
     INVALID_EMAIL_OR_PASSWORD: 'Wrong email or password.',
@@ -7693,7 +8383,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   else root.GameFriends = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const ONLINE = 'https://haarklous-online.server-smoke.workers.dev';
+  const ONLINE = 'https://haarklous-online.no';
   // The controller's keyboard: letters (names are matched without regard to case), digits and the signs names use.
   const OSK = [
     ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
@@ -7783,7 +8473,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       <form class="fr-row fr-add" data-key="add" autocomplete="off"><label>Add a friend <input class="fr-name" maxlength="${MAX_TEXT}" placeholder="Their player name (or name#1234)" spellcheck="false"></label>
         <div class="fr-acts"></div><div class="fr-osk" hidden></div></form>
       <div class="fr-rows"></div><p class="fr-msg" role="status" aria-live="polite"></p>
-      <p class="small">Controller: ↑↓ choose · ←→ choose a button · ✕ do it · ○ back · Keyboard: arrows, Space, C or Esc back · or use the mouse</p>
+      <p class="small">↑↓ choose · ←→ choose a button · ✕ do it · ○ / C or Esc back[[| · or use the mouse]]</p>
       <button type="button" class="fr-close">Close</button></div>`;
     const $ = s => panel.querySelector(s), form = $('.fr-add'), field = $('.fr-name'), list = $('.fr-rows'), me = $('.fr-me'), msgEl = $('.fr-msg'), oskEl = $('.fr-osk');
     let ws = null, status = 'off', retry = 0, timer = null, uid = null, st = null, stAt = 0, lobbyNow = {code: null, n: 0, max: 12}, sentLobby = '';
@@ -7885,7 +8575,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         group('Sent requests', 'sent', p => who(p, 'Waiting for an answer'));
       } else if (rs[0].actions.length) h += `<div class="fr-row sel" data-key="account">${acts(rs[0])}</div>`;
       list.innerHTML = h;
-      if (msgEl.textContent !== ui.msg) {msgEl.textContent = ui.msg;clearTimeout(render.fade);if (ui.msg) render.fade = setTimeout(() => {ui.msg = '';msgEl.textContent = '';}, 8000);}
+      if (render.msg !== ui.msg) {render.msg = ui.msg;msgEl.textContent = ui.msg;clearTimeout(render.fade);if (ui.msg) render.fade = setTimeout(() => {ui.msg = render.msg = '';msgEl.textContent = '';}, 8000);}// its own copy: the page shows the text with the device's button names (issue #198)
       const s = panel.querySelector('.fr-row.sel');if (s && s.scrollIntoView) s.scrollIntoView({block: 'nearest'});
     }
     // The invites' clocks tick without redrawing the panel (a redraw under the mouse could swallow a click).
@@ -8029,7 +8719,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       <form class="fd-row fd-new" data-key="new" autocomplete="off"><textarea class="fd-text" maxlength="${MAX_TEXT}" rows="2" placeholder="Write something to your friends…"></textarea>
         <div class="fd-pick" hidden><img alt=""><span></span></div><div class="fd-acts"></div><div class="fd-osk" hidden></div><input class="fd-file" type="file" accept="image/*" hidden></form>
       <p class="fd-msg" role="status" aria-live="polite"></p><div class="fd-list"></div>
-      <p class="small">Controller: ↑↓ choose · ←→ choose a button · ✕ do it · ○ back · Keyboard: arrows, Space, C or Esc back · or use the mouse</p>
+      <p class="small">↑↓ choose · ←→ choose a button · ✕ do it · ○ / C or Esc back[[| · or use the mouse]]</p>
       <button type="button" class="fd-close">Close</button></div>`;
     const $ = s => panel.querySelector(s), form = $('.fd-new'), field = $('.fd-text'), list = $('.fd-list'), meEl = $('.fd-me'), msgEl = $('.fd-msg'), oskEl = $('.fd-osk'), pickEl = $('.fd-pick'), fileEl = $('.fd-file');
     const st = {posts: [], more: false, loaded: false, busy: false};
@@ -10039,7 +10729,7 @@ window.CLIMBING_GYMS=[{"id":"lokka","name":"Klatreverket Løkka","address":"Thor
           }
           hand.pos = hand.hold ? {...hand.hold.p} : inp.aimPoint ? this.freeHandPos(side, inp.aimPoint) : add(this.hip, this.up, .35);
         }
-        if (!this.armed.L && !this.armed.R && this.t > .5) this.msg = 'Hold L2 + R2 (both mouse buttons, or Q + R) to grip';
+        if (!this.armed.L && !this.armed.R && this.t > .5) this.msg = '[[Hold L2 + R2 (or L1 + R1)|Hold both mouse buttons (or Q + R)]] to grip';
         if (!this.gripping().length) return this.fall('You let go.', ev);
         if (inp.dyno && inp.aim && inp.aim.hand) {const k = Math.min(...['L', 'R'].map(s => ['reach', 'dyno', 'far'].indexOf(classify(this, s, inp.aim))).filter(i => i >= 0));if (k <= 1) return this.dyno(inp.aim, ev, inp.drunk || 0);this.msg = 'Too far even for a jump';}
         if (inp.chalk && this.gripping().length === 1) {if (!this.chalk) this.msg = 'No chalk – rent a chalk bag at the reception';else if (!this.chalkT) {this.chalkT = 1.4;this.pump = Math.max(0, this.pump - .07);ev.push('chalk');this.msg = 'You chalk up';}}
@@ -10640,7 +11330,7 @@ window.CLIMBING_GYMS=[{"id":"lokka","name":"Klatreverket Løkka","address":"Thor
     {const mtx = new T.Matrix4(), col = new T.Color(0x202020);moonHolds.forEach((h, i) => {const at = h.local;mtx.makeTranslation(at.p.a + at.nrm.a * .02 + at.up.a * .11, at.p.y + at.up.y * .11 + at.nrm.y * .02, at.p.b + at.nrm.b * .02 + at.up.b * .11);leds.setMatrixAt(i, mtx);leds.setColorAt(i, col);});}
     leds.userData.noMerge = true;inner.add(leds);
     const moonBox = new T.Mesh(new T.BoxGeometry(.3, .4, .5), M.dark);moonBox.position.set(IN + .2, LEVELS[3] + MAT + 1.2, 3.6);moonBox.userData = {gymMoon: true, noMerge: true};inner.add(moonBox);hitboxes.push(moonBox);
-    sign(inner, .5, .3, IN + .37, LEVELS[3] + MAT + 1.6, 3.6, Math.PI / 2, (c, w, h) => {c.fillStyle = '#111';c.fillRect(0, 0, w, h);c.fillStyle = '#42a5f5';c.font = `bold ${h * .3}px Arial`;c.textAlign = 'center';c.fillText('MOONWALL 40°', w / 2, h * .42);c.fillStyle = '#ddd';c.font = `${h * .18}px Arial`;c.fillText('□ choose a problem', w / 2, h * .78);});
+    sign(inner, .5, .3, IN + .37, LEVELS[3] + MAT + 1.6, 3.6, Math.PI / 2, (c, w, h) => {c.fillStyle = '#111';c.fillRect(0, 0, w, h);c.fillStyle = '#42a5f5';c.font = `bold ${h * .3}px Arial`;c.textAlign = 'center';c.fillText('MOONWALL 40°', w / 2, h * .42);c.fillStyle = '#ddd';c.font = `${h * .18}px Arial`;c.fillText('choose a problem here', w / 2, h * .78);});
     // Lights: two over the hall and one in the block (always present, dimmed when you are far away).
     const lights = [[30, 11, 10, 60], [48, 11, 10, 60], [6, 2.8, 6.5, 22]].map(([a, y, b, r]) => {const l = new T.PointLight(0xfff4e6, 0, r, 1.4);l.position.set(a, y, b);inner.add(l);return l;});
 
@@ -12018,7 +12708,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
       game.start = p => {
         const h = holes.reduce((best, x) => Math.hypot(p.x - x.tee.x, p.z - x.tee.z) < Math.hypot(p.x - best.tee.x, p.z - best.tee.z) ? x : best, holes[0]);
         game.active = true;game.hole = h.n - 1;game.walk = null;game.pending = null;game.landed = false;game.strokes = holes.map(() => 0);game.done = holes.map(() => false);game.th = null;game.finished = null;
-        const j = dgJoinable(NET.peers(), idx);game.round = j ? j.r : Math.round(NET.now());game.with = j ? j.names : [];game.lie = {x: h.tee.x, z: h.tee.z, y: h.tee.y};game.disc.flying = false;disc.visible = false;game.message = `${course.name} · Hull ${h.n} · Par ${h.par} · Hold R2 (or left mouse) to throw, aim with the camera, left stick X for hyzer/anhyzer.`;
+        const j = dgJoinable(NET.peers(), idx);game.round = j ? j.r : Math.round(NET.now());game.with = j ? j.names : [];game.lie = {x: h.tee.x, z: h.tee.z, y: h.tee.y};game.disc.flying = false;disc.visible = false;game.message = `${course.name} · Hull ${h.n} · Par ${h.par} · Hold R2 to throw, aim with the camera, left stick ←→ for hyzer/anhyzer.`;
         if (j) game.message = `You joined the round of ${j.names.join(', ')} · ${game.message}`;
         return {x: h.tee.x, z: h.tee.z, yaw: Math.atan2(-(h.basket.x - h.tee.x), -(h.basket.z - h.tee.z))};
       };
@@ -20192,7 +20882,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         award({...good.s, icon: '📷'}, {thumb: thumbOf(canvas)});check();return null;
       }
       const x = near.find(x => !state.got[x.s.id]);if (!x) return null;
-      return `Photo hunt · ${x.s.name}: ${{far: `come closer (within ${x.s.maxDist} m)`, side: 'take it from the front', frame: 'it is not in the picture – aim at it', small: 'it is too small in the picture – go closer or zoom in (L2, then D-pad ↑ or the mouse wheel)', blocked: 'something is in the way'}[x.j.why]}.`;
+      return `Photo hunt · ${x.s.name}: ${{far: `come closer (within ${x.s.maxDist} m)`, side: 'take it from the front', frame: 'it is not in the picture – aim at it', small: 'it is too small in the picture – go closer or zoom in (L2, then [[D-pad ↑|↑ or the mouse wheel]])', blocked: 'something is in the way'}[x.j.why]}.`;
     }
     function render() {
       const R = records, f = facts(), list = shown(state.got), all = [...SPOTS, ...list], have = all.filter(b => state.got[b.id]).length;
@@ -23174,7 +23864,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         if (w > 300) {
           ctx.fillStyle = '#f2e6cc';ctx.font = `bold ${15 * dpr}px Georgia, serif`;ctx.textAlign = 'left';ctx.fillText('The catacombs', 20 * dpr, 30 * dpr);
           ctx.font = `${12 * dpr}px system-ui`;ctx.fillText(`The map shows only what you have seen down here · ${Math.min(100, Math.round(explorer.count / countWalk * 100))} % explored`, 20 * dpr, 48 * dpr);
-          ctx.fillStyle = '#a89a80';ctx.fillText('Left stick / drag: pan · right stick / wheel: zoom · ○ / M: close', 20 * dpr, 66 * dpr);
+          ctx.fillStyle = '#a89a80';ctx.fillText(window.GameKeyNames ? window.GameKeyNames.text('left stick / drag: pan · right stick / wheel: zoom · ○ / M: close') : '', 20 * dpr, 66 * dpr);
           const bar = 20 * k;ctx.fillRect(20 * dpr, h - 30 * dpr, bar, 4 * dpr);ctx.fillText('20 m', 20 * dpr, h - 38 * dpr);
         }
       }
@@ -25719,7 +26409,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       if (look.third !== undefined) view = look.third ? 1 : 0;
       else if (input.pressed && (input.pressed.has('r3') || input.pressed.has('view'))) view = 1 - view;
       for (const h of paddle.userData.gloves) h.visible = view === 0;// in third person your avatar's hands are seen instead
-      if (input.pressed && input.pressed.has('square')) {if (canExit() || boat.done) out.exit = exitPoint();else out.notice = 'Slow down beside a bank to get out (back-paddle with ↓ / S).';}
+      if (input.pressed && input.pressed.has('square')) {if (canExit() || boat.done) out.exit = exitPoint();else out.notice = 'Slow down beside a bank to get out (back-paddle with left stick ↓ / S).';}
       // Pose the kayak on the water.
       const w = toW(boat.x, boat.s), y = yOf(R.level(boat.t)) + .02 + Math.sin(performance.now() / 700) * .02, yaw = worldYaw();
       kayak.position.set(w.x, y, w.z);kayak.rotation.order = 'YXZ';kayak.rotation.set(-boat.pitch, yaw, boat.roll);
@@ -29975,8 +30665,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       }
       const r = cat && cat.rows[ui.row], c = r && r.colours ? r.colours[ui.col] : 0;
       const what = !r ? '' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
-      const help = ui.kind === 'barber' ? `${what} · ↑↓ choose · L1 / R1 (Q / X) section · right stick / mouse look · ○ / C stand up`
-        : `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 (Q / X) section · right stick / mouse turn · ○ / C ${ui.kind === 'shop' ? 'leave (what you tried on goes back)' : 'done'}`;
+      const help = ui.kind === 'barber' ? `${what} · ↑↓ choose · L1 / R1 section · right stick look · ○ stand up`
+        : `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 section · right stick turn · ○ ${ui.kind === 'shop' ? 'leave (what you tried on goes back)' : 'done'}`;
       panel.innerHTML = `<b>${title}</b><small>${KR(money)}${ui.kind === 'shop' ? ' · What you try on shows on you at once' : ui.kind === 'barber' ? ' · You see the new look in the mirror before you pay' : ' · Free: everything here is yours'}</small>` +
         `<p class="tabs">${tabs}</p>${rows}<small class="help">${help}</small>`;
       frame.innerHTML = ui.kind === 'shop' ? '<span>Mirror</span>' : '<span>You</span>';
@@ -33042,7 +33732,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       const g = new T.Group(), y = heightAt(x, z);g.position.set(x, y, z);g.rotation.y = yaw;group.add(g);
       const c = document.createElement('canvas');c.width = 256;c.height = 320;const k = c.getContext('2d');
       k.fillStyle = '#0f2a44';k.fillRect(0, 0, 256, 320);k.fillStyle = '#ffc23d';k.fillRect(0, 0, 256, 70);k.fillStyle = '#0f2a44';k.font = 'bold 44px system-ui, Arial';k.textAlign = 'center';k.fillText('JOBB', 128, 52);
-      k.fillStyle = '#fff';k.font = 'bold 30px system-ui, Arial';k.fillText('🛵 Matlevering', 128, 130);k.fillText('🚕 Taxi', 128, 180);k.font = '22px system-ui, Arial';k.fillText('Bud & sjåfør søkes', 128, 236);k.fillText('□ for å starte', 128, 280);
+      k.fillStyle = '#fff';k.font = 'bold 30px system-ui, Arial';k.fillText('🛵 Matlevering', 128, 130);k.fillText('🚕 Taxi', 128, 180);k.font = '22px system-ui, Arial';k.fillText('Bud & sjåfør søkes', 128, 236);k.fillText('Start her', 128, 280);
       const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;const face = new T.MeshStandardMaterial({map: t, roughness: .5}), post = lib.metal(0x3a3f45, .45);
       const board = new T.Mesh(new T.BoxGeometry(.8, 1, .05), [post, post, post, post, face, face]);board.position.y = 1.6;board.castShadow = true;g.add(board);
       for (const s of [-1, 1]) {const p = new T.Mesh(new T.CylinderGeometry(.03, .03, 2.1, 8), post);p.position.set(s * .36, 1.05, 0);p.castShadow = true;g.add(p);}
@@ -34567,7 +35257,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     let feedTimer = null;
     function feed(text, kind = '') {const el = $('caseFeed');el.textContent = text;el.className = kind;clearTimeout(feedTimer);feedTimer = setTimeout(() => {el.textContent = '';}, 1800);}
     const clock = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-    const controls = '<dl class="case-controls"><dt>Left stick</dt><dd>Move · click L3 to run</dd><dt>Right stick</dt><dd>Look</dd><dt>L2</dt><dd>Aim down sights</dd><dt>R2</dt><dd>Fire</dd><dt>□</dt><dd>Open / close the door in front, otherwise reload</dd><dt>✕</dt><dd>Jump</dd><dt>○</dt><dd>Tap: crouch · hold: lie prone</dd><dt>Options</dt><dd>Pause</dd><dt>Keyboard</dt><dd>Space jump · C crouch · Z prone · R reload · E door</dd><dt>Mouse</dt><dd>Right button aim · left fire</dd></dl>';
+    const controls = '<dl class="case-controls"><dt>Left stick</dt><dd>Move · [[click L3 to run|Shift runs]]</dd><dt>Right stick</dt><dd>Look</dd><dt>L2</dt><dd>Aim down sights</dd><dt>R2</dt><dd>Fire</dd><dt>□</dt><dd>Open / close the door in front, otherwise reload[[| (R reloads too)]]</dd><dt>✕</dt><dd>Jump</dd><dt>○</dt><dd>[[Tap: crouch · hold: lie prone|Crouch (Z: lie prone)]]</dd><dt>Options</dt><dd>Pause</dd></dl>';
 
     // ---- Spawn sampling inside the apartment and balcony.
     function makeSampler() {
@@ -34712,7 +35402,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     function fire() {
       if (state !== 'play' || reload > 0) return;
-      if (mag === 0) {sound('click');feed(reserve ? 'Empty: press □ or R to reload' : 'Out of ammunition');if (reserve) startReload();return;}
+      if (mag === 0) {sound('click');feed(reserve ? 'Empty: press □ / R to reload' : 'Out of ammunition');if (reserve) startReload();return;}
       mag--;shots++;recoil = 1;flashT = .055;sound('shot');
       const camera = ctx.camera(), dir = camera.getWorldDirection(new T.Vector3());
       const spread = .032 * (1 - aimT) + .002, right = new T.Vector3().crossVectors(dir, camera.up).normalize(), up = new T.Vector3().crossVectors(right, dir).normalize();
@@ -35083,7 +35773,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // Real weather (issue #23): MET Norway's forecast for Haarklous plass through the game's Worker (/weather), every hour. Clouds
   // dim the sun and grey the sky, fog thickens the haze, rain / sleet / snow fall around you outdoors, the wind blows them and is
   // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day.
-  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.server-smoke.workers.dev/weather');
+  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.no/weather');
   const BASE_LIGHT = {sun: sun.intensity, sky: sky.intensity, fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), skyColor: sky.color.clone(), groundColor: sky.groundColor.clone()};
   // The near haze is tuned for a 450 m view on foot; when the view reaches further (flying, skydiving) it thins in step,
   // so the ground below is not washed out while the far layer beyond it looks clear.
@@ -35417,7 +36107,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
   };
   function notice(text, seconds = 3) {const el = $('notice');el.textContent = text;el.hidden = !text;clearTimeout(notice.t);if (text) notice.t = setTimeout(() => {el.hidden = true;}, seconds * 1000);}
-  const prompt = text => {const el = $('prompt');if (el.textContent !== (text || '')) el.textContent = text || '';el.hidden = !text;};
+  const prompt = text => {const el = $('prompt');if (prompt.raw !== (text || '')) {prompt.raw = text || '';el.textContent = prompt.raw;}el.hidden = !text;};
 
   // ---------- Player ----------
   const player = {x: 0, z: 0, feet: D.ground, yaw: 0, pitch: 0, stance: 'stand', eye: 1.65, eyeNow: 1.65, jumpY: 0, jumpV: 0, run: false, stride: 0, mode: 'foot', vehicle: null, minigame: null};
@@ -35435,7 +36125,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const ring = new T.Mesh(new T.TorusGeometry(1.1, .05, 8, 48), new T.MeshStandardMaterial({color: 0xb71c1c, emissive: 0xb71c1c, emissiveIntensity: .8}));ring.rotation.x = -Math.PI / 2;ring.position.y = .04;g.add(ring);
     const post = new T.Mesh(new T.CylinderGeometry(.04, .04, 1.4, 10), lib.metal(0x5c6166, .4));post.position.set(0, .7, -1.25);post.castShadow = true;g.add(post);
     const c = document.createElement('canvas');c.width = 512;c.height = 256;const x = c.getContext('2d');x.fillStyle = '#7f1010';x.fillRect(0, 0, 512, 256);x.strokeStyle = '#fff';x.lineWidth = 10;x.strokeRect(10, 10, 492, 236);
-    x.fillStyle = '#fff';x.textAlign = 'center';x.font = 'bold 64px Segoe UI, Arial, sans-serif';x.fillText('HOSTAGE', 256, 100);x.fillText('RESCUE', 256, 168);x.font = '600 34px Segoe UI, Arial, sans-serif';x.fillText('stand in the ring · □ start', 256, 222);
+    x.fillStyle = '#fff';x.textAlign = 'center';x.font = 'bold 64px Segoe UI, Arial, sans-serif';x.fillText('HOSTAGE', 256, 100);x.fillText('RESCUE', 256, 168);x.font = '600 34px Segoe UI, Arial, sans-serif';x.fillText('stand in the ring to start', 256, 222);
     const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;const sign = new T.Mesh(new T.PlaneGeometry(.9, .45), new T.MeshStandardMaterial({map: tex, side: T.DoubleSide, roughness: .6}));sign.position.set(0, 1.5, -1.25);sign.castShadow = true;g.add(sign);
     MISSION_MARK.ring = ring;
   }
@@ -35737,9 +36427,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
 
   // ---------- Vehicles: enter / exit ----------
   const AIR_HELP = {
-    helicopter: 'Helicopter (Mode 2) · left stick ↑↓ collective (centre = hover), ←→ pedals · right stick pitch/roll · R3 / V chase camera · Keyboard + mouse: W/S collective, A/D pedals, mouse pitch/roll (up = nose down), hold Shift to look around · the rotor needs a few seconds to spool up',
-    plane: 'Plane (Mode 2) · left stick ↑ to add throttle (it stays), ←→ rudder/nose wheel · right stick pitch/roll · pull back at about 85 km/h · L2 brakes · R3 / V view · Keyboard + mouse: W/S throttle, A/D rudder, mouse pitch/roll (up = nose down), hold Shift to look around',
-    jumpplane: 'Caravan jump plane (Mode 2, flies like the plane) · left stick ↑ throttle (it stays), ←→ rudder/nose wheel · right stick pitch/roll · the flaps are automatic: pull back at about 110 km/h · L2 brakes · R3 / V view · others board at the door (□) and can jump any time in the air · △ / F: the game\'s pilot takes over (you go to the back) · ✕ / Space in the air: the game\'s pilot takes over and you go to the jump door (□ / E opens it, ✕ / Space jumps; below 300 m the parachute may not open in time) · Keyboard + mouse: W/S throttle, A/D rudder, mouse pitch/roll, hold Shift to look around'};
+    helicopter: 'Helicopter · [[Mode 2: left stick ↑↓ collective (centre = hover), ←→ pedals · right stick pitch/roll|W/S collective, A/D pedals · mouse pitch/roll (up = nose down) · hold Shift to look around]] · R3 chase camera · the rotor needs a few seconds to spool up',
+    plane: 'Plane · [[Mode 2: left stick ↑ to add throttle (it stays), ←→ rudder/nose wheel · right stick pitch/roll|W/S throttle (it stays), A/D rudder/nose wheel · mouse pitch/roll (up = nose down) · hold Shift to look around]] · pull back at about 85 km/h · L2 / S brakes · R3 view',
+    jumpplane: 'Caravan jump plane (flies like the plane) · [[Mode 2: left stick ↑ throttle (it stays), ←→ rudder/nose wheel · right stick pitch/roll|W/S throttle (it stays), A/D rudder/nose wheel · mouse pitch/roll · hold Shift to look around]] · the flaps are automatic: pull back at about 110 km/h · L2 / S brakes · R3 view · others board at the door (□) and can jump any time in the air · △: the game\'s pilot takes over (you go to the back) · ✕ in the air: the game\'s pilot takes over and you go to the jump door (□ opens it, ✕ jumps; below 300 m the parachute may not open in time)'};
   function setClip(near, far) {if (camera.near !== near || camera.far !== far) {camera.near = near;camera.far = far;camera.updateProjectionMatrix();applyNearFog();}}
   // ---------- Third person in the vehicles (issue #129) ----------
   // R3 / V switches between first and third person in every vehicle you drive, ride, fly or paddle; the choice is kept while
@@ -36154,7 +36844,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const c = gym.begin(r);player.mode = 'climb';player.yaw = Math.atan2(c.n.x, c.n.z);player.pitch = .3;gripPrev = {L: false, R: false};
     if ((r.kind === 'rope' || r.kind === 'lead') && gym.siri) gym.siri.say('Partnersjekk: knute, sele, karabin, brems – klar!');
     const off = r.kind === 'rope' || r.kind === 'lead' ? '○ / C take (hang on the rope), ○ again to be lowered' : r.kind === 'auto' ? '○ / C let go, the autobelay lowers you' : '○ / C drop off onto the mat';
-    notice(`Hold L2 + R2 (both mouse buttons, or Q + R) to grip. Let go with one hand, look at the next hold and grip again · left stick: move your body, push up to stand tall · ✕ jump for a far hold · □ ${r.kind === 'lead' ? 'clip the next bolt, then the anchor' : 'chalk up'} · ${off}`, 10);
+    notice(`[[Hold L2 + R2 (or L1 + R1)|Hold both mouse buttons (or Q + R)]] to grip. Let go with one hand, look at the next hold and grip again · left stick: move your body, push up to stand tall · ✕ jump for a far hold · □ ${r.kind === 'lead' ? 'clip the next bolt, then the anchor' : 'chalk up'} · ${off}`, 10);
   }
   function endClimb() {
     const c = gym.climber, ps = c.pose(), n = c.n, floor = c.floorY(ps.feet), x = ps.feet.x + n.x * .6, z = ps.feet.z + n.z * .6;
@@ -36189,7 +36879,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       + `<span>Pump</span><i class="meter pump"><u style="width:${Math.round(c.pump * 100)}%;background:${c.pump > .8 ? '#ff5252' : c.pump > .55 ? '#ffb02e' : '#66d17a'}"></u></i>`
       + `<span>Height ${hgt.toFixed(1)} m${c.style === 'lead' ? ` · clips ${c.clipped}/${c.bolts.length}${c.anchorClipped ? ' · anchor ✓' : ''}` : ''}${c.feetOn ? '' : ' · feet hanging'}${c.chalk ? '' : ' · no chalk'}</span>`
       + (climbMsgT > 0 && c.msg ? `<small class="msg">${c.msg}</small>` : '')
-      + `<small>${c.state === 'hang' ? 'Hanging on the rope: grip a hold to climb on · ○ / C lower' : c.state === 'lower' ? 'Lowering…' : 'Hold L2 / R2 (mouse buttons, Q / R) to grip · ✕ jump · □ ' + (c.style === 'lead' ? 'clip' : 'chalk') + ' · ○ ' + (c.style === 'boulder' || c.style === 'moon' || c.style === 'campus' ? 'drop off' : 'take')}</small>`;
+      + `<small>${c.state === 'hang' ? 'Hanging on the rope: grip a hold to climb on · ○ / C lower' : c.state === 'lower' ? 'Lowering…' : '[[Hold L2 / R2|Hold the mouse buttons (or Q / R)]] to grip · ✕ jump · □ ' + (c.style === 'lead' ? 'clip' : 'chalk') + ' · ○ ' + (c.style === 'boulder' || c.style === 'moon' || c.style === 'campus' ? 'drop off' : 'take')}</small>`;
     if (c.state === 'done') {const msg = c.decked ? c.msg : c.lowered ? (c.sent ? 'Back on the ground.' : 'Lowered to the ground.') : c.sent ? '' : c.msg;endClimb();if (msg) notice(msg, 4);}
   }
   // The hangboard: hold L2 + R2 on the 20 mm edge for as long as you can (your best time is saved).
@@ -36197,7 +36887,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function startHang() {
     if (!gym.visit().paid) {notice(`Pay entry at the reception first (${gym.priceAt(new Date())} kr).`, 3);return;}
     watch.hide();if (photo.active) photo.toggle();player.mode = 'hang';hangT = 0;hangPump = 0;player.pitch = .5;
-    notice('Hangboard, 20 mm edge: hold L2 + R2 (both mouse buttons) to hang – let go to drop off. Seven seconds on, three off is a classic set.', 6);
+    notice('Hangboard, 20 mm edge: hold [[L2 + R2|both mouse buttons]] to hang – let go to drop off. Seven seconds on, three off is a classic set.', 6);
   }
   function updateHang(dt, input) {
     const both = (input.mouse.left && input.mouse.right) || (input.l2 > .5 && input.r2 > .5) || (input.held.l1 && input.held.r1);
@@ -36206,7 +36896,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (input.pressed.has('circle') || input.pressed.has('square') || Math.hypot(input.move.x, input.move.y) > .5) {player.mode = 'foot';$('climbHud').hidden = true;return;}
     const curve = v => Math.sign(v) * v * v;player.yaw -= input.mouse.dx * .0024 * sensitivity.mouse + curve(input.look.x) * 2 * dt;player.pitch = Math.max(-1.2, Math.min(1.4, player.pitch - input.mouse.dy * .0024 * sensitivity.mouse - curve(input.look.y) * 1.5 * dt));
     camera.position.set(player.x, player.feet + (both ? 1.9 : player.eye), player.z);camera.rotation.order = 'YXZ';camera.rotation.set(player.pitch, player.yaw, 0);
-    const el = $('climbHud');el.hidden = false;el.innerHTML = `<b>Hangboard · 20 mm edge</b><span>${both ? `Hanging ${hangT.toFixed(1)} s` : 'Hold L2 + R2 to hang'}</span><i class="meter pump"><u style="width:${Math.round(hangPump * 100)}%;background:${hangPump > .8 ? '#ff5252' : '#66d17a'}"></u></i><small>Best ${(gym.state.bestHang || 0).toFixed(1)} s · ○ / C / move to step away</small>`;
+    const el = $('climbHud');el.hidden = false;el.innerHTML = `<b>Hangboard · 20 mm edge</b><span>${both ? `Hanging ${hangT.toFixed(1)} s` : 'Hold [[L2 + R2|both mouse buttons]] to hang'}</span><i class="meter pump"><u style="width:${Math.round(hangPump * 100)}%;background:${hangPump > .8 ? '#ff5252' : '#66d17a'}"></u></i><small>Best ${(gym.state.bestHang || 0).toFixed(1)} s · ○ / C / move to step away</small>`;
   }
   // Belaying Siri (the brattkort test, or for fun once you have a brattkort).
   let belay = null;
@@ -36441,8 +37131,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       held: Object.assign({}, st?.buttons || {}), pressed: new Set(edges), released: new Set(released), r2: st ? st.run : 0, l2: st ? st.aim : 0, gamepad: Boolean(gp), pad: gp, mouse: {...mouse}
     };
     if (kx || ky) {input.move.x = kx;input.move.y = ky;}
-    const map = {Space: 'cross', KeyC: 'circle', KeyE: 'square', KeyF: 'triangle', Escape: 'options', KeyM: 'touchpad', KeyG: 'gallery', KeyZ: 'prone', KeyR: 'reload', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ShiftLeft: 'l3', KeyQ: 'l1', KeyV: 'view', KeyY: 'share', KeyP: 'phone', KeyB: 'badges', KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren', KeyL: 'look'};
-    for (const [code, name] of Object.entries(map)) {if (ke(code)) input.pressed.add(name);if (k(code)) input.held[name] = true;}
+    // The keys come from the bindings table (controls-data.js, issue #198), which the controls picture and the prompts share.
+    for (const [code, name] of Object.entries(window.ControlsData.KEYMAP)) {if (ke(code)) input.pressed.add(name);if (k(code)) input.held[name] = true;}
     for (const code of keys) if (zoomKeys[code]) input.held[zoomKeys[code]] = true;
     // Flying (helicopter, plane, drone): hold Shift or the right mouse button to look around (Battlefield's free look, issue #16).
     const flying = player.mode === 'drone' || (player.mode === 'vehicle' && !!player.vehicle?.aircraft);
@@ -36452,6 +37142,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const wheels = player.mode === 'vehicle' || player.mode === 'board';if (k('KeyW') && wheels) input.r2 = 1;if (k('KeyS') && wheels) input.l2 = 1;
     mouse.dx = mouse.dy = 0;mouse.leftEdge = mouse.leftUp = false;mouse.wheel = 0;keyEdges.clear();
     if (edges.length || (st && (Math.abs(st.move.x) + Math.abs(st.move.y) + Math.abs(st.look.x) + Math.abs(st.look.y) > 0))) audio.resume();
+    if (edges.length || (st && Math.max(Math.abs(st.move.x), Math.abs(st.move.y), Math.abs(st.look.x), Math.abs(st.look.y)) > .5)) keyNames.used('pad');
     return input;
   }
 
@@ -36495,7 +37186,12 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   }
   function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') !== 'off';} catch {return true;}}
   $('startButton').onclick = begin;
-  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
+  // The controls (issue #198): "I play with", the controls picture and the "How to play" lists, in both screens, with a cursor for the controller.
+  const keyNames = window.GameKeyNames, ctlMenu = window.GameControlsMenu;
+  ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
+  const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
+  startNav.reset();
+  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
@@ -36534,7 +37230,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
-    if (!started) {if (input.pressed.has('cross') || input.pressed.has('options')) begin();lightTick(dt, t);renderFrame(dt, t);return;}
+    if (!started) {const used = startNav.input(input, dt);if ((input.pressed.has('cross') && !used.has('cross')) || input.pressed.has('options')) begin();lightTick(dt, t);renderFrame(dt, t);return;}
     // Global toggles.
     if (input.pressed.has('badges') && !paused && !caseGame?.active && player.mode === 'foot') {setPaused(true);badges.open();input.pressed.delete('badges');}
     if (input.pressed.has('options') && badges.isOpen) {badges.close();input.pressed.delete('options');}
@@ -36559,10 +37255,10 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       else if (input.pressed.has('r3') || input.pressed.has('feed')) feed.open();
       else if (input.pressed.has('r2') || input.pressed.has('look')) openLook();// My look (issue #197)
       else {
+        // The cursor (issue #198): ↑↓ / left stick move, ✕ presses, ←→ change a slider or a choice; the rest keeps its shortcuts.
+        for (const b of pauseNav.input(input, dt)) input.pressed.delete(b);
         if (input.pressed.has('left') || input.pressed.has('right')) {music.setVolume(music.volume + (input.pressed.has('right') ? .1 : -.1));renderSettings();}
         if (input.pressed.has('triangle')) openCodePad();if (input.pressed.has('square') && mp.net.code !== mp.net.ownCode) {mp.net.home();notice('Back in your own lobby.', 3);}
-        if (input.pressed.has('down')) {map.minimap = !map.minimap;renderSettings();}
-        if (input.pressed.has('up')) {light.setReal(!light.real);renderSettings();}
         if (input.pressed.has('l2')) {const M = window.GameLight.SNOW_MODES;light.setSnowMode(M[(M.indexOf(light.snowMode) + 1) % M.length]);renderSettings();}
       }
       if (progress.status !== $('acctProgress').textContent) $('acctProgress').textContent = progress.status;
@@ -36825,8 +37521,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (v.police && (input.pressed.has('siren') || (input.pressed.has('l3') && !keys.has('ShiftLeft')))) notice(v.cycleBlue(), 2.5);
     const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
     // Construction machines: the arrow keys work as the right stick on a keyboard.
-    const kb = (a, b) => (input.held[a] ? 1 : 0) - (input.held[b] ? 1 : 0), rx = Math.max(-1, Math.min(1, input.look.x + (v.site ? kb('right', 'left') : 0))), ry = Math.max(-1, Math.min(1, input.look.y + (v.site ? kb('down', 'up') : 0)));
-    v.update(dt, {throttle: input.r2, brake: input.l2, steer, handbrake: !!input.held.cross, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
+    const arrows = v.site || v.kind === 'excavator' || v.rightStickTool, kb = (a, b) => (input.held[a] ? 1 : 0) - (input.held[b] ? 1 : 0), rx = Math.max(-1, Math.min(1, input.look.x + (arrows ? kb('right', 'left') : 0))), ry = Math.max(-1, Math.min(1, input.look.y + (arrows ? kb('down', 'up') : 0)));
+    v.update(dt, {throttle: input.r2, brake: input.l2, steer, handbrake: !!input.held.cross, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1 || input.held.cast, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
     // Look around from the seat (right stick / mouse); the excavators use the right stick for the boom, so mouse only there.
     const tool = v.kind === 'excavator' || v.rightStickTool, lookX = tool ? 0 : input.look.x, lookY = tool ? 0 : input.look.y;
     // R3 / V: first ↔ third person (the construction-site machines cycle their own views in siteMachineView).
@@ -37922,7 +38618,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, vehicles, cc, transit, arsenal, place, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});

@@ -198,8 +198,8 @@
       }
       const r = cat && cat.rows[ui.row], c = r && r.colours ? r.colours[ui.col] : 0;
       const what = !r ? '' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
-      const help = ui.kind === 'barber' ? `${what} · ↑↓ choose · L1 / R1 (Q / X) section · right stick / mouse look · ○ / C stand up`
-        : `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 (Q / X) section · right stick / mouse turn · ○ / C ${ui.kind === 'shop' ? 'leave (what you tried on goes back)' : 'done'}`;
+      const help = ui.kind === 'barber' ? `${what} · ↑↓ choose · L1 / R1 section · right stick look · ○ stand up`
+        : `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 section · right stick turn · ○ ${ui.kind === 'shop' ? 'leave (what you tried on goes back)' : 'done'}`;
       panel.innerHTML = `<b>${title}</b><small>${KR(money)}${ui.kind === 'shop' ? ' · What you try on shows on you at once' : ui.kind === 'barber' ? ' · You see the new look in the mirror before you pay' : ' · Free: everything here is yours'}</small>` +
         `<p class="tabs">${tabs}</p>${rows}<small class="help">${help}</small>`;
       frame.innerHTML = ui.kind === 'shop' ? '<span>Mirror</span>' : '<span>You</span>';
