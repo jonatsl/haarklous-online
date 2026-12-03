@@ -13,9 +13,12 @@ const S = window.Surroundings, D = window.SURROUNDINGS, Ds = window.DISTRICTS.ma
 
 test('walkable areas: the Myrens and Gamle Oslo patches are joined by a seam, nothing else is added', () => {
   const rects = S.walkRects(D.terrain.half, S.PLAY_HALF, Ds);
-  assert.deepEqual(rects.map(r => r.name), ['Neighbourhood', 'District gamle-oslo', 'District myrens', 'Seam gamle-oslo / myrens']);
-  const seam = rects[3];
+  // (and since issue #231 the corner west of the seam, between its end and Gamle Oslo's box, as far as Myrens' map data goes)
+  assert.deepEqual(rects.map(r => r.name), ['Neighbourhood', 'District gamle-oslo', 'District myrens', 'Seam gamle-oslo / myrens', 'Fill gamle-oslo / myrens']);
+  const seam = rects[3], fill = rects[4];
   assert.deepEqual([seam.x0, seam.s0, seam.x1, seam.s1], [-1160, 520, -728, 600]);
+  assert.deepEqual([fill.x0, fill.s0, fill.x1, fill.s1], [-1200, 520, -1160, 600]);
+  for (let x = fill.x0; x <= fill.x1; x += 8) for (let s = fill.s0; s <= fill.s1; s += 8) assert.ok(Ds.some(d => District.covers(d, x, s)), `${x}, ${s}`);
   // Every point of the seam has map data under it (Myrens to s 560, Gamle Oslo from s 560).
   for (let x = seam.x0; x <= seam.x1; x += 8) for (let s = seam.s0; s <= seam.s1; s += 8) assert.ok(Ds.some(d => District.covers(d, x, s)), `${x}, ${s}`);
   // A walk south along Akerselva's west bank from Myrens to Grünerløkka stays inside the walkable areas.
