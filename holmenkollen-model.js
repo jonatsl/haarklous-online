@@ -435,38 +435,14 @@
 
     // ---------------- The spruce forest (the mask planted like Grefsenkollen's) ----------------
     const GG = W.GameGrefsen, Fm = data.forest && GG ? GG.forest(data.forest) : null, DETAIL_R = 200;
-    let detail = null, cheap = [], cheapMats = [], lastFill = null;
+    // The trees come from the shared tree library (tree-models.js, issue #229), planted as Grefsenkollen's (maskForest).
+    let forestT = null, keep = () => true;
     const yNat = (x, s) => world.yNatural(x, s);
     if (Fm) {
-      const spruceGeo = (tiers, seg, trunk) => {
-        const pos = [], nor = [], col = [], dark = new T.Color('#132116'), light = new T.Color('#24391f'), bark = new T.Color('#3b2b1f'), put = (p, n, c) => {pos.push(...p);nor.push(...n);col.push(c.r, c.g, c.b);};
-        for (const [y0, y1, r] of tiers) {const hgt = y1 - y0, L = Math.hypot(hgt, r), Nn = a => [Math.cos(a) * hgt / L, r / L, Math.sin(a) * hgt / L];for (let k = 0; k < seg; k++) {const a0 = k / seg * 2 * Math.PI, a1 = (k + 1) / seg * 2 * Math.PI;put([Math.cos(a0) * r, y0, Math.sin(a0) * r], Nn(a0), dark);put([0, y1, 0], Nn((a0 + a1) / 2), light);put([Math.cos(a1) * r, y0, Math.sin(a1) * r], Nn(a1), dark);}}
-        if (trunk) for (let k = 0; k < 3; k++) {const a0 = k * Math.PI * 2 / 3, a1 = a0 + Math.PI * 2 / 3, P = (a, y) => [Math.cos(a) * trunk[0], y, Math.sin(a) * trunk[0]], n0 = [Math.cos(a0), 0, Math.sin(a0)], n1 = [Math.cos(a1), 0, Math.sin(a1)];put(P(a0, 0), n0, bark);put(P(a1, 0), n1, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, 0), n0, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, trunk[1]), n0, bark);}
-        const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('color', new T.Float32BufferAttribute(col, 3));return g;
-      };
-      const cutMat = () => {const m = new T.MeshStandardMaterial({vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide});m.userData.noSnow = true;m.userData.uCut = {value: new T.Vector2(0, 1e9)};
-        m.onBeforeCompile = sh => {sh.uniforms.uCut = m.userData.uCut;sh.vertexShader = 'uniform vec2 uCut;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-          #ifdef USE_INSTANCING
-          {vec4 gkI = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);float gkD = distance(gkI.xz, cameraPosition.xz);if (gkD < uCut.x || gkD > uCut.y) gl_Position = vec4(0.0, 0.0, -2.0, 1.0);}
-          #endif`);};m.customProgramCacheKey = () => 'grefsenSpruceCut1';return m;};
-      const detailGeo = spruceGeo([[.1, .56, .34], [.36, .8, .25], [.6, 1, .15]], 7, [.03, .2]), cheapGeo = spruceGeo([[.06, .6, .36], [.38, 1, .22]], 5, null), farGeo = spruceGeo([[.04, 1, .32]], 5, null);
-      const keep = t => {const q = F.toJ(t.x, t.s);return !(q.d > -135 && q.d < 262 && Math.abs(q.o) < halfWidth(q.d) + 30);};
-      const list = [];
-      for (let j = 0; j < Fm.ns; j++) for (let i = 0; i < Fm.nx; i++) {const t = GG.cellTrees(Fm, i, j)[0];if (t && keep(t)) list.push(t);}
-      const m4 = new T.Matrix4(), q4 = new T.Quaternion(), p3 = new T.Vector3(), s3 = new T.Vector3(), Yv = new T.Vector3(0, 1, 0), col = new T.Color();
-      const setTree = (im, k, t, fuller) => {const h = t.h * (fuller ? 1.05 : 1), w = h * .42 * t.w * (fuller ? 1.12 : 1);q4.setFromAxisAngle(Yv, t.c * 40);im.setMatrixAt(k, m4.compose(p3.set(t.x, yNat(t.x, t.s) - .15, t.s), q4, s3.set(w, h, w)));im.setColorAt(k, col.setRGB(.8 + t.c * .45, .82 + t.c * .4, .78 + t.w * .25));};
-      cheapMats = [cutMat(), cutMat()];
-      cheap = cheapMats.map((mat, n) => {const im = new T.InstancedMesh(n ? farGeo : cheapGeo, mat, Math.max(1, list.length));list.forEach((t, k) => setTree(im, k, t, true));im.count = list.length;im.instanceMatrix.needsUpdate = true;if (im.instanceColor) im.instanceColor.needsUpdate = true;im.computeBoundingSphere();im.castShadow = false;im.receiveShadow = n === 0;im.name = n ? 'Holmenkollen forest (far)' : 'Holmenkollen forest (near, cheap)';(n ? farG : near).add(im);return im;});
-      const dMat = new T.MeshStandardMaterial({vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide});dMat.userData.noSnow = true;
-      detail = new T.InstancedMesh(detailGeo, dMat, 7000);detail.count = 0;detail.castShadow = true;detail.receiveShadow = true;detail.frustumCulled = false;detail.name = 'Holmenkollen forest (near)';near.add(detail);
-      detail.userData.fill = (x, s) => {
-        let n = 0;const buf = [];
-        for (let j = Math.max(0, Math.floor((s - DETAIL_R - Fm.s0) / Fm.step)); j <= Math.min(Fm.ns - 1, Math.floor((s + DETAIL_R - Fm.s0) / Fm.step)); j++) for (let i = Math.max(0, Math.floor((x - DETAIL_R - Fm.x0) / Fm.step)); i <= Math.min(Fm.nx - 1, Math.floor((x + DETAIL_R - Fm.x0) / Fm.step)); i++) {
-          const cx = Fm.x0 + (i + .5) * Fm.step, cs = Fm.s0 + (j + .5) * Fm.step;if (Math.hypot(cx - x, cs - s) > DETAIL_R + 6) continue;buf.length = 0;for (const t of GG.cellTrees(Fm, i, j, buf)) if (n < 7000 && keep(t)) setTree(detail, n++, t, false);
-        }
-        detail.count = n;detail.instanceMatrix.needsUpdate = true;if (detail.instanceColor) detail.instanceColor.needsUpdate = true;
-      };
-      detail.userData.keep = keep;
+      keep = t => {const q = F.toJ(t.x, t.s);return !(q.d > -135 && q.d < 262 && Math.abs(q.o) < halfWidth(q.d) + 30);};
+      const edgeCell = (i, j) => !GG.cellSet(Fm, i - 1, j) || !GG.cellSet(Fm, i + 1, j) || !GG.cellSet(Fm, i, j - 1) || !GG.cellSet(Fm, i, j + 1);
+      forestT = world.treeKit.maskForest({F: Fm, cellTrees: GG.cellTrees, cellSet: (i, j) => GG.cellSet(Fm, i, j), keep, yAt: (x, s) => yNat(x, s) - .1, near, far: farG,
+        detailR: DETAIL_R, cap: 7000, mixAt: (t, i, j) => edgeCell(i, j) ? 'edge' : 'forest', name: 'Holmenkollen forest', field: world.treeField});
     }
     let solidKey = '', solidList = [];
     function solids(pos) {
@@ -474,7 +450,7 @@
       if (!(l.x > Fm.x0 - 20 && l.x < Fm.x0 + Fm.nx * Fm.step + 20 && l.s > Fm.s0 - 20 && l.s < Fm.s0 + Fm.ns * Fm.step + 20)) return solidList;
       const R = 16, buf = [];
       for (let j = Math.floor((l.s - R - Fm.s0) / Fm.step); j <= Math.floor((l.s + R - Fm.s0) / Fm.step); j++) for (let i = Math.floor((l.x - R - Fm.x0) / Fm.step); i <= Math.floor((l.x + R - Fm.x0) / Fm.step); i++) {
-        buf.length = 0;for (const t of GG.cellTrees(Fm, i, j, buf)) {if (Math.hypot(t.x - l.x, t.s - l.s) > R || !detail.userData.keep(t)) continue;const y = yNat(t.x, t.s), r = Math.max(.18, t.h * .42 * t.w * .03 * 1.2);solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});}
+        buf.length = 0;for (const t of GG.cellTrees(Fm, i, j, buf)) {if (Math.hypot(t.x - l.x, t.s - l.s) > R || !keep(t)) continue;const y = yNat(t.x, t.s), r = Math.max(.18, t.h * .42 * t.w * .03 * 1.2);solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});}
       }
       return solidList;
     }
@@ -509,14 +485,9 @@
       jg.visible = dist < camera.far + 450;jf.visible = dist > camera.far * .7;
       hillMat.color.copy(SUMMER).lerp(WINTER, Math.min(1, snow * 1.6));hillMat.emissiveIntensity = night * (.12 + .25 * Math.min(1, snow * 1.6));
       for (const m of lampMats) m.emissiveIntensity = night * 2.2;
-      if (cheapMats.length) {cheapMats[0].userData.uCut.value.set(DETAIL_R - 8, camera.far);cheapMats[1].userData.uCut.value.set(camera.far * .97, 1e9);}
-      if (detail) {
-        fillT -= dt;const inBox = p.x > Fm.x0 - DETAIL_R && p.x < Fm.x0 + Fm.nx * Fm.step + DETAIL_R && p.s > Fm.s0 - DETAIL_R && p.s < Fm.s0 + Fm.ns * Fm.step + DETAIL_R;
-        if (!inBox) {if (detail.count) {detail.count = 0;lastFill = null;}}
-        else if (!lastFill || Math.hypot(p.x - lastFill.x, p.s - lastFill.s) > 22) {lastFill = {x: p.x, s: p.s};detail.userData.fill(p.x, p.s);}
-      }
+      if (forestT) {fillT -= dt;forestT.update(p);}
     }
-    const stats = () => ({floors: floors.length, obstacles: obstacles.length, trees: cheap.length ? cheap[0].count : 0, detail: detail ? detail.count : 0, lobbyY, gTower, chapel: chapelInfo, hotel: hotelInfo});
+    const stats = () => ({floors: floors.length, obstacles: obstacles.length, trees: forestT ? forestT.firsts.length : 0, detail: forestT ? forestT.midCount : 0, lobbyY, gTower, chapel: chapelInfo, hotel: hotelInfo});
     return {group: near, far: farG, jg, frame: {W: Wp, J, Y0, yaw, yRel, yRelNat, L: F.L, toJ: F.toJ}, deckY, obstacles, floors, poi, spots, gateBar, cabin, CABIN, PLATFORM, HOUSE, MUSEUM, TOWER, DECK, lobbyY,
       update, solids, stats};
   }
