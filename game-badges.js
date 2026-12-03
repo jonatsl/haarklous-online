@@ -91,6 +91,18 @@
     {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
     {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 25 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
     {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
+    // Ice skating, ice hockey and badminton (issue #227).
+    {id: 'skater', icon: '⛸️', name: 'On thin blades', how: 'Skate 1 km in all on the ice rinks and frozen ponds (□ at the hut by a rink puts on skates).', kr: 50, test: f => !!f.records.marks?.skater},
+    {id: 'pond-skate', icon: '❄️', name: 'Pond skater', how: 'Skate on a frozen pond or dam (Frognerdammen, Trollvann …) when the weather allows it.', kr: 50, test: f => !!f.records.marks?.['pond-skate']},
+    {id: 'thin-ice', icon: '🧊', name: 'Through the ice', how: 'Fall through the thin ice at a red-flagged spot (only when it has just frozen). Brrr.', kr: 25, test: f => !!f.records.marks?.['thin-ice']},
+    {id: 'hockey-goal', icon: '🏒', name: 'Top shelf', how: 'Score a goal at an ice hockey rink (Frogner stadion, Voldsløkka or Jar).', kr: 50, test: f => !!f.records.marks?.['hockey-goal']},
+    {id: 'hockey-hattrick', icon: '🎩', name: 'Hat trick', how: 'Score 3 of 5 in a shoot-out against the goalie.', kr: 100, test: f => !!f.records.marks?.['hockey-hattrick']},
+    {id: 'hockey-perfect', icon: '🥅', name: 'Perfect shoot-out', how: 'Score all 5 in a shoot-out.', kr: 250, test: f => !!f.records.marks?.['hockey-perfect']},
+    {id: 'hockey-win', icon: '🏆', name: 'Pick-up champions', how: 'Win an ice hockey match (first to 3) with your team against other players in your lobby.', kr: 150, test: f => !!f.records.marks?.['hockey-win']},
+    {id: 'badminton-win', icon: '🏸', name: 'Shuttle time', how: 'Beat Ingrid at badminton in Grefsenhallen or Hovseterhallen (first to 11).', kr: 50, test: f => !!f.records.marks?.['badminton-win']},
+    {id: 'badminton-elite', icon: '🥇', name: 'Elite smash', how: 'Beat Ingrid at badminton on her Elite level (△ before the first point).', kr: 200, test: f => !!f.records.marks?.['badminton-elite']},
+    {id: 'badminton-love', icon: '🧹', name: 'Eleven–love', how: 'Win a badminton game against Ingrid without losing a point.', kr: 200, test: f => !!f.records.marks?.['badminton-love']},
+    {id: 'badminton-versus', icon: '🤝', name: 'Over the net', how: 'Beat another player at badminton on the same court in your lobby.', kr: 100, test: f => !!f.records.marks?.['badminton-versus']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,

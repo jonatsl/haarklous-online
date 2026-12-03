@@ -26,8 +26,8 @@
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
@@ -42,6 +42,7 @@
       ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
       ['skijump', 'Push off from the bar · at the edge: jump · in the air: Telemark landing · result board: jump again'],
       ['ski', 'Hop (over a bump: bigger air) · on the T-bar: hold to ride up faster · result board: the same course again'],
+      ['skate', 'A small jump'],
       ['drone', 'Reset after a crash'],
       ['weapons', 'Hold in the yellow ring: start a gun game'],
       ['paintball', 'Admin: hold to start'],
@@ -59,8 +60,9 @@
       ['skydive', 'Back to your seat · freefall: back loop'],
       ['skijump', 'Leave the start bar · out-run: brake · result board: done'],
       ['ski', 'Standing still: skis off · in a run: give up · on the T-bar: let go · result board: ski on'],
+      ['skate', 'Slow: skates off (with a stick: off the rink) · in a shoot-out: stop it'],
       ['drone', 'Pack the drone away'],
-      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'],
+      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
       ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair'],
       ['menu', 'Close, back, leave'],
@@ -77,6 +79,8 @@
       ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
       ['skijump', 'The lift (museum lobby, viewing platform) · in the start house: sit on the bar · in the air: two-foot landing'],
       ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
+      ['skate', 'At a rink\'s hut or edge: put on skates (by the hockey rink: skates and a stick) · on skates by the hockey rink: take a stick · with a stick: a shoot-out (5 pucks)'],
+      ['badminton', 'By a court in the hall: take a racket and play'],
       ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
       ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
       ['paintball', 'Reload'],
@@ -95,6 +99,8 @@
       ['skydive', 'Freefall: barrel roll'],
       ['skijump', 'Result board: the replay from the judges\' tower'],
       ['ski', 'Result board: ski on'],
+      ['skate', 'A spin'],
+      ['badminton', 'Before the first point: the AI\'s level (Easy, Club player, Elite)'],
       ['weapons', 'Next weapon'],
       ['paintball', 'Admin: paint / reball · hold: leave'],
       ['prophunt', 'Hider: taunt · hold: leave'],
@@ -105,6 +111,7 @@
       ['drone', 'Angle ↔ acro'],
       ['skydive', 'Canopy: left front riser (diving turn)'],
       ['skijump', 'On the bar: a lower gate'],
+      ['skate', 'Skate backwards ↔ forwards'],
       ['climbing', 'Grip with the left hand (as L2)'],
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
@@ -124,6 +131,8 @@
       ['board', 'Foot brake'],
       ['skijump', 'Out-run: brake'],
       ['ski', 'Brake: snow-plough · fast: a hockey stop with a snow spray'],
+      ['skate', 'Stop · fast: a hockey stop with an ice spray'],
+      ['badminton', 'Hold when you hit a high shuttle: smash'],
       ['site', 'Brake, reverse · excavator: left track back · cranes: hoist down'],
       ['air', 'Plane: wheel brakes'],
       ['weapons', 'Aim'], ['paintball', 'Aim'], ['prophunt', 'Hunter: aim'],
@@ -142,6 +151,8 @@
       ['kayak', 'Hold while paddling: sprint'],
       ['skijump', 'In the air: hold to open the V'],
       ['ski', 'Hold: tuck (faster, wider turns)'],
+      ['skate', 'With a hockey stick: hold, then let go to shoot (full power lifts the puck)'],
+      ['badminton', 'Swing (timing!), serve'],
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
@@ -152,14 +163,15 @@
       ['kayak', 'Hold: sprint'],
       ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
       ['weapons', 'Hostage rescue: run'],
-      ['ski', 'Hold: tuck (as R2)']]},
+      ['ski', 'Hold: tuck (as R2)'],
+      ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
       ['air', 'Chase camera, other views'],
       ['drone', 'FPV ↔ view from behind the drone'],
       ['skydive', 'Outside view'],
-      ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'],
+      ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'], ['skate', 'Chase camera ↔ first person'],
       ['menu', 'Pause menu: the feed']]},
     {id: 'options', glyph: 'Options', name: 'Options', uses: [
       ['foot', 'Pause and settings'],
@@ -198,6 +210,8 @@
       ['board', '←→ lean to carve'],
       ['skijump', 'In-run: ↓ crouch (faster), ←→ balance · in the air: ↑↓ lean forward / back, ←→ roll'],
       ['ski', '←→ carve turns · ↑ skate (push off) · ↓ brake (snow-plough)'],
+      ['skate', '↑ skate (strides) · ←→ turn on the edges · ↓ slow down'],
+      ['badminton', 'Move (↑ toward the net) · when you hit: ↑ clear, ↓ drop, nothing: a drive · ←→ aim'],
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
@@ -206,7 +220,7 @@
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -232,7 +246,7 @@
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
-    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
     KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
@@ -325,6 +339,15 @@
       ['Disc golf round', 'Walk to the next tee after each hole (□ takes you straight there); the minimap shows the course · online you play together with the others in your lobby – □ at a tee joins their round, you see their discs fly, and the shared scorecard shows who is away (throws next, nobody has to wait)']]},
     {id: 'minigolf', title: 'Minigolf', items: [
       ['Minigolf', 'The real courses: Torshov and Grünerløkka (18 holes, ticket at the kiosk), Jordal park (free) and Oslo Camping, the minigolf bar in Møllergata (ticket and drinks at the bar, 11 holes upstairs, 7 downstairs) · □ at a tee starts · aim with the right stick (the left stick fine-tunes) · hold R2 and let go to putt (the meter goes up and down) · L2 shows the whole lane · max 7 strokes a hole · walk to the next tee (□ takes you there) · ○ quit']]},
+    {id: 'skate', title: 'Ice skating and ice hockey', items: [
+      ['Where', 'Real rinks and ponds (⛸ ❄ 🏒 on the map): Spikersuppa, Frogner stadion, Voldsløkka, Jar, Tøyen, Storo, the bandy pitches; Frognerdammen, Smestaddammen, Holmendammen, Trollvann, Nydalsdammen and more · the sign at each hut says open or closed and why'],
+      ['When', 'Made ice: November to March (and while snow lies) · ponds: only when it has been cold (the real weather: −4 °C or colder, or snow on the ground) · 0 to −4 °C: thin ice – keep away from the red flags'],
+      ['Skating', '□ at the hut or the edge puts on skates (free) · left stick ↑ skate, ←→ turn · L3 sprint · L2 stop (fast: a hockey stop) · L1 backwards · ✕ jump · △ spin · hit the boards fast and you fall · ○ skates off · R3 camera'],
+      ['Ice hockey', 'Frogner stadion, Voldsløkka and Jar have goals: □ by the rink takes a stick · skate onto the puck to carry it · hold R2, let go to shoot (full power lifts it) · □ a shoot-out: 5 pucks against the goalie · others with a stick on the same rink play with you (teams by lobby colour, first to 3)'],
+      ['At night', 'The rinks are floodlit']]},
+    {id: 'badminton', title: 'Badminton', items: [
+      ['Halls', 'Grefsenhallen and Hovseterhallen (🏸 on the map): walk in, □ by a court takes a racket · against Ingrid (△ before the first point: Easy, Club player, Elite) or another player on the same court'],
+      ['Play', 'R2 swing (timing!) and serve · when you hit: stick ↑ a clear, ↓ a drop, nothing a drive · L2 on a high shuttle: smash · ←→ aim · you run to the shuttle by yourself, the stick helps · first to 11 (two clear, 15 at most) · ○ quit']]},
     {id: 'tabletennis', title: 'Table tennis', items: [
       ['Table tennis', 'Schous plass, against Ola: R2 swing (early = cross-court, late = down the line) · aim with the camera · L2 smash · left stick ←→ move · R2 serves · first to 11 · ○ quit']]},
     {id: 'climbing', title: 'Climbing gyms', items: [
