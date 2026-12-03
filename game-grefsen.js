@@ -27,7 +27,7 @@
   'use strict';
   // Where the photo was taken (GPS of the photo), its heading and its (wide) lens; the restaurant's OSM id.
   const VIEW = {x: 1308.6, s: -2245.1, heading: 248, hfov: 106}, RESTAURANT_ID = 'w61815190', RAD = Math.PI / 180;
-  const DETAIL_R = 230, VIEW_CLEAR = {from: 212, to: 302, reach: 700, dip: 15, around: 11};// (the photo keeps its tall spruces on the left)
+  const DETAIL_R = 230, VIEW_CLEAR = {from: 212, to: 302, reach: 700, dip: 15, crown: 22, around: 11};// (the photo keeps its tall spruces on the left)
   // The restaurant's wings (oriented rectangles fitted to its OSM footprint: c centre, u along the ridge, L length, W width) and
   // the terrace on the west side of the south wing (origin = the inner corner, along u, out along n; metres).
   const WINGS = [{c: [1512.4, -2504.55], u: [.5604, .8282], L: 36.32, W: 10.68}, {c: [1512.86, -2524.06], u: [.8686, -.4955], L: 49.04, W: 12.99},
@@ -36,15 +36,23 @@
   const hash = n => {let h = (n | 0) ^ 0x9e3779b9;h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);return ((h ^ (h >>> 16)) >>> 0) / 4294967296;};
   const hash3 = (a, b, c) => hash(Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663) ^ Math.imul(c | 0, 83492791));
   const bytes = b64 => {const bin = atob(b64), out = new Uint8Array(bin.length);for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);return out;};
-  const forest = raw => ({x0: raw.x0, s0: raw.s0, step: raw.step, nx: raw.nx, ns: raw.ns, bits: bytes(raw.bits)});
+  // The forest mask: 8 m cells, and for each set cell which of its 4 m quarters are wholly forest (rank = the cell's place among the set ones).
+  const forest = raw => {
+    const F = {x0: raw.x0, s0: raw.s0, step: raw.step, nx: raw.nx, ns: raw.ns, bits: bytes(raw.bits), quarters: raw.quarters ? bytes(raw.quarters) : null, rank: null};
+    if (F.quarters) {F.rank = new Int32Array(F.nx * F.ns).fill(-1);let r = 0;for (let k = 0; k < F.nx * F.ns; k++) if (F.bits[k >> 3] >> (k & 7) & 1) F.rank[k] = r++;}
+    return F;
+  };
+  const quarterSet = (F, i, j, qx, qs) => {if (!F.quarters) return true;const r = F.rank[j * F.nx + i], b = r * 4 + qs * 2 + qx;return (F.quarters[b >> 3] >> (b & 7) & 1) === 1;};
   const cellSet = (F, i, j) => {if (i < 0 || j < 0 || i >= F.nx || j >= F.ns) return false;const k = j * F.nx + i;return (F.bits[k >> 3] >> (k & 7) & 1) === 1;};
   const isForest = (F, x, s) => cellSet(F, Math.floor((x - F.x0) / F.step), Math.floor((s - F.s0) / F.step));
-  // The trees of one mask cell: two spruces (k 0 and 1) at stable random spots, one in each half, mostly 12–24 m tall.
+  // The trees of one mask cell: up to two spruces (k 0 and 1) at stable random spots, one in each half, mostly 12–24 m tall.
   function cellTrees(F, i, j, out = []) {
     if (!cellSet(F, i, j)) return out;
     for (let k = 0; k < 2; k++) {
       const a = hash3(i, j, k * 3 + 1), b = hash3(i, j, k * 3 + 2), c = hash3(i, j, k * 3 + 3);
-      out.push({x: F.x0 + (i + .1 + a * .8) * F.step, s: F.s0 + (j + k * .5 + .05 + b * .4) * F.step, h: c < .18 ? 5 + c * 40 : 12 + (c - .18) * 15, k, w: .85 + .3 * hash3(i, j, k + 17), c});
+      // Only in a wholly wooded quarter of the cell (else the other quarter of that half, mirrored; else no tree): never on a road or a path.
+      let fx = .1 + a * .8;if (!quarterSet(F, i, j, fx < .5 ? 0 : 1, k)) {fx = 1 - fx;if (!quarterSet(F, i, j, fx < .5 ? 0 : 1, k)) continue;}
+      out.push({x: F.x0 + (i + fx) * F.step, s: F.s0 + (j + k * .5 + .05 + b * .4) * F.step, h: c < .18 ? 5 + c * 40 : 12 + (c - .18) * 15, k, w: .85 + .3 * hash3(i, j, k + 17), c});
     }
     return out;
   }
@@ -155,6 +163,8 @@
     }
     obstacles.push({points: ring.map(([x, s]) => toW(x, s)), minY: wallBase - 1, maxY: eaves + 9, kind: 'building'});
     for (const w of wingRects()) keepOut.push([w.c[0], w.c[1], Math.hypot(w.L, w.W) / 2 + 6]);
+    // The open top round the restaurant (lawn and bare rock toward the city; the mapped woods reach the walls).
+    keepOut.push([1514, -2514, 46], [1492.5, -2488.6, 22]);
 
     // ---------------- The terrace (deck, railing, steps) ----------------
     let deckY = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);deckY = Math.max(deckY, yAt(x, s));}
@@ -313,7 +323,14 @@
 
     // ---------------- The spruce forest ----------------
     const eye = rockY(VIEW.x, VIEW.s) + 1.62;
-    const keep = t => {for (const [x, s, r] of keepOut) if (Math.abs(t.x - x) < r && Math.abs(t.s - s) < r && Math.hypot(t.x - x, t.s - s) < r) return false;return !blocksView(t.x, t.s, yNat(t.x, t.s) + t.h, eye);};
+    // A spruce in the photo's view is cut down to a line 22° under the eye (dark crowns on the slope below the rock, as in the
+    // photo, with the houses of Grefsen still seen over them) or, when that leaves less than 1.2 m, left out.
+    const keep = t => {
+      for (const [x, s, r] of keepOut) if (Math.abs(t.x - x) < r && Math.abs(t.s - s) < r && Math.hypot(t.x - x, t.s - s) < r) return false;
+      const g = yNat(t.x, t.s);if (!blocksView(t.x, t.s, g + t.h, eye)) return true;
+      const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return false;
+      const room = eye - d * Math.tan(VIEW_CLEAR.crown * RAD) - g;if (room < 1.2) return false;t.h = room;return true;
+    };
     function spruceGeo(tiers, seg, trunk) {
       const pos = [], nor = [], col = [], dark = new T.Color('#122016'), light = new T.Color('#22371f'), bark = new T.Color('#3b2b1f');
       const put = (p, n, c) => {pos.push(...p);nor.push(...n);col.push(c.r, c.g, c.b);};
@@ -343,7 +360,7 @@
     const nearCheapMat = cutMat(), farCheapMat = cutMat();
     // The cheap trees: one per forest cell (its first tree, a little fuller), all of them, built once.
     const cheapList = [];
-    for (let j = 0; j < F.ns; j++) for (let i = 0; i < F.nx; i++) {if (!cellSet(F, i, j)) continue;const t = cellTrees(F, i, j)[0];if (keep(t)) cheapList.push(t);}
+    for (let j = 0; j < F.ns; j++) for (let i = 0; i < F.nx; i++) {if (!cellSet(F, i, j)) continue;const t = cellTrees(F, i, j)[0];if (t && keep(t)) cheapList.push(t);}
     const m4 = new T.Matrix4(), q4 = new T.Quaternion(), p3 = new T.Vector3(), s3 = new T.Vector3(), Y = new T.Vector3(0, 1, 0), col = new T.Color();
     const shade = t => col.setRGB(.8 + t.c * .45, .82 + t.c * .4, .78 + t.w * .25);
     function setTree(im, k, t, fuller) {const h = t.h * (fuller ? 1.05 : 1), w = h * .45 * t.w * (fuller ? 1.12 : 1);q4.setFromAxisAngle(Y, t.c * 40);im.setMatrixAt(k, m4.compose(p3.set(t.x, yNat(t.x, t.s) - .15, t.s), q4, s3.set(w, h, w)));im.setColorAt(k, shade(t));}
@@ -388,8 +405,10 @@
       }
     }
     for (const [x, s, h] of masts) {const y = yNat(x, s) + h + .1;light(x, y, s, [2.8, 2.8, 2.6], 1.6, 0, 0);}
-    for (const [x, s] of glow) light(x, yNat(x, s) + .8, s, [.09, .095, .1], 6, 0, 0);
-    for (const [x, s] of pitchGlow) light(x, yNat(x, s) + .8, s, [.06, .068, .06], 5, 0, 0);
+    // The lit snow and the lit pitches: soft points seen from afar only (in the far pass; up close the ground covers them).
+    const glowF = {pos: [], col: [], info: []}, soft = (x, s, c, size) => {glowF.pos.push(x, yNat(x, s) + .8, s);glowF.col.push(...c);glowF.info.push(size, 0, 0);};
+    for (const [x, s] of glow) soft(x, s, [.09, .095, .1], 6);
+    for (const [x, s] of pitchGlow) soft(x, s, [.06, .068, .06], 5);
     if (radio) {const [x, s, h] = radio, y = yNat(x, s);light(x, y + h + .5, s, [3, .18, .12], 2.4, 0, 1);light(x, y + h * .55, s, [3, .18, .12], 1.8, .5, 1);}
     // Beyond the map: Holmenkollbakken and the Tryvann slopes are floodlit (seen from here as bright lines on the dark ridge), and
     // Tryvannstårnet has red lights. Positions from OpenStreetMap / the map (approximate, ±50 m), heights from the far land.
@@ -402,6 +421,7 @@
     for (const [h, size, rank] of [[118, 5, 0], [70, 4, .5]]) {far.pos.push(-5962, hy(-5962, -5371) + h, -5371);far.col.push(3, .16, .1);far.info.push(size, rank, 1);}
     if (nightLights) {
       nightLights.addField({...fields, far: false, name: 'Night lights (Grefsenkollen)'});nightLights.addField({...fields, far: true, name: 'Night lights (Grefsenkollen, far)'});
+      nightLights.addField({...glowF, far: true, name: 'Night lights (Grefsenkollen, lit snow and pitches)'});
       nightLights.addField({...far, far: true, name: 'Night lights (Holmenkollen, Tryvann)'});
     }
 
@@ -420,7 +440,7 @@
       if (!inBox) {if (detail.count) {detail.count = 0;lastFill = null;}return;}
       if (!lastFill || Math.hypot(p.x - lastFill.x, p.s - lastFill.s) > 22) {lastFill = {x: p.x, s: p.s};fillDetail(p.x, p.s);}
     }
-    const stats = () => ({cheap: cheapList.length, detail: detail.count, masts: masts.length, lights: fields.pos.length / 3, far: far.pos.length / 3});
+    const stats = () => ({cheap: cheapList.length, detail: detail.count, masts: masts.length, lights: (fields.pos.length + glowF.pos.length) / 3, far: far.pos.length / 3});
     return {group: near, far: farG, obstacles, floors, poi, update, solids, atTop, stats, deckY, eye,
       photoAt: {...toW(rc[0], rc[1]), y: eaves + 1}, view: {...viewW, y: eye, yaw: Math.atan2(-(viewAim.x - viewW.x), -(viewAim.z - viewW.z))}};
   }

@@ -104,6 +104,25 @@ test('the forest: thousands of 8 m cells on the hill, none on the restaurant, th
   assert.deepEqual(GG.cellTrees(F, 260, 120).map(t => +t.x.toFixed(3)), GG.cellTrees(F, 260, 120).map(t => +t.x.toFixed(3)));
 });
 
+test('no spruce on a road: every tree is clear of the carriageway of the patch roads (Grefsenkollveien too)', () => {
+  const F = GG.forest(window.GREFSEN.forest), cell = 16, grid = new Map();
+  for (const r of g.roads) {
+    if (!/^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service|living_street)/.test(r.k || '')) continue;
+    for (let i = 0; i + 3 < r.p.length; i += 2) {
+      const seg = [r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], (r.w || 6) / 2];
+      for (let x = Math.floor(Math.min(seg[0], seg[2]) / cell) - 1; x <= Math.floor(Math.max(seg[0], seg[2]) / cell) + 1; x++)
+        for (let z = Math.floor(Math.min(seg[1], seg[3]) / cell) - 1; z <= Math.floor(Math.max(seg[1], seg[3]) / cell) + 1; z++) {const k = x + ',' + z;if (!grid.has(k)) grid.set(k, []);grid.get(k).push(seg);}
+    }
+  }
+  const dist = (x, s, [x0, s0, x1, s1]) => {const dx = x1 - x0, ds = s1 - s0, L = dx * dx + ds * ds, u = L ? Math.max(0, Math.min(1, ((x - x0) * dx + (s - s0) * ds) / L)) : 0;return Math.hypot(x - x0 - u * dx, s - s0 - u * ds);};
+  let trees = 0, onRoad = [];
+  for (let j = 0; j < F.ns; j++) for (let i = 0; i < F.nx; i++) for (const t of GG.cellTrees(F, i, j)) {
+    trees++;for (const seg of grid.get(Math.floor(t.x / cell) + ',' + Math.floor(t.s / cell)) || []) if (dist(t.x, t.s, seg) < seg[4] + .5) {onRoad.push([Math.round(t.x), Math.round(t.s)]);break;}
+  }
+  assert.ok(trees > 60000, `${trees} trees`);
+  assert.equal(onRoad.length, 0, `trees on a road: ${JSON.stringify(onRoad.slice(0, 8))}`);
+});
+
 test('the far land: the real fjord, islands and hills round Oslo', () => {
   assert.ok(FarLand.sea(FL, -1500, 5200) && FarLand.sea(FL, -3000, 8000), 'the inner fjord');
   assert.ok(!FarLand.sea(FL, -5400, 3500), 'Bygdøy is land');

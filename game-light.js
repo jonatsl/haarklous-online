@@ -277,8 +277,8 @@
       const dayFog = tmp.copy(base.fogColor).lerp(COL.grey, ov), nightFog = tmp2.copy(sky3.hor).lerp(sky3.cloudLit, ov * ov * .3);// (darker than the clouds: the city between its lights is dark, issue #189)
       scene.fog.color.copy(dayFog).lerp(nightFog, dark);farScene.fog.color.copy(scene.fog.color);
       c.exposure = S.exposure + (1.15 - S.exposure) * inK;
-      // Reflections (the environment map) dim with the light; refreshed when the level changes by a step, at most twice a second.
-      const level = Math.max(.08, S.day + (1 - S.day) * (.1 + .12 * glow + .08 * snow) + inK * .45);
+      // Reflections (the environment map) dim with the light (kept low at night: they lit snow and walls like dusk); refreshed when the level changes by a step, at most twice a second.
+      const level = Math.max(.08, S.day + (1 - S.day) * (.02 + .04 * glow + .03 * snow) + inK * .45);
       if (envT <= 0) {const qv = Math.round(Math.min(1, level) * 20) / 20;if (qv >= 1) {if (scene.environment !== base.env) scene.environment = base.env;} else {tmp.setRGB(1, 1, 1).lerp(ov > .5 ? COL.glowSky : COL.nightSky, dark * (1 - inK) * .6);scene.environment = gl.environment(c.renderer, qv, tmp);}envT = .5;}
       world.setOvercast(ov);
       world.setLight({night: dark, lowSun: S.day * (1 - smooth(2, 15, sp.el)), stars: S.stars, moonOn: mp.el > -2 ? 1 - S.day : 0, moon: moonDir, sunTrue: trueSun, key: keyDir,
