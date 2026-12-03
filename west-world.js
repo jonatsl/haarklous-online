@@ -159,7 +159,7 @@
     }
     function* level1(A) {// (in steps, as the near painting)
       const d = decode(A), size = 512;yield 'decode';
-      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size);for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far';}} else canvas = K.paint(d, size);
+      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size);for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far ' + r.value;}} else canvas = K.paint(d, size);
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});
       const g = A.farGround.geometry, uv = g.attributes.uv, t = A.t;
@@ -238,7 +238,7 @@
       const group = new T.Group();group.name = 'West tile ' + A.k + ' (near)';const farGroup = new T.Group();farGroup.name = 'West tile ' + A.k + ' (far detail)';
       const own = {group, farGroup, textures: [], materials: []};A.parts = own;
       // (the 1024² painting in steps of a few ms, so walking or driving west does not hitch: issue #219)
-      const paintIn = function* (size, classes) {if (!K.paintSteps) return K.paint(d, size, classes);const g = K.paintSteps(d, size, classes);for (;;) {const r = g.next();if (r.done) return r.value;yield 'paint';}};
+      const paintIn = function* (size, classes) {if (!K.paintSteps) return K.paint(d, size, classes);const g = K.paintSteps(d, size, classes);for (;;) {const r = g.next();if (r.done) return r.value;yield 'paint ' + r.value;}};
       const nearSize = 1024, cnv = yield* paintIn(nearSize, false), tex = new T.CanvasTexture(cnv);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});K.city.ground(mat);own.textures.push(tex);own.materials.push(mat);
       yield 'paint';
@@ -346,16 +346,16 @@
       let n = 0;
       while (performance.now() - t0 < 6 && n++ < 8) {
         let best = null, bd = reach;for (const A of S) if (A.level < 2) {const dd = dist(A, x, s);if (dd < bd) {bd = dd;best = A;}}
-        if (best) {if (!best.job) {best.job = buildNear(best);stats.loads++;}const q0 = performance.now(), r = best.job.next(), q = Math.round(performance.now() - q0);if (r.done) best.job = null;else stats.steps[r.value] = Math.max(stats.steps[r.value] || 0, q);continue;}
+        if (best) {if (!best.job) {best.job = buildNear(best);stats.loads++;}const q0 = performance.now(), r = best.job.next(), q = Math.round(performance.now() - q0);if (r.done) best.job = null;const lab = r.done ? 'finish' : r.value;stats.steps[lab] = Math.max(stats.steps[lab] || 0, q);continue;}
         let far = null, fd = DETAIL + 400;for (const A of S) if (!A.painted) {const dd = dist(A, x, s);if (dd < fd) {fd = dd;far = A;}}
-        if (far) {if (!far.pjob) far.pjob = level1(far);const q0 = performance.now(), r = far.pjob.next();if (r.done) far.pjob = null;stats.steps.far = Math.max(stats.steps.far || 0, Math.round(performance.now() - q0));continue;}
+        if (far) {if (!far.pjob) far.pjob = level1(far);const q0 = performance.now(), r = far.pjob.next();if (r.done) far.pjob = null;const lab = r.value || 'far';stats.steps[lab] = Math.max(stats.steps[lab] || 0, Math.round(performance.now() - q0));continue;}
         break;
       }
       const ms = performance.now() - t0;stats.stepMs = Math.round(ms * 10) / 10;stats.maxStepMs = Math.max(stats.maxStepMs, Math.round(ms));
     }
     // Build the tile at (x, s) and its neighbours' surfaces now (a teleport, a respawn, the start).
     function ensure(x, s, r = 60) {
-      for (const A of S) if (A.level < 2 && dist(A, x, s) < r) {if (!A.job) A.job = buildNear(A);while (A.job && !A.job.next().done);A.job = null;}
+      for (const A of S) if (A.level < 2 && dist(A, x, s) < r) {if (!A.job) A.job = buildNear(A);for (;;) {const q0 = performance.now(), q = A.job.next(), lab = q.done ? 'finish' : q.value;stats.steps[lab] = Math.max(stats.steps[lab] || 0, Math.round(performance.now() - q0));if (q.done) break;}A.job = null;}
     }
     // For the walk-in places (issue #219): the street surface of these tiles now (their floors are planned at the start), and a
     // building's roof height as the tile will build it (the centre of its outline, cut or not).
