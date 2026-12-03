@@ -143,7 +143,7 @@
     function setDetail(A, on) {
       if (A.detail === on) return;A.detail = on;A.farGround.visible = on;if (A.boxes) A.boxes.visible = on && A.level < 2;
       const r = big && bigRange.get(A.k);if (!r) return;
-      for (let i = r[0]; i < r[1]; i++) big.setMatrixAt(i, on ? bigList[i].m : ZERO);big.instanceMatrix.needsUpdate = true;
+      for (let i = r[0]; i < r[1]; i++) big.setMatrixAt(i, on ? ZERO : bigList[i].m);big.instanceMatrix.needsUpdate = true;
     }
     for (const A of S) {A.detail = true;setDetail(A, false);}
     const startMs = Math.round(performance.now() - t0);
