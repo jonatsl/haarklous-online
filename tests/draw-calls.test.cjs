@@ -86,3 +86,23 @@ test('scene-matrices: still things are not recomputed, moving things and their c
   // a matrix set by hand (matrixAutoUpdate off) is kept
   const sign = new T.Mesh();sign.matrixAutoUpdate = false;sign.matrix.makeTranslation(0, 3, 0);scene.add(sign);scene.updateMatrixWorld();assert.equal(sign.matrixWorld.elements[13], 3);
 });
+
+test('the firepit: still parts merged, the flames, embers, smoke and light stay, the bottles keep their shadow', () => {
+  const RM = require('../materials.js');
+  const real = (globalThis.RealMaterials || RM).create(T, {capabilities: {getMaxAnisotropy: () => 1}});
+  const plain = () => new T.MeshStandardMaterial(), lib = {concrete: plain, wood: plain, bark: plain, metal: plain, mergeStatic: real.mergeStatic};
+  const any = new Proxy(function () {}, {get: () => any, apply: () => any});
+  const doc = globalThis.document;globalThis.document = {createElement: () => ({getContext: () => any})};
+  require('../game-fire.js');
+  const f = globalThis.GameFire.create({T, lib, heightAt: () => 0, x: 3, z: 4});
+  let meshes = 0;f.group.traverse(o => {if (o.isMesh) meshes++;});
+  assert.ok(meshes < 20, 'meshes: ' + meshes);
+  assert.equal(f.group.children.filter(o => o.isPoints).length, 2);
+  assert.equal(f.group.children.filter(o => o.isPointLight).length, 1);
+  assert.equal(f.group.children.filter(o => o.isMesh && o.material.isShaderMaterial).length, 6);
+  const bottles = f.group.children.find(o => o.userData.merged && o.material.transparent);
+  assert.ok(bottles && bottles.castShadow);
+  f.update(1 / 30, 3, {position: new T.Vector3(10, 2, 10)});
+  f.throwLog({x: 6, z: 6});f.update(.1, 3, {position: new T.Vector3(10, 2, 10)});
+  globalThis.document = doc;
+});
