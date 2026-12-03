@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Traffic in the west (issue #219, 3 Dec 2026, branch `feat/west-traffic`): about 3,000 parked cars, vans, taxis and motorcycles and 330 bicycles and mopeds in the west that you can take, most in the centres (Majorstuen, Frogner, Skøyen, Lysaker, Jar, Bekkestua). The metro runs on through the west (line 3 through Jar and Bekkestua, line 2 to Røa and Østerås, lines 1 and 5 through Majorstuen), tram 13 through Skøyen to Lilleaker and the Frogner and Majorstuen trams, with stops, names on the map, timetables and rides. No moving car traffic.
+- Traffic in the west (issue #219, PR #221 (https://github.com/jonatsl/haarklous-online/pull/221), 3 Dec 2026): about 3,000 parked cars, vans, taxis and motorcycles and 330 bicycles and mopeds in the west that you can take, most in the centres (Majorstuen, Frogner, Skøyen, Lysaker, Jar, Bekkestua). The metro runs on through the west (line 3 through Jar and Bekkestua, line 2 to Røa and Østerås, lines 1 and 5 through Majorstuen), tram 13 through Skøyen to Lilleaker and the Frogner and Majorstuen trams, with stops, names on the map, timetables and rides. No moving car traffic.
 - Walk-in places in the west (issue #219 part 1, PR #220 (https://github.com/jonatsl/haarklous-online/pull/220), 3 Dec 2026): 41 shops, cafés, pubs, a church and other places at their real addresses at Majorstuen and Bogstadveien, Frogner, Vika, Skøyen, Røa, Lysaker, Jar and Bekkestua, on the big map like the others; six clothes shops and five barbers work with your look. Flats for sale in the west come in part 2.
 
 On `main`:
@@ -133,7 +133,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - The station roofs at open west stations stand on the natural ground; where the built tile lifts the street a little there can be a small step.
 - **Where:** `tools/make-west-parking.cjs` (new: fetch and plan) → `west-parking-data.js` (new) and `assets/osm/west-parking-osm.json.gz`; `game-fleet.js` (`extra`, `ready`, `touch`); `game-main.js` (fleet and transit hooks); `tools/fetch-transit.py` (box over the west) → `assets/osm/transit-osm.json.gz`; `tools/make-transit.cjs` (west rects, west walls) → `transit-data.js`; `transit-timetable.js`, `game-transit.js` (west ground and holes); `west-world.js` (small hook: honours `WEST.cuts`); `index.html`; tests `tests/west-traffic.test.cjs` (new), `tests/metro-entrances.test.cjs`.
 - **Checked:** Node tests; in headless Chrome on the built file: took a parked Volvo at Majorstuen and drove it; stood on the platform at Bekkestua, saw line 3 come in and open its doors, got on (□ Get on metro 3 to Kolsås), rode one stop to Gjønnes and got off; the big map and the minimap at Majorstuen.
-- **Status:** branch `feat/west-traffic`; part of issue #219; not merged.
+- **Status:** branch `feat/west-traffic`, PR #221 (https://github.com/jonatsl/haarklous-online/pull/221); part of issue #219; not merged.
 
 ### 2026-12-03 · Walk-in places in the west of Oslo (issue #219, part 1)
 - **What:** 41 shops, cafés, pubs, a church and other places in the west you can walk into, at their real addresses (OpenStreetMap), like the 87 in the centre (chain names in the game's own spelling, as there): glass front with a sign, opening hours, goods, staff, order at the counter. They show on the big map like the others.
