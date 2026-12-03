@@ -1,0 +1,70 @@
+// Fewer draw calls and a shadow map drawn only when needed (issue #242).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const warn = console.warn;console.warn = () => {};const T = require('../vendor/three.min.js');console.warn = warn;
+globalThis.document = globalThis.document || {createElement: () => ({getContext: () => new Proxy({}, {get: () => () => {}})})};
+const SC = require('../shadow-cache.js');
+
+test('snap and key', () => {
+  assert.equal(SC.snap(3.2), 4);assert.equal(SC.snap(-0.9), -0);assert.equal(SC.snap(10.99, 2), 10);
+  const d = new T.Vector3(.5, .6, .62);
+  assert.equal(SC.key(2, 0, 4, d, 42, 2048), SC.key(2, 0, 4, d.clone(), 42, 2048));
+  assert.notEqual(SC.key(2, 0, 4, d, 42, 2048), SC.key(2, 0, 4, d, 16, 2048));
+});
+
+test('the shadow map is drawn when a caster moves, comes or goes, and not when nothing changed', () => {
+  const renderer = {shadowMap: {enabled: true, autoUpdate: true, needsUpdate: false}};
+  const sun = new T.DirectionalLight(0xffffff, 1);sun.castShadow = true;
+  Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 240});sun.shadow.camera.updateProjectionMatrix();
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera();scene.add(sun, sun.target);
+  const box = () => {const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial());m.castShadow = true;scene.add(m);return m;};
+  const a = box(), b = box();b.position.set(10, 0, 0);
+  const dir = new T.Vector3(.4, .8, .45).normalize(), centre = new T.Vector3();
+  const C = SC.create({T, renderer, light: sun, every: 1e9});
+  assert.equal(renderer.shadowMap.autoUpdate, false);
+  const step = () => {renderer.shadowMap.needsUpdate = false;sun.target.position.copy(centre);sun.position.copy(centre).addScaledVector(dir, 110);scene.updateMatrixWorld();return C.frame(scene, camera, centre, dir, 40, 1 / 30);};
+  assert.equal(step(), true, 'the first frame draws');
+  assert.equal(renderer.shadowMap.needsUpdate, true);
+  assert.equal(step(), false, 'nothing changed');assert.equal(step(), false);
+  a.position.x += .01;assert.equal(step(), true, 'a caster moved');assert.equal(step(), false);
+  a.rotation.y = .3;assert.equal(step(), true, 'a caster turned');
+  b.visible = false;assert.equal(step(), true, 'a caster went');assert.equal(step(), false);
+  b.visible = true;assert.equal(step(), true, 'it came back');assert.equal(step(), false);
+  b.position.x = 500;assert.equal(step(), true, 'it left the box');assert.equal(step(), false);
+  b.position.x = 501;assert.equal(step(), false, 'moving outside the box changes nothing');
+  a.geometry.attributes.position.needsUpdate = true;assert.equal(step(), true, 'new vertices');
+  const c = box();c.castShadow = false;assert.equal(step(), false, 'a mesh that casts no shadow');
+  centre.set(2, 0, 0);assert.equal(step(), true, 'the box moved a step');assert.equal(step(), false);
+  dir.set(.41, .8, .45).normalize();assert.equal(step(), true, 'the sun moved');
+  C.force();assert.equal(step(), true, 'forced');
+  const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial(), 4);im.castShadow = true;im.frustumCulled = false;scene.add(im);
+  assert.equal(step(), true);assert.equal(step(), false);
+  im.setMatrixAt(0, new T.Matrix4().makeTranslation(1, 0, 0));im.instanceMatrix.needsUpdate = true;assert.equal(step(), true, 'instances moved');
+  im.count = 2;assert.equal(step(), true, 'fewer instances');assert.equal(step(), false);
+});
+
+test('mergeInto: towers alike become one mesh per material, in the right place', () => {
+  const RM = require('../materials.js');
+  const lib = (globalThis.RealMaterials || RM).create(T, {capabilities: {getMaxAnisotropy: () => 1}});
+  const red = new T.MeshStandardMaterial({color: 0xff0000}), blue = new T.MeshStandardMaterial({color: 0x0000ff});
+  const tower = (x, rot) => {const g = new T.Group();g.position.set(x, 0, 0);g.rotation.y = rot;const a = new T.Mesh(new T.BoxGeometry(1, 2, 1), red);a.position.set(0, 1, 0);const b = new T.Mesh(new T.BoxGeometry(1, 1, 1), blue);b.position.set(2, 0, 0);g.add(a, b);const door = new T.Mesh(new T.BoxGeometry(1, 2, .1), blue);door.userData.doorId = 'd';g.add(door);lib.mergeStatic(g, o => o.userData.doorId);return g;};
+  const scene = new T.Scene(), t1 = tower(0, 0), t2 = tower(10, Math.PI / 2);scene.add(t1, t2);
+  const target = new T.Group();scene.add(target);
+  assert.equal(lib.mergeInto(target, [t1, t2]), 2);
+  assert.equal(target.children.length, 2);
+  assert.equal(t1.children.length, 1);assert.equal(t1.children[0].userData.doorId, 'd');// the door stays
+  const redMesh = target.children.find(m => m.material === red), bb = new T.Box3().setFromBufferAttribute(redMesh.geometry.attributes.position);
+  assert.ok(Math.abs(bb.min.x + .5) < 1e-6 && Math.abs(bb.max.x - 10.5) < 1e-6 && Math.abs(bb.max.y - 2) < 1e-6, JSON.stringify(bb));
+  const blueMesh = target.children.find(m => m.material === blue), bb2 = new T.Box3().setFromBufferAttribute(blueMesh.geometry.attributes.position);
+  assert.ok(Math.abs(bb2.min.z + 2.5) < 1e-6, 'the turned tower\'s box is at z -2: ' + JSON.stringify(bb2));
+});
+
+test('wired: the script, the cache in game-main, the site and the stair towers', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');assert.match(html, /<script src="shadow-cache\.js"><\/script>/);
+  const main = fs.readFileSync(path.join(root, 'game-main.js'), 'utf8');
+  assert.match(main, /shadowCache\.frame\(scene, camera/);assert.match(main, /scene\.matrixWorldAutoUpdate = false/);assert.match(main, /lib\.mergeInto\(/);
+  assert.match(fs.readFileSync(path.join(root, 'game-site.js'), 'utf8'), /lib\.mergeStatic\(props\)/);
+});

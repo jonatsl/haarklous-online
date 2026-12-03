@@ -299,6 +299,37 @@
       });
       return buckets.size;
     }
+    // Merge the already merged meshes (mergeStatic's userData.merged children) of several groups into `target`, one mesh per
+    // material (issue #242: the neighbours' stair towers, built alike, become one mesh per material instead of one per tower).
+    // The groups must not move afterwards; their other children (doors …) stay where they are. Returns the number of meshes made.
+    function mergeInto(target, groups) {
+      target.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(target.matrixWorld).invert(), buckets = new Map(), v = new T.Vector3(), nm = new T.Matrix3();
+      for (const grp of groups) {
+        grp.updateMatrixWorld(true);
+        for (const o of [...grp.children]) {
+          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible) continue;
+          if (!buckets.has(o.material)) buckets.set(o.material, {list: [], n: 0, cast: false});
+          const b = buckets.get(o.material);b.list.push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]);b.n += o.geometry.attributes.position.count;b.cast = b.cast || o.castShadow;
+          grp.remove(o);
+        }
+      }
+      buckets.forEach((b, mat) => {
+        const pos = new Float32Array(b.n * 3), nor = new Float32Array(b.n * 3), uv = new Float32Array(b.n * 2);let k = 0;
+        for (const [g, m] of b.list) {
+          nm.getNormalMatrix(m);const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+          for (let i = 0; i < P.count; i++, k++) {
+            v.fromBufferAttribute(P, i).applyMatrix4(m);pos[k * 3] = v.x;pos[k * 3 + 1] = v.y;pos[k * 3 + 2] = v.z;
+            if (N) {v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();nor[k * 3] = v.x;nor[k * 3 + 1] = v.y;nor[k * 3 + 2] = v.z;} else nor[k * 3 + 1] = 1;
+            if (U) {uv[k * 2] = U.getX(i);uv[k * 2 + 1] = U.getY(i);}
+          }
+          g.dispose();
+        }
+        const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('normal', new T.BufferAttribute(nor, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.computeBoundingSphere();
+        const mesh = new T.Mesh(g, mat);mesh.castShadow = b.cast;mesh.receiveShadow = true;mesh.userData.merged = true;target.add(mesh);
+      });
+      return buckets.size;
+    }
 
     // ---------- Environment ----------
     // A soft daylit room: bright sky-coloured panels above and to one side, warm floor bounce.
@@ -314,7 +345,7 @@
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, rand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, rand};
   }
   return {create};
 });

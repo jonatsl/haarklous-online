@@ -152,28 +152,37 @@
     const sfx = (n, gain) => audio.sfx(n, gain === undefined ? {} : {gain});
     const ground = (x, z) => groundAt(x, z);
 
-    // ---- Soil mesh: 32 x 32-cell tiles, only changed tiles rebuilt (a few a frame), plus a skirt along the fence. ----
+    // ---- Soil mesh: 32 x 32-cell tiles, only changed tiles rebuilt (a few a frame), drawn in blocks; plus a skirt along the fence. ----
     const soilTex = lib.concrete(0xffffff);
     const soilMat = new T.MeshStandardMaterial({vertexColors: true, map: soilTex.map, normalMap: soilTex.normalMap, roughness: 1, metalness: 0});
     const cT = Math.cos(world.data ? world.data.geo.theta : 0), sT = Math.sin(world.data ? world.data.geo.theta : 0);
     const EX = {x: cT, z: -sT}, ES = {x: sT, z: cT};// world directions of local +x and +s
     const COL = {firm: [.5, .37, .24], loose: [.36, .25, .15], deep: [.64, .46, .29]};
-    const tiles = [];
-    function buildTile(ti, tj) {
-      const F = field, i0 = ti * TILE, j0 = tj * TILE, i1 = Math.min(F.nx - 1, i0 + TILE), j1 = Math.min(F.ns - 1, j0 + TILE), cw = i1 - i0 + 1, ch = j1 - j0 + 1;
-      let tile = tiles[tj * F.tilesX + ti];
-      if (!tile) {
-        const g = new T.BufferGeometry(), n = cw * ch;
-        g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3));
-        g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3));g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
-        const idx = [];for (let j = 0; j < ch - 1; j++) for (let i = 0; i < cw - 1; i++) {const a = j * cw + i, b = a + 1, c = a + cw, d = c + 1;idx.push(a, c, b, b, c, d);}
-        g.setIndex(idx);
-        const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
-        tile = tiles[tj * F.tilesX + ti] = {mesh: m, g, cw, ch, i0, j0};
+    // Soil tiles are drawn as blocks of BLK x BLK tiles, one mesh each (issue #242: 210 draw calls at home became about 15);
+    // a changed tile rewrites only its own part of the block's buffers (addUpdateRange).
+    const BLK = 4, blocks = new Map();
+    const tileSize = (ti, tj) => {const F = field, i0 = ti * TILE, j0 = tj * TILE, i1 = Math.min(F.nx - 1, i0 + TILE), j1 = Math.min(F.ns - 1, j0 + TILE);return {i0, j0, i1, j1, cw: i1 - i0 + 1, ch: j1 - j0 + 1};};
+    function blockOf(ti, tj) {
+      const F = field, bi = Math.floor(ti / BLK), bj = Math.floor(tj / BLK), key = bj * 4096 + bi;
+      let b = blocks.get(key);if (b) return b;
+      const offs = new Map(), idx = [];let nv = 0;
+      for (let y = bj * BLK; y < Math.min(F.tilesS, (bj + 1) * BLK); y++) for (let x = bi * BLK; x < Math.min(F.tilesX, (bi + 1) * BLK); x++) {
+        const t = tileSize(x, y);t.off = nv;offs.set(y * F.tilesX + x, t);
+        for (let j = 0; j < t.ch - 1; j++) for (let i = 0; i < t.cw - 1; i++) {const q = nv + j * t.cw + i, c = q + t.cw;idx.push(q, c, q + 1, q + 1, c, c + 1);}
+        nv += t.cw * t.ch;
       }
-      const P = tile.g.attributes.position.array, N = tile.g.attributes.normal.array, C = tile.g.attributes.color.array, U = tile.g.attributes.uv.array, H = F.H;
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(nv * 3), 3));g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nv * 3), 3));
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(nv * 3), 3));g.setAttribute('uv', new T.BufferAttribute(new Float32Array(nv * 2), 2));
+      g.setIndex(idx);
+      const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
+      b = {mesh: m, g, offs, bounds: true};blocks.set(key, b);return b;
+    }
+    function buildTile(ti, tj) {
+      const F = field, blk = blockOf(ti, tj), tile = blk.offs.get(tj * F.tilesX + ti), {i0, j0, i1, j1, cw} = tile, base = tile.off;
+      const A = blk.g.attributes, P = A.position.array, N = A.normal.array, C = A.color.array, U = A.uv.array, H = F.H;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const k = j * F.nx + i, o = (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
+        const k = j * F.nx + i, o = base + (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
         P[o * 3] = w.x;P[o * 3 + 1] = H[k];P[o * 3 + 2] = w.z;
         const gx = (H[j * F.nx + Math.min(F.nx - 1, i + 1)] - H[j * F.nx + Math.max(0, i - 1)]) / (2 * F.cell), gs = (H[Math.min(F.ns - 1, j + 1) * F.nx + i] - H[Math.max(0, j - 1) * F.nx + i]) / (2 * F.cell);
         let nx = -EX.x * gx - ES.x * gs, ny = 1, nz = -EX.z * gx - ES.z * gs;const l = Math.hypot(nx, ny, nz);nx /= l;ny /= l;nz /= l;
@@ -182,11 +191,13 @@
         const loose = clamp((H[k] - F.Firm[k]) / .3, 0, 1), deep = clamp((F.Base[k] - H[k] - .3) / 2, 0, 1);
         for (let c = 0; c < 3; c++) C[o * 3 + c] = (COL.firm[c] + (COL.loose[c] - COL.firm[c]) * loose) * (1 - deep) + COL.deep[c] * deep;
       }
-      for (const a of ['position', 'normal', 'color', 'uv']) tile.g.attributes[a].needsUpdate = true;
-      tile.g.computeBoundingSphere();tile.g.computeBoundingBox();
+      for (const a of ['position', 'normal', 'color', 'uv']) {const at = A[a];at.addUpdateRange(base * at.itemSize, tile.cw * tile.ch * at.itemSize);at.needsUpdate = true;}
+      blk.bounds = true;
     }
+    const soilBounds = () => {for (const b of blocks.values()) if (b.bounds) {b.g.computeBoundingSphere();b.g.computeBoundingBox();b.bounds = false;}};
     for (let tj = 0; tj < field.tilesS; tj++) for (let ti = 0; ti < field.tilesX; ti++) buildTile(ti, tj);
-    field.dirty.clear();
+    field.dirty.clear();soilBounds();
+    for (const b of blocks.values()) for (const at of Object.values(b.g.attributes)) at.clearUpdateRanges();// the first upload sends it all
     {
       // Skirt: hides the step down to the coarse far terrain along the fence.
       const pos = [], col = [], idx = [];
@@ -202,11 +213,14 @@
 
     // ---- Furniture: fence panels (walk and vehicle obstacles; the gate is a gap), offices, toilet, signs, pallets, lights. ----
     const obstacles = fenceObstacles(field, ground);
+    // The fence, offices, signs, lights and tracks never move: one merged mesh per material (issue #242: about 700 draw calls fewer).
+    const props = new T.Group();props.name = 'Site props (merged)';group.add(props);
     for (const p of field.props) {
       const g = models.prop(p.kind, p.len || 3.5);if (!g) continue;
-      g.position.set(p.x, ground(p.x, p.z) - .02, p.z);g.rotation.y = p.yaw;group.add(g);
+      g.position.set(p.x, ground(p.x, p.z) - .02, p.z);g.rotation.y = p.yaw;props.add(g);
     }
-    for (const tr of field.tracks) if (tr.length && models.track) {const m = models.track(tr);if (m) group.add(m);}
+    for (const tr of field.tracks) if (tr.length && models.track) {const m = models.track(tr);if (m) props.add(m);}
+    if (lib.mergeStatic) lib.mergeStatic(props);
 
     // ---- Machines ----
     const machines = [], loads = [];
@@ -661,7 +675,7 @@
     function update(dt) {
       field.step(dt);
       let budget = 6;for (const t of [...field.dirty]) {if (budget-- <= 0) break;buildTile(t % field.tilesX, Math.floor(t / field.tilesX));field.dirty.delete(t);}
-      syncLoads();
+      soilBounds();syncLoads();
     }
     return {field, group, machines, loads, obstacles, update, contains: (x, z, m) => field.contains(x, z, m), surface: (x, z) => field.surface(x, z)};
   }

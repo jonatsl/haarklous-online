@@ -2177,6 +2177,37 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       });
       return buckets.size;
     }
+    // Merge the already merged meshes (mergeStatic's userData.merged children) of several groups into `target`, one mesh per
+    // material (issue #242: the neighbours' stair towers, built alike, become one mesh per material instead of one per tower).
+    // The groups must not move afterwards; their other children (doors …) stay where they are. Returns the number of meshes made.
+    function mergeInto(target, groups) {
+      target.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(target.matrixWorld).invert(), buckets = new Map(), v = new T.Vector3(), nm = new T.Matrix3();
+      for (const grp of groups) {
+        grp.updateMatrixWorld(true);
+        for (const o of [...grp.children]) {
+          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible) continue;
+          if (!buckets.has(o.material)) buckets.set(o.material, {list: [], n: 0, cast: false});
+          const b = buckets.get(o.material);b.list.push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]);b.n += o.geometry.attributes.position.count;b.cast = b.cast || o.castShadow;
+          grp.remove(o);
+        }
+      }
+      buckets.forEach((b, mat) => {
+        const pos = new Float32Array(b.n * 3), nor = new Float32Array(b.n * 3), uv = new Float32Array(b.n * 2);let k = 0;
+        for (const [g, m] of b.list) {
+          nm.getNormalMatrix(m);const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+          for (let i = 0; i < P.count; i++, k++) {
+            v.fromBufferAttribute(P, i).applyMatrix4(m);pos[k * 3] = v.x;pos[k * 3 + 1] = v.y;pos[k * 3 + 2] = v.z;
+            if (N) {v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();nor[k * 3] = v.x;nor[k * 3 + 1] = v.y;nor[k * 3 + 2] = v.z;} else nor[k * 3 + 1] = 1;
+            if (U) {uv[k * 2] = U.getX(i);uv[k * 2 + 1] = U.getY(i);}
+          }
+          g.dispose();
+        }
+        const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('normal', new T.BufferAttribute(nor, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.computeBoundingSphere();
+        const mesh = new T.Mesh(g, mat);mesh.castShadow = b.cast;mesh.receiveShadow = true;mesh.userData.merged = true;target.add(mesh);
+      });
+      return buckets.size;
+    }
 
     // ---------- Environment ----------
     // A soft daylit room: bright sky-coloured panels above and to one side, warm floor bounce.
@@ -2192,9 +2223,77 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, rand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, rand};
   }
   return {create};
+});
+</script><script>/* The sun's shadow map is drawn only when it would look different (issue #242, speed 2).
+ * Before, three.js drew the whole shadow map every frame (about 1,300 draw calls at home). Now:
+ *   - the shadow box follows the player in steps of GRID metres (snap), so standing or walking slowly it does not move;
+ *   - each frame the casters the shadow map would draw are walked (the same choice as three.js: visible, castShadow, inside the
+ *     sun's box) and compared with the last drawing: a caster that moved, turned, changed shape, instances or material, came
+ *     in or went out means a new drawing; so do a new box position, sun direction, box size or map size;
+ *   - and a fresh drawing at least every `every` seconds, in case something changes in a way the walk cannot see.
+ * Moving things (your car, other players, doors, lifts, the tram, people) still cast moving shadows: when one of them is in
+ * the box, the map is drawn every frame, as before.
+ *   pure:    GRID, snap(v, grid), key(x, y, z, dir, reach, size) -> text
+ *   browser: create({T, renderer, light, every}) -> {frame(scene, camera, centre {x, y, z}, dir, reach, dt) -> drew?, force(),
+ *            stats {frames, draws}}
+ * The caller sets renderer.shadowMap.autoUpdate = false (create does) and places the light from centre (snapped) itself.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameShadowCache = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const GRID = 2;
+  const snap = (v, grid = GRID) => Math.round(v / grid) * grid;
+  const key = (x, y, z, dir, reach, size) => [x, y, z, Math.round(dir.x * 2000), Math.round(dir.y * 2000), Math.round(dir.z * 2000), reach, size].join(',');
+  // One number for a world matrix: any move or turn changes it.
+  const W = [1, 1.7, 2.3, 0, 3.1, 3.7, 4.3, 0, 5.3, 5.9, 6.7, 0, 7.1, 7.9, 8.3, 0];
+  const matrixSum = e => {let t = 0;for (let i = 0; i < 15; i++) if (W[i]) t += e[i] * W[i];return t;};
+
+  function create({T, renderer, light, every = 2}) {
+    renderer.shadowMap.autoUpdate = false;
+    const seen = new WeakMap(), sm = renderer.shadowMap;
+    let stamp = 0, lastCount = -1, lastKey = '', since = 0, forced = true;
+    const stats = {frames: 0, draws: 0};
+    let dirty = false, count = 0, cam = null, fr = null;
+    function visit(o) {
+      if (o.visible === false) return;
+      if ((o.isMesh || o.isLine || o.isPoints) && o.castShadow && o.layers.test(cam.layers) && (o.frustumCulled === false || fr.intersectsObject(o))) {
+        count++;
+        const g = o.geometry, m = o.material, a = g.attributes.position;
+        let v = (a ? a.version : 0) + (g.index ? g.index.version * 3 : 0) + g.drawRange.start * 7 + (g.drawRange.count === Infinity ? 0 : g.drawRange.count * 11);
+        if (o.isInstancedMesh) v += o.instanceMatrix.version * 13 + o.count * 17;
+        if (Array.isArray(m)) for (let i = 0; i < m.length; i++) v += m[i].id * 19 + m[i].version * 23 + i;
+        else if (m) v += m.id * 19 + m.version * 23;
+        if (o.morphTargetInfluences) for (let i = 0; i < o.morphTargetInfluences.length; i++) v += o.morphTargetInfluences[i] * (29 + i);
+        if (o.isSkinnedMesh) dirty = true;// bones: always draw
+        const t = matrixSum(o.matrixWorld.elements);
+        const r = seen.get(o);
+        if (!r) {seen.set(o, {t, v, s: stamp});dirty = true;}
+        else {if (r.t !== t || r.v !== v || r.s !== stamp - 1) dirty = true;r.t = t;r.v = v;r.s = stamp;}
+      }
+      const c = o.children;for (let i = 0; i < c.length; i++) visit(c[i]);
+    }
+    // Call before renderer.render(scene, camera), after the light and its target are placed. Returns whether the map is drawn.
+    function frame(scene, camera, centre, dir, reach, dt = 0) {
+      stats.frames++;stamp++;since += dt;
+      if (!sm.enabled || !light.castShadow) return false;
+      const k = key(centre.x, centre.y, centre.z, dir, reach, light.shadow.mapSize.x);
+      light.updateMatrixWorld();light.target.updateMatrixWorld();light.shadow.updateMatrices(light);
+      cam = camera;fr = light.shadow.getFrustum();dirty = false;count = 0;
+      visit(scene);
+      const draw = forced || dirty || count !== lastCount || k !== lastKey || since >= every;
+      lastCount = count;lastKey = k;
+      if (draw) {sm.needsUpdate = true;forced = false;since = 0;stats.draws++;}
+      return draw;
+    }
+    return {frame, force() {forced = true;}, stats, get count() {return lastCount;}};
+  }
+  return {GRID, snap, key, matrixSum, create};
 });
 </script><script>/* Furnishing for the realistic view: a generic living room and the bathroom as shown in the FINN listing
  * (white 15 cm wall tiles, wall-hung toilet in front of a tiled cistern box, white two-drawer vanity,
@@ -2443,12 +2542,21 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     return list;
   }
 
+  // Every tower uses the same materials (issue #242): fewer materials, and game-main can merge the towers into one mesh per material.
+  const SHARED = new WeakMap();
+  function materials(T, lib) {
+    if (SHARED.has(lib)) return SHARED.get(lib);
+    const M = {wallPaint: lib.plaster(0xe7e0cf), dado: lib.paint(0x52685a, .35), trim: lib.paint(0xefece4, .4), stone: lib.terrazzo(), brick: lib.brick(),
+      veneer: lib.wood(0x7a4a2a, .45), brass: lib.metal(0xc8a24a, .3), steel: lib.metal(0x2d3033, .5), handrailWood: lib.wood(0x5a3a22, .4), glass: lib.glass(),
+      panelWood: lib.wood(0x6d4126, .45), matFabric: lib.fabric(0x3c3631), mailMetal: lib.metal(0x6f7d74, .45), roof: lib.roof(), street: lib.wood(0x6b3f22, .4),
+      canopy: lib.concrete(0x9a9890), plate: lib.paint(0x1f3b5a, .5), board: lib.paint(0xc9b48a, .8),
+      globe: new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3})};
+    SHARED.set(lib, M);return M;
+  }
   function create({T, lib, own = true, id = 'own', wallTop = 3.35, homes = []}) {
     const group = new T.Group();group.name = own ? 'Stairwell (Haarklous plass 17A)' : `Stairwell ${id}`;
     const inspectables = [], doors = [], homeDoors = [];
-    const wallPaint = lib.plaster(0xe7e0cf), dado = lib.paint(0x52685a, .35), trim = lib.paint(0xefece4, .4), stone = lib.terrazzo(), brick = lib.brick();
-    const veneer = lib.wood(0x7a4a2a, .45), brass = lib.metal(0xc8a24a, .3), steel = lib.metal(0x2d3033, .5), handrailWood = lib.wood(0x5a3a22, .4), glass = lib.glass();
-    const panelWood = lib.wood(0x6d4126, .45), matFabric = lib.fabric(0x3c3631), mailMetal = lib.metal(0x6f7d74, .45);
+    const MS = materials(T, lib), {wallPaint, dado, trim, stone, brick, veneer, brass, steel, handrailWood, glass, panelWood, matFabric, mailMetal} = MS;
     const mesh = (geometry, material, x, y, z, parent = group) => {const m = new T.Mesh(geometry, material);m.position.set(x, y, z);m.castShadow = m.receiveShadow = true;parent.add(m);return m;};
     const box = (w, h, d, x, y, z, material, parent = group) => {if (w <= 0 || h <= 0 || d <= 0) return null;const m = mesh(new T.BoxGeometry(w, h, d), material, x, y, z, parent);lib.boxUV(m);return m;};
     const span = (x0, x1, y0, y1, z0, z1, material, parent) => box(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, material, parent);
@@ -2487,7 +2595,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     facade(XL, XA, y, wallTop);
     // Ceiling over the top landing (with a loft hatch) and the bay's own roof slab at the eaves.
     span(XL, XA, top, top + .25, ZE, ZF, wallMats());
-    span(XL - .1, XA + .1, wallTop, wallTop + .12, ZF - .1, ZO + .25, lib.roof());
+    span(XL - .1, XA + .1, wallTop, wallTop + .12, ZF - .1, ZO + .25, MS.roof);
     span(-.6, .3, top - .02, top, 5.6, 6.6, trim);
 
     // ---- Landings, half landings, flights.
@@ -2534,11 +2642,14 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         // The leaf is a little larger than the doorway and closes against the wall's flat side, so no gap shows round it.
         const lw = w + .05, hinge = new T.Group();hinge.position.set(flatFace - face * .03, yb, DOOR.z0 - .025);hinge.userData.noMerge = true;group.add(hinge);
         const leaf = new T.Mesh(new T.BoxGeometry(.045, 2.125, lw), veneer);leaf.position.set(0, 1.0625, lw / 2);leaf.castShadow = leaf.receiveShadow = true;lib.boxUV(leaf);hinge.add(leaf);
+        // The panels, handles and plates turn with the leaf: merged into one mesh per material under the hinge (issue #242).
+        const deco = new T.Group();hinge.add(deco);
         for (const f of [1, -1]) {
-          for (let p = 0; p < 3; p++) box(.004, .5, w - .2, f * .0245, .45 + p * .58, lw / 2, panelWood, hinge);
-          const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(f * .05, 1.02, lw - .12);hinge.add(handle);
-          box(.012, .14, .045, f * .029, 1.0, lw - .12, brass, hinge);
+          for (let p = 0; p < 3; p++) box(.004, .5, w - .2, f * .0245, .45 + p * .58, lw / 2, panelWood, deco);
+          const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(f * .05, 1.02, lw - .12);deco.add(handle);
+          box(.012, .14, .045, f * .029, 1.0, lw - .12, brass, deco);
         }
+        lib.mergeStatic(deco);
         const doorId = `home-${home.id}`;leaf.userData = {doorId, home: home.id, partName: `Flat door, floor ${n}`};inspectables.push(leaf);
         const door = {id: doorId, name: 'Flat door', hinge, leaf, open: false, openAngle: -face * Math.PI * .94, sound: 'flat', home: home.id};doors.push(door);
         // The plate beside the door (the owner's name, or the for-sale notice) is put up by game-homes.js.
@@ -2558,15 +2669,15 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
 
     // Street door: glazed timber door, hinged at x .3, opening into the stair hall.
     const streetHinge = new T.Group();streetHinge.position.set(STREET.x0 + .04, GROUND, ZW + .02);streetHinge.userData.noMerge = true;group.add(streetHinge);
-    const sw = STREET.x1 - STREET.x0 - .08, streetLeaf = box(sw, 2.05, .055, sw / 2, 1.04, 0, lib.wood(0x6b3f22, .4), streetHinge);
+    const sw = STREET.x1 - STREET.x0 - .08, streetLeaf = box(sw, 2.05, .055, sw / 2, 1.04, 0, MS.street, streetHinge);
     const streetGlass = box(sw - .24, 1.2, .012, sw / 2, 1.3, .0, glass, streetHinge);streetGlass.castShadow = false;
     box(.03, .22, .03, sw - .09, 1.05, .05, brass, streetHinge);box(.03, .22, .03, sw - .09, 1.05, -.05, brass, streetHinge);
     const doorId = `${id}-street-door`;streetLeaf.userData.doorId = streetGlass.userData.doorId = doorId;inspectables.push(streetLeaf, streetGlass);
     doors.push({id: doorId, name: 'Street door', hinge: streetHinge, leaf: streetLeaf, open: false, openAngle: Math.PI / 2 * .95, sound: 'street'});
-    span(STREET.x0 - .35, STREET.x1 + .35, GROUND + 2.55, GROUND + 2.62, ZO, ZO + .7, lib.concrete(0x9a9890));
-    if (own) box(.22, .16, .02, (STREET.x0 + STREET.x1) / 2, GROUND + 2.75, ZO + .012, lib.paint(0x1f3b5a, .5));
+    span(STREET.x0 - .35, STREET.x1 + .35, GROUND + 2.55, GROUND + 2.62, ZO, ZO + .7, MS.canopy);
+    if (own) box(.22, .16, .02, (STREET.x0 + STREET.x1) / 2, GROUND + 2.75, ZO + .012, MS.plate);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {box(.06, .3, .34, X0 + .03, GROUND + 1.1 + j * .32, 9.35 + i * .36, mailMetal);box(.004, .03, .2, X0 + .062, GROUND + 1.22 + j * .32, 9.35 + i * .36, steel);}
-    box(.02, .7, .9, X0 + .01, GROUND + 1.4, 9.1, lib.paint(0xc9b48a, .8));
+    box(.02, .7, .9, X0 + .01, GROUND + 1.4, 9.1, MS.board);
     for (let n = 1; n <= TOP; n++) {
       const yb = levelY(n);
       // The painted band stops at the doorway of a flat you can go into.
@@ -2575,7 +2686,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       if (n < TOP || !own) band(X1 - .006, X1, 1);
     }
     for (let n = 0; n < TOP; n++) {const yh = levelY(n) + HALF;span(X0, X0 + .006, yh, yh + 1.1, ZH, ZW, dado);span(X1 - .006, X1, yh, yh + 1.1, ZH, ZW, dado);}
-    const globe = new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3});
+    const globe = MS.globe;
     for (let n = 1; n <= TOP; n++) mesh(new T.SphereGeometry(.11, 14, 10), globe, .1, levelY(n) + 2.45, 6.2);
     for (let n = 0; n < TOP; n++) mesh(new T.SphereGeometry(.11, 14, 10), globe, .1, levelY(n) + HALF + 2.45, 10.0);
     mesh(new T.SphereGeometry(.09, 12, 10), globe, (STREET.x0 + STREET.x1) / 2 + .7, GROUND + 2.35, ZO + .12);
@@ -19499,28 +19610,37 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     const sfx = (n, gain) => audio.sfx(n, gain === undefined ? {} : {gain});
     const ground = (x, z) => groundAt(x, z);
 
-    // ---- Soil mesh: 32 x 32-cell tiles, only changed tiles rebuilt (a few a frame), plus a skirt along the fence. ----
+    // ---- Soil mesh: 32 x 32-cell tiles, only changed tiles rebuilt (a few a frame), drawn in blocks; plus a skirt along the fence. ----
     const soilTex = lib.concrete(0xffffff);
     const soilMat = new T.MeshStandardMaterial({vertexColors: true, map: soilTex.map, normalMap: soilTex.normalMap, roughness: 1, metalness: 0});
     const cT = Math.cos(world.data ? world.data.geo.theta : 0), sT = Math.sin(world.data ? world.data.geo.theta : 0);
     const EX = {x: cT, z: -sT}, ES = {x: sT, z: cT};// world directions of local +x and +s
     const COL = {firm: [.5, .37, .24], loose: [.36, .25, .15], deep: [.64, .46, .29]};
-    const tiles = [];
-    function buildTile(ti, tj) {
-      const F = field, i0 = ti * TILE, j0 = tj * TILE, i1 = Math.min(F.nx - 1, i0 + TILE), j1 = Math.min(F.ns - 1, j0 + TILE), cw = i1 - i0 + 1, ch = j1 - j0 + 1;
-      let tile = tiles[tj * F.tilesX + ti];
-      if (!tile) {
-        const g = new T.BufferGeometry(), n = cw * ch;
-        g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3));
-        g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3));g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
-        const idx = [];for (let j = 0; j < ch - 1; j++) for (let i = 0; i < cw - 1; i++) {const a = j * cw + i, b = a + 1, c = a + cw, d = c + 1;idx.push(a, c, b, b, c, d);}
-        g.setIndex(idx);
-        const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
-        tile = tiles[tj * F.tilesX + ti] = {mesh: m, g, cw, ch, i0, j0};
+    // Soil tiles are drawn as blocks of BLK x BLK tiles, one mesh each (issue #242: 210 draw calls at home became about 15);
+    // a changed tile rewrites only its own part of the block's buffers (addUpdateRange).
+    const BLK = 4, blocks = new Map();
+    const tileSize = (ti, tj) => {const F = field, i0 = ti * TILE, j0 = tj * TILE, i1 = Math.min(F.nx - 1, i0 + TILE), j1 = Math.min(F.ns - 1, j0 + TILE);return {i0, j0, i1, j1, cw: i1 - i0 + 1, ch: j1 - j0 + 1};};
+    function blockOf(ti, tj) {
+      const F = field, bi = Math.floor(ti / BLK), bj = Math.floor(tj / BLK), key = bj * 4096 + bi;
+      let b = blocks.get(key);if (b) return b;
+      const offs = new Map(), idx = [];let nv = 0;
+      for (let y = bj * BLK; y < Math.min(F.tilesS, (bj + 1) * BLK); y++) for (let x = bi * BLK; x < Math.min(F.tilesX, (bi + 1) * BLK); x++) {
+        const t = tileSize(x, y);t.off = nv;offs.set(y * F.tilesX + x, t);
+        for (let j = 0; j < t.ch - 1; j++) for (let i = 0; i < t.cw - 1; i++) {const q = nv + j * t.cw + i, c = q + t.cw;idx.push(q, c, q + 1, q + 1, c, c + 1);}
+        nv += t.cw * t.ch;
       }
-      const P = tile.g.attributes.position.array, N = tile.g.attributes.normal.array, C = tile.g.attributes.color.array, U = tile.g.attributes.uv.array, H = F.H;
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(nv * 3), 3));g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nv * 3), 3));
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(nv * 3), 3));g.setAttribute('uv', new T.BufferAttribute(new Float32Array(nv * 2), 2));
+      g.setIndex(idx);
+      const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
+      b = {mesh: m, g, offs, bounds: true};blocks.set(key, b);return b;
+    }
+    function buildTile(ti, tj) {
+      const F = field, blk = blockOf(ti, tj), tile = blk.offs.get(tj * F.tilesX + ti), {i0, j0, i1, j1, cw} = tile, base = tile.off;
+      const A = blk.g.attributes, P = A.position.array, N = A.normal.array, C = A.color.array, U = A.uv.array, H = F.H;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const k = j * F.nx + i, o = (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
+        const k = j * F.nx + i, o = base + (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
         P[o * 3] = w.x;P[o * 3 + 1] = H[k];P[o * 3 + 2] = w.z;
         const gx = (H[j * F.nx + Math.min(F.nx - 1, i + 1)] - H[j * F.nx + Math.max(0, i - 1)]) / (2 * F.cell), gs = (H[Math.min(F.ns - 1, j + 1) * F.nx + i] - H[Math.max(0, j - 1) * F.nx + i]) / (2 * F.cell);
         let nx = -EX.x * gx - ES.x * gs, ny = 1, nz = -EX.z * gx - ES.z * gs;const l = Math.hypot(nx, ny, nz);nx /= l;ny /= l;nz /= l;
@@ -19529,11 +19649,13 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
         const loose = clamp((H[k] - F.Firm[k]) / .3, 0, 1), deep = clamp((F.Base[k] - H[k] - .3) / 2, 0, 1);
         for (let c = 0; c < 3; c++) C[o * 3 + c] = (COL.firm[c] + (COL.loose[c] - COL.firm[c]) * loose) * (1 - deep) + COL.deep[c] * deep;
       }
-      for (const a of ['position', 'normal', 'color', 'uv']) tile.g.attributes[a].needsUpdate = true;
-      tile.g.computeBoundingSphere();tile.g.computeBoundingBox();
+      for (const a of ['position', 'normal', 'color', 'uv']) {const at = A[a];at.addUpdateRange(base * at.itemSize, tile.cw * tile.ch * at.itemSize);at.needsUpdate = true;}
+      blk.bounds = true;
     }
+    const soilBounds = () => {for (const b of blocks.values()) if (b.bounds) {b.g.computeBoundingSphere();b.g.computeBoundingBox();b.bounds = false;}};
     for (let tj = 0; tj < field.tilesS; tj++) for (let ti = 0; ti < field.tilesX; ti++) buildTile(ti, tj);
-    field.dirty.clear();
+    field.dirty.clear();soilBounds();
+    for (const b of blocks.values()) for (const at of Object.values(b.g.attributes)) at.clearUpdateRanges();// the first upload sends it all
     {
       // Skirt: hides the step down to the coarse far terrain along the fence.
       const pos = [], col = [], idx = [];
@@ -19549,11 +19671,14 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
 
     // ---- Furniture: fence panels (walk and vehicle obstacles; the gate is a gap), offices, toilet, signs, pallets, lights. ----
     const obstacles = fenceObstacles(field, ground);
+    // The fence, offices, signs, lights and tracks never move: one merged mesh per material (issue #242: about 700 draw calls fewer).
+    const props = new T.Group();props.name = 'Site props (merged)';group.add(props);
     for (const p of field.props) {
       const g = models.prop(p.kind, p.len || 3.5);if (!g) continue;
-      g.position.set(p.x, ground(p.x, p.z) - .02, p.z);g.rotation.y = p.yaw;group.add(g);
+      g.position.set(p.x, ground(p.x, p.z) - .02, p.z);g.rotation.y = p.yaw;props.add(g);
     }
-    for (const tr of field.tracks) if (tr.length && models.track) {const m = models.track(tr);if (m) group.add(m);}
+    for (const tr of field.tracks) if (tr.length && models.track) {const m = models.track(tr);if (m) props.add(m);}
+    if (lib.mergeStatic) lib.mergeStatic(props);
 
     // ---- Machines ----
     const machines = [], loads = [];
@@ -20008,7 +20133,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     function update(dt) {
       field.step(dt);
       let budget = 6;for (const t of [...field.dirty]) {if (budget-- <= 0) break;buildTile(t % field.tilesX, Math.floor(t / field.tilesX));field.dirty.delete(t);}
-      syncLoads();
+      soilBounds();syncLoads();
     }
     return {field, group, machines, loads, obstacles, update, contains: (x, z, m) => field.contains(x, z, m), surface: (x, z) => field.surface(x, z)};
   }
@@ -44269,6 +44394,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const sun = new T.DirectionalLight(0xfff3e0, 3.4);sun.castShadow = true;sun.shadow.mapSize.set(2048, 2048);sun.shadow.bias = -.0004;
   // normalBias removes the striped "shadow acne" that flickered on interior walls.
   sun.shadow.normalBias = .035;scene.add(sun, sun.target);
+  // The shadow map is drawn only when something in it changed (issue #242, shadow-cache.js); the scene's matrices are updated once a frame in renderFrame.
+  const shadowCache = window.GameShadowCache.create({T, renderer, light: sun});scene.matrixWorldAutoUpdate = false;
   const sky = new T.HemisphereLight(0xe3f4ff, 0xb9b09c, 1.7);scene.add(sky);
   const towerLamp = new T.PointLight(0xffe9c8, 0, 7, 1.6);scene.add(towerLamp);
 
@@ -44562,6 +44689,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const shootTargets = [];[apt.group, ownStair.group].forEach(g => g.traverse(o => {if (o.isMesh && !(o.material.transparent) && o.visible) shootTargets.push(o);}));
   const interactables = [];[apt.group, ...towers.map(t => t.stair.group)].forEach(g => g.traverse(o => {if (o.isMesh && (o.userData.doorId || o.userData.lockedDoor)) interactables.push(o);}));
   apt.drinks.forEach(d => d.object.traverse(o => {if (o.isMesh) {o.userData.drink = d;interactables.push(o);}}));
+  // The neighbours' stair towers never move: their walls, stairs and rails become one mesh per material for all of them (issue #242).
+  {const sg = new T.Group();sg.name = 'Stair towers (merged)';scene.add(sg);lib.mergeInto(sg, towers.filter(t => !t.own).map(t => t.stair.group));}
   interactables.push(...stash.hitboxes, ...shops.hitboxes, ...gyms.flatMap(g => g.hitboxes), ...(storgata ? storgata.hitboxes : []));
   interactables.push(...grl.flatMap(m => m.hitboxes || []), ...(homes ? homes.hitboxes : []));
   // Beds and your spawn point (issue #185, game-beds.js). A flat's bed counts as yours once the server's list says so.
@@ -45971,7 +46100,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   $('imagery').onchange = e => {try {localStorage.setItem('haarklous-aerial-imagery-v1', e.target.checked ? 'on' : 'off');} catch {}world.setImagery(e.target.checked);};
   let quality = 1;try {quality = +(localStorage.getItem('haarklous-quality') ?? 1);} catch {}
   $('quality').onchange = e => {quality = +e.target.value;try {localStorage.setItem('haarklous-quality', String(quality));} catch {}applyQuality();};
-  function applyQuality() {sun.castShadow = quality > 0;sun.shadow.mapSize.set(quality > 1 ? 4096 : 2048, quality > 1 ? 4096 : 2048);if (sun.shadow.map) {sun.shadow.map.dispose();sun.shadow.map = null;}pixelRatio = Math.min(window.devicePixelRatio || 1, [.8, 1.25, 2][quality]);renderer.setPixelRatio(pixelRatio);resize();}
+  function applyQuality() {sun.castShadow = quality > 0;sun.shadow.mapSize.set(quality > 1 ? 4096 : 2048, quality > 1 ? 4096 : 2048);if (sun.shadow.map) {sun.shadow.map.dispose();sun.shadow.map = null;}shadowCache.force();pixelRatio = Math.min(window.devicePixelRatio || 1, [.8, 1.25, 2][quality]);renderer.setPixelRatio(pixelRatio);resize();}
 
   // ---------- Frame update ----------
   const clock = new T.Clock();let fpsAvg = 30, lowFrames = 0, ambienceTimer = 0, promptTimer = 0, cullT = 0, remoteDyn = false, fireSoundT = 0;
@@ -47083,7 +47212,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       scene.fog.color.setHex(tDeep ? 0x1d1f22 : inTunnels ? 0x0c0d0e : 0x0a0807);scene.fog.density = tDeep ? .009 : inTunnels ? .03 : .045;
     } else if (deepSaved) {deepSaved = null;light.apply();}
     // Eyes get used to the dark: more exposure deep down.
-    if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;renderer.shadowMap.autoUpdate = !deep;renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : light.exposure;}
+    if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;shadowCache.force();if (deep) renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : light.exposure;}
   }
   // Climbing a ladder between the tunnels and a hatch in the street (issue #188): you can look round on the way.
   function tunnelClimb(dt, input) {
@@ -47135,10 +47264,13 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function renderFrame(dt, t, forPhoto = false) {
     // Sun shadow frustum follows the player (wide outdoors, tight indoors for crisp shadows).
     const flying = player.mode === 'drone' || player.vehicle?.aircraft, indoor = !flying && (inApartment() || towerAt(player.x, player.z, player.feet) || !!(mgl && mgl.inside(player.x, player.z, player.feet)) || !!(homes && homes.inside(player.x, player.z, player.feet)) || !!gym.zoneAt(player, player.feet) || catacomb?.state.inside || tunnels?.state.inside || !!(rathkes && rathkes.inside(player.x, player.z, player.feet)) || !!(police && police.inside(player.x, player.z, player.feet)) || !!(places && places.inside(player.x, player.z, player.feet))), reach = indoor ? 16 : 42;
-    if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
+    if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);
+    {const p = sun.target.position, snap = window.GameShadowCache.snap;p.set(snap(p.x), snap(p.y), snap(p.z));}// in 2 m steps: the shadow map is drawn again only when needed (issue #242)
+    sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
     if (sun.shadow.camera.right !== reach) {Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: indoor ? 100 : 240});sun.shadow.camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
+    scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
