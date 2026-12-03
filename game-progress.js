@@ -23,7 +23,8 @@
   else root.GameProgress = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1'];
+  // haarklous-real-light-v1 and haarklous-snow-ground-v1: the pause menu's Real light and Snow on the ground (issues #190, #191).
+  const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1', 'haarklous-real-light-v1', 'haarklous-snow-ground-v1'];
   // haarklous-storgata-v1 (issue #65): the quests of the people at Kiwi Storgata and the magic powers you have learned.
   // haarklous-underground-v1 (issue #188): the tunnels under Oslo you have seen (map bits), the hatches you opened, the ducks you found.
   // haarklous-spawn-v1 (issue #185): the bed you sleep in, your spawn point (game-beds.js); the account's own one wins.
