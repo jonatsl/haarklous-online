@@ -30,7 +30,7 @@
   const DEPTH = 6.2, PIECE = 8, CLUSTER = 16, MITRE = 32 * Math.PI / 180;
   // Corridor kinds: half-width w, ceiling h. utility = the photo's tunnel; dark = an older side tunnel with few lamps; brick = the old
   // sewer; wide = the room at the end of the video; stub = a side passage to a ladder shaft or a room.
-  const STYLE = {utility: {w: 1.5, h: 2.75}, dark: {w: 1.2, h: 2.5}, brick: {w: 1.05, h: 2.45}, wide: {w: 3.25, h: 2.55}, stub: {w: .8, h: 2.4}, shaftlink: {w: 1.0, h: 2.75}};
+  const STYLE = {utility: {w: 1.3, h: 2.5}, dark: {w: 1.2, h: 2.5}, brick: {w: 1.05, h: 2.45}, wide: {w: 3.25, h: 2.55}, stub: {w: .8, h: 2.4}, shaftlink: {w: 1.0, h: 2.75}};
   const INNER = .62;// the walkway in a utility tunnel: racks and pipes beyond ±0.62 m
   // The other ways in: a target spot by a street or square; the hatch is put on the pavement beside the nearest tunnel.
   const HATCHES = [
@@ -543,13 +543,13 @@
     // ---------- Lamps: tube lamps on the ceiling of the lit tunnels and rooms; a few flicker ----------
     const lamps = [];
     {
-      const spacing = {utility: 7.5, wide: 6, dark: 26, brick: 13, stub: 99};
+      const spacing = {utility: 9, wide: 6, dark: 26, brick: 13, stub: 99};
       for (const c of chains) {
         const sp = spacing[c.style];let next = c.style === 'stub' ? 99 : 2.5 + rnd() * 2;
         for (const p of c.pieces) {
           while (next < p.chainage + p.len) {
             const u = (next - p.chainage) / p.len;if (u >= 0) {const off = c.style === 'utility' ? -.35 : 0, q = p.at(u, off);
-              lamps.push({x: q[0], s: q[1], y: p.y0 + (p.y1 - p.y0) * u + p.h - .1, dir: p.d, space: p.space, i: c.style === 'dark' ? .55 : c.style === 'brick' ? .75 : 1, flicker: rnd() < .06 ? 1 + Math.floor(rnd() * 3) : 0, tube: true});}
+              lamps.push({x: q[0], s: q[1], y: p.y0 + (p.y1 - p.y0) * u + p.h - .1, dir: p.d, space: p.space, i: c.style === 'dark' ? .55 : c.style === 'brick' ? .75 : c.style === 'utility' ? 1.8 : 1, flicker: rnd() < .06 ? 1 + Math.floor(rnd() * 2) : 0, tube: true});}
             next += sp;
           }
         }

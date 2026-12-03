@@ -15,7 +15,10 @@ test('the account form is checked before anything is sent', () => {
 });
 
 test('accounts are offered only where the Worker serves the page', () => {
+  assert.equal(A.available({protocol: 'https:', hostname: 'haarklous-online.no'}), true);
+  assert.equal(A.available({protocol: 'https:', hostname: 'www.haarklous-online.no'}), true);
   assert.equal(A.available({protocol: 'https:', hostname: 'haarklous-online.server-smoke.workers.dev'}), true);
+  assert.equal(A.available({protocol: 'https:', hostname: 'not-haarklous-online.no'}), false);
   assert.equal(A.available({protocol: 'http:', hostname: 'localhost'}), true);
   assert.equal(A.available({protocol: 'file:', hostname: ''}), false);
   assert.equal(A.available({protocol: 'https:', hostname: 'example.com'}), false);

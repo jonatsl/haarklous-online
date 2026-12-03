@@ -30,7 +30,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.server-smoke.workers.dev)'
+AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)'
 OSM_FILE = os.path.join(ROOT, 'assets/osm/akerselva-osm.json.gz')
 DTM_FILE = os.path.join(ROOT, 'assets/osm/akerselva-dtm-2m.png')
 STEP = 4.0

@@ -18,6 +18,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Walk or cycle Akerselva – turvei, a path along the river from Bjølsen to Vaterland.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
+- Walk into about 85 real shops, cafés, pubs and churches, at their real addresses in the centre and near home.
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
 - With the money you earn you can buy a flat. It is yours alone: nobody else can own it or unlock its door.
 - Turn on Real light in the pause menu and the game follows the real time in Oslo: dark nights with lit windows and street lamps. Snow can lie on the ground.
@@ -27,7 +28,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 
 ## Play
 
-- Online: open https://haarklous-online.server-smoke.workers.dev.
+- Online: open https://haarklous-online.no.
 - On this PC: double-click `PLAY-Controller-Windows.cmd`, or open `haarklous-game.html` in Chrome, Edge or Firefox.
 - To play with friends, give them your lobby code from the pause menu.
 - With an account you can add friends (pause menu → Friends, L1 or N). You see when they are online, and you can invite them to your lobby or join theirs.
@@ -39,7 +40,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Press ✕ or Space to jump. Hold it to jump higher. Jump at a ledge to climb up onto it.
 - Press □ or E to use things (doors, vehicles, games, the record player and TV). Tap □ on a chair to carry it, hold □ to sit on it.
 - In a vehicle, press R3 or V to change between first person and third person (the camera behind you).
-- Press Options or Esc to pause. The start screen and the pause screen show all of the controls.
+- Press Options or Esc to pause. The start and pause screens show all of the controls, with a picture of the controller and the keyboard (click a button to see what it does), and "I play with": the game then shows the buttons of your controller or your keyboard.
 
 ## For developers
 
