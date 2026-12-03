@@ -49,12 +49,12 @@ test('far windows: a building\'s number rides in the size\'s decimals, the same 
   assert.equal(new Set(sizes.values()).size, 3, 'each building its own number');
 });
 
-test('towers of 50 m or more: lit densely, with a ring of light round the top', () => {
+test('towers of 50 m or more: lit more densely, with a ring of light round the top', () => {
   const ring = [[0, 0], [40, 0], [40, 30], [0, 30]], tower = {ring, base: 0, top: 110}, block = {ring, base: 0, top: 30};
   const t = NL.officeLights([tower]), b = NL.officeLights([block]);
   const crown = [];for (let i = 0; i < t.pos.length / 3; i++) if (Math.abs(t.pos[i * 3 + 1] - 109.2) < 1e-6) crown.push(i);
   assert.ok(crown.length >= 30, `${crown.length} crown lights`);assert.ok(crown.every(i => t.info[i * 3 + 1] === 0), 'on as soon as it is dark');
-  assert.ok(t.pos.length / 3 / 110 > 3 * (b.pos.length / 3 / 30), 'far more lights per metre of height than an office block');
+  assert.ok(t.pos.length / 3 / 110 > 1.4 * (b.pos.length / 3 / 30), 'more lights per metre of height than an office block');
   for (let i = 0; i < b.pos.length / 3; i++) assert.ok(b.pos[i * 3 + 1] < 29, 'no crown under 50 m');
 });
 

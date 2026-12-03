@@ -24743,7 +24743,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
  *   NightLights.lampPoints(lamps, yAt) -> {pos, col, info, farInfo}   NightLights.LAMP_COLOURS
  *     farInfo: the same with kind 3 + 0.45 × q (the far field's street lamps; size 2.2 main road, 1.8 street, 1.6 path)
  *   NightLights.officeLights(buildings) -> {pos, col, info}: the big offices and towers lit cool-white, seen from far (issue #228);
- *     towers of 50 m or more (Oslo Plaza, Postgirobygget, the Barcode row) lit densely, with a ring of light round the top (issue #237)
+ *     towers of 50 m or more (Oslo Plaza, Postgirobygget, the Barcode row) lit more densely, with a ring of light round the top (issue #237)
  *   NightLights.landmarkLights(landmarks, yAt) -> {pos, col, info}: the district landmarks' own lights (issue #237): the Opera's
  *     glass foyer (warm white, its ring's walls up to 11 m) and MUNCH's leaning slab (cool white, every 4 m storey); others none
  * Browser part: NightLights.create({T, world, renderer}) -> {
@@ -24800,22 +24800,22 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   // of the centre stand out white-blue in the owner's photo from Grefsenkollen): buildings 24 m or more high with 600 m² or more
   // of plan (or 40 m or more), one cool-white point every 12 m of wall on every other storey, about a third of them lit, not thinned
   // with distance (kind 0). Towers of 50 m or more (issue #237: Oslo Plaza, Postgirobygget, the Barcode row are what you pick out
-  // from the hill) are lit more densely, a point every 7 m on every storey, about 45 % lit, and a ring of bright cool light round
-  // the top every 4 m. -> {pos, col, info}
+  // from the hill) are lit a little more densely (a point every 10 m, about 45 % lit, more of them cool) with a ring of bright cool
+  // light round the top every 4 m. -> {pos, col, info}
   function officeLights(buildings, {seed = 228} = {}) {
     const pos = [], col = [], info = [];
     buildings.forEach((b, bi) => {
       const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
       const h = b.top - b.base;if (h < 24 || (Math.abs(signedArea(ring)) < 600 && h < 40)) return;
-      const cw = signedArea(ring) > 0, tower = h >= 50, du = tower ? 7 : 12, df = tower ? 1 : 2, keep = tower ? .45 : .32;
+      const cw = signedArea(ring) > 0, tower = h >= 50, du = tower ? 10 : 12, keep = tower ? .45 : .32;
       for (let e = 0; e < ring.length; e++) {
         const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
         const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len;
         if (tower && len > 1) for (let u = 1; u < len; u += 4) {const t = u / len;pos.push(a[0] + (c[0] - a[0]) * t + nx, b.top - .8, a[1] + (c[1] - a[1]) * t + ns);col.push(1.9, 2.3, 3.0);info.push(1.8, 0, 0);}
         if (len < 6) continue;
-        for (let u = 4; u < len - 2; u += du) for (let f = 1; f * 3.3 < h - 2; f += df) {
+        for (let u = 4; u < len - 2; u += du) for (let f = 1; f * 3.3 < h - 2; f += 2) {
           const r = hash3(bi * 37 + seed, e * 131 + Math.round(u), f);if (r > keep) continue;
-          const t = u / len, k = .5 + .35 * hash3(bi, e, f * 7 + seed), cool = r < .14;
+          const t = u / len, k = .5 + .35 * hash3(bi, e, f * 7 + seed), cool = r < (tower ? .25 : .14);
           pos.push(a[0] + (c[0] - a[0]) * t + nx * .8, b.base + f * 3.3, a[1] + (c[1] - a[1]) * t + ns * .8);
           col.push((cool ? 1.6 : 2.3) * k, (cool ? 2.0 : 2.35) * k, (cool ? 2.8 : 2.4) * k);info.push(1.4, r * 1.8, 0);
         }
