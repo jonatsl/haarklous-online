@@ -155,6 +155,9 @@
         // Exactly one side lies inside this floor; the edge is a barrier unless the other side continues it.
         const outside=inside(sides[0],floor.points)&&!inside(sides[1],floor.points)?sides[1]:inside(sides[1],floor.points)&&!inside(sides[0],floor.points)?sides[0]:null;
         if (outside && covered(outside,height,floor)) continue;
+        // A low floor that says so (steppable: a shop's entrance slab on the pavement, issue #231) is stepped onto from the side: its edge is
+        // no barrier where the floor across it is less than a step lower or higher.
+        if (outside && floor.steppable && floorsAt(outside).some(f=>f!==floor && nearBounds(outside,f.bounds,EPS) && inside(outside,f.points) && Math.abs(f.surface(outside)-height)<STEP-.06)) continue;
         if (!outside && floorsAt(middle).some(f=>f!==floor && inside(middle,f.points) && Math.abs(f.surface(middle)-height)<JOIN && inside(sides[0],f.points) && inside(sides[1],f.points))) continue;
         result.push({a:start,b:end,floor});
       }
@@ -164,7 +167,7 @@
   function createWorld({floors=[],obstacles=[],radius=.16,clearance=.08}={}) {
     const copyPoints=points=>points.map(p=>({x:p.x,z:p.z}));
     const world={
-      floors:floors.map(f=>{const copy={points:copyPoints(f.points),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:f.slope?{x:f.slope.x||0,z:f.slope.z||0,origin:{...(f.slope.origin||{x:0,z:0})}}:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind};copy.surface=surfaceFunction(copy);return copy;}),
+      floors:floors.map(f=>{const copy={points:copyPoints(f.points),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:f.slope?{x:f.slope.x||0,z:f.slope.z||0,origin:{...(f.slope.origin||{x:0,z:0})}}:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind,steppable:!!f.steppable};copy.surface=surfaceFunction(copy);return copy;}),
       obstacles:obstacles.map(o=>({points:copyPoints(o.points),bounds:bounds(o.points),minY:o.minY ?? -Infinity,maxY:o.maxY ?? Infinity,kind:o.kind,noJump:!!o.noJump,voids:o.voids&&o.voids.length?o.voids.map(v=>({points:copyPoints(v.points),bounds:bounds(v.points),minY:v.minY ?? -Infinity,maxY:v.maxY ?? Infinity})):null})),
       radius,clearance
     };

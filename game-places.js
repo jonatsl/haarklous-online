@@ -537,7 +537,10 @@
     const o = Wd(aDoor, 0), q = Wd(aDoor, 1), grad = rise / rl, hw = half + .35;
     // (prep.ownEntrance: the module's own floor meets the door at the room's height: a flat walk floor through the door, not drawn.)
     if (prep.ownEntrance) floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .3), Wd(aDoor + hw, .3), Wd(aDoor + hw, -1.2), Wd(aDoor - hw, -1.2)], y: floorY, ceilingHeight: Infinity, surfaceKind: 'wood'});
-    else floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
+    // (its sides in 0.4 m pieces and steppable, issue #231: walking along the pavement you step over its low side edge, where it
+    // is less than a step above the pavement, instead of being stopped by it)
+    else {const n = Math.max(1, Math.ceil(rl / .4)), side = (a, b0, b1) => Array.from({length: n + 1}, (_, i) => Wd(a, b0 + (b1 - b0) * i / n));
+      floors.push({name: `${p.name} entrance`, points: [...side(aDoor - hw, -rl, .02), ...side(aDoor + hw, .02, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone', steppable: true});}
     // The front with the door gap, the linings (the building's own walls are round the notch already).
     const FT = .14;
     obstacles.push(rect(-.06, aDoor - half, -.08, FT, -.5, H), rect(aDoor + half, W + .06, -.08, FT, -.5, H));

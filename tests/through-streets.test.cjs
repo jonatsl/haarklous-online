@@ -8,22 +8,50 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const R = require('../tools/road-roughness.cjs');
-const L = R.load(), S = L.surface, D = L.D;
-require(path.join(__dirname, '..', 'surroundings.js'));
-const C = require(path.join(__dirname, '..', 'walk-collision.js'));
-const GT = require(path.join(__dirname, '..', 'game-transit.js'));
+const ROOT = path.join(__dirname, '..');
+// All the map patches of the game (tools/road-roughness.cjs loads five of them): the street surface as surroundings.js makes it.
+function loadAll() {
+  global.window = globalThis;
+  require(path.join(ROOT, 'surroundings-data.js'));
+  for (const f of ['gamle-oslo', 'myrens', 'loren', 'okern', 'mollergata', 'grefsen', 'holmenkollen']) require(path.join(ROOT, f + '-data.js'));
+  for (const f of ['bridges-data.js', 'akerselva-data.js']) require(path.join(ROOT, f));
+  const District = require(path.join(ROOT, 'district.js')), RS = require(path.join(ROOT, 'road-surface.js')), CT = require(path.join(ROOT, 'city-textures.js'));
+  const D = window.SURROUNDINGS, districts = window.DISTRICTS.map(d => District.decode(d));
+  const b = Buffer.from(D.terrain.dm, 'base64'), raw = new Int16Array(b.buffer, b.byteOffset, b.length / 2), h = new Float32Array(raw.length);for (let i = 0; i < raw.length; i++) h[i] = raw[i] / 10;
+  const W = RS.world({square: {h, n: D.terrain.n, half: D.terrain.half, step: D.terrain.step, roads: D.roads}, districts, DZ: District});
+  const surface = RS.create({...W, bridges: RS.bridgesOf(window.BRIDGES, {kayak: window.AKERSELVA}), slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika'].includes(CT.zoneAt(x, s))});
+  return {D, districts, surface};
+}
+const L = loadAll(), S = L.surface, D = L.D;
+require(path.join(ROOT, 'surroundings.js'));
+const C = require(path.join(ROOT, 'walk-collision.js'));
+const GT = require(path.join(ROOT, 'game-transit.js'));
+const BP = require(path.join(ROOT, 'building-passages.js'));
 const Sur = window.Surroundings;
+const pairs = f => {const o = [];for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]);return o;};
+// Streets through buildings (issue #231): as surroundings.js, the old square's enterable buildings have none.
+const RINGS = [...D.buildings.map(b => pairs(b.r.o)), ...L.districts.flatMap(d => d.buildings.map(b => b.ring))];
+const PF = BP.find([...D.buildings.map((b, i) => b.enter !== undefined ? null : RINGS[i]), ...RINGS.slice(D.buildings.length)], S.chains);
 
 // The walk world in the local frame (x east, z = s south): the walkable rectangles stand on the street surface; buildings are
-// solid from top to bottom (a building across a street blocks it at any height).
-function walkWorld(rects) {
+// solid from top to bottom (a building across a street blocks it at any height), except their street passages (issue #231): a
+// void in the solid up to 1.8 m under the ceiling (4.5 m over the street) and thin walls along its sides, as surroundings.js.
+const P3 = ([x, z]) => ({x, z});
+function walkWorld(rects, passages = true, radius = .18) {
   const floors = rects.map(r => ({name: r.name, points: [[r.x0, r.s0], [r.x1, r.s0], [r.x1, r.s1], [r.x0, r.s1]].map(([x, z]) => ({x, z})), height: p => S.height(p.x, p.z)}));
-  const ring = flat => {const o = [];for (let i = 0; i < flat.length; i += 2) o.push({x: flat[i], z: flat[i + 1]});return o;};
   const near = (x, s, m) => rects.some(r => x > r.x0 - m && x < r.x1 + m && s > r.s0 - m && s < r.s1 + m);
   const obstacles = [];
-  for (const b of D.buildings) if (near(b.r.o[0], b.r.o[1], 40)) obstacles.push({points: ring(b.r.o), kind: 'building'});
-  for (const d of L.districts) for (const b of d.buildings) if (near(b.ring[0][0], b.ring[0][1], 40)) obstacles.push({points: b.ring.map(([x, z]) => ({x, z})), kind: 'building'});
-  return C.createWorld({floors, obstacles, radius: .18, clearance: .08});
+  RINGS.forEach((r, i) => {
+    if (!near(r[0][0], r[0][1], 40) || (passages && PF.small.has(i))) return;
+    const o = {points: r.map(P3), kind: 'building'}, list = passages && PF.passages.get(i);
+    if (list) {
+      const top = Math.max(...list.map(P => BP.height(P, S.height).floor)) + BP.CLEAR, sol = BP.solids(r, list.map(P => ({...P, top})));
+      o.voids = sol.voids.map(v => ({points: v.points.map(P3), minY: -Infinity, maxY: v.maxY}));
+      for (const w of sol.walls) obstacles.push({points: w.points.map(P3), maxY: w.maxY, kind: 'passage side'});
+    }
+    obstacles.push(o);
+  });
+  return C.createWorld({floors, obstacles, radius, clearance: .08});
 }
 const rects = Sur.walkRects(D.terrain.half, Sur.PLAY_HALF, L.districts);
 const W = walkWorld(rects);
@@ -68,12 +96,14 @@ const buildingCells = new Map();
 {
   const add = r => {let x0 = Infinity, x1 = -Infinity, s0 = Infinity, s1 = -Infinity;for (const [x, s] of r) {x0 = Math.min(x0, x);x1 = Math.max(x1, x);s0 = Math.min(s0, s);s1 = Math.max(s1, s);}
     for (let i = Math.floor(x0 / 32); i <= Math.floor(x1 / 32); i++) for (let j = Math.floor(s0 / 32); j <= Math.floor(s1 / 32); j++) {const k = i + ',' + j;if (!buildingCells.has(k)) buildingCells.set(k, []);buildingCells.get(k).push(r);}};
-  for (const b of D.buildings) {const r = [];for (let i = 0; i < b.r.o.length; i += 2) r.push([b.r.o[i], b.r.o[i + 1]]);add(r);}
-  for (const d of L.districts) for (const b of d.buildings) add(b.ring);
+  RINGS.forEach((r, i) => {if (!PF.small.has(i)) add(r);});
 }
 const underBuilding = (x, s) => (buildingCells.get(Math.floor(x / 32) + ',' + Math.floor(s / 32)) || []).some(r => insidePoly(x, s, r));
-function wallsAcross(W) {
-  const CAR = new Set(['residential', 'tertiary', 'secondary', 'primary', 'trunk', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link', 'unclassified', 'living_street']);
+// a street that ends inside a building (a garage door, a loading bay, a courtyard the map fills in): a real end
+// (anywhere along the stretch of it inside the buildings)
+const realEnd = (x, s) => PF.ends.some(e => e.run.some(p => Math.hypot(p[0] - x, p[1] - s) < 2));
+function wallsAcross(W, keep = () => true) {
+  const CAR = new Set(['residential', 'tertiary', 'secondary', 'primary', 'trunk', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link', 'unclassified', 'living_street', 'service', 'pedestrian']);
   const inRects = (x, s) => rects.some(r => x >= r.x0 && x <= r.x1 && s >= r.s0 && s <= r.s1);
   const walls = [], intoBuildings = new Set();let metres = 0;
   for (const c of S.chains) {
@@ -81,7 +111,7 @@ function wallsAcross(W) {
     const w = c.w || 6, offs = [-w / 4, w / 4, -(w / 2 - .6), w / 2 - .6];let last = -1e9;
     for (let t = 1; t + 1 < c.L; t += 1) {
       const A = R.along(c, t), B = R.along(c, t + 1);
-      if (!inRects(A.x, A.s) || !inRects(B.x, B.s)) continue;metres++;
+      if (!inRects(A.x, A.s) || !inRects(B.x, B.s) || !keep(A.x, A.s)) continue;metres++;
       // the centre line, every 0.25 m
       let y = S.height(A.x, A.s), ok = C.canStand(W, {x: A.x, z: A.s}, 1.6, y);
       for (let k = 1; k <= 4 && ok; k++) {const p = {x: A.x + (B.x - A.x) * k / 4, z: A.s + (B.s - A.s) * k / 4}, g = C.supportAt(W, p, y);ok = !!g && C.canStand(W, p, 1.6, g.y);if (ok) y = g.y;}
@@ -94,8 +124,9 @@ function wallsAcross(W) {
         if (((n.x - p.x) * (q.x - p.x) + (n.z - p.z) * (q.z - p.z)) / Math.hypot(q.x - p.x, q.z - p.z) < .5) blocked++;else break;// (along the street)
       }
       if (blocked < 5) continue;
-      if (underBuilding(A.x, A.s) || underBuilding(B.x, B.s)) {intoBuildings.add(`${c.n || c.k} at ${A.x.toFixed(0)}, ${A.s.toFixed(0)}`);continue;}
-      if (t - last > 5) walls.push(`${c.n || c.k} at ${A.x.toFixed(0)}, ${A.s.toFixed(0)}`);last = t;
+      const into = underBuilding(A.x, A.s) || underBuilding(B.x, B.s);
+      if (into && (realEnd(A.x, A.s) || realEnd(B.x, B.s))) {intoBuildings.add(`${c.n || c.k} at ${A.x.toFixed(0)}, ${A.s.toFixed(0)}`);continue;}
+      if (t - last > 5) walls.push(`${c.n || c.k}${into ? ' (into a building, no passage)' : ''} at ${A.x.toFixed(0)}, ${A.s.toFixed(0)}`);last = t;
     }
   }
   return {walls, metres, intoBuildings};
@@ -108,13 +139,13 @@ test('no wall across any car street in the old square and the patches', () => {
 });
 
 test('the test finds the old wall: without the Myrens / Gamle Oslo seam (before 4 Nov 2026) Vogts gate is blocked at s 520', () => {
-  const old = walkWorld(rects.filter(r => r.name !== 'Seam gamle-oslo / myrens'));
+  const old = walkWorld(rects.filter(r => r.name !== 'Seam gamle-oslo / myrens').filter(r => r.x0 < -400 && r.s1 > 0 && r.s0 < 1600));
   const stops = walkLine(old, line(VOGTS, 0));
   assert.ok(stops.length > 0 && Math.abs(stops[0][1] - 520) < 2, JSON.stringify(stops));
   const back = line(VOGTS, 2.5).reverse(), stopsBack = walkLine(old, back);
   assert.ok(stopsBack.length > 0 && Math.abs(stopsBack[0][1] - 600) < 2, JSON.stringify(stopsBack));
   // and the scan of every street finds it too (with every street that crossed that gap)
-  const {walls} = wallsAcross(old), vogts = walls.filter(w => w.startsWith('Vogts gate at '));
+  const {walls} = wallsAcross(old, (x, s) => s > 400 && s < 720 && x < -600), vogts = walls.filter(w => w.startsWith('Vogts gate at '));
   assert.ok(vogts.length > 0, walls.join('; '));
 });
 
@@ -157,4 +188,44 @@ test('a tunnel mouth is not built in a car street', () => {
   assert.equal(GT.portalInStreet(L, -5, 5, (x, s) => Math.abs(x + 10) < 4.5), true, 'across the open cut');
   assert.equal(GT.portalInStreet(L, -5, 5, (x, s) => Math.abs(x - 30) < 4.5), false, 'across the buried box, 30 m in: fine');
   assert.equal(GT.portalInStreet(L, -5, 5, (x, s) => Math.abs(s - 40) < 4.5), false, 'a street 40 m away');
+});
+
+// Streets through buildings (issue #231): Edvard Griegs allé under its two houses, Mastrups gate through its gateway, Tore Hunds
+// vei, the roads under the Bjørvika bus terminal and the service roads through buildings: each passage is walked along its centre
+// line both ways, and a car (radius 0.95 m) drives through it, in the walk world of the whole map.
+const insideAny = (x, s) => underBuilding(x, s);
+test('every street passage through a building: you walk it both ways and a car fits through', () => {
+  assert.ok(PF.list.length >= 60, `${PF.list.length} passages`);
+  const names = new Set(PF.list.map(P => P.n));
+  for (const n of ['Edvard Griegs allé', 'Mastrups gate', 'Tore Hunds vei', 'Eikenga', 'Innspurten', 'Møllergata', 'Karvesvingen']) assert.ok(names.has(n), n);
+  const car = walkWorld(rects, true, .95), bad = [];
+  for (const P of PF.list) {
+    const pts = line(P.line, 0);
+    // (in the middle or half way to either side: a kerb on the line under a building is no wall)
+    for (const back of [false, true]) if ([0, -P.hw / 2, P.hw / 2].every(o => {const q = line(P.line, o);return walkLine(W, back ? q.reverse() : q).length > 0;})) bad.push(`walk ${P.n || P.k} ${P.line[0].map(Math.round)}`);
+    // the car: a straight line in the middle of the corridor, inside the buildings only (outside them other things may stand)
+    for (const [x, s] of pts) if (insideAny(x, s) && !C.canStand(car, {x, z: s}, 1.4, S.height(x, s))) {bad.push(`car ${P.n || P.k} at ${x.toFixed(0)}, ${s.toFixed(0)}`);break;}
+  }
+  assert.deepEqual(bad, []);
+});
+test('without the passages those streets ran into the buildings (the walls the scan found before issue #231)', () => {
+  const old = walkWorld(rects, false), names = ['Edvard Griegs allé', 'Mastrups gate', 'Tore Hunds vei'];
+  for (const n of names) {const P = PF.list.find(Q => Q.n === n);assert.ok(walkLine(old, line(P.line, 0)).length > 0, n);}
+});
+test('passage geometry: cut walls, side walls facing the corridor, the ceiling inside the building', () => {
+  // a 20 x 10 m building, a street 6 m wide across it in s
+  const ring = [[0, 0], [20, 0], [20, 10], [0, 10]], chain = {p: [10, -20, 10, 30], cum: [0, 50], L: 50, k: 'residential', w: 6, hw: 3};
+  const F = BP.find([ring], [chain]);assert.equal(F.list.length, 1);const P = F.list[0];
+  // (its line: from 1.5 m past the first point outside the building, sampled every 0.5 m, to 1.5 m past the last)
+  assert.equal(P.hw, 3.5);assert.equal(P.line.length, 2);assert.ok(P.line[0][1] <= -1.5 && P.line[0][1] >= -2);assert.ok(P.line[1][1] >= 11.5 && P.line[1][1] <= 12);
+  // the north wall: open from x 6.5 to 13.5
+  assert.deepEqual(BP.cutEdge([0, 0], [20, 0], [P]).map(([a, b, o]) => [+(a * 20).toFixed(2), +(b * 20).toFixed(2), o]), [[0, 6.5, false], [6.5, 13.5, true], [13.5, 20, false]]);
+  const sd = BP.sides(ring, P);assert.equal(sd.length, 2);
+  for (const [p, q] of sd) {const nx = -(q[1] - p[1]), ns = q[0] - p[0], mx = (p[0] + q[0]) / 2;assert.ok(Math.sign(nx) === Math.sign(10 - mx) && Math.abs(ns) < 1e-9, 'faces the corridor');assert.ok(Math.abs(Math.abs(q[1] - p[1]) - 10) < 1e-9);}
+  const ce = BP.ceilings(ring, P);assert.equal(ce.length, 1);assert.ok(Math.abs(Math.abs(BP.area(ce[0])) - 70) < 1e-6);
+  // a street that goes into the building and ends there: a real end, no passage
+  const E = BP.find([ring], [{p: [10, -20, 10, 5], cum: [0, 25], L: 25, k: 'service', w: 3.6, hw: 1.8}]);
+  assert.equal(E.list.length, 0);assert.equal(E.ends.length, 1);
+  // a shed of 3 x 3 m on a street's line is taken away
+  const T2 = BP.find([[[9, 4], [12, 4], [12, 7], [9, 7]]], [chain]);assert.equal(T2.list.length, 0);assert.ok(T2.small.has(0));
 });
