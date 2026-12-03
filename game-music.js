@@ -1,5 +1,5 @@
 /* Procedural soundtrack (Web Audio API, no sound files). Every track is composed here as notes and synthesised live,
- * scheduled bar by bar a little ahead of time, and loops seamlessly.
+ * scheduled bar by bar 4 s ahead on the audio clock (see `due`), and loops seamlessly.
  *   main      "Torshov Evening" – calm lo-fi / ambient (electric piano, pad, soft bass, brushed drums, bells), D major,
  *                                  72 bpm, 45 bars = exactly 150 s (2.5 minutes)
  *   discgolf  "Fairway Breeze"  – breezy acoustic guitar picking, shaker, claps, whistled tune, G major, 96 bpm, 32 bars = 80 s
@@ -419,11 +419,32 @@
     return {master, reverb};
   }
 
+  // ---------- The music's clock (issue #244) ----------
+  // Bars are put on the audio clock (ctx.currentTime, which the sound card keeps) AHEAD seconds before they sound, by a timer.
+  // The page can stand still for a long moment (a big memory clean-up, a map piece being built, a very slow frame); the sound
+  // card plays on what is already on the clock, so a stand-still shorter than AHEAD is not heard. It used to be 1.2 s, so
+  // every longer stand-still made a hole. After a still longer one the music goes on at once, never with a burst of late notes.
+  // s = {nextT, bar} (changed in place); keepGrid: skip the missed bars and stay on the bar lines (the record: in step with
+  // the lobby). -> {list: [[bar, t], ...] to render, lost: seconds of music that were not played (0 = no hole)}
+  const AHEAD = 4;
+  function due(s, now, barLen, bars, ahead = AHEAD, keepGrid = false) {
+    let lost = 0;
+    if (s.nextT < now) {
+      if (keepGrid) {const n = Math.ceil((now - s.nextT) / barLen);s.nextT += n * barLen;s.bar = (s.bar + n) % bars;lost = n * barLen;}
+      else {lost = now + .05 - s.nextT;s.nextT = now + .05;}
+    }
+    const list = [];
+    while (s.nextT < now + ahead) {list.push([s.bar, s.nextT]);s.nextT += barLen;s.bar = (s.bar + 1) % bars;}
+    return {list, lost};
+  }
+
   function create() {
     let ctx = null, kit = null, out = null, current = null, volume = .5, duckK = 1;
     const loadVolume = () => {try {const v = localStorage.getItem('haarklous-music-volume-v1');if (v !== null && v !== '') volume = Math.max(0, Math.min(1, +v));} catch {}};
     loadVolume();
     const lanes = {};
+    // Test handle: bars scheduled, times the look-ahead ran out (the music had a hole), seconds of music lost that way.
+    const stats = {bars: 0, skips: 0, lostS: 0};
     const level = () => volume * .8 * duckK;
     // The record player (issue #116): its own lane into `recOut` (not the soundtrack's master), which the game routes through
     // the room (volume by distance, pan, walls); a small room reverb of its own.
@@ -433,7 +454,10 @@
       if (ctx || !c) return;ctx = c;kit = makeKit(ctx);out = chain(ctx, level(), dest || ctx.destination);
       recOut = ctx.createGain();recVerb = ctx.createConvolver();
       {const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);for (let ch = 0; ch < 2; ch++) {const d = ir.getChannelData(ch);for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * (i < 300 ? i / 300 : 1);}recVerb.buffer = ir;const wet = ctx.createGain();wet.gain.value = .35;recVerb.connect(wet).connect(recOut);}
-      setInterval(tick, 60);const want = current;current = undefined;play(want);
+      // The timer only tops up what is on the audio clock; coming back to the tab or the sound starting again tops up at once.
+      setInterval(tick, 100);ctx.addEventListener('statechange', tick);
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {if (!document.hidden) tick();});
+      const want = current;current = undefined;play(want);
     }
     // Put a record on: `pos` = seconds into it (it loops); a negative pos = seconds until the music starts, with the needle's
     // thump and crackle from `needle` seconds before that. The music starts on a bar line, so every player is in step.
@@ -445,7 +469,7 @@
       let bar = 0, startT = now - pos;
       if (pos >= 0) {const p = pos % len;bar = Math.ceil(p / barLen - 1e-6);startT = now + bar * barLen - p;bar %= def.bars;}
       else {const rnd = mulberry32(7), from = Math.max(now, startT - needle);if (startT - needle >= now - .05) kit.kick(bus, from + .02, .18);for (let t = from; t < startT; t += .5) kit.crackle(bus, t, .5, rnd, 1.6);}
-      rec = {name, def, bus, bar, nextT: startT, barLen};return true;
+      rec = {name, def, bus, bar, nextT: startT, barLen};tick();return true;
     }
     function recordStop(fadeS = .35) {
       if (!rec || !ctx) {rec = null;return;}
@@ -466,6 +490,7 @@
       if (name === current) return;current = name;if (!ctx) return;
       for (const L of Object.values(lanes)) if (L.name !== name && L.active && !L.until) {fade(L, 0, 2.5);L.until = ctx.currentTime + 2.6;}
       if (name) {const L = lane(name);if (!L.active) {L.active = true;L.nextT = ctx.currentTime + .12;}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
+      tick();
     }
     function tick() {
       if (!ctx || ctx.state !== 'running') return;
@@ -473,15 +498,12 @@
       for (const L of Object.values(lanes)) {
         if (!L.active) continue;
         if (L.until && now > L.until) {L.active = false;L.until = 0;continue;}
-        const beat = 60 / L.def.bpm, barLen = beat * L.def.beats;
-        if (L.nextT < now) L.nextT = now + .05;
-        while (L.nextT < now + 1.2) {L.def.render(kit, L.bus, L.bar, L.nextT, beat, barSeed(L.name, L.bar));L.nextT += barLen;L.bar = (L.bar + 1) % L.def.bars;}
+        const beat = 60 / L.def.bpm, d = due(L, now, beat * L.def.beats, L.def.bars);
+        if (d.lost > 0) {stats.skips++;stats.lostS += d.lost;}
+        for (const [bar, t] of d.list) {stats.bars++;L.def.render(kit, L.bus, bar, t, beat, barSeed(L.name, bar));}
       }
-      // The record keeps its own clock: bars missed while the tab slept are skipped, not squeezed in.
-      if (rec) {
-        while (rec.nextT < now) {rec.nextT += rec.barLen;rec.bar = (rec.bar + 1) % rec.def.bars;}
-        while (rec.nextT < now + 1.2) {rec.def.render(kit, rec.bus, rec.bar, rec.nextT, 60 / rec.def.bpm, barSeed(rec.name, rec.bar));rec.nextT += rec.barLen;rec.bar = (rec.bar + 1) % rec.def.bars;}
-      }
+      // The record keeps its own clock (in step with the lobby): bars missed while the page stood still are skipped, not squeezed in.
+      if (rec) {const beat = 60 / rec.def.bpm, d = due(rec, now, rec.barLen, rec.def.bars, AHEAD, true);for (const [bar, t] of d.list) rec.def.render(kit, rec.bus, bar, t, beat, barSeed(rec.name, bar));}
     }
     function setVolume(v) {
       volume = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;try {localStorage.setItem('haarklous-music-volume-v1', String(volume));} catch {}
@@ -491,7 +513,7 @@
     if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);});
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
     return {attach, play, setVolume, position, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
-      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}};
+      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats};
   }
 
   // Renders a track without the game (tests / previews): every bar is scheduled up front on an offline context.
@@ -503,5 +525,5 @@
     for (let t = .05, bar = startBar % def.bars; t < seconds; t += barLen, bar = (bar + 1) % def.bars) def.render(kit, bus, bar, t, beat, barSeed(name, bar));
     return c.startRendering();
   }
-  return {create, tracks: info, records: RECORDS, renderOffline};
+  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD};
 });

@@ -3221,7 +3221,7 @@
   lightPatch();
   Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
-  Object.assign(window.haarklousGame, {renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();
