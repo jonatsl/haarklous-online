@@ -460,16 +460,16 @@
         accent.pos.push(x, yNat(x, s) + 4.5, s);accent.col.push(...(k < .55 ? [2.6, .25, .15] : [.3, 2.4, .9]));accent.info.push(1.3, 0, 0);
       }
     }
-    // The streets glow at night (the lamps make lines of light, as in the photo): a soft warm band along every street of the
+    // The streets glow at night (the lamps make lines of light, as in the photo): a faint white-warm band along every street of the
     // patch, faded out near you (there the real lamp pools do it) and far off; lifted a little with distance so the coarser far
-    // ground does not cover it.
-    const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .74, .45)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+    // ground does not cover it. (Issue #237: only the lit asphalt and snow under the rows of lamp points, not an orange band.)
+    const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .9, .78)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
       vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);w.y += min(vD * .004, 8.0);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
-      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .34, 1.0);}'});
+      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .1, 1.0);}'});
     {
       const pos = [], av = [], idx = [], STREET = /^(primary|secondary|tertiary|trunk|residential|unclassified|living_street)/;
       for (const r of patch.roads) {
-        if (!STREET.test(r.k || '')) continue;const hw = (r.w || 6) / 2 + 2.5;
+        if (!STREET.test(r.k || '')) continue;const hw = (r.w || 6) / 2 + 1;
         for (let i = 0; i + 3 < r.p.length; i += 2) {
           const x0 = r.p[i], s0 = r.p[i + 1], x1 = r.p[i + 2], s1 = r.p[i + 3], L = Math.hypot(x1 - x0, s1 - s0);if (L < .5) continue;
           const nx = -(s1 - s0) / L * hw, ns = (x1 - x0) / L * hw, n = Math.max(1, Math.ceil(L / 16)), base = pos.length / 3;

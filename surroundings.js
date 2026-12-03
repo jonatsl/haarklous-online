@@ -459,6 +459,7 @@
     // are cut into plinth / ground-floor / storey / cornice bands that pick cells of one shared atlas, so a tile of buildings is
     // one mesh with one material (walls and roofs). Far away the same looks are vertex colours.
     const cityMat = city.material(), farMat = new T.MeshStandardMaterial({vertexColors: true, roughness: .9, metalness: 0});
+    cityMat.userData.distWindows = true;// (rows of windows when seen from far above, GameLight WL_DISTWIN, issue #237)
     const cityBuilder = () => ({pos: [], nor: [], uv: [], col: [], cell: [], tint: [], index: []});
     // Give the vertices added by fn() their atlas cell, tint and building seed (and scale their UVs to cell units).
     function attrs(b, fn, cell, mode, seed, tint, us = 1, vs = 1) {
