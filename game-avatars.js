@@ -69,8 +69,9 @@
         bubble.tex.needsUpdate = true;bubble.s.visible = true;bubbleT = 7;
       }
       const set = (o, x = 0, y = 0, z = 0) => o.rotation.set(x, y, z);
-      // stance: stand | crouch | prone | sit | drive | ride | pillion | cycle | scoot | drone | climb | hang | belay ; seat poses put the hip at the group origin.
-      function pose({stance = 'stand', speed = 0, dt = 0, beer = false, marker = false, jump = false}) {
+      // stance: stand | crouch | prone | sit | drive | ride | pillion | cycle | scoot | board | drone | climb | hang | belay ; seat poses put the hip at the group origin.
+      // kick: on the pennyboard, where the push is (0..1, 0 = riding).
+      function pose({stance = 'stand', speed = 0, dt = 0, beer = false, marker = false, jump = false, kick = 0}) {
         phase += speed * dt * (stance === 'cycle' ? 1.5 : 3.2);const sw = Math.sin(phase), amp = Math.min(1, speed / 3.6);
         hips.position.set(0, .95, 0);set(hips);set(torso);set(neck);set(head);
         for (const [s, side] of [[1, L], [-1, R]]) {set(side.leg.hip);set(side.leg.kn);set(side.arm.sh, 0, 0, s * .08);set(side.arm.el);}
@@ -87,6 +88,14 @@
           // Standing on an e-scooter (issue #57): one foot ahead of the other, knees soft, both hands forward on the bar.
           torso.rotation.x = -.08;set(L.leg.hip, -.18);set(R.leg.hip, .2);set(L.leg.kn, -.12);set(R.leg.kn, -.2);hips.position.y = .93;
           for (const side of [L, R]) {side.arm.sh.rotation.x = .85;side.arm.el.rotation.x = .25;}
+        } else if (stance === 'board') {
+          // On the pennyboard (issue #195): side-on, left foot by the nose (the body faces right of the way you ride), knees soft,
+          // the head turned to look ahead, the arms out a little. A push turns the body forward and the right leg pushes off.
+          const k = kick > 0 && kick < 1 ? Math.sin(Math.PI * Math.min(1, kick / .85)) : 0, sweep = kick < .43 ? .45 : .45 - (kick - .43) / .57 * 1.3;
+          hips.rotation.y = -Math.PI / 2 * (1 - k * .8);neck.rotation.y = Math.PI / 2 * .85 * (1 - k * .8);hips.position.y = .9 - k * .14;torso.rotation.x = -.08 - k * .2;
+          L.leg.hip.rotation.set(.3 + k * .55, 0, -.07 * (1 - k));L.leg.kn.rotation.x = -.5 - k * .75;
+          R.leg.hip.rotation.set(.18 * (1 - k) + sweep * k, 0, .07 * (1 - k));R.leg.kn.rotation.x = -.4 * (1 - k) - .1;
+          for (const [s, side] of [[1, L], [-1, R]]) {set(side.arm.sh, .25 + k * .3, 0, s * .5 * (1 - k * .5));set(side.arm.el, .35);}
         } else if (stance === 'crouch') {
           hips.position.y = .62;torso.rotation.x = -.35;
           for (const side of [L, R]) {set(side.leg.hip, 1.25 + sw * .25 * amp);set(side.leg.kn, -1.95);side.arm.sh.rotation.x = .5;side.arm.el.rotation.x = .6;}

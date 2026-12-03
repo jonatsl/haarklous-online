@@ -7,8 +7,8 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - The game starts at your apartment in Haarklous plass 17A, Torshov, Oslo.
 - The streets, buildings and ground heights are real. They come from OpenStreetMap and Kartverket.
 - The streets are smooth to drive on, with a granite kerb between the road and the pavement.
-- You can walk, drive, ride, paddle and fly. There are cars, motorcycles, bikes, e-scooters, a kayak, aircraft and a drone.
-- Thousands of parked cars, vans, taxis, lorries and motorcycles line the streets and fill the car parks, and you can drive them.
+- You can walk, drive, ride, paddle and fly. There are cars, motorcycles, bikes, mopeds, e-scooters, a pink pennyboard, a kayak, aircraft and a drone.
+- Thousands of parked cars, vans, taxis, lorries, motorcycles, mopeds and bicycles line the streets and fill the car parks, and you can drive or ride them.
 - There are minigames, jobs, shops, a mission and badges. You find out how each one works in the game.
 - You can play minigolf where the real courses are: Torshov, Grünerløkka, Jordal park and the minigolf bar Oslo Camping in Møllergata. Aim with the right stick or the mouse, hold R2 or the left mouse button and let go to putt.
 - The Feed in the pause menu: write posts and share pictures with your friends in the game (needs an account).
