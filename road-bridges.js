@@ -183,6 +183,8 @@
         const m = new T.Mesh(geo, mat);m.castShadow = m.receiveShadow = true;m.name = 'Road bridges';m.userData.noMerge = true;meshes.push(m);
       }
     }
+    // (the lists go: a closure above keeps G reachable for the game's whole life, issue #242)
+    G.pos = G.nor = G.col = null;
     const W = ([x, s]) => toWorld(x, s);
     const surface = surfaceOf(streets);
     const floors = G.floors.map(f => ({name: `Bridge${f.deck.n ? ' ' + f.deck.n : ''}`, points: f.points.map(W), ceilingHeight: Infinity, surfaceKind: 'stone',
