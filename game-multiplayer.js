@@ -29,13 +29,15 @@
       const av = avatars.avatar(p.slot, p.name);av.group.visible = false;scene.add(av.group);
       r = {id, slot: p.slot, name: p.name, st: null, av, pos: new T.Vector3(), yaw: 0, speed: 0, drone: null, seen: false};remotes.set(id, r);return r;
     }
+    // Their look (issue #197): hair, beard, clothes … in st.lk (an older client sends none: the default look in their slot's colour).
+    const dressRemote = r => {if (r.av.look) r.av.look(r.st && Array.isArray(r.st.lk) ? r.st.lk : null);};
     function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
     function onMessage(m) {
       switch (m.t) {
         case 'welcome':
           for (const id of [...remotes.keys()]) drop(id);
           for (const p of m.players) if (p.id !== m.you) {remote(p.id);voice.peerJoined(p.id);}
-          for (const [id, s] of Object.entries(m.states || {})) {const r = remote(+id);r.st = s;}
+          for (const [id, s] of Object.entries(m.states || {})) {const r = remote(+id);r.st = s;dressRemote(r);}
           occ = m.occ || {};fire = m.fire || fire;tracks.clear();
           for (const [i, s] of Object.entries(m.vehicles || {})) {const v = vehicles[+i];if (v && s) v.netSet(s);}
           for (const [id, open] of Object.entries(m.doors || {})) ctx.applyDoor(id, open, true);
@@ -48,7 +50,7 @@
         case 'join': remote(m.id).av.setName(m.name);voice.peerJoined(m.id);ctx.notice(`${m.name} joined`, 3);ctx.onChat({name: m.name, text: 'joined the lobby', slot: m.slot, sys: true}, false);break;
         case 'leave': {const r = remotes.get(m.id);if (r) ctx.onChat({name: r.name, text: 'left', slot: r.slot, sys: true}, false);drop(m.id);break;}
         case 'name': {const r = remotes.get(m.id);if (r) {r.name = m.name;r.av.setName(m.name);}break;}
-        case 'st': {const r = remote(m.id);r.st = m.s;break;}
+        case 'st': {const r = remote(m.id);r.st = m.s;dressRemote(r);break;}
         case 'vs': {
           const i = +m.v, v = vehicles[i], s = m.s;if (!v || !Array.isArray(s)) break;const o = occ[i];
           if (o && o.d && o.d !== net.you) {

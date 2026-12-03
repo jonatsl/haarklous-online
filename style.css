@@ -334,3 +334,15 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
 .ctl-info .pg{color:var(--accent)}
 .ctl-info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.ctl-info dt{opacity:.7}.ctl-info dd{margin:0}
 .ctl-hint{margin:2px 0 8px}
+/* Clothes shops, barbers and the wardrobe (issue #197): the list on the left, your figure in a frame on the right. */
+#lookMenu{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:min(430px,46%);max-height:calc(100% - 120px);overflow:hidden;padding:12px;border-radius:12px;background:#0b0f14e8;border:1px solid #ffffff2a;pointer-events:none;display:flex;flex-direction:column;gap:3px;color:#fff;font-size:14px}
+#lookMenu[hidden],#lookPreview[hidden]{display:none}
+#lookMenu > b{font-size:16px}#lookMenu > b em,#lookMenu .row em{font-style:normal;font-weight:400;opacity:.75;margin-left:8px;font-size:13px}#lookMenu > small{opacity:.75}
+#lookMenu .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}#lookMenu .tabs span{padding:2px 8px;border-radius:10px;background:#ffffff14;font-size:12px}#lookMenu .tabs span.on{background:#ffd166;color:#111;font-weight:700}
+#lookMenu div{padding:5px 10px;border-radius:7px;display:flex;flex-direction:column;gap:3px}#lookMenu div.sel{background:#ffd166;color:#111;font-weight:700}#lookMenu div.sel em{opacity:.85}
+#lookMenu .row{display:flex;justify-content:space-between;align-items:center;gap:10px}#lookMenu div small{opacity:.8;font-weight:400}
+#lookMenu .cols{display:flex;gap:5px;flex-wrap:wrap}#lookMenu i.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #fff7;vertical-align:-2px;box-sizing:border-box}
+#lookMenu .cols i.sw.on{outline:2px solid #111;outline-offset:1px;transform:scale(1.15)}#lookMenu .cols i.sw.own{border:2px solid #2e7d32}
+#lookMenu .more{text-align:right;opacity:.6}#lookMenu .help{margin-top:6px;color:#ffffffb3}
+#lookPreview{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:min(34vw,420px);height:min(76vh,640px);border-radius:14px;border:2px solid #ffffff40;box-shadow:0 8px 30px #0008;pointer-events:none}
+#lookPreview span{position:absolute;left:12px;top:8px;font:600 12px Segoe UI,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffffffa0}

@@ -35,7 +35,7 @@
  *    street doors, game doors), voids(t) (world coordinates), cityVoids('<patch>:<building id>'), byId, inside(x, z, feet) -> {home, room, u, v,
  *    hall?} | null, lampAt(x, z, feet), tick(player, dt), setRegistry(reg), doorOf(id), doorWorld(id), hallSpot(id),
  *    streetSpot(id) (in the entrance hall, facing the street door), mapSpot(id) -> {x, s} (map metres), bedsOf(id) -> [{id, name,
- *    y, pts}] (the flat's beds in world coordinates, issue #185), city (the city flats that were built), built}
+ *    y, pts}] (the flat's beds in world coordinates, issue #185), wardrobesOf(id) (the same for its wardrobe, issue #197), city (the city flats that were built), built}
  */
 (function (root, factory) {
   const api = factory();
@@ -734,8 +734,14 @@
       return plans.get(id).furniture.filter(f => f.name === 'bed').map((f, k) => ({id: `flat:${id}:${k + 1}`, name: `your bed in ${address(h)}`, y: F.y,
         pts: [[f.u0, f.v0], [f.u1, f.v0], [f.u1, f.v1], [f.u0, f.v1]].map(([u, v]) => {const p = toTower(h, u, v), w = xf(F.matrix, p.x, p.z);return [w.x, w.z];})}));
     }
+    // The flat's wardrobe (issue #197): the same shape as a bed's record, for the wardrobe prompt in game-wardrobe.js.
+    function wardrobesOf(id) {
+      const h = byId.get(id), F = h && frames.get(id);if (!F) return [];
+      return plans.get(id).furniture.filter(f => f.name === 'wardrobe').map((f, k) => ({id: `wardrobe:${id}:${k + 1}`, name: address(h), y: F.y,
+        pts: [[f.u0, f.v0], [f.u1, f.v0], [f.u1, f.v1], [f.u0, f.v1]].map(([u, v]) => {const p = toTower(h, u, v), w = xf(F.matrix, p.x, p.z);return [w.x, w.z];})}));
+    }
     root.updateMatrixWorld(true);
-    return {bedsOf, group: root, hitboxes, floors, obstacles, doors: streetDoorList, voids: i => voidList[i], cityVoids: id => cityVoidMap.get(id) || null, byId, plans, inside, lampAt, tick, setRegistry,
+    return {bedsOf, wardrobesOf, group: root, hitboxes, floors, obstacles, doors: streetDoorList, voids: i => voidList[i], cityVoids: id => cityVoidMap.get(id) || null, byId, plans, inside, lampAt, tick, setRegistry,
       get registry() {return reg;}, doorOf: id => doors.get(id), doorWorld, hallSpot, streetSpot, built, city: cityList, frames, halls};
   }
   return {plan, pieces, solids, toTower, levelY, cityFloor, label, address, describe, floorName, money, status, canBuy, refund, forSale, prepare, create,
