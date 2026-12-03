@@ -29,7 +29,7 @@
       const av = avatars.avatar(p.slot, p.name);av.group.visible = false;scene.add(av.group);
       r = {id, slot: p.slot, name: p.name, st: null, av, pos: new T.Vector3(), yaw: 0, speed: 0, drone: null, seen: false};remotes.set(id, r);return r;
     }
-    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);}
+    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
     function onMessage(m) {
       switch (m.t) {
         case 'welcome':
@@ -121,7 +121,7 @@
           if (ctx.skyPose) ctx.skyPose(r, st, g);// skydiving: belly-down in freefall, a canopy over them (game-main)
           if (st.sit) stance = 'sit';
         }
-        r.seen = true;r.av.pose({stance, speed: stance === 'stand' || stance === 'crouch' || stance === 'prone' || stance === 'climb' || stance === 'cycle' ? r.speed : 0, dt, beer: !!st.b, jump: !!st.j && !anchor, marker: ctx.holdsMarker ? ctx.holdsMarker(r.id) : false});r.av.update(dt, cam, ctx.showTag ? ctx.showTag(r.id) : true);
+        r.seen = true;r.av.pose({stance, speed: stance === 'stand' || stance === 'crouch' || stance === 'prone' || stance === 'climb' || stance === 'cycle' ? r.speed : 0, dt, beer: !!st.b, jump: !!st.j && !anchor, marker: ctx.holdsMarker ? ctx.holdsMarker(r.id) : false});if (ctx.afterPose) ctx.afterPose(r, st, g, dt);r.av.update(dt, cam, ctx.showTag ? ctx.showTag(r.id) : true);
         // Their drone.
         if (st.dr) {if (!r.drone) {r.drone = avatars.drone();scene.add(r.drone);}r.drone.visible = true;r.drone.position.set(st.dr[0], st.dr[1], st.dr[2]);r.drone.quaternion.set(st.dr[3], st.dr[4], st.dr[5], st.dr[6]);}
         else if (r.drone) r.drone.visible = false;

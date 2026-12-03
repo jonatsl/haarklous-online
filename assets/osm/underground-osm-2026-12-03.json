@@ -1,0 +1,426 @@
+{
+ "source": "OpenStreetMap contributors, ODbL 1.0",
+ "query": "[out:json][timeout:120];\n(\n  nwr[shop][brand~\"7-Eleven\",i](59.90856,10.74617,59.92562,10.76948);\n  nwr[shop][name~\"7-Eleven\",i](59.90856,10.74617,59.92562,10.76948);\n  node[man_made=manhole](59.90856,10.74617,59.92562,10.76948);\n  nwr[place=square](59.90856,10.74617,59.92562,10.76948);\n);\nout center tags;",
+ "elements": [
+  {
+   "type": "node",
+   "id": 793505347,
+   "x": -1563.1,
+   "s": 2457.9,
+   "tags": {
+    "name": "7-Eleven Youngstorget",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1329411550,
+   "x": -975.9,
+   "s": 1698.8,
+   "tags": {
+    "name": "7-Eleven Schous plass",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4346612382,
+   "x": -1498.5,
+   "s": 2570.9,
+   "tags": {
+    "name": "7-Eleven Storgaten Oslo",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4359079727,
+   "x": -960.6,
+   "s": 1437.7,
+   "tags": {
+    "name": "7-Eleven Olaf Ryes plass",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4739354642,
+   "x": -1315.2,
+   "s": 2185.8,
+   "tags": {
+    "name": "7-Eleven Osterhaus gate",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5039385768,
+   "x": -1346.9,
+   "s": 2820.2,
+   "tags": {
+    "name": "7-Eleven Jernbanehallen",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5094785556,
+   "x": -1179.9,
+   "s": 2514.1,
+   "tags": {
+    "name": "7-Eleven",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6223448581,
+   "x": -1314.9,
+   "s": 2899.7,
+   "tags": {
+    "name": "7-Eleven Flytogterminalen",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6223448787,
+   "x": -1305.2,
+   "s": 2679.7,
+   "tags": {
+    "name": "7-Eleven Vaterlandspassasjen",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501598,
+   "x": -787.9,
+   "s": 1208.1,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501599,
+   "x": -817.6,
+   "s": 1206.8,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501600,
+   "x": -817.4,
+   "s": 1214.7,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501601,
+   "x": -860.7,
+   "s": 1202.9,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501602,
+   "x": -869.3,
+   "s": 1206.7,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501604,
+   "x": -864.8,
+   "s": 1218.4,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501605,
+   "x": -860.9,
+   "s": 1221.6,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501606,
+   "x": -859.2,
+   "s": 1319.7,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501607,
+   "x": -867.2,
+   "s": 1318.5,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501608,
+   "x": -857.7,
+   "s": 1441.8,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501609,
+   "x": -856.0,
+   "s": 1445.3,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501610,
+   "x": -868.0,
+   "s": 1439.3,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501611,
+   "x": -866.2,
+   "s": 1559.7,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501612,
+   "x": -866.8,
+   "s": 1557.4,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501613,
+   "x": -858.1,
+   "s": 1706.8,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501614,
+   "x": -857.2,
+   "s": 1707.5,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501615,
+   "x": -857.7,
+   "s": 1702.0,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501616,
+   "x": -857.7,
+   "s": 1724.9,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501617,
+   "x": -857.6,
+   "s": 1766.7,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7247501618,
+   "x": -856.7,
+   "s": 1788.1,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8209632841,
+   "x": -976.1,
+   "s": 1460.1,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "drain"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8209632842,
+   "x": -982.1,
+   "s": 1536.4,
+   "tags": {
+    "man_made": "manhole",
+    "manhole": "drain"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8769495858,
+   "x": -1683.9,
+   "s": 2335.7,
+   "tags": {
+    "name": "Einar Gerhardsens Plass",
+    "place": "square"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10911462668,
+   "x": -1358.2,
+   "s": 2457.0,
+   "tags": {
+    "name": "7-Eleven",
+    "brand": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 10576072,
+   "x": -1467.9,
+   "s": 2834.3,
+   "tags": {
+    "name": "Jernbanetorget",
+    "place": "square"
+   }
+  },
+  {
+   "type": "way",
+   "id": 37046319,
+   "x": -1500.7,
+   "s": 2716.5,
+   "tags": {
+    "name": "Europarådets plass",
+    "place": "square"
+   }
+  },
+  {
+   "type": "way",
+   "id": 435976942,
+   "x": -1594.2,
+   "s": 3035.8,
+   "tags": {
+    "name": "Børshagen",
+    "place": "square"
+   }
+  },
+  {
+   "type": "way",
+   "id": 936755638,
+   "x": -1011.8,
+   "s": 3130.7,
+   "tags": {
+    "name": "Stasjonsallmenningen",
+    "place": "square"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1316170822,
+   "x": -562.1,
+   "s": 2691.9,
+   "tags": {
+    "name": "Helga Helgesens plass",
+    "place": "square"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 8337172,
+   "x": -878.9,
+   "s": 2884.6,
+   "tags": {
+    "name": "Annette Thommessens plass",
+    "place": "square"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12856154,
+   "x": -1417.6,
+   "s": 3049.2,
+   "tags": {
+    "name": "Anne-Cath. Vestlys plass",
+    "place": "square"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 13360195,
+   "x": -1409.5,
+   "s": 2938.0,
+   "tags": {
+    "name": "Christian Frederiks plass",
+    "place": "square"
+   }
+  }
+ ]
+}

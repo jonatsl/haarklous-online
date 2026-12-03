@@ -26,7 +26,7 @@
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
@@ -34,6 +34,8 @@
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
       ['camera', 'In the gallery: press twice to delete the photo'],
+      ['vehicle', 'Car: hold for the handbrake – steer and the back slides out (drift)'],
+      ['board', 'Ollie (over a kerb)'],
       ['site', 'Cranes: hook or set down a load'],
       ['air', 'In the Caravan\'s cockpit in the air: the game\'s pilot takes over and you go to the door'],
       ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
@@ -56,7 +58,8 @@
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
-      ['foot', 'Use what you look at: doors, people, shops, drinks, seats, games, missions, signs · get into a vehicle'],
+      ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
+      ['board', 'Step off · hold: step off and pick it up'],
       ['camera', 'Open the gallery'],
       ['vehicle', 'Get on / in · get off / out when (nearly) stopped · ride along beside a vehicle someone drives'],
       ['site', 'Climb in · get out'],
@@ -82,7 +85,7 @@
       ['prophunt', 'Hider: taunt · hold: leave'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
-      ['foot', 'Catacombs: torch on / off'],
+      ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
       ['site', 'Excavator: left track forward · mobile crane: outriggers down / up'],
       ['drone', 'Angle ↔ acro'],
       ['skydive', 'Canopy: left front riser (diving turn)'],
@@ -98,17 +101,20 @@
     {id: 'l2', glyph: 'L2', name: 'L2', uses: [
       ['camera', 'Raise the camera or binoculars to your eyes'],
       ['vehicle', 'Brake, reverse'],
+      ['board', 'Foot brake'],
       ['site', 'Brake, reverse · excavator: left track back · cranes: hoist down'],
       ['air', 'Plane: wheel brakes'],
       ['weapons', 'Aim'], ['paintball', 'Aim'], ['prophunt', 'Hunter: aim'],
       ['throwing', 'Petanque: hold to shoot instead of point'],
       ['minigolf', 'Show the whole lane'], ['tabletennis', 'Smash'],
       ['climbing', 'Grip with the left hand · belaying: brake'],
-      ['foot', 'Hangboard: hold L2 + R2 to hang']]},
+      ['foot', 'Hangboard: hold L2 + R2 to hang'],
+      ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
       ['foot', 'Hold to run · by the fire: have a beer'],
       ['camera', 'Take a photo'],
       ['vehicle', 'Throttle, pedal'],
+      ['board', 'Push (hold for a steady rhythm)'],
       ['site', 'Throttle · excavator: right track back · cranes: hoist up'],
       ['kayak', 'Hold while paddling: sprint'],
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
@@ -125,7 +131,7 @@
       ['air', 'Chase camera, other views'],
       ['drone', 'FPV ↔ view from behind the drone'],
       ['skydive', 'Outside view'],
-      ['kayak', 'First / third person'],
+      ['kayak', 'First / third person'], ['board', 'First / third person'],
       ['menu', 'Pause menu: the feed']]},
     {id: 'options', glyph: 'Options', name: 'Options', uses: [
       ['foot', 'Pause and settings'],
@@ -161,6 +167,7 @@
       ['drone', '↑↓ thrust, ←→ yaw'],
       ['skydive', 'Freefall: lean, track and turn · canopy: steer, dive, flare'],
       ['kayak', '↑ paddle, ↓ back-paddle, ←→ turn'],
+      ['board', '←→ lean to carve'],
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
@@ -182,7 +189,7 @@
     Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)']]},
     Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)']]},
     KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
-    KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive']]},
+    KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive']]},
     KeyE: {label: 'E', pad: 'square'},
     KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
     KeyT: {label: 'T', uses: [['foot', 'Write a chat message']]},
@@ -190,7 +197,7 @@
     KeyO: {label: 'O', uses: [['foot', 'The feed (opens the pause menu)'], ['menu', 'Pause menu: the feed']]},
     KeyP: {label: 'P', uses: [['foot', 'Phone (as D-pad →)'], ['vehicle', 'Phone (taxi job)']]},
     KeyA: {label: 'A', pad: 'leftStick', uses: [['foot', 'Walk left'], ['vehicle', 'Steer left'], ['air', 'Pedals / rudder left'], ['drone', 'Yaw left'], ['kayak', 'Turn left']]},
-    KeyS: {label: 'S', pad: 'leftStick', uses: [['foot', 'Walk back'], ['vehicle', 'Brake, reverse (as L2)'], ['air', 'Collective / throttle down · plane: brakes'], ['drone', 'Thrust down'], ['kayak', 'Back-paddle'], ['skydive', 'Lean back · canopy: flare']]},
+    KeyS: {label: 'S', pad: 'leftStick', uses: [['foot', 'Walk back'], ['vehicle', 'Brake, reverse (as L2)'], ['board', 'Foot brake (as L2)'], ['air', 'Collective / throttle down · plane: brakes'], ['drone', 'Thrust down'], ['kayak', 'Back-paddle'], ['skydive', 'Lean back · canopy: flare']]},
     KeyD: {label: 'D', pad: 'leftStick', uses: [['foot', 'Walk right'], ['vehicle', 'Steer right'], ['air', 'Pedals / rudder right'], ['drone', 'Yaw right'], ['kayak', 'Turn right']]},
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
@@ -219,7 +226,7 @@
       ['✕', 'Jump – tap for a small hop, hold for a high jump (about 1 m); you keep your speed in the air and steer a little · land on benches, crates, walls and car roofs (walk off the edge to drop down) · jump at a ledge up to chest height (1.6 m) and you pull yourself up · fences and railings up to about 1.2 m you jump over · shop counters, the water and high walls stay closed'],
       ['○ · hold ○ / Z', 'Crouch · lie prone (✕ stands you up)'],
       ['R2 / L3 / Shift', '[[Run: hold R2, or click L3 to keep running until you stop|Run: hold Shift, or tap it to keep running until you stop]]'],
-      ['□', 'Use: doors, drinks, vehicles, games, people, the missions · at a tram, bus or metro stop: the timetable · at an open door: get on (get off when the doors open)'],
+      ['□', 'Use: doors, drinks, beds (sleep there: your spawn point), vehicles, games, people, the missions · at a tram, bus or metro stop: the timetable · at an open door: get on (get off when the doors open)'],
       ['△', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone (keep holding △, ←/→ to choose, let go to take it out)'],
       ['D-pad ↑', 'Check the time on your wristwatch'],
       ['D-pad ↓', 'Your bag: what you bought (↑↓ choose, ✕ use, ○ close)'],
@@ -234,10 +241,13 @@
     {id: 'drive', title: 'Cars, motorcycles and police cars', items: [
       ['Motorcycle / car', '□ get on / in (□ again gets you off when nearly stopped) · R2 / W throttle · L2 / S brake / reverse · left stick ←→ steer · right stick look'],
       ['R3', 'In any vehicle (car, lorry, motorcycle, bike, e-scooter, excavator, kayak, drone, aircraft, as a passenger too): first person ↔ third person, the camera behind you and you in the seat · [[the right stick turns the camera round (the mouse only where the right stick works a tool)|the mouse turns the camera round]] · the view you choose stays for the next vehicle'],
+      ['Drifting (cars)', 'Hold ✕ (handbrake) while you steer: the back slides out · throttle + steering into the turn hold the slide · let off or steer the other way to end it · strong cars slide in a hard turn at full throttle, and rain and snow make every car slide easier · a long drift pays a few kroner (🌀 on the speedometer)'],
       ['Police car', 'Police cars stand outside the police station and around the city: drive them with class B · L3 / H blue lights on → blue lights and siren → off (other players see and hear them)'],
       ['Passenger', 'Online: □ next to a vehicle someone is driving rides along (motorcycle, cars, helicopter, plane) · look around with the right stick · R3 first / third person · □ get out when stopped'],
       ['Taxi', 'On the phone (D-pad → / P) in a car as the driver: turn on taxi – see Jobs']]},
-    {id: 'bikes', title: 'City bikes and e-scooters', items: [
+    {id: 'bikes', title: 'Bicycles, mopeds, city bikes, e-scooters and the pennyboard', items: [
+      ['Bicycles and mopeds', 'Every bicycle and moped parked in the streets can be ridden: □ get on · bicycle: R2 / W pedal (about 25 km/h on the flat, faster downhill), no licence · moped: R2 / W throttle (45 km/h at most), needs class B · L2 / S brake · left stick ←→ steer · R3 first / third person · □ get off: it stays where you leave it (online too)'],
+      ['Pink pennyboard', 'One lies by the street door of 17A and one at Schous plass: □ picks it up – it is yours and goes in your bag · bag (D-pad ↓) → use it: put it down and step on · R2 / W push (hold for a steady rhythm, about 18 km/h on the flat, faster downhill) · left stick ←→ lean to carve · L2 / S foot brake · ✕ ollie (over a kerb) · R3 first / third person · □ step off (it stays there; □ beside it steps on again) · hold □ step off and pick it up · a kerb or wall hit fast, or stairs, and you fall off · smooth on asphalt, slow on gravel and grass'],
       ['E-scooters', 'On the pavements around Torshov and Grünerløkka · □ unlock (10 kr + 3 kr a started minute) · R2 / W go (20 km/h at most), L2 / S brake, left stick ←→ steer · R3 first / third person · no passenger · □ get off: the ride ends and is paid; the scooter stays there, for everyone online'],
       ['City bikes', 'Oslo Bysykkel\'s real docks (🚲 on the map with the free bikes) · □ take a bike or e-bike (8 kr + 1 kr a minute after the first, e-bike 2 kr) · R2 / W pedal (harder uphill; the e-bike helps up to 25 km/h) · L2 / S brake · R3 first / third person · □ at any dock with a free slot returns it · elsewhere □ locks it and the trip goes on – return it within 15 minutes or pay 250 kr']]},
     {id: 'transit', title: 'Trams, buses and the metro', items: [
@@ -289,6 +299,9 @@
       ['Drinks', 'Beer and aquavit in the apartment: each beer or sip = 30 s drunk'],
       ['Stashes', 'Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time']]},
     {id: 'places', title: 'Places to visit', items: [
+      ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
+      ['Beds', '□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before'],
+      ['Tunnels under Oslo', 'The open hatch with a railing on the pavement outside the 7-Eleven in Storgata (⊙ on the map) leads down a steel stair into the service tunnels under the streets of the centre · the map is blank down here and draws the tunnels you see (north is up; green ↑ = a way out, its HUD line says which street you are under and which way you face) · L1 head torch · □ at a ladder: climb up to that hatch – after that □ on the hatch in the street takes you down again · □ turns valves and the break room\'s radio · twelve rubber ducks are hidden down there'],
       ['Police (Grønland)', 'Oslo politihus, Grønlandsleiret 44 (🚔 on the map): walk in through the glass doors, □ talk to the officer at the desk or take a queue ticket · behind the steel door: the glattceller – □ opens a cell door, □ on the hatch opens or closes it · Oslo fengsel (Botsen, 🔒) is behind the police station: □ opens the gates in the outer and inner wall, cross the yard to cell wing A, □ talk to the prison officer, □ open the cells'],
       ['Catacombs', 'Three stone mausoleums in Torshovdalen (☠ on the map: the petanque lawn, the west side and the big lawn) lead down long stairs to a large catacomb · torches light the bone galleries; in the dark quarry tunnels □ / L1 switches on your torch · underground the map shows only what you have seen there'],
       ['Construction City', 'The office building at Ulven (Standardveien 1, east of Økern): walk in through the glass hall, take the hall stair or a stair core in any wing, or stand in a lift and press □ (↑↓ choose a floor, ✕ / □ go, ○ close) · the garage P1 / P2 is under the building: drive in by the ramp at the west wing\'s end, or take one of the cars parked there'],
@@ -298,6 +311,8 @@
       ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
       ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
       ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
+    {id: 'settings', title: 'Real light and snow', items: [
+      ['Real light and snow', 'In the pause menu: Real light on / off – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always']]},
     {id: 'licences', title: 'Licences', items: [
       ['Licences', 'Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site\'s north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · bikes, e-scooters and the kayak need no licence'],
       ['The tests', '□ at the sign: five questions (↑↓ choose, ✕ answer, at most one wrong), then the practical test in the test vehicle: the rings in order (orange = next, green = stop or land there), keep the speed limit, do not crash, finish in time · a failed test says why; try again for the fee · phone (D-pad → / P) · Licences: the list, the way to each test place, stop a test']]},

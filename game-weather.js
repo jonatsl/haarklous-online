@@ -8,6 +8,9 @@
  *           kind 'clear'|'fair'|'partly'|'cloudy'|'fog'|'rain'|'sleet'|'snow', intensity 0..1, thunder, updatedAt, fetchedAt}
  * GameWeather.classify(symbol, precip) -> {kind, intensity, thunder}   (pure)
  * GameWeather.describe(state) -> e.g. "7.9 °C · partly cloudy · wind 4.6 m/s from NNE"
+ * GameWeather.haze(state, base = {near, far}) -> {overcast 0..1, near, far}   (pure): the haze densities (exp2 fog) for the near and
+ *   far passes. Issue #190: rain, sleet and snow only thin the view a little (far buildings stay in sight; heavy snow shortens it
+ *   a bit more); only fog weather makes real fog.
  * GameWeather.create({T, url, onChange}) -> {state, group (precipitation), load(), update(dt, camera, {indoor, windWorld})}
  */
 (function (root, factory) {
@@ -48,6 +51,14 @@
     if (!w) return 'No weather data';
     const what = (w.intensity > .8 && ['rain', 'sleet', 'snow'].includes(w.kind) ? 'heavy ' : w.intensity < .4 && ['rain', 'sleet', 'snow'].includes(w.kind) ? 'light ' : '') + NAMES[w.kind] + (w.thunder ? ' and thunder' : '');
     return `${w.temp != null ? w.temp.toFixed(1) + ' °C · ' : ''}${what} · wind ${w.wind.toFixed(1)} m/s from ${compass(w.windFrom)}`;
+  }
+
+  function haze(w, base = {near: .0011, far: .00011}) {
+    const wet = w && ['rain', 'sleet', 'snow'].includes(w.kind) ? w.intensity || 0 : 0, fog = w ? w.fog || 0 : 0, foggy = w && w.kind === 'fog';
+    const overcast = w ? Math.min(1, (w.clouds || 0) * 1.05 + wet * .25 + fog * .5) : 0;
+    // (before #190: near = base × (1 + .8 × overcast) + fog × .018 + wet × .0035 – snow looked like thick cloud at 300 m)
+    const fall = wet * ({snow: .0003, sleet: .00035, rain: .00025}[w && w.kind] || 0);
+    return {overcast, near: base.near * (1 + .35 * overcast) + fall + fog * (foggy ? .018 : .003), far: base.far * (1 + .6 * overcast) + fall * .1 + fog * (foggy ? .002 : .0003)};
   }
 
   function create({T, url, onChange = () => {}}) {
@@ -92,5 +103,5 @@
     api.load = load;
     return api;
   }
-  return {create, parse, classify, describe};
+  return {create, parse, classify, describe, haze};
 });

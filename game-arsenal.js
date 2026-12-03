@@ -266,14 +266,15 @@
     const botAv = new Map(), gear = new Map();
     const hang = (parent, obj, pos, rot) => {obj.position.set(...pos);obj.rotation.set(...rot);parent.add(obj);return obj;};
     const vestFor = ci => {const m = new T.Mesh(new T.CapsuleGeometry(.185, .3, 4, 10), camoMats[ci]);m.scale.set(1.02, 1.02, .76);m.position.set(0, .28, 0);return m;};
-    const hoodFor = ci => {const m = new T.Mesh(new T.SphereGeometry(.125, 14, 8, 0, Math.PI * 2, 0, Math.PI * .6), camoMats[ci]);m.position.set(0, .04, .01);return m;};
+    // Camouflage covers the whole figure (issue #182): the suit (arms, legs, body, gloves, a balaclava) and a vest over it.
     function dress(av, wid, ci) {
       const J = av.joints, parts = [];if (!J) return parts;
       parts.push(hang(J.R.el, W.buildGun(T, wid), [0, -.28, -.02], [-Math.PI / 2, 0, 0]));
-      if (camoMats[ci] && J.L.sh.parent) {const v = vestFor(ci);J.L.sh.parent.add(v);parts.push(v, hang(J.head, hoodFor(ci), [0, .04, .01], [0, 0, 0]));}
+      if (av.wear) av.wear(camoMats[ci] || null);
+      if (camoMats[ci] && J.L.sh.parent) {const v = vestFor(ci);J.L.sh.parent.add(v);parts.push(v);}
       return parts;
     }
-    const undress = g => g.parts.forEach(p => p && p.parent && p.parent.remove(p));
+    const undress = g => {g.parts.forEach(p => p && p.parent && p.parent.remove(p));if (g.av && g.av.wear) g.av.wear(null);};
     function updateOthers(dt, remotes) {
       const S = rules.ses, seen = new Set(), tdm = S.mode === 'tdm', myTeam = rules.team(rules.you());
       if (S.id && S.state !== 'lobby' && rules.member) for (const b of S.bots) {
