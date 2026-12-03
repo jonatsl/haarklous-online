@@ -11,7 +11,8 @@ whole box (x -11300..2400, s -4000..4500) on 3 Dec 2026:
 - natural=water ponds and dams with a name, inside the map: the ones that are skated on in real winters.
 - sport=badminton: OpenStreetMap has none inside the map, so badminton is played in two real multi-sport halls
   (leisure=sports_centre, sport=multi), where badminton is a usual hall sport.
-Writes window.SPORTS = {attribution, rinks: [{id, name, kind 'rink' | 'bandy' | 'pond', made, hockey?, ring [x, s, ...]}],
+Writes window.SPORTS = {attribution, rinks: [{id, name, kind 'rink' | 'bandy' | 'pond', made, hockey? {c, u, L, W}, oval? {c, u, a, b}
+(ponds: the cleared oval with snow banks round it), ring [x, s, ...]}],
 halls: [{id, name, patch}]} in the game's local metres (x east, s south of Haarklous plass 17A), rings simplified to 0.25 m.
 Data (c) OpenStreetMap contributors, ODbL 1.0.
 """
@@ -177,6 +178,62 @@ def hockey_rink(r):
     return None
 
 
+def inside_ring(r, p):
+    k = False
+    for i in range(len(r)):
+        a, b = r[i], r[i - 1]
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]: k = not k
+    return k
+
+
+def dist_ring(r, p):
+    best = 1e18
+    for i in range(len(r)):
+        a, b = r[i - 1], r[i]
+        dx, ds = b[0] - a[0], b[1] - a[1]
+        L2 = dx * dx + ds * ds or 1e-9
+        t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * ds) / L2))
+        best = min(best, math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - ds * t))
+    return best
+
+
+def pond_oval(r, margin=2.5, amax=45.0):
+    """The cleared oval on a pond: the biggest ellipse (semi-axes a >= b, a <= amax) that stays `margin` m inside the shore.
+    Searched over centres on a grid, a few headings and axis ratios -> {c, u, a, b} or None."""
+    xs = [p[0] for p in r]; ss = [p[1] for p in r]
+    step = max(1.5, min(max(xs) - min(xs), max(ss) - min(ss)) / 30)
+    best = None
+    cx = min(xs) + step / 2
+    cands = []
+    while cx < max(xs):
+        cs = min(ss) + step / 2
+        while cs < max(ss):
+            if inside_ring(r, (cx, cs)):
+                d = dist_ring(r, (cx, cs))
+                if d > margin + 3: cands.append((d, cx, cs))
+            cs += step
+        cx += step
+    cands.sort(reverse=True)
+    for d, cx, cs in cands[:14]:
+        for k in range(8):
+            h = k * math.pi / 8; u = (math.cos(h), math.sin(h)); v = (-u[1], u[0])
+            for ratio in (1, 1.4, 1.8, 2.3):
+                lo, hi = 0.0, min(amax, d * ratio)
+                for _ in range(10):
+                    a = (lo + hi) / 2; b = a / ratio
+                    ok = all(inside_ring(r, q) and dist_ring(r, q) >= margin for q in
+                             ((cx + u[0] * a * math.cos(t) + v[0] * b * math.sin(t), cs + u[1] * a * math.cos(t) + v[1] * b * math.sin(t))
+                              for t in (j * math.pi / 12 for j in range(24))))
+                    if ok: lo = a
+                    else: hi = a
+                a = lo; b = a / ratio
+                if b < 4: continue
+                if best is None or a * b > best[0]: best = (a * b, cx, cs, u, a, b)
+    if not best: return None
+    _, cx, cs, u, a, b = best
+    return {'c': [round(cx, 2), round(cs, 2)], 'u': [round(u[0], 5), round(u[1], 5)], 'a': round(a, 2), 'b': round(b, 2)}
+
+
 def main():
     if '--fetch' in sys.argv or not os.path.exists(SRC): fetch()
     with gzip.open(SRC, 'rt', encoding='utf-8') as f:
@@ -188,12 +245,16 @@ def main():
         if not e: print('missing', oid, name); continue
         r = ring_of(e)
         row = {'id': oid, 'name': name, 'kind': kind, 'made': made, 'ring': [round(v, 2) for p in r for v in p]}
+        if kind == 'pond':
+            ov = pond_oval(r)
+            if ov: row['oval'] = ov
+            else: print('no room for a cleared oval on', name)
         if hockey:
             h = hockey_rink(r)
             if h: row['hockey'] = h
             else: print('no room for a hockey rink at', name)
         rinks.append(row)
-        print(f'{name:28s} {kind:5s} {abs(area(r)):8.0f} m2 {len(r):4d} points', 'hockey %gx%g' % (row['hockey']['L'], row['hockey']['W']) if 'hockey' in row else '')
+        print(f'{name:28s} {kind:5s} {abs(area(r)):8.0f} m2 {len(r):4d} points', 'hockey %gx%g' % (row['hockey']['L'], row['hockey']['W']) if 'hockey' in row else '', 'oval %gx%g' % (row['oval']['a'] * 2, row['oval']['b'] * 2) if 'oval' in row else '')
     out = {'attribution': d['attribution'], 'rinks': rinks, 'halls': [{'id': i, 'name': n, 'patch': p} for i, n, p in HALLS]}
     body = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(ROOT, 'sports-data.js'), 'w', encoding='utf-8', newline='\n') as f:

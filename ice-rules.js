@@ -56,6 +56,16 @@
     return {d: inn ? best : -best, nx: inn ? -nx : nx, ns: inn ? -ns : ns};
   }
 
+  // The cleared oval on a pond {c, u, a, b}: inward distance (approximate, exact on the axes) and the inward normal.
+  function ovalEdge(o, x, s) {
+    const dx = x - o.c[0], ds = s - o.c[1], ux = o.u[0], us = o.u[1], p = dx * ux + ds * us, q = -dx * us + ds * ux;
+    const f = Math.hypot(p / o.a, q / o.b) || 1e-9, gp = p / (o.a * o.a), gq = q / (o.b * o.b), gl = Math.hypot(gp, gq) || 1e-9;
+    // the radius of the oval along this direction
+    const r = Math.hypot(p, q) / f, d = (1 - f) * r;
+    const np = -gp / gl, nq = -gq / gl;
+    return {d: f < 1e-6 ? Math.min(o.a, o.b) : d, nx: np * ux - nq * us, ns: np * us + nq * ux};
+  }
+
   // ---------------- The skater ----------------
   function skater({x = 0, s = 0, yaw = 0} = {}) {return {x, s, yaw, vx: 0, vs: 0, y: 0, vy: 0, air: false, fall: 0, spin: 0, spinRate: 0, back: false, stroke: 0, hockey: false, plough: 0, v: 0, lean: 0, why: ''};}
   function skate(S, dt, inp, env) {
@@ -173,7 +183,7 @@
   }
   // a shot from where the puck is toward the goal at `end`: aimB across the mouth (-1..1 = post to post), high 0..1, power 0..1
   function shoot(P, F, end, aimB, high, power, err = 0) {
-    const tb = clamp(aimB, -1, 1) * (GOAL.w / 2 - .12), ta = end * F.goalA, da = ta - P.a, db = tb - P.b, d = Math.hypot(da, db) || 1;
+    const tb = clamp(aimB, -4, 4) * (GOAL.w / 2 - .12), ta = end * F.goalA, da = ta - P.a, db = tb - P.b, d = Math.hypot(da, db) || 1;
     const speed = 9 + 23 * clamp(power, 0, 1), dir = Math.atan2(db, da) + err;
     P.va = Math.cos(dir) * speed;P.vb = Math.sin(dir) * speed;
     // lift: the height at the goal line (0.1 .. 1.0 m) at this speed
@@ -209,6 +219,18 @@
     return P;
   }
 
+  // What other players see of a skater, st.ice = [flags, stroke x100, push x10, crouch x10, lean x100, wind x10]: flags 1 on
+  // skates, 2 a hockey stick, 4 backwards, 8 in the air, 16 fallen, 32 spinning, 64 a hockey stop. Older clients ignore it.
+  const FLAGS = ['skate', 'stick', 'back', 'air', 'fall', 'spin', 'stop'];
+  function netPose(p) {
+    let f = 0;FLAGS.forEach((k, i) => {if (p[k]) f |= 1 << i;});
+    return [f, Math.round((p.stroke || 0) % 1 * 100), Math.round(clamp(p.push || 0, 0, 1) * 10), Math.round(clamp(p.crouch || 0, 0, 1) * 10), Math.round(clamp(p.lean || 0, -1, 1) * 100), Math.round(clamp(p.wind || 0, 0, 1) * 10)];
+  }
+  function readPose(a) {
+    if (!Array.isArray(a) || !(a[0] & 1)) return null;const p = {};FLAGS.forEach((k, i) => {p[k] = !!(a[0] & (1 << i));});
+    return Object.assign(p, {stroke: (+a[1] || 0) / 100, push: (+a[2] || 0) / 10, crouch: (+a[3] || 0) / 10, lean: (+a[4] || 0) / 100, wind: (+a[5] || 0) / 10});
+  }
+
   // ---------------- Records ----------------
   function readSave(store) {
     let s = null;try {s = JSON.parse(store && store.getItem(STORE) || 'null');} catch (e) {s = null;}
@@ -223,6 +245,6 @@
     return {v: 1, best: Math.max(A.best, B.best), rounds: Math.max(A.rounds, B.rounds), goals: Math.max(A.goals, B.goals), km: Math.max(A.km, B.km), wins: Math.max(A.wins, B.wins)};
   }
 
-  return {status, osloMonth, inside, edge, skater, skate, rinkFrame, rinkEdge, puck, stepPuck, shoot, goalie, stepGoalie, shootout, shotResult, teamOf,
+  return {status, osloMonth, inside, edge, ovalEdge, netPose, readPose, skater, skate, rinkFrame, rinkEdge, puck, stepPuck, shoot, goalie, stepGoalie, shootout, shotResult, teamOf,
     matchScore, latestTouch, puckAt, readSave, record, badgesFor, merge, wrap, GOAL, STORE, G};
 });

@@ -151,3 +151,12 @@ test('the places: real outlines inside the map, hockey rinks inside their outlin
   assert.ok(SP.rinks.some(r => r.hockey), 'at least one hockey rink');
   assert.ok(SP.halls.length >= 1);
 });
+
+test('the cleared oval on a pond, and the skater as others see it', () => {
+  const o = {c: [10, 20], u: [1, 0], a: 30, b: 15};
+  const e = I.ovalEdge(o, 35, 20);assert.ok(Math.abs(e.d - 5) < 1e-6);assert.ok(e.nx < -.99, 'inward');
+  const f = I.ovalEdge(o, 10, 0);assert.ok(f.d < 0 && f.ns > .99, 'outside the oval, the normal points back in');
+  const p = I.readPose(I.netPose({skate: true, stick: true, back: true, stroke: 1.25, push: .5, crouch: .3, lean: -.2, wind: .7}));
+  assert.deepEqual([p.skate, p.stick, p.back, p.air, p.stroke, p.push, p.crouch, p.lean, p.wind], [true, true, true, false, .25, .5, .3, -.2, .7]);
+  assert.equal(I.readPose([0]), null);assert.equal(I.readPose(undefined), null);
+});
