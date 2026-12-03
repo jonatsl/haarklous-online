@@ -68,6 +68,9 @@
     {id: 'pingpong', icon: '🏓', name: 'Beat Ola', how: 'Win a table tennis match against Ola at Schous plass.', kr: 100, test: f => n(f.records.pingpong?.won) > 0},
     {id: 'run', icon: '🏃', name: 'Ensjø → Rathkes gate', how: 'Finish the timed run from Ensjø T-bane to Rathkes gate.', kr: 100, test: f => f.route.best != null},
     {id: 'catacomb', icon: '💀', name: 'Into the dark', how: 'Go down into the catacomb under Torshovdalen.', kr: 50, test: f => !!f.records.marks?.catacomb},
+    // The tunnels under Oslo (issue #188).
+    {id: 'underground', icon: '🕳️', name: 'Under the streets', how: 'Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels.', kr: 50, test: f => !!f.records.marks?.underground},
+    {id: 'tunnel-ducks', icon: '🦆', name: 'Twelve rubber ducks', how: 'Find all twelve rubber ducks hidden in the tunnels under Oslo.', kr: 200, test: f => !!f.records.marks?.['tunnel-ducks']},
     {id: 'moby', icon: '📖', name: 'Call me Ishmael', how: 'Open Moby-Dick at Deichman Grünerløkka.', kr: 50, test: f => !!f.records.marks?.moby},
     {id: 'fire', icon: '🔥', name: 'Keeper of the fire', how: 'Throw a log on the firepit in the park.', kr: 50, test: f => !!f.records.marks?.fire},
     {id: 'licence', icon: '🪪', name: 'Licensed', how: 'Pass a licence test: a driving licence, a machine or crane certificate, a pilot licence or the drone certificate.', kr: 100, test: f => keys(f.lic && f.lic.have).length > 0},
