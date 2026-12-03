@@ -512,7 +512,7 @@
     let rl = minRl, rise = 0;for (let it = 0; it < 4; it++) {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);rl = clamp(Math.abs(rise) / .2, minRl, minRl + 6);}
     {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);}
     const o = Wd(aDoor, 0), q = Wd(aDoor, 1), grad = rise / rl, hw = half + .35;
-    floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
+    if (!prep.ownEntrance) floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
     // The front with the door gap, the linings (the building's own walls are round the notch already).
     const FT = .14;
     obstacles.push(rect(-.06, aDoor - half, -.08, FT, -.5, H), rect(aDoor + half, W + .06, -.08, FT, -.5, H));
@@ -670,8 +670,8 @@
       if (rt !== null && rt > H + .05) fills.push([R.prep.bldg, R.prep.frame.P0, R.prep.frame.P1, R.plan.floorY + H]);
       // The entrance slab: from the door down (or up) to the street.
       const {rise, rl} = R.plan, hw = half + .35, yEnd = -rise + .02;
-      q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);
-      for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
+      if (!R.prep.ownEntrance) q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);// (prep.ownEntrance: the module's own floor meets the door)
+      if (!R.prep.ownEntrance) for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
       // The sign: a slot in the sign canvas.
       const sw = Math.min(W - .5, 5.5), sh = Math.min(.62, H - gTop - .12), yc = (gTop + H) / 2;signSlots.push(R);
       R.signQuad = [[W / 2 - sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc + sh / 2], [W / 2 - sw / 2, -.075, yc + sh / 2]];R.signAspect = sw / sh;

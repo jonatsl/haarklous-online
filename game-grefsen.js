@@ -82,7 +82,7 @@
     const q = (placePrep || []).find(q => q.p && q.p.bkey === RESTAURANT_ID && q.patch === d), b = d.buildings.find(x => x.id === RESTAURANT_ID);
     if (q && b && DZ) {
       let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let bb = 0; bb <= DECK.D; bb += 3) {const [x, s] = deckAt(a, bb);top = Math.max(top, DZ.height(d, x, s));}
-      q.floorRel = top + .3;q.floorAt = deckTop;cafe = {ring: b.ring.map(p => [p[0], p[1]]), frame: q.frame, deckY: top + .3, id: q.p.id};
+      q.floorRel = top + .3;q.floorAt = deckTop;q.ownEntrance = true;cafe = {ring: b.ring.map(p => [p[0], p[1]]), frame: q.frame, deckY: top + .3, id: q.p.id};
     }
     d.buildings = d.buildings.filter(b => b.id !== RESTAURANT_ID);
     if (DZ) {const eye = DZ.height(d, VIEW.x, VIEW.s) + 1.6;d.trees = d.trees.filter(t => !blocksView(t.x, t.s, DZ.height(d, t.x, t.s) + (t.h || 12), eye));}
@@ -195,10 +195,10 @@
     deckY = cafeY !== null ? cafeY : deckY + .3;
     {
       const B = builder(), Rl = builder(), P = (a, b, y) => {const [x, s] = deckAt(a, b);return [x, y, s];};
-      B.quad(P(0, 0, deckY), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY), P(0, DECK.D, deckY));// (planks run along u)
+      B.quad(P(DECK.L, 0, deckY), P(0, 0, deckY), P(0, DECK.D, deckY), P(DECK.L, DECK.D, deckY));// (planks run along u; facing up: u × n points down)
       const low = a => Math.min(yAt(...deckAt(a, DECK.D)), yAt(...deckAt(a, DECK.D - 1))) - .4;
       for (let a = 0; a < DECK.L; a += 3) {const a1 = Math.min(DECK.L, a + 3);B.quad(P(a, DECK.D, low(a)), P(a1, DECK.D, low(a1)), P(a1, DECK.D, deckY), P(a, DECK.D, deckY));}
-      {const lo = Math.min(yAt(...deckAt(DECK.L, 0)), yAt(...deckAt(DECK.L, DECK.D))) - .4;B.quad(P(DECK.L, 0, lo), P(DECK.L, DECK.D, lo), P(DECK.L, DECK.D, deckY), P(DECK.L, 0, deckY));}
+      {const lo = Math.min(yAt(...deckAt(DECK.L, 0)), yAt(...deckAt(DECK.L, DECK.D))) - .4;B.quad(P(DECK.L, DECK.D, lo), P(DECK.L, 0, lo), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY));}
       // Railing: posts every 2 m and a top rail along the outer side (open at the steps) and the far end.
       const rail = (a0, b0, a1, b1) => {
         const L = Math.hypot(a1 - a0, b1 - b0), n = Math.max(1, Math.round(L / 2));
@@ -404,6 +404,20 @@
       im.name = n ? 'Grefsenkollen forest (far)' : 'Grefsenkollen forest (near, cheap)';(n ? farG : near).add(im);return im;
     });
     const DCAP = 9000, detail = new T.InstancedMesh(detailGeo, detailMat, DCAP);detail.count = 0;detail.castShadow = true;detail.receiveShadow = true;detail.frustumCulled = false;detail.name = 'Grefsenkollen forest (near)';near.add(detail);
+    // Young spruces on the steep slope just under the viewpoint (the forest map has open rock there; the photo shows a dark band of
+    // low trees over the snow, the houses seen over them): 1.6–3.4 m, 7–55 m out in the view's wedge, never on a path or road.
+    const young = [];
+    {
+      const ways = ((world.districts.find(d => d.name === 'grefsen') || {}).roads || []).filter(r => r.p.some((v, i) => i % 2 === 0 && Math.hypot(v - VIEW.x, r.p[i + 1] - VIEW.s) < 90));
+      const onWay = (x, s) => ways.some(r => {for (let i = 0; i + 3 < r.p.length; i += 2) {const ax = r.p[i], as = r.p[i + 1], bx = r.p[i + 2] - ax, bs = r.p[i + 3] - as, L2 = bx * bx + bs * bs || 1, t = Math.max(0, Math.min(1, ((x - ax) * bx + (s - as) * bs) / L2));if (Math.hypot(ax + bx * t - x, as + bs * t - s) < (r.w || 3) / 2 + 1.5) return true;}return false;});
+      for (let k = 0; k < 500 && young.length < 110; k++) {
+        const b = (VIEW_CLEAR.left - 4 + 80 * hash3(k, 1, 51)) * RAD, d = 7 + 48 * Math.sqrt(hash3(k, 2, 52)), x = VIEW.x + Math.sin(b) * d, s = VIEW.s - Math.cos(b) * d;
+        if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r)) continue;
+        young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
+      }
+      const im = new T.InstancedMesh(detailGeo, detailMat, Math.max(1, young.length));young.forEach((t, k) => setTree(im, k, t, false));im.count = young.length;
+      im.instanceMatrix.needsUpdate = true;if (im.instanceColor) im.instanceColor.needsUpdate = true;im.computeBoundingSphere();im.castShadow = true;im.receiveShadow = true;im.name = 'Grefsenkollen young spruces';near.add(im);
+    }
     let lastFill = null;
     function fillDetail(x, s) {
       let n = 0;const i0 = Math.floor((x - DETAIL_R - F.x0) / F.step), i1 = Math.floor((x + DETAIL_R - F.x0) / F.step), j0 = Math.floor((s - DETAIL_R - F.s0) / F.step), j1 = Math.floor((s + DETAIL_R - F.s0) / F.step), buf = [];
@@ -425,6 +439,7 @@
           solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});
         }
       }
+      for (const t of young) if (Math.hypot(t.x - l.x, t.s - l.s) < R) {const y = yNat(t.x, t.s), r = .25;solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});}
       return solidList;
     }
 
