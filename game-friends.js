@@ -106,7 +106,7 @@
       <form class="fr-row fr-add" data-key="add" autocomplete="off"><label>Add a friend <input class="fr-name" maxlength="${MAX_TEXT}" placeholder="Their player name (or name#1234)" spellcheck="false"></label>
         <div class="fr-acts"></div><div class="fr-osk" hidden></div></form>
       <div class="fr-rows"></div><p class="fr-msg" role="status" aria-live="polite"></p>
-      <p class="small">Controller: ↑↓ choose · ←→ choose a button · ✕ do it · ○ back · Keyboard: arrows, Space, C or Esc back · or use the mouse</p>
+      <p class="small">↑↓ choose · ←→ choose a button · ✕ do it · ○ / C or Esc back[[| · or use the mouse]]</p>
       <button type="button" class="fr-close">Close</button></div>`;
     const $ = s => panel.querySelector(s), form = $('.fr-add'), field = $('.fr-name'), list = $('.fr-rows'), me = $('.fr-me'), msgEl = $('.fr-msg'), oskEl = $('.fr-osk');
     let ws = null, status = 'off', retry = 0, timer = null, uid = null, st = null, stAt = 0, lobbyNow = {code: null, n: 0, max: 12}, sentLobby = '';
@@ -208,7 +208,7 @@
         group('Sent requests', 'sent', p => who(p, 'Waiting for an answer'));
       } else if (rs[0].actions.length) h += `<div class="fr-row sel" data-key="account">${acts(rs[0])}</div>`;
       list.innerHTML = h;
-      if (msgEl.textContent !== ui.msg) {msgEl.textContent = ui.msg;clearTimeout(render.fade);if (ui.msg) render.fade = setTimeout(() => {ui.msg = '';msgEl.textContent = '';}, 8000);}
+      if (render.msg !== ui.msg) {render.msg = ui.msg;msgEl.textContent = ui.msg;clearTimeout(render.fade);if (ui.msg) render.fade = setTimeout(() => {ui.msg = render.msg = '';msgEl.textContent = '';}, 8000);}// its own copy: the page shows the text with the device's button names (issue #198)
       const s = panel.querySelector('.fr-row.sel');if (s && s.scrollIntoView) s.scrollIntoView({block: 'nearest'});
     }
     // The invites' clocks tick without redrawing the panel (a redraw under the mouse could swallow a click).
