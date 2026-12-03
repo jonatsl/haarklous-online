@@ -31481,7 +31481,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const R = ride, S = R.S, F = S.F;const lvl = save.best >= 4 ? 2 : 1;
       R.so = {...I.shootout(), P: I.puck({a: 0, b: 0}), t: 0, pause: 0, shot: false, level: lvl};
       for (const g of S.built.goalies) g.G = I.goalie(g.end, lvl);
-      const [x, s] = F.toL(-3, 0);Object.assign(R.K, I.skater({x, s, yaw: Math.atan2(F.ux, -F.us)}));R.carry = false;R.wind = 0;
+      const [x, s] = F.toL(-3, 0);Object.assign(R.K, I.skater({x, s, yaw: Math.atan2(F.ux, -F.us)}));camInit = false;R.carry = false;R.wind = 0;
       R.msg = `Shoot-out: 5 pucks against the goalie (level ${lvl + 1}) · skate in with the puck, hold R2 and let go to shoot`;R.msgT = 5;if (board) board.hidden = true;
     }
     function shotOver(result) {
@@ -31490,7 +31490,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     }
     function shootoutTick(dt, P, F) {
       const R = ride, so = R.so;
-      if (so.pause > 0) {so.pause -= dt;if (so.pause <= 0) {if (so.done) return finishShootout();Object.assign(P, I.puck({a: 0, b: 0}));const [x, s] = F.toL(-3, 0);Object.assign(R.K, I.skater({x, s, yaw: Math.atan2(F.ux, -F.us)}));so.t = 0;so.shot = false;for (const g of R.S.built.goalies) g.G.b = 0;}return;}
+      if (so.pause > 0) {so.pause -= dt;if (so.pause <= 0) {if (so.done) return finishShootout();Object.assign(P, I.puck({a: 0, b: 0}));const [x, s] = F.toL(-3, 0);Object.assign(R.K, I.skater({x, s, yaw: Math.atan2(F.ux, -F.us)}));camInit = false;so.t = 0;so.shot = false;for (const g of R.S.built.goalies) g.G.b = 0;}return;}
       so.t += dt;
       if (so.shot && !R.carry && (P.still > .8 || P.a > F.goalA + .3 || so.t > 14)) shotOver('miss');
       else if (so.t > 14) shotOver('miss');
