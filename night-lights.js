@@ -18,7 +18,8 @@
  *   addField({pos, col, info, far = true, frame = 'local' | 'world', name}) -> Points: the hook for more far light fields
  *     (Grefsenkollen's houses, a ferry …): pos in the world's local frame (x, y, s) unless frame: 'world'; col rgb 0..~3; info
  *     [size in metres, rank (0 = always lit when it is dark), kind (0 steady, 1 blinking red, 2 twinkling, 3 a street lamp: in the
- *     far field only beyond the near pass, 4 a building's window: thinned out with distance)] per point.
+ *     far field only beyond the near pass, 4 a building's window: thinned out with distance, 5 a far town's light: thinned more
+ *     gently)] per point.
  *   stats() -> point counts }
  * Data-driven: every district patch's buildings and roads (and any patch added later) get windows and lamps with no extra data.
  */
@@ -41,7 +42,7 @@
       const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
       const h = b.top - b.base, storeys = Math.max(1, Math.min(60, Math.round(h / 3))), sh = h / storeys, cw = signedArea(ring) > 0;
       const office = b.look === 'glass' || b.look === 'newBlock' || b.look === 'concrete60', shed = b.look === 'shed' || b.look === 'industrial';
-      const share = maxShare * (shed ? .25 : office ? 1.15 : 1);
+      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .55 : 1);// (a villa has fewer, smaller windows than a block's bays)
       for (let e = 0; e < ring.length; e++) {
         const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 2.5) continue;
         const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len, bays = Math.max(1, Math.round(len / 3.2));
@@ -99,7 +100,8 @@
     void main(){
       vec4 mv = modelViewMatrix * vec4(position, 1.0);float dist = max(-mv.z, .1);gl_Position = projectionMatrix * mv;
       // A building's windows (kind 4) thin out with distance: a city kilometres away is a carpet of single dots, not a white blur.
-      float kind = aInfo.z, thin = kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) : 1.0;
+      // The far towns' lights (kind 5, issue #189) thin out more gently: the land kilometres away is not one white band.
+      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) : 1.0;
       float on = uOn * step(aInfo.y, uShare * thin);
       // Near field: gone at the near pass's end. Far field: street lamps (kind 3) only beyond it (the near field shows them there);
       // windows need no fade, the near pass's own buildings cover their points.
@@ -109,6 +111,7 @@
       float px = aInfo.x * uPx / dist, size = max(min(px, 16.0), uMin);
       float k = on * fade * exp(-dist * dist * uFogD * uFogD * .45) * min(1.0, .45 + .55 * px / uMin);
       if (kind > 3.5) k *= 1.0 - .45 * smoothstep(900.0, 5000.0, dist);
+      if (kind > 4.5) k *= .65;
       if (dist > 1500.0) k *= .82 + .18 * sin(uTime * 2.3 + position.x * 1.7 + position.z * .9);// the air shimmers far away
       vC = aCol * k;gl_PointSize = k > .002 ? min(size * 3.0, 110.0) : 0.0;
     }`;
@@ -147,15 +150,20 @@
     const hz = {pos: [], col: [], info: []}, H = world.horizon;
     if (H) {
       const vnoise = (x, s) => {const i = Math.floor(x), j = Math.floor(s), fx = x - i, fs = s - j, a = hash3(i, j, 5), b = hash3(i + 1, j, 5), c = hash3(i, j + 1, 5), d = hash3(i + 1, j + 1, 5), ux = fx * fx * (3 - 2 * fx), us = fs * fs * (3 - 2 * fs);return a + (b - a) * ux + (c - a) * us + (a - b - c + d) * ux * us;};
-      const inData = (x, s) => H.regions.some(r => x > r.x0 - 30 && x < r.x1 + 30 && s > r.s0 - 30 && s < r.s1 + 30), wet = (x, s) => H.water.some(r => x > r.x0 && x < r.x1 && s > r.s0 && s < r.s1);
-      const C = 70;
-      for (let gx = -8800; gx < 8800; gx += C) for (let gs = -8800; gs < 8800; gs += C) {
-        const n = vnoise(gx / 1300, gs / 1300) * .65 + vnoise(gx / 380 + 9, gs / 380) * .35, dens = Math.max(0, n - .32) * 2.2;if (dens <= 0) continue;
+      // With the real far land (far-land.js, issue #189) the towns follow the ground: none at sea, thick on the low land round the
+      // fjord, thin up the hills and in the forests; out to 14 km (sparser beyond 9 km), so the far side of the fjord glitters too.
+      const L = H.land, inData = (x, s) => H.regions.some(r => x > r.x0 - 30 && x < r.x1 + 30 && s > r.s0 - 30 && s < r.s1 + 30), wet = (x, s) => L ? L.sea(x, s) : H.water.some(r => x > r.x0 && x < r.x1 && s > r.s0 && s < r.s1);
+      const REACH = L ? 14000 : 9000, cells = [];
+      for (let gx = -8800; gx < 8800; gx += 70) for (let gs = -8800; gs < 8800; gs += 70) cells.push([gx, gs, 70]);
+      if (L) for (let gx = -14080; gx < 14080; gx += 110) for (let gs = -14080; gs < 14080; gs += 110) if (Math.max(Math.abs(gx + 55), Math.abs(gs + 55)) > 8800) cells.push([gx, gs, 110]);
+      for (const [gx, gs, C] of cells) {
+        const n = vnoise(gx / 1300, gs / 1300) * .65 + vnoise(gx / 380 + 9, gs / 380) * .35, dens = Math.max(0, n - (L ? .22 : .32)) * 2.2 * (C / 70);if (dens <= 0) continue;
         const cnt = Math.floor(dens * dens * 3 + hash3(gx, gs, 1));
         for (let q = 0; q < cnt; q++) {
-          const x = gx + hash3(gx, gs, q * 2 + 2) * C, s = gs + hash3(gx, gs, q * 2 + 3) * C;if (inData(x, s) || wet(x, s) || Math.hypot(x, s) > 9000) continue;
+          const x = gx + hash3(gx, gs, q * 2 + 2) * C, s = gs + hash3(gx, gs, q * 2 + 3) * C;if (inData(x, s) || wet(x, s) || Math.hypot(x, s) > REACH) continue;
+          if (L && hash3(gx, gs, q + 90) > .06 + .94 * L.town(x, s)) continue;
           const u = hash3(gx, gs, q + 40), street = u < .3, tone = street ? LAMP_COLOURS[u < .1 ? 'sodium' : 'street'] : WARM[Math.floor(u * 40) % 4], k = street ? 2.2 : 1.6;
-          hz.pos.push(x, H.y(x, s) + (street ? 7 : 3 + hash3(gx, gs, q + 60) * 9), s);hz.col.push(tone[0] * k, tone[1] * k, tone[2] * k);hz.info.push(street ? 2.4 : 1.8, street ? 0 : hash3(gx, gs, q + 80), 0);
+          hz.pos.push(x, H.y(x, s) + (street ? 7 : 3 + hash3(gx, gs, q + 60) * 9), s);hz.col.push(tone[0] * k, tone[1] * k, tone[2] * k);hz.info.push(street ? 2.4 : 1.8, street ? (L ? hash3(gx, gs, q + 81) * .6 : 0) : hash3(gx, gs, q + 80), L ? 5 : 0);
         }
       }
       // The hills round Oslo: houses on their lower slopes (fewer higher up), dark forest above; a red light on the highest top.
@@ -177,6 +185,11 @@
         if (top) {hz.pos.push(top.x, top.y + 110, top.z);hz.col.push(3, .18, .12);hz.info.push(14, 0, 1);hz.pos.push(top.x, top.y + 60, top.z);hz.col.push(3, .18, .12);hz.info.push(12, .5, 1);}
       }
       // A few boats and the lights along the far shore of the fjord.
+      if (L) for (let q = 0, n = 0; q < 900 && n < 46; q++) {// boats on the real fjord, most in the inner part
+        const a = hash(q * 7 + 1) * 6.283, r = 600 + Math.sqrt(hash(q * 7 + 2)) * 9000, x = -1500 + Math.sin(a) * r, s = 5200 + Math.cos(a) * r * 1.2;
+        if (inData(x, s) || !L.sea(x, s) || !L.sea(x + 150, s) || !L.sea(x - 150, s) || !L.sea(x, s + 150) || !L.sea(x, s - 150)) continue;
+        const u = hash(q * 7 + 3), c = u < .55 ? [2.2, 2.1, 1.9] : u < .78 ? [2.4, .2, .15] : [.2, 2.3, .5];hz.pos.push(x, L.seaY + 3 + hash(q * 7 + 4) * 6, s);hz.col.push(...c);hz.info.push(3, 0, 2);n++;
+      }
       for (const r of H.water) for (let q = 0; q < 40; q++) {
         const x = r.x0 + hash(q * 5 + 1) * (r.x1 - r.x0), s = r.s0 + hash(q * 5 + 2) * (r.s1 - r.s0);if (inData(x, s) || Math.hypot(x, s) > 9000) continue;
         const u = hash(q * 5 + 3), c = u < .5 ? [2.2, 2.1, 1.9] : u < .75 ? [2.4, .2, .15] : [.2, 2.3, .5];hz.pos.push(x, r.y + 3, s);hz.col.push(...c);hz.info.push(3, 0, 2);

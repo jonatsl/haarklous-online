@@ -82,7 +82,7 @@
     const glow = dark * overcast;
     // Windows: most lit in the evening, fewer after midnight, the early birds from half past five.
     const h = ((hour % 24) + 24) % 24, share = h < 12 ? (h < 1 ? mix(1, .75, h) : h < 2.5 ? mix(.75, .45, (h - 1) / 1.5) : h < 5.5 ? .45 : h < 7 ? mix(.45, .9, (h - 5.5) / 1.5) : .9) : 1;
-    return {day, twilight, night, sun: sunK, moon: moonK, sky: day + twilight * .5 + night * (.2 + .08 * moonK + .1 * glow) + dark * snow * .12,
+    return {day, twilight, night, sun: sunK, moon: moonK, sky: day + twilight * .5 + night * (.16 + .08 * moonK + .06 * glow) + dark * snow * .04,
       exposure: 1.05 + twilight * .25 + night * .55, lights, share, glow, stars: night * (1 - overcast) * (1 - .6 * moonK), snow};
   }
 
@@ -262,21 +262,23 @@
       const glow = ov;
       blend(skyL.color, [[base.skyColor, S.day], [COL.twiSky, S.twilight], [tmp.copy(COL.nightSky).lerp(COL.glowSky, glow), S.night]]);
       blend(skyL.groundColor, [[base.groundColor, S.day], [COL.twiGround, S.twilight], [tmp2.copy(COL.nightGround).lerp(COL.glowGround, glow), S.night]]);
-      skyL.groundColor.lerp(COL.snowGround, snow * .55 * dark);
+      skyL.groundColor.lerp(COL.snowGround, snow * .4 * dark);
       const inK = indoorK * dark;// indoors at night the flats' own lamps take over: warm, nearly day-bright fill
       skyL.color.lerp(COL.inSky, inK);skyL.groundColor.lerp(COL.inGround, inK);
-      skyL.intensity = base.sky * (1 + .12 * ov) * (S.sky + (Math.max(S.sky, .75) - S.sky) * inK);
+      // (Outdoors at night a third dimmer than the light model's sky factor: the city between its lights is dark, as in the owner's
+      // photo from Grefsenkollen, issue #189.)
+      skyL.intensity = base.sky * (1 + .12 * ov) * (S.sky + (Math.max(S.sky, .75) - S.sky) * inK) * (1 - .33 * S.night * (1 - inK));
       // Haze: clearer air at night; its colour is the sky's at the horizon.
       c.setNearFog(hz.near * (1 - .35 * S.night));farScene.fog.density = hz.far * (1 - .3 * S.night);
       blend(sky3.hor, [[LIN.twiHor, twiW], [LIN.nightHor, nightW]]).add(tmp.copy(LIN.cityHaze).multiplyScalar(nightW * (.6 + .4 * (1 - ov))));
       blend(sky3.zen, [[LIN.twiZen, twiW], [LIN.nightZen, nightW]]);
       blend(sky3.cloudLit, [[LIN.twiCloud, twiW], [LIN.nightCloud, nightW * (1 + .35 * snow)]]);
       const duskK = smooth(-12, -1, sp.el) * (1 - smooth(3, 14, sp.el));sky3.dusk.copy(LIN.dusk).multiplyScalar(duskK * 1.1);
-      const dayFog = tmp.copy(base.fogColor).lerp(COL.grey, ov), nightFog = tmp2.copy(sky3.hor).lerp(sky3.cloudLit, ov * ov * .85);
+      const dayFog = tmp.copy(base.fogColor).lerp(COL.grey, ov), nightFog = tmp2.copy(sky3.hor).lerp(sky3.cloudLit, ov * ov * .3);// (darker than the clouds: the city between its lights is dark, issue #189)
       scene.fog.color.copy(dayFog).lerp(nightFog, dark);farScene.fog.color.copy(scene.fog.color);
       c.exposure = S.exposure + (1.15 - S.exposure) * inK;
-      // Reflections (the environment map) dim with the light; refreshed when the level changes by a step, at most twice a second.
-      const level = Math.max(.08, S.day + (1 - S.day) * (.1 + .12 * glow + .08 * snow) + inK * .45);
+      // Reflections (the environment map) dim with the light (kept low at night: they lit snow and walls like dusk); refreshed when the level changes by a step, at most twice a second.
+      const level = Math.max(.08, S.day + (1 - S.day) * (.02 + .04 * glow + .03 * snow) + inK * .45);
       if (envT <= 0) {const qv = Math.round(Math.min(1, level) * 20) / 20;if (qv >= 1) {if (scene.environment !== base.env) scene.environment = base.env;} else {tmp.setRGB(1, 1, 1).lerp(ov > .5 ? COL.glowSky : COL.nightSky, dark * (1 - inK) * .6);scene.environment = gl.environment(c.renderer, qv, tmp);}envT = .5;}
       world.setOvercast(ov);
       world.setLight({night: dark, lowSun: S.day * (1 - smooth(2, 15, sp.el)), stars: S.stars, moonOn: mp.el > -2 ? 1 - S.day : 0, moon: moonDir, sunTrue: trueSun, key: keyDir,
