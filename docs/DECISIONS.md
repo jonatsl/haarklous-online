@@ -9,9 +9,10 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Bridges, flats and landmarks in the west (issue #219 part 3, PR #222 (https://github.com/jonatsl/haarklous-online/pull/222), 3 Dec 2026): the streets that cross over a cut or another road in the west are real bridge decks you can drive over and walk under (Bekkestua centre over the metro, Lysaker, Ring 3 and more: 112 bridge pieces from OpenStreetMap). Five flats for sale in the west (Majorstuen, Frogner, Skøyen, Jar, Bekkestua). Better models of the Royal Palace (three pale yellow wings, the columned front with the balcony, the flag, Slottsplassen with the Karl Johan statue), Bislett stadion and Colosseum, and new ones of the National Theatre, the City Hall (two brown brick towers), the Vigeland bridge and the fountain. No hitch when a west tile is painted, and a faster start.
+- More of Bygdøy and the fjord (issue #219, last part, PR to come, 3 Dec 2026): most of the north and middle of Bygdøy, the land by Bygdøynes and one piece in the south of Bygdøy now have their streets and buildings (about 630 more). The parked vehicles in the west were planned again on the new map.
 
 On `main`:
+- Bridges, flats and landmarks in the west (issue #219 part 3, PR #222, merged and live 3 Dec 2026): the streets that cross over a cut or another road in the west are real bridge decks you can drive over and walk under (Bekkestua centre over the metro, Lysaker, Ring 3 and more: 112 bridge pieces from OpenStreetMap). Five flats for sale in the west (Majorstuen, Frogner, Skøyen, Jar, Bekkestua). Better models of the Royal Palace (three pale yellow wings, the columned front with the balcony, the flag, Slottsplassen with the Karl Johan statue), Bislett stadion and Colosseum, and new ones of the National Theatre, the City Hall (two brown brick towers), the Vigeland bridge and the fountain. No hitch when a west tile is painted, and a faster start.
 - Traffic in the west (issue #219, PR #221, merged and live 3 Dec 2026): about 3,000 parked cars, vans, taxis and motorcycles and 330 bicycles and mopeds in the west that you can take, most in the centres (Majorstuen, Frogner, Skøyen, Lysaker, Jar, Bekkestua). The metro runs on through the west (line 3 through Jar and Bekkestua, line 2 to Røa and Østerås, lines 1 and 5 through Majorstuen), tram 13 through Skøyen to Lilleaker and the Frogner and Majorstuen trams, with stops, names on the map, timetables and rides. No moving car traffic.
 - Walk-in places in the west (issue #219 part 1, PR #220, merged and live 3 Dec 2026): 41 shops, cafés, pubs, a church and other places at their real addresses at Majorstuen and Bogstadveien, Frogner, Vika, Skøyen, Røa, Lysaker, Jar and Bekkestua, on the big map like the others; six clothes shops and five barbers work with your look.
 - The west of Oslo (issue #192, PR #218, merged and live 3 Dec 2026): the map goes on west from St. Hanshaugen and Bislett over Majorstuen, Frogner, Skøyen, Ullern and Lysaker to Jar and Bekkestua, with real ground, streets, buildings, parks and trees, and simple models of the Royal Palace, Bislett stadion, Colosseum, NRK Marienlyst and the Monolith. Walk, drive or fly in with no wall. Parked cars and the metro and trams there come with issue #219 (traffic in the west).
@@ -111,6 +112,25 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 
 ## Log
 
+### 2026-12-03 · More of Bygdøy and the fjord (issue #219, last part)
+- **What:**
+  - 13 more fjord pieces from OpenStreetMap are in the map: most of the north and middle of Bygdøy, the land by Bygdøynes (26 buildings) and one piece in the south of Bygdøy, east of Huk. About 630 more buildings with their streets, paths and trees (west buildings: 39,957 → 40,586).
+  - 11 of them came in the background during part 3; 2 more came in a last 30-minute try today (Bygdøy first, all four mirrors; the servers refused the rest).
+  - The west's parked vehicles were planned again on the new map: 3,038 motor vehicles and 327 bicycles and mopeds (were 3,079 and 326). **All vehicles now: 12,598** (were 12,638). The older vehicles (numbers 0 … 9232) are unchanged; the west's are now 9233 … 12597.
+  - The transit data was made again: it looks at the west's buildings beside the stops, and one bus stop pole on Bygdøy now stands by a building (no shelter there). Nothing else in it changed.
+- **Not checked:** which museum building is which at Bygdøynes (the buildings are plain city buildings, no museum models).
+- **Why:** issue #219 (the owner: the rest of the west); the coordinator allowed renumbering the west's own vehicles (one day old, nothing saved depends on them).
+- **Did not move (checked):** the 41 west places and the 5 west flats (their tools were run again and wrote the same files), the 112 bridge decks (the same decks; only the order of the ways under some of them changed), the 9 landmarks (the same data).
+- **Still empty (196 pieces of 218 × 236 m, ground and sea but no streets or buildings):**
+  - Fornebu east and Lysakerfjorden: 62.
+  - Snarøya and the west of Fornebu: 48.
+  - The east of Bygdøy and the water off Bygdøynes: 46.
+  - The west and south of Bygdøy with Huk: 40.
+  - To fill them later: `python tools/fetch-west.py --osm-only` (run it more than once; the servers often refuse), then `python tools/fetch-west.py --osm-only --from-cache`, `python tools/make-west.py`, `node tools/make-west-places.cjs`, `node tools/make-homes.cjs`, `node tools/make-west-parking.cjs`, `node tools/make-transit.cjs`, and the tests. The west's vehicle numbers may change again; the older ones must not.
+- **Where:** `assets/osm/west-osm.json.gz`, `west-data.js`, `west-parking-data.js`, `transit-data.js`, `haarklous-game.html`; docs. No code change, no Worker change, no new controls.
+- **Checked:** the whole suite once after the last change (510 tests pass; no test pins the vehicle total, the west traffic test checks the plan is up to date and that no vehicle stands in a building or the water); load check (vehicles 12,598, the file 14.2 MB); Bygdøy from the air in headless Chrome (streets and houses on the north and middle of Bygdøy).
+- **Status:** branch `feat/west-fjord`, pull request to come; closes #219; not merged.
+
 ### 2026-12-03 · Bridges, flats and landmarks in the west; no paint hitch (issue #219, part 3)
 - **What:**
   - **Bridges:** in the west a street that is held up over a cut or another road is now a real bridge deck: a flat deck with sides, a kerb, railings and piers where it is high. You drive over it and walk or ride under it; the ground under it is the real ground (no more steep wedges of street). The decks come from the OpenStreetMap `bridge` / `layer` tags (112 bridge pieces, 183 ways under them). Bekkestua centre (Bekkestua bru over the metro cut and Bekkestua station), Lysaker, the Ring 3 crossings (Slemdalsveien, Sognsveien at Ullevål stadion) are among them.
@@ -133,7 +153,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Where:** `tools/make-west.py` (the bridge pass: `bridge`, `layer`, ways under; new landmarks theatre, City Hall, fountain, Vigeland bridge; the statue and the fronts), `west-data.js`, `road-surface.js` (`bridges`: decks, `decksAt`, `deckTop`, trench corridors), `road-bridges.js` (deck meshes, floors, obstacles), `west-world.js` (decks per tile, `deckAt`, paint in steps, step times by name), `surroundings.js` (`paintPatchSteps`, `streetClassSteps`, obstacles made once), `walk-collision.js` (`addFloors` / `removeFloors`, voids' bounds, the grid in `exposedBoundary`), `west-landmarks.js` (rewritten), `game-homes.js` (west flats: `prepare` with the west, `create`), `game-main.js` (deck floors and `deckAt` in the ground height, hollowed west buildings for flats), new tool `tools/make-west-flats.cjs` (`--fetch` downloads `assets/osm/west-flats-osm-2026-12-03.json.gz`), `tools/make-homes.cjs`, `homes-data.js` (119 flats), tests `tests/west.test.cjs`, `tests/west-flats.test.cjs` (new), `tests/homes.test.cjs`, `tests/west-places.test.cjs`.
 - **Checked:** in headless Chrome on the built file: stood on Bekkestua bru and drove a car over it (it follows the deck); looked at Bekkestua station under the bridge (the platform and track clear); Lysaker, Slemdalsveien and Sognsveien decks; walked into the halls of w01, w03, w05 and stood in the flats; the palace, theatre, City Hall, Bislett, Colosseum, Vigeland bridge and fountain; the big map shows the west flats. Vehicles 12,638; the file is 14.1 MB. Node tests: the whole suite (510 tests) passes.
 - **Worker:** no code change; it reads `homes-data.js`, so the Worker must be redeployed for the five west flats to be sold online.
-- **Status:** branch `feat/west-polish`, PR #222 (https://github.com/jonatsl/haarklous-online/pull/222); part of #219; not merged.
+- **Status:** PR #222 (https://github.com/jonatsl/haarklous-online/pull/222), merged and live 3 Dec 2026; part of #219.
 
 ### 2026-12-03 · Parked cars, the metro and trams in the west (issue #219)
 - **What:** the west of Oslo now has traffic.
