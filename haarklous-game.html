@@ -27384,9 +27384,15 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       // the far copy: a plain strip
       const Bf = builder();for (let d = 0; d < 200; d += 10) Bf.quad([d, H.groundY(d) + .1, -halfWidth(d)], [d, H.groundY(d) + .1, halfWidth(d)], [d + 10, H.groundY(d + 10) + .1, halfWidth(d + 10)], [d + 10, H.groundY(d + 10) + .1, -halfWidth(d + 10)]);
       add(jf, Bf.geo(), hillMat, 'Holmenkollbakken landing hill (far)', false);
-      // The walk floor: the hill's surface.
-      const ring = hillRing(0, 200, 4).map(([d, o]) => Wp(d, o));
-      floors.push({name: 'Holmenkollbakken landing hill', points: ring, height: p => {const q = J(p.x, p.z);return Y0 + H.groundY(Math.max(0, q.d)) + .03;}, ceilingHeight: 50});
+      // The walk floor: the hill's surface, eased into the real ground over 2.5 m beyond its sides and 15 m beyond the out-run's end, so its
+      // edge meets the ground (walk-collision makes a floor edge that does not meet a neighbour a wall: you could not walk off the hill).
+      const SIDE = 2.5, END = 15, ring = [];
+      for (let d = 0; d <= 200 + END; d += 4) ring.push([d, -halfWidth(Math.min(d, 200)) - SIDE]);
+      for (let d = 200 + END; d >= 0; d -= 4) ring.push([d, halfWidth(Math.min(d, 200)) + SIDE]);
+      floors.push({name: 'Holmenkollbakken landing hill', points: ring.map(([d, o]) => Wp(d, o)), height: p => {
+        const q = J(p.x, p.z), dd = Math.min(Math.max(0, q.d), 200), hy = H.groundY(dd) + .03;
+        const e = Math.max(clamp01((Math.abs(q.o) - halfWidth(dd)) / SIDE), clamp01((q.d - 200) / END));if (e <= 0) return Y0 + hy;
+        const s = e * e * (3 - 2 * e);return Y0 + hy + (yRel(q.d, q.o) - hy) * s;}, ceilingHeight: 50});
       // The lines across the hill: K (red), HS (blue), the fall line (green), and short marks every 5 m along the sides.
       const across = (d, wid, mat, name, part = 1) => {const Bl = builder(), w = halfWidth(d) * part;for (let k = 0; k < 8; k++) {const o0 = -w + 2 * w * k / 8, o1 = -w + 2 * w * (k + 1) / 8;Bl.quad([d - wid / 2, H.groundY(d - wid / 2) + .045, o0], [d - wid / 2, H.groundY(d - wid / 2) + .045, o1], [d + wid / 2, H.groundY(d + wid / 2) + .045, o1], [d + wid / 2, H.groundY(d + wid / 2) + .045, o0]);}add(jg, Bl.geo(), mat, name, false).userData.noMerge = true;};
       across(H.Kd, .6, lineMat(0xd32f2f), 'K line');across(H.HSd, .5, lineMat(0x1e4fa0), 'HS line');across(H.dAtArc(H.HS + 16), .5, lineMat(0x2e7d32), 'Fall line');
@@ -27484,12 +27490,21 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       floors.push({name: 'Holmenkollbakken in-run', points: deckRing.map(([d, o]) => Wp(d, o)), height: p => {const q = J(p.x, p.z);return Y0 + deckY(q.d);}, ceilingHeight: 3});
       for (let i = 0; i < nIn - 1; i += 6) {const a = deckPts[i], b = deckPts[Math.min(nIn - 1, i + 6)], lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);for (const [o0, o1] of [[DECK.o0 - .15, DECK.o0 + .1], [DECK.o1 - .1, DECK.o1 + .15]]) rectObs(Math.min(a.d, b.d), Math.max(a.d, b.d), o0, o1, lo - 2, hi + 2.8, 'wall');}
       // At the take-off: steps down the right side onto the hill.
-      floors.push({name: 'Holmenkollbakken take-off steps', points: [Wp(-.2, 1), Wp(6, 1), Wp(6, 2.7), Wp(-.2, 2.7)], height: p => {const q = J(p.x, p.z), t = Math.max(0, Math.min(1, q.d / 6));return Y0 + (H.groundY(6) + .03) * t;}, ceilingHeight: 3});
+      floors.push({name: 'Holmenkollbakken take-off steps', points: [Wp(-.2, 1), Wp(6, 1), Wp(6, 2.7), Wp(-.2, 2.7)], height: p => {
+        // level with the in-run's deck where they overlap (its end edge then meets the steps, not a wall), then down to the hill at d 6
+        const q = J(p.x, p.z), a = deckPts[0];if (q.d <= a.d) return Y0 + deckY(q.d);
+        const t = clamp01((q.d - a.d) / (6 - a.d));return Y0 + a.y + (H.groundY(6) + .03 - a.y) * t;}, ceilingHeight: 3});
     }
 
     // ---------------- The tower, the start house, the viewing platform, the lift, the museum ----------------
     const gTower = Math.min(yRelNat(TOWER.d0, 0), yRelNat(TOWER.d1, 0), yRelNat(TOWER.d0, TOWER.o0), yRelNat(TOWER.d1, TOWER.o1));
-    const lobbyY = yRelNat(MUSEUM.door[0] + 1, MUSEUM.o0 - 1) + .12;
+    // The museum's floor: 0.15 m over the highest ground (walked or drawn) under it, so no ground pokes through it.
+    let lobbyY = -Infinity;
+    for (let d = MUSEUM.d0; d <= MUSEUM.d1 + 1e-6; d += 2) for (let o = MUSEUM.o0; o <= MUSEUM.o1 + 1e-6; o += 2.5) lobbyY = Math.max(lobbyY, yRel(d, o), yRelNat(d, o));
+    lobbyY += .15;
+    // The ground rises ~4 m across it (towards the tower), so the door side stands on a plinth with a flight of steps (0.17 m x 0.3 m) up to it.
+    const doorMid = (MUSEUM.door[0] + MUSEUM.door[1]) / 2;let stepsRun = .9;
+    for (let k = 0; k < 4; k++) stepsRun = Math.max(.9, Math.ceil(Math.max(0, lobbyY - yRel(doorMid, MUSEUM.o0 - stepsRun)) / .17) * .3);
     {
       const B = builder(), C = builder(), Gl = builder(), Rl = builder(), cap = builder();
       // concrete core with the lift machine room on top; a steel frame round it
@@ -27517,8 +27532,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const P = PLATFORM, holeA = STAIR.dLow - .5, holeB = STAIR.dTop + .5;
       for (const [d0, d1, o0, o1] of [[P.d0, P.d1, P.o0, STAIR.o0], [P.d0, P.d1, STAIR.o1, P.o1], [P.d0, holeA, STAIR.o0, STAIR.o1], [holeB, P.d1, STAIR.o0, STAIR.o1]])
         floors.push({name: 'Holmenkollen viewing platform', points: [Wp(d0, o0), Wp(d1, o0), Wp(d1, o1), Wp(d0, o1)], y: Y0 + P.y, ceilingHeight: 30});
-      {const a = Wp(STAIR.dTop, 0), b = Wp(STAIR.dLow, 0), len = STAIR.dTop - STAIR.dLow, rise = (P.y - top.y) / len, ux = (a.x - b.x) / len, uz = (a.z - b.z) / len;
-        floors.push({name: 'Holmenkollen platform stair', points: [Wp(STAIR.dLow - .3, STAIR.o0), Wp(STAIR.dTop + .3, STAIR.o0), Wp(STAIR.dTop + .3, STAIR.o1), Wp(STAIR.dLow - .3, STAIR.o1)], y: Y0 + top.y, slope: {x: ux * rise, z: uz * rise, origin: {x: b.x, z: b.z}}, ceilingHeight: 6});}
+      // the stair: from the start house's floor at its foot to the platform's level at the hole's far end (both ends meet a floor at the
+      // same height; a floor edge that does not is a wall in walk-collision)
+      floors.push({name: 'Holmenkollen platform stair', points: [Wp(STAIR.dLow, STAIR.o0), Wp(holeB, STAIR.o0), Wp(holeB, STAIR.o1), Wp(STAIR.dLow, STAIR.o1)], height: p => {
+        const q = J(p.x, p.z);return Y0 + top.y + (P.y - top.y) * clamp01((q.d - STAIR.dLow) / (STAIR.dTop - STAIR.dLow));}, ceilingHeight: 6});
       floors.push({name: 'Holmenkollen start house', points: [Wp(HOUSE.d0, HOUSE.o0), Wp(top.d, HOUSE.o0), Wp(top.d, HOUSE.o1), Wp(HOUSE.d0, HOUSE.o1)], y: Y0 + top.y, ceilingHeight: P.y - .3 - top.y});
       // solids: the core (from the ground to the top), the platform's edges, the start house's sides, the stair's side
       rectObs(TOWER.d0, TOWER.d1, TOWER.o0, TOWER.o1, gTower - 2, TOWER.top);
@@ -27535,11 +27552,14 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       Mb.box((M.d0 + M.d1) / 2, roof + .15, (M.o0 + M.o1) / 2, M.d1 - M.d0 + .6, .3, M.o1 - M.o0 + .6);
       Mb.box((M.d0 + M.d1) / 2, lobbyY - .1, (M.o0 + M.o1) / 2, M.d1 - M.d0, .2, M.o1 - M.o0);
       // steps from the ground up to the door
-      const gDoor = yRelNat((M.door[0] + M.door[1]) / 2, M.o0 - 2.5);if (lobbyY - gDoor > .1) for (let k = 0, n = Math.ceil((lobbyY - gDoor) / .17); k < n; k++) Mb.box((M.door[0] + M.door[1]) / 2, gDoor + (k + .5) * (lobbyY - gDoor) / n - .1, M.o0 - .3 - (n - k) * .3 + .15, 3, .2 + (lobbyY - gDoor) / n, .3);
+      // (n steps of at most 0.17 m, 0.3 m deep, ending at the door; the walk floor is a ramp over them that starts on the ground itself)
+      const dMid = doorMid, run = stepsRun, gDoor = yRel(dMid, M.o0 - run), nSteps = Math.ceil(Math.max(0, lobbyY - gDoor) / .17);
+      for (let k = 0; k < nSteps; k++) {const top = gDoor + (k + 1) * (lobbyY - gDoor) / nSteps;Mb.box(dMid, (top + gDoor - .3) / 2, M.o0 - run + (k + .5) * .3, M.door[1] - M.door[0], top - gDoor + .3, .3);}
       add(jg, Mb.geo(), std({color: 0x5b5f63, roughness: .7}), 'Ski museum');const mgm = add(jg, Mg.geo(), glass, 'Ski museum glass', false);mgm.userData.noMerge = true;
       floors.push({name: 'Holmenkollen ski museum lobby', points: [Wp(M.d0, M.o0), Wp(M.d1, M.o0), Wp(M.d1, M.o1), Wp(M.d0, M.o1)], y: Y0 + lobbyY, ceilingHeight: M.height - .1});
-      if (lobbyY - gDoor > .1) {const a = Wp(0, M.o0), b = Wp(0, M.o0 - 1), run = Math.max(.8, (lobbyY - gDoor) / .55), rise = (lobbyY - gDoor) / run;
-        floors.push({name: 'Ski museum steps', points: [Wp(M.door[0], M.o0 - run), Wp(M.door[1], M.o0 - run), Wp(M.door[1], M.o0 + .05), Wp(M.door[0], M.o0 + .05)], y: Y0 + lobbyY, slope: {x: (a.x - b.x) * rise, z: (a.z - b.z) * rise, origin: Wp(0, M.o0)}, ceilingHeight: 4});}
+      // the steps' walk floor: from the ground itself at its outer edge to the lobby floor at the door, so both its ends meet a neighbour
+      floors.push({name: 'Ski museum steps', points: [Wp(M.door[0], M.o0 - run), Wp(M.door[1], M.o0 - run), Wp(M.door[1], M.o0 + .05), Wp(M.door[0], M.o0 + .05)], height: p => {
+        const q = J(p.x, p.z), t = clamp01((q.o - (M.o0 - run)) / run), g = yRel(q.d, q.o);return Y0 + g + (lobbyY - g) * t;}, ceilingHeight: 4});
       for (const [d0, d1, o0, o1] of [[M.d0 - .2, M.d0, M.o0, M.o1], [M.d1, M.d1 + .2, M.o0, M.o1], [M.d0, M.d1, M.o1, M.o1 + .2], [M.d0, M.door[0], M.o0 - .2, M.o0], [M.door[1], M.d1, M.o0 - .2, M.o0]]) rectObs(d0, d1, o0, o1, mg, roof, 'wall');
       // the sign over the door
       const signTex = canvasTex(512, 96, (x, w, h) => {x.fillStyle = '#20262b';x.fillRect(0, 0, w, h);x.fillStyle = '#fff';x.font = 'bold 54px Arial, sans-serif';x.textAlign = 'center';x.textBaseline = 'middle';x.fillText('SKIMUSEET · LIFT', w / 2, h / 2 + 3);});
@@ -27699,7 +27719,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {const l = F.L(H.Kd, 0);poi.push({x: l[0], s: l[1], label: 'Holmenkollbakken (ski jump)', glyph: '⛷', color: '#1565c0'});}
     const spot = (d, o, y) => ({...Wp(d, o), y: Y0 + y, d, o, yRel: y});
     const spots = {
-      lobby: spot(-94.8, MUSEUM.o0 - 4, yRelNat(-94.8, MUSEUM.o0 - 4)), liftLobby: spot(CABIN.d, CABIN.o - CABIN.w / 2 - .8, lobbyY), liftTop: spot(CABIN.d, CABIN.o - CABIN.w / 2 - .9, PLATFORM.y),
+      lobby: spot(doorMid, MUSEUM.o0 - stepsRun - 2, yRel(doorMid, MUSEUM.o0 - stepsRun - 2)), liftLobby: spot(CABIN.d, CABIN.o - CABIN.w / 2 - .8, lobbyY), liftTop: spot(CABIN.d, CABIN.o - CABIN.w / 2 - .9, PLATFORM.y),
       platform: spot(-77, 0, PLATFORM.y), startHouse: spot(-86, -1, top.y), top: {d: top.d, y: top.y}, judges, outrun: spot(178, 0, H.groundY(178)),
       tvCams: [{d: -45, o: 14, y: 22}, {d: 20, o: 26, y: -4}, {d: 75, o: 32, y: -36}, {d: 130, o: 40, y: -60}, {d: 190, o: 46, y: -70}]
     };
