@@ -1,0 +1,313 @@
+/* The bindings table (issue #198): ONE place that says which controller button and which key does what.
+ * The controls picture in the menus, the "How to play" lists and the button names in every prompt come from here.
+ *   KEYMAP    keyboard code -> the input name game-main.js sets (a controller button's name, or a keyboard-only shortcut)
+ *   KEY_FOR   controller button -> its keyboard / mouse name (what game-keynames.js shows a keyboard player instead of □ …)
+ *   BUTTONS   every control of the DualShock 4: id, glyph, name, and what it does in each situation (uses: [[situation, text]])
+ *   KEYS      every key and mouse control the game uses: the button it stands for (pad) and its own extra uses
+ *   GUIDE     the "How to play" sections of the start screen and the pause menu: [{id, title, items: [[term, text]]}]
+ * Texts use the controller's names; game-keynames.js turns them into key names for keyboard players (see its header:
+ * "R2 / W" pairs and [[controller|keyboard]] markup). How to add a new control: docs/HANDOFF.md, "How to add a control".
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.ControlsData = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  // The keyboard: code -> the name game-main's readInput() adds to input.pressed / input.held.
+  const KEYMAP = {Space: 'cross', KeyC: 'circle', KeyE: 'square', KeyF: 'triangle', Escape: 'options', KeyM: 'touchpad', KeyG: 'gallery', KeyZ: 'prone', KeyR: 'reload',
+    ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ShiftLeft: 'l3', KeyQ: 'l1', KeyV: 'view', KeyY: 'share', KeyP: 'phone', KeyB: 'badges',
+    KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren'};
+  // A controller button's keyboard / mouse name (WASD and the mouse are read in readInput: left mouse = R2, right mouse = L2).
+  const KEY_FOR = {cross: 'Space', circle: 'C', square: 'E', triangle: 'F', l1: 'Q', r1: 'X', l2: 'right mouse', r2: 'left mouse', l3: 'Shift', r3: 'V',
+    options: 'Esc', share: 'Y', touchpad: 'M', up: '↑', down: '↓', left: '←', right: '→', leftStick: 'WASD', rightStick: 'mouse'};
+  // Keyboard-only shortcuts: which controller button they stand for, and where.
+  const ALIAS = {gallery: 'square', prone: 'circle', reload: 'square', view: 'r3', phone: 'right', badges: 'r1', friends: 'l1', feed: 'r3', delete: 'cross', cast: 'r1',
+    magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3'};
+  const SITUATIONS = {
+    foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
+    drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501',
+    menu: 'Menus and lists', map: 'Map', start: 'Start screen'
+  };
+  const BUTTONS = [
+    {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
+      ['camera', 'In the gallery: press twice to delete the photo'],
+      ['site', 'Cranes: hook or set down a load'],
+      ['air', 'In the Caravan\'s cockpit in the air: the game\'s pilot takes over and you go to the door'],
+      ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
+      ['drone', 'Reset after a crash'],
+      ['weapons', 'Hold in the yellow ring: start a gun game'],
+      ['paintball', 'Admin: hold to start'],
+      ['prophunt', 'Admin: hold to start'],
+      ['climbing', 'Jump for a far hold · belaying: hold to lower Siri'],
+      ['flat', 'On the sofa or a chair: stand up'],
+      ['menu', 'Choose, answer, take, send · open or close a list · start the game'],
+      ['map', 'Set a waypoint at the cross'],
+      ['start', 'Start (or what the cursor is on)']]},
+    {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['foot', 'Tap: crouch · hold: lie prone'],
+      ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
+      ['skydive', 'Back to your seat · freefall: back loop'],
+      ['drone', 'Pack the drone away'],
+      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'],
+      ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
+      ['menu', 'Close, back, leave'],
+      ['map', 'Close the map']]},
+    {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['foot', 'Use what you look at: doors, people, shops, drinks, seats, games, missions, signs · get into a vehicle'],
+      ['camera', 'Open the gallery'],
+      ['vehicle', 'Get on / in · get off / out when (nearly) stopped · ride along beside a vehicle someone drives'],
+      ['site', 'Climb in · get out'],
+      ['air', 'Board the plane, get off · get out after landing'],
+      ['skydive', 'Go to the door, open or close the roll-up door · freefall: front loop'],
+      ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
+      ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
+      ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
+      ['paintball', 'Reload'],
+      ['prophunt', 'Hider: become the thing you look at'],
+      ['throwing', 'Go straight to the next tee'], ['minigolf', 'Start at a tee · go to the next tee'],
+      ['climbing', 'Start a route · chalk up · on lead: clip the bolt and the anchor'],
+      ['flat', 'Record player, TV, lava lamp, chairs · hold: mute the TV, sit on a chair'],
+      ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
+      ['map', 'Remove the waypoint']]},
+    {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
+      ['camera', 'Put it away'],
+      ['air', 'Jumper in the Caravan: the game\'s pilot flies you up'],
+      ['skydive', 'Freefall: barrel roll'],
+      ['weapons', 'Next weapon'],
+      ['paintball', 'Admin: paint / reball · hold: leave'],
+      ['prophunt', 'Hider: taunt · hold: leave'],
+      ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
+    {id: 'l1', glyph: 'L1', name: 'L1', uses: [
+      ['foot', 'Catacombs: torch on / off'],
+      ['site', 'Excavator: left track forward · mobile crane: outriggers down / up'],
+      ['drone', 'Angle ↔ acro'],
+      ['skydive', 'Canopy: left front riser (diving turn)'],
+      ['climbing', 'Grip with the left hand (as L2)'],
+      ['menu', 'Pause menu: friends']]},
+    {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['magic', 'Cast the chosen power (hold for levitation)'],
+      ['prophunt', 'Hider: lock or free your thing\'s turning'],
+      ['site', 'Excavator: right track forward'],
+      ['skydive', 'Canopy: right front riser (diving turn)'],
+      ['climbing', 'Grip with the right hand (as R2)'],
+      ['menu', 'Pause menu: badges, the photo hunt and best scores']]},
+    {id: 'l2', glyph: 'L2', name: 'L2', uses: [
+      ['camera', 'Raise the camera or binoculars to your eyes'],
+      ['vehicle', 'Brake, reverse'],
+      ['site', 'Brake, reverse · excavator: left track back · cranes: hoist down'],
+      ['air', 'Plane: wheel brakes'],
+      ['weapons', 'Aim'], ['paintball', 'Aim'], ['prophunt', 'Hunter: aim'],
+      ['throwing', 'Petanque: hold to shoot instead of point'],
+      ['minigolf', 'Show the whole lane'], ['tabletennis', 'Smash'],
+      ['climbing', 'Grip with the left hand · belaying: brake'],
+      ['foot', 'Hangboard: hold L2 + R2 to hang']]},
+    {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['foot', 'Hold to run · by the fire: have a beer'],
+      ['camera', 'Take a photo'],
+      ['vehicle', 'Throttle, pedal'],
+      ['site', 'Throttle · excavator: right track back · cranes: hoist up'],
+      ['kayak', 'Hold while paddling: sprint'],
+      ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
+      ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
+      ['climbing', 'Grip with the right hand · belaying: take in the rope']]},
+    {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
+      ['foot', 'Run on / off (until you stop)'],
+      ['kayak', 'Hold: sprint'],
+      ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
+      ['weapons', 'Hostage rescue: run']]},
+    {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
+      ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
+      ['site', 'View: cab, outside, above the hook'],
+      ['air', 'Chase camera, other views'],
+      ['drone', 'FPV ↔ view from behind the drone'],
+      ['skydive', 'Outside view'],
+      ['kayak', 'First / third person'],
+      ['menu', 'Pause menu: the feed']]},
+    {id: 'options', glyph: 'Options', name: 'Options', uses: [
+      ['foot', 'Pause and settings'],
+      ['weapons', 'Hostage rescue: pause'],
+      ['camera', 'Close the gallery'],
+      ['menu', 'Close the pause menu, badges, friends or the feed · close a book'],
+      ['map', 'Close the map'], ['start', 'Start']]},
+    {id: 'share', glyph: 'Share', name: 'Share', uses: [
+      ['foot', 'Quick chat: short messages to the others in your lobby']]},
+    {id: 'touchpad', glyph: 'Touchpad', name: 'Touchpad (press it)', uses: [
+      ['foot', 'Open the map'], ['map', 'Close the map'], ['weapons', 'Hostage rescue, paused: a new case']]},
+    {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
+      ['foot', 'Look at your wristwatch'], ['camera', 'Zoom in (raised)'],
+      ['paintball', 'Choose your team'], ['prophunt', 'Admin: more rounds'],
+      ['menu', 'Move up']]},
+    {id: 'down', glyph: 'D-pad ↓', name: 'D-pad down', uses: [
+      ['foot', 'Your bag'], ['camera', 'Zoom out (raised)'],
+      ['paintball', 'Choose your team'], ['prophunt', 'Admin: fewer rounds'],
+      ['menu', 'Move down']]},
+    {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
+      ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'],
+      ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'],
+      ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
+    {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
+      ['foot', 'Phone: jobs, the nearest e-scooter and city bike dock, licences'], ['vehicle', 'Phone (taxi job)'], ['camera', 'Gallery: the next photo'],
+      ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'],
+      ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
+    {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
+      ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
+      ['vehicle', 'Steer'],
+      ['site', 'Steer · excavator: swing and stick · cranes: slew, telescope / trolley'],
+      ['air', 'Mode 2: ↑↓ collective (helicopter) or throttle (plane), ←→ pedals / rudder'],
+      ['drone', '↑↓ thrust, ←→ yaw'],
+      ['skydive', 'Freefall: lean, track and turn · canopy: steer, dive, flare'],
+      ['kayak', '↑ paddle, ↓ back-paddle, ←→ turn'],
+      ['transit', 'Stand up and walk through the vehicle'],
+      ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
+      ['climbing', 'Move your body (push up to stand tall)'],
+      ['menu', 'Move up and down'], ['map', 'Move the map']]},
+    {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
+      ['site', 'Blade, bucket, body or boom'],
+      ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
+      ['minigolf', 'Aim'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+    {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
+  ];
+  // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
+  const KEYS = {
+    Escape: {label: 'Esc', pad: 'options'},
+    Digit1: {label: '1', uses: [['magic', 'Cast Svev (levitation) directly – hold to float up']]},
+    Digit2: {label: '2', uses: [['magic', 'Cast Glimt (blink) directly']]},
+    Digit3: {label: '3', uses: [['magic', 'Cast Vindkast (gust) directly']]},
+    Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly']]},
+    Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)']]},
+    Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)']]},
+    KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
+    KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive']]},
+    KeyE: {label: 'E', pad: 'square'},
+    KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
+    KeyT: {label: 'T', uses: [['foot', 'Write a chat message']]},
+    KeyY: {label: 'Y', pad: 'share'},
+    KeyO: {label: 'O', uses: [['foot', 'The feed (opens the pause menu)'], ['menu', 'Pause menu: the feed']]},
+    KeyP: {label: 'P', uses: [['foot', 'Phone (as D-pad →)'], ['vehicle', 'Phone (taxi job)']]},
+    KeyA: {label: 'A', pad: 'leftStick', uses: [['foot', 'Walk left'], ['vehicle', 'Steer left'], ['air', 'Pedals / rudder left'], ['drone', 'Yaw left'], ['kayak', 'Turn left']]},
+    KeyS: {label: 'S', pad: 'leftStick', uses: [['foot', 'Walk back'], ['vehicle', 'Brake, reverse (as L2)'], ['air', 'Collective / throttle down · plane: brakes'], ['drone', 'Thrust down'], ['kayak', 'Back-paddle'], ['skydive', 'Lean back · canopy: flare']]},
+    KeyD: {label: 'D', pad: 'leftStick', uses: [['foot', 'Walk right'], ['vehicle', 'Steer right'], ['air', 'Pedals / rudder right'], ['drone', 'Yaw right'], ['kayak', 'Turn right']]},
+    KeyF: {label: 'F', pad: 'triangle'},
+    KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
+    KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
+    KeyX: {label: 'X', uses: [['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)']]},
+    KeyC: {label: 'C', pad: 'circle'},
+    KeyV: {label: 'V', pad: 'r3'},
+    KeyB: {label: 'B', uses: [['foot', 'Badges and best scores (opens the pause menu)'], ['menu', 'Pause menu: badges']]},
+    KeyN: {label: 'N', uses: [['foot', 'Friends (opens the pause menu)'], ['menu', 'Pause menu: friends']]},
+    KeyM: {label: 'M', pad: 'touchpad'},
+    Space: {label: 'Space', pad: 'cross'},
+    Enter: {label: 'Enter', uses: [['foot', 'Write a chat message (Enter sends, Esc cancels)'], ['weapons', 'Hostage rescue: begin, a new case']]},
+    Delete: {label: 'Delete', uses: [['camera', 'Gallery: press twice to delete a photo'], ['map', 'Remove the waypoint'], ['menu', 'On-screen keyboard: delete']]},
+    ArrowUp: {label: '↑', pad: 'up'}, ArrowDown: {label: '↓', pad: 'down'}, ArrowLeft: {label: '←', pad: 'left', uses: [['site', 'Arrow keys: the blade, bucket, body or boom (as the right stick)']]}, ArrowRight: {label: '→', pad: 'right'},
+    MouseLeft: {label: 'left mouse', pad: 'r2'},
+    MouseRight: {label: 'right mouse', pad: 'l2', uses: [['air', 'Hold: look around (not the brakes)']]},
+    Wheel: {label: 'mouse wheel', uses: [['camera', 'Zoom (raised)'], ['weapons', 'Next weapon'], ['map', 'Zoom']]},
+    MouseMove: {label: 'mouse', pad: 'rightStick', uses: [['air', 'Pitch and roll (mouse up = nose down)'], ['drone', 'Tilt (mouse up = nose down)'], ['map', 'Drag the map, click sets a waypoint']]}
+  };
+  // The "How to play" lists: sections, each [term, text]. Terms and texts use controller names (see game-keynames.js).
+  const GUIDE = [
+    {id: 'foot', title: 'On foot – the basics', items: [
+      ['left stick · right stick', 'Move · look'],
+      ['✕', 'Jump – tap for a small hop, hold for a high jump (about 1 m); you keep your speed in the air and steer a little · land on benches, crates, walls and car roofs (walk off the edge to drop down) · jump at a ledge up to chest height (1.6 m) and you pull yourself up · fences and railings up to about 1.2 m you jump over · shop counters, the water and high walls stay closed'],
+      ['○ · hold ○ / Z', 'Crouch · lie prone (✕ stands you up)'],
+      ['R2 / L3 / Shift', '[[Run: hold R2, or click L3 to keep running until you stop|Run: hold Shift, or tap it to keep running until you stop]]'],
+      ['□', 'Use: doors, drinks, vehicles, games, people, the missions · at a tram, bus or metro stop: the timetable · at an open door: get on (get off when the doors open)'],
+      ['△', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone (keep holding △, ←/→ to choose, let go to take it out)'],
+      ['D-pad ↑', 'Check the time on your wristwatch'],
+      ['D-pad ↓', 'Your bag: what you bought (↑↓ choose, ✕ use, ○ close)'],
+      ['D-pad → / P', 'Phone: delivery and taxi jobs, the nearest e-scooter and city bike dock, your licences (and the drone test)'],
+      ['Touchpad', 'Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it · [[left stick moves the map, right stick zooms|drag the map, the mouse wheel zooms]] · ○ closes'],
+      ['[[Share|Enter or T]]', '[[Quick chat with the other players in your lobby|Write to the other players in your lobby (Y: quick chat)]]'],
+      ['Options', 'Pause and settings · R1 / B there: badges, the photo hunt and your best scores · L1 / N: friends · R3 / O: the feed (posts and pictures for your friends)']]},
+    {id: 'camera', title: 'Camera, binoculars and the FPV drone', items: [
+      ['Camera', 'Tap △ to take it out (△ or ○ puts it away) · L2 raises it to your eyes · R2 takes a photo · □ / G: gallery (←/→ browse, ✕ / Delete twice deletes a photo, ○ closes) · zoom with [[D-pad ↑↓|↑↓, the mouse wheel or + −]] while it is raised · the right stick only looks, and you can walk'],
+      ['Binoculars', 'Hold △, choose the binoculars, let go · L2 raises them · zoom 4–12× as with the camera'],
+      ['FPV drone', 'Hold △ and pick the drone (it needs the drone certificate A1/A3: the free test is on the phone) · [[left stick ↑↓ thrust, ←→ yaw · right stick tilt (angle) or rates (acro)|W/S thrust, A/D yaw · mouse tilt (mouse up = nose down)]] – tilting costs height, so add thrust · L1 angle ↔ acro · ✕ reset after a crash · ○ pack away · R3 FPV ↔ view from behind the drone[[| · hold Shift to look around (behind the drone: to turn the camera)]]']]},
+    {id: 'drive', title: 'Cars, motorcycles and police cars', items: [
+      ['Motorcycle / car', '□ get on / in (□ again gets you off when nearly stopped) · R2 / W throttle · L2 / S brake / reverse · left stick ←→ steer · right stick look'],
+      ['R3', 'In any vehicle (car, lorry, motorcycle, bike, e-scooter, excavator, kayak, drone, aircraft, as a passenger too): first person ↔ third person, the camera behind you and you in the seat · [[the right stick turns the camera round (the mouse only where the right stick works a tool)|the mouse turns the camera round]] · the view you choose stays for the next vehicle'],
+      ['Police car', 'Police cars stand outside the police station and around the city: drive them with class B · L3 / H blue lights on → blue lights and siren → off (other players see and hear them)'],
+      ['Passenger', 'Online: □ next to a vehicle someone is driving rides along (motorcycle, cars, helicopter, plane) · look around with the right stick · R3 first / third person · □ get out when stopped'],
+      ['Taxi', 'On the phone (D-pad → / P) in a car as the driver: turn on taxi – see Jobs']]},
+    {id: 'bikes', title: 'City bikes and e-scooters', items: [
+      ['E-scooters', 'On the pavements around Torshov and Grünerløkka · □ unlock (10 kr + 3 kr a started minute) · R2 / W go (20 km/h at most), L2 / S brake, left stick ←→ steer · R3 first / third person · no passenger · □ get off: the ride ends and is paid; the scooter stays there, for everyone online'],
+      ['City bikes', 'Oslo Bysykkel\'s real docks (🚲 on the map with the free bikes) · □ take a bike or e-bike (8 kr + 1 kr a minute after the first, e-bike 2 kr) · R2 / W pedal (harder uphill; the e-bike helps up to 25 km/h) · L2 / S brake · R3 first / third person · □ at any dock with a free slot returns it · elsewhere □ locks it and the trip goes on – return it within 15 minutes or pay 250 kr']]},
+    {id: 'transit', title: 'Trams, buses and the metro', items: [
+      ['Ruter', 'Ruter\'s real lines on a timetable (the map shows every line and stop) · □ at a stop: its timetable – where each line goes and when the next ones come (↑↓ shows a line\'s stops, ○ closes) · □ at an open door: get on (a ticket is 46 kr and lasts 60 minutes) · look around with the right stick · left stick: stand up and walk through the tram, bus or metro set (the gangways between the sections are open) · □ by a free seat: sit down · □ when the doors open at a stop: get off · the metro stations\' stairs go down from the T signs']]},
+    {id: 'air', title: 'Helicopter and plane', items: [
+      ['Helicopter', '[[Mode 2: left stick ↑↓ collective (centre = hover; tilting takes lift, so add collective to keep your height), ←→ pedals · right stick pitch and roll|Battlefield style: W/S collective (tilting takes lift, so add collective to keep your height), A/D pedals · mouse pitch and roll (mouse up = nose down) · hold Shift or the right mouse button to look around]] · R3 chase camera · □ get out after landing'],
+      ['Plane', '[[Mode 2: left stick ↑↓ throttle (stays where you leave it), ←→ rudder and nose wheel · right stick pitch and roll (pull back to lift off at about 95 km/h)|W/S throttle (stays where you leave it), A/D rudder and nose wheel · mouse pitch and roll (mouse down pulls back: lift off at about 95 km/h) · hold Shift to look around]] · L2 / S brakes · R3 view'],
+      ['Licences', 'PPL(A) for planes and PPL(H) for the helicopter at the flight school by the airstrip – see Licences']]},
+    {id: 'skydive', title: 'Skydiving', items: [
+      ['The plane', 'Jump flight from the airstrip every 8 minutes, or the Caravan (fly it yourself, or board and press △ for the game\'s pilot) · □ at the plane to board or get off'],
+      ['In the air', 'You may jump at any height (below 300 m the parachute may not open in time; the green light on the jump run is the best moment): ✕ or □ go to the door, □ opens or closes the roll-up door, ✕ jumps, ○ back to your seat, the right stick looks out of the windows (in the Caravan\'s cockpit ✕: the game\'s pilot takes over and you go to the door)'],
+      ['Freefall', 'left stick ↑ lean forward and track, left stick ↓ lean back and back-slide, left stick ←→ turn · tricks: □ front loop, ○ back loop, △ barrel roll · ✕ pull at about 1000 m · R3 outside view'],
+      ['Canopy', 'left stick ←→ steer · left stick ↑ both front risers (dive) · L1 or R1 / E one front riser (diving turn) · left stick ↓ flare just before landing (stronger after a dive)'],
+      ['Target', 'Land on the orange target 180 m down the airstrip (◎ on the map) for a badge']]},
+    {id: 'kayak', title: 'Kayak on Akerselva', items: [
+      ['Kayak', '□ at a kayak rack (Bjølsen, Sagene, Grünerløkka) · left stick ↑ paddle, R2 / Shift: sprint (hold while paddling), left stick ↓ back-paddle, left stick ←→ turn · right stick look around (behind: turn the camera) · R3 first / third person · □ get out on a bank when slow · the run ends at Vaterland, before the culvert']]},
+    {id: 'site', title: 'Construction site and the excavator', items: [
+      ['Construction site', 'North in Torshovdalen, through the gate: dozer, 30 t excavator, wheel loader, hauler, tipper truck, mobile crane and tower crane · □ climb in · R2 / W, L2 / S drive (excavator: tracks) · [[the right stick|the arrow keys]] work the blade, bucket, body or boom · mobile crane: L1 outriggers · cranes: ✕ hook or set down a load · R3 view: cab, outside, above the hook · □ get out'],
+      ['Excavator', '[[L1 / L2 left track forward / back · R1 / R2 right track|Q / S left track forward / back · X / W right track forward / back]] · left stick: swing and stick · [[right stick|arrow keys]]: boom and bucket · R3 first / third person (the mouse turns the camera)']]},
+    {id: 'weapons', title: 'Arsenalet, weapons and the missions', items: [
+      ['Arsenalet', 'Beside Johan Svendsens gate (below Torshovparken, on the map): choose weapons and camouflage and start missions as a robber or as the police – the bank on Sandakerveien, the money transport, dealing · alone, or together: one of you starts a mission, the others in the lobby join it at the same board · a friend who is shot can be helped up (□)'],
+      ['The arena', 'In the fenced arena above Arsenalet your weapons are live: shoot at the targets, or stand in the yellow ring to start a gun game, free for all or team deathmatch against bots and the others in your lobby (←→ game, ↑↓ bots, hold ✕ start)'],
+      ['With a weapon', 'R2 fire · L2 aim · □ / R reload (□ uses things first) · △ next weapon[[| (the mouse wheel too)]]'],
+      ['Hostage rescue', 'The red marker beside the entrance of number 17A: stand in the ring and press □ · [[left stick move (click L3 to run) · right stick look · L2 aim down sights · R2 fire|WASD move (Shift runs) · mouse look · right mouse aim down sights · left mouse fire]] · □ opens or closes the door in front, otherwise reloads[[| (R reloads too)]] · ✕ jump · ○ crouch[[, hold: lie prone| (Z: lie prone)]] · Options pause'],
+      ['Timed run', 'Further south: from Ensjø T-bane to Rathkes gate – stand in the green ring and press □ · any way counts: run, ride or drive · □ in the green ring restarts']]},
+    {id: 'paintball', title: 'Paintball', items: [
+      ['Paintball', 'Walk into the lobby outside the course gate (the first one there is the admin) · ↑↓ team · admin: ←→ game, △ paint / reball, hold ✕ start · in a game: R2 fire, L2 aim, □ / R reload, hold △ leave']]},
+    {id: 'prophunt', title: 'Prop hunt (hide and seek)', items: [
+      ['Prop hunt', 'Stand in a purple ring (Haarklous plass, Olaf Ryes plass, the backyard of Rathkes gate 1) to join; the first one there is the admin: ←→ arena, ↑↓ rounds, hold ✕ start (alone: △ hunt or hide first, the game\'s players fill in) · hider: □ become the thing you look at, R1 lock or free its turning, D-pad ←/→ turn it, △ taunt · hunter: R2 shoot, L2 aim – a real thing costs you health · out: D-pad ←/→ watch someone else · hold △ leave']]},
+    {id: 'throwing', title: 'Disc golf and petanque', items: [
+      ['Disc golf / petanque', 'Disc golf in Torshovdalen and at Muselunden (alone or together with the others in your lobby), petanque in the park · □ at a tee or the petanque court · aim with the camera · hold R2, let go to throw (disc golf: left stick ←→ hyzer / anhyzer; petanque: hold L2 to shoot instead of point) · ○ quit'],
+      ['Disc golf round', 'Walk to the next tee after each hole (□ takes you straight there); the minimap shows the course · online you play together with the others in your lobby – □ at a tee joins their round, you see their discs fly, and the shared scorecard shows who is away (throws next, nobody has to wait)']]},
+    {id: 'minigolf', title: 'Minigolf', items: [
+      ['Minigolf', 'The real courses: Torshov and Grünerløkka (18 holes, ticket at the kiosk), Jordal park (free) and Oslo Camping, the minigolf bar in Møllergata (ticket and drinks at the bar, 11 holes upstairs, 7 downstairs) · □ at a tee starts · aim with the right stick (the left stick fine-tunes) · hold R2 and let go to putt (the meter goes up and down) · L2 shows the whole lane · max 7 strokes a hole · walk to the next tee (□ takes you there) · ○ quit']]},
+    {id: 'tabletennis', title: 'Table tennis', items: [
+      ['Table tennis', 'Schous plass, against Ola: R2 swing (early = cross-court, late = down the line) · aim with the camera · L2 smash · left stick ←→ move · R2 serves · first to 11 · ○ quit']]},
+    {id: 'climbing', title: 'Climbing gyms', items: [
+      ['The gyms', 'Klatreverket Torshov at Myrens verksted (about 1 km west, by Akerselva; ropes, autobelays and bouldering), Klatreverket Løkka (Thorvald Meyers gate 9, the door is on the river side; bouldering), Vulkan klatresenter (Vulkan 13; ropes and three bouldering rooms), Klatreverket Løren (Kanonhallen; autobelays and bouldering islands, stairs up to the training walls on top) and Brak Buldring (Østerdalsgata 7A; bouldering on the 2nd and 3rd floors) – 🧗 on the map · pay the day ticket at the reception (□), one ticket per gym and day; the brattkort (Torshov or Vulkan) is good in every gym – shoes, harness and chalk are included'],
+      ['Climbing', 'Look at a hold of a route and □ to start · [[hold L2 + R2 (or L1 + R1)|hold both mouse buttons (or Q + R)]] to grip; let go with one hand, look at the next hold and grip again · left stick moves your body (push up to stand tall) · ✕ jump for a far hold · □ chalk up, on lead: clip the next bolt and the anchor · ○ drop off / take, ○ again to be lowered'],
+      ['Belaying Siri', 'With a brattkort, □ when you look at Siri · R2 takes in the rope as she climbs (keep the slack in the green) · L2 is your brake hand – hold it the moment she falls · at the top hold ✕ to lower her · ○ stop'],
+      ['Hangboard and Moonwall', 'Hangboard: □, then hold [[L2 + R2|both mouse buttons]] to hang · Moonwall: □ at the control box chooses a problem and lights it up']]},
+    {id: 'magic', title: 'Magic (Sopp-Sigvald)', items: [
+      ['Magic', 'The mushroom wizard on the corner by Kniwi Storgata (🍄) teaches four powers, one for each mushroom hunt once enough of Storgata trusts you · R1 casts the chosen power, D-pad ← chooses[[|, keyboard 1–4 casts one directly]] · Svev (levitation): hold to float up to 3 m, let go to sink slowly · Glimt (blink): up to 8 m the way you look · Vindkast (gust): pushes a parked car, motorcycle or e-scooter and scares pigeons · Lyskule (light orb): on / off, lights the dark (the catacombs too) · the bar is your mana; powers work on foot, not in the mission, at paintball, in the timed run or in a vehicle']]},
+    {id: 'money', title: 'Jobs, shops and money', items: [
+      ['Jobs', 'Phone (D-pad → / P) or the JOBB signs by Joker and Kiwi · Delivery: □ picks up the order at the café or shop, □ hands it over at the street door (the waypoint shows the way; faster = more money, late = much less) · Taxi: in a car as the driver, turn on taxi, stop beside the waiting passenger, drive them to their address – smooth and fast earns a tip; crashes, harsh braking, wrong turns and drinking cost it · a friend riding along gets half'],
+      ['Shops', 'Joker and Kiwi at their real places: □ takes an item, pay at the till, □ at the machine returns empty bottles (2 kr each) · D-pad ↓ opens your bag · money: missions, jobs, disc golf, petanque, bottle deposit, new badges'],
+      ['Flats', 'The flats in the eight stairwells round Haarklous plass are for sale (the green TIL SALGS signs beside the doors) · □ on a door opens it for a look · □ on the sign: buy it with the money you have earned (you need an account, pause menu → Account) · a bought flat is yours alone: your name is on the door, only you unlock it, and it is on your map · one flat each; □ on your sign sells it again for 80 %'],
+      ['Firepit', 'In the park in front of the building: □ sit on a bench, R2 have a beer, □ at the woodpile throws a log on the fire'],
+      ['Drinks', 'Beer and aquavit in the apartment: each beer or sip = 30 s drunk'],
+      ['Stashes', 'Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time']]},
+    {id: 'places', title: 'Places to visit', items: [
+      ['Police (Grønland)', 'Oslo politihus, Grønlandsleiret 44 (🚔 on the map): walk in through the glass doors, □ talk to the officer at the desk or take a queue ticket · behind the steel door: the glattceller – □ opens a cell door, □ on the hatch opens or closes it · Oslo fengsel (Botsen, 🔒) is behind the police station: □ opens the gates in the outer and inner wall, cross the yard to cell wing A, □ talk to the prison officer, □ open the cells'],
+      ['Catacombs', 'Three stone mausoleums in Torshovdalen (☠ on the map: the petanque lawn, the west side and the big lawn) lead down long stairs to a large catacomb · torches light the bone galleries; in the dark quarry tunnels □ / L1 switches on your torch · underground the map shows only what you have seen there'],
+      ['Construction City', 'The office building at Ulven (Standardveien 1, east of Økern): walk in through the glass hall, take the hall stair or a stair core in any wing, or stand in a lift and press □ (↑↓ choose a floor, ✕ / □ go, ○ close) · the garage P1 / P2 is under the building: drive in by the ramp at the west wing\'s end, or take one of the cars parked there'],
+      ['Rathkes gate 1', '□ opens the iron gate under the “1” on Rathkes gate · the passage leads to the backyard · □ opens door 1C · up the stair to flat 501 on the 5th floor (□ opens its doors)'],
+      ['Flat 501', '□ on the record player: put on a record, □ again: the next one (four records), then stop · □ on the sofa: sit down facing the TV – there □ turns the TV on, changes the channel (news, football, a nature film, the weather) and turns it off, hold □ mutes the TV (hold again: sound on; the picture keeps playing), ✕ stands you up · at the TV: □ the same, hold □ mute · □ on a chair: pick it up and carry it, □ puts it down in front of you, turned the way you face · hold □ on a chair: sit on it · □ on the lava lamp (on the wall system, beside the records on show): on / off · □ on the dehumidifier (on the washing machine in the bathroom): on / off – it hums all over the flat · all of it is shared online'],
+      ['Kiwi Storgata', 'Kiwi Storgata 33 in the city centre (🛒 on the map), with a counter for coffee and hot dogs · the regulars outside (☺) ask for small favours: □ talks (Norwegian with English below), ↑↓ choose, ✕ answer, ○ leave · their tasks show at the top right and set the waypoint · □ on an empty bottle picks it up'],
+      ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
+      ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
+      ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
+    {id: 'licences', title: 'Licences', items: [
+      ['Licences', 'Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site\'s north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · bikes, e-scooters and the kayak need no licence'],
+      ['The tests', '□ at the sign: five questions (↑↓ choose, ✕ answer, at most one wrong), then the practical test in the test vehicle: the rings in order (orange = next, green = stop or land there), keep the speed limit, do not crash, finish in time · a failed test says why; try again for the fee · phone (D-pad → / P) · Licences: the list, the way to each test place, stop a test']]},
+    {id: 'online', title: 'Playing together, friends and badges', items: [
+      ['Lobby', 'Up to twelve players per lobby – your lobby code is in the pause menu (△ there enters another code, □ goes back to your own lobby) · share the link to play together · voice chat in the pause menu'],
+      ['Chat', '[[Share: quick chat (↑↓ choose, ✕ send, ○ close)|Enter or T: write a message (Enter sends, Esc cancels) · Y: quick chat]]'],
+      ['Friends', 'L1 / N in the pause menu (N in the game too), with an account · add a friend by their player name (name#1234 when several players have that name; your own number is at the top of the list) – they accept or decline · see who is online and in which lobby · Join goes straight into a friend’s lobby, Invite asks them into yours (they get a message and press Options, then ✕) · “Friends can join my lobby” off = by invite only · ↑↓ choose, ←→ choose a button, ✕ do it, ○ back · on-screen keyboard: ✕ type, □ delete, △ send'],
+      ['Feed', 'R3 / O in the pause menu (O in the game too), with an account: write posts and share pictures with your friends'],
+      ['Badges and photo hunt', 'R1 / B in the pause menu: your badges, the photo hunt and your best scores · photo hunt: take a good photo of each known place (in the picture, big enough – go closer or zoom in: L2, then [[D-pad ↑|↑ or the mouse wheel]] – and nothing in the way) · every new badge pays some kroner'],
+      ['Account', 'Optional (email and password, in the pause menu): logged in, your money, bag, photos, badges, best scores, licences and settings are saved to your account by themselves and are there on any PC; without an account they stay in this browser']]}
+  ];
+  return {KEYMAP, KEY_FOR, ALIAS, SITUATIONS, BUTTONS, KEYS, GUIDE};
+});

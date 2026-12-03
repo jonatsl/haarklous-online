@@ -180,7 +180,7 @@
     let feedTimer = null;
     function feed(text, kind = '') {const el = $('caseFeed');el.textContent = text;el.className = kind;clearTimeout(feedTimer);feedTimer = setTimeout(() => {el.textContent = '';}, 1800);}
     const clock = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-    const controls = '<dl class="case-controls"><dt>Left stick</dt><dd>Move · click L3 to run</dd><dt>Right stick</dt><dd>Look</dd><dt>L2</dt><dd>Aim down sights</dd><dt>R2</dt><dd>Fire</dd><dt>□</dt><dd>Open / close the door in front, otherwise reload</dd><dt>✕</dt><dd>Jump</dd><dt>○</dt><dd>Tap: crouch · hold: lie prone</dd><dt>Options</dt><dd>Pause</dd><dt>Keyboard</dt><dd>Space jump · C crouch · Z prone · R reload · E door</dd><dt>Mouse</dt><dd>Right button aim · left fire</dd></dl>';
+    const controls = '<dl class="case-controls"><dt>Left stick</dt><dd>Move · [[click L3 to run|Shift runs]]</dd><dt>Right stick</dt><dd>Look</dd><dt>L2</dt><dd>Aim down sights</dd><dt>R2</dt><dd>Fire</dd><dt>□</dt><dd>Open / close the door in front, otherwise reload[[| (R reloads too)]]</dd><dt>✕</dt><dd>Jump</dd><dt>○</dt><dd>[[Tap: crouch · hold: lie prone|Crouch (Z: lie prone)]]</dd><dt>Options</dt><dd>Pause</dd></dl>';
 
     // ---- Spawn sampling inside the apartment and balcony.
     function makeSampler() {
@@ -325,7 +325,7 @@
     }
     function fire() {
       if (state !== 'play' || reload > 0) return;
-      if (mag === 0) {sound('click');feed(reserve ? 'Empty: press □ or R to reload' : 'Out of ammunition');if (reserve) startReload();return;}
+      if (mag === 0) {sound('click');feed(reserve ? 'Empty: press □ / R to reload' : 'Out of ammunition');if (reserve) startReload();return;}
       mag--;shots++;recoil = 1;flashT = .055;sound('shot');
       const camera = ctx.camera(), dir = camera.getWorldDirection(new T.Vector3());
       const spread = .032 * (1 - aimT) + .002, right = new T.Vector3().crossVectors(dir, camera.up).normalize(), up = new T.Vector3().crossVectors(right, dir).normalize();

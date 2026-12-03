@@ -677,7 +677,7 @@
         if (w > 300) {
           ctx.fillStyle = '#f2e6cc';ctx.font = `bold ${15 * dpr}px Georgia, serif`;ctx.textAlign = 'left';ctx.fillText('The catacombs', 20 * dpr, 30 * dpr);
           ctx.font = `${12 * dpr}px system-ui`;ctx.fillText(`The map shows only what you have seen down here · ${Math.min(100, Math.round(explorer.count / countWalk * 100))} % explored`, 20 * dpr, 48 * dpr);
-          ctx.fillStyle = '#a89a80';ctx.fillText('Left stick / drag: pan · right stick / wheel: zoom · ○ / M: close', 20 * dpr, 66 * dpr);
+          ctx.fillStyle = '#a89a80';ctx.fillText(window.GameKeyNames ? window.GameKeyNames.text('left stick / drag: pan · right stick / wheel: zoom · ○ / M: close') : '', 20 * dpr, 66 * dpr);
           const bar = 20 * k;ctx.fillRect(20 * dpr, h - 30 * dpr, bar, 4 * dpr);ctx.fillText('20 m', 20 * dpr, h - 38 * dpr);
         }
       }

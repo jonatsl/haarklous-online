@@ -162,7 +162,7 @@
       game.start = p => {
         const h = holes.reduce((best, x) => Math.hypot(p.x - x.tee.x, p.z - x.tee.z) < Math.hypot(p.x - best.tee.x, p.z - best.tee.z) ? x : best, holes[0]);
         game.active = true;game.hole = h.n - 1;game.walk = null;game.pending = null;game.landed = false;game.strokes = holes.map(() => 0);game.done = holes.map(() => false);game.th = null;game.finished = null;
-        const j = dgJoinable(NET.peers(), idx);game.round = j ? j.r : Math.round(NET.now());game.with = j ? j.names : [];game.lie = {x: h.tee.x, z: h.tee.z, y: h.tee.y};game.disc.flying = false;disc.visible = false;game.message = `${course.name} · Hull ${h.n} · Par ${h.par} · Hold R2 (or left mouse) to throw, aim with the camera, left stick X for hyzer/anhyzer.`;
+        const j = dgJoinable(NET.peers(), idx);game.round = j ? j.r : Math.round(NET.now());game.with = j ? j.names : [];game.lie = {x: h.tee.x, z: h.tee.z, y: h.tee.y};game.disc.flying = false;disc.visible = false;game.message = `${course.name} · Hull ${h.n} · Par ${h.par} · Hold R2 to throw, aim with the camera, left stick ←→ for hyzer/anhyzer.`;
         if (j) game.message = `You joined the round of ${j.names.join(', ')} · ${game.message}`;
         return {x: h.tee.x, z: h.tee.z, yaw: Math.atan2(-(h.basket.x - h.tee.x), -(h.basket.z - h.tee.z))};
       };

@@ -259,7 +259,7 @@
           }
           hand.pos = hand.hold ? {...hand.hold.p} : inp.aimPoint ? this.freeHandPos(side, inp.aimPoint) : add(this.hip, this.up, .35);
         }
-        if (!this.armed.L && !this.armed.R && this.t > .5) this.msg = 'Hold L2 + R2 (both mouse buttons, or Q + R) to grip';
+        if (!this.armed.L && !this.armed.R && this.t > .5) this.msg = '[[Hold L2 + R2 (or L1 + R1)|Hold both mouse buttons (or Q + R)]] to grip';
         if (!this.gripping().length) return this.fall('You let go.', ev);
         if (inp.dyno && inp.aim && inp.aim.hand) {const k = Math.min(...['L', 'R'].map(s => ['reach', 'dyno', 'far'].indexOf(classify(this, s, inp.aim))).filter(i => i >= 0));if (k <= 1) return this.dyno(inp.aim, ev, inp.drunk || 0);this.msg = 'Too far even for a jump';}
         if (inp.chalk && this.gripping().length === 1) {if (!this.chalk) this.msg = 'No chalk – rent a chalk bag at the reception';else if (!this.chalkT) {this.chalkT = 1.4;this.pump = Math.max(0, this.pump - .07);ev.push('chalk');this.msg = 'You chalk up';}}
@@ -860,7 +860,7 @@
     {const mtx = new T.Matrix4(), col = new T.Color(0x202020);moonHolds.forEach((h, i) => {const at = h.local;mtx.makeTranslation(at.p.a + at.nrm.a * .02 + at.up.a * .11, at.p.y + at.up.y * .11 + at.nrm.y * .02, at.p.b + at.nrm.b * .02 + at.up.b * .11);leds.setMatrixAt(i, mtx);leds.setColorAt(i, col);});}
     leds.userData.noMerge = true;inner.add(leds);
     const moonBox = new T.Mesh(new T.BoxGeometry(.3, .4, .5), M.dark);moonBox.position.set(IN + .2, LEVELS[3] + MAT + 1.2, 3.6);moonBox.userData = {gymMoon: true, noMerge: true};inner.add(moonBox);hitboxes.push(moonBox);
-    sign(inner, .5, .3, IN + .37, LEVELS[3] + MAT + 1.6, 3.6, Math.PI / 2, (c, w, h) => {c.fillStyle = '#111';c.fillRect(0, 0, w, h);c.fillStyle = '#42a5f5';c.font = `bold ${h * .3}px Arial`;c.textAlign = 'center';c.fillText('MOONWALL 40°', w / 2, h * .42);c.fillStyle = '#ddd';c.font = `${h * .18}px Arial`;c.fillText('□ choose a problem', w / 2, h * .78);});
+    sign(inner, .5, .3, IN + .37, LEVELS[3] + MAT + 1.6, 3.6, Math.PI / 2, (c, w, h) => {c.fillStyle = '#111';c.fillRect(0, 0, w, h);c.fillStyle = '#42a5f5';c.font = `bold ${h * .3}px Arial`;c.textAlign = 'center';c.fillText('MOONWALL 40°', w / 2, h * .42);c.fillStyle = '#ddd';c.font = `${h * .18}px Arial`;c.fillText('choose a problem here', w / 2, h * .78);});
     // Lights: two over the hall and one in the block (always present, dimmed when you are far away).
     const lights = [[30, 11, 10, 60], [48, 11, 10, 60], [6, 2.8, 6.5, 22]].map(([a, y, b, r]) => {const l = new T.PointLight(0xfff4e6, 0, r, 1.4);l.position.set(a, y, b);inner.add(l);return l;});
 
