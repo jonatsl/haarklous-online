@@ -153,6 +153,8 @@
       if (A.d) return A.d;
       const d = WT.decode(W, A.t);d.trees = d.trees.concat(WT.seedTrees(d));d.name = 'West ' + A.k;
       d.landmarks = W.landmarks.filter(l => l.ring && ix.at(l.c[0], l.c[1]) === A.k).map(l => ({...l, ring: l.ring}));
+      // Walk-in places (issue #219, GamePlaces.prepareWest): their rooms cut into the buildings (after the trees are seeded).
+      for (const c of (W.placeCuts && W.placeCuts[A.k]) || []) {const b = d.buildings[c.i];if (b) {b.ring = c.ring;b.hip = null;b.cut = c;}}
       A.d = d;return d;
     }
     function level1(A) {
@@ -219,7 +221,7 @@
       for (let x = t.x0; x < t.x1 - 1e-6; x += GSUB) for (let s = t.s0; s < t.s1 - 1e-6; s += GSUB) {const m = groundPiece(A, x, s, Math.min(t.x1, x + GSUB), Math.min(t.s1, s + GSUB), mat);A.R.release();if (m) group.add(m);yield 'ground';}
       // Buildings: near (facade atlas) in 400 m pieces, and far (vertex colours, exact outlines) while the tile is near.
       // (in 200 m pieces, one a step: a villa suburb has thousands of houses a tile)
-      const bySubB = new Map(), farSet = K.builder();
+      const bySubB = new Map(), farSet = K.builder(), fills = [];
       d.buildings.forEach((b, i) => {
         if (b.ring.length < 3) return;let cx = 0, cs = 0;for (const p of b.ring) {cx += p[0];cs += p[1];}cx /= b.ring.length;cs /= b.ring.length;b.cx = cx;b.cs = cs;b.i = i;
         const key = Math.floor((cx - t.x0) / GSUB) + ',' + Math.floor((cs - t.s0) / GSUB);if (!bySubB.has(key)) bySubB.set(key, []);bySubB.get(key).push(b);
@@ -234,11 +236,13 @@
           const look = CT.classify({style: b.style, kind: villa(b.kind, Math.abs(ringArea(ring)), b.h, cx), h: b.h, x: cx, s: cs, seed}), tint = new T.Color(look.tint), hs = K.hashSeed(seed);
           K.cityWalls(set, ring, look, bottom, g0, top, tint, hs);K.cityRoof(set, ring, b.hip, top, look, hs);
           K.farBuilding(farSet, ring, b.hip, look, bottom, top, tint);
+          if (b.cut && Number.isFinite(b.cut.fillY)) {b.city = {look, tint, seed: hs};fills.push([b, b.cut.P0, b.cut.P1, b.cut.fillY]);}// the wall above a place's front
         }
         const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;}
         yield 'buildings';
       }
       {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) m.name = 'Buildings (west far)';}
+      if (fills.length && K.facadeFills) {const m = K.facadeFills(fills);if (m) {m.removeFromParent();group.add(m);}}
       yield 'meshes';
       // Trees: near with light crowns, far ones in the far pass.
       const trees = d.trees;
@@ -310,6 +314,14 @@
     function ensure(x, s, r = 60) {
       for (const A of S) if (A.level < 2 && dist(A, x, s) < r) {if (!A.job) A.job = buildNear(A);while (A.job && !A.job.next().done);A.job = null;}
     }
+    // For the walk-in places (issue #219): the street surface of these tiles now (their floors are planned at the start), and a
+    // building's roof height as the tile will build it (the centre of its outline, cut or not).
+    function surfaceTiles(ks) {for (const k of ks) {const A = S[k];if (!A) continue;surface(A);A.R.release();}}
+    function buildingTop(k, i) {
+      const A = S[k], b = A && decode(A).buildings[i];if (!b || b.ring.length < 3) return null;
+      let cx = 0, cs = 0;for (const p of b.ring) {cx += p[0];cs += p[1];}cx /= b.ring.length;cs /= b.ring.length;
+      return ground + K.natural(cx, cs) + b.h;
+    }
     const surfaceNames = ['grass', 'grass', 'asphalt', 'gravel', 'sand', 'none'];
     function surfaceAt(x, s) {
       const k = ix.at(x, s);if (k < 0) return null;const A = S[k];if (!A.classes) return 'grass';
@@ -318,7 +330,7 @@
     function traffic(x, s, check) {const k = ix.at(x, s);if (k < 0 || !S[k].traffic) return;const i = Math.floor(x / 100), j = Math.floor(s / 100);for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const g of S[k].traffic.get(`${i + a},${j + b}`) || []) check(g);}
     function greenery(x, s) {const k = ix.at(x, s);if (k < 0 || !S[k].green) return 0;const i = Math.floor(x / 40), j = Math.floor(s / 40);let m = 0;for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) m += S[k].green.get(`${i + a},${j + b}`) || 0;return m;}
     const listeners = [];
-    const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, coarse, big,
+    const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, coarse, big, surfaceTiles, buildingTop,
       solids: () => S.filter(A => A.solids).map(A => ({k: A.k, list: A.solids})), level: k => S[k].level, data: W, B, NEAR};
     return api;
   }

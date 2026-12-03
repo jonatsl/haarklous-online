@@ -169,6 +169,7 @@
     const out = (P.list || []).map(row);
     for (const r of P.churches || []) out.push({id: r[0], osm: r[1], kind: 'church', sub: '', name: r[2], patch: r[3], landmark: r[4], frame: r[5], room: r[6], side: r[7], doorA: r[8], street: r[9] || '', area: r[10] || '', hoursRaw: r[11] || ''});
     for (const r of P.extra || []) out.push(row(r));// hand-placed (Grefsenkollen restaurant, issue #212): last, so the others keep their order
+    for (const r of P.west || []) out.push({...row(r), patch: 'west', bkey: r[6], tile: r[15]});// the west of Oslo (issue #219): after all the others
     for (const p of out) {p.week = hours(p.hoursRaw) || hours(DEFAULT_HOURS[p.kind] || '');p.hoursText = hoursText(p.week);}
     return out;
   }
@@ -261,9 +262,10 @@
   // Before Surroundings.create: every room is cut into its building. Old square buildings (D.buildings[i].r.o) and patch
   // buildings (decoded rings) both. A building already cut by someone else, or a cut that does not fit, leaves the place out.
   // District (district.js) lowers the patch's ground under the rooms. -> [{p, frame, at(a, b) -> [x, s], bldg, patch, old, floorRel?}]
-  function prepare(districts, D, list, District) {
+  function prepare(districts, D, list, District, west = null) {
     const out = [], used = new Set();
     for (const p of list || []) {
+      if (p.patch === 'west') continue;// (prepareWest)
       if (p.kind === 'church') {
         const d = (districts || []).find(x => x && x.name === p.patch), l = d && d.landmarks.find(x => x.id === p.landmark);if (!l || l.door) continue;
         const frame = churchFrame(p), ring = [];for (let i = 0; i < l.ring.length; i += 2) ring.push([l.ring[i], l.ring[i + 1]]);
@@ -300,6 +302,27 @@
       const sq = D && D.terrain ? D.terrain.half : 0, inSq = ([x, s]) => Math.abs(x) <= sq && Math.abs(s) <= sq;
       if (patch && District && ![at(0, 0), at(c.frame.W, 0), at(c.frame.W, c.frame.D), at(0, c.frame.D)].some(inSq)) {const door = at(c.frame.aDoor, -.8);q.floorRel = District.height(patch, door[0], door[1]) + .05;lowerGround(patch, at, c.frame.W, c.frame.D, q.floorRel);}
       out.push(q);
+    }
+    if (west) out.push(...prepareWest(list, west));
+    return out;
+  }
+  // The west of Oslo (issue #219): its buildings are made tile by tile near the player (west-world.js). Each room is cut here
+  // into its building's outline; west-world takes the cut outline every time it decodes that tile (W.placeCuts[tile]) and
+  // draws the wall above the front (cut.fillY, set by create). The floor is the highest ground in the room (as the old square):
+  // the rows are at least 30 m inside their tile, so the ground there is the tile's own street surface (create builds it first).
+  // west = {W (window.WEST), WT (WestTiles)} -> [{p, frame, at, west: {k, i, cut}}]
+  function prepareWest(list, {W, WT}) {
+    const out = [], tiles = new Map();
+    W.placeCuts = {};
+    for (const p of list || []) {
+      if (p.patch !== 'west' || !W.tiles[p.tile]) continue;
+      if (!tiles.has(p.tile)) tiles.set(p.tile, WT.decode(W, W.tiles[p.tile]));
+      const b = tiles.get(p.tile).buildings[p.bkey];if (!b || b.cutBy) continue;
+      const c = cut(b.ring, p);if (!c) continue;
+      b.cutBy = p.id;b.ring = c.ring;
+      const k = p.tile, cutRec = {i: p.bkey, ring: c.ring, P0: c.frame.P0, P1: c.frame.P1, fillY: null, place: p.id};
+      (W.placeCuts[k] = W.placeCuts[k] || []).push(cutRec);
+      out.push({p, frame: c.frame, at: frameAt(c.frame), bldg: null, patch: null, old: false, west: {k, i: p.bkey, cut: cutRec}});
     }
     return out;
   }
@@ -614,8 +637,13 @@
     const outer = builder(), inner = builder(), lamps = builder(), glassB = builder(), signB = builder(), fills = [];
     const doorOf = q => q.at(q.frame.aDoor, -(q.passage || 0) - .8);
     let current = null;
+    // The west's rooms (issue #219): their tiles' street surfaces first, so the floors and the entrance slabs meet the ground
+    // as it is when the tile is built near you.
+    const westPreps = preps.filter(q => q.west);
+    if (westPreps.length && world.west && world.west.surfaceTiles) world.west.surfaceTiles([...new Set(westPreps.map(q => q.west.k))]);
     for (const prep of preps) {
       const p = prep.p, K = KINDS[p.kind];let floorY = null, top = null;
+      if (prep.west && world.west && world.west.buildingTop) top = world.west.buildingTop(prep.west.k, prep.west.i);
       if (prep.floorRel !== undefined && District && prep.patch) {const d = doorOf(prep), w = toW(d[0], d[1]);floorY = world.heightWorld(w.x, w.z) - District.height(prep.patch, d[0], d[1]) + prep.floorRel;}
       if (typeof prep.floorAt === 'function') floorY = prep.floorAt(world);// a room set by its own module (the Grefsenkollen café: the terrace's height)
       if (prep.landmark) {const c = prep.landmark.c, w = toW(c[0], c[1]);top = (world.yLocal ? world.yLocal(c[0], c[1]) : world.heightWorld(w.x, w.z)) + prep.landmark.eave;}
@@ -669,7 +697,7 @@
       // The roof over the room (the building's own roof leaves the notch open) and the wall above the front (Surroundings).
       const rt = Number.isFinite(R.top) ? R.top - R.plan.floorY : null;
       if (rt !== null && rt > H + .3) q(outer, [[0, 0, rt - .03], [W, 0, rt - .03], [W, D, rt - .03], [0, D, rt - .03]], ROOF_COL, [0, 1, 0]);
-      if (rt !== null && rt > H + .05) fills.push([R.prep.bldg, R.prep.frame.P0, R.prep.frame.P1, R.plan.floorY + H]);
+      if (rt !== null && rt > H + .05) {if (R.prep.west) R.prep.west.cut.fillY = R.plan.floorY + H;else fills.push([R.prep.bldg, R.prep.frame.P0, R.prep.frame.P1, R.plan.floorY + H]);}// (the west: drawn with its tile)
       // The entrance slab: from the door down (or up) to the street.
       const {rise, rl} = R.plan, hw = half + .35, yEnd = -rise + .02;
       if (!R.prep.ownEntrance) q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);// (prep.ownEntrance: the module's own floor meets the door)
@@ -915,5 +943,5 @@
   }
 
   const create = opts => createRooms(opts);
-  return {KINDS, KIND_IDS, PRODUCTS, PARCEL, C, DAYS, hours, openAt, hoursText, monopolet, serving, DRUNK_LIMIT, decode, edgeOf, notchFor, cut, churchFrame, churchPassage, lowerGround, frameAt, prepare, layout, plan, visits, VISIT_KEY, hash, IN, DW, BRAND, brandOf, create};
+  return {KINDS, KIND_IDS, PRODUCTS, PARCEL, C, DAYS, hours, openAt, hoursText, monopolet, serving, DRUNK_LIMIT, decode, edgeOf, notchFor, cut, churchFrame, churchPassage, lowerGround, frameAt, prepare, prepareWest, layout, plan, visits, VISIT_KEY, hash, IN, DW, BRAND, brandOf, create};
 });
