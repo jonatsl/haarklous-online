@@ -131,10 +131,21 @@
       const q = new T.Quaternion(), yUp = new T.Vector3(0, 1, 0), eu = new T.Euler();
       const inst = (kind, geom, material, place, cast = true) => {const L = by[kind] || [];if (!L.length) return;const m = new T.InstancedMesh(geom, material, L.length);L.forEach((t, i) => {const y = hl(t[1], t[2]), p = place(t, y);eu.set(p.rx || 0, t[6] + (p.ry || 0), p.rz || 0, 'YXZ');q.setFromEuler(eu);m4.compose(new T.Vector3(t[1] + (p.dx || 0), y + p.y, t[2] + (p.ds || 0)), q, new T.Vector3(p.sx ?? t[5], p.sy ?? t[5], p.sz ?? t[5]));m.setMatrixAt(i, m4);});m.castShadow = cast;m.receiveShadow = true;m.frustumCulled = false;arena.add(m);};
       const barkM = lib.bark(), birchM = std(0xe6e4dc, .8), pineM = lib.leaves(0x2f4a2a), leafM = lib.leaves(0x5f8a3a), bushM = lib.leaves(0x3f6230), rockM = lib.concrete(0x7d7f80), strawM = std(0xc9ab5c, .95), crateM = lib.paint(0x7a5a34, .8), bagM = std(0x9a8f6c, .95);
-      inst('pine', new T.CylinderGeometry(.13, .28, 6, 7), barkM, t => ({y: 3 * t[5]}));
-      for (const [r, h, y] of [[2.1, 3.6, 5.2], [1.6, 3.2, 7.2], [1.05, 2.8, 9.2]]) inst('pine', new T.ConeGeometry(r, h, 8), pineM, t => ({y: y * t[5]}));
-      inst('birch', new T.CylinderGeometry(.1, .2, 6.5, 7), birchM, t => ({y: 3.25 * t[5]}));inst('birch', new T.IcosahedronGeometry(2.1, 1), leafM, t => ({y: 7.2 * t[5], sy: t[5] * 1.25}));
-      inst('bush', new T.IcosahedronGeometry(1.0, 1), bushM, t => ({y: .6 * t[5], sy: t[5] * .85}));inst('bush', new T.IcosahedronGeometry(.7, 1), leafM, t => ({y: 1.0 * t[5], dx: .5, ds: .3}));
+      // The spruces, birches and bushes from the shared tree library (tree-models.js, issue #229): impostors, full trees near you.
+      const TK = world.treeKit;
+      if (TK) {
+        const recs = [];
+        (by.pine || []).forEach(t => recs.push(TK.rec(t[1], hl(t[1], t[2]) - .05, t[2], 10.6 * t[5], 'spruce', t[5] < .6 ? 3 : 2)));
+        (by.birch || []).forEach((t, k) => recs.push(TK.rec(t[1], hl(t[1], t[2]) - .05, t[2], 9.6 * t[5], 'city', 7 + k % 3)));
+        if (recs.length) {TK.impostors(arena, recs, {cut: 'near', name: 'Arena trees (impostors)'});if (world.treeField) world.treeField.addSource(TK.listSource(recs));}
+        inst('bush', TK.bushGeo, TK.bushMat, t => ({y: -.1, sx: 1.15 * t[5], sy: .95 * t[5], sz: 1.15 * t[5]}));
+        const bm = arena.children[arena.children.length - 1];if (bm && bm.isInstancedMesh && bm.geometry === TK.bushGeo) bm.customDepthMaterial = TK.depthMaterial;
+      } else {
+        inst('pine', new T.CylinderGeometry(.13, .28, 6, 7), barkM, t => ({y: 3 * t[5]}));
+        for (const [r, h, y] of [[2.1, 3.6, 5.2], [1.6, 3.2, 7.2], [1.05, 2.8, 9.2]]) inst('pine', new T.ConeGeometry(r, h, 8), pineM, t => ({y: y * t[5]}));
+        inst('birch', new T.CylinderGeometry(.1, .2, 6.5, 7), birchM, t => ({y: 3.25 * t[5]}));inst('birch', new T.IcosahedronGeometry(2.1, 1), leafM, t => ({y: 7.2 * t[5], sy: t[5] * 1.25}));
+        inst('bush', new T.IcosahedronGeometry(1.0, 1), bushM, t => ({y: .6 * t[5], sy: t[5] * .85}));inst('bush', new T.IcosahedronGeometry(.7, 1), leafM, t => ({y: 1.0 * t[5], dx: .5, ds: .3}));
+      }
       inst('rock', new T.DodecahedronGeometry(1.35, 0), rockM, t => ({y: .45 * t[5], sy: t[5] * .8, rx: .3}));
       inst('log', new T.CylinderGeometry(.34, .36, 3.0, 9), barkM, () => ({y: .34, rz: Math.PI / 2, sx: 1, sy: 1, sz: 1}));
       inst('hay', new T.CylinderGeometry(.95, .95, 1.4, 14), strawM, () => ({y: .7, sx: 1, sy: 1, sz: 1}));

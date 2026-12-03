@@ -9,6 +9,8 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Realistic trees everywhere (issue #229, branch `feat/real-trees`, PR #233): every tree in the game comes from one tree library: Norway spruces, Scots pines, birches, limes, maples and chestnuts, each in 2-4 shapes, with a real trunk and branches, painted needles and leaves, and its own size, lean and turn. Near you the full trees sway in the wind; further away pictures of the same trees. Snow lies on the conifers; with the real time of year the leaves turn in autumn and the broadleaf trees are bare in winter.
+- Odd jobs (issue #225, branch `feat/job-posters`, PR #232): job boards round the city (paper posters, poster columns, park notice boards and digital screens at 16 real places; □ opens the list, ✕ takes a job) with fifteen small jobs: a rat hunt by Akerselva with an air rifle, a rat catcher with a shovel and a sack (delivered to Rotte-Ragnar's cargo bike), bottle collecting, dog walking, a paper round, parking warden, graffiti cleaning, flyers, Christmas trees (December), snow or leaves, river clean-up by kayak, removal boxes, a lost cat, street music and a hot dog stand. Paid in game money; best shifts saved; four badges.
 - No invisible walls across streets (issue #226, branch `fix/vogts-wall`, PR #230): Vogts gate is open end to end (its old wall went on 4 Nov); the metro tunnel mouths no longer stand across Trondheimsveien by Sinsen and Grefsenveien at Storo; street lamps that hang over the street on a wire no longer stand as poles in the lanes; a test walks every street of the map and fails on a wall across one.
 
 On `main`:
@@ -112,6 +114,65 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · Realistic trees everywhere (issue #229)
+- **What:**
+  - One tree library, `tree-models.js`, for every tree in the game: the old square, the district patches, the west tiles, the river path and the parks, the Grefsenkollen and Holmenkollen forests, the arena in Torshovparken (its cone spruces and ball birches), the garden bushes and prop hunt's trees.
+  - 15 tree models: Norway spruce (forest, tall, open-grown, young), Scots pine (3), birch (3), lime (2), maple (2), horse chestnut, and a bush. Each has a real trunk and branches (bark textures), needle sprays or leaf clusters on alpha-tested cards painted on a canvas at start, bent normals, and darker leaves inside the crown. Every tree gets its own size, lean and turn from where it stands.
+  - Levels of detail: the full models within 60 m (shadows within 46 m) (one instanced mesh a model, refilled when you move 4 m); pictures of the same models (impostors, baked at start into one texture) from 60 m to the clip distance and in the far pass; a dithered hand-over, no pop.
+  - Wind sway in the vertex shader (stronger in strong wind), not on the far pictures.
+  - Snow on the conifers' branches; broadleaf trees bare when snow lies; with real light on, autumn colours from 20 Sep and bare trees from 8 Nov to 28 Apr. Bushes keep their leaves.
+  - Mixes: city streets and parks mostly broadleaf and birch; villa districts and gardens more birch and conifers; woods mostly spruce; the Grefsenkollen and Holmenkollen forests 85 % spruce with pines and birches at the edges, only spruces in the photo's view.
+- **Kept as they were:** every tree's position, the tree solids, the Grefsenkollen photo-view rule (trees cut under the eye; the low ones are now real young spruces), the tests about trees on roads and in buildings.
+- **Why:** the owner: the trees at Grefsenkollen do not look real enough; all trees must look quite realistic.
+- **Where:** new `tree-models.js` (and its `<script>` line in `index.html`), `surroundings.js` (old square, districts, west adapter, bushes, `treeKit` / `treeField`), `game-grefsen.js` (forest code only), `holmenkollen-model.js` (forest), `west-world.js`, `west-tiles.js` (a `mix` on seeded trees; positions unchanged), `game-prophunt.js`, `game-arsenal.js` (the arena's plants), `game-main.js` (one tick line), new `tests/tree-models.test.cjs`, `haarklous-game.html`.
+- **Cost (headless Chrome, 1280 × 720; draw calls / triangles, before -> after):**
+- Home: 6,430 / 6.46 M -> 6,258 / 5.13 M. Torshovparken: 5,268 / 8.18 M -> 5,229 / 5.76 M. Birkelunden: 1,164 / 5.78 M -> 1,140 / 4.49 M. Vogts gate: 1,476 / 5.21 M -> 1,296 / 3.65 M. Majorstuen: 1,521 / 6.28 M -> 1,506 / 4.76 M.
+  - Grefsenkollen photo view: 741 / 6.35 M -> 822 / 5.7-6.2 M. At night: 780 / 6.42 M -> 861 / 5.80 M. Ski slope: 345 / 3.33 M -> 450 / 3.2-3.5 M. Holmenkollen: 294 / 3.14 M -> 303 / 2.36 M. The hill from the city: 819 / 3.95 M -> 798 / 3.80 M.
+  - Costs more: inside the forest 333 / 2.59 M -> 438 / 3.2 M, and over the forest in a helicopter 675 / 2.64 M -> 698 / 3.67 M (the full trees near you and the pictures of every tree within 230 m). The headless frame rate did not drop anywhere (20-28 fps).
+  - The trees alone (the frame with the trees shown minus hidden): home 1.65 M -> 1.76 M (before the far-forest tiles), Torshovparken 3.33 M -> 1.81 M, Majorstuen 2.39 M -> 0.89 M. The numbers vary by about ± 0.4 M from run to run.
+  - The "before" build is main before PR #230 (lamps on wires).
+- **Checked:** screenshots at home, Torshovparken, Birkelunden (day, snow, night), Grefsenkollen (photo view, night with snow), the ski slope, inside the forest, the hill from the city, Majorstuen, Holmenkollen and from a helicopter (the real date is December, so the broadleaf trees are bare there), and every model in a small test page (summer leaves, winter, night, 2 km away, from the air); the whole suite after merging main (537 tests pass); the load check (vehicles 12,598).
+- **Not done:** no summer picture inside the game itself (summer only in the test page); trees cost more triangles inside the forest and from a helicopter over it; the arena's own tree solids and the prop hunt trees' hit boxes are as before.
+- **Status:** branch `feat/real-trees`, PR #233 (https://github.com/jonatsl/haarklous-online/pull/233), open (not merged, not deployed).
+
+### 2026-12-03 · Odd jobs: job boards round the city and fifteen jobs (issue #225)
+- **What:**
+  - Job boards at 16 real places: paper posters on walls (Haarklous plass, Schous plass, Youngstorget), poster columns (Sandaker, Birkelunden, Sofienbergparken, Nydalen), notice boards in parks (Torshovparken, Akerselva by Nedre Foss) and digital screens (Torshov and Olaf Ryes plass tram stops, Carl Berners plass, Storo, Majorstuen, Bekkestua, and a big one at Jernbanetorget that shows every job). Each board shows only some jobs.
+  - □ at a board opens its list (pay, place, how far, a funny text, your best shift). ✕ takes a job: a waypoint to the job's sign. □ at the sign starts it. The boards are on the big map (📋 / 📺, one line in the legend).
+  - The fifteen jobs:
+    1. Rat hunt with an air rifle (Akerselva by Nedre Foss): 2 minutes, 25 kr a rat, 50 kr more for ten. Rats come out of holes and bushes on both banks and run when you come close.
+    2. Rat catcher with a shovel (Akerselva by Vulkan): swing the shovel at a rat (it is knocked out, stars, no blood), □ puts it in the sack (10 fit), bring the sack to Rotte-Ragnar's cargo bike at the start: 40 kr a rat.
+    3. Bottle collector (Sofienbergparken): pick up 18 empties, feed them to the bottle machine; a park keeper collects them too.
+    4. Dog walker (Bamse, from Johan Svendsens gate 1 round Torshovparken): four smelly spots, he pulls on the lead, a squirrel, pick up his poo; 150 kr + a tip from his mood.
+    5. Paper round (Torshov): ten doors; ride past on a bike or scooter and the paper flies, or □ on foot; 15 kr, 10 kr more on the doorstep.
+    6. Parking warden (Thorvald Meyers gate): six parked cars have parked too long; the device beeps faster when close; □ at a car: 60 kr a ticket (a wrong car is just awkward).
+    7. Graffiti cleaner (Schous plass): six grey boxes with tags; hold □ to scrub; 45 kr a box.
+    8. Flyer hand-out (Youngstorget): 30 flyers; □ next to people; most say "nei takk"; 12 kr a flyer taken.
+    9. Christmas tree seller (Birkelunden, 1–24 December only): customers ask for a small, medium or big tree; take it from the right rack and hand it over; a share of the price.
+    10. Snow shoveller / leaf sweeper (by Haarklous plass): snow when snow lies, else leaves; hold R2 and walk over it; up to 200 kr.
+    11. River clean-up by kayak (from the Sagene rack): ten pieces of rubbish on Akerselva (bottles, bags, a cone, a tyre, a crate, an e-scooter); paddle into them; 30 kr a piece, 100 kr more for all.
+    12. Removal helper (Sandaker): eight boxes to a door round the corner; do not run or jump with the GLASS box.
+    13. Find the lost cat (Pusur, Torshov): listen for meows, he runs the first time, □ picks him up, bring him home; 300 kr.
+    14. Street musician (Olaf Ryes plass): one song, press ✕ ○ □ △ in time; coins in the guitar case.
+    15. Hot dog stand (Majorstuen): customers order in Norwegian (with English); ← lompe, → bread, □ ketchup, ○ mustard, △ onions, ✕ serve; 20 kr + tips for fast service.
+  - The old food delivery and taxi jobs are on some boards too.
+  - Pay comes when the job ends (as game money). Best shifts and jobs done are saved (`haarklous-oddjobs-v1`, part of the account's progress). Four badges: the first job, five different jobs, all fifteen, 50 rats.
+  - Online: others see your tool (air rifle, shovel, snow shovel, broom, box, tree, cat …) and your sack. Each player has their own rats.
+- **Why:** issue #225 (the owner: job offers on posters or screens round the city, a rat hunt by Akerselva with a rifle and one with a shovel where you deliver the rats, about 15 jobs).
+- **Choices:**
+  - The rats are delivered to Rotte-Ragnar's pest control cargo bike at the shovel job's start (a real place on the river path by Vulkan), so the sack trip is short and clear.
+  - The air rifle reuses the weapons code (`GameWeapons.Gun` and `buildGun`), no second gun system. R2 is the tool while you hold one, so you run with L3 / Shift.
+  - Own rats per player (not shared): no Worker change.
+  - No blood: a hit rat goes in a puff with a squeak; a shovel hit knocks it out with stars.
+- **Where:** `oddjobs.js`, `oddjobs-data.js`, `tools/make-oddjobs.cjs`, `game-oddjobs.js`, `game-oddjobs-more.js`, `game-main.js` (small hooks), `game-weapons.js` (`buildGun` takes an own weapon object), `game-audio.js` (new small sounds), `controls-data.js`, `game-progress.js`, `game-badges.js`, `style.css`, `index.html`, `tests/oddjobs.test.cjs`, `tests/badges.test.cjs`; docs.
+- **Controls:** no new keys. New uses (situation "Odd jobs"): □ board / sign / pick up / hold to scrub / reload, ✕ take the job, ○ close, R2 the tool (shoot, swing, hold to shovel or sweep), L2 aim the air rifle, L3 run with a tool, R reload, D-pad ← → ↓ and ✕ ○ □ △ at the hot dog stand and for the street musician. "Odd jobs" in How to play.
+- **Checked:**
+  - The whole suite once after merging `main` (529 tests pass; 14 new in `tests/oddjobs.test.cjs`, also that every board and job place is inside the map and not in a building). Load check: the game starts, vehicles 12,598, the file 15.0 MB.
+  - In headless Chrome with a faked DualShock 4: the home poster and its prompt; □ opened the board list, ↓ moved, ○ closed it; the Torshov screen; ✕ on the Akerselva board set the waypoint; □ at the sign started the rat hunt; 3 rats shot with R2 and paid (75 kr).
+  - Shovel: 2 rats knocked out with R2, □ put them in the sack, □ at the cargo bike delivered them, 80 kr paid. Leaves cleared to 98 % (200 kr). Graffiti: 6 boxes scrubbed by holding □ (270 kr). Street musician: 85 notes (519 kr). Hot dog stand: one order made with ← and □, served with ✕ (30 kr).
+  - Not tried in the browser: bottles, dog, papers, warden, flyers, Christmas trees, river, removal, cat.
+- **Status:** branch `feat/job-posters`, PR #232 (https://github.com/jonatsl/haarklous-online/pull/232), not merged, not deployed.
 
 ### 2026-12-03 · No invisible walls across streets (issue #226)
 - **What the wall was:** the owner's wall across Vogts gate stood where the gamle-oslo district (south) met the Myren piece (north): from 4 Nov 2026 back, there was no walk floor between them (local s 520 … 600, around (-844, 599) on Vogts gate, just south of Sandaker), so walkers and cars stopped at a straight line from building to building while trams ran through. It went with PR #80 (4 Nov 2026, the gamle-oslo / Myren seam, commit 9c96a94). A rebuilt game from before #80 still shows it: the new test stops at s 520 going south and s 600 going north, and finds walls on Holsts gate, Sandakerveien and Valdresgata at the same seam.

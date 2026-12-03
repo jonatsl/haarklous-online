@@ -623,56 +623,34 @@
       nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;imageryState = 'on';city.setPhoto(true);onStatus('Aerial imagery: Esri World Imagery (loaded live, not stored).');
     }
 
-    // ---------- Trees and bushes ----------
-    function leafCardTexture(tones) {
-      const c = document.createElement('canvas');c.width = c.height = 256;const x = c.getContext('2d');
-      x.strokeStyle = 'rgba(70,55,40,.9)';x.lineWidth = 2;x.beginPath();x.moveTo(128, 250);x.lineTo(128, 60);for (let k = 0; k < 6; k++) {x.moveTo(128, 220 - k * 28);x.lineTo(128 + (k % 2 ? 60 : -60), 170 - k * 28);}x.stroke();
-      for (let k = 0; k < 170; k++) {const a = lib.rand() * Math.PI * 2, r = Math.sqrt(lib.rand()) * 110, px = 128 + Math.cos(a) * r, py = 120 + Math.sin(a) * r * .9;x.fillStyle = tones[Math.floor(lib.rand() * tones.length)];x.save();x.translate(px, py);x.rotate(lib.rand() * Math.PI);x.beginPath();x.ellipse(0, 0, 7 + lib.rand() * 6, 4 + lib.rand() * 3, 0, 0, Math.PI * 2);x.fill();x.restore();}
-      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;return t;
+    // ---------- Trees and bushes (issue #229: tree-models.js, one tree library for every tree in the game) ----------
+    // Every tree is a record (position, height, model, size, lean, turn); each tree system gives the library its records.
+    // Near the camera (60 m) the full models come from the near field (one InstancedMesh a model, filled from the sources);
+    // beyond, impostors (pictures of the same models) in the near pass up to the clip distance, then in the far pass.
+    const TM = W.TreeModels, TK = TM.create(T, {renderer}), treeField = TK.nearField(geoNear);
+    const treeRec = (t, mix, yAt = yLocal) => TK.rec(t.x, yAt(t.x, t.s), t.s, t.h || 9 + 7 * TM.hashXS(t.x, t.s, 9), t.mix || mix);
+    // Impostors in square chunks (so the camera skips those behind it), the far pass in one mesh, and the records as a source.
+    function plantTrees(near, far, recs, chunk = 256, name = 'Trees') {
+      if (!recs.length) return null;
+      const by = new Map();for (const r of recs) {const k = Math.floor(r.x / chunk) * 4096 + Math.floor(r.s / chunk);let a = by.get(k);if (!a) by.set(k, a = []);a.push(r);}
+      for (const list of by.values()) TK.impostors(near, list, {cut: 'near', name: name + ' (impostors)'});
+      if (far) TK.impostors(far, recs, {cut: 'far', name: name + ' (far)'});
+      return TK.listSource(recs);
     }
-    function crownGeometry(cards, lift = .55, cardScale = 1) {
-      const pos = [], nor = [], uv = [], idx = [], q = new T.Quaternion(), e = new T.Euler();
-      for (let k = 0; k < cards; k++) {
-        const dir = new T.Vector3(lib.rand() * 2 - 1, lib.rand() * 1.6 - .5, lib.rand() * 2 - 1).normalize(), centre = dir.clone().multiplyScalar(.35 + lib.rand() * .55);centre.y += lift;
-        e.set(lib.rand() * Math.PI, lib.rand() * Math.PI, lib.rand() * Math.PI);q.setFromEuler(e);const size = (.55 + lib.rand() * .35) * cardScale, base = pos.length / 3;
-        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {const p = new T.Vector3(u * size / 2, v * size / 2, 0).applyQuaternion(q).add(centre);pos.push(p.x, p.y, p.z);const n = p.clone().sub(new T.Vector3(0, lift, 0)).normalize();nor.push(n.x, n.y, n.z);uv.push((u + 1) / 2, (v + 1) / 2);}
-        idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-      }
-      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);return g;
-    }
-    const leafMat = tones => new T.MeshStandardMaterial({map: leafCardTexture(tones), alphaTest: .45, side: T.DoubleSide, roughness: .8, metalness: 0});
-    const leafMats = [leafMat(['#3f5f2a', '#4f7232', '#5d8238', '#36522a', '#6a8c3e']), leafMat(['#46622c', '#557a35', '#3a5526', '#678a3b', '#4b6a2f'])], bushMat = leafMat(['#34502a', '#40602c', '#2e4724', '#4b6b31']), barkMat = lib.bark();
-    const crownGeo = [crownGeometry(70), crownGeometry(70)], bushGeo = crownGeometry(40, .35), trunkGeo = new T.CylinderGeometry(.11, .17, 1, 8);trunkGeo.translate(0, .5, 0);
-    // Far copies use a light crown (fewer, larger leaf cards): they are only seen beyond the near pass.
-    const crownGeoFar = [crownGeometry(16, .55, 1.8), crownGeometry(16, .55, 1.8)];
-    function plantTrees(parent, list, castShadow, geos = crownGeo, trunk = trunkGeo) {
-      if (!list.length) return;
-      const trunks = new T.InstancedMesh(trunk, barkMat, list.length), crowns = geos.map((g, i) => new T.InstancedMesh(g, leafMats[i], list.length));
-      const counts = [0, 0], m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3();
-      list.forEach((t, i) => {
-        const h = t.h || 9 + ((i * 7919) % 70) / 10, crown = h * .62, trunkH = h * .42, r = h * .3, y = yLocal(t.x, t.s);
-        q.setFromAxisAngle(new T.Vector3(0, 1, 0), (i * 2.399) % 6.283);
-        m.compose(p.set(t.x, y, t.s), q, s.set(1 + h / 25, trunkH, 1 + h / 25));trunks.setMatrixAt(i, m);
-        const k = i % 2;m.compose(p.set(t.x, y + trunkH * .95, t.s), q, s.set(r * .95, crown * .5, r * .95));crowns[k].setMatrixAt(counts[k]++, m);
-      });
-      crowns.forEach((c, k) => {c.count = counts[k];c.castShadow = castShadow;c.receiveShadow = true;c.instanceMatrix.needsUpdate = true;parent.add(c);});
-      trunks.castShadow = castShadow;trunks.receiveShadow = true;trunks.instanceMatrix.needsUpdate = true;parent.add(trunks);
-    }
-    const treeCells = new Map(), allTrees = [], inHole = (x, s) => holes.some(h => x > h.x0 && x < h.x1 && s > h.s0 && s < h.s1);
+    const allTrees = [], inHole = (x, s) => holes.some(h => x > h.x0 && x < h.x1 && s > h.s0 && s < h.s1);
     for (let i = 0; i < data.trees.length; i += 3) {
       const t = {x: data.trees[i], s: data.trees[i + 1], h: data.trees[i + 2]};if (inHole(t.x, t.s) || !offPath(t.x, t.s, .4)) continue;allTrees.push(t);
-      // Every tree you can walk up to is in the near pass (a square, like the walkable area): 453 trees in the corners beyond
-      // 820 m were only in the far pass, which clips everything within 15 m, so they vanished and stood there as invisible walls (issue #64).
-      if (Math.abs(t.x) < NEAR_REACH && Math.abs(t.s) < NEAR_REACH) {const k = cellKey(t.x, t.s);if (!treeCells.has(k)) treeCells.set(k, []);treeCells.get(k).push(t);}
     }
     const yard = data.courtyard;
-    if (yard) for (let i = 0; i < yard.trees.length; i += 3) {const t = {x: yard.trees[i], s: yard.trees[i + 1], h: yard.trees[i + 2]};allTrees.push(t);const k = cellKey(t.x, t.s);if (!treeCells.has(k)) treeCells.set(k, []);treeCells.get(k).push(t);}
-    for (const list of treeCells.values()) plantTrees(geoNear, list, true);plantTrees(geoFar, allTrees, false, crownGeoFar);
+    if (yard) for (let i = 0; i < yard.trees.length; i += 3) allTrees.push({x: yard.trees[i], s: yard.trees[i + 1], h: yard.trees[i + 2]});
+    // (every tree is in the near pass too, also those in the corners beyond 820 m: the far pass clips everything within 15 m, issue #64)
+    treeField.addSource(plantTrees(geoNear, geoFar, allTrees.map(t => treeRec(t, 'city')), 256, 'Trees (old square)'));
     const bushes = [];for (let i = 0; i < data.bushes.length; i += 3) if (!inHole(data.bushes[i], data.bushes[i + 1]) && offPath(data.bushes[i], data.bushes[i + 1], .6 * data.bushes[i + 2])) bushes.push({x: data.bushes[i], s: data.bushes[i + 1], r: data.bushes[i + 2]});
+    const bushGeo = TK.bushGeo, bushMat = TK.bushMat;
     {
       const inst = new T.InstancedMesh(bushGeo, bushMat, bushes.length), m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3();
-      bushes.forEach((b, i) => {q.setFromAxisAngle(new T.Vector3(0, 1, 0), i * 1.7);m.compose(p.set(b.x, yLocal(b.x, b.s) - .1, b.s), q, s.set(b.r, b.r * .8, b.r));inst.setMatrixAt(i, m);});
-      inst.castShadow = true;inst.receiveShadow = true;geoNear.add(inst);
+      bushes.forEach((b, i) => {q.setFromAxisAngle(new T.Vector3(0, 1, 0), i * 1.7);m.compose(p.set(b.x, yLocal(b.x, b.s) - .1, b.s), q, s.set(b.r * .9, b.r * .75, b.r * .9));inst.setMatrixAt(i, m);});
+      inst.castShadow = true;inst.receiveShadow = true;inst.customDepthMaterial = TK.depthMaterial;inst.name = 'Bushes';geoNear.add(inst);
     }
     const poleMat = lib.metal(0x3b3f42, .5), lamps = [];// street lamps (OSM highway=street_lamp); the poles are solid
     // Oslo's wire-hung lamps: OpenStreetMap maps them where they hang, over the street. A lamp inside a car street's carriageway
@@ -756,9 +734,9 @@
     // buildings in 400 m tiles (near: Torshov's brick facades plus windows on plaster, glass bands on tall buildings and ribbed
     // metal on halls; far: one vertex-coloured mesh per 800 m), the mapped trees (near tiles; light far crowns within 1.1 km
     // of the camera) and the sea. Everything is in tiles that the camera and the shadow pass can skip.
-    // District trees are light (the user's wish for the parks there): 26 leaf cards a crown near (Torshov's have 70), 16 far,
-    // and a five-sided open trunk.
-    const PATCH_TILE = 400, FAR_TREE_REACH = 1100, lightCrowns = [crownGeometry(26, .55, 1.35), crownGeometry(26, .55, 1.35)], lightTrunk = new T.CylinderGeometry(.11, .17, 1, 5, 1, true);lightTrunk.translate(0, .5, 0);
+    // District trees: the same tree library (impostors in 400 m tiles near, 800 m tiles far within FAR_TREE_REACH, full models
+    // round the camera); villa districts get more birches and conifers.
+    const PATCH_TILE = 400, FAR_TREE_REACH = 1100;
     const patchColors = {...colors, cemetery: '#56703a', rail: '#7a7266', sand: '#b3a07a', rock: '#8a8780', paved: '#9a968e', garden: '#6a7653'};
     const patchClass = {parking: 'asphalt', paved: 'asphalt', playground: 'sand', sand: 'sand', yard: 'gravel', rail: 'gravel', rock: 'gravel'};
     const patchRoadOrder = [...roadOrder, 'bridleway', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway_link', 'motorway', 'rail'];
@@ -896,15 +874,13 @@
       });
       for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;}}
       for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) m.name = 'Buildings (district far)';}
-      // Trees: near tiles with full crowns; far tiles with light crowns, shown only within FAR_TREE_REACH of the camera.
-      const treeTiles = new Map(), farTreeTiles = new Map(), tileOf = (x, s) => Math.floor((x - d.x0) / PATCH_TILE) + Math.floor((s - d.s0) / PATCH_TILE) * 1000;
-      for (const t of d.trees) {
-        const k = tileOf(t.x, t.s), fk = `${Math.floor((t.x - d.x0) / (2 * PATCH_TILE))},${Math.floor((t.s - d.s0) / (2 * PATCH_TILE))}`;
-        if (!treeTiles.has(k)) treeTiles.set(k, []);treeTiles.get(k).push(t);if (!farTreeTiles.has(fk)) farTreeTiles.set(fk, []);farTreeTiles.get(fk).push(t);
-      }
-      for (const list of treeTiles.values()) plantTrees(geoNear, list, true, lightCrowns, lightTrunk);
+      // Trees: impostors in the near pass (400 m tiles), in the far pass 800 m tiles shown only within FAR_TREE_REACH of the camera.
+      const mix = /grefsen|holmenkoll|kjels|nordberg|tåsen|taasen|vinderen|slemdal|sogn|villa/i.test(d.name || '') ? 'villa' : 'city';
+      const recs = d.trees.map(t => treeRec(t, mix)), farTreeTiles = new Map();
+      treeField.addSource(plantTrees(geoNear, null, recs, PATCH_TILE, 'Trees (district)'));
+      for (const r of recs) {const fk = `${Math.floor((r.x - d.x0) / (2 * PATCH_TILE))},${Math.floor((r.s - d.s0) / (2 * PATCH_TILE))}`;if (!farTreeTiles.has(fk)) farTreeTiles.set(fk, []);farTreeTiles.get(fk).push(r);}
       for (const [k, list] of farTreeTiles) {
-        const g = new T.Group(), [i, j] = k.split(',').map(Number);g.name = 'Trees (district far)';geoFar.add(g);plantTrees(g, list, false, crownGeoFar, lightTrunk);
+        const g = new T.Group(), [i, j] = k.split(',').map(Number);g.name = 'Trees (district far)';geoFar.add(g);TK.impostors(g, list, {cut: 'far', name: 'Trees (district far)'});
         P.farTrees.push({group: g, x: d.x0 + (i + .5) * 2 * PATCH_TILE, s: d.s0 + (j + .5) * 2 * PATCH_TILE});
       }
       // Sea: a water surface 25 cm above sea level where the terrain model is at sea level (Bjørvika).
@@ -928,7 +904,7 @@
       westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
         geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
-        plantTrees: (parent, list, shadow, kind) => plantTrees(parent, list, shadow, kind === 'far' ? crownGeoFar : lightCrowns, lightTrunk),
+        plantTrees: (near, far, list, yAt, chunk) => plantTrees(near, far, list.map(t => treeRec(t, 'city', yAt)), chunk, 'Trees (west)'), treeField,
         waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
     }
@@ -985,6 +961,7 @@
     // Near imagery for a patch loads when the camera first comes within 700 m of it (a few hundred tiles at zoom 17).
     function update(camera) {
       const l = toLocal(camera.x, camera.z);
+      treeField.update(camera);
       // Ground: the tiles round the camera at once, then the nearest missing one within GROUND_REACH, one a frame.
       buildGround(l.x, l.s, 60);
       if (westWorld) {const above = camera.y - yLocal(l.x, l.s);westHigh = W.WestWorld.highNow(westHigh, above, camera.y - ground);westWorld.update(l.x, l.s, above > 40, westHigh);}
@@ -1204,7 +1181,7 @@
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
       water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
       land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
-    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
+    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
       west: westWorld, districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill, facadeFills};
   }
   return {create, walkRects, openEdges, PLAY_HALF};

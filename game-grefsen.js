@@ -2,9 +2,9 @@
  * The ground, roads, houses and paths of the hill come from the district patch 'grefsen' (tools/make-district.py); this module
  * adds what the patch does not have (data: grefsen-extra-data.js, tools/make-grefsen.py):
  * - the spruce forest: two conifers in every 8 m cell of the forest mask (OSM woods with their clearings, less houses, roads,
- *   paths, water, pistes and lift lines). Near the camera (within DETAIL_R) one instanced mesh of detailed trees with trunks,
- *   refilled as you move; beyond it one cheap cone per cell, in the near pass out to its end and in the far pass beyond, each
- *   copy cut by distance in its vertex shader (no CPU work per frame). Trunks near you are solids (solids(pos)).
+ *   paths, water, pistes and lift lines), drawn by the shared tree library (tree-models.js maskForest, issue #229): full models
+ *   within 60 m, impostors of every tree within DETAIL_R (refilled as you move), beyond it one impostor a cell in the near pass
+ *   out to its end and in the far pass beyond. Trunks near you are solids (solids(pos)).
  * - Grefsenkollen restaurant (1927, dark-stained timber in the dragon style): its real footprint (OSM way 61815190, taken out
  *   of the patch's plain buildings in prepare), two storeys of log walls with white windows, steep slate roofs with crossed
  *   dragon boards on the gables, and a walk-in terrace on the side facing the city (deck, railing, steps).
@@ -361,49 +361,15 @@
       // On the steep slope just under the rock: low young spruces (2.4–4.8 m), a dark band over the snow as in the photo.
       if (d > 90) return false;t.h = 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);return true;
     };
-    // A spruce: stacked crowns (y0 base, y1 tip, r base radius, all × the tree's size). jit: the crowns' edge goes in and out
-    // and droops a little (each tier its own pattern), so the near trees read as spruce, not as a cone.
-    function spruceGeo(tiers, seg, trunk, jit = 0) {
-      const pos = [], nor = [], col = [], dark = new T.Color('#122016'), light = new T.Color('#22371f'), bark = new T.Color('#3b2b1f');
-      const put = (p, n, c) => {pos.push(...p);nor.push(...n);col.push(c.r, c.g, c.b);};
-      tiers.forEach(([y0, y1, r], ti) => {
-        const hgt = y1 - y0, L = Math.hypot(hgt, r), N = a => [Math.cos(a) * hgt / L, r / L, Math.sin(a) * hgt / L];
-        const rim = k => {const a = (k % seg) / seg * 2 * Math.PI + ti * .7, h1 = hash3(k % seg, ti, 41), h2 = hash3(k % seg, ti, 42);
-          const rr = r * (1 + jit * (h1 - .5) * 1.1);return {a, p: [Math.cos(a) * rr, y0 - jit * hgt * .22 * h2, Math.sin(a) * rr]};};
-        for (let k = 0; k < seg; k++) {const A = rim(k), B = rim(k + 1);put(A.p, N(A.a), dark);put([0, y1, 0], N((A.a + B.a) / 2), light);put(B.p, N(B.a), dark);}
-      });
-      if (trunk) for (let k = 0; k < 3; k++) {
-        const a0 = k * Math.PI * 2 / 3, a1 = a0 + Math.PI * 2 / 3, P = (a, y) => [Math.cos(a) * trunk[0], y, Math.sin(a) * trunk[0]], n0 = [Math.cos(a0), 0, Math.sin(a0)], n1 = [Math.cos(a1), 0, Math.sin(a1)];
-        put(P(a0, 0), n0, bark);put(P(a1, 0), n1, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, 0), n0, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, trunk[1]), n0, bark);
-      }
-      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('color', new T.Float32BufferAttribute(col, 3));return g;
-    }
-    const detailGeo = spruceGeo([[.07, .4, .36], [.28, .6, .3], [.47, .79, .22], [.66, 1, .13]], 9, [.03, .2], .55), cheapGeo = spruceGeo([[.06, .6, .36], [.38, 1, .22]], 5, null), farGeo = spruceGeo([[.04, 1, .32]], 5, null);
-    const cutMat = () => {
-      const m = new T.MeshStandardMaterial({vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide});m.userData.noSnow = true;m.userData.uCut = {value: new T.Vector2(0, 1e9)};
-      m.onBeforeCompile = sh => {
-        sh.uniforms.uCut = m.userData.uCut;
-        sh.vertexShader = 'uniform vec2 uCut;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-          #ifdef USE_INSTANCING
-          {vec4 gkI = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);float gkD = distance(gkI.xz, cameraPosition.xz);if (gkD < uCut.x || gkD > uCut.y) gl_Position = vec4(0.0, 0.0, -2.0, 1.0);}
-          #endif`);
-      };
-      m.customProgramCacheKey = () => 'grefsenSpruceCut1';return m;
+    // The trees themselves come from the shared tree library (tree-models.js, issue #229): Norway spruces (a few pines and birches
+    // at the forest's edges), full models within 60 m, impostors to DETAIL_R (every tree), beyond it one impostor a cell (its first
+    // tree, a little fuller) in the near pass to the clip distance and in the far pass. In the photo's view only spruces.
+    const TK = world.treeKit, edgeCell = (i, j) => !cellSet(F, i - 1, j) || !cellSet(F, i + 1, j) || !cellSet(F, i, j - 1) || !cellSet(F, i, j + 1);
+    const mixAt = (t, i, j) => {
+      const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s), b = bearing(VIEW.x, VIEW.s, t.x, t.s);
+      if (d < VIEW_CLEAR.reach && b > VIEW_CLEAR.from - 15 && b < VIEW_CLEAR.to + 15) return 'spruce';
+      return edgeCell(i, j) ? 'edge' : 'forest';
     };
-    const detailMat = new T.MeshStandardMaterial({vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide});detailMat.userData.noSnow = true;
-    const nearCheapMat = cutMat(), farCheapMat = cutMat();
-    // The cheap trees: one per forest cell (its first tree, a little fuller), all of them, built once.
-    const cheapList = [];
-    for (let j = 0; j < F.ns; j++) for (let i = 0; i < F.nx; i++) {if (!cellSet(F, i, j)) continue;const t = cellTrees(F, i, j)[0];if (t && keep(t)) cheapList.push(t);}
-    const m4 = new T.Matrix4(), q4 = new T.Quaternion(), p3 = new T.Vector3(), s3 = new T.Vector3(), Y = new T.Vector3(0, 1, 0), col = new T.Color();
-    const shade = t => col.setRGB(.8 + t.c * .45, .82 + t.c * .4, .78 + t.w * .25);
-    function setTree(im, k, t, fuller) {const h = t.h * (fuller ? 1.05 : 1), w = h * .45 * t.w * (fuller ? 1.12 : 1);q4.setFromAxisAngle(Y, t.c * 40);im.setMatrixAt(k, m4.compose(p3.set(t.x, yNat(t.x, t.s) - .15, t.s), q4, s3.set(w, h, w)));im.setColorAt(k, shade(t));}
-    const cheap = [nearCheapMat, farCheapMat].map((mat, n) => {
-      const im = new T.InstancedMesh(n ? farGeo : cheapGeo, mat, Math.max(1, cheapList.length));// (far away one cone is enough)cheapList.forEach((t, k) => setTree(im, k, t, true));im.count = cheapList.length;
-      im.instanceMatrix.needsUpdate = true;if (im.instanceColor) im.instanceColor.needsUpdate = true;im.computeBoundingSphere();im.castShadow = false;im.receiveShadow = n === 0;
-      im.name = n ? 'Grefsenkollen forest (far)' : 'Grefsenkollen forest (near, cheap)';(n ? farG : near).add(im);return im;
-    });
-    const DCAP = 9000, detail = new T.InstancedMesh(detailGeo, detailMat, DCAP);detail.count = 0;detail.castShadow = true;detail.receiveShadow = true;detail.frustumCulled = false;detail.name = 'Grefsenkollen forest (near)';near.add(detail);
     // Young spruces on the steep slope just under the viewpoint (the forest map has open rock there; the photo shows a dark band of
     // low trees over the snow, the houses seen over them): 1.6–3.4 m, 7–55 m out in the view's wedge, never on a path or road.
     const young = [];
@@ -415,18 +381,11 @@
         if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r)) continue;
         young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
       }
-      const im = new T.InstancedMesh(detailGeo, detailMat, Math.max(1, young.length));young.forEach((t, k) => setTree(im, k, t, false));im.count = young.length;
-      im.instanceMatrix.needsUpdate = true;if (im.instanceColor) im.instanceColor.needsUpdate = true;im.computeBoundingSphere();im.castShadow = true;im.receiveShadow = true;im.name = 'Grefsenkollen young spruces';near.add(im);
     }
-    let lastFill = null;
-    function fillDetail(x, s) {
-      let n = 0;const i0 = Math.floor((x - DETAIL_R - F.x0) / F.step), i1 = Math.floor((x + DETAIL_R - F.x0) / F.step), j0 = Math.floor((s - DETAIL_R - F.s0) / F.step), j1 = Math.floor((s + DETAIL_R - F.s0) / F.step), buf = [];
-      for (let j = Math.max(0, j0); j <= Math.min(F.ns - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(F.nx - 1, i1); i++) {
-        if (!cellSet(F, i, j)) continue;const cx = F.x0 + (i + .5) * F.step, cs = F.s0 + (j + .5) * F.step;if (Math.hypot(cx - x, cs - s) > DETAIL_R + 6) continue;
-        buf.length = 0;for (const t of cellTrees(F, i, j, buf)) if (n < DCAP && keep(t)) setTree(detail, n++, t, false);
-      }
-      detail.count = n;detail.instanceMatrix.needsUpdate = true;if (detail.instanceColor) detail.instanceColor.needsUpdate = true;
-    }
+    // (the young spruces: model 3, the young spruce)
+    const youngRecs = young.map(t => TK.rec(t.x, yNat(t.x, t.s) - .1, t.s, t.h, 'spruce', 3));
+    const forestT = TK.maskForest({F, cellTrees, cellSet: (i, j) => cellSet(F, i, j), keep, yAt: (x, s) => yNat(x, s) - .1, near, far: farG, detailR: DETAIL_R, cap: 9000,
+      mixAt, extra: youngRecs, name: 'Grefsenkollen forest', field: world.treeField});
     // Trunks near a point (local) as solids for walkers and vehicles: cached per 6 m.
     let solidKey = '', solidList = [];
     function solids(pos) {
@@ -540,15 +499,12 @@
     function update(camera, dt = 0) {
       const nightV = lightDirector && lightDirector.gl ? lightDirector.gl.U.uWlNight.value : 0;glowMat.uniforms.uNight.value = nightV;for (const m of glowMeshes) m.visible = nightV > .01;
       const p = world.toLocal(camera.position.x, camera.position.z);
-      nearCheapMat.userData.uCut.value.set(DETAIL_R - 8, camera.far);farCheapMat.userData.uCut.value.set(camera.far * .97, 1e9);
       fillT -= dt;
-      const inBox = p.x > F.x0 - DETAIL_R && p.x < F.x0 + F.nx * F.step + DETAIL_R && p.s > F.s0 - DETAIL_R && p.s < F.s0 + F.ns * F.step + DETAIL_R;
-      if (!inBox) {if (detail.count) {detail.count = 0;lastFill = null;}return;}
-      if (!lastFill || Math.hypot(p.x - lastFill.x, p.s - lastFill.s) > 22) {lastFill = {x: p.x, s: p.s};fillDetail(p.x, p.s);}
+      forestT.update(p);
     }
-    const stats = () => ({cheap: cheapList.length, detail: detail.count, masts: masts.length, lights: (fields.pos.length + glowF.pos.length) / 3, far: far.pos.length / 3});
+    const stats = () => ({cheap: forestT.firsts.length, detail: forestT.midCount, masts: masts.length, lights: (fields.pos.length + glowF.pos.length) / 3, far: far.pos.length / 3});
     return {group: near, far: farG, obstacles, floors, poi, update, solids, atTop, stats, deckY, eye,
       photoAt: {...toW(rc[0], rc[1]), y: eaves + 1}, view: {...viewW, y: eye, yaw: Math.atan2(-(viewAim.x - viewW.x), -(viewAim.z - viewW.z))}};
   }
-  return {VIEW, WINGS, DECK, DETAIL_R, forest, isForest, cellTrees, bearing, blocksView, wingRects, prepare, create};
+  return {VIEW, WINGS, DECK, DETAIL_R, forest, isForest, cellSet, cellTrees, bearing, blocksView, wingRects, prepare, create};
 });
