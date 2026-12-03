@@ -1099,7 +1099,13 @@
       ring.forEach((a, i) => {const b = ring[(i + 1) % ring.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));for (let k = 0; k < n; k++) g = Math.max(g, yLocal(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n));});
       return g > top - 1 ? top - .1 : top + 4;// (a roof edge less than 10 cm above the ground is stepped over)
     }
+    // (made once: every vehicle's walk world asked for it again, a few seconds at the start with the west's ground; issue #219)
+    let obstacleList = null;
     function obstacles() {
+      if (!obstacleList) obstacleList = makeObstacles();
+      return obstacleList.slice();
+    }
+    function makeObstacles() {
       const list = [];
       data.buildings.forEach(b => {
         const o = b.r.o;if (Math.abs(o[0]) > PLAY_HALF + 40 || Math.abs(o[1]) > PLAY_HALF + 40) return;

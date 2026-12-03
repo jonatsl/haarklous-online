@@ -613,15 +613,24 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   // Split every floor edge at other edges and keep the exposed pieces. A piece is open
   // when the floor just across it continues at the same height (touching rooms, a stair
   // meeting its landing); floors stacked on other storeys do not hide each other's edges.
+  // (the edges and floors are looked up in a grid of BCELL m, issue #219: with the west's ground every edge was tested against
+  // every other one, seconds at the start for each world; the result is the same)
+  const BCELL = 32, BIG = 64;
   function exposedBoundary(floors) {
     const segments=floors.flatMap(f=>edges(f.points)).map(([c,e])=>[c,e,Math.min(c.x,e.x),Math.max(c.x,e.x),Math.min(c.z,e.z),Math.max(c.z,e.z)]);
-    const covered=(p,height,except)=>floors.some(f=>f!==except && nearBounds(p,f.bounds,EPS) && inside(p,f.points) && Math.abs(f.surface(p)-height)<JOIN);
-    const result=[];
+    const grid=(x0,x1,z0,z1,f)=>{for(let i=Math.floor(x0/BCELL);i<=Math.floor(x1/BCELL);i++)for(let j=Math.floor(z0/BCELL);j<=Math.floor(z1/BCELL);j++)f(i+','+j);};
+    const segCells=new Map();segments.forEach((s,k)=>grid(s[2]-1e-5,s[3]+1e-5,s[4]-1e-5,s[5]+1e-5,key=>{let c=segCells.get(key);if(!c)segCells.set(key,c=[]);c.push(k);}));
+    const floorCells=new Map(),bigFloors=[];
+    for (const f of floors) {const b=f.bounds||bounds(f.points);if((Math.floor(b.maxX/BCELL)-Math.floor(b.minX/BCELL)+1)*(Math.floor(b.maxZ/BCELL)-Math.floor(b.minZ/BCELL)+1)>BIG){bigFloors.push(f);continue;}grid(b.minX-1e-5,b.maxX+1e-5,b.minZ-1e-5,b.maxZ+1e-5,key=>{let c=floorCells.get(key);if(!c)floorCells.set(key,c=[]);c.push(f);});}
+    const floorsAt=p=>{const c=floorCells.get(Math.floor(p.x/BCELL)+','+Math.floor(p.z/BCELL));return c?bigFloors.concat(c):bigFloors;};
+    const covered=(p,height,except)=>floorsAt(p).some(f=>f!==except && nearBounds(p,f.bounds,EPS) && inside(p,f.points) && Math.abs(f.surface(p)-height)<JOIN);
+    const result=[],stamp=new Int32Array(segments.length).fill(-1);let edgeNo=0;
     for (const floor of floors) for (const [a,b] of edges(floor.points)) {
       const d=subtract(b,a), dd=dot(d,d), span=length(d);
       if (span<EPS) continue;
       const cuts=[0,1],ex0=Math.min(a.x,b.x)-1e-6,ex1=Math.max(a.x,b.x)+1e-6,ez0=Math.min(a.z,b.z)-1e-6,ez1=Math.max(a.z,b.z)+1e-6;
-      for (const [c,e,cx0,cx1,cz0,cz1] of segments) {
+      const near=[],no=edgeNo++;grid(ex0,ex1,ez0,ez1,key=>{const c=segCells.get(key);if(c)for(const k of c)if(stamp[k]!==no){stamp[k]=no;near.push(segments[k]);}});
+      for (const [c,e,cx0,cx1,cz0,cz1] of near) {
         if (cx1<ex0 || cx0>ex1 || cz1<ez0 || cz0>ez1) continue;
         const v=subtract(e,c), ac=subtract(c,a), denominator=cross(d,v);
         if (Math.abs(denominator)>EPS) {
@@ -643,7 +652,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         // Exactly one side lies inside this floor; the edge is a barrier unless the other side continues it.
         const outside=inside(sides[0],floor.points)&&!inside(sides[1],floor.points)?sides[1]:inside(sides[1],floor.points)&&!inside(sides[0],floor.points)?sides[0]:null;
         if (outside && covered(outside,height,floor)) continue;
-        if (!outside && floors.some(f=>f!==floor && inside(middle,f.points) && Math.abs(f.surface(middle)-height)<JOIN && inside(sides[0],f.points) && inside(sides[1],f.points))) continue;
+        if (!outside && floorsAt(middle).some(f=>f!==floor && inside(middle,f.points) && Math.abs(f.surface(middle)-height)<JOIN && inside(sides[0],f.points) && inside(sides[1],f.points))) continue;
         result.push({a:start,b:end,floor});
       }
     }
@@ -5892,7 +5901,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     }
     function* level1(A) {// (in steps, as the near painting)
       const d = decode(A), size = 512;yield 'decode';
-      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size);for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far';}} else canvas = K.paint(d, size);
+      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size);for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far ' + r.value;}} else canvas = K.paint(d, size);
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});
       const g = A.farGround.geometry, uv = g.attributes.uv, t = A.t;
@@ -5971,7 +5980,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const group = new T.Group();group.name = 'West tile ' + A.k + ' (near)';const farGroup = new T.Group();farGroup.name = 'West tile ' + A.k + ' (far detail)';
       const own = {group, farGroup, textures: [], materials: []};A.parts = own;
       // (the 1024² painting in steps of a few ms, so walking or driving west does not hitch: issue #219)
-      const paintIn = function* (size, classes) {if (!K.paintSteps) return K.paint(d, size, classes);const g = K.paintSteps(d, size, classes);for (;;) {const r = g.next();if (r.done) return r.value;yield 'paint';}};
+      const paintIn = function* (size, classes) {if (!K.paintSteps) return K.paint(d, size, classes);const g = K.paintSteps(d, size, classes);for (;;) {const r = g.next();if (r.done) return r.value;yield 'paint ' + r.value;}};
       const nearSize = 1024, cnv = yield* paintIn(nearSize, false), tex = new T.CanvasTexture(cnv);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});K.city.ground(mat);own.textures.push(tex);own.materials.push(mat);
       yield 'paint';
@@ -6079,16 +6088,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       let n = 0;
       while (performance.now() - t0 < 6 && n++ < 8) {
         let best = null, bd = reach;for (const A of S) if (A.level < 2) {const dd = dist(A, x, s);if (dd < bd) {bd = dd;best = A;}}
-        if (best) {if (!best.job) {best.job = buildNear(best);stats.loads++;}const q0 = performance.now(), r = best.job.next(), q = Math.round(performance.now() - q0);if (r.done) best.job = null;else stats.steps[r.value] = Math.max(stats.steps[r.value] || 0, q);continue;}
+        if (best) {if (!best.job) {best.job = buildNear(best);stats.loads++;}const q0 = performance.now(), r = best.job.next(), q = Math.round(performance.now() - q0);if (r.done) best.job = null;const lab = r.done ? 'finish' : r.value;stats.steps[lab] = Math.max(stats.steps[lab] || 0, q);continue;}
         let far = null, fd = DETAIL + 400;for (const A of S) if (!A.painted) {const dd = dist(A, x, s);if (dd < fd) {fd = dd;far = A;}}
-        if (far) {if (!far.pjob) far.pjob = level1(far);const q0 = performance.now(), r = far.pjob.next();if (r.done) far.pjob = null;stats.steps.far = Math.max(stats.steps.far || 0, Math.round(performance.now() - q0));continue;}
+        if (far) {if (!far.pjob) far.pjob = level1(far);const q0 = performance.now(), r = far.pjob.next();if (r.done) far.pjob = null;const lab = r.value || 'far';stats.steps[lab] = Math.max(stats.steps[lab] || 0, Math.round(performance.now() - q0));continue;}
         break;
       }
       const ms = performance.now() - t0;stats.stepMs = Math.round(ms * 10) / 10;stats.maxStepMs = Math.max(stats.maxStepMs, Math.round(ms));
     }
     // Build the tile at (x, s) and its neighbours' surfaces now (a teleport, a respawn, the start).
     function ensure(x, s, r = 60) {
-      for (const A of S) if (A.level < 2 && dist(A, x, s) < r) {if (!A.job) A.job = buildNear(A);while (A.job && !A.job.next().done);A.job = null;}
+      for (const A of S) if (A.level < 2 && dist(A, x, s) < r) {if (!A.job) A.job = buildNear(A);for (;;) {const q0 = performance.now(), q = A.job.next(), lab = q.done ? 'finish' : q.value;stats.steps[lab] = Math.max(stats.steps[lab] || 0, Math.round(performance.now() - q0));if (q.done) break;}A.job = null;}
     }
     // For the walk-in places (issue #219): the street surface of these tiles now (their floors are planned at the start), and a
     // building's roof height as the tile will build it (the centre of its outline, cut or not).
@@ -7509,7 +7518,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       ring.forEach((a, i) => {const b = ring[(i + 1) % ring.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));for (let k = 0; k < n; k++) g = Math.max(g, yLocal(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n));});
       return g > top - 1 ? top - .1 : top + 4;// (a roof edge less than 10 cm above the ground is stepped over)
     }
+    // (made once: every vehicle's walk world asked for it again, a few seconds at the start with the west's ground; issue #219)
+    let obstacleList = null;
     function obstacles() {
+      if (!obstacleList) obstacleList = makeObstacles();
+      return obstacleList.slice();
+    }
+    function makeObstacles() {
       const list = [];
       data.buildings.forEach(b => {
         const o = b.r.o;if (Math.abs(o[0]) > PLAY_HALF + 40 || Math.abs(o[1]) > PLAY_HALF + 40) return;

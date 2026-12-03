@@ -116,15 +116,24 @@
   // Split every floor edge at other edges and keep the exposed pieces. A piece is open
   // when the floor just across it continues at the same height (touching rooms, a stair
   // meeting its landing); floors stacked on other storeys do not hide each other's edges.
+  // (the edges and floors are looked up in a grid of BCELL m, issue #219: with the west's ground every edge was tested against
+  // every other one, seconds at the start for each world; the result is the same)
+  const BCELL = 32, BIG = 64;
   function exposedBoundary(floors) {
     const segments=floors.flatMap(f=>edges(f.points)).map(([c,e])=>[c,e,Math.min(c.x,e.x),Math.max(c.x,e.x),Math.min(c.z,e.z),Math.max(c.z,e.z)]);
-    const covered=(p,height,except)=>floors.some(f=>f!==except && nearBounds(p,f.bounds,EPS) && inside(p,f.points) && Math.abs(f.surface(p)-height)<JOIN);
-    const result=[];
+    const grid=(x0,x1,z0,z1,f)=>{for(let i=Math.floor(x0/BCELL);i<=Math.floor(x1/BCELL);i++)for(let j=Math.floor(z0/BCELL);j<=Math.floor(z1/BCELL);j++)f(i+','+j);};
+    const segCells=new Map();segments.forEach((s,k)=>grid(s[2]-1e-5,s[3]+1e-5,s[4]-1e-5,s[5]+1e-5,key=>{let c=segCells.get(key);if(!c)segCells.set(key,c=[]);c.push(k);}));
+    const floorCells=new Map(),bigFloors=[];
+    for (const f of floors) {const b=f.bounds||bounds(f.points);if((Math.floor(b.maxX/BCELL)-Math.floor(b.minX/BCELL)+1)*(Math.floor(b.maxZ/BCELL)-Math.floor(b.minZ/BCELL)+1)>BIG){bigFloors.push(f);continue;}grid(b.minX-1e-5,b.maxX+1e-5,b.minZ-1e-5,b.maxZ+1e-5,key=>{let c=floorCells.get(key);if(!c)floorCells.set(key,c=[]);c.push(f);});}
+    const floorsAt=p=>{const c=floorCells.get(Math.floor(p.x/BCELL)+','+Math.floor(p.z/BCELL));return c?bigFloors.concat(c):bigFloors;};
+    const covered=(p,height,except)=>floorsAt(p).some(f=>f!==except && nearBounds(p,f.bounds,EPS) && inside(p,f.points) && Math.abs(f.surface(p)-height)<JOIN);
+    const result=[],stamp=new Int32Array(segments.length).fill(-1);let edgeNo=0;
     for (const floor of floors) for (const [a,b] of edges(floor.points)) {
       const d=subtract(b,a), dd=dot(d,d), span=length(d);
       if (span<EPS) continue;
       const cuts=[0,1],ex0=Math.min(a.x,b.x)-1e-6,ex1=Math.max(a.x,b.x)+1e-6,ez0=Math.min(a.z,b.z)-1e-6,ez1=Math.max(a.z,b.z)+1e-6;
-      for (const [c,e,cx0,cx1,cz0,cz1] of segments) {
+      const near=[],no=edgeNo++;grid(ex0,ex1,ez0,ez1,key=>{const c=segCells.get(key);if(c)for(const k of c)if(stamp[k]!==no){stamp[k]=no;near.push(segments[k]);}});
+      for (const [c,e,cx0,cx1,cz0,cz1] of near) {
         if (cx1<ex0 || cx0>ex1 || cz1<ez0 || cz0>ez1) continue;
         const v=subtract(e,c), ac=subtract(c,a), denominator=cross(d,v);
         if (Math.abs(denominator)>EPS) {
@@ -146,7 +155,7 @@
         // Exactly one side lies inside this floor; the edge is a barrier unless the other side continues it.
         const outside=inside(sides[0],floor.points)&&!inside(sides[1],floor.points)?sides[1]:inside(sides[1],floor.points)&&!inside(sides[0],floor.points)?sides[0]:null;
         if (outside && covered(outside,height,floor)) continue;
-        if (!outside && floors.some(f=>f!==floor && inside(middle,f.points) && Math.abs(f.surface(middle)-height)<JOIN && inside(sides[0],f.points) && inside(sides[1],f.points))) continue;
+        if (!outside && floorsAt(middle).some(f=>f!==floor && inside(middle,f.points) && Math.abs(f.surface(middle)-height)<JOIN && inside(sides[0],f.points) && inside(sides[1],f.points))) continue;
         result.push({a:start,b:end,floor});
       }
     }
