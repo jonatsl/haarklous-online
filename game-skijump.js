@@ -43,7 +43,7 @@
   function badgesFor(r) {
     const out = ['skijump'];if (r.fall) return out;
     if (r.dist >= 120) out.push('skijump-k');if (r.dist >= 134) out.push('skijump-hs');
-    if (r.kind === 'telemark' && r.marks && r.marks.slice().sort((a, b) => a - b).slice(1, 4).every(m => m >= 19)) out.push('skijump-telemark');
+    if (r.kind === 'telemark' && r.take && r.marks && r.marks.slice().sort((a, b) => a - b).slice(1, 4).every(m => m >= 19)) out.push('skijump-telemark');
     return out;
   }
   const prize = r => r.fall ? 0 : Math.max(5, Math.round(r.total / 6));

@@ -205,7 +205,7 @@
   // Five judges: 20 less deductions for the flight (steadiness), the landing and the out-run, each with a little of their own eye.
   function judges(r, rng = Math.random) {
     const f = r.flight || {n: 0}, rmsA = f.n ? Math.sqrt(f.aErr / f.n) : 8, rmsR = f.n ? Math.sqrt(f.rErr / f.n) : 6;
-    let flight = Math.min(4, Math.max(0, rmsA - 4) * .22 + Math.max(0, rmsR - 3) * .2 + (r.take && r.take.q < .5 ? .5 : 0));
+    let flight = Math.min(4, Math.max(0, rmsA - 4) * .22 + Math.max(0, rmsR - 3) * .2 + (r.take && r.take.q < .5 ? .5 : 0) + (r.take ? 0 : 3));// no take-off: you slid off the table
     let landing = 0;
     if (r.fall) landing = 8.5;
     else {

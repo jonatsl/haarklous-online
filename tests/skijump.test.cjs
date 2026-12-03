@@ -93,6 +93,8 @@ test('the landing: too late or a hard landing is a fall; Telemark versus two fee
   assert.ok(marks.every(m => m >= 17), `a clean Telemark: ${marks}`);
   assert.ok(fall.every(m => m <= 12), `a fall: ${fall}`);
   assert.ok(SJ.styleOf(two) < SJ.styleOf(marks), 'two feet costs style');
+  assert.ok(SJ.styleOf(SJ.judges({...ok, take: null}, () => .5)) <= SJ.styleOf(marks) - 8, 'no take-off costs style');
+  assert.deepEqual(GS.badgesFor({dist: 66, fall: false, kind: 'telemark', take: null, marks: [20, 20, 20, 20, 20]}), ['skijump'], 'no Telemark badge without a take-off');
 });
 
 test('scoring: 60 points at K and 1.8 a metre, five judges less the highest and the lowest, wind and gate points', () => {
@@ -146,9 +148,9 @@ test('records, badges and prize money; the account keeps the better of two', () 
   assert.equal(s.jumps, 12);assert.equal(s.top.length, 10);assert.equal(s.best.dist, 131.5, 'a fall is never the best jump');
   assert.ok(s.top.every((e, i) => i === 0 || s.top[i - 1].total >= e.total), 'the top 10 by points');
   assert.equal(last.rank, 2);assert.equal(s.today.best, 131.5);
-  assert.deepEqual(GS.badgesFor({dist: 136, fall: false, kind: 'telemark', marks: [19, 19.5, 19, 18, 20]}), ['skijump', 'skijump-k', 'skijump-hs', 'skijump-telemark']);
+  assert.deepEqual(GS.badgesFor({dist: 136, fall: false, kind: 'telemark', take: {q: 1}, marks: [19, 19.5, 19, 18, 20]}), ['skijump', 'skijump-k', 'skijump-hs', 'skijump-telemark']);
   assert.deepEqual(GS.badgesFor({dist: 136, fall: true, kind: null}), ['skijump']);
-  assert.deepEqual(GS.badgesFor({dist: 121, fall: false, kind: 'telemark', marks: [19, 18.5, 18.5, 19, 20]}), ['skijump', 'skijump-k']);
+  assert.deepEqual(GS.badgesFor({dist: 121, fall: false, kind: 'telemark', take: {q: 1}, marks: [19, 18.5, 18.5, 19, 20]}), ['skijump', 'skijump-k']);
   assert.equal(GS.prize({fall: true, total: 100}), 0);assert.ok(GS.prize({fall: false, total: 120}) === 20);
   const a = JSON.stringify(s), b = JSON.stringify({v: 1, best: {dist: 133, total: 140}, top: [{dist: 133, total: 140, at: 'x'}], jumps: 3, today: {date: '2026-12-04', best: 133}});
   const m = JSON.parse(Progress.merge({'haarklous-skijump-v1': a}, {'haarklous-skijump-v1': b})['haarklous-skijump-v1']);
