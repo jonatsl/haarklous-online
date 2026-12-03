@@ -201,14 +201,15 @@
     // Each band (all streets at once) is drawn opaque into a mask, so where streets cross it is still one coverage, then cut out of
     // the painting's alpha in one go: destination-out only scales the alpha and leaves the colour. The terrain materials are
     // opaque, so the alpha is never blended.
-    function streetClasses(ctx, roads, P, k) {
+    function streetClasses(ctx, roads, P, k, paved = []) {
       const mask = document.createElement('canvas');mask.width = ctx.canvas.width;mask.height = ctx.canvas.height;const m = mask.getContext('2d');m.lineCap = m.lineJoin = 'round';m.strokeStyle = '#000';
-      const cutBand = (width, cut) => {
+      const cutBand = (width, cut, areas = []) => {
         m.clearRect(0, 0, mask.width, mask.height);
         for (const r of roads) if (SIDEWALK[r.k]) {m.lineWidth = width(r) * k;m.beginPath();roadPath(m, r, P);m.stroke();}
+        for (const o of areas) {m.fillStyle = '#000';m.beginPath();for (let i = 0; i < o.length; i += 2) {const [x, y] = P(o[i], o[i + 1]);i ? m.lineTo(x, y) : m.moveTo(x, y);}m.closePath();m.fill();}
         ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = cut;ctx.drawImage(mask, 0, 0);ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';
       };
-      cutBand(r => r.w + 2 * SIDEWALK[r.k], .15);// → .85
+      cutBand(r => r.w + 2 * SIDEWALK[r.k], .15, paved);// → .85 (with the paved areas that are pavement too)
       cutBand(r => r.w + 2 * kerbWidth(k), 1 - .7 / .85);// → .70
       cutBand(r => r.w, 1 - .55 / .7);// → .55
     }
@@ -640,7 +641,8 @@
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
       const ring = (flat, color) => {ctx.fillStyle = color;ctx.beginPath();for (let i = 0; i < flat.length; i += 2) {const [x, y] = P(flat[i], flat[i + 1]);i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);}ctx.closePath();ctx.fill();};
-      d.areas.forEach((a, i) => ring(a.o, col(patchClass[a.k] || 'grass', jitter(patchColors[a.k] || '#888', .14, i + 7919))));
+      // An area of kind 'pavement' (round the tunnel hatch outside the 7-Eleven, game-underground.js) is painted and classed as pavement.
+      d.areas.forEach((a, i) => ring(a.o, a.k === 'pavement' ? col('asphalt', slabs({p: a.o}) ? PAVE_SLABS : PAVE_ASPHALT) : col(patchClass[a.k] || 'grass', jitter(patchColors[a.k] || '#888', .14, i + 7919))));
       // Footpaths, the streets' pavements over them, then the roads (as in paint()).
       const sorted = d.roads.slice().sort((a, b) => patchRoadOrder.indexOf(a.k) - patchRoadOrder.indexOf(b.k));
       const draw = r => {
@@ -651,7 +653,7 @@
       for (const s of d.sea) ring(s, col('grass', '#3e5d70'));
       for (const b of d.buildings) ring(b.ring.flat(), col('none', '#5a5652'));
       for (const l of d.landmarks) ring(l.ring, col('none', '#5a5652'));
-      if (!classes) {const img = ctx.getImageData(0, 0, size, size), px = img.data;for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, 0);streetClasses(ctx, d.roads, P, kx);}
+      if (!classes) {const img = ctx.getImageData(0, 0, size, size), px = img.data;for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, 0);streetClasses(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));}
       return c;
     }
     // Ground on a regular grid with normals from the height data itself, so neighbouring tiles light the same at their seams.

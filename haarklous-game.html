@@ -4392,14 +4392,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     // Each band (all streets at once) is drawn opaque into a mask, so where streets cross it is still one coverage, then cut out of
     // the painting's alpha in one go: destination-out only scales the alpha and leaves the colour. The terrain materials are
     // opaque, so the alpha is never blended.
-    function streetClasses(ctx, roads, P, k) {
+    function streetClasses(ctx, roads, P, k, paved = []) {
       const mask = document.createElement('canvas');mask.width = ctx.canvas.width;mask.height = ctx.canvas.height;const m = mask.getContext('2d');m.lineCap = m.lineJoin = 'round';m.strokeStyle = '#000';
-      const cutBand = (width, cut) => {
+      const cutBand = (width, cut, areas = []) => {
         m.clearRect(0, 0, mask.width, mask.height);
         for (const r of roads) if (SIDEWALK[r.k]) {m.lineWidth = width(r) * k;m.beginPath();roadPath(m, r, P);m.stroke();}
+        for (const o of areas) {m.fillStyle = '#000';m.beginPath();for (let i = 0; i < o.length; i += 2) {const [x, y] = P(o[i], o[i + 1]);i ? m.lineTo(x, y) : m.moveTo(x, y);}m.closePath();m.fill();}
         ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = cut;ctx.drawImage(mask, 0, 0);ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';
       };
-      cutBand(r => r.w + 2 * SIDEWALK[r.k], .15);// → .85
+      cutBand(r => r.w + 2 * SIDEWALK[r.k], .15, paved);// → .85 (with the paved areas that are pavement too)
       cutBand(r => r.w + 2 * kerbWidth(k), 1 - .7 / .85);// → .70
       cutBand(r => r.w, 1 - .55 / .7);// → .55
     }
@@ -4831,7 +4832,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
       const ring = (flat, color) => {ctx.fillStyle = color;ctx.beginPath();for (let i = 0; i < flat.length; i += 2) {const [x, y] = P(flat[i], flat[i + 1]);i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);}ctx.closePath();ctx.fill();};
-      d.areas.forEach((a, i) => ring(a.o, col(patchClass[a.k] || 'grass', jitter(patchColors[a.k] || '#888', .14, i + 7919))));
+      // An area of kind 'pavement' (round the tunnel hatch outside the 7-Eleven, game-underground.js) is painted and classed as pavement.
+      d.areas.forEach((a, i) => ring(a.o, a.k === 'pavement' ? col('asphalt', slabs({p: a.o}) ? PAVE_SLABS : PAVE_ASPHALT) : col(patchClass[a.k] || 'grass', jitter(patchColors[a.k] || '#888', .14, i + 7919))));
       // Footpaths, the streets' pavements over them, then the roads (as in paint()).
       const sorted = d.roads.slice().sort((a, b) => patchRoadOrder.indexOf(a.k) - patchRoadOrder.indexOf(b.k));
       const draw = r => {
@@ -4842,7 +4844,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       for (const s of d.sea) ring(s, col('grass', '#3e5d70'));
       for (const b of d.buildings) ring(b.ring.flat(), col('none', '#5a5652'));
       for (const l of d.landmarks) ring(l.ring, col('none', '#5a5652'));
-      if (!classes) {const img = ctx.getImageData(0, 0, size, size), px = img.data;for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, 0);streetClasses(ctx, d.roads, P, kx);}
+      if (!classes) {const img = ctx.getImageData(0, 0, size, size), px = img.data;for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, 0);streetClasses(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));}
       return c;
     }
     // Ground on a regular grid with normals from the height data itself, so neighbouring tiles light the same at their seams.
@@ -22702,7 +22704,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   const DEPTH = 6.2, PIECE = 8, CLUSTER = 16, MITRE = 32 * Math.PI / 180;
   // Corridor kinds: half-width w, ceiling h. utility = the photo's tunnel; dark = an older side tunnel with few lamps; brick = the old
   // sewer; wide = the room at the end of the video; stub = a side passage to a ladder shaft or a room.
-  const STYLE = {utility: {w: 1.5, h: 2.75}, dark: {w: 1.2, h: 2.5}, brick: {w: 1.05, h: 2.45}, wide: {w: 3.25, h: 2.55}, stub: {w: .8, h: 2.4}, shaftlink: {w: 1.0, h: 2.75}};
+  const STYLE = {utility: {w: 1.3, h: 2.5}, dark: {w: 1.2, h: 2.5}, brick: {w: 1.05, h: 2.45}, wide: {w: 3.25, h: 2.55}, stub: {w: .8, h: 2.4}, shaftlink: {w: 1.0, h: 2.75}};
   const INNER = .62;// the walkway in a utility tunnel: racks and pipes beyond ±0.62 m
   // The other ways in: a target spot by a street or square; the hatch is put on the pavement beside the nearest tunnel.
   const HATCHES = [
@@ -23215,13 +23217,13 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // ---------- Lamps: tube lamps on the ceiling of the lit tunnels and rooms; a few flicker ----------
     const lamps = [];
     {
-      const spacing = {utility: 7.5, wide: 6, dark: 26, brick: 13, stub: 99};
+      const spacing = {utility: 9, wide: 6, dark: 26, brick: 13, stub: 99};
       for (const c of chains) {
         const sp = spacing[c.style];let next = c.style === 'stub' ? 99 : 2.5 + rnd() * 2;
         for (const p of c.pieces) {
           while (next < p.chainage + p.len) {
             const u = (next - p.chainage) / p.len;if (u >= 0) {const off = c.style === 'utility' ? -.35 : 0, q = p.at(u, off);
-              lamps.push({x: q[0], s: q[1], y: p.y0 + (p.y1 - p.y0) * u + p.h - .1, dir: p.d, space: p.space, i: c.style === 'dark' ? .55 : c.style === 'brick' ? .75 : 1, flicker: rnd() < .06 ? 1 + Math.floor(rnd() * 3) : 0, tube: true});}
+              lamps.push({x: q[0], s: q[1], y: p.y0 + (p.y1 - p.y0) * u + p.h - .1, dir: p.d, space: p.space, i: c.style === 'dark' ? .55 : c.style === 'brick' ? .75 : c.style === 'utility' ? 1.8 : 1, flicker: rnd() < .06 ? 1 + Math.floor(rnd() * 2) : 0, tube: true});}
             next += sp;
           }
         }
@@ -23368,7 +23370,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   root.GameUnderground = factory();
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const SAVE_KEY = 'haarklous-underground-v1', DUCKS = 12;
+  const SAVE_KEY = 'haarklous-underground-v1', DUCKS = 12, TREE_CLEAR = 3.5;
   let SRC = null;// the Gamle Oslo patch (its roads, buildings and metro stations make the network)
   function prepare(districts) {
     const UL = window.UndergroundLayout;if (!UL) return null;
@@ -23376,7 +23378,13 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     SRC = d;const E = UL.entrancePoint(d.roads);if (!E) return null;
     // The ground's hole round the open hatch (its collar hides the 0.5 m steps of the cut).
     const ring = Array.from({length: 20}, (_, i) => [E.x + Math.cos(i / 20 * Math.PI * 2) * 1.35, E.s + Math.sin(i / 20 * Math.PI * 2) * 1.35]);
-    for (const q of districts) if (E.x >= q.x0 && E.x <= q.x1 && E.s >= q.s0 && E.s <= q.s1) q.cuts = (q.cuts || []).concat([ring]);
+    // Outside the 7-Eleven the hatch is in the pavement: paving from the kerb to the shop front along 14 m (the map painted
+    // grass there), and no tree within 3.5 m of it.
+    const pave = [[-7, -2.6], [7, -2.6], [7, 6], [-7, 6]].map(([u, v]) => [E.x + E.f[0] * u + E.nS[0] * v, E.s + E.f[1] * u + E.nS[1] * v]);
+    for (const q of districts) {
+      if (E.x >= q.x0 && E.x <= q.x1 && E.s >= q.s0 && E.s <= q.s1) {q.cuts = (q.cuts || []).concat([ring]);q.areas = (q.areas || []).concat([{k: 'pavement', o: pave.flat()}]);}
+      if (Array.isArray(q.trees)) q.trees = q.trees.filter(t => Math.hypot(t.x - E.x, t.s - E.s) > TREE_CLEAR);
+    }
     return E;
   }
 
@@ -23404,7 +23412,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     function cloud(W, H, n, r, soft) {const c = cv(W, H), x = c.getContext('2d');x.fillStyle = '#c8c8c8';x.fillRect(0, 0, W, H);blobs([x], W, H, n, r, v => `rgba(${v > .5 ? '255,255,255' : '40,40,40'},.16)`);return blur(c, soft);}
     function grain(ctxs, W, H, n, a) {for (let i = 0; i < n; i++) {const px = rand() * W, py = rand() * H, s = 1 + rand() * 2, v = rand() > .5;ctxs.forEach((c, k) => {c.fillStyle = k ? (v ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.16)') : (v ? `rgba(235,232,225,${a})` : `rgba(30,30,28,${a})`);c.fillRect(px, py, s, s);});}}
     // Cast concrete: mottled grey, streaks running down, formwork joints and tie holes (walls, ceilings, the old side tunnels).
-    function concrete({base = [150, 148, 142], streaks = 40, joints = true, ties = true, stains = 0, tile = 2.4}) {
+    function concrete({base = [172, 170, 164], streaks = 40, joints = true, ties = true, stains = 0, tile = 2.4}) {
       const W = 512, c = cv(W), h = cv(W), x = c.getContext('2d'), y = h.getContext('2d');
       x.fillStyle = `rgb(${base})`;x.fillRect(0, 0, W, W);y.fillStyle = '#909090';y.fillRect(0, 0, W, W);
       x.globalCompositeOperation = 'multiply';x.drawImage(cloud(W, W, 280, 46, 22), 0, 0);x.globalCompositeOperation = 'source-over';
@@ -23470,7 +23478,16 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       }
       const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;return t;
     }
-    const TX = {wall: concrete({tile: 2.4}), ceil: concrete({base: [158, 156, 150], streaks: 10, ties: false, stains: 8, tile: 2.4}), old: concrete({base: [118, 114, 106], streaks: 70, stains: 14, ties: false, tile: 2}),
+    // The district-heating pipe's insulation: dark grey foam, mottled and creased.
+    function foam() {
+      const W = 256, c = cv(W), h = cv(W), x = c.getContext('2d'), y = h.getContext('2d');
+      x.fillStyle = '#4b4d51';x.fillRect(0, 0, W, W);y.fillStyle = '#808080';y.fillRect(0, 0, W, W);
+      blobs([x, y], W, W, 160, 14, (v, k) => k ? `rgba(${v > .5 ? '255,255,255' : '0,0,0'},.1)` : `rgba(${v > .5 ? '120,122,126' : '30,31,33'},.18)`);
+      for (let i = 0; i < 26; i++) {const py = rand() * W, a = .1 + rand() * .2;y.strokeStyle = `rgba(0,0,0,${a})`;x.strokeStyle = `rgba(25,25,27,${a * .6})`;x.lineWidth = y.lineWidth = 1 + rand() * 2;for (const c2 of [x, y]) {c2.beginPath();c2.moveTo(0, py);for (let t = 0; t <= W; t += 16) c2.lineTo(t, py + Math.sin(t / 30 + i) * 3);c2.stroke();}}
+      grain([x, y], W, W, 5000, .1);
+      return {map: tex(c, [.6, .6]), normal: tex(normalFrom(blur(h, 1), 3), [.6, .6], false)};
+    }
+    const TX = {wall: concrete({tile: 2.4}), foam: foam(), ceil: concrete({base: [178, 176, 170], streaks: 10, ties: false, stains: 3, tile: 2.4}), old: concrete({base: [118, 114, 106], streaks: 70, stains: 14, ties: false, tile: 2}),
       floor: concrete({base: [104, 101, 96], streaks: 0, joints: false, ties: false, stains: 10, tile: 2}), board: boards(), grate: grating(), brick: bricks(), graffiti: graffiti(), digits: digitAtlas()};
 
     // ---------- Materials: baked lamp light, daylight only at the top of the shaft, your head torch ----------
@@ -23492,6 +23509,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
             if (dot(vBakeDir, vBakeDir) > .0004) {vec3 d = normalize(vBakeDir);vec3 g = normalize(vNormal);relief = clamp((max(dot(geometryNormal, d), 0.0) + .25) / (max(dot(g, d), 0.0) + .25), .4, 1.7);}
             int ph = int(vBakeX.y + .5);float fl = ph == 0 ? uFlick.x : ph == 1 ? uFlick.y : ph == 2 ? uFlick.z : uFlick.w;
             reflectedLight.directDiffuse += BRDF_Lambert(material.diffuseColor) * vBake * fl * relief;
+            // A sheen from the baked light's main direction: pipes read round, the wet floor glints (bare concrete stays matt).
+            if (dot(vBakeDir, vBakeDir) > .0004) {vec3 d = normalize(vBakeDir);float nl = clamp(dot(geometryNormal, d), 0.0, 1.0);reflectedLight.directSpecular += min(vBake, vec3(1.5)) * fl * nl * BRDF_GGX(d, geometryViewDir, geometryNormal, material) * .6;}
             totalEmissiveRadiance *= fl;
             if (uLamp.w > 0.0) {
               vec3 lv = uLampPos - geometryPosition;float dl = length(lv);vec3 ld = lv / max(dl, .001);
@@ -23518,10 +23537,12 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       grate: bake({map: TX.grate, roughness: .5, metalness: .15, color: 0xffffff}),
       brick: bake({map: TX.brick.map, normalMap: TX.brick.normal, roughness: .9, color: 0xe0d4c8}),
       graffiti: bake({map: TX.graffiti, roughness: .85, color: 0xffffff}),
-      galv: bake({color: 0x8e9497, roughness: .45, metalness: .2}), steel: bake({color: 0x6f7376, roughness: .5, metalness: .2}),
-      pipeBlack: bake({color: 0x26272a, roughness: .55}), pipeWhite: bake({color: 0xdcdcd6, roughness: .8}), pipeBrown: bake({color: 0x8e4c2c, roughness: .4}), pipeBeige: bake({color: 0xb7ab97, roughness: .8}),
+      galv: bake({color: 0x7f8589, roughness: .45, metalness: .2}), steel: bake({color: 0x5e6265, roughness: .5, metalness: .2}),
+      foam: bake({map: TX.foam.map, normalMap: TX.foam.normal, roughness: .45, color: 0x8a8a8c}), wet: bake({map: TX.floor.map, normalMap: TX.floor.normal, roughness: .28, color: 0x8c8882}),
+      alarm: bake({color: 0x8e1d1f, roughness: .45}), tray: bake({color: 0x9aa0a3, roughness: .5, metalness: .25}),
+      pipeBlack: bake({color: 0x3a3b3e, roughness: .45}), pipeWhite: bake({color: 0xc9c9c3, roughness: .55}), pipeBrown: bake({color: 0x6e3f2b, roughness: .4}), pipeBeige: bake({color: 0xb7ab97, roughness: .8}),
       yellow: bake({color: 0xd8c128, roughness: .5}), red: bake({color: 0xc2282b, roughness: .5}), lime: bake({color: 0xd3df78, roughness: .5}),
-      cableBlack: bake({color: 0x1d1d1f, roughness: .5}), cableRed: bake({color: 0xc65a55, roughness: .5}), cableOrange: bake({color: 0xdc6a2a, roughness: .5}), cableGrey: bake({color: 0x5d6064, roughness: .55}),
+      cableBlack: bake({color: 0x222224, roughness: .45}), cableRed: bake({color: 0x8e4a47, roughness: .45}), cableOrange: bake({color: 0xa25a2e, roughness: .45}), cableGrey: bake({color: 0x5d6064, roughness: .5}),
       tube: bake({color: 0xffffff, emissive: 0xf2f5ff, emissiveIntensity: 2.4, roughness: .4}), flood: bake({color: 0xffffff, emissive: 0xfff6e8, emissiveIntensity: 3, roughness: .4}),
       lampBody: bake({color: 0xd2d5d6, roughness: .5}), black: bake({color: 0x060606, roughness: 1}), stone: bake({map: TX.old.map, normalMap: TX.old.normal, roughness: .95, color: 0x8a8278}),
       wood: bake({color: 0x7a5a3a, roughness: .8}), blue: bake({color: 0x2d5c8e, roughness: .5}), green: bake({color: 0x3f7350, roughness: .5}), bag: bake({color: 0xdccdaa, roughness: .95}), grey: bake({color: 0x8d9092, roughness: .6}),
@@ -23547,7 +23568,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
     // ---------- Light: the tube lamps baked into the vertices ----------
     const LAMP_RGB = [1, .97, .9], FLOOD_RGB = [1, .94, .82], RANGE = 12;
-    const lamps = L.lamps.map((q, i) => ({...q, idx: i, ph: q.flicker || 0, rgb: q.flood ? FLOOD_RGB : LAMP_RGB, I: (q.flood ? 9 : q.bulk ? 2.6 : 5.2) * q.i}));
+    const lamps = L.lamps.map((q, i) => ({...q, idx: i, ph: q.flicker || 0, rgb: q.flood ? FLOOD_RGB : LAMP_RGB, I: (q.flood ? 4.5 : q.bulk ? 2.6 : 5.2) * q.i}));
+    // Light thrown back by the walls (light grey concrete): every surface a lamp can see gets a share of it from all round, so
+    // the ceiling between the lamps is not black (as in the owner's photo). The old tunnels keep less of it.
+    const FILL = {utility: .55, wide: .25, shaftlink: .45, stub: .3, dark: .18, brick: .25};
+    const fillOf = sp => {const o = spaces[sp];if (!o) return .4;return o.kind === 'piece' ? FILL[o.style] ?? .3 : o.roomDef ? .4 : .45;};
     const bins = new Map();for (const q of lamps) {const k = Math.floor(q.x / 12) + ',' + Math.floor(q.s / 12);if (!bins.has(k)) bins.set(k, []);bins.get(k).push(q);}
     const seesCache = new Map();
     function sees(q, sp) {
@@ -23558,7 +23583,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const shaftTop = stair.top;
     function skyAt(sp, y) {if (sp !== shaft.space && sp !== -2) return 0;return Math.pow(Math.max(0, Math.min(1, 1 - (shaftTop - y) / 5)), 2) * .7;}
     function lightAt(x, y, s, nx, ny, ns, sp) {
-      let r = 0, g = 0, b = 0, dx = 0, dy = 0, ds = 0, best = 0, phase = 0;
+      let r = 0, g = 0, b = 0, dx = 0, dy = 0, ds = 0, best = 0, phase = 0;const fl0 = fillOf(sp) * .4;
       const bi = Math.floor(x / 12), bj = Math.floor(s / 12);
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const list = bins.get((bi + di) + ',' + (bj + dj));if (!list) continue;
@@ -23568,12 +23593,15 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
           // Concrete throws light back: surfaces turned away still get some.
           const ndl = nx === null ? 1 : .22 + .78 * Math.max(0, (vx * nx + vy * ny + vs * ns) / d);
           const aim = q.tube ? .5 + .5 * Math.max(0, vy / d) : q.flood ? .35 + .65 * Math.max(0, -(vx * q.dir[0] + vs * q.dir[1]) / d) : 1;
-          const k = 1 - Math.pow(d / RANGE, 4), w = q.I * k * k / (.3 + d * d * .32) * aim;
+          const k = 1 - Math.pow(d / RANGE, 4), w0 = q.I * k * k / (.3 + d * d * .32), w = w0 * aim;
           r += q.rgb[0] * w * ndl;g += q.rgb[1] * w * ndl;b += q.rgb[2] * w * ndl;dx += vx / d * w;dy += vy / d * w;ds += vs / d * w;if (w > best) {best = w;phase = q.ph;}
+          // The bounce: soft, from all round, falling off more slowly than the direct light (fl0: this space's share; ceilings
+          // get the most, from the lit floor and walls below them).
+          const f = q.I * k * k / (1.6 + d * d * .12) * fl0 * (nx === null ? 1 : 1 + 1.2 * Math.max(0, -ny));r += q.rgb[0] * f;g += q.rgb[1] * f;b += q.rgb[2] * f;
         }
       }
-      const dl = Math.hypot(dx, dy, ds) || 1;
-      return [r, g, b, dx / dl, dy / dl, ds / dl, phase];
+      const dl = Math.hypot(dx, dy, ds) || 1, top = Math.max(r, g, b), cap = top > 3.5 ? 3.5 / top : 1;// no surface burns out white next to a lamp
+      return [r * cap, g * cap, b * cap, dx / dl, dy / dl, ds / dl, phase];
     }
 
     // ---------- Geometry buckets: per chunk and material ----------
@@ -23659,7 +23687,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const seg = (mat, a, b, nIn, nv = 1, uvAcross = 0) => patch(mat, nu, nv, (u, v) => {const o = a[0] + (b[0] - a[0]) * v, yr = a[1] + (b[1] - a[1]) * v;return {p: P3(sp, u, o, yr), uv: [U(u), uvAcross + Math.hypot(b[0] - a[0], b[1] - a[1]) * v]};}, n3(nIn[0], nIn[1]), i);
       const wm = wallMatOf(sp), cm = st === 'brick' ? MAT.brick : st === 'dark' ? MAT.old : MAT.ceil;
       // Floor (not on a stair: steps instead), walls, haunches, ceiling (a vault in the brick sewer).
-      if (!sp.stair) seg(st === 'wide' ? MAT.grate : st === 'brick' ? MAT.brick : MAT.floor, [-w, fl], [w, fl], [0, 1], 2);
+      if (!sp.stair) seg(st === 'wide' ? MAT.grate : st === 'brick' ? MAT.brick : trough(sp) ? MAT.wet : MAT.floor, [-w, fl], [w, fl], [0, 1], 2);
       if (st === 'brick') {
         const spring = h - w;seg(wm, [w, fl], [w, spring], [-1, 0], 3);seg(wm, [-w, spring], [-w, fl], [1, 0], 3);
         patch(wm, nu, 8, (u, v) => {const t = v * Math.PI, o = w * Math.cos(t), yr = spring + w * Math.sin(t);return {p: P3(sp, u, o, yr), n: n3(-Math.cos(t), -Math.sin(t)), uv: [U(u), t * w]};}, n3(-1, 0), i);
@@ -23705,77 +23733,114 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
           const u = (at - along0) / len, fwd = L.toExit[sp.edges[1].to], back = L.toExit[sp.edges[3].to];
           if (Number.isFinite(fwd) || Number.isFinite(back)) {
             const sd = st === 'utility' ? rackSide.get(c) : 1, dirS = fwd <= back ? 1 : -1, dist = Math.max(10, Math.round((Math.min(fwd, back) + len * (dirS > 0 ? 1 - u : u)) / 10) * 10);
-            const arrow = dirS * sd > 0 ? '→' : '←', p = P3(sp, u, sd * (sp.w - .035), st === 'utility' ? 2.35 : 1.9), n = [-l[0] * sd, 0, -l[1] * sd], rv = [sp.d[0] * sd, 0, sp.d[1] * sd];
+            const arrow = dirS * sd > 0 ? '→' : '←', p = P3(sp, u, sd * (sp.w - .035), st === 'utility' ? 1.45 : 1.9), n = [-l[0] * sd, 0, -l[1] * sd], rv = [sp.d[0] * sd, 0, sp.d[1] * sd];
             box(MAT.exit, p[0] + l[0] * sd * .02, p[1], p[2] + l[1] * sd * .02, .42, .17, .02, yawOf(l), i);
             quad(exitSign(dist, arrow), p, rv, [0, 1, 0], .4, .15, n, i);
           }
         }
       }
     }
-    function utilityDressing(sp, rnd) {
-      const w = sp.w, h = sp.h, len = sp.len, i = sp.idx, c = sp.c, sR = rackSide.get(c), sP = -sR, yaw = yawOf(sp.d), along0 = sp.chainage || 0, stairUp = sp.stair;
-      const y0 = stairUp ? 0 : 0;
-      // The walkway: grating on two flat bars (the floor below is the trough).
-      if (!sp.stair) {
-        patch(MAT.grate, Math.max(1, Math.ceil(len / 1.2)), 1, (u, v) => {const o = -L.INNER + 2 * L.INNER * v;return {p: P3(sp, u, o, 0), uv: [along0 + u * len, v * 2 * L.INNER]};}, [0, 1, 0], i);
-        for (const sd of [1, -1]) patch(MAT.galv, Math.max(1, Math.ceil(len / 2)), 1, (u, v) => ({p: P3(sp, u, sd * L.INNER, -.09 * v), uv: [u, v]}), [left(sp.d)[0] * sd, 0, left(sp.d)[1] * sd], i);
-        for (let t = .6; t < len; t += 1.2) {const u = t / len;for (const sd of [1, -1]) box(MAT.steel, ...P3(sp, u, sd * .5, -.27), .06, .36, .06, yaw, i);}
-      }
-      // Cable racks on the wall: a post every metre, brackets with yellow (upper) and red (lower) end caps.
-      const levels = [.32, .78, 1.24, 1.7, 2.16], reach = .56;
-      for (let t = .5; t < len; t += 1.0) {
-        const u = t / len;box(MAT.steel, ...P3(sp, u, sR * (w - .04), (-.35 + h - .3) / 2), .05, h - .3 + .35, .07, yaw, i);
+    // The walkway snakes gently from side to side (S bends, as in the photo): its middle by distance along the chain.
+    const snake = (c, t) => .1 * Math.sin(t / 2.9 + ((c && c.A ? c.A.id : 0) % 7)) * (.6 + .4 * Math.sin(t / 7.3 + 1.1));
+    // A cable lying in a tray: a chain of short round pieces, a little wavy, never quite parallel with its neighbours.
+    function cableRun(sp, sd, o0, yr, r, mat, seed) {
+      const n = Math.max(2, Math.ceil(sp.len / 2)), along0 = sp.chainage || 0, pts = [];
+      for (let k = 0; k <= n; k++) {const u = k / n, t = along0 + u * sp.len, o = o0 + .026 * Math.sin(t / 1.9 + seed * 2.3) + .012 * Math.sin(t / .9 + seed * 5.1);pts.push(P3(sp, u, sd * (sp.w - o), yr + r));}
+      for (let k = 0; k < n; k++) cyl(mat, pts[k], pts[k + 1], r, 6, sp.idx);
+    }
+    // Cable racks on a wall (sd = the wall's side): a post every metre, brackets with end caps, a thin steel tray on each
+    // bracket level (its front lip lime-yellow on the main level) and bundles of round cables lying in the trays.
+    const CABLES = [
+      [[.045, 'cableBlack'], [.045, 'cableBlack'], [.04, 'cableGrey']],
+      [[.04, 'cableBlack'], [.035, 'cableRed'], [.04, 'cableBlack'], [.03, 'cableGrey']],
+      [[.04, 'cableBlack'], [.034, 'cableGrey'], [.042, 'cableBlack'], [.034, 'cableRed'], [.04, 'cableBlack'], [.036, 'cableBlack'], [.03, 'cableGrey'], [.034, 'cableRed']],
+      [[.032, 'cableOrange'], [.032, 'cableOrange'], [.03, 'cableBlack'], [.028, 'cableRed']],
+      [[.018, 'cableBlack'], [.018, 'cableGrey'], [.016, 'cableBlack'], [.02, 'cableOrange']],
+    ], ON_TOP = [[.036, 'cableBlack'], [.034, 'cableRed'], [.032, 'cableBlack'], [.03, 'cableGrey']];
+    function rackRun(sp, sd, levels, reach, limeLevel, every = 1.0) {
+      const w = sp.w, h = sp.h, len = sp.len, i = sp.idx, yaw = yawOf(sp.d), lf = left(sp.d), nIn = [-lf[0] * sd, 0, -lf[1] * sd];
+      const yTop = levels[levels.length - 1] + .2;
+      for (let t = every / 2; t < len; t += every) {
+        const u = t / len;box(MAT.steel, ...P3(sp, u, sd * (w - .035), (levels[0] - .35 + yTop) / 2), .05, yTop - levels[0] + .35, .07, yaw, i);
         levels.forEach((yr, k) => {
-          box(MAT.steel, ...P3(sp, u, sR * (w - reach / 2 - .03), yr), reach, .035, .05, yaw, i);
-          box(k >= 3 ? MAT.yellow : MAT.red, ...P3(sp, u, sR * (w - reach - .03), yr + .02), .05, k >= 3 ? .11 : .08, .07, yaw, i);
+          box(MAT.steel, ...P3(sp, u, sd * (w - reach / 2 - .02), yr - .02), reach, .035, .05, yaw, i);
+          box(k >= levels.length - 2 ? MAT.yellow : MAT.red, ...P3(sp, u, sd * (w - reach - .012), yr + .01), .05, k >= levels.length - 2 ? .11 : .08, .07, yaw, i);
         });
       }
-      // Cables on the brackets: a thick bundle (black, grey and pink-red), orange and black above, thin ones at the top.
-      const lay = (yr, list) => list.forEach(([o, r, m], k) => cyl(m, P3(sp, 0, sR * (w - o), yr + r), P3(sp, 1, sR * (w - o), yr + r), r, 6, i, {one: true}));
-      lay(1.24 + .02, [[.12, .045, MAT.cableBlack], [.21, .042, MAT.cableRed], [.3, .045, MAT.cableBlack], [.39, .04, MAT.cableGrey], [.47, .04, MAT.cableRed]]);
-      lay(1.24 + .1, [[.17, .04, MAT.cableBlack], [.26, .04, MAT.cableRed], [.35, .042, MAT.cableBlack]]);
-      lay(1.7 + .02, [[.14, .035, MAT.cableOrange], [.23, .035, MAT.cableOrange], [.34, .03, MAT.cableBlack]]);
-      lay(2.16 + .02, [[.12, .018, MAT.cableBlack], [.18, .018, MAT.cableGrey], [.24, .016, MAT.cableBlack]]);
-      // The lime-green edge strip on the main cable level (bright in the photo).
-      patch(MAT.lime, 1, 1, (u, v) => ({p: P3(sp, u, sR * (w - reach + .005), 1.24 + .02 + .09 * v), uv: [u, v]}), [-left(sp.d)[0] * sR, 0, -left(sp.d)[1] * sR], i);
-      // A big beige pipe low under the racks.
-      cyl(MAT.pipeBeige, P3(sp, 0, sR * .95, -.18), P3(sp, 1, sR * .95, -.18), .2, 16, i);
-      // Pipes on the other wall: the black district-heating pipe, brown drain pipes with collars, the white one near the ceiling.
-      cyl(MAT.pipeBlack, P3(sp, 0, sP * (w - .33), 1.32), P3(sp, 1, sP * (w - .33), 1.32), .25, 16, i);
-      cyl(MAT.pipeBrown, P3(sp, 0, sP * (w - .2), .68), P3(sp, 1, sP * (w - .2), .68), .075, 10, i, {one: true});
-      cyl(MAT.pipeBrown, P3(sp, 0, sP * (w - .42), .42), P3(sp, 1, sP * (w - .42), .42), .062, 10, i, {one: true});
-      cyl(MAT.pipeWhite, P3(sp, 0, sP * (w - .27), 2.28), P3(sp, 1, sP * (w - .27), 2.28), .16, 16, i);
+      levels.forEach((yr, k) => {
+        const a = .045, b = reach - .005;
+        patch(MAT.tray, 1, 1, (u, v) => ({p: P3(sp, u, sd * (w - a - (b - a) * v), yr + .002), uv: [u, v]}), [0, 1, 0], i);
+        patch(MAT.tray, 1, 1, (u, v) => ({p: P3(sp, u, sd * (w - a - (b - a) * v), yr - .001), uv: [u, v]}), [0, -1, 0], i);
+        patch(k === limeLevel ? MAT.lime : MAT.tray, 1, 1, (u, v) => ({p: P3(sp, u, sd * (w - b), yr - .006 + (k === limeLevel ? .06 : .024) * v), uv: [u, v]}), nIn, i);
+        // The cables, side by side from the wall out; on the main level a second layer in the grooves.
+        const list = CABLES[Math.min(k, CABLES.length - 1)], laid = [];let o = .06;
+        list.forEach(([r, m], q) => {o += r;if (o + r > reach - .02) return;cableRun(sp, sd, o, yr + .002, r, MAT[m], k * 7 + q);laid.push([o, r]);o += r + .006;});
+        if (k === limeLevel) ON_TOP.forEach(([r, m], q) => {const g = laid[q] && laid[q + 1];if (!g) return;cableRun(sp, sd, (g[0] + laid[q + 1][0]) / 2, yr + .002 + Math.max(g[1], laid[q + 1][1]) * 1.55, r, MAT[m], 40 + q);});
+      });
+    }
+    // A bend in a round pipe: from point A going along e (horizontal), turning down with radius R.
+    function bendDown(mat, A, e, R, r, i) {
+      const pts = [];for (let k = 0; k <= 4; k++) {const th = k / 4 * Math.PI / 2;pts.push([A[0] + e[0] * R * Math.sin(th), A[1] - R + R * Math.cos(th), A[2] + e[1] * R * Math.sin(th)]);}
+      for (let k = 0; k < 4; k++) cyl(mat, pts[k], pts[k + 1], r, 16, i);
+      for (let k = 1; k < 4; k++) addGeo(mat, BALL, M4(...pts[k], 0, r, r, r), i);
+      return pts[4];
+    }
+    const BALL = new T.SphereGeometry(1, 16, 8);
+    function utilityDressing(sp, rnd) {
+      const w = sp.w, h = sp.h, len = sp.len, i = sp.idx, c = sp.c, sR = rackSide.get(c), sP = -sR, yaw = yawOf(sp.d), along0 = sp.chainage || 0, lf = left(sp.d);
+      const oP = o => sP * (w - o);// o metres out from the pipe wall
+      // The walkway: grating on a low frame over the wet floor of the trough, snaking a little; a big pale pipe under its edge.
+      if (!sp.stair) {
+        const n = Math.max(2, Math.ceil(len / .6)), mid = u => snake(c, along0 + u * len), HW = .4;
+        patch(MAT.grate, n, 1, (u, v) => {const o = mid(u) - HW + 2 * HW * v;return {p: P3(sp, u, o, 0), uv: [along0 + u * len, v * 2 * HW]};}, [0, 1, 0], i);
+        for (const sd of [1, -1]) {
+          patch(MAT.galv, n, 1, (u, v) => ({p: P3(sp, u, mid(u) + sd * HW, -.08 * v), uv: [u, v]}), [lf[0] * sd, 0, lf[1] * sd], i);
+          for (let t = .6; t < len; t += 1.2) {const u = t / len;box(MAT.steel, ...P3(sp, u, mid(u) + sd * (HW - .03), -.25), .05, .4, .05, yaw, i);}
+        }
+        for (let t = .6; t < len; t += 1.2) {const u = t / len;box(MAT.steel, ...P3(sp, u, mid(u), -.11), 2 * HW, .04, .05, yaw, i);}
+        cyl(MAT.pipeBeige, P3(sp, 0, sR * .6, -.25), P3(sp, 1, sR * .6, -.25), .19, 16, i);
+      }
+      rackRun(sp, sR, [.3, .7, 1.1, 1.75, 2.0], .55, 2);
+      // The pipe wall: the big black district-heating pipe in its foam with steel straps, a smaller pipe under it, brown drain
+      // pipes with collars low down (now and then a Y branch), the white pipe under the ceiling; all on steel brackets.
+      cyl(MAT.foam, P3(sp, 0, oP(.3), 1.25), P3(sp, 1, oP(.3), 1.25), .25, 16, i, {uvx: 1.57, uvy: len});
+      cyl(MAT.pipeBlack, P3(sp, 0, oP(.17), .76), P3(sp, 1, oP(.17), .76), .1, 12, i);
+      cyl(MAT.pipeBrown, P3(sp, 0, oP(.13), .44), P3(sp, 1, oP(.13), .44), .07, 10, i);
+      cyl(MAT.pipeBrown, P3(sp, 0, oP(.36), .16), P3(sp, 1, oP(.36), .16), .06, 10, i);
+      cyl(MAT.pipeWhite, P3(sp, 0, oP(.3), 2.05), P3(sp, 1, oP(.3), 2.05), .12, 16, i);
+      for (let t = .6; t < len; t += 1.2) {
+        const u = t / len;
+        cyl(MAT.galv, P3(sp, u - .02 / len, oP(.3), 1.25), P3(sp, u + .02 / len, oP(.3), 1.25), .258, 16, i, {one: true});// a strap
+        box(MAT.steel, ...P3(sp, u, oP(.03), .85), .05, 2.4, .06, yaw, i);
+        for (const [yr, reach] of [[.985, .56], [.645, .3], [.36, .24], [.09, .46], [1.91, .44]]) box(MAT.steel, ...P3(sp, u, oP(reach / 2 + .02), yr), reach, .04, .05, yaw, i);
+      }
       for (let t = 1.1; t < len; t += 2.2) {
         const u = t / len;
-        for (const [yr, o, r] of [[.68, .2, .09], [.42, .42, .075]]) cyl(MAT.pipeBrown, P3(sp, u - .05 / len, sP * (w - o), yr), P3(sp, u + .05 / len, sP * (w - o), yr), r, 10, i, {one: true, closed: true});
-        for (const yr of [1.04, .3]) box(MAT.steel, ...P3(sp, u, sP * (w - .3), yr), .6, .04, .05, yaw, i);
-        box(MAT.steel, ...P3(sp, u, sP * (w - .03), .7), .05, 1.6, .06, yaw, i);
+        for (const [yr, o, r] of [[.44, .13, .085], [.16, .36, .073]]) cyl(MAT.pipeBrown, P3(sp, u - .05 / len, oP(o), yr), P3(sp, u + .05 / len, oP(o), yr), r, 10, i, {one: true, closed: true});
       }
-      // Now and then the white pipe comes down beside the walkway with an elbow (the photo).
-      if (rnd() < .12 && !sp.stair) {
-        const u = .5, o = sP * .82;
-        cyl(MAT.pipeWhite, P3(sp, u, o, -TROUGH), P3(sp, u, o, 2.0), .16, 16, i);
-        cyl(MAT.pipeWhite, P3(sp, u, o, 2.0), P3(sp, u + .2 / len, sP * (w - .27), 2.28), .16, 16, i);
-        addGeo(MAT.pipeWhite, new T.SphereGeometry(.16, 12, 8), M4(...P3(sp, u, o, 2.0)), i);
+      if (!sp.stair && len > 3 && rnd() < .3) {// a Y branch down from the lower drain pipe into the trough
+        const u = .35, a = P3(sp, u, oP(.36), .16), b = P3(sp, u + .5 / len, oP(.5), -.42);cyl(MAT.pipeBrown, a, b, .055, 10, i);addGeo(MAT.pipeBrown, BALL, M4(...a, 0, .07, .07, .07), i);
       }
-      // The ceiling: beams with haunches every 3.6 m, conduits, and the red numbers on the wall at each beam.
+      // The white pipe coming down beside the walkway in a 90° elbow (the photo: just ahead of the camera).
+      const el = elbows.get(i);
+      if (el) {
+        const e = [sp.d[0] * el.e, sp.d[1] * el.e], start = P3(sp, Math.max(0, Math.min(1, el.u - el.e * 1.3 / len)), oP(.3), 2.05), A = P3(sp, el.u - el.e * .22 / len, oP(.72), 2.05);
+        cyl(MAT.pipeWhite, start, A, .13, 16, i);const B2 = bendDown(MAT.pipeWhite, A, e, .22, .13, i);cyl(MAT.pipeWhite, B2, [B2[0], P3(sp, el.u, 0, -TROUGH)[1], B2[2]], .13, 16, i);
+        for (const yr of [.3, 1.1]) box(MAT.steel, ...P3(sp, el.u, oP(.36), yr), .72, .04, .05, yaw, i);
+      }
+      // The ceiling: beams with 45° haunches every 3.6 m, conduits; the red numbers on the pipe wall at each beam.
       for (let k = Math.ceil(along0 / 3.6); k * 3.6 <= along0 + len; k++) {
         const u = (k * 3.6 - along0) / len;if (u < 0 || u > 1) continue;
-        box(MAT.ceil, ...P3(sp, u, 0, h - .13 + .05), 2 * w + .1, .36, .32, yaw, i, {one: false});
-        for (const sd of [1, -1]) box(MAT.ceil, ...P3(sp, u, sd * w, h - .02), .62, .62, .32, yaw, i, {one: false, roll: Math.PI / 4});
-        if (!sp.stair) digits(sp, Math.min(.97, u + .12 / len), sP, h - .62, numberAt(c, k * 3.6));
+        box(MAT.ceil, ...P3(sp, u, 0, h - .08), 2 * w + .1, .36, .42, yaw, i, {one: false});
+        for (const sd of [1, -1]) box(MAT.ceil, ...P3(sp, u, sd * w, h - .02), .62, .62, .42, yaw, i, {one: false, roll: Math.PI / 4});
+        if (!sp.stair) digits(sp, Math.min(.97, u + .14 / len), sP, 1.74, numberAt(c, k * 3.6));
       }
-      for (const o of [.28, .4]) cyl(MAT.galv, P3(sp, 0, sP * o, h - .04), P3(sp, 1, sP * o, h - .04), .018, 6, i, {one: true});
+      for (const o of [.42, .5]) cyl(MAT.galv, P3(sp, 0, sP * (w - o), h - .04), P3(sp, 1, sP * (w - o), h - .04), .018, 6, i, {one: true});
     }
     function wideDressing(sp, rnd) {
       const w = sp.w, h = sp.h, len = sp.len, i = sp.idx, yaw = yawOf(sp.d);
       // Racks along both walls (two levels of cables), big sacks at one end, round hatches in the ceiling.
-      for (const sd of [1, -1]) {
-        for (let t = .4; t < len; t += 1.2) {const u = t / len;box(MAT.steel, ...P3(sp, u, sd * (w - .04), 1.1), .05, 2.2, .07, yaw, i);for (const yr of [.6, 1.15, 1.7]) {box(MAT.steel, ...P3(sp, u, sd * (w - .45), yr), .8, .035, .05, yaw, i);box(MAT.yellow, ...P3(sp, u, sd * (w - .86), yr + .02), .05, .1, .07, yaw, i);}}
-        for (const [yr, o, r, m] of [[.66, .2, .045, MAT.cableBlack], [.66, .32, .045, MAT.cableRed], [.66, .45, .04, MAT.cableBlack], [1.21, .25, .04, MAT.cableBlack], [1.21, .38, .04, MAT.cableRed], [1.76, .3, .03, MAT.cableOrange]])
-          cyl(m, P3(sp, 0, sd * (w - o), yr), P3(sp, 1, sd * (w - o), yr), r, 6, i, {one: true});
-        patch(MAT.lime, 1, 1, (u, v) => ({p: P3(sp, u, sd * (w - .865), 1.17 + .08 * v), uv: [u, v]}), [-left(sp.d)[0] * sd, 0, -left(sp.d)[1] * sd], i);
-      }
+      for (const sd of [1, -1]) rackRun(sp, sd, [.6, 1.15, 1.7], .8, 1, 1.2);
       for (const q of wideProps) if (q.space === i) {
         if (q.kind === 'bag') {const g = new T.CylinderGeometry(.48, .5, 1.05, 12);addGeo(MAT.bag, g, M4(q.x, q.y + .52, q.s, q.yaw, 1, 1, 1), i);addGeo(MAT.bag, new T.CylinderGeometry(.2, .45, .14, 12), M4(q.x, q.y + 1.1, q.s), i);}
       }
@@ -23816,15 +23881,28 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       if (sp.node && sp.node.name === 'Storgata, at the 7-Eleven') stairFoot(sp);
     }
     // The roof of a round shaft, with the hatch's hole (seen from below), and the hatch's throat up to the street.
+    // How far from (x, s) along angle a to the edge of a polygon.
+    function rayOut(x, s, a, loop) {
+      const dx = Math.cos(a), ds = Math.sin(a);let best = Infinity;
+      for (let k = 0; k < loop.length; k++) {const p = loop[k], q = loop[(k + 1) % loop.length], ex = q[0] - p[0], es = q[1] - p[1], den = dx * es - ds * ex;if (Math.abs(den) < 1e-9) continue;const t = ((p[0] - x) * es - (p[1] - s) * ex) / den, v = ((p[0] - x) * ds - (p[1] - s) * dx) / den;if (t > 0 && v >= -1e-6 && v <= 1 + 1e-6) best = Math.min(best, t);}
+      return Number.isFinite(best) ? best : 2;
+    }
+    // The roof of a round shaft, seen from below: board-marked concrete whose boards run in toward the hatch (as in the video),
+    // a ring of steel segments round the opening, and the hatch's throat up to the street.
     function roofSlab(sp) {
-      const i = sp.idx, hole = sp.hub === 'shaft' ? {x: stair.hatch.x, s: stair.hatch.s, r: stair.hatch.r} : {x: sp.x, s: sp.s, r: .62}, y = sp.top - .3;
-      const shape = new T.Shape(sp.loop.map(p => new T.Vector2(p[0], p[1]))), hp = new T.Path();hp.absarc(hole.x, hole.s, hole.r, 0, Math.PI * 2, true);shape.holes.push(hp);
-      const g = new T.ShapeGeometry(shape, 12), P = g.attributes.position, pos = [], idx = [];
-      const b = bucket(MAT.board), base = b.pos.length / 3;
-      for (let k = 0; k < P.count; k++) {const x = P.getX(k), s = P.getY(k), lit = lightAt(x, y - .03, s, 0, -1, 0, i);b.pos.push(x, y, s);b.nrm.push(0, -1, 0);b.uv.push(x, s);b.bake.push(lit[0], lit[1], lit[2]);b.dir.push(lit[3], lit[4], lit[5]);b.x.push(skyAt(i, y), lit[6]);}
-      const I = g.index;for (let k = 0; k < I.count; k++) b.idx.push(base + I.getX(k));// (x, y) of the shape -> (x, s): its faces point down here
-      // The throat: a short tube from the slab to the street.
-      patch(MAT.board, 16, 1, (u, v) => {const a = u * Math.PI * 2, x = hole.x + Math.cos(a) * hole.r, s = hole.s + Math.sin(a) * hole.r;return {p: [x, y + (sp.top + .025 - y) * v, s], n: [-Math.cos(a), 0, -Math.sin(a)], uv: [u * 5, v * .3]};}, [-1, 0, 0], i, {sky: sp.hub === 'shaft' ? .7 : 0});
+      const i = sp.idx, shaftHub = sp.hub === 'shaft', hole = shaftHub ? {x: stair.hatch.x, s: stair.hatch.s, r: stair.hatch.r} : {x: sp.x, s: sp.s, r: .62}, y = sp.top - .3;
+      const sky = shaftHub ? .7 : 0, drop = shaftHub ? .4 : .2;
+      // A shallow cone: lowest at the wall, rising to the ring (the video: the boards run up into the hatch).
+      const coneY = (a, r) => {const R = rayOut(hole.x, hole.s, a, sp.loop) + .05;return y - drop * Math.max(0, Math.min(1, (r - hole.r) / (R - hole.r)));};
+      patch(MAT.board, 48, 3, (u, v) => {const a = u * Math.PI * 2, R = rayOut(hole.x, hole.s, a, sp.loop) + .05, r = hole.r + (R - hole.r) * v, k = drop / (R - hole.r), l = Math.hypot(k, 1);return {p: [hole.x + Math.cos(a) * r, coneY(a, r), hole.s + Math.sin(a) * r], n: [-k * Math.cos(a) / l, -1 / l, -k * Math.sin(a) / l], uv: [u * 6.4, r]};}, [0, -1, 0], i);
+      // The ring: a steel band under the slab round the opening, cut into segments by ribs.
+      const rr = hole.r + .17;
+      patch(MAT.steel, 24, 1, (u, v) => {const a = u * Math.PI * 2, r = hole.r + (rr - hole.r) * v;return {p: [hole.x + Math.cos(a) * r, coneY(a, r) - .035, hole.s + Math.sin(a) * r], uv: [0, 0]};}, [0, -1, 0], i);
+      patch(MAT.steel, 24, 1, (u, v) => {const a = u * Math.PI * 2;return {p: [hole.x + Math.cos(a) * rr, coneY(a, rr) - .035 + .04 * v, hole.s + Math.sin(a) * rr], n: [Math.cos(a), 0, Math.sin(a)], uv: [0, 0]};}, [1, 0, 0], i);
+      for (let k = 0; k < 8; k++) {const a = (k + .5) / 8 * Math.PI * 2, r = (hole.r + rr) / 2;box(MAT.steel, hole.x + Math.cos(a) * r, coneY(a, r) - .045, hole.s + Math.sin(a) * r, .025, .02, rr - hole.r, Math.atan2(Math.cos(a), Math.sin(a)), i, {one: true});}
+      // The throat: a short steel tube from the slab to the street, with ribs.
+      patch(MAT.steel, 24, 1, (u, v) => {const a = u * Math.PI * 2, x = hole.x + Math.cos(a) * hole.r, s = hole.s + Math.sin(a) * hole.r;return {p: [x, y - .035 + (sp.top + .025 - y + .035) * v, s], n: [-Math.cos(a), 0, -Math.sin(a)], uv: [u * 5, v * .3]};}, [-1, 0, 0], i, {sky});
+      for (let k = 0; k < 8; k++) {const a = k / 8 * Math.PI * 2, r = hole.r - .02;box(MAT.steel, hole.x + Math.cos(a) * r, (y + sp.top) / 2, hole.s + Math.sin(a) * r, .03, sp.top - y, .03, 0, i, {one: true, sky});}
       if (sp.hub === 'ladder') {
         // The closed lid seen from below: dark iron with a little daylight round its edge.
         patch(MAT.steel, 16, 1, (u, v) => {const a = u * Math.PI * 2, r = hole.r * v;return {p: [hole.x + Math.cos(a) * r, sp.top - .06, hole.s + Math.sin(a) * r], uv: [0, 0]};}, [0, -1, 0], i);
@@ -23854,8 +23932,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       }
       // The work lamp high on the wall, the bulkhead lamp by the passage, the red alarm box, cables up the wall.
       for (const q of lamps) if (q.space === i && q.flood) {const back = [q.x + S.l[0] * -.12, q.s + S.l[1] * -.12];box(MAT.lampBody, q.x, q.y, q.s, .34, .26, .14, yawOf(S.l), i, {one: true});quad(MAT.flood, [q.x + S.l[0] * .075, q.y, q.s + S.l[1] * .075], [S.f[0], 0, S.f[1]], [0, 1, 0], .27, .19, [S.l[0], 0, S.l[1]], i, [0, 0, 1, 1], {phase: 0});box(MAT.steel, back[0], q.y - .2, back[1], .05, .3, .05, 0, i);}
-      const al = S.P(1.55, -1.0), alarm = [al[0], sp.y + 1.45, al[1]];box(MAT.red, ...alarm, .3, .36, .14, yawOf([-S.f[0], -S.f[1]]), i, {one: true});
-      box(MAT.tube, alarm[0] - S.f[0] * .075, alarm[1] + .1, alarm[2] - S.f[1] * .075, .04, .04, .02, yawOf(S.f), i, {one: true, phase: 3});
+      const al = S.P(1.55, -1.0), alarm = [al[0], sp.y + 1.45, al[1]];box(MAT.alarm, ...alarm, .25, .25, .11, yawOf([-S.f[0], -S.f[1]]), i, {one: true});
+      quad(plate('BRANNALARM', '#f2f2ee', '#a01818', 512, 128), [alarm[0] - S.f[0] * .057, alarm[1] - .07, alarm[2] - S.f[1] * .057], [-S.l[0], 0, -S.l[1]], [0, 1, 0], .19, .048, [-S.f[0], 0, -S.f[1]], i);
+      box(MAT.tube, alarm[0] - S.f[0] * .06, alarm[1] + .07, alarm[2] - S.f[1] * .06, .03, .03, .02, yawOf(S.f), i, {one: true, phase: 3});
       for (const dv of [-.08, 0, .08]) {const a = S.P(1.7, -1.0 + dv);cyl(MAT.cableBlack, [a[0], sp.y + 1.6, a[1]], [a[0], sp.top - .5, a[1]], .015, 6, i, {one: true});}
     }
     // At the foot of the stair: the old stone sewer arch (dark, a grate, something glinting) beside the passage.
@@ -23936,6 +24015,16 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {
       const wp = L.pieces.filter(p => p.style === 'wide');
       for (const sp of wp) {const u = .85, l = left(sp.d);for (const o of [-2.1, -1.0]) {const p = sp.at(u, o * (rackSide.get(sp.c) || 1));wideProps.push({kind: 'bag', space: sp.idx, x: p[0], s: p[1], y: sp.y0 + (sp.y1 - sp.y0) * u, yaw: 0});blockObs(p[0], p[1], .5, .5, 0, sp.y0 - .5, sp.y0 + 1.2);}}
+    }
+    // Where the white pipe comes down beside the walkway in an elbow: now and then, and the one in the owner's photo, a few
+    // metres south-west of the stair (it comes from the south-west along the ceiling and turns down toward the camera).
+    const elbows = new Map();
+    {
+      const r = rngOf(5150);
+      for (const sp of L.pieces) if (sp.style === 'utility' && !sp.stair && sp.len > 3 && r() < .1) elbows.set(sp.idx, {u: .3, e: -1});
+      const j0 = spaces.find(o => o.node && o.node.name === 'Storgata, at the 7-Eleven'), f = L.entrance.f;
+      if (j0) {const k = L.spaceAt(j0.x + f[0] * 13, j0.s + f[1] * 13), sp = spaces[k];if (sp && sp.kind === 'piece' && sp.style === 'utility' && !sp.stair) {const a = sp.at(0, 0), u = ((j0.x + f[0] * 13 - a[0]) * sp.d[0] + (j0.s + f[1] * 13 - a[1]) * sp.d[1]) / sp.len;elbows.set(k, {u: Math.max(.2, Math.min(.8, u)), e: sp.d[0] * f[0] + sp.d[1] * f[1] > 0 ? -1 : 1});}}
+      for (const [k, el] of elbows) {const sp = spaces[k], sd = -(rackSide.get(sp.c) || 1), p = sp.at(el.u, sd * (sp.w - .72)), y = sp.y0 + (sp.y1 - sp.y0) * el.u;blockObs(p[0], p[1], .15, .15, 0, y - .6, y + 2.1);}
     }
     // Valves on the tunnel walls too, now and then (on the pipe side of the photo's tunnel).
     {
@@ -24257,7 +24346,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       }
     };
     const poi = () => [{x: stair.hatch.x, s: stair.hatch.s, color: '#4a5560', label: 'Tunnel hatch (Storgata)', glyph: '⊙'}, ...hatches.filter(h => opened.has(h.id)).map(h => ({x: h.x, s: h.s, color: '#4a5560', label: `Tunnel hatch (${h.name})`, glyph: '⊙'}))];
-    return {group, layout: L, floors, obstacles, cutsGround, poi, update, prompt, ride, toggleLamp, lamp, setOrb, mapLayer, placeName, explorer, chunks: chunkList, ducks, found, opened, DUCKS,
+    return {group, layout: L, floors, obstacles, cutsGround, poi, update, prompt, ride, toggleLamp, lamp, setOrb, mapLayer, placeName, explorer, chunks: chunkList, ducks, valves, found, opened, DUCKS,
       set onDuck(f) {onDuck = f;}, get state() {return last;}, get climbing() {return !!climb;},
       // For tests and screenshots: a spot in the tunnels (world coordinates) and the chunks built so far.
       spot: (x, s) => {const w = toWorld(x, s), i = L.spaceAt(x, s);return {x: w.x, z: w.z, y: i >= 0 ? L.floorAt(i, x, s) : heightLocal(x, s)};}, buildAll: () => chunkList.forEach(ch => {if (!ch.built) buildChunk(ch);})};
