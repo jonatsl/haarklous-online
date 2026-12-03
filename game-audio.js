@@ -182,6 +182,15 @@
       const t = now(), gust = .85 + .15 * Math.sin(t * 1.7) * Math.sin(t * .63);glide(rushNode.g.gain, .16 * level * gust, t, .25);glide(rushNode.lp.frequency, 500 + 1500 * level * gust, t, .3);
     }
 
+    // Skis on snow or the in-run's ice tracks (issue #193): a bright hiss that grows with speed; skiHiss(level 0..1), 0 = silent.
+    let hissNode = null;
+    function skiHiss(level) {
+      if (!ctx || ctx.state !== 'running') return;
+      level = Math.max(0, Math.min(1, fin(level)));
+      if (!hissNode) {if (!(level > 0)) return;const n = noise(), hp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), g = ctx.createGain();hp.type = 'highpass';hp.frequency.value = 1800;bp.type = 'bandpass';bp.frequency.value = 4200;bp.Q.value = .6;g.gain.value = 0;n.connect(hp).connect(bp).connect(g);out(g);n.start();hissNode = {g, bp};}
+      const t = now();glide(hissNode.g.gain, .09 * level, t, .12);glide(hissNode.bp.frequency, 2600 + 3400 * level, t, .2);
+    }
+
     // Police siren (issue #140): the two-tone of Norwegian emergency vehicles (about B♭4 / E♭5, 0.6 s each), one voice for the
     // loudest police car with the siren on; siren(level 0..1 by distance, pan -1..1). Farther away it is quieter and duller.
     let sirenNode = null;
@@ -231,6 +240,9 @@
         case 'bottleOpen': burst(5000, .7, .25, .01, .35, 'highpass');tone(1800, 1200, .05, .002, .04);break;
         case 'gulp': for (let i = 0; i < 3; i++) tone(160, 90, .25, .02, .12, 'sine', t + .25 + i * .32);break;
         case 'shutter': burst(4000, 2, .3, .001, .03);burst(1500, 2, .2, .001, .05, 'bandpass', t + .07);break;
+        // Ski jumping (issue #193): the landing (a heavy thump and the skis slapping the snow); the crowd (a roar that swells, cheers).
+        case 'skiLand': burst(140, .7, .7, .004, .22, 'lowpass');burst(2400, .8, .25, .002, .3, 'highpass');tone(80, 45, .35, .003, .18);break;
+        case 'crowd': burst(700, .35, .32, .5, 2.6, 'bandpass');burst(1500, .5, .16, .7, 2.2, 'bandpass', t + .2);for (let i = 0; i < 10; i++) tone(rand(280, 760), rand(420, 980), .025, .06, .5, 'sawtooth', t + .15 + i * .12);break;
         case 'beep': tone(2000, 2000, .05, .005, .08, 'square');break;
         case 'ding': tone(1568, 1568, .12, .004, .7, 'sine');tone(1245, 1245, .1, .004, .9, 'sine', t + .28);break;// a lift arriving (Construction City)
         case 'throw': burst(900, .7, .12, .05, .25);break;
@@ -425,7 +437,7 @@
       if (!init()) return;if (!muffleF) {muffleF = ctx.createBiquadFilter();muffleF.type = 'lowpass';muffleF.frequency.value = 20000;master.disconnect();master.connect(muffleF).connect(bus);}
       muffleF.frequency.setTargetAtTime(on ? 700 : 20000, now(), .25);
     }
-    const api = {resume, ambience, footstep, sfx, engine, fire, water, siren, rush, muffle, ondevicechange: null, get context() {return ctx;}, get output() {return bus || null;}};
+    const api = {resume, ambience, footstep, sfx, engine, fire, water, siren, rush, skiHiss, muffle, ondevicechange: null, get context() {return ctx;}, get output() {return bus || null;}};
     return api;
   }
   return {create};
