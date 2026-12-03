@@ -88,7 +88,7 @@ def fetch_chunk(x0, s0, x1, s1):
  way[natural];relation[natural][natural!~"^(bay|strait|coastline)$"](if:count_members() < 400);way[amenity~"^(parking|school|kindergarten|grave_yard)$"];way[waterway];
  node[man_made=chimney];way[man_made=chimney];node[natural=tree];
  node[place~"^(suburb|neighbourhood|quarter)$"];node[railway=station];node[railway=halt];way[tourism=attraction];way[historic];node[historic=memorial];);out geom;'''
-    osm = overpass(query)
+    osm = overpass(query, 6 if x1 - x0 >= 400 else 30)   # a big chunk is cut sooner: small ones get through busy servers
     if osm is None or osm.get('remark', '').lower().startswith('runtime error'):
         if x1 - x0 < 400:
             raise RuntimeError('Overpass failed')

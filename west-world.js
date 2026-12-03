@@ -175,7 +175,7 @@
       yield 'paint';
       const cls = K.paint(d, 512, true).getContext('2d').getImageData(0, 0, 512, 512).data;A.classes = new Uint8Array(512 * 512);for (let i = 0; i < A.classes.length; i++) A.classes[i] = cls[i * 4];
       yield 'paint';
-      for (let x = t.x0; x < t.x1 - 1e-6; x += GSUB) for (let s = t.s0; s < t.s1 - 1e-6; s += GSUB) {const m = groundPiece(A, x, s, Math.min(t.x1, x + GSUB), Math.min(t.s1, s + GSUB), mat);if (m) group.add(m);yield 'ground';}
+      for (let x = t.x0; x < t.x1 - 1e-6; x += GSUB) for (let s = t.s0; s < t.s1 - 1e-6; s += GSUB) {const m = groundPiece(A, x, s, Math.min(t.x1, x + GSUB), Math.min(t.s1, s + GSUB), mat);A.R.release();if (m) group.add(m);yield 'ground';}
       // Buildings: near (facade atlas) in 400 m pieces, and far (vertex colours, exact outlines) while the tile is near.
       // (in 200 m pieces, one a step: a villa suburb has thousands of houses a tile)
       const bySubB = new Map(), farSet = K.builder();
@@ -227,6 +227,7 @@
         for (let i = 2; i < r.p.length; i += 2) {const a = [r.p[i - 2], r.p[i - 1]], b = [r.p[i], r.p[i + 1]], key = `${Math.floor((a[0] + b[0]) / 200)},${Math.floor((a[1] + b[1]) / 200)}`;if (!A.traffic.has(key)) A.traffic.set(key, []);A.traffic.get(key).push({a, b, w});}
       }
       A.green = new Map();for (const q of trees) {const key = `${Math.floor(q.x / 40)},${Math.floor(q.s / 40)}`;A.green.set(key, (A.green.get(key) || 0) + 1);}
+      for (const U of [A, ...A.adj]) if (U.R) U.R.release();// (the street surface's work lists: ~17 MB a tile)
       K.geoNear.add(group);K.geoFar.add(farGroup);if (A.boxes) A.boxes.visible = false;
       A.solids = solids;A.level = 2;A.job = null;
       if (api.onSolids) api.onSolids(A.k, solids, true);
