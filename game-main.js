@@ -81,7 +81,7 @@
   // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js (round the café room the places cut, issue #212), so the patch's plain block goes.
   if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
-  const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES) : null;
+  const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES, window.WEST && window.WestTiles ? {W: window.WEST, WT: window.WestTiles} : null) : null;
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -274,8 +274,10 @@
   // The west of Oslo (issue #192, west-world.js): each tile's solids come and go with the tile, in every walking and vehicle world.
   const westSolids = new Map(), westFloors = new Map();
   if (world.west) {
-    for (const {k, list} of world.west.solids()) {westSolids.set(k, list);collision.addStatic(walkWorld, list);}
-    world.west.onSolids = (k, list, on) => {const ws = [walkWorld, ...vehicleWorlds.values()];if (on) westSolids.set(k, list);else westSolids.delete(k);for (const w of ws) (on ? collision.addStatic : collision.removeStatic)(w, list);};
+    // (a west flat's rooms are hollowed out of its building, issue #219: homes.cityVoids('west:<tile>:<i>'))
+    const hollowed = list => homes ? list.map(o => o.bid && homes.cityVoids(o.bid) ? {...o, voids: homes.cityVoids(o.bid)} : o) : list;
+    for (const {k, list} of world.west.solids()) {const L = hollowed(list);westSolids.set(k, L);collision.addStatic(walkWorld, L);}
+    world.west.onSolids = (k, list, on) => {const ws = [walkWorld, ...vehicleWorlds.values()], L = on ? hollowed(list) : westSolids.get(k);if (on) westSolids.set(k, L);else westSolids.delete(k);if (L) for (const w of ws) (on ? collision.addStatic : collision.removeStatic)(w, L);};
     // Bridge decks (issue #219): each built tile's decks are floors of their own in every world (you walk on them and under them).
     world.west.onFloors = (k, list, on) => {
       const old = westFloors.get(k);if (old) {for (const [w, h] of old.H) collision.removeFloors(w, h);westFloors.delete(k);}

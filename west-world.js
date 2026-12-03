@@ -288,7 +288,8 @@
       yield 'extras';
       // Solids (world coordinates) and the look-ups.
       const solids = [], tw = K.toWorld;
-      for (const b of d.buildings) if (b.top !== undefined) solids.push({points: b.ring.map(([x, s]) => tw(x, s)), minY: b.bottom - .5, maxY: b.top + 4, kind: 'building'});
+      // (a building with a flat's hall cut into it names itself: the flat's rooms are hollowed out of it, game-main.js)
+      for (const b of d.buildings) if (b.top !== undefined) solids.push({points: b.ring.map(([x, s]) => tw(x, s)), minY: b.bottom - .5, maxY: b.top + 4, kind: 'building', ...(b.cut && b.cut.flat ? {bid: `west:${A.k}:${b.i}`} : {})});
       for (const q of trees) {const y = ground + heightIn(A, q.x, q.s);solids.push({points: [[-.28, -.28], [.28, -.28], [.28, .28], [-.28, .28]].map(([a, c]) => tw(q.x + a, q.s + c)), minY: y - .5, maxY: y + 6, kind: 'tree'});}
       for (const r of d.sea) solids.push({points: WT.pairs(r).map(([x, s]) => tw(x, s)), minY: ground + W.seaRel - 3, maxY: ground + W.seaRel + .3, kind: 'water'});
       if (marks) {solids.push(...marks.solids);A.bumps = marks.bumps.length ? marks.bumps : null;}

@@ -68,7 +68,7 @@
   }
   // Static solids added and taken away after the world is made (issue #192: the west's tiles, built and dropped round the player).
   // The same objects must be given to removeStatic (they get their bounds the first time).
-  function addStatic(world,list){const pad=world.radius+.8;for(const o of list){if(!o.bounds){o.bounds=bounds(o.points);if(o.minY===undefined)o.minY=-Infinity;if(o.maxY===undefined)o.maxY=Infinity;}const b=o.bounds;
+  function addStatic(world,list){const pad=world.radius+.8;for(const o of list){if(!o.bounds){o.bounds=bounds(o.points);if(o.minY===undefined)o.minY=-Infinity;if(o.maxY===undefined)o.maxY=Infinity;}if(o.voids)for(const v of o.voids)if(!v.bounds)v.bounds=bounds(v.points);const b=o.bounds;
     for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=i+','+j;let c=world.cells.get(key);if(!c){c={obstacles:[],boundary:[]};world.cells.set(key,c);}c.obstacles.push(o);}}}
   function removeStatic(world,list){const pad=world.radius+.8,gone=new Set(list);for(const o of list){const b=o.bounds;if(!b)continue;
     for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const c=world.cells.get(i+','+j);if(c&&c.obstacles.some(q=>gone.has(q)))c.obstacles=c.obstacles.filter(q=>!gone.has(q));}}}
