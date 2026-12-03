@@ -63,9 +63,13 @@
     const O = toW(P.o[0], P.o[1]), UA = toW(P.o[0] + P.u[0], P.o[1] + P.u[1]), ux = UA.x - O.x, uz = UA.z - O.z, vx = -uz, vz = ux;
     const Wp = (a, b) => ({x: O.x + ux * a + vx * b, z: O.z + uz * a + vz * b});
     const toFrame = (x, z) => {const dx = x - O.x, dz = z - O.z;return {a: dx * ux + dz * uz, b: dx * vx + dz * vz};};
-    // the floor lies just above the highest ground inside the walls (the ground model can sit a little above the flattened grid)
-    let Y0 = Y00;{const fr0 = P.ring.map(p => [(p[0] - P.o[0]) * P.u[0] + (p[1] - P.o[1]) * P.u[1], (p[0] - P.o[0]) * P.n[0] + (p[1] - P.o[1]) * P.n[1]]), A = fr0.map(p => p[0]), Bs = fr0.map(p => p[1]);
-      for (let a = Math.min(...A); a <= Math.max(...A); a += 1) for (let b = Math.min(...Bs); b <= Math.max(...Bs); b += 1) if (insidePoly([a, b], fr0)) {const w = toW(P.o[0] + P.u[0] * a + P.n[0] * b, P.o[1] + P.u[1] * a + P.n[1] * b);Y0 = Math.max(Y0, world.heightWorld(w.x, w.z) + .04);}}
+    // the floor lies just above the highest ground under the courts (paths and the ground model can sit a little above the
+    // flattened grid); the walls reach down to the lowest ground inside, so no gap shows under them
+    let Y0 = Y00, gLo = Infinity;{const fr0 = P.ring.map(p => [(p[0] - P.o[0]) * P.u[0] + (p[1] - P.o[1]) * P.u[1], (p[0] - P.o[0]) * P.n[0] + (p[1] - P.o[1]) * P.n[1]]), A = fr0.map(p => p[0]), Bs = fr0.map(p => p[1]);
+      const gy = (a, b) => {const w = toW(P.o[0] + P.u[0] * a + P.n[0] * b, P.o[1] + P.u[1] * a + P.n[1] * b);return world.heightWorld(w.x, w.z);};
+      for (let a = Math.min(...A); a <= Math.max(...A); a += 1) for (let b = Math.min(...Bs); b <= Math.max(...Bs); b += 1) if (insidePoly([a, b], fr0)) gLo = Math.min(gLo, gy(a, b));
+      for (const ct of P.courts) for (let du = -COURT_V / 2; du <= COURT_V / 2 + 1e-6; du += 1) for (let dv = -COURT_U / 2; dv <= COURT_U / 2 + 1e-6; dv += 1) Y0 = Math.max(Y0, gy(ct.a + du, ct.b + dv) + .04);
+      gLo = Math.min(gLo, Y0) - Y0 - .4;}
     const fr = P.ring.map(p => [(p[0] - P.o[0]) * P.u[0] + (p[1] - P.o[1]) * P.u[1], (p[0] - P.o[0]) * P.n[0] + (p[1] - P.o[1]) * P.n[1]]);
     // the camera stays inside the walls (it slides toward the court's middle until it is at least 0.8 m from every wall)
     const wallGap = (a, b) => {let m = Infinity;for (let i = 0; i < fr.length; i++) {const p = fr[i], q = fr[(i + 1) % fr.length], da = q[0] - p[0], db = q[1] - p[1], t = clamp(((a - p[0]) * da + (b - p[1]) * db) / (da * da + db * db || 1), 0, 1);m = Math.min(m, Math.hypot(a - p[0] - t * da, b - p[1] - t * db));}return insidePoly([a, b], fr) ? m : -m;};
@@ -85,15 +89,26 @@
     for (let i = 0; i < fr.length; i++) {
       const [a0, b0] = fr[i], [a1, b1] = fr[(i + 1) % fr.length];
       if (i === 0) {// the longest wall starts at the frame origin and runs along +a
-        wall(a0, 0, P.doorA - DW, 0, -.6, H);wall(P.doorA + DW, 0, a1, 0, -.6, H);wall(P.doorA - DW, 0, P.doorA + DW, 0, DH, H);
+        wall(a0, 0, P.doorA - DW, 0, gLo, H);wall(P.doorA + DW, 0, a1, 0, gLo, H);wall(P.doorA - DW, 0, P.doorA + DW, 0, DH, H);if (gLo < -.05) wall(P.doorA - DW, 0, P.doorA + DW, 0, gLo, -.02);
         solid(a0, 0, P.doorA - DW, 0, T_, -1, H);solid(P.doorA + DW, 0, a1, 0, T_, -1, H);
-      } else {wall(a0, b0, a1, b1, -.6, H);solid(a0, b0, a1, b1, T_, -1, H);}
+      } else {wall(a0, b0, a1, b1, gLo, H);solid(a0, b0, a1, b1, T_, -1, H);}
     }
     // roof and ceiling, the floor
     const shp = (pts, flip) => {const s = new T.Shape(pts.map(([a, b]) => new T.Vector2(a, flip ? b : -b)));const g = new T.ShapeGeometry(s);g.rotateX(flip ? Math.PI / 2 : -Math.PI / 2);return g;};
     add(shp(fr, false), roofMat, 0, H + .02, 0);add(shp(fr, true), ceilMat, 0, H - .02, 0).castShadow = false;
-    add(shp(fr, false), floorMat, 0, 0, 0).castShadow = false;
-    floors.push({name: P.name, points: fr.map(([a, b]) => Wp(a, b)), y: Y0, ceilingHeight: H - .1, surfaceKind: 'wood'});
+    // the floor: flat under the courts; where a path or the ground model rises above it in a corner, the floor rises over it
+    const lift = (a, b) => {const w = Wp(a, b);return Math.max(0, world.heightWorld(w.x, w.z) + .04 - Y0);};
+    const liftFloor = g0 => {
+      const src = g0.index ? g0.toNonIndexed() : g0, P0 = src.attributes.position, tris = [];
+      const split = (A, B, C, k) => {const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2]));
+        if (e <= 1.2 || k > 7) {tris.push(A, B, C);return;}const m = (p, q) => [(p[0] + q[0]) / 2, 0, (p[2] + q[2]) / 2], ab = m(A, B), bc = m(B, C), ca = m(C, A);
+        split(A, ab, ca, k + 1);split(ab, B, bc, k + 1);split(ca, bc, C, k + 1);split(ab, bc, ca, k + 1);};
+      for (let i = 0; i < P0.count; i += 3) split([P0.getX(i), 0, P0.getZ(i)], [P0.getX(i + 1), 0, P0.getZ(i + 1)], [P0.getX(i + 2), 0, P0.getZ(i + 2)], 0);
+      const pos = new Float32Array(tris.length * 3);tris.forEach((v, i) => {pos[i * 3] = v[0];pos[i * 3 + 1] = lift(v[0], v[2]);pos[i * 3 + 2] = v[2];});
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.computeVertexNormals();return g;
+    };
+    add(liftFloor(shp(fr, false)), floorMat, 0, 0, 0).castShadow = false;
+    floors.push({name: P.name, points: fr.map(([a, b]) => Wp(a, b)), height: q => {const f = toFrame(q.x, q.z);return Y0 + lift(f.a, f.b);}, ceilingHeight: H - .1, surfaceKind: 'wood'});
     // the doorstep: a short ramp from the ground outside up to the floor
     {const wo = Wp(P.doorA, -3), yOut = Math.min(Y0, world.heightWorld(wo.x, wo.z));
       floors.push({name: `${P.name} door`, points: [Wp(P.doorA - DW, -3), Wp(P.doorA + DW, -3), Wp(P.doorA + DW, .3), Wp(P.doorA - DW, .3)], height: q => yOut + (Y0 - yOut) * clamp((toFrame(q.x, q.z).b + 3) / 3, 0, 1), ceilingHeight: Infinity, surfaceKind: 'stone'});
@@ -326,7 +341,7 @@
       for (const [id, s] of remoteShuttles) if (!seen.has(id)) s.visible = false;
     };
     game.poi = () => [{x: (P.courts[0].c[0]), s: P.courts[0].c[1], label: `${P.name}: badminton`, glyph: '🏸', color: '#6a1b9a', kind: 'badminton'}];
-    game.debug = () => ({S, Y0, courts, CW, toCourt, plan: P});
+    game.debug = () => ({S, Y0, Y00, gLo, courts, CW, toCourt, plan: P});
     return game;
   }
   return {prepare, planCourts, createHall};
