@@ -50,8 +50,8 @@ test('high view: the west\'s street lamps for the night field (every car street,
 test('night: far windows thin out more beyond 2 km; side streets\' far lamps grow fainter, main roads\' do not', () => {
   const src = NL.create.toString();// (the shader lives in the module's text)
   const all = require('node:fs').readFileSync(path.join(ROOT, 'night-lights.js'), 'utf8');
-  assert.match(all, /smoothstep\(1500\.0, 5000\.0, dist\)/);
-  assert.match(all, /pow\(1800\.0 \/ dist, 1\.6\) : pow\(3500\.0 \/ dist, 1\.2\)/, 'far lamps thin out, main roads less');
+  assert.match(all, /\.9 \* smoothstep\(1500\.0, 5000\.0, dist\)/);
+  assert.match(all, /pow\(1400\.0 \/ dist, 1\.6\) : pow\(3500\.0 \/ dist, 1\.2\)/, 'far lamps thin out, main roads less');
   assert.match(all, /aInfo\.x < 2\.0\) k \*= 1\.0 - \.45 \* smoothstep/);
   assert.match(all, /!f\.userData\.off/, 'a field can be left off (a built west tile\'s lamps once the whole west has its own)');
   assert.ok(src.length > 0);

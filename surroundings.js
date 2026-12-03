@@ -288,11 +288,12 @@
       sh.fragmentShader = 'varying vec3 vTint;varying float vTown;uniform float uPhoto;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
         vec4 sampledDiffuseColor = texture2D(map, vMapUv);float inMap = uPhoto * step(abs(vMapUv.x - .5), .5) * step(abs(vMapUv.y - .5), .5);
         diffuseColor.rgb *= mix(mix(vTint, sampledDiffuseColor.rgb * .46, vTown), sampledDiffuseColor.rgb * .46, inMap);
-        diffuseColor.a = mix(.95, 1.0, smoothstep(.2, .6, max(vTown, inMap)));// (forest: GameLight's far snow leaves it dark, issue #228)
+        diffuseColor.a = mix(.95, .86, smoothstep(.2, .6, max(vTown, inMap)));// (GameLight's far snow leaves forest dark and towns grey-mottled, issue #228)
         #endif`);
     };
     landMat.customProgramCacheKey = () => 'farLand1';
-    // Under snow the forests out to the horizon (Nordmarka, the ridges) stay dark green-grey, not one pale flat land (issue #228).
+    // Under snow the forests out to the horizon (Nordmarka, the ridges) stay dark green-grey and the towns keep some of their
+    // streets and walls: not one pale flat land (issue #228).
     landMat.userData.farGround = true;
     function setHorizonMap(tex) {horizonMat.map = landMat.map = tex;horizonMat.needsUpdate = landMat.needsUpdate = true;landPhoto.value = tex === horizonImgTex ? 1 : 0;}
     let apronBox = null;
