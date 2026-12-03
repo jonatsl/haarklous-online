@@ -1077,7 +1077,7 @@
       const job = P.job = paintPatchSteps(P.d, P.nearSize);
       paintJobs.add(job, canvas => {
         if (P.job !== job) return;P.job = null;
-        const tex = groundTex(canvas);P.sharpTex = P.near.tex = P.near.mat.map = tex;
+        const tex = groundTex(canvas);P.sharpTex = P.near.tex = P.near.mat.map = tex;if (renderer && renderer.initTexture) renderer.initTexture(tex);// (sent to the graphics card now, so the canvas can go)
         if (P.photo || imageryState === 'on') {P.photo = false;P.nearImagery = 'wanted';}// (the photo again, into the full-size painting)
       });
     }
