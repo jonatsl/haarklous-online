@@ -176,4 +176,6 @@ test('the patch: its box, the south edge at s -1200 for the west, no overlap wit
   const p = F.L(H.Kd, 0), y = District.height(copy[0], p[0], p[1]) - (window.HOLMENKOLLEN.jump.groundAsl + H.table + copy[0].seaRel);
   assert.ok(Math.abs(y - (H.groundY(H.Kd) - .35)) < .3, `the ground at K lies just under the hill (${(y - H.groundY(H.Kd)).toFixed(2)} m)`);
   assert.ok(!copy[0].buildings.some(b => (window.HOLMENKOLLEN.drop || []).includes(b.id)), 'the stands and the old jump building in the patch are gone');
+  const onHill = (x, s) => {const q = F.toJ(x, s);return q.d > -12 && q.d < 245 && Math.abs(q.o) < HM.halfWidth(Math.max(0, q.d)) + 8;};
+  assert.ok(copy[0].roads.every(r => {for (let i = 0; i < r.p.length; i += 2) if (onHill(r.p[i], r.p[i + 1])) return false;return true;}), 'no road or path is left on the hill');
 });

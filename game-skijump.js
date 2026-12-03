@@ -207,7 +207,7 @@
         <tr><td>Wind</td><td style="text-align:right">${fmt(S.wind)}</td></tr><tr><td>Gate (${r.gate} against ${I.refGate})</td><td style="text-align:right">${fmt(S.gate)}</td></tr>
         <tr style="font-size:20px;font-weight:800;border-top:1px solid #456"><td>Total</td><td style="text-align:right">${S.total.toFixed(1)}</td></tr></table>
         <div style="display:flex;gap:18px"><div style="flex:1"><b>Your top 10</b><table style="width:100%;font-size:13px">${top}</table></div>
-        <div style="flex:1;font-size:14px"><b>Best</b>: ${save.best ? save.best.dist.toFixed(1) + ' m' : '–'} · ${save.jumps} jumps<br>${lead ? `<b>Longest today in this lobby</b>: <span data-raw>${esc(lead.name)}</span>, ${lead.dist.toFixed(1)} m<br>` : ''}${R.prize ? `Prize money: ${R.prize} kr<br>` : ''}Hill record: 144.0 m (Robert Johansson, 2019)</div></div>
+        <div style="flex:1;font-size:14px"><b>Best</b>: ${save.best ? save.best.dist.toFixed(1) + ' m' : '–'} · ${save.jumps} ${save.jumps === 1 ? 'jump' : 'jumps'}<br>${lead ? `<b>Longest today in this lobby</b>: <span data-raw>${esc(lead.name)}</span>, ${lead.dist.toFixed(1)} m<br>` : ''}${R.prize ? `Prize money: ${R.prize} kr<br>` : ''}Hill record: 144.0 m (Robert Johansson, 2019)</div></div>
         <div style="margin-top:10px;text-align:center">✕ Jump again · △ Replay from the judges' tower · ○ Done · R3 camera</div>`;
       board.hidden = false;if (hud) hud.hidden = true;
     }

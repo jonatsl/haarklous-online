@@ -55,19 +55,27 @@
     const F = frameOf(data), J = data.jump;
     // Trees: none on the hill, the in-run or round the tower.
     d.trees = d.trees.filter(t => {const q = F.toJ(t.x, t.s);return !(q.d > -130 && q.d < 260 && Math.abs(q.o) < halfWidth(q.d) + 28);});
-    // The ground under the landing hill and the out-run: the hill's profile less 0.35 m (3 m beyond its sides too, then eased into the real ground over 21 m).
+    // Roads and paths across the hill are cut there (the streets' surface would level the ground over the hill along them).
+    const onHill = (x, s_) => {const q = F.toJ(x, s_);return q.d > -12 && q.d < 245 && Math.abs(q.o) < halfWidth(Math.max(0, q.d)) + 8;};
+    let cut = 0;
+    d.roads = d.roads.flatMap(r => {
+      const out = [];let run = [];
+      for (let i = 0; i < r.p.length; i += 2) {if (onHill(r.p[i], r.p[i + 1])) {if (run.length >= 4) out.push({...r, p: run});run = [];cut++;} else run.push(r.p[i], r.p[i + 1]);}
+      if (run.length >= 4) out.push({...r, p: run});return out;
+    });
+    // The ground under the landing hill and the out-run: the hill's profile less 0.35 m (3 m beyond its sides too, then eased into the real ground over 34 m: the 8 m grid makes a steeper bank look like a cliff).
     if (hillY) {
       const rel0 = J.groundAsl + 3 + d.seaRel;// the take-off edge (the table's top) relative to the stair door
       let n = 0;
       for (let j = 0; j < d.ns; j++) for (let i = 0; i < d.nx; i++) {
         const x = d.x0 + i * d.step, s = d.s0 + j * d.step, q = F.toJ(x, s);if (q.d < -2 || q.d > 200) continue;
-        const w = halfWidth(q.d), out = Math.abs(q.o) - w;if (out > 24) continue;
-        const want = rel0 + hillY(Math.max(0, q.d)) - .35, k = j * d.nx + i, t = clamp01((out - 3) / 21), e = t * t * (3 - 2 * t);
+        const w = halfWidth(q.d), out = Math.abs(q.o) - w;if (out > 37) continue;
+        const want = rel0 + hillY(Math.max(0, q.d)) - .35, k = j * d.nx + i, t = clamp01((out - 3) / 34), e = t * t * (3 - 2 * t);
         d.h[k] = want + (d.h[k] - want) * e;n++;
       }
-      return {shaped: n};
+      return {shaped: n, cut};
     }
-    return {shaped: 0};
+    return {shaped: 0, cut};
   }
 
   function create({T, lib, world, nightLights, hill, data}) {
