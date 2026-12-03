@@ -9,6 +9,7 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Camouflage covers the whole body (issue #182): arms, legs, body, gloves and a balaclava; also the team clothes in team deathmatch.
 - No enemies on the map (issue #181): in the arena games, paintball and prop hunt the minimap and the big map do not show your enemies; team mates stay.
 
 On `main`:
@@ -89,6 +90,17 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · Camouflage covers the whole body (issue #182)
+- **What:** the camouflage clothes from Arsenalet now cover the whole figure: jacket and sleeves, trousers, gloves, the neck and a balaclava over the head and face. Only a band round the eyes, the eyes and the boots stay as they are. The vest is still worn over the suit; the separate hood is gone (the balaclava does its work).
+  - **Team deathmatch:** the team clothes (Green = woodland, Sand = desert) are the same whole suit.
+  - **Who:** other players in the arena who wear camouflage, and the arena's bots. When a player leaves the arena or takes the camouflage off, their own clothes come back.
+- **Why:** the owner's issue #182: with only a vest and a hood the arms, legs and face stayed in the player's own colours, so a player in the right pattern was easy to see in the plants.
+- **Where:** `game-avatars.js` (`wear(material)` on every figure: the suit material on all jacket, trouser, skin and hair parts; the eye band), `game-arsenal.js` (`dress` / `undress` use it).
+- **Not changed:** your own first-person view in the arena shows only the weapon (no arms are drawn there), so there is nothing to dress. The mission people (guards, police, robbers, dealers) do not wear camouflage.
+- **Checked:** the game starts without errors (load check). Screenshots of a team deathmatch bot standing in the pine wood, before and after: before, teal sleeves, dark trousers and a bare face; after, the whole figure in the woodland pattern, close up the eye opening shows.
+- **Not checked:** a real second player online wearing it (the same `dress` code runs for remote players as for bots).
+- **Status:** PR (branch `fix/issues-181-182-185`), not merged yet.
 
 ### 2026-12-03 · No enemies on the map in shooting games and prop hunt (issue #181)
 - **What:** while you play a game against other players, the minimap and the big map no longer show your enemies (no arrow, no name).
