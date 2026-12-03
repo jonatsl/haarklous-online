@@ -33,3 +33,16 @@ test('a short text for the player', () => {
   assert.equal(W.describe(W.parse(sample, Date.parse('2026-11-01T20:30:00Z'))), '7.9 °C · partly cloudy · wind 4.6 m/s from NNE');
   assert.equal(W.describe(W.parse(sample, Date.parse('2026-11-01T21:30:00Z'))), '6.1 °C · heavy rain · wind 9.0 m/s from SSW');
 });
+
+test('snow and rain thin the view only a little; fog stays fog (issue #190)', () => {
+  // exp2 haze: a thing at distance d keeps exp(-(density × d)²) of its colour; "seen" = at least 10 % of it.
+  const seen = density => Math.sqrt(-Math.log(.1)) / density;
+  const clear = W.haze({kind: 'clear', clouds: 0, fog: 0, intensity: 0}), heavySnow = W.haze({kind: 'snow', clouds: 1, fog: 0, intensity: .95});
+  const snow = W.haze({kind: 'snow', clouds: 1, fog: 0, intensity: .65}), fog = W.haze({kind: 'fog', clouds: 1, fog: 1, intensity: 0});
+  assert.ok(Math.abs(clear.near - .0011) < 1e-9 && Math.abs(clear.far - .00011) < 1e-9, 'a clear day is as before');
+  assert.ok(seen(heavySnow.near) > 800, `heavy snow: the near layer is seen to ${Math.round(seen(heavySnow.near))} m`);
+  assert.ok(seen(heavySnow.far) > 7000, `heavy snow: far buildings are seen to ${Math.round(seen(heavySnow.far))} m`);
+  assert.ok(seen(snow.near) > seen(heavySnow.near), 'heavy snow shortens it a little more');
+  assert.ok(seen(fog.near) < 100 && seen(fog.far) < seen(snow.far) / 4, 'fog is still fog');
+  assert.equal(W.haze(null).overcast, 0);
+});

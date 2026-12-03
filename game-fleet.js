@@ -393,7 +393,7 @@
     const stats = () => ({cars: cars.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
     // Every place checked at once (tests and stills): returns how many were left.
     const checkAll = () => {const n = [...cars.map(v => v.item), ...small].filter(it => !it.state);n.forEach(it => check(it));return n.length;};
-    return {cars, small, group, lods, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
+    return {cars, small, group, lods, material: mat, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
   }
   return {create, NEAR, FAR};
 });
