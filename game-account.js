@@ -1,6 +1,6 @@
 /* Player accounts (optional): log in with email and password. The game's Cloudflare Worker runs Better Auth with the accounts
  * in Supabase (cloud/src/auth.js); the session is an HttpOnly cookie on that host, so accounts work only in the online version
- * (https://haarklous-online.server-smoke.workers.dev, or `npx wrangler dev` on localhost). Playing needs no account.
+ * (https://haarklous-online.no, the old workers.dev link, or `npx wrangler dev` on localhost). Playing needs no account.
  * When you are logged in, your account name is your name in the lobbies.
  * Email (issue #55, when the server can send it, see cloud/src/mail.js): sign-up sends a "confirm your email" link, and
  * "Forgot password?" sends a reset link. Both links open the game again (?verified=1 or ?reset=1&token=…), see link().
@@ -18,7 +18,7 @@
   else root.GameAccount = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const ONLINE = 'https://haarklous-online.server-smoke.workers.dev';
+  const ONLINE = 'https://haarklous-online.no';
   const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   function check({mode, name, email, password, again}) {
     if (mode === 'signup' && !String(name || '').trim()) return 'Choose a player name.';
@@ -41,7 +41,8 @@
     if (q.get('reset') === '1') return error || !q.get('token') ? {kind: 'reset', error: error || 'INVALID_TOKEN'} : {kind: 'reset', token: q.get('token')};
     return null;
   }
-  const available = loc => (loc.protocol === 'https:' && /workers\.dev$/.test(loc.hostname)) || /^(localhost|127\.0\.0\.1)$/.test(loc.hostname);
+  // Served by the Worker: its own address (haarklous-online.no, Dec 2026) or the old workers.dev one.
+  const available = loc => (loc.protocol === 'https:' && /(^|\.)haarklous-online\.no$|workers\.dev$/.test(loc.hostname)) ||/^(localhost|127\.0\.0\.1)$/.test(loc.hostname);
   // Better Auth's error codes in plain words.
   const WORDS = {
     INVALID_EMAIL_OR_PASSWORD: 'Wrong email or password.',

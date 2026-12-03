@@ -4,15 +4,18 @@ Every change and every feature gets an entry here, in the same commit or pull re
 Newest first. Each entry says **what** changed, **why** (the decision and who made it), **where** (files), and **status** (branch / PR, on `main`, live or not).
 Technical detail for continuing the work lives in `docs/HANDOFF.md`; this file is the plain record.
 
-Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://github.com/jonatsl/haarklous-online · Unreal version: https://github.com/jonatsl/haarklous-ue5
+Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haarklous-online · Unreal version: https://github.com/jonatsl/haarklous-ue5
 
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- The streets at the foot of Torshovdalen and south of it lie on the ground again (issue #183, PR #206): Mailundveien, Fagerheimgata, Christian Michelsens gate, Trondheimsveien, Carl Berners plass, Hasleveien, Grenseveien and the side streets stood 9–17 m above the ground with walls beside them; now they are within about 0.5 m of it, with the normal kerb. The old square's ground also meets the ground around it with no step.
-- Tunnels closer to the owner's photo and video (issue #188, PR #205): round cables in the trays, the round black district-heating pipe with straps and the white elbow, a snaking walkway, the main corridor evenly lit and light grey, the shaft's boards running in to the hatch ring, grey stair rails, a small alarm box, the hatch in paving with no tree beside it.
+- (none)
 
 On `main`:
+- The game's own address, https://haarklous-online.no (PR #187, merged and live 3 Dec 2026): the old workers.dev link sends you there.
+- Walk into 87 shops, cafés, pubs, churches and other places at their real addresses (issue #200, PR #207, merged and live 3 Dec 2026): mostly in the centre, some near home. Glass fronts with signs, opening hours, goods, staff; order at the counter, take from the shelves and pay in grocery shops, pubs and Vinmonopolet with the real alcohol rules, sit at tables and in pews. Icons on the map, a visit counter and badges. Clothes shops and barbers have nothing to buy yet (issue #197).
+- The streets at the foot of Torshovdalen and south of it lie on the ground again (issue #183, PR #206, merged and live 3 Dec 2026): Mailundveien, Fagerheimgata, Christian Michelsens gate, Trondheimsveien, Carl Berners plass, Hasleveien, Grenseveien and the side streets stood 9–17 m above the ground with walls beside them; now they are within about 0.5 m of it, with the normal kerb. The old square's ground also meets the ground around it with no step.
+- Tunnels closer to the owner's photo and video (issue #188, PR #205, merged and live 3 Dec 2026): round cables in the trays, the round black district-heating pipe with straps and the white elbow, a snaking walkway, the main corridor evenly lit and light grey, the shaft's boards running in to the hatch ring, grey stair rails, a small alarm box, the hatch in paving with no tree beside it.
 - Ride every bike in the streets, and the pink pennyboard (issue #195, PR #204, merged 3 Dec 2026): every parked bicycle (about 25 km/h pedalling, no licence) and moped (45 km/h, class B) can be ridden with □; it stays where you leave it, online too. An 18-inch pink pennyboard lies by the street door of 17A and one at Schous plass: pick one up and it is yours, in your bag. Use it from the bag to ride: R2 / W push (about 18 km/h on the flat, faster downhill), lean to carve, L2 / S foot brake, ✕ / Space ollie; □ step off, hold □ pick it up. A kerb or wall hit fast, or stairs, throw you off. Others see you ride. Badge 🛹 Pink cruiser (500 m).
 - Car drifting (issue #196, PR #204, merged 3 Dec 2026): ✕ / Space is the handbrake. Pull it in a turn and the back slides out; keep the throttle and the steering to hold the slide, let go of the steering (or steer the other way) to catch it. Strong cars can slide on the throttle alone. Rain, snow and ice give less grip. Tyre squeal, smoke, skid marks that fade, a little camera turn and controller rumble. A drift scores points (🌀 on the speedometer); a long one pays a few kroner. Lorries hardly slide. Badge 🌀 Sideways.
 - Real light and snow on the ground (issues #190, #191, PR #203 (https://github.com/jonatsl/haarklous-online/pull/203), merged 3 Dec 2026): in the pause menu, **Real light** (off by default: always day, as before) makes the game follow the real time in Oslo, whatever the PC's clock zone: the sun and the moon where they really are, dawn, dusk and dark nights. At night the windows are lit (fewer after midnight), the shop fronts, street lamps light pools on the ground, cars have head and tail lights and your own lights the road ahead; from above or far away the city is thousands of warm dots out to the horizon, with stars or a warm grey city-lit cloud cover. **Snow on the ground**: none, when it snows (it lands while it snows and melts slowly above 0 °C; the default) or always; it lies on the ground, roofs, trees, benches and parked cars, less on the roads, and your steps crunch. In snow you now see much farther (thin haze; fog stays foggy).
@@ -97,6 +100,46 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · The game's own address: haarklous-online.no
+- **What:** the game is at https://haarklous-online.no.
+  - The old link (https://haarklous-online.server-smoke.workers.dev) and www.haarklous-online.no still work and send you to the new address.
+  - Lobbies, accounts, friends, saved progress and the weather work on the new address; offline copies of the game talk to it too.
+  - If you were logged in on the old address, log in once more on the new one. Your account and progress are the same.
+  - The sign-up emails and the map tools name the new address.
+- **Why:** the user bought the domain at one.com and asked for the game to use it. The domain stays at one.com; its DNS moved to Cloudflare (nameservers changed in one.com on 3 Dec 2026), because a Cloudflare Worker can only use a domain whose DNS Cloudflare runs.
+- **Where:** `cloud/wrangler.toml` (the two custom domains), `cloud/src/index.js` (sends the old address and www. to the new one), `game-account.js`, `game-friends.js`, `game-net.js`, `game-main.js`, `cloud/src/mail.js`, `tools/*`, `tests/account.test.cjs`, `README.md`, `AGENTS.md`, `docs/HANDOFF.md`.
+- **Checked:** `node --test` (396 pass, new cases for the new address); the Worker builds with the domain settings (`wrangler deploy --dry-run`).
+- **Fix on the day (3 Dec 2026):** Cloudflare served the page as a static file before the Worker ran, so the old link did not redirect. `run_worker_first = true` under `[assets]` in `cloud/wrangler.toml` lets the Worker see every request first.
+- **Rolled out in two steps:** first a deploy with the redirect switched off, to attach the two custom domains and wait for the certificates; then the real code once https://haarklous-online.no served the game.
+- **Status:** PR #187 merged 3 Dec 2026 and live. Checked on the live site: https://haarklous-online.no serves the game (same hash as the build), `/health`, `/weather` and `/api/account-features` answer 200, the old workers.dev link and www. answer 302 to the new address and keep `?lobby=CODE`, `/weather` still answers on the old address. Not checked: logging in on the new address, an email link.
+### 2026-12-03 · Walk into many more shops and buildings, at their real places (issue #200)
+- **What:**
+  - 87 real places you can walk into, each at its real address, cut into the ground floor of its real building behind the street wall (as Joker, Kiwi and the climbing gyms). Most are in the centre (Storgata, Torggata, Youngstorget, Grønland, Grünerløkka, Tøyen, Bjørvika); some near home (Torshov, Sandaker).
+  - Kinds: 9 grocery shops, 9 kiosks (the 7-Eleven in Storgata by the tunnel hatch is one), 4 bakeries, 7 cafés, 7 fast food places, 7 pubs, 2 Vinmonopolet, 4 pharmacies, book, sports, flower, hardware and record shops, 8 clothes shops, 6 barbers, three churches (Paulus, Grønland, Sofienberg), a cinema lobby, Tøyenbadet's lobby, a library branch, 3 post offices and a bank.
+  - Each has a glass front (wood for pubs, stone for the bank) with a door that opens as you come, a sign with the name over it (lit at night), an opening-hours plate by the door, furniture and goods for its kind, and a person behind the counter.
+  - Big chains get look-alike names (Kniwi, Remo 1000, Co-op Extro, Mini Bunnpris, 7-Elleven, Narvessen, Apotek 11, Burger Kong …); small places keep their real names.
+  - □ / E at the counter: order from a menu (cafés, kiosks, bakeries, fast food, pubs, Vinmonopolet, shops); food and drink is eaten at once, other things go into your bag. In grocery shops □ at a shelf or fridge takes it; pay at the till (the door alarm as in Joker and Kiwi).
+  - Pubs follow Oslo Camping's alcohol rules (opening hours, beer and wine from 06, spirits from 13, nothing 03–06, no serving when you are drunk). Vinmonopolet: weekdays to 18, Saturdays to 16, never Sundays, not to a drunk person. A wine bottle goes into the bag.
+  - Sit at café tables, pub stools, the barber's bench and church pews. The bank has a cash machine that shows your money. The post office may have a parcel for you. Light a candle in a church.
+  - The map shows every place with an icon for its kind (✓ once visited; a line in the legend). A new place gives a notice "n of 87 places visited"; badges for 10, 30 and every place.
+- **Why:** issue #200, the owner: "Make it possible to walk inside many more stores and buildings, and for stores and public stuff you implement, they should be at their actual location."
+- **Decisions:**
+  - The list comes from OpenStreetMap (`tools/make-places.cjs`, the download kept in `assets/osm/places-osm-2026-12-03.json.gz`). One place per building. A place is left out when its building is already cut by something else (shops, gyms, police, metro halls, flats, Arsenalet's bank), when no street wall fits a room, or when the door would block a metro entrance, a bike dock, the tunnel hatch, a job door or another door.
+  - Clothes shops and barbers have racks, mirrors, chairs and staff but nothing to buy yet: issue #197 builds that on the hook (see HANDOFF).
+  - The room's floor is the street at the door + 5 cm; the patch's ground under the room is lowered (a level strip in front, never higher than the door). On the old square the floor follows the highest ground in the room, as Joker and Kiwi.
+  - A church gets a short passage cut through its thick wall to its door, with the wall over it; the nave is hollow.
+  - The fronts, rooms, signs and lamps of all places are a handful of merged meshes; the furniture, goods (instanced), doors and boards are built only within 60 m (dropped beyond 90 m), the staff within 28 m. No lights of their own: inside a place the stairwell lamp follows you, as in the shops and gyms. At night the rooms and signs glow.
+  - Not open = you can still walk in and look; the staff says it is closed.
+  - Online: nothing new is sent; you see other players walk in, and sitting uses the usual seat.
+  - West of the centre: the west-of-Oslo map was not on `main` yet, so no places there; left for later.
+- **Where:** `game-places.js` (new), `places-data.js` (new, generated), `tools/make-places.cjs` (new), `assets/osm/places-osm-2026-12-03.json.gz` (new), `game-main.js` (wiring), `surroundings.js` (`facadeFills`, the old square's buildings get their look for it), `game-landmarks.js` (the churches' doors), `game-badges.js`, `game-progress.js` (`haarklous-places-v1`), `index.html`, `tests/places.test.cjs` (new), `tests/badges.test.cjs`, `README.md` (one bullet).
+- **Cost** (headless Chrome): building the places at start 109 ms (the room plan in Node about 50 ms). In front of the 7-Eleven in Storgata, by day: 213 draw calls and 316,000 triangles with the places, 196 and 301,000 with them hidden; at night 240 calls. Inside a place 106–352 draw calls.
+- **Checked:**
+  - `node --test tests/places.test.cjs` (the list, opening hours, the alcohol rules, every room inside its own building with the front on the street wall and no overlaps, and a walk from the street to every counter and back) and the whole suite.
+  - Load check in headless Chrome: walked into a kiosk, a grocery shop, a café, a pub, a church, a barber, Vinmonopolet and a clothes shop; looked at the screenshots (inside, from the street by day and night, the map); the counter prompt, the staff, the visit notice and the floor height (the feet on the floor) were right.
+  - Not checked: frames per second on a real PC; a real DualShock 4; two players online; every one of the 87 rooms by eye.
+- **Status:** branch `feat/more-places`, PR #207 (https://github.com/jonatsl/haarklous-online/pull/207); not merged, not live.
 
 ### 2026-12-03 · The streets at the foot of Torshovdalen and south of it lie on the ground (issue #183)
 - **What:**

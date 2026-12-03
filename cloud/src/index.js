@@ -18,7 +18,8 @@ export {Profile, Homes, Friends};
 // A vehicle's seats: the driver, the front passenger, and the back seats (a car seats five, the helicopter four).
 const SEATS = ['d', 'p', 'p2', 'p3', 'p4'];
 const MAX_PLAYERS = 12, CODE = /^[A-HJ-NP-Z2-9]{4}$/, FIRE_DECAY_MS = 90000, FIRE_MAX = 6, OBJ_MAX = 200, OBJ_BYTES = 300;
-const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const HOME = 'haarklous-online.no';
+const clean = (s, n) =>String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
 export default {
   async fetch(request, env, ctx) {
@@ -30,6 +31,10 @@ export default {
       return env.LOBBY.get(env.LOBBY.idFromName(code)).fetch(request);
     }
     if (url.pathname === '/health') return new Response('ok');
+    // The game's own address (Dec 2026): the old workers.dev link and www. send the page there, so a login (a cookie per
+    // address) lives in one place. /api and /weather still answer on every address for games that are already open.
+    if (request.method === 'GET' && url.hostname !== HOME && (url.hostname.endsWith('.workers.dev') || url.hostname === `www.${HOME}`) &&
+      !url.pathname.startsWith('/api/') && url.pathname !== '/weather') return Response.redirect(`https://${HOME}${url.pathname}${url.search}`, 302);
     if (url.pathname.startsWith('/api/auth/')) return handleAuth(request, env, ctx);
     // Can this server send account emails (confirm your email, forgot password)? Issue #55.
     if (url.pathname === '/api/account-features') return Response.json(accountFeatures(env), {headers: {'cache-control': 'no-store'}});
@@ -120,7 +125,7 @@ export class Lobby {
  * GET /weather -> {source, licence, updated_at, fetched_at, timeseries: [the first 6 hourly entries]} with CORS for any page.
  */
 const MET_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=59.9364&lon=10.7767';
-const MET_UA = 'haarklous-online/1.0 https://haarklous-online.server-smoke.workers.dev';
+const MET_UA = 'haarklous-online/1.0 https://haarklous-online.no';
 export class Weather {
   constructor(ctx) {this.ctx = ctx;this.c = null;this.pending = null;}
   async fetch() {
