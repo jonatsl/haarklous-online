@@ -223,7 +223,8 @@ landmark_ids = {l['id'] for l in landmarks}
 old_polys = [Polygon([(b['r']['o'][i], b['r']['o'][i + 1]) for i in range(0, len(b['r']['o']), 2)]).buffer(0) for b in D['buildings']]
 old_polys.append(Polygon([(D['ownLocal'][i], D['ownLocal'][i + 1]) for i in range(0, len(D['ownLocal']), 2)]).buffer(0))
 old_index = STRtree(old_polys)
-STYLE = {'brick': 0, 'plaster': 1, 'shed': 2, 'modern': 3, 'industrial': 4}
+STYLE = {'brick': 0, 'plaster': 1, 'shed': 2, 'modern': 3, 'industrial': 4, 'house': 5}
+HOUSE = {'house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'villa', 'farm'}   # villas and row houses: wooden walls, hip roofs (issue #189)
 SKIP = {'roof', 'bunker', 'no', 'ruins', 'demolished', 'collapsed', 'carport', 'disused', 'proposed', 'abandoned'}
 SMALL = {'garage', 'garages', 'shed', 'cabin', 'hut', 'greenhouse', 'kiosk', 'service', 'toilets', 'barn', 'allotment_house', 'bicycle_parking', 'old_telephone_booth', 'transformer_tower'}
 RESIDENTIAL = {'apartments', 'terrace', 'residential', 'dormitory'}
@@ -277,7 +278,7 @@ def building_size(t, e_id, area):
             h += num(t.get('roof:levels', 0)) * 2.0
         except ValueError:
             pass
-    style = ('shed' if kind in SMALL else 'modern' if tall else 'brick' if kind in RESIDENTIAL else
+    style = ('shed' if kind in SMALL else 'modern' if tall else 'house' if kind in HOUSE else 'brick' if kind in RESIDENTIAL else
              'industrial' if kind in ('industrial', 'warehouse', 'stadium', 'sports_centre', 'train_station', 'transportation', 'manufacture') else 'plaster')
     return max(2.5, min(h, 140)), style, lv
 
@@ -322,7 +323,7 @@ for e in osm:
                 counts['old'] += 1
                 continue
             h, style, lv = building_size(t, e['id'], part.area)
-            hip = hip_rect(part) if style == 'brick' and h < 22 else None
+            hip = hip_rect(part) if style == 'brick' and h < 22 or style == 'house' else None
             ti, tj = int((cx - GX0) // TILE), int((cs_ - GS0) // TILE)
             ox, os_ = GX0 + ti * TILE, GS0 + tj * TILE
             ring = list(part.exterior.coords)[:-1]
