@@ -20,6 +20,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
 - Walk into about 85 real shops, cafés, pubs and churches, at their real addresses in the centre and near home.
+- Buy new clothes in the clothes shops and get a new haircut, beard or moustache at the barbers. Other players see your look.
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
 - With the money you earn you can buy a flat. It is yours alone: nobody else can own it or unlock its door.
 - Turn on Real light in the pause menu and the game follows the real time in Oslo: dark nights with lit windows and street lamps. Snow can lie on the ground.

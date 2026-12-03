@@ -355,7 +355,7 @@
     const areas = [...D.areas, ...PLAN_DISTRICTS.flatMap(d => d.areas)], wR = worldFor(7), local = (x, z) => world.toLocal(x, z);
     const water = [...areas.filter(a => a.k === 'water').map(a => a.o), ...PLAN_DISTRICTS.flatMap(d => d.sea)];
     const clear = [...vehicles.map(v => ({...local(v.x, v.z), r: 20})), {...local(AIR.heli.x, AIR.heli.z), r: 200}, {...local(SKY_TARGET.x, SKY_TARGET.z), r: 30}, ...(rides ? rides.keepOut.map(k => ({...local(k.x, k.z), r: k.r + 12})) : []),
-      ...JOB_SIGNS.map(j => ({...local(j.x, j.z), r: 12})), ...Object.values(LIC_SIGNS).map(j => ({...local(j.x, j.z), r: 12})), ...(mgl ? mgl.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 10})) : []), ...(places ? places.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 6})) : [])];
+      ...JOB_SIGNS.map(j => ({...local(j.x, j.z), r: 12})), ...Object.values(LIC_SIGNS).map(j => ({...local(j.x, j.z), r: 12})), ...(mgl ? mgl.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 10})) : [])];
     return window.GameHelipads.plan({areas, water, clear, ok: (x, s) => {
       const p = toWorld(x, s), h = heightAt(p.x, p.z);
       if (cc && cc.cutsGround(p.x, p.z)) return false;
@@ -432,7 +432,10 @@
     // Left out: the ones on the helicopter pad, the firepit, the skydivers' target, a bike dock, a job or licence sign, the driving
     // test's route, the airstrip, or a vehicle that is there already.
     const clear = [lp(AIR.heli.x, AIR.heli.z, 16), ...HELIPADS.map(p => ({x: p.x, s: p.s, r: 16})),lp(FIRE_POS.x, FIRE_POS.z, 10), lp(SKY_TARGET.x, SKY_TARGET.z, 14), ...(rides ? rides.keepOut.map(k => lp(k.x, k.z, k.r + 2)) : []),
-      ...JOB_SIGNS.map(j => lp(j.x, j.z, 3)), ...Object.values(LIC_SIGNS).map(j => lp(j.x, j.z, 3)), ...(mgl ? mgl.keepClear().map(k => lp(k.x, k.z, k.r)) : []), ...(places ? places.keepClear().map(k => lp(k.x, k.z, k.r)) : [])];// minigolf lanes, gates, kiosks, the bar's door (issue #114)
+      ...JOB_SIGNS.map(j => lp(j.x, j.z, 3)), ...Object.values(LIC_SIGNS).map(j => lp(j.x, j.z, 3)), ...(mgl ? mgl.keepClear().map(k => lp(k.x, k.z, k.r)) : [])];// minigolf lanes, gates, kiosks, the bar's door (issue #114)
+    // The walk-in places' doors (issue #200) are not in that list: a vehicle in front of one keeps its number but stays empty
+    // (refused in ok below), so every vehicle after it keeps its number too (issue #197: PR #207 had dropped one, 9232 -> 9231).
+    const placeDoors = places ? places.keepClear() : [], atDoor = q => placeDoors.some(k => Math.hypot(k.x - q.x, k.z - q.z) < k.r + (q.small ? .5 : (q.L || 4) / 2));
     const course = [GL.COURSES.road.start, ...GL.COURSES.road.gates.map(q => q.p)], lines = course.slice(1).map((q, i) => ({p: [...course[i], ...q], r: 8}));
     {const a = local(AIR.plane.x, AIR.plane.z), b = local(AIR.plane.x - Math.sin(AIR.plane.yaw) * 300, AIR.plane.z - Math.cos(AIR.plane.yaw) * 300);lines.push({p: [a.x, a.s, b.x, b.s], r: 20});}
     const taken = vehicles.flatMap(v => [].concat(v.footprint())).filter(f => f.points.length === 4).map(f => f.points.flatMap(q => {const l = local(q.x, q.z);return [l.x, l.s];}));
@@ -444,6 +447,7 @@
     const bikes = window.GameBikes ? window.GameBikes.create({T, lib, audio, VH}) : null;
     fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
+      if (atDoor(q)) {fleet.voidAtDoors = (fleet.voidAtDoors || 0) + 1;return false;}// in front of a shop's door: an empty number
       // not in a bus or tram lane (issue #111): the bus's swept path and the car's half width (a refused place keeps its number)
       if (transit && !q.small && transit.keepClear(q.x, q.z, (q.W || 1.8) / 2, .15)) {transit.parked.fleet = (transit.parked.fleet || 0) + 1;return false;}
       const f = {x: -Math.sin(q.yaw), z: -Math.cos(q.yaw)}, r = {x: -f.z, z: f.x}, h = heightAt(q.x, q.z), a = q.L * .45, b = q.W * .45;
@@ -758,6 +762,7 @@
     return best;
   }
   function findPrompt() {
+    if (player.mode === 'look') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197)
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
     if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board') return null;
@@ -770,7 +775,7 @@
     // A chair in your hands (flat 501, issue #116): □ puts it down.
     {const lp = living && living.busy ? living.prompt(null, player) : null;if (lp) return lp;}
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
-    {const o = lookTarget();if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
+    {const o = lookTarget();if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
@@ -792,6 +797,7 @@
     {const tp = transit && transit.prompt(player);if (tp) return tp;}
     {const lp = licPrompt();if (lp) return lp;}
     {const bp = bedPrompt();if (bp) return bp;}
+    {const wp = wardrobe && wardrobe.homePrompt(player, wardrobeList());if (wp) return wp;}
     const v = nearestVehicle();
     if (v) {
       const i = vehicles.indexOf(v), drv = mp.occupant(i, 'd'), free = freeSeat(v);
@@ -863,12 +869,13 @@
     if (v.parts && v.parts.hands) v.parts.hands.visible = on;
     if (v.levers) v.levers.forEach(l => {if (l.userData.hand) l.userData.hand.visible = on;});
   }
-  let ownAv = null, ownDrone = null;
+  let ownAv = null, ownDrone = null, wardrobe = null;// wardrobe: clothes shops, barbers and your look (issue #197), made at the end
   const ownQ = new T.Quaternion(), ownE = new T.Euler(0, 0, 0, 'YXZ');
   function ownAvatar() {
     const slot = mySeat();
     if (ownAv && ownAv.slot !== slot) {scene.remove(ownAv.group);ownAv.dispose();ownAv = null;}// online you got a new slot (jacket colour)
     if (!ownAv) {ownAv = window.GameAvatars.create({T, lib}).avatar(slot, '');ownAv.slot = slot;ownAv.group.visible = false;scene.add(ownAv.group);}
+    if (wardrobe) ownAv.look(wardrobe.look);// your look (issue #197; the figure only changes when the look does)
     return ownAv;
   }
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
@@ -1558,6 +1565,24 @@
     if (beds.isSpawn(b.id)) return {text: '🛏 Your spawn point · □ Reset it (start by Haarklous plass 17A again)', act: () => {beds.reset();audio.sfx('click', {gain: .5});notice('Spawn point reset: you start by the street door of Haarklous plass 17A again.', 4);}};
     return {text: '□ Sleep here – set spawn point', act: () => beds.sleep(b, {x: player.x, y: player.feet, z: player.z, yaw: player.yaw}, () => notice(`Spawn point set: ${b.name}. You start here, and wake up here after a knock-out.`, 5))};
   }
+  // Your look on your own figures (third person, skydiving) and on your first-person hands and sleeves (issue #197).
+  function dressMe(look) {
+    if (ownAv) ownAv.look(look);if (skyd.body) skyd.body.look(look);
+    const L = window.GameLook, A = L.decode(look), top = L.TOPS[A[L.F.top]], topHex = A[L.F.topCol] ? L.CLOTH[A[L.F.topCol]][1] : window.GameAvatars.slotColor(mySeat());
+    if (lib.dressHands) lib.dressHands({skin: L.SKINS[A[L.F.skin]][1], top: topHex, bare: !!top.short});
+  }
+  // The wardrobes you can use: the cupboards of your flat at Haarklous plass 17A (hall and bedroom), and the one in a flat you own.
+  function wardrobeList() {
+    const out = [], B = window.GameBeds;if (!B) return out;
+    for (const f of (window.APARTMENT && window.APARTMENT.proposal && window.APARTMENT.proposal.furniture) || []) if (f.id === 'wardrobe' || f.id === 'entry-cupboard') out.push({id: '17a-' + f.id, name: 'Haarklous plass 17A', y: 0, pts: B.bedQuad(f.x, f.z, f.width, f.depth, f.rotation || 0)});
+    if (homes && homeReg.mine && homes.built && homes.built.has(homeReg.mine) && homes.wardrobesOf) out.push(...homes.wardrobesOf(homeReg.mine));
+    return out;
+  }
+  // My look from the pause menu (R2 / L, or its button): the wardrobe screen with what you own, wherever you are on foot.
+  function openLook() {
+    if (!wardrobe) return;if (player.mode !== 'foot') {notice('Stand on your feet to change your look.', 3);return;}
+    setPaused(false);wardrobe.open('wardrobe', {});
+  }
   function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') !== 'off';} catch {return true;}}
   $('startButton').onclick = begin;
   // The controls (issue #198): "I play with", the controls picture and the "How to play" lists, in both screens, with a cursor for the controller.
@@ -1569,6 +1594,7 @@
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
+  if ($('lookOpen')) $('lookOpen').onclick = () => openLook();// My look (issue #197)
   function renderSettings() {
     $('walletLine').textContent = `Money: ${shops.kr(wallet.money)} · empty bottles: ${wallet.pant} (${shops.kr(wallet.pant * shops.PANT)} at the bottle return)`;
     {const held = window.GameLicences.LICENCES.filter(l => lic.has(l.id)).map(l => l.short);$('licLine').textContent = `Licences (${held.length} of ${lic.total}): ${held.join(', ') || 'none yet'} – the phone (D-pad → / P · Licences) lists them all, where to take the tests, and starts the drone test`;}
@@ -1626,6 +1652,7 @@
       else if (input.pressed.has('r1') || input.pressed.has('badges')) badges.open();
       else if (input.pressed.has('l1') || input.pressed.has('friends')) friends.open();
       else if (input.pressed.has('r3') || input.pressed.has('feed')) feed.open();
+      else if (input.pressed.has('r2') || input.pressed.has('look')) openLook();// My look (issue #197)
       else {
         // The cursor (issue #198): ↑↓ / left stick move, ✕ presses, ←→ change a slider or a choice; the rest keeps its shortcuts.
         for (const b of pauseNav.input(input, dt)) input.pressed.delete(b);
@@ -1720,6 +1747,7 @@
     else if (player.mode === 'kayak') updateKayak(dt, input, dl);
     else if (player.mode === 'board') updateBoard(dt, input, dl);
     else if (player.mode === 'hatch') tunnelClimb(dt, input);
+    else if (player.mode === 'look') wardrobe.update(dt, input, camera);// clothes shops, barbers, the wardrobe (issue #197)
     else updateFoot(dt, input, dl);
     if (penny) penny.tick(dt, input, player);
     if (player.air && player.mode !== 'foot' && player.mode !== 'minigame') {player.air = null;player.jumpY = player.jumpV = 0;}// got into a seat mid-jump
@@ -2145,6 +2173,7 @@
     skyd.ride = null;skyd.beeps = {};player.mode = 'skydive';skyd.chase = false;skyd.chaseCam = null;audio.sfx('throw');audio.rush(0);
     if (!skyd.canopy) {const av = window.GameAvatars.create({T, lib});skyd.canopy = SKY.canopy(T, av.SLOT_COLORS[mySeat() % 12]);skyd.canopy.visible = false;scene.add(skyd.canopy);
       skyd.body = av.avatar(mySeat(), '');skyd.body.group.visible = false;scene.add(skyd.body.group);}// your own body, seen in the outside view
+    if (skyd.body && wardrobe) skyd.body.look(wardrobe.look);// in your look (issue #197)
     if (SKY.tooLow(agl)) {notice(`Too low (${Math.round(agl)} m): the parachute may not open in time – pull now: ✕ / Space!`, 4);return;}
     notice('Freefall! W / stick ↑ lean forward and track, S / ↓ lean back, A/D turn · tricks: □ / E front loop, ○ / C back loop, △ / F barrel roll · ✕ / Space pulls at about 1000 m · R3 / V outside view', 8);
   }
@@ -2339,6 +2368,7 @@
   function localState() {
     const r = v => Math.round(v * 100) / 100, q = v => Math.round(v * 1000) / 1000;
     const s = {p: [r(player.x), r(player.feet + (player.jumpY || 0)), r(player.z)], y: r(player.yaw), st: player.stance, b: beerT > 0 ? 1 : 0};
+    if (wardrobe) {s.lk = wardrobe.look;const ws = wardrobe.netState();if (ws) Object.assign(s, ws);}// your look; in the barber's chair (issue #197)
     if (player.air && player.mode === 'foot') s.j = 1;// in the air: others see the jump pose (issue #144)
     if (player.mode === 'transit' && transit && transit.ride) {Object.assign(s, transit.localState());s.st = transit.ride.standing ? 'stand' : 'sit';}// standing: walking through the vehicle (issue #142)
     if ((player.mode === 'vehicle' || player.mode === 'passenger') && player.vehicle) {s.v = vehicles.indexOf(player.vehicle);s.s = player.mode === 'vehicle' ? 'd' : player.seat || 'p';}
@@ -2713,6 +2743,7 @@
       else {const showWatch = watch.update(dt), showPhoto = photo.active && !photo.gallery && photo.raised < .5;photo.model.visible = showPhoto;if (showPhoto || showWatch || paintball?.marker.visible || prophunt?.marker?.visible || arsenal?.viewVisible) {renderer.clearDepth();renderer.render(overlayScene, overlayCamera);}}
     }
     renderer.autoClear = true;
+    if (wardrobe && !forPhoto) wardrobe.render(renderer);// the preview of your figure in a clothes shop or the wardrobe (issue #197)
     // Drunk: blur and a drifting double image.
     const dl = drunkLevel();
     const boostFilter = !boost ? '' : boost.kind === 'speed' ? ' saturate(1.35) contrast(1.06)' : boost.kind === 'jump' ? ' hue-rotate(-14deg) saturate(1.25)' : ' saturate(.35) contrast(1.15) brightness(.96)';
@@ -3014,6 +3045,15 @@
       sit: sitDown, sitTaken: id => mp.sitTaken(id), take: (shop, pr, price) => takeProduct(shop, pr, price), payAt, basket: s => basket.filter(b => b.shop === s), products: () => shops.products,
       lights: () => light.state ? light.state.lights : 0, visited: (pl, n, of) => notice(`New place: ${pl.name} · ${n} of ${of} places visited`, 4)});
     Object.assign(window.haarklousGame, {places});
+  }
+  // Your look (issue #197): the clothes shops and barbers of the walk-in places, the wardrobe at home and "My look" in the pause menu.
+  if (window.GameWardrobe && window.GameLook) {
+    wardrobe = window.GameWardrobe.create({T, lib, scene, root: view, audio, avatars: window.GameAvatars.create({T, lib}), hooks: {
+      pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, slot: mySeat, sitTaken: id => mp.sitTaken(id), player,
+      places: () => places ? places.places() : [], onLook: dressMe}});
+    if (places) {for (const p of places.places()) if (p.kind === 'clothes' || p.kind === 'barber') p.prompt = wardrobe.placePrompt;placesHooks.dress = wardrobe.dress;}
+    dressMe(wardrobe.look);
+    Object.assign(window.haarklousGame, {wardrobe, lib, openLook});
   }
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});

@@ -20,7 +20,7 @@
  * GameHomes.create({T, lib, homes, towers [{stair, matrix, inverse}] (in SURROUNDINGS.enterable order), xf}) ->
  *   {group, hitboxes (the door plates, userData.homePlate = id), floors, obstacles, voids(t) (world coordinates), byId,
  *    inside(x, z, feet) -> {home, room, u, v} | null, lampAt(x, z, feet), tick(player, dt), setRegistry(reg), doorOf(id),
- *    doorWorld(id), hallSpot(id), bedsOf(id) -> [{id, name, y, pts}] (the flat's beds in world coordinates, issue #185)}
+ *    doorWorld(id), hallSpot(id), bedsOf(id) -> [{id, name, y, pts}] (the flat's beds in world coordinates, issue #185), wardrobesOf(id) (the same for its wardrobe, issue #197)}
  */
 (function (root, factory) {
   const api = factory();
@@ -293,7 +293,13 @@
       return plans.get(id).furniture.filter(f => f.name === 'bed').map((f, k) => ({id: `flat:${id}:${k + 1}`, name: `your bed in ${address(h)}`, y: levelY(h.n) + t.matrix.elements[13],
         pts: [[f.u0, f.v0], [f.u1, f.v0], [f.u1, f.v1], [f.u0, f.v1]].map(([u, v]) => {const p = toTower(h, u, v), w = xf(t.matrix, p.x, p.z);return [w.x, w.z];})}));
     }
-    return {bedsOf, group: root, hitboxes, floors, obstacles, voids: i => voidList[i], byId, plans, inside, lampAt, tick, setRegistry, get registry() {return reg;}, doorOf: id => doors.get(id), doorWorld, hallSpot, built};
+    // The flat's wardrobe (issue #197): the same shape as a bed's record, for the wardrobe prompt in game-wardrobe.js.
+    function wardrobesOf(id) {
+      const h = byId.get(id), t = h && towers[h.t];if (!t) return [];
+      return plans.get(id).furniture.filter(f => f.name === 'wardrobe').map((f, k) => ({id: `wardrobe:${id}:${k + 1}`, name: address(h), y: levelY(h.n) + t.matrix.elements[13],
+        pts: [[f.u0, f.v0], [f.u1, f.v0], [f.u1, f.v1], [f.u0, f.v1]].map(([u, v]) => {const p = toTower(h, u, v), w = xf(t.matrix, p.x, p.z);return [w.x, w.z];})}));
+    }
+    return {bedsOf, wardrobesOf, group: root, hitboxes, floors, obstacles, voids: i => voidList[i], byId, plans, inside, lampAt, tick, setRegistry, get registry() {return reg;}, doorOf: id => doors.get(id), doorWorld, hallSpot, built};
   }
   return {plan, pieces, solids, toTower, levelY, label, address, floorName, money, status, canBuy, refund, create, XL, XA, STOREY, TOP, DOOR, DOOR_H, CEIL, LIN, SELL_BACK};
 });
