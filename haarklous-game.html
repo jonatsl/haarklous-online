@@ -29015,9 +29015,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const yAt = (x, s) => world.yLocal(x, s), toW = (x, s) => world.toWorld(x, s);// yLocal is a world height (ground included)
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
     const area = ring => ring.reduce((a, p, i) => {const q = ring[(i + 1) % ring.length];return a + p[0] * q[1] - q[0] * p[1];}, 0) / 2;
+    // The far copies go into one group, merged at the end into one mesh per material (issue #242: 130 draw calls fewer).
+    const far = new T.Group();far.name = 'Landmark (far)';
     const put = (geo, mat, shadow = true) => {
       const m = new T.Mesh(geo, mat);m.castShadow = m.receiveShadow = shadow;m.userData.noMerge = true;m.name = 'Landmark';world.geoNear.add(m);
-      const f = new T.Mesh(geo, mat);f.name = 'Landmark (far)';world.geoFar.add(f);return m;
+      const f = new T.Mesh(geo, mat);f.name = 'Landmark (far)';far.add(f);return m;
     };
     const canvasTex = (w, h, draw, mw, mh) => {const c = document.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.wrapS = t.wrapT = T.RepeatWrapping;if (mw) t.repeat.set(1 / mw, 1 / mh);t.anisotropy = 8;return t;};
     // Geometry helpers in the local frame (x east, s south; y up). Walls carry uv in metres (u along, v up from vBase).
@@ -29183,6 +29185,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         obstacle([[x - r0, s - r0], [x + r0, s - r0], [x + r0, s + r0], [x - r0, s + r0]], y - 1, y + h);
       }
     }
+    if (lib.mergeStatic) lib.mergeStatic(far, () => false, {share: true});
+    far.traverse(o => {if (o.isMesh) {o.castShadow = false;o.receiveShadow = false;}});// as the copies were
+    world.geoFar.add(far);
     return {obstacles, vehicleObstacles, floors, poi};
   }
   return {create};
