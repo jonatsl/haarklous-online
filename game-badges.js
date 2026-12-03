@@ -86,6 +86,11 @@
     {id: 'skijump-k', icon: '🎿', name: 'K-point', how: 'Land a ski jump at 120 m or more (the red K line) without falling.', kr: 100, test: f => !!f.records.marks?.['skijump-k']},
     {id: 'skijump-hs', icon: '🏔️', name: 'Hill size', how: 'Land a ski jump at 134 m or more (the blue HS line) without falling.', kr: 200, test: f => !!f.records.marks?.['skijump-hs']},
     {id: 'skijump-telemark', icon: '🏅', name: 'Perfect Telemark', how: 'Land a ski jump in a Telemark with style marks of 19 or more from the middle three judges.', kr: 150, test: f => !!f.records.marks?.['skijump-telemark']},
+    // Grefsenkleiva (issue #194): slalom and giant slalom.
+    {id: 'slalom', icon: '🚩', name: 'Through the gates', how: 'Finish a slalom or a giant slalom run in Grefsenkleiva (□ at a start hut at the top of the pistes).', kr: 50, test: f => !!f.records.marks?.slalom},
+    {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
+    {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 33 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
+    {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,

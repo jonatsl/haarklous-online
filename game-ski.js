@@ -38,7 +38,7 @@
     const audio = o.audio || {sfx() {}}, store = o.store || null, kit = Kit.create({T});
     const toW = (x, s) => world.toWorld(x, s), toL = (x, z) => world.toLocal(x, z);
     const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
-    const near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkleiva skiing';farG.name = 'Grefsenkleiva skiing (far)';world.geoNear.add(near);world.geoFar.add(farG);
+    const near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkleiva skiing';farG.name = 'Grefsenkleiva skiing (far)';(world.near || world.geoNear.parent).add(near);(world.far || world.geoFar.parent).add(farG);// world coordinates (geoNear itself is the local frame)
     const obstacles = [], floors = [], poi = [];
     let save = SS.readSave(store), snowWorld = 0, night = 0;
 
