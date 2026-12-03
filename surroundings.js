@@ -659,9 +659,27 @@
       inst.castShadow = true;inst.receiveShadow = true;geoNear.add(inst);
     }
     const poleMat = lib.metal(0x3b3f42, .5), lamps = [];// street lamps (OSM highway=street_lamp); the poles are solid
+    // Oslo's wire-hung lamps: OpenStreetMap maps them where they hang, over the street. A lamp inside a car street's carriageway
+    // hangs from a span wire across the street (no pole, nothing solid): 148 of the old square's 389 lamps stood as poles in the
+    // lanes, and a car hit one every 25 m in Vogts gate (issue #226). streetLamps: every lamp with its head's height (night lights).
+    const streetLamps = [], HUNG = 6.4, wireMat = lib.metal(0x1d1f21, .6);
+    const crossDir = (x, s) => {// the direction across the nearest car street at (x, s), and its half-width
+      let best = null;for (const o of streets.near(x, s, [])) {const c = streets.chains[o.c];if (c && !c.path && (!best || Math.abs(o.y) < Math.abs(best.o.y))) best = {o, c};}
+      if (!best) return null;const c = best.c, t = Math.max(0, Math.min(c.L - .01, best.o.t));let k = 0;while (k < c.p.length / 2 - 2 && c.cum[k + 1] < t) k++;
+      const dx = c.p[k * 2 + 2] - c.p[k * 2], ds = c.p[k * 2 + 3] - c.p[k * 2 + 1], l = Math.hypot(dx, ds) || 1;return {nx: -ds / l, ns: dx / l, hw: (c.w || 6) / 2};
+    };
     for (let i = 0; i < data.lamps.length; i += 2) {
       if (inHole(data.lamps[i], data.lamps[i + 1]) || !offPath(data.lamps[i], data.lamps[i + 1], .2)) continue;
-      const x = data.lamps[i], s = data.lamps[i + 1], y = yLocal(x, s);lamps.push({x, s});
+      const x = data.lamps[i], s = data.lamps[i + 1], y = yLocal(x, s), across = streets.classAt(x, s) === streets.C.ROAD ? crossDir(x, s) : null;
+      if (across) {
+        streetLamps.push({x, s, h: HUNG + .05});
+        const head = new T.Mesh(new T.CylinderGeometry(.25, .12, .25, 10), poleMat);head.position.set(x, y + HUNG, s);geoNear.add(head);
+        const span = 2 * (across.hw + 4.5), wire = new T.Mesh(new T.CylinderGeometry(.012, .012, span, 4), wireMat);
+        wire.position.set(x, y + HUNG + .45, s);wire.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(across.nx, 0, across.ns));geoNear.add(wire);
+        const drop = new T.Mesh(new T.CylinderGeometry(.012, .012, .35, 4), wireMat);drop.position.set(x, y + HUNG + .29, s);geoNear.add(drop);
+        continue;
+      }
+      lamps.push({x, s});streetLamps.push({x, s, h: 5.05});
       const pole = new T.Mesh(new T.CylinderGeometry(.05, .07, 5, 8), poleMat);pole.position.set(x, y + 2.5, s);pole.castShadow = true;geoNear.add(pole);
       const head = new T.Mesh(new T.CylinderGeometry(.25, .12, .25, 10), poleMat);head.position.set(x, y + 5, s);geoNear.add(head);
     }
@@ -1166,7 +1184,7 @@
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
       water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
       land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
-    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
+    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
       west: westWorld, districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill, facadeFills};
   }
   return {create, walkRects, openEdges, PLAY_HALF};
