@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Realistic trees everywhere (issue #229, branch `feat/real-trees`): every tree in the game comes from one tree library: Norway spruces, Scots pines, birches, limes, maples and chestnuts, each in 2-4 shapes, with a real trunk and branches, painted needles and leaves, and its own size, lean and turn. Near you the full trees sway in the wind; further away pictures of the same trees. Snow lies on the conifers; with the real time of year the leaves turn in autumn and the broadleaf trees are bare in winter.
+- Realistic trees everywhere (issue #229, branch `feat/real-trees`, PR #233): every tree in the game comes from one tree library: Norway spruces, Scots pines, birches, limes, maples and chestnuts, each in 2-4 shapes, with a real trunk and branches, painted needles and leaves, and its own size, lean and turn. Near you the full trees sway in the wind; further away pictures of the same trees. Snow lies on the conifers; with the real time of year the leaves turn in autumn and the broadleaf trees are bare in winter.
 - Odd jobs (issue #225, branch `feat/job-posters`, PR #232): job boards round the city (paper posters, poster columns, park notice boards and digital screens at 16 real places; □ opens the list, ✕ takes a job) with fifteen small jobs: a rat hunt by Akerselva with an air rifle, a rat catcher with a shovel and a sack (delivered to Rotte-Ragnar's cargo bike), bottle collecting, dog walking, a paper round, parking warden, graffiti cleaning, flyers, Christmas trees (December), snow or leaves, river clean-up by kayak, removal boxes, a lost cat, street music and a hot dog stand. Paid in game money; best shifts saved; four badges.
 - No invisible walls across streets (issue #226, branch `fix/vogts-wall`, PR #230): Vogts gate is open end to end (its old wall went on 4 Nov); the metro tunnel mouths no longer stand across Trondheimsveien by Sinsen and Grefsenveien at Storo; street lamps that hang over the street on a wire no longer stand as poles in the lanes; a test walks every street of the map and fails on a wall across one.
 
@@ -134,7 +134,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - The "before" build is main before PR #230 (lamps on wires).
 - **Checked:** screenshots at home, Torshovparken, Birkelunden (day, snow, night), Grefsenkollen (photo view, night with snow), the ski slope, inside the forest, the hill from the city, Majorstuen, Holmenkollen and from a helicopter (the real date is December, so the broadleaf trees are bare there), and every model in a small test page (summer leaves, winter, night, 2 km away, from the air); the whole suite after merging main (537 tests pass); the load check (vehicles 12,598).
 - **Not done:** no summer picture inside the game itself (summer only in the test page); trees cost more triangles inside the forest and from a helicopter over it; the arena's own tree solids and the prop hunt trees' hit boxes are as before.
-- **Status:** branch `feat/real-trees`, pull request open (not merged, not deployed).
+- **Status:** branch `feat/real-trees`, PR #233 (https://github.com/jonatsl/haarklous-online/pull/233), open (not merged, not deployed).
 
 ### 2026-12-03 · Odd jobs: job boards round the city and fifteen jobs (issue #225)
 - **What:**
