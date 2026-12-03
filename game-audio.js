@@ -303,6 +303,16 @@
         case 'harmonica': for (let i = 0; i < 6; i++) {const f = [392, 440, 494, 440, 392, 523][i];tone(f, f, .06, .03, .22, 'sawtooth', t + i * .2);tone(f * 2, f * 2, .03, .03, .2, 'square', t + i * .2);}break;
         case 'bark': for (let i = 0; i < 2; i++) {tone(520, 260, .16, .005, .09, 'sawtooth', t + i * .22);burst(900, 2, .12, .002, .06, 'bandpass', t + i * .22);}break;
         case 'flap': for (let i = 0; i < 10; i++) burst(rand(700, 1600), 1.2, .09, .004, .05, 'bandpass', t + i * rand(.03, .07));break;
+        // The odd jobs (issue #225): a rat's squeak, a cat's meow, the air rifle, a shovel's bonk and swish, a puff, a thrown paper, scrubbing.
+        case 'squeak': for (let i = 0; i < 2; i++) tone(rand(2600, 3400), rand(3600, 4400), .05, .004, .07, 'triangle', t + i * rand(.08, .12));break;
+        case 'meow': tone(520, 760, .07, .08, .25, 'sawtooth');tone(760, 430, .06, .02, .35, 'sawtooth', t + .3);burst(1400, 2, .03, .05, .5, 'bandpass');break;
+        case 'airgun': burst(2600, .8, .3, .001, .06, 'highpass');burst(700, 1.2, .18, .002, .05);tone(900, 300, .06, .001, .04, 'triangle');break;
+        case 'bonk': tone(420, 160, .3, .002, .16, 'triangle');burst(900, 1.5, .25, .002, .08, 'lowpass');tone(1900, 1500, .05, .002, .2, 'sine', t + .02);break;
+        case 'swish': burst(1500, .7, .16, .03, .16, 'bandpass');break;
+        case 'puff': burst(900, .6, .2, .01, .3, 'lowpass');burst(3000, .8, .06, .02, .2, 'highpass');break;
+        case 'paper': burst(2200, .8, .14, .01, .12, 'bandpass');burst(400, 1, .1, .003, .06, 'lowpass', t + .5);break;
+        case 'scrub': for (let i = 0; i < 3; i++) burst(rand(2500, 4200), 1.5, .07, .01, .06, 'bandpass', t + i * .07);break;
+        case 'pluck': {const f = opts.freq || 330;tone(f, f * .995, .14, .003, .7, 'triangle');tone(f * 2, f * 1.99, .04, .003, .35, 'sine');}break;
         case 'mushroom': tone(1320, 1980, .07, .005, .25, 'sine');tone(1760, 2640, .05, .005, .3, 'sine', t + .08);break;
         case 'learn': for (let i = 0; i < 8; i++) tone(440 * Math.pow(2, i / 4), 440 * Math.pow(2, i / 4) * 1.02, .06, .02, .6, 'sine', t + i * .07);burst(5000, 1, .08, .3, .8, 'highpass', t + .2);break;
         case 'levitate': tone(300, 620, .07, .2, .7, 'sine');burst(2200, .6, .06, .25, .6, 'bandpass');break;
