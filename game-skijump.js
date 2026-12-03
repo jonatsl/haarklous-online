@@ -311,6 +311,12 @@
     // ---------------- game-main's hooks ----------------
     function rideTick(dt, input, camera) {
       if (!ride) return {done: true, at: null};
+      if (ride.kind === 'view') {// a fixed camera for the tests' pictures (test.view)
+        const v = ride.v, e = toW(v.d, v.y, v.o), a = toW(v.ld, v.ly, v.lo);camera.position.set(e.x, e.y, e.z);camera.lookAt(a.x, a.y, a.z);
+        if (camera.fov !== (v.fov || 70)) {camera.fov = v.fov || 70;camera.updateProjectionMatrix();}
+        if (input.pressed.has('circle')) {ride = null;return {done: true, at: {x: e.x, z: e.z, y: undefined, yaw: yawDown}};}
+        return {x: e.x, y: e.y - 1.6, z: e.z, yaw: yawDown};
+      }
       return ride.kind === 'lift' ? liftTick(dt, input, camera) : jumpTick(dt, input, camera);
     }
     function netState() {
@@ -328,7 +334,7 @@
       poseRemote: (av, st, g, dt, key) => kit.poseRemote(av, st, g, dt, key), drop: key => kit.drop(key), end,
       get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, get phase() {return ride && ride.J ? ride.J.phase : null;}, hill: H, model: M, get save() {return save;},
       atTop: (x, z) => {const q = F.J(x, z);return q.d > M.PLATFORM.d0 && q.d < M.PLATFORM.d1 && q.o > M.PLATFORM.o0 && q.o < M.PLATFORM.o1;},
-      stats: () => ({...M.stats(), gate, cam}), test: {get ride() {return ride;}, startJump, startLift, setGate(g) {gate = clamp(g, 1, I.gates);}, setCam(c) {cam = c;}}};
+      stats: () => ({...M.stats(), gate, cam}), test: {get ride() {return ride;}, startJump, startLift, view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, toW, setGate(g) {gate = clamp(g, 1, I.gates);}, setCam(c) {cam = c;}}};
   }
   return {create, readSave, record, badgesFor, prize, STORE};
 });

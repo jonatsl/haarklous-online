@@ -8,7 +8,7 @@
  * SkiJump.hill(J) -> {groundY(d), slope(d) (radians, + = falling), arcAt(d) (official distance: along the profile from d 0),
  *   dAtArc(m), K, HS, Kd, HSd, inrun: {length, at(sb) -> {d, y, a (radians below horizontal), r (radius or Infinity)},
  *   gateSb(g), gates, refGate}}; sb = metres along the in-run up from the edge.
- * SkiJump.Jump(hill, opts) -> a jump: start(gate, wind), step(dt, input) -> events; input {crouch 0..1, balance -1..1 (left / right
+ * SkiJump.Jump(hill, {rng, seed, wind(t)}) -> a jump: start(gate, seed), step(dt, input) -> events; input {crouch 0..1, balance -1..1 (left / right
  *   on the in-run), lean -1..1 (+ = forward over the skis), vee 0..1 (open the V), roll -1..1, takeoff (pressed), land: 'telemark' |
  *   'two' (pressed), brake 0..1}; state: phase 'bar' | 'inrun' | 'air' | 'landed' | 'fall' | 'done', d, y, o, v (in-run / out-run speed),
  *   vd, vy, vo (air), alpha (deg, angle of attack), vee (deg), rollDeg, crouch, wind {head, side}, result (after the landing).
@@ -101,9 +101,9 @@
     const rng = opts.rng || Math.random;
     const j = {phase: 'bar', d: 0, y: 0, o: 0, v: 0, vd: 0, vy: 0, vo: 0, alpha: 45, vee: 0, rollDeg: 0, crouch: 0, balance: 0, sb: 0, gate: INRUN.refGate,
       t: 0, wind: {head: 0, side: 0}, windSum: 0, windT: 0, events: [], result: null, flight: null, take: null, prep: null, edgeT: null, pressT: null, airT: 0, maxH: 0};
-    let windF = Wind(opts.seed || 1), aState = 0, rState = 0;
+    let windF = opts.wind ? {at: opts.wind} : Wind(opts.seed || 1), aState = 0, rState = 0;// opts.wind(t) -> {head, side, gust}: a set wind (tests)
     j.start = (gate = INRUN.refGate, seed) => {
-      if (seed != null) windF = Wind(seed);
+      if (seed != null && !opts.wind) windF = Wind(seed);
       Object.assign(j, {phase: 'bar', gate: clamp(Math.round(gate), 1, INRUN.gates), t: 0, v: 0, vd: 0, vy: 0, vo: 0, o: 0, alpha: 45, vee: 0, rollDeg: 0, crouch: .5, balance: 0,
         windSum: 0, windT: 0, result: null, take: null, prep: null, edgeT: null, pressT: null, airT: 0, maxH: 0,
         flight: {aErr: 0, rErr: 0, n: 0, worst: 0}});
@@ -126,7 +126,7 @@
       const dist = Math.floor(H.arcAt(j.d) * 2) / 2;
       const prep = j.prep, lead = prep ? j.t - prep.t : 0;
       let fall = false, why = '';
-      const tol = prep && prep.kind === 'two' ? 9 : 8.2;
+      const tol = prep && prep.kind === 'two' ? 9.4 : 8.6;
       if (!prep || lead < .08) {fall = true;why = prep ? 'late' : 'no landing';}
       else if (Math.abs(j.rollDeg) > 16) {fall = true;why = 'leaning';}
       else if (vn > tol) {fall = true;why = 'too hard';}
@@ -167,15 +167,16 @@
         aState += ((rng() - .5) * 6 + gust * 2.2 - aState) * Math.min(1, dt * 1.5);
         const lean = clamp(input.lean || 0, -1, 1);
         j.alpha += ((j.alpha - 34) * .45 - lean * 32 + aState * (1 - prep)) * dt;
-        if (prep) j.alpha += (58 - j.alpha) * Math.min(1, dt * 5) * prep;// opening up for the landing
+        if (prep) j.alpha += (46 - j.alpha) * Math.min(1, dt * 5) * prep;// opening up for the landing
         j.alpha = clamp(j.alpha, -5, 80);
         j.vee += ((j.prep ? 8 : 6 + 34 * clamp(input.vee || 0, 0, 1)) - j.vee) * Math.min(1, dt * 4);
         rState += ((rng() - .5) * 9 + w.side * 3 + gust * 3 - rState) * Math.min(1, dt * 1.2);
         j.rollDeg = clamp(j.rollDeg + (j.rollDeg * .35 + rState * .6 - clamp(input.roll || 0, -1, 1) * 45) * dt, -60, 60);
         // Forces in the plane of the hill (d, y) plus the side drift.
-        const ad = j.vd + w.head, ay = j.vy, ao = j.vo - w.side * .3, V = Math.hypot(ad, ay) || 1, h = j.y - H.groundY(j.d);
+        // the wind blows along the hill (up it: head wind, down it: tail wind), so a head wind also lifts
+        const ws = clamp(H.slope(Math.max(0, j.d)), 0, .7), ad = j.vd + w.head * Math.cos(ws), ay = j.vy - w.head * Math.sin(ws), ao = j.vo - w.side * .3, V = Math.hypot(ad, ay) || 1, h = j.y - H.groundY(j.d);
         const q = .5 * RHO * V * V, cr = Math.cos(j.rollDeg * RAD);
-        const L = q * lift(j.alpha, j.vee) * cr * groundEffect(h) * (1 - prep * .5), Dr = q * drag(j.alpha, j.vee) * (1 + prep * .25);
+        const L = q * lift(j.alpha, j.vee) * cr * groundEffect(h) * (1 - prep * .15), Dr = q * drag(j.alpha, j.vee) * (1 + prep * .15);
         const fd = (-ad / V) * Dr + (-ay / V) * L, fy = (-ay / V) * Dr + (ad / V) * L;
         j.vd += fd / MASS * dt;j.vy += (fy / MASS - G) * dt;
         j.vo += (q * lift(j.alpha, j.vee) * Math.sin(j.rollDeg * RAD) * .25 / MASS - ao * .35) * dt;

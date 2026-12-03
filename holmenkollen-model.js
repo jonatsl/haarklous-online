@@ -34,6 +34,7 @@
   const MUSEUM = {d0: -106, d1: -84, o0: -17, o1: -4.5, door: [-96, -93.5], height: 6};
   const CABIN = {d: -93.5, o: -5.5, w: 2, l: 2.4};// the lift's glass cabin on the tower's left side
   const DECK = {o0: -2.8, o1: 2.8, track: -.9};
+  const clamp01 = v => Math.max(0, Math.min(1, v));
   const insideRect = (r, d, o) => d >= r.d0 && d <= r.d1 && o >= r.o0 && o <= r.o1;
   const hash = n => {let h = (n | 0) ^ 0x9e3779b9;h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);return ((h ^ (h >>> 16)) >>> 0) / 4294967296;};
 
@@ -54,14 +55,14 @@
     const F = frameOf(data), J = data.jump;
     // Trees: none on the hill, the in-run or round the tower.
     d.trees = d.trees.filter(t => {const q = F.toJ(t.x, t.s);return !(q.d > -130 && q.d < 260 && Math.abs(q.o) < halfWidth(q.d) + 28);});
-    // The ground under the landing hill and the out-run: the hill's profile less 0.35 m (eased into the real ground 10 m beyond its sides).
+    // The ground under the landing hill and the out-run: the hill's profile less 0.35 m (3 m beyond its sides too, then eased into the real ground over 21 m).
     if (hillY) {
       const rel0 = J.groundAsl + 3 + d.seaRel;// the take-off edge (the table's top) relative to the stair door
       let n = 0;
       for (let j = 0; j < d.ns; j++) for (let i = 0; i < d.nx; i++) {
         const x = d.x0 + i * d.step, s = d.s0 + j * d.step, q = F.toJ(x, s);if (q.d < -2 || q.d > 200) continue;
-        const w = halfWidth(q.d), out = Math.abs(q.o) - w;if (out > 10) continue;
-        const want = rel0 + hillY(Math.max(0, q.d)) - .35, k = j * d.nx + i, t = Math.max(0, out) / 10, e = t * t * (3 - 2 * t);
+        const w = halfWidth(q.d), out = Math.abs(q.o) - w;if (out > 24) continue;
+        const want = rel0 + hillY(Math.max(0, q.d)) - .35, k = j * d.nx + i, t = clamp01((out - 3) / 21), e = t * t * (3 - 2 * t);
         d.h[k] = want + (d.h[k] - want) * e;n++;
       }
       return {shaped: n};
@@ -130,7 +131,7 @@
     const iceMat = std({color: 0xf4f8fb, roughness: .18, metalness: 0});
     // The landing hill: grey stripes (the mats' rows, or groomed snow) tinted green in summer and white with snow (update()).
     const matTex = canvasTex(128, 128, (x, w, h) => {x.fillStyle = '#d8d8d8';x.fillRect(0, 0, w, h);for (let i = 0; i < 16; i++) {x.fillStyle = i % 2 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.12)';x.fillRect(i * 8, 0, 8, h);}for (let k = 0; k < 900; k++) {x.fillStyle = `rgba(0,0,0,${Math.random() * .08})`;x.fillRect(Math.random() * w, Math.random() * h, 1, 3);}}, true);
-    const SUMMER = new T.Color(0x4f8f45), WINTER = new T.Color(0xf6f9fb);
+    const SUMMER = new T.Color(0x3e6b38), WINTER = new T.Color(0xf6f9fb);
     const hillMat = std({map: matTex, color: SUMMER.clone(), roughness: .85, emissive: 0xffffff, emissiveIntensity: 0});hillMat.userData.noSnow = true;
     const lineMat = c => {const m = std({color: c, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4});m.userData.noSnow = true;return m;};
     const wood = lib.wood ? lib.wood(0x3b2a1c, .85) : std({color: 0x3b2a1c});
@@ -400,7 +401,7 @@
     };
     let chapelInfo = null, hotelInfo = null;
     if (data.chapel) {const ring = pairs(data.chapel), r = area(ring) > 0 ? ring : ring.slice().reverse(), w = fitWings(r, 1)[0];chapelInfo = timberHouse(r, 5.5, 'Holmenkollen kapell', [w], 1.6, {at: [w.c[0] + w.u[0] * (w.L / 2 - 2.5), w.c[1] + w.u[1] * (w.L / 2 - 2.5)], h: 9, spire: 11});poi.push({x: w.c[0], s: w.c[1], label: 'Holmenkollen kapell', glyph: '⛪', color: '#5d4037'});}
-    if (data.hotel) {const ring = pairs(data.hotel), r = area(ring) > 0 ? ring : ring.slice().reverse(), main = fitWings(r, 1)[0];hotelInfo = timberHouse(r, 11, 'Holmenkollen Park hotel', [{...main, W: Math.min(main.W, 22) * .9}, ...fitWings(r, 3).map(w => ({...w, L: Math.min(w.L, 18)}))], 1.15);poi.push({x: main.c[0], s: main.c[1], label: 'Holmenkollen Park hotel', glyph: '🏨', color: '#5d4037'});}
+    if (data.hotel) {const ring = pairs(data.hotel), r = area(ring) > 0 ? ring : ring.slice().reverse(), main = fitWings(r, 1)[0];hotelInfo = timberHouse(r, 10, 'Holmenkollen Park hotel', [{...main, W: Math.min(main.W, 15) * .9}, ...fitWings(r, 3).map(w => ({...w, L: Math.min(w.L, 11), W: Math.min(w.W, 10)}))], .95);poi.push({x: main.c[0], s: main.c[1], label: 'Holmenkollen Park hotel', glyph: '🏨', color: '#5d4037'});}
 
     // ---------------- The spruce forest (the mask planted like Grefsenkollen's) ----------------
     const GG = W.GameGrefsen, Fm = data.forest && GG ? GG.forest(data.forest) : null, DETAIL_R = 200;
@@ -485,7 +486,7 @@
       }
     }
     const stats = () => ({floors: floors.length, obstacles: obstacles.length, trees: cheap.length ? cheap[0].count : 0, detail: detail ? detail.count : 0, lobbyY, gTower, chapel: chapelInfo, hotel: hotelInfo});
-    return {group: near, far: farG, jg, frame: {W: Wp, J, Y0, yaw, yRel, yRelNat, L: F.L, toJ: F.toJ}, deckY, obstacles, floors, poi, spots, gateBar, cabin, CABIN, PLATFORM, HOUSE, MUSEUM, TOWER, lobbyY,
+    return {group: near, far: farG, jg, frame: {W: Wp, J, Y0, yaw, yRel, yRelNat, L: F.L, toJ: F.toJ}, deckY, obstacles, floors, poi, spots, gateBar, cabin, CABIN, PLATFORM, HOUSE, MUSEUM, TOWER, DECK, lobbyY,
       update, solids, stats};
   }
   return {halfWidth, hillRing, TOWER, PLATFORM, HOUSE, STAIR, MUSEUM, CABIN, DECK, insideRect, frameOf, prepare, create};
