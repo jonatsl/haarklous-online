@@ -475,7 +475,8 @@
     let fillT = 0;
     function update(camera, dt = 0, {snow = 0, night = 0} = {}) {
       const p = world.toLocal(camera.position.x, camera.position.z), q = F.toJ(p.x, p.s), dist = Math.hypot(q.d, q.o);
-      jg.visible = dist < 3200;
+      // the near model only where the near camera reaches; the far copy only beyond the near model (it would show through the screens)
+      jg.visible = dist < camera.far + 450;jf.visible = dist > camera.far * .7;
       hillMat.color.copy(SUMMER).lerp(WINTER, Math.min(1, snow * 1.6));hillMat.emissiveIntensity = night * (.12 + .25 * Math.min(1, snow * 1.6));
       for (const m of lampMats) m.emissiveIntensity = night * 2.2;
       if (cheapMats.length) {cheapMats[0].userData.uCut.value.set(DETAIL_R - 8, camera.far);cheapMats[1].userData.uCut.value.set(camera.far * .97, 1e9);}
