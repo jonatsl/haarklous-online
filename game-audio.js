@@ -200,12 +200,14 @@
     }
 
     // ---------- Footsteps ----------
-    const steps = {grass: [700, 1.5, .05, .1], gravel: [3800, 1.2, .1, .07], sand: [1600, 1, .06, .08], asphalt: [2200, 2, .07, .04], wood: [900, 2.5, .09, .05], tile: [3200, 4, .07, .03], stone: [2600, 3.5, .1, .04], metal: [1100, 8, .08, .09], terrain: [900, 1.2, .05, .08]};
+    const steps = {grass: [700, 1.5, .05, .1], gravel: [3800, 1.2, .1, .07], sand: [1600, 1, .06, .08], asphalt: [2200, 2, .07, .04], wood: [900, 2.5, .09, .05], tile: [3200, 4, .07, .03], stone: [2600, 3.5, .1, .04], metal: [1100, 8, .08, .09], terrain: [900, 1.2, .05, .08], snow: [1300, .9, .085, .13]};
     function footstep(surface, inStair = false, softness = 1) {
       if (!ctx || ctx.state !== 'running') return;
       const [freq, q, gain, decay] = steps[surface] || steps.terrain, t = now(), V = voice();softness = fin(softness, 1);
       const n = noise(false), f = ctx.createBiquadFilter(), e = ctx.createGain();f.type = 'bandpass';f.frequency.value = freq * rand(.85, 1.15);f.Q.value = q;n.connect(f).connect(e);vsend(V, e, inStair ? .9 : 0);env(e, t, gain * softness * rand(.8, 1.2), .004, decay);play(V, n, t, t + decay + .05);
       if (surface === 'gravel') for (let i = 1; i < 4; i++) {const n2 = noise(false), f2 = ctx.createBiquadFilter(), e2 = ctx.createGain(), at = t + i * .018;f2.type = 'highpass';f2.frequency.value = 4000;n2.connect(f2).connect(e2);vsend(V, e2);env(e2, at, gain * .6 * softness, .002, .02);play(V, n2, at, at + .04);}
+      // Snow (issue #191): a soft, low press and a short crunch of tiny grains.
+      if (surface === 'snow') for (let i = 0; i < 5; i++) {const n2 = noise(false), f2 = ctx.createBiquadFilter(), e2 = ctx.createGain(), at = t + .012 + i * rand(.012, .022);f2.type = 'bandpass';f2.frequency.value = rand(1700, 2600);f2.Q.value = 1.4;n2.connect(f2).connect(e2);vsend(V, e2);env(e2, at, gain * .55 * softness * rand(.6, 1), .002, .025);play(V, n2, at, at + .05);}
       if (surface === 'wood' || surface === 'stone' || surface === 'tile') {const o = ctx.createOscillator(), e3 = ctx.createGain();o.frequency.value = surface === 'wood' ? 120 : 180;o.connect(e3);vsend(V, e3, inStair ? .9 : 0);env(e3, t, .08 * softness, .003, .07);play(V, o, t, t + .1);}
       commit(V);
     }

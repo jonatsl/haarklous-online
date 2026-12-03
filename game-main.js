@@ -160,17 +160,21 @@
   // dim the sun and grey the sky, fog thickens the haze, rain / sleet / snow fall around you outdoors, the wind blows them and is
   // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day.
   const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.server-smoke.workers.dev/weather');
-  const BASE_LIGHT = {sun: sun.intensity, sky: sky.intensity, fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone()};
+  const BASE_LIGHT = {sun: sun.intensity, sky: sky.intensity, fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), skyColor: sky.color.clone(), groundColor: sky.groundColor.clone()};
   // The near haze is tuned for a 450 m view on foot; when the view reaches further (flying, skydiving) it thins in step,
   // so the ground below is not washed out while the far layer beyond it looks clear.
   let nearFog = scene.fog.density;
   function applyNearFog() {scene.fog.density = nearFog * Math.min(1, 450 / camera.far);}
   let weatherWind = {x: 0, z: 0};
+  // Real light and snow on the ground (issues #190, #191, game-light.js): the sun, sky light, haze, exposure and reflections
+  // follow the time in Oslo when the pause menu's "Real light" is on (off: the fixed day as before); the snow lying grows and
+  // melts with the weather. The city's lights at night (night-lights.js) are drawn as points; lamp pools and your headlights by
+  // the world's own materials (patched at the end of the set-up).
+  const nightLights = window.NightLights ? window.NightLights.create({T, world, renderer}) : null;
+  const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
+    setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
   function applyWeather(w) {
-    const c = w.clouds, wet = ['rain', 'sleet', 'snow'].includes(w.kind) ? w.intensity : 0, overcast = Math.min(1, c * 1.05 + wet * .25 + w.fog * .5);
-    sun.intensity = BASE_LIGHT.sun * (1 - .72 * Math.pow(overcast, 1.3));sky.intensity = BASE_LIGHT.sky * (1 + .12 * overcast);
-    nearFog = BASE_LIGHT.fog * (1 + .8 * overcast) + w.fog * .018 + wet * .0035;applyNearFog();farScene.fog.density = BASE_LIGHT.farFog * (1 + 1.5 * overcast) + w.fog * .002;
-    scene.fog.color.copy(BASE_LIGHT.fogColor).lerp(new T.Color(0xa7aeb5), overcast);farScene.fog.color.copy(scene.fog.color);world.setOvercast(overcast);
+    light.setWeather(w);if (!deepSaved) light.apply();
     // Wind blows toward (from + 180°); north is -s on the map, east is +x.
     const to = (w.windFrom + 180) * Math.PI / 180, lx = Math.sin(to), ls = -Math.cos(to), cT = Math.cos(theta), sT = Math.sin(theta);
     weatherWind = {x: (lx * cT + ls * sT) * w.wind, z: (-lx * sT + ls * cT) * w.wind};
@@ -1479,6 +1483,8 @@
     $('badgesOpen').textContent = `Badges and best scores (${badges.count} of ${badges.total})`;
     $('sensPad').value = sensitivity.pad;$('sensMouse').value = sensitivity.mouse;$('sensPadOut').textContent = sensitivity.pad.toFixed(2) + '×';$('sensMouseOut').textContent = sensitivity.mouse.toFixed(2) + '×';
     $('imagery').checked = imageryWanted();$('quality').value = String(quality);$('minimapOn').checked = map.minimap;
+    $('realLight').checked = light.real;$('snowGround').value = light.snowMode;
+    {const i = light.info(), ph = {day: 'day', civil: 'dusk / dawn', nautical: 'twilight', night: 'night'}[i.phase];$('lightLine').textContent = light.real ? `Oslo time ${light.osloClock()} · ${ph} · snow lying: ${Math.round(i.cover * 100)} %` : `Always day · snow lying: ${Math.round(i.cover * 100)} %`;}
     $('musicVol').value = music.volume;$('musicOut').textContent = music.volume ? Math.round(music.volume * 100) + ' %' : 'off';
     const np = music.position();$('nowPlaying').textContent = np ? `${np.title} (${Math.floor(np.length / 60)}:${String(Math.round(np.length % 60)).padStart(2, '0')} loop)` : '–';
   }
@@ -1486,6 +1492,9 @@
   function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
   $('sensPad').oninput = e => {setSens('pad', +e.target.value);renderSettings();};$('sensMouse').oninput = e => {setSens('mouse', +e.target.value);renderSettings();};
   $('minimapOn').onchange = e => {map.minimap = e.target.checked;};
+  $('realLight').onchange = e => {light.setReal(e.target.checked);renderSettings();};$('snowGround').onchange = e => {light.setSnowMode(e.target.value);renderSettings();};
+  // Settings that came with a log-in (game-progress.js) are read again.
+  window.addEventListener('haarklous-progress', () => {try {const r = localStorage.getItem(window.GameLight.KEYS.real), m = localStorage.getItem(window.GameLight.KEYS.snow);if ((r === 'on') !== light.real) light.setReal(r === 'on');if (m && m !== light.snowMode) light.setSnowMode(m);} catch {}});
   $('imagery').onchange = e => {try {localStorage.setItem('haarklous-aerial-imagery-v1', e.target.checked ? 'on' : 'off');} catch {}world.setImagery(e.target.checked);};
   let quality = 1;try {quality = +(localStorage.getItem('haarklous-quality') ?? 1);} catch {}
   $('quality').onchange = e => {quality = +e.target.value;try {localStorage.setItem('haarklous-quality', String(quality));} catch {}applyQuality();};
@@ -1502,7 +1511,7 @@
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
-    if (!started) {if (input.pressed.has('cross') || input.pressed.has('options')) begin();renderFrame(dt, t);return;}
+    if (!started) {if (input.pressed.has('cross') || input.pressed.has('options')) begin();lightTick(dt, t);renderFrame(dt, t);return;}
     // Global toggles.
     if (input.pressed.has('badges') && !paused && !caseGame?.active && player.mode === 'foot') {setPaused(true);badges.open();input.pressed.delete('badges');}
     if (input.pressed.has('options') && badges.isOpen) {badges.close();input.pressed.delete('options');}
@@ -1529,8 +1538,11 @@
         if (input.pressed.has('left') || input.pressed.has('right')) {music.setVolume(music.volume + (input.pressed.has('right') ? .1 : -.1));renderSettings();}
         if (input.pressed.has('triangle')) openCodePad();if (input.pressed.has('square') && mp.net.code !== mp.net.ownCode) {mp.net.home();notice('Back in your own lobby.', 3);}
         if (input.pressed.has('down')) {map.minimap = !map.minimap;renderSettings();}
+        if (input.pressed.has('up')) {light.setReal(!light.real);renderSettings();}
+        if (input.pressed.has('l2')) {const M = window.GameLight.SNOW_MODES;light.setSnowMode(M[(M.indexOf(light.snowMode) + 1) % M.length]);renderSettings();}
       }
       if (progress.status !== $('acctProgress').textContent) $('acctProgress').textContent = progress.status;
+      lightTick(dt, t);// the light and the snow change behind the pause menu too (its settings show at once)
       renderFrame(0, t);return;
     }
     // Chat: the controller's Share button opens quick chat; keyboard Enter / T opens the text box.
@@ -1645,6 +1657,7 @@
     if (doorsChanged || caseGame?.active) updateDynamic();
     promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || jobs.phone.open || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
     weather.update(dt, camera, {indoor: weatherIndoor, windWorld: weatherWind});
+    lightTick(dt, t);
     ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(musicTrack());}
     // Adaptive resolution keeps the frame rate in the 20–30+ fps range on slower PCs.
     if (fpsAvg < 22) {if (++lowFrames > 90 && pixelRatio > .6) {pixelRatio = Math.max(.6, pixelRatio - .1);renderer.setPixelRatio(pixelRatio);resize();lowFrames = 0;}} else lowFrames = 0;
@@ -1761,7 +1774,9 @@
     else if (cc && cc.inside(player.x, player.z, player.feet)) surface = cc.surfaceAt(player.x, player.z, player.feet);
     else if (inApartment()) {const r = roomAt();surface = r === 'bath' ? 'tile' : r ? 'wood' : 'metal';}
     else if (towerAt(player.x, player.z, player.feet) || catacomb?.state.depth > 0) {surface = 'stone';stair = true;}
-    else {const s = world.surfaceAt(player.x, player.z);surface = s === 'asphalt' ? 'asphalt' : s === 'gravel' ? 'gravel' : s === 'sand' ? 'sand' : 'grass';}
+    else {const s = world.surfaceAt(player.x, player.z);surface = s === 'asphalt' ? 'asphalt' : s === 'gravel' ? 'gravel' : s === 'sand' ? 'sand' : 'grass';
+      // Snow lying (issue #191): it crunches – on the roads and pavements only when there is a lot of it.
+      if (light.snow > (surface === 'asphalt' ? .6 : .3) && Math.abs(player.feet - world.heightWorld(player.x, player.z)) < .7) surface = 'snow';}
     audio.footstep(surface, stair, soft);
   }
   function updateVehicle(dt, input, dl) {
@@ -2515,17 +2530,35 @@
     if (input.pressed.has('l1') && st.inside && player.mode === 'foot') notice(catacomb.toggleLamp() ? 'Torch on · L1 / Q switches it off' : 'Torch off', 2);
     const tDeep = !st.camDeep && !!(transit && transit.deep), deep = st.camDeep || tDeep;
     if (deep) {
-      if (!deepSaved) deepSaved = {fog: scene.fog.color.clone()};
-      if (sun.intensity > 0) {deepSaved.sun = sun.intensity;deepSaved.sky = sky.intensity;sun.intensity = 0;sky.intensity = deepSaved.sky * .15;}
+      // (the same underground light at any time of day: the real light's night colours are put back to the day's here)
+      if (!deepSaved) deepSaved = {};
+      sun.intensity = 0;sky.intensity = BASE_LIGHT.sky * .15;sky.color.copy(BASE_LIGHT.skyColor);sky.groundColor.copy(BASE_LIGHT.groundColor);
       scene.fog.color.setHex(tDeep ? 0x1d1f22 : 0x0a0807);scene.fog.density = tDeep ? .009 : .045;
-    } else if (deepSaved) {
-      if (deepSaved.sun !== undefined) {sun.intensity = deepSaved.sun;sky.intensity = deepSaved.sky;}
-      scene.fog.color.copy(deepSaved.fog);deepSaved = null;applyNearFog();if (weather.state) applyWeather(weather.state);
-    }
+    } else if (deepSaved) {deepSaved = null;light.apply();}
     // Eyes get used to the dark: more exposure deep down.
-    if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;renderer.shadowMap.autoUpdate = !deep;renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : 1.05;}
+    if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;renderer.shadowMap.autoUpdate = !deep;renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : light.exposure;}
   }
   let weatherIndoor = false;
+  // The real light, the snow lying and the night lights, once a frame; the vehicles that show head and tail lights: yours and the
+  // moving ones near you (driven by others, pushed, rolling).
+  const litVehicles = [];
+  // Outdoor places outside the city tiles: snow and lamp pools ('lamps' only where there is a roof you can walk under).
+  const LIGHT_GROUPS = {'Construction site': {lamps: true}, 'Storgata': {lamps: true}, 'Akerselva (kayaking)': {lamps: true}, 'Construction City': {lamps: true, snow: false}, 'Minigolf': {lamps: true, snow: false}};
+  let lightPatchT = .5;
+  function lightPatch() {
+    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
+    each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
+    if (fleet && fleet.material) P(fleet.material, {lamps: true});
+    if (fire) each(fire.group, m => {if (!(m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) && !m.transparent) P(m, {lamps: true});});
+    for (const o of scene.children) if (LIGHT_GROUPS[o.name]) each(o, m => P(m, LIGHT_GROUPS[o.name]));
+  }
+  function lightTick(dt, t) {
+    if ((lightPatchT -= dt) <= 0) {lightPatchT = 4;lightPatch();}
+    const own = player.mode === 'vehicle' ? player.vehicle : null;litVehicles.length = 0;
+    if (light.state && light.state.lights > 0) vehicles.forEach((v, i) => {if (v === own || (v.group.visible && !v.aircraft && (Math.abs(v.speed || 0) > .4 || mp.remoteDriven(i)))) litVehicles.push(v);});
+    light.tick(dt, {camera, indoor: weatherIndoor, deep: deepNow, vehicles: litVehicles, own, time: t});
+    if (!deepNow) renderer.toneMappingExposure = light.exposure;
+  }
   function updateAmbience() {
     const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet);
     const inApt = inFlat(), tw = towerAt(player.x, player.z, player.feet), under = catacomb?.state.depth > .3, r501 = rathkes && rathkes.inside(player.x, player.z, player.feet), homeAt = homes && homes.inside(player.x, player.z, player.feet), indoor = inApt || tw || under || r501 || homeAt || golfIn || policeIn || (arsenal && (arsenal.inHouse(player.x, player.z, player.feet) || (arsenal.bank && arsenal.bank.inside(player.x, player.z, player.feet)))) || shops.shopAt(player, player.feet) || (library && library.inside(player.x, player.z, player.feet)) || gym.zoneAt(player, player.feet) || (cc && cc.indoor(player.x, player.z, player.feet)) ? 1 : player.mode === 'jumpseat' ? .6 : player.mode === 'transit' || (transit && transit.deep) ? .8 : player.vehicle && player.vehicle.kind === 'car' ? .7 : player.vehicle && player.vehicle.aircraft ? .4 : 0;
@@ -2844,6 +2877,11 @@
   }
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});
+  // Real light and snow (issues #190, #191): the outdoor materials get snow on what faces up, the lamp pools and the headlights'
+  // beam (GameLight.patch keeps each material's own shader changes and cache key). Water takes no snow. Run again every few
+  // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
+  lightPatch();
+  Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

@@ -23,7 +23,8 @@
   else root.GameProgress = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1'];
+  // haarklous-real-light-v1 and haarklous-snow-ground-v1: the pause menu's Real light and Snow on the ground (issues #190, #191).
+  const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1', 'haarklous-real-light-v1', 'haarklous-snow-ground-v1'];
   // haarklous-storgata-v1 (issue #65): the quests of the people at Kiwi Storgata and the magic powers you have learned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
     'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', ...SETTINGS];
