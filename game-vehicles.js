@@ -77,6 +77,15 @@
 
     // ---------- Base: terrain following and collision ----------
     const G = 9.81;// gravity, m/s²
+    // Drifting (issue #196): the cars' model is in game-drift.js; hooks.fx (smoke and skid marks) and hooks.grip() (the road's
+    // grip from the weather) are set by the game. Without game-drift.js the cars drive as before.
+    const DR = (typeof window === 'undefined' ? globalThis : window).GameDrift || null, hooks = {fx: null, grip: null};
+    const DR0 = (c, inp, dt) => {
+      const v = c.speed, grip = c.airborne ? 0 : 1, forwardAcc = grip * inp.throttle * Math.max(1, 4.2 - Math.abs(v) * .08), braking = grip * inp.brake * (v > .3 ? 8 : 0), reverse = grip * inp.brake * (v <= .3 ? 2.2 : 0);
+      c.speed = Math.max(-5, Math.min(36, v + (forwardAcc - braking - reverse - v * .03 - grip * Math.sign(v) * .2) * dt));
+      if (grip && Math.abs(c.speed) < .05 && inp.throttle < .05 && inp.brake < .05) c.speed = 0;
+      c.steerAngle += (inp.steer * .6 * Math.max(.35, 1 - Math.abs(v) / 30) - c.steerAngle) * Math.min(1, dt * 5);c.yaw -= grip * c.speed * Math.tan(c.steerAngle) / 2.63 * dt;
+    };
     // Kerbs (issue #169): steps up to STEP_MAX (m) are taken by the suspension; BUMP (m/s) is the largest upward kick one gives.
     const STEP_MAX = .35, BUMP = .6;
     // The part of the ground's change from (x0, z0, h0) to (x1, z1, h1) that is a step (a kerb face), found by halving the
@@ -151,6 +160,7 @@
           const n = this.outN, len = Math.hypot(n.x, n.z), k = Math.min(2.5, v * .15);
           if (len > 1e-6) {this.knockX = n.x / len * k;this.knockZ = n.z / len * k;}
         } else {this.speed = 0;this.knockX = this.knockZ = 0;}
+        if (this.slip) {this.slip = 0;if (this.ds) this.ds.n = 0;}// a crash ends a slide
       }
       // Four ground samples: front and rear (y and pitch), left and right of the middle (roll). Kerbs (issue #169): a sample
       // that crosses a step (a kerb face: up to STEP_MAX in a few millimetres) does not pass the step straight to the body.
@@ -206,7 +216,8 @@
         // The bounce from a crash (m/s along the contact normal) dies away in about half a second.
         let kx = this.knockX || 0, kz = this.knockZ || 0;
         if (kx || kz) {const e = Math.exp(-dt * 5);this.knockX = Math.abs(kx * e) < .05 ? 0 : kx * e;this.knockZ = Math.abs(kz * e) < .05 ? 0 : kz * e;}
-        const f = this.forward(), nx = this.x + (f.x * this.speed + kx) * dt, nz = this.z + (f.z * this.speed + kz) * dt;
+        // A sliding car travels along yaw - slip (issue #196); with no slip this is its forward direction as before.
+        const s = this.slip || 0, f = s ? {x: -Math.sin(this.yaw - s), z: -Math.cos(this.yaw - s)} : this.forward(), nx = this.x + (f.x * this.speed + kx) * dt, nz = this.z + (f.z * this.speed + kz) * dt;
         if (Math.abs(this.speed) < .001 && !kx && !kz) {this.x = nx;this.z = nz;return;}
         const b = this.blockedAt(nx, nz);
         if (!b) {this.x = nx;this.z = nz;}
@@ -406,7 +417,7 @@
     class Car extends Vehicle {
       // opt.lazy: the model is made later with buildBody(model) (the parked cars of game-fleet.js, issue #113, override it).
       constructor(x, z, yaw, model = 0, opt = {}) {
-        super(x, z, yaw, .95, opt.length || 4.2);this.width = 1.8;this.height = 1.45;this.kind = 'car';this.name = carNames[model % carColors.length] + ' hatchback';this.steerAngle = 0;this.rpm = 800;this.engine = null;this.wheelSpin = 0;
+        super(x, z, yaw, .95, opt.length || 4.2);this.width = 1.8;this.height = 1.45;this.kind = 'car';this.name = carNames[model % carColors.length] + ' hatchback';this.steerAngle = 0;this.rpm = 800;this.engine = null;this.wheelSpin = 0;this.slip = 0;
         this.hips = {d: {pos: V3(-.37, .62, .28), stance: 'drive'}, p: {pos: V3(.37, .62, .28), stance: 'sit'}};this.passengerEye = V3(.37, 1.24, .22);this.flies = true;
         // The back seat: behind the driver, behind the passenger, the middle (five in a car).
         for (const [k, x] of [['p2', -.42], ['p3', .42], ['p4', 0]]) this.hips[k] = {pos: V3(x, .66, 1.04), stance: 'sit'};
@@ -423,20 +434,19 @@
         this.arms = twin.get(P.arms);this.forearms = P.forearms.map(m => twin.get(m));
       }
       seat() {const f = this.forward(), r = {x: -f.z, z: f.x};return {x: this.x + r.x * -.37 - f.x * .22, y: this.y + 1.24 - this.squash, z: this.z + r.z * -.37 - f.z * .22, yaw: this.yaw, pitch: this.pitch, roll: this.roll || 0};}
-      enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('carDoor');audio.sfx('starter');this.engine = audio.engine('car');}
-      exit() {this.active = false;this.hands.visible = false;this.arms.visible = false;if (this.engine) this.engine.stop();this.engine = null;this.speed = 0;audio.sfx('carDoor');return this.exitPoint(-1);}
+      enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('carDoor');audio.sfx('starter');this.engine = audio.engine('car');this.squeal = audio.engine('squeal');}
+      exit() {this.active = false;this.hands.visible = false;this.arms.visible = false;if (this.engine) this.engine.stop();this.engine = null;if (this.squeal) this.squeal.stop();this.squeal = null;this.speed = 0;this.slip = 0;if (this.ds) this.ds.n = 0;audio.sfx('carDoor');return this.exitPoint(-1);}
       update(dt, input) {
         if (this.active) {
-          const v = this.speed, wobble = input.drunk ? Math.sin(performance.now() / 420) * .4 * input.drunk : 0, steer = Math.max(-1, Math.min(1, input.steer + wobble));
-          // In the air the tyres have no grip: throttle, brakes and steering do nothing until the car lands.
-          const grip = this.airborne ? 0 : 1;
-          const forwardAcc = grip * input.throttle * Math.max(1, 4.2 - Math.abs(v) * .08), braking = grip * input.brake * (v > .3 ? 8 : 0), reverse = grip * input.brake * (v <= .3 ? 2.2 : 0);
-          this.speed = Math.max(-5, Math.min(36, v + (forwardAcc - braking - reverse - v * .03 - grip * Math.sign(v) * .2) * dt));
-          if (grip && Math.abs(this.speed) < .05 && input.throttle < .05 && input.brake < .05) this.speed = 0;
-          this.steerAngle += (steer * .6 * Math.max(.35, 1 - Math.abs(v) / 30) - this.steerAngle) * Math.min(1, dt * 5);
-          this.yaw -= grip * this.speed * Math.tan(this.steerAngle) / 2.63 * dt;
+          const wobble = input.drunk ? Math.sin(performance.now() / 420) * .4 * input.drunk : 0, steer = Math.max(-1, Math.min(1, input.steer + wobble));
+          // In the air the tyres have no grip: throttle, brakes and steering do nothing until the car lands. Drifting (issue
+          // #196, game-drift.js): while the tyres grip this is the old model exactly; the handbrake (✕ / Space), power or a
+          // slippery road can make the rear slide (this.slip, the body's angle to the way it travels).
+          const inp = this.driveIn || (this.driveIn = {throttle: 0, brake: 0, steer: 0, handbrake: false});inp.throttle = input.throttle;inp.brake = input.brake;inp.steer = steer;inp.handbrake = !!input.handbrake;
+          if (DR) DR.step(this, inp, dt, hooks.grip ? hooks.grip() : 1);else DR0(this, inp, dt);
           const target = 800 + Math.abs(this.speed) * 3.6 * 38 % 3600 + input.throttle * 1500;this.rpm += (Math.min(6200, target) - this.rpm) * Math.min(1, dt * 5);if (this.engine) this.engine.set(this.rpm, input.throttle);
-        } else this.speed *= Math.max(0, 1 - dt * 4);
+          const lv = this.ds ? this.ds.level : 0;if (this.squeal) this.squeal.set(lv, Math.abs(this.speed));if (hooks.fx && (lv > .08 || this.tyreFx)) hooks.fx.tyres(this, dt, lv);
+        } else {this.speed *= Math.max(0, 1 - dt * 4);if (this.slip) {this.slip *= Math.max(0, 1 - dt * 4);if (Math.abs(this.slip) < .01 || Math.abs(this.speed) < .5) this.slip = 0;}}
         this.move(dt);this.settle(dt);if (!this.airborne) this.roll = this.terrainRoll || 0;
         this.wheelSpin += this.speed * dt / .31;
         for (const w of this.wheels) {w.wheel.rotation.x = -this.wheelSpin;if (w.front) w.holder.rotation.y = this.steerAngle;}
@@ -444,9 +454,13 @@
         this.place();
         if (this.active) this.solveArms();
       }
-      netExtra() {return [this.steerAngle];}
-      netApply(a) {this.steerAngle = a[0] || 0;}
-      netAnimate(dt) {this.wheelSpin += this.speed * dt / .31;for (const w of this.wheels) {w.wheel.rotation.x = -this.wheelSpin;if (w.front) w.holder.rotation.y = this.steerAngle;}this.steeringWheel.rotation.y = -this.steerAngle * 1.6;}
+      // The slip angle goes along (issue #196): others see the car sideways, with smoke and marks.
+      netExtra() {return [this.steerAngle, this.slip || 0];}
+      netApply(a) {this.steerAngle = a[0] || 0;this.slip = a[1] || 0;}
+      netAnimate(dt) {
+        this.wheelSpin += this.speed * dt / .31;for (const w of this.wheels) {w.wheel.rotation.x = -this.wheelSpin;if (w.front) w.holder.rotation.y = this.steerAngle;}this.steeringWheel.rotation.y = -this.steerAngle * 1.6;
+        if (hooks.fx && (this.slip || this.tyreFx)) hooks.fx.tyres(this, dt, Math.min(1, Math.abs(this.slip || 0) / .5) * Math.max(0, Math.min(1, (Math.abs(this.speed) - 2) / 6)));
+      }
       // Two-bone arm: shoulder fixed beside the seat, elbow bends down and outward, forearm ends at the wrist.
       solveArms() {
         this.group.updateMatrixWorld(true);const L1 = .3, L2 = .27;
@@ -565,7 +579,7 @@
       netAnimate(dt) {this.trackPhase += dt;this.tracks[0].position.z = ((this.vl * this.trackPhase) % .156);this.tracks[1].position.z = ((this.vr * this.trackPhase) % .156);}
     }
     // The model helpers are shared with the e-scooters and city bikes (game-rentals.js).
-    return {Motorcycle, Car, Excavator, Vehicle, cabin, parts: {mesh, box, cyl, rounded, rod, hand, forearm, wheel, decal}};
+    return {Motorcycle, Car, Excavator, Vehicle, cabin, hooks, parts: {mesh, box, cyl, rounded, rod, hand, forearm, wheel, decal}};
   }
   return {create};
 });
