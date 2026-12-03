@@ -78,6 +78,8 @@
   if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS);
   // Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200): their rooms are cut in now.
   const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District) : [];
+  // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
+  const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES) : null;
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -140,9 +142,9 @@
     });
   }
   const towerObstacles = t => t.stair.obstacles().map(o => ({points: o.points.map(p => xf(t.matrix, p.x, p.z)), minY: o.minY + t.matrix.elements[13], maxY: o.maxY + t.matrix.elements[13], kind: 'tower'}));
-  const homes = HOME_LIST.length ? GH.create({T, lib, homes: HOME_LIST, towers: towers.filter(t => !t.own), xf}) : null;if (homes) scene.add(homes.group);
+  const homes = HOME_LIST.length ? GH.create({T, lib, homes: HOME_LIST, towers: towers.filter(t => !t.own), xf, city: HOME_PREP && {world, prep: HOME_PREP, theta, geo: {x: D.geo.x, z: D.geo.z}}}) : null;if (homes) scene.add(homes.group);
   // The flats lie inside their buildings' solid outlines: the walk world hollows them out.
-  const worldSolids = () => world.obstacles().map(o => homes && o.enter !== undefined ? {...o, voids: homes.voids(o.enter)} : o);
+  const worldSolids = () => world.obstacles().map(o => homes && o.enter !== undefined ? {...o, voids: homes.voids(o.enter)} : homes && o.bid && homes.cityVoids(o.bid) ? {...o, voids: homes.cityVoids(o.bid)} : o);
   // Firepit with five benches in the park in front of the building (the fire level is shared in multiplayer).
   const FIRE_POS = {x: -2.7, z: 34.7}, fire = window.GameFire.create({T, lib, heightAt: world.heightWorld, x: FIRE_POS.x, z: FIRE_POS.z});scene.add(fire.group);
   // Three hidden stashes (issue #2): the top landing of a neighbour's stairwell, the courtyard behind the building and the
@@ -279,7 +281,7 @@
     }
     return vehicleWorlds.get(key);
   }
-  const doors = [...apt.doors, ...towers.flatMap(t => t.stair.doors), ...(rathkes ? rathkes.doors : []), ...(police ? police.doors : [])];
+  const doors = [...apt.doors, ...towers.flatMap(t => t.stair.doors), ...(rathkes ? rathkes.doors : []), ...(police ? police.doors : []), ...(homes ? homes.doors : [])];
   const shootTargets = [];[apt.group, ownStair.group].forEach(g => g.traverse(o => {if (o.isMesh && !(o.material.transparent) && o.visible) shootTargets.push(o);}));
   const interactables = [];[apt.group, ...towers.map(t => t.stair.group)].forEach(g => g.traverse(o => {if (o.isMesh && (o.userData.doorId || o.userData.lockedDoor)) interactables.push(o);}));
   apt.drinks.forEach(d => d.object.traverse(o => {if (o.isMesh) {o.userData.drink = d;interactables.push(o);}}));
@@ -364,7 +366,7 @@
     const areas = [...D.areas, ...PLAN_DISTRICTS.flatMap(d => d.areas)], wR = worldFor(7), local = (x, z) => world.toLocal(x, z);
     const water = [...areas.filter(a => a.k === 'water').map(a => a.o), ...PLAN_DISTRICTS.flatMap(d => d.sea)];
     const clear = [...vehicles.map(v => ({...local(v.x, v.z), r: 20})), {...local(AIR.heli.x, AIR.heli.z), r: 200}, {...local(SKY_TARGET.x, SKY_TARGET.z), r: 30}, ...(rides ? rides.keepOut.map(k => ({...local(k.x, k.z), r: k.r + 12})) : []),
-      ...JOB_SIGNS.map(j => ({...local(j.x, j.z), r: 12})), ...Object.values(LIC_SIGNS).map(j => ({...local(j.x, j.z), r: 12})), ...(mgl ? mgl.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 10})) : []), ...(places ? places.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 6})) : [])];
+      ...JOB_SIGNS.map(j => ({...local(j.x, j.z), r: 12})), ...Object.values(LIC_SIGNS).map(j => ({...local(j.x, j.z), r: 12})), ...(mgl ? mgl.keepClear().map(k => ({...local(k.x, k.z), r: k.r + 10})) : [])];
     return window.GameHelipads.plan({areas, water, clear, ok: (x, s) => {
       const p = toWorld(x, s), h = heightAt(p.x, p.z);
       if (cc && cc.cutsGround(p.x, p.z)) return false;
@@ -441,7 +443,10 @@
     // Left out: the ones on the helicopter pad, the firepit, the skydivers' target, a bike dock, a job or licence sign, the driving
     // test's route, the airstrip, or a vehicle that is there already.
     const clear = [lp(AIR.heli.x, AIR.heli.z, 16), ...HELIPADS.map(p => ({x: p.x, s: p.s, r: 16})),lp(FIRE_POS.x, FIRE_POS.z, 10), lp(SKY_TARGET.x, SKY_TARGET.z, 14), ...(rides ? rides.keepOut.map(k => lp(k.x, k.z, k.r + 2)) : []),
-      ...JOB_SIGNS.map(j => lp(j.x, j.z, 3)), ...Object.values(LIC_SIGNS).map(j => lp(j.x, j.z, 3)), ...(mgl ? mgl.keepClear().map(k => lp(k.x, k.z, k.r)) : []), ...(places ? places.keepClear().map(k => lp(k.x, k.z, k.r)) : [])];// minigolf lanes, gates, kiosks, the bar's door (issue #114)
+      ...JOB_SIGNS.map(j => lp(j.x, j.z, 3)), ...Object.values(LIC_SIGNS).map(j => lp(j.x, j.z, 3)), ...(mgl ? mgl.keepClear().map(k => lp(k.x, k.z, k.r)) : [])];// minigolf lanes, gates, kiosks, the bar's door (issue #114)
+    // The walk-in places' doors (issue #200) are not in that list: a vehicle in front of one keeps its number but stays empty
+    // (refused in ok below), so every vehicle after it keeps its number too (issue #197: PR #207 had dropped one, 9232 -> 9231).
+    const placeDoors = places ? places.keepClear() : [], atDoor = q => placeDoors.some(k => Math.hypot(k.x - q.x, k.z - q.z) < k.r + (q.small ? .5 : (q.L || 4) / 2));
     const course = [GL.COURSES.road.start, ...GL.COURSES.road.gates.map(q => q.p)], lines = course.slice(1).map((q, i) => ({p: [...course[i], ...q], r: 8}));
     {const a = local(AIR.plane.x, AIR.plane.z), b = local(AIR.plane.x - Math.sin(AIR.plane.yaw) * 300, AIR.plane.z - Math.cos(AIR.plane.yaw) * 300);lines.push({p: [a.x, a.s, b.x, b.s], r: 20});}
     const taken = vehicles.flatMap(v => [].concat(v.footprint())).filter(f => f.points.length === 4).map(f => f.points.flatMap(q => {const l = local(q.x, q.z);return [l.x, l.s];}));
@@ -453,6 +458,7 @@
     const bikes = window.GameBikes ? window.GameBikes.create({T, lib, audio, VH}) : null;
     fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
+      if (atDoor(q)) {fleet.voidAtDoors = (fleet.voidAtDoors || 0) + 1;return false;}// in front of a shop's door: an empty number
       // not in a bus or tram lane (issue #111): the bus's swept path and the car's half width (a refused place keeps its number)
       if (transit && !q.small && transit.keepClear(q.x, q.z, (q.W || 1.8) / 2, .15)) {transit.parked.fleet = (transit.parked.fleet || 0) + 1;return false;}
       const f = {x: -Math.sin(q.yaw), z: -Math.cos(q.yaw)}, r = {x: -f.z, z: f.x}, h = heightAt(q.x, q.z), a = q.L * .45, b = q.W * .45;
@@ -710,7 +716,8 @@
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
     ...(catacomb ? catacomb.poi() : []),
     ...(tunnels ? tunnels.poi() : []),
-    ...(homes && homeReg.mine && homes.byId.has(homeReg.mine) ? [(p => ({...world.toLocal(p.x, p.z), color: '#1f6f43', label: 'Your flat', glyph: '🏠'}))(homes.doorWorld(homeReg.mine))] : []),
+    ...(homes && homeReg.mine && homes.byId.has(homeReg.mine) && homes.doorWorld(homeReg.mine) ? [(p => ({...world.toLocal(p.x, p.z), color: '#c9a227', label: 'Your flat', glyph: '🏠', info: [`Your flat: ${GH.address(homes.byId.get(homeReg.mine))}`, GH.label(homes.byId.get(homeReg.mine))]}))(homes.doorWorld(homeReg.mine))] : []),
+    ...(homes ? homeSalePoi() : []),
     ...(rentals ? rentals.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
     ...westPoi,
@@ -787,6 +794,7 @@
     return best;
   }
   function findPrompt() {
+    if (player.mode === 'look') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197)
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
     if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board') return null;
@@ -799,7 +807,7 @@
     // A chair in your hands (flat 501, issue #116): □ puts it down.
     {const lp = living && living.busy ? living.prompt(null, player) : null;if (lp) return lp;}
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
-    {const o = lookTarget();if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
+    {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
@@ -821,6 +829,7 @@
     {const tp = transit && transit.prompt(player);if (tp) return tp;}
     {const lp = licPrompt();if (lp) return lp;}
     {const bp = bedPrompt();if (bp) return bp;}
+    {const wp = wardrobe && wardrobe.homePrompt(player, wardrobeList());if (wp) return wp;}
     const v = nearestVehicle();
     if (v) {
       const i = vehicles.indexOf(v), drv = mp.occupant(i, 'd'), free = freeSeat(v);
@@ -840,6 +849,7 @@
     for (const g of [...discCourses, mini.petanque, ...(pingpong ? [pingpong] : [])]) {const t = g.near({x: player.x, z: player.z, y: player.feet});if (t) return {text: t, act: () => startMinigame(g)};}
     const o = lookTarget();
     if (o?.userData.drink && !o.userData.drink.used) {const d = o.userData.drink;return {text: d.kind === 'beer' ? '□ Drink a beer' : `□ Take a sip of ${d.name}`, act: () => drink(d)};}
+    if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);
     if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);
     if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}
     if (o?.userData.lockedDoor) return {text: '□ Try the door', act: () => {audio.sfx('locked');notice('Locked. Someone lives here.');}};
@@ -892,12 +902,13 @@
     if (v.parts && v.parts.hands) v.parts.hands.visible = on;
     if (v.levers) v.levers.forEach(l => {if (l.userData.hand) l.userData.hand.visible = on;});
   }
-  let ownAv = null, ownDrone = null;
+  let ownAv = null, ownDrone = null, wardrobe = null;// wardrobe: clothes shops, barbers and your look (issue #197), made at the end
   const ownQ = new T.Quaternion(), ownE = new T.Euler(0, 0, 0, 'YXZ');
   function ownAvatar() {
     const slot = mySeat();
     if (ownAv && ownAv.slot !== slot) {scene.remove(ownAv.group);ownAv.dispose();ownAv = null;}// online you got a new slot (jacket colour)
     if (!ownAv) {ownAv = window.GameAvatars.create({T, lib}).avatar(slot, '');ownAv.slot = slot;ownAv.group.visible = false;scene.add(ownAv.group);}
+    if (wardrobe) ownAv.look(wardrobe.look);// your look (issue #197; the figure only changes when the look does)
     return ownAv;
   }
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
@@ -1587,6 +1598,24 @@
     if (beds.isSpawn(b.id)) return {text: '🛏 Your spawn point · □ Reset it (start by Haarklous plass 17A again)', act: () => {beds.reset();audio.sfx('click', {gain: .5});notice('Spawn point reset: you start by the street door of Haarklous plass 17A again.', 4);}};
     return {text: '□ Sleep here – set spawn point', act: () => beds.sleep(b, {x: player.x, y: player.feet, z: player.z, yaw: player.yaw}, () => notice(`Spawn point set: ${b.name}. You start here, and wake up here after a knock-out.`, 5))};
   }
+  // Your look on your own figures (third person, skydiving) and on your first-person hands and sleeves (issue #197).
+  function dressMe(look) {
+    if (ownAv) ownAv.look(look);if (skyd.body) skyd.body.look(look);
+    const L = window.GameLook, A = L.decode(look), top = L.TOPS[A[L.F.top]], topHex = A[L.F.topCol] ? L.CLOTH[A[L.F.topCol]][1] : window.GameAvatars.slotColor(mySeat());
+    if (lib.dressHands) lib.dressHands({skin: L.SKINS[A[L.F.skin]][1], top: topHex, bare: !!top.short});
+  }
+  // The wardrobes you can use: the cupboards of your flat at Haarklous plass 17A (hall and bedroom), and the one in a flat you own.
+  function wardrobeList() {
+    const out = [], B = window.GameBeds;if (!B) return out;
+    for (const f of (window.APARTMENT && window.APARTMENT.proposal && window.APARTMENT.proposal.furniture) || []) if (f.id === 'wardrobe' || f.id === 'entry-cupboard') out.push({id: '17a-' + f.id, name: 'Haarklous plass 17A', y: 0, pts: B.bedQuad(f.x, f.z, f.width, f.depth, f.rotation || 0)});
+    if (homes && homeReg.mine && homes.built && homes.built.has(homeReg.mine) && homes.wardrobesOf) out.push(...homes.wardrobesOf(homeReg.mine));
+    return out;
+  }
+  // My look from the pause menu (R2 / L, or its button): the wardrobe screen with what you own, wherever you are on foot.
+  function openLook() {
+    if (!wardrobe) return;if (player.mode !== 'foot') {notice('Stand on your feet to change your look.', 3);return;}
+    setPaused(false);wardrobe.open('wardrobe', {});
+  }
   function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') !== 'off';} catch {return true;}}
   $('startButton').onclick = begin;
   // The controls (issue #198): "I play with", the controls picture and the "How to play" lists, in both screens, with a cursor for the controller.
@@ -1598,6 +1627,7 @@
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
+  if ($('lookOpen')) $('lookOpen').onclick = () => openLook();// My look (issue #197)
   function renderSettings() {
     $('walletLine').textContent = `Money: ${shops.kr(wallet.money)} · empty bottles: ${wallet.pant} (${shops.kr(wallet.pant * shops.PANT)} at the bottle return)`;
     {const held = window.GameLicences.LICENCES.filter(l => lic.has(l.id)).map(l => l.short);$('licLine').textContent = `Licences (${held.length} of ${lic.total}): ${held.join(', ') || 'none yet'} – the phone (D-pad → / P · Licences) lists them all, where to take the tests, and starts the drone test`;}
@@ -1655,6 +1685,7 @@
       else if (input.pressed.has('r1') || input.pressed.has('badges')) badges.open();
       else if (input.pressed.has('l1') || input.pressed.has('friends')) friends.open();
       else if (input.pressed.has('r3') || input.pressed.has('feed')) feed.open();
+      else if (input.pressed.has('r2') || input.pressed.has('look')) openLook();// My look (issue #197)
       else {
         // The cursor (issue #198): ↑↓ / left stick move, ✕ presses, ←→ change a slider or a choice; the rest keeps its shortcuts.
         for (const b of pauseNav.input(input, dt)) input.pressed.delete(b);
@@ -1749,6 +1780,7 @@
     else if (player.mode === 'kayak') updateKayak(dt, input, dl);
     else if (player.mode === 'board') updateBoard(dt, input, dl);
     else if (player.mode === 'hatch') tunnelClimb(dt, input);
+    else if (player.mode === 'look') wardrobe.update(dt, input, camera);// clothes shops, barbers, the wardrobe (issue #197)
     else updateFoot(dt, input, dl);
     if (penny) penny.tick(dt, input, player);
     if (player.air && player.mode !== 'foot' && player.mode !== 'minigame') {player.air = null;player.jumpY = player.jumpV = 0;}// got into a seat mid-jump
@@ -1809,7 +1841,7 @@
     const alt = player.mode === 'drone' || player.mode === 'skydive' || player.vehicle?.aircraft ? camera.position.y - groundAt(at.x, at.z) : 0;
     if (map.guide({dt, camera, x: at.x, z: at.z, you: player, heading, view, alt, others: lobbyArrows(), ground: groundAt, show: !photo.active}) === 'reached') notice('Waypoint reached.', 2.5);
   }
-  function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const r = places && places.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const u = tunnels && tunnels.placeName(player);if (u) return u;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
+  function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return at.hall ? `${at.home.street} ${at.home.no}, entrance` : `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const r = places && places.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const u = tunnels && tunnels.placeName(player);if (u) return u;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
     if (storgata && Math.hypot(player.x - storgata.people.kjell.at.x, player.z - storgata.people.kjell.at.z) < 60) return 'Kiwi Storgata 33, Oslo';
     // In a district patch: the nearest mapped neighbourhood (Ensjø, Kampen, Vålerenga, Gamlebyen …).
     const l = world.toLocal(player.x, player.z);if (Math.abs(l.x) > world.playHalf || Math.abs(l.s) > world.playHalf) {const near = DISTRICTS.flatMap(d => d.places).sort((a, b) => Math.hypot(a.x - l.x, a.s - l.s) - Math.hypot(b.x - l.x, b.s - l.s))[0];if (near) return `${near.name}, Oslo`;}
@@ -2174,6 +2206,7 @@
     skyd.ride = null;skyd.beeps = {};player.mode = 'skydive';skyd.chase = false;skyd.chaseCam = null;audio.sfx('throw');audio.rush(0);
     if (!skyd.canopy) {const av = window.GameAvatars.create({T, lib});skyd.canopy = SKY.canopy(T, av.SLOT_COLORS[mySeat() % 12]);skyd.canopy.visible = false;scene.add(skyd.canopy);
       skyd.body = av.avatar(mySeat(), '');skyd.body.group.visible = false;scene.add(skyd.body.group);}// your own body, seen in the outside view
+    if (skyd.body && wardrobe) skyd.body.look(wardrobe.look);// in your look (issue #197)
     if (SKY.tooLow(agl)) {notice(`Too low (${Math.round(agl)} m): the parachute may not open in time – pull now: ✕ / Space!`, 4);return;}
     notice('Freefall! W / stick ↑ lean forward and track, S / ↓ lean back, A/D turn · tricks: □ / E front loop, ○ / C back loop, △ / F barrel roll · ✕ / Space pulls at about 1000 m · R3 / V outside view', 8);
   }
@@ -2368,6 +2401,7 @@
   function localState() {
     const r = v => Math.round(v * 100) / 100, q = v => Math.round(v * 1000) / 1000;
     const s = {p: [r(player.x), r(player.feet + (player.jumpY || 0)), r(player.z)], y: r(player.yaw), st: player.stance, b: beerT > 0 ? 1 : 0};
+    if (wardrobe) {s.lk = wardrobe.look;const ws = wardrobe.netState();if (ws) Object.assign(s, ws);}// your look; in the barber's chair (issue #197)
     if (player.air && player.mode === 'foot') s.j = 1;// in the air: others see the jump pose (issue #144)
     if (player.mode === 'transit' && transit && transit.ride) {Object.assign(s, transit.localState());s.st = transit.ride.standing ? 'stand' : 'sit';}// standing: walking through the vehicle (issue #142)
     if ((player.mode === 'vehicle' || player.mode === 'passenger') && player.vehicle) {s.v = vehicles.indexOf(player.vehicle);s.s = player.mode === 'vehicle' ? 'd' : player.seat || 'p';}
@@ -2530,6 +2564,28 @@
     if (st === 'taken') return {text: `□ ${d.open ? 'Close' : 'Open'} the door`, act: () => toggleDoor(d)};
     return {text: d.open ? '□ Close the door' : `□ Open the door – this flat is for sale, have a look (${GH.money(h.price)}, buy at the sign)`, act: () => toggleDoor(d)};
   }
+  // A city flat's lift or stair door (issue #199): up from its entrance hall to the flat with a short fade, and back down.
+  // Somebody else's flat stays locked; a flat for sale is open for a look.
+  function homeLiftPrompt(L) {
+    const h = homes.byId.get(L.id), st = GH.status(h.id, homeReg), how = h.hall.lift ? 'Take the lift' : 'Take the stairs';
+    if (!L.up) return {text: `□ ${how} down to the street`, act: () => goFlat(h, false)};
+    if (st === 'taken') return {text: `🔒 ${homeReg.owners[h.id] || 'Somebody'} lives on the ${GH.floorName(h.n)} · □ try`, act: () => {audio.sfx('locked');notice(`Locked. ${homeReg.owners[h.id] || 'Somebody'} owns this flat.`, 3);}};
+    return {text: `□ ${how} up to the ${GH.floorName(h.n)}${st === 'mine' ? ' – your flat' : ` – for sale, have a look (${GH.money(h.price)})`}`, act: () => goFlat(h, true)};
+  }
+  function goFlat(h, up) {
+    if (beds && beds.fading) return;
+    const s = up ? homes.hallSpot(h.id) : homes.streetSpot(h.id);if (!s) return;
+    const go = () => {homes.tick({x: s.x, z: s.z, feet: s.y}, 0);place(s.x, s.z, s.yaw, s.y);updateDynamic();};
+    audio.sfx('click');
+    if (beds) beds.fade(up ? GH.floorName(h.n).replace(/^./, c => c.toUpperCase()) : `${h.street} ${h.no}`, go);else go();
+  }
+  // All flats nobody owns, cheapest first (issue #199): pick one and it gets a waypoint on the map.
+  function openHomeList() {
+    const list = GH.forSale(HOME_LIST, homeReg);
+    lic.menu.show({title: () => `🏠 ${list.length} flats for sale · ${KR(wallet.money)}`, note: () => 'Pick one: it gets a waypoint on your map.',
+      items: () => list.map(h => ({label: `${GH.money(h.price)} · ${GH.label(h)}`, sub: `${GH.address(h)}${h.hood ? ' · ' + h.hood : ''}`, act: () => {
+        const p = homes.doorWorld(h.id);if (!p) return;const l = world.toLocal(p.x, p.z);map.waypoint = {x: l.x, s: l.s};notice(`Waypoint set: ${GH.address(h)}`, 5);}}))});
+  }
   function homePlatePrompt(id) {
     const h = homes.byId.get(id), st = GH.status(id, homeReg);
     if (st === 'taken') return {text: `${homeReg.owners[id] || 'Somebody'} lives here · ${h.unit}`, act: () => notice(`${GH.address(h)} – ${homeReg.owners[id] || 'somebody'} owns this flat.`, 4)};
@@ -2541,17 +2597,33 @@
       note: () => `${GH.address(h)} · ${GH.label(h)}`, items: () => homeItems(h)});
   }
   function homeItems(h) {
-    const st = GH.status(h.id, homeReg), d = doors.find(x => x.home === h.id), items = [], rooms = `Hall, bathroom, ${h.rooms === 3 ? 'two bedrooms' : 'bedroom'}, living room with kitchen · windows to the street and the courtyard`;
+    const st = GH.status(h.id, homeReg), d = doors.find(x => x.home === h.id), items = [], rooms = GH.describe(h), city = h.k === 'city';
+    // A city flat (issue #199) is up the lift or the stairs of its entrance hall; a stair-tower flat is behind its door.
+    const look = up => city ? {label: `${h.hall.lift ? 'Take the lift' : 'Take the stairs'} up${up ? ' and have a look' : ''} (${GH.floorName(h.n)})`, sub: rooms, act: () => goFlat(h, true)} : {label: d.open ? 'Close the door' : up ? 'Open the door and have a look' : 'Open the door', sub: rooms, act: () => toggleDoor(d)};
     if (st === 'sale') {
       const why = homeReg.busy ? 'Wait…' : GH.canBuy({home: h, reg: homeReg, money: wallet.money, user: account.user, online: account.available});
       items.push({label: `Buy this flat · ${GH.money(h.price)}`, sub: why || 'It will be yours alone: your name on the door, and only you unlock it.', done: !!why, act: () => buyHome(h)});
-      items.push({label: d.open ? 'Close the door' : 'Open the door and have a look', sub: rooms, act: () => toggleDoor(d)});
+      items.push(look(true));
+      items.push({label: 'All flats for sale…', sub: 'A list, cheapest first: pick one for a waypoint on the map.', act: () => openHomeList()});
     } else if (st === 'mine') {
-      items.push({label: d.open ? 'Close the door' : 'Open the door', sub: rooms, act: () => toggleDoor(d)});
+      items.push(look(false));
       items.push({label: homeReg.sell === h.id ? `Sure? Press again to sell for ${GH.money(GH.refund(h))}` : `Sell the flat · you get ${GH.money(GH.refund(h))} back`, sub: homeReg.busy ? 'Wait…' : 'It goes back on the market for anybody to buy.', done: homeReg.busy, keep: homeReg.sell !== h.id,
         act: () => {if (homeReg.sell !== h.id) {homeReg.sell = h.id;lic.menu.render();} else sellHome();}});
     } else items.push({label: `${homeReg.owners[h.id] || 'Somebody'} owns this flat`, sub: 'It is not for sale.', done: true, act: () => {}});
     return items;
+  }
+  // The flats for sale on the map (issue #199): one icon for each city flat, one for each stair tower with flats for sale.
+  let saleMemo = null;
+  function homeSalePoi() {
+    const key = `${homes.city.length}:${Object.keys(homeReg.owners).join()}:${homeReg.mine}`;if (saleMemo && saleMemo.key === key) return saleMemo.list;
+    const list = [], byStair = new Map();
+    for (const h of GH.forSale(HOME_LIST, homeReg)) {
+      const p = homes.doorWorld(h.id);if (!p) continue;
+      if (h.k === 'city') {const l = world.toLocal(p.x, p.z);list.push({x: l.x, s: l.s, color: '#2e7d32', label: GH.money(h.price), zoomLabel: 6, glyph: '⌂', info: [`For sale: ${GH.money(h.price)}`, `${GH.label(h)}`, `${h.street} ${h.no} · ${h.hood}`]});}
+      else {if (!byStair.has(h.t)) byStair.set(h.t, {p, list: []});byStair.get(h.t).list.push(h);}
+    }
+    for (const {p, list: fl} of byStair.values()) {const l = world.toLocal(p.x, p.z);list.push({x: l.x, s: l.s, color: '#2e7d32', label: '', glyph: '⌂', info: [`${fl.length} flat${fl.length > 1 ? 's' : ''} for sale from ${GH.money(fl[0].price)}`, `${fl[0].street}, stair ${fl[0].stair}`]});}
+    saleMemo = {key, list};return list;
   }
   async function buyHome(h) {
     const why = GH.canBuy({home: h, reg: homeReg, money: wallet.money, user: account.user, online: account.available});
@@ -2742,6 +2814,7 @@
       else {const showWatch = watch.update(dt), showPhoto = photo.active && !photo.gallery && photo.raised < .5;photo.model.visible = showPhoto;if (showPhoto || showWatch || paintball?.marker.visible || prophunt?.marker?.visible || arsenal?.viewVisible) {renderer.clearDepth();renderer.render(overlayScene, overlayCamera);}}
     }
     renderer.autoClear = true;
+    if (wardrobe && !forPhoto) wardrobe.render(renderer);// the preview of your figure in a clothes shop or the wardrobe (issue #197)
     // Drunk: blur and a drifting double image.
     const dl = drunkLevel();
     const boostFilter = !boost ? '' : boost.kind === 'speed' ? ' saturate(1.35) contrast(1.06)' : boost.kind === 'jump' ? ' hue-rotate(-14deg) saturate(1.25)' : ' saturate(.35) contrast(1.15) brightness(.96)';
@@ -3043,6 +3116,15 @@
       sit: sitDown, sitTaken: id => mp.sitTaken(id), take: (shop, pr, price) => takeProduct(shop, pr, price), payAt, basket: s => basket.filter(b => b.shop === s), products: () => shops.products,
       lights: () => light.state ? light.state.lights : 0, visited: (pl, n, of) => notice(`New place: ${pl.name} · ${n} of ${of} places visited`, 4)});
     Object.assign(window.haarklousGame, {places});
+  }
+  // Your look (issue #197): the clothes shops and barbers of the walk-in places, the wardrobe at home and "My look" in the pause menu.
+  if (window.GameWardrobe && window.GameLook) {
+    wardrobe = window.GameWardrobe.create({T, lib, scene, root: view, audio, avatars: window.GameAvatars.create({T, lib}), hooks: {
+      pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, slot: mySeat, sitTaken: id => mp.sitTaken(id), player,
+      places: () => places ? places.places() : [], onLook: dressMe}});
+    if (places) {for (const p of places.places()) if (p.kind === 'clothes' || p.kind === 'barber') p.prompt = wardrobe.placePrompt;placesHooks.dress = wardrobe.dress;}
+    dressMe(wardrobe.look);
+    Object.assign(window.haarklousGame, {wardrobe, lib, openLook});
   }
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});

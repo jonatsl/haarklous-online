@@ -1108,7 +1108,7 @@
       // shores you were stopped up to several metres before the water, on dry ground (issue #64).
       for (const P of patches) {
         const d = P.d, near = (x, s, m) => walkAreas.some(r => x > r.x0 - m && x < r.x1 + m && s > r.s0 - m && s < r.s1 + m);
-        for (const b of d.buildings) if (b.top !== undefined && near(b.cx, b.cs, 40)) list.push({points: b.ring.map(([x, s]) => toWorld(x, s)), minY: b.bottom - .5, maxY: buildingTop(b.ring, b.top), kind: 'building'});
+        for (const b of d.buildings) if (b.top !== undefined && near(b.cx, b.cs, 40)) list.push({points: b.ring.map(([x, s]) => toWorld(x, s)), minY: b.bottom - .5, maxY: buildingTop(b.ring, b.top), kind: 'building', bid: `${d.name}:${b.id}`});// bid: rooms of the city flats are hollowed out of it (game-homes.js)
         for (const t of d.trees) if (near(t.x, t.s, 0)) square(t.x, t.s, .28, 6, 'tree');
         for (const r of d.sea) list.push({points: ringWorld(r), minY: ground + d.seaRel - 3, maxY: ground + d.seaRel + .3, kind: 'water'});
       }

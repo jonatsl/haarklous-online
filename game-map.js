@@ -21,6 +21,7 @@
  *   the next tee) fits; it and the big map draw the course outline, every hole's tee (with its number), basket and fairway line
  *   (the current hole bright, the others faded), your lie with the metres to the basket, and the way to the next tee.
  * map.overlay(g, {P, k, d, big}) (optional): draws over the map and inside the minimap's circle (the transit lines and stops, issue #111).
+ * A poi with info (a line or a list of lines) shows them in a box when the mouse points at it or the cross is on it (issue #199).
  * map.snap(x, s, r) (optional) -> {x, s} | null: where a waypoint set at x, s (within r map metres) really goes (a metro entrance).
  * Pure helpers (Node-tested): edgePoint, screenSpot, toRim, distanceText, minimapRange, courseOutline, courseRange, hiddenOnMap.
  * No enemies on the map (issue #181): hiddenOnMap(me, them, base) says if the map and the minimap leave another player out.
@@ -75,7 +76,7 @@
 
   function create({data, toLocal, toWorld, root, poi}) {
     const el = document.createElement('div');el.id = 'mapOverlay';el.hidden = true;
-    el.innerHTML = '<canvas></canvas><div class="map-legend"><b>Map</b><span><i class="lg home"></i>Your apartment (Haarklous plass 17A)</span><span><i class="lg case"></i>Hostage rescue</span><span><i class="lg disc"></i>Disc golf</span><span><i class="lg petanque"></i>Petanque</span><span><i class="lg you"></i>You</span><span><i class="lg others"></i>Other players in your lobby</span><span><i class="lg wp"></i>Your waypoint</span><span><i class="lg heli"></i>Helicopters (H): where each one is now</span><span><i class="lg bikes"></i>City bike dock (number = free bikes; zoom in for the name)</span><span><i class="lg turvei"></i>Akerselva – turvei (path for walking and cycling)</span><small>Left stick / drag: pan · Right stick / wheel: zoom</small><small>✕ / click: set or remove a waypoint · □ / Delete: remove it · ○ / M: close</small><small class="attr">© OpenStreetMap contributors</small></div>';
+    el.innerHTML = '<canvas></canvas><div class="map-legend"><b>Map</b><span><i class="lg home"></i>Your apartment (Haarklous plass 17A)</span><span><i class="lg flat"></i>Flat for sale (point at it or put the cross on it for the price)</span><span><i class="lg myflat"></i>The flat you bought</span><span><i class="lg case"></i>Hostage rescue</span><span><i class="lg disc"></i>Disc golf</span><span><i class="lg petanque"></i>Petanque</span><span><i class="lg you"></i>You</span><span><i class="lg others"></i>Other players in your lobby</span><span><i class="lg wp"></i>Your waypoint</span><span><i class="lg heli"></i>Helicopters (H): where each one is now</span><span><i class="lg bikes"></i>City bike dock (number = free bikes; zoom in for the name)</span><span><i class="lg turvei"></i>Akerselva – turvei (path for walking and cycling)</span><small>Left stick / drag: pan · Right stick / wheel: zoom</small><small>✕ / click: set or remove a waypoint · □ / Delete: remove it · ○ / M: close</small><small class="attr">© OpenStreetMap contributors</small></div>';
     root.append(el);
     const canvas = el.querySelector('canvas'), ctx = canvas.getContext('2d');
     const map = {open: false, cx: 0, cs: 0, scale: 2.2, waypoint: null, layer: null, course: null};
@@ -170,7 +171,16 @@
       g.font = `${12 * devicePixelRatio}px system-ui, sans-serif`;g.fillStyle = '#4a4a4a';g.textAlign = 'center';
       for (const [name, s] of feats.named) {const [u1, v1] = P(...s.a), [u2, v2] = P(...s.b);if (Math.max(u1, u2) < 0 || Math.min(u1, u2) > w || Math.max(v1, v2) < 0 || Math.min(v1, v2) > h || Math.hypot(u2 - u1, v2 - v1) < g.measureText(name).width * .6) continue;let ang = Math.atan2(v2 - v1, u2 - u1);if (ang > Math.PI / 2) ang -= Math.PI;if (ang < -Math.PI / 2) ang += Math.PI;g.save();g.translate((u1 + u2) / 2, (v1 + v2) / 2);g.rotate(ang);g.fillText(name, 0, -3 * devicePixelRatio);g.restore();}
     }
-    let lastPlayer = null;
+    let lastPlayer = null, hover = null;// hover: the mouse on the map (canvas pixels) while it is not dragging
+    function infoBox(u, v, lines, d) {
+      ctx.save();ctx.font = `bold ${13 * d}px system-ui`;const lh = 17 * d, pad = 8 * d, wBox = Math.max(...lines.map(t => ctx.measureText(t).width)) + pad * 2, hBox = lines.length * lh + pad * 1.4;
+      let x = u - wBox / 2, y = v - 18 * d - hBox;x = Math.max(4 * d, Math.min(canvas.width - wBox - 4 * d, x));if (y < 4 * d) y = v + 18 * d;
+      // Keep the box out from under the legend panel (top right).
+      const lg = el.querySelector('.map-legend');if (lg && !lg.hidden) {const r = lg.getBoundingClientRect(), c = canvas.getBoundingClientRect(), lx = (r.left - c.left) * d, lb = (r.bottom - c.top) * d;if (x + wBox > lx && y < lb) x = Math.max(4 * d, lx - wBox - 4 * d);}
+      ctx.fillStyle = '#1d2329ee';ctx.beginPath();if (ctx.roundRect) ctx.roundRect(x, y, wBox, hBox, 6 * d);else ctx.rect(x, y, wBox, hBox);ctx.fill();
+      ctx.textAlign = 'left';ctx.textBaseline = 'top';lines.forEach((t, i) => {ctx.fillStyle = i ? '#dfe6ea' : '#ffffff';ctx.font = `${i ? '' : 'bold '}${13 * d}px system-ui`;ctx.fillText(t, x + pad, y + pad * .7 + i * lh);});
+      ctx.restore();
+    }
     function draw(player) {
       if (!map.open) return;
       lastPlayer = player || lastPlayer;
@@ -187,7 +197,13 @@
       // Points of interest.
       const icon = (x, s, color, label, glyph) => {const [u, v] = P(x, s), r = 11 * devicePixelRatio;ctx.fillStyle = color;ctx.beginPath();ctx.arc(u, v, r, 0, 7);ctx.fill();ctx.strokeStyle = '#fff';ctx.lineWidth = 2 * devicePixelRatio;ctx.stroke();ctx.fillStyle = '#fff';ctx.font = `bold ${12 * devicePixelRatio}px system-ui`;ctx.textBaseline = 'middle';ctx.fillText(glyph, u, v + .5);ctx.textBaseline = 'alphabetic';if (label) {ctx.fillStyle = '#222';ctx.font = `bold ${12 * devicePixelRatio}px system-ui`;ctx.fillText(label, u, v - r - 5 * devicePixelRatio);}};
       // A place with zoomLabel shows its label only when the map is zoomed in that far (the city bike docks, issue #57).
-      for (const p of shownPoi()) icon(p.x, p.s, p.color, p.zoomLabel && map.scale < p.zoomLabel ? '' : p.label, p.glyph);
+      const shown = shownPoi();for (const p of shown) icon(p.x, p.s, p.color, p.zoomLabel && map.scale < p.zoomLabel ? '' : p.label, p.glyph);
+      // A place with info (the flats for sale, issue #199): its lines in a box when the mouse points at it or the cross is on it.
+      {
+        const at = hover || [w / 2, h / 2], d = devicePixelRatio;let best = null, bd = 14 * d;
+        for (const p of shown) if (p.info) {const [u, v] = P(p.x, p.s), q = Math.hypot(u - at[0], v - at[1]);if (q < bd) {bd = q;best = {p, u, v};}}
+        if (best) infoBox(best.u, best.v, [].concat(best.p.info), d);
+      }
       // The waypoint: a dashed line from you, the pin and how far it is.
       if (map.waypoint) {
         const [u, v] = P(map.waypoint.x, map.waypoint.s), d = devicePixelRatio;
@@ -226,7 +242,8 @@
     map.clearWaypoint = () => {map.waypoint = null;draw();};
     let drag = null;
     canvas.addEventListener('pointerdown', e => {drag = {x: e.clientX, y: e.clientY, moved: 0};canvas.setPointerCapture(e.pointerId);});
-    canvas.addEventListener('pointermove', e => {if (!drag) return;map.pan(-(e.clientX - drag.x), -(e.clientY - drag.y));drag.moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);drag.x = e.clientX;drag.y = e.clientY;});
+    canvas.addEventListener('pointerleave', () => {hover = null;});
+    canvas.addEventListener('pointermove', e => {if (!drag) {const b = canvas.getBoundingClientRect();hover = [(e.clientX - b.left) * canvas.width / b.width, (e.clientY - b.top) * canvas.height / b.height];return;}map.pan(-(e.clientX - drag.x), -(e.clientY - drag.y));drag.moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);drag.x = e.clientX;drag.y = e.clientY;});
     canvas.addEventListener('pointerup', e => {
       if (drag && drag.moved < 6 && e.button === 0) {const b = canvas.getBoundingClientRect();markAt(map.cx + (e.clientX - b.left - b.width / 2) / map.scale, map.cs + (e.clientY - b.top - b.height / 2) / map.scale);}
       drag = null;

@@ -622,7 +622,12 @@
       const wp = q => q && (([x, y, z]) => ({x, y, z}))(R.F.W3(q.a, q.b, q.y || 0));
       R.place = {id: p.id, kind: p.kind, name: p.name, street: p.street, counter: wp({...P.lay.counter.customer, y: 0}), staffSpot: wp({...P.lay.counter.staff, y: 0}),
         mirrors: P.lay.extras.mirrors.map(m => wp(m)), chairs: P.lay.extras.chairs.map(c => ({...wp({...c, y: c.h}), face: c.face})), fitting: wp(P.lay.extras.fitting), prompt: null,
-        say: (no, en) => say(R, no, en), get inside() {return current === R;}};
+        say: (no, en) => say(R, no, en), get inside() {return current === R;},
+        // Issue #197: the room's frame and plan (racks, chairs, mirrors in metres along / into the room), open now, the staff figure,
+        // and moving the staff (the barber steps behind your chair) and back.
+        i: R.i, area: p.area, hoursText: p.hoursText, F: R.F, lay: P.lay, open: () => openAt(p.week, new Date()), get staff() {return R.staff ? R.staff.av : null;},
+        staffAt: (a, b, yaw) => {if (!R.staff) return;R.staff.av.group.position.copy(L3(R, a, 0, b));R.staff.av.group.rotation.y = yaw;R.staff.holder.updateMatrixWorld(true);},
+        staffHome: () => {if (!R.staff) return;staffOff(R);}};
       rooms.push(R);floors.push(...P.floors);obstacles.push(...P.obstacles);
       shell(R);
     }
@@ -763,6 +768,7 @@
       const holder = new T.Group();holder.matrixAutoUpdate = false;holder.matrix.copy(F.basis);
       av.group.position.copy(L3(R, st.a, 0, st.b));const d = L3(R, cu.a - st.a, 0, cu.b - st.b);av.group.rotation.y = Math.atan2(d.x, d.z);av.group.userData.noMerge = true;av.pose({stance: 'stand'});
       holder.add(av.group);group.add(holder);holder.updateMatrixWorld(true);R.staff = {av, holder};
+      if (hooks.dress) hooks.dress(av, R.place);// a look of their own (issue #197)
     }
     function staffOff(R) {if (!R.staff) return;group.remove(R.staff.holder);R.staff.av.dispose();R.staff = null;}
     function say(R, no, en) {if (R.staff && no) R.staff.av.say(no);if (en && hooks.notice) hooks.notice(en, 4);}
