@@ -9,6 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- The west of Oslo (issue #192): the map goes on west from St. Hanshaugen and Bislett over Majorstuen, Frogner, Skøyen, Ullern and Lysaker to Jar and Bekkestua, with real ground, streets, buildings, parks and trees, and simple models of the Royal Palace, Bislett stadion, Colosseum, NRK Marienlyst and the Monolith. Walk, drive or fly in with no wall. No parked cars, city cars or transit vehicles there yet.
 - Controls you can see and choose (issue #198, PR #209 (https://github.com/jonatsl/haarklous-online/pull/209), 3 Dec 2026): "I play with" in the start screen and the pause menu – Automatic (the device you used last), Controller, or Keyboard and mouse – and every prompt, hint, menu and notice shows that device's buttons (E instead of □, left mouse instead of R2, shown as small key caps). A drawn DualShock 4 and a drawn keyboard and mouse: click a button or key (or move to the picture with the controller and press ✕) to see what it does on foot, in a vehicle, in the air, in the kayak, in each game, in menus and on the map. The long "How to play" lists are tidied into parts (on foot, vehicles, aircraft, each game, places, online …) that are all closed until you open one. The start and pause screens now have a cursor for the controller: ↑↓ move, ✕ presses or opens, ←→ change sliders and choices.
 
 On `main`:
@@ -100,6 +101,28 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · The west of Oslo, all the way to Jar and Bekkestua (issue #192)
+- **What:** the map now goes west from St. Hanshaugen and Bislett over Majorstuen, Frogner, Skøyen, Ullern, Smestad and Lysaker to Jar and Bekkestua (about @AREA@ km², @TILES@ tiles of about 800 m). Real ground (Kartverket), real streets, buildings, parks, water and trees (OpenStreetMap), the same look as the other districts: flat streets with kerbs, painted ground, facades, trees, the fjord. You walk, drive and fly in from today's map with no wall or step at the seams.
+- Landmarks with a simple model each: the Royal Palace (Det kongelige slott), Bislett stadion, Colosseum kino with its dome, NRK Marienlyst with its mast, and the Monolith in Frognerparken on its steps (you can walk up them). Their names, and the names of the suburbs, are on the big map.
+- The big map and the minimap show the west; the big map zooms out further (to see the whole west).
+- With Real light on, the west has lit windows and street lamps at night like the rest of the city (far away: warm dots).
+- **Why:** the owner's wish: "Implement the rest of Oslo in the west all the way to, and including, Jar and Bekkestua."
+- **How it stays fast:** the west is not built at the start. At the start every tile gets only its far ground and one box per building (@STARTMS@ ms). In the background each tile's far ground gets its own painting. Within about 650 m of you (1 km when flying) a tile is built in small steps, one or two a frame: its streets, ground, buildings with facades, trees, sea, landmarks and the solids you bump into. Tiles far behind you are dropped again.
+- **Choices made (the owner can change them):**
+  - Trees: OpenStreetMap maps few trees in gardens, so trees are also planted in woods, parks and gardens on a fixed pattern (the same on every computer).
+  - Building looks: Bislett, St. Hanshaugen, Majorstuen and Frogner get mostly 1890s tenements; further west houses and newer blocks.
+  - No parked cars in the west (see "Not done").
+- **Not done (said clearly):**
+  - No parked cars in the west: the parked-vehicle system keeps one layer of vehicles for the whole game, numbered before the helicopters and police cars, so new ones could not be added at the end without a bigger change.
+  - No city cars, buses, trams or metro trains in the west (the transit tools plan routes only inside the old map). Stations and the lines' tracks are drawn on the ground.
+  - Bridges in the west are not lifted decks: a road over a river follows the ground down to it (for example over Lysakerelva).
+  - No aerial photo option in the west (only the painted ground).
+  - No walk-in shops and cafés (issue #200's places) in the west yet: `GamePlaces.prepare` cuts the rooms into the district patches' buildings before the world is made, and the west's buildings are only made when you come near. It needs a hook into `west-world.js`'s tile building.
+  - The Royal Palace park, Frognerparken and the rest are their OSM parks and paths; only the landmarks above have their own model.
+- **Where:** `west-data.js` (made by `tools/make-west.py` from `tools/fetch-west.py`'s download in `assets/osm/`), `west-tiles.js` (reads the data), `west-world.js` (builds and drops the tiles), `west-landmarks.js`, `surroundings.js` (the west's ground in the world; fence; walkable boxes), `walk-collision.js` (`addStatic` / `removeStatic`), `city-textures.js` (zones `frogner` and `vest`), `game-map.js` (zoom, many buildings), `game-main.js` (solids, map, night lights, handle `haarklousGame.west`), `tests/west.test.cjs`. New tools: `tools/fetch-west.py`, `tools/make-west.py`. No change to the Worker or to the vehicle numbers.
+- **Checked:** @CHECKED@
+- **Status:** branch `feat/west-oslo`, pull request (not merged).
 
 ### 2026-12-03 · Controls you can see and choose: keyboard or controller names, a controls picture, collapsed lists (issue #198)
 - **What:**
