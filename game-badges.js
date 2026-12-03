@@ -76,6 +76,8 @@
     {id: 'licence', icon: '🪪', name: 'Licensed', how: 'Pass a licence test: a driving licence, a machine or crane certificate, a pilot licence or the drone certificate.', kr: 100, test: f => keys(f.lic && f.lic.have).length > 0},
     {id: 'licences', icon: '🎓', name: 'Every licence', how: `Hold all ${LICENCE_COUNT} licences: classes B, A and C, the machine and crane certificates, PPL(A), PPL(H) and the drone certificate.`, kr: 300, test: f => keys(f.lic && f.lic.have).length >= LICENCE_COUNT},
     {id: 'airborne', icon: '🚁', name: 'Airborne', how: 'Fly the helicopter or the plane 50 m above the ground.', kr: 100, test: f => !!f.records.marks?.airborne},
+    {id: 'drift', icon: '🌀', name: 'Sideways', how: 'Hold one drift worth 2000 points in a car (✕ / Space is the handbrake; throttle and steering hold the slide).', kr: 150, test: f => n(f.records.drift?.best) >= 2000},
+    {id: 'pennyboard', icon: '🛹', name: 'Pink cruiser', how: 'Find the pink pennyboard and ride it 500 m.', kr: 100, test: f => !!f.records.marks?.pennyboard},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
@@ -125,6 +127,7 @@
     else if (kind === 'prophunt-round') {const p = g('prophunt', {});p.rounds = n(p.rounds) + 1;if (x.survived) p.survived = n(p.survived) + 1;if (x.cleared) p.cleared = n(p.cleared) + 1;p.finds = n(p.finds) + n(x.finds);}
     else if (kind === 'prophunt-match') {const p = g('prophunt', {});p.matches = n(p.matches) + 1;if (x.won) p.won = n(p.won) + 1;if (p.best == null || n(x.pts) > p.best) {p.best = n(x.pts);best = true;}}
     else if (kind === 'mark') {g('marks', {})[x.id] = 1;}
+    else if (kind === 'drift') {const d = g('drift', {});d.count = n(d.count) + 1;if (n(x.points) > n(d.best)) {d.best = Math.round(n(x.points));best = true;}}// issue #196
     return {best};
   }
 
@@ -149,6 +152,7 @@
       out.prophunt = {matches: count(x.matches, y.matches), won: count(x.won, y.won), rounds: count(x.rounds, y.rounds), survived: count(x.survived, y.survived), cleared: count(x.cleared, y.cleared), finds: count(x.finds, y.finds), best};}
     {const x = a.mission || {}, y = b.mission || {};out.mission = {done: count(x.done, y.done), failed: count(x.failed, y.failed), best: lower(x.best, y.best)};}
     {const x = a.skydive || {}, y = b.skydive || {};out.skydive = {jumps: count(x.jumps, y.jumps), soft: count(x.soft, y.soft), best: lower(x.best, y.best)};}
+    {const x = a.drift || {}, y = b.drift || {};out.drift = {count: count(x.count, y.count), best: Math.max(n(x.best), n(y.best))};}
     out.marks = {...(b.marks || {}), ...(a.marks || {})};
     return JSON.stringify(out);
   }
@@ -217,6 +221,7 @@
       if (n(R.prophunt?.rounds)) rows.push(['Prop hunt', `${n(R.prophunt.matches)} matches, ${n(R.prophunt.won)} won · ${n(R.prophunt.survived)} rounds survived · ${n(R.prophunt.finds)} finds${R.prophunt.best != null ? ` · best ${R.prophunt.best} points` : ''}`]);
       if (n(R.mission?.done) + n(R.mission?.failed)) rows.push(['Hostage rescue', `${n(R.mission.done)} rescued${R.mission.best != null ? ` · best time ${clock(R.mission.best)}` : ''}`]);
       if (n(R.skydive?.jumps)) rows.push(['Skydiving', `${n(R.skydive.jumps)} jumps, ${n(R.skydive.soft)} soft landings${R.skydive.best != null ? ` · closest to the target ${R.skydive.best} m` : ''}`]);
+      if (n(R.drift?.count)) rows.push(['Drifting', `${n(R.drift.count)} drifts · best ${n(R.drift.best)} points`]);
       if (n(R.pingpong?.won) + n(R.pingpong?.lost)) rows.push(['Table tennis against Ola', `${n(R.pingpong.won)} won, ${n(R.pingpong.lost)} lost`]);
       for (const [i, t] of Object.entries(f.kayak)) rows.push([`Kayak · ${(labels.kayak || [])[i] || `put-in ${+i + 1}`} → Vaterland`, clock(t)]);
       if (f.route.best != null) rows.push(['Ensjø → Rathkes gate', `${clock(f.route.best)} · ${n(f.route.runs)} runs`]);
