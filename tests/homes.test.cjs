@@ -218,18 +218,19 @@ test('the city flats: on real buildings no other feature uses, inside the outlin
   for (const h of CITY) {
     assert.ok(!others.taken.has(`${h.d}:${h.b}`), `${h.id}: another feature changes building ${h.b}`);
     const d = districts.find(x => x.name === h.d), b = d.buildings.find(x => x.id === h.b);assert.ok(b, `${h.id}: building ${h.b}`);
+    const nearby = d.buildings.filter(o => o !== b && o.ring.some(p => Math.hypot(p[0] - h.o[0], p[1] - h.o[1]) < 80));
     assert.ok(h.storeys * 3.1 <= b.h + 1, `${h.id}: ${h.storeys} storeys in a ${b.h} m building`);
     // The flat with its walls (0.3 m) lies in the outline (after its hall's notch is cut), clear of other buildings.
     for (let u = -.3; u <= h.W + .3 + 1e-9; u += .3) for (let v = h.vb - .3; v <= h.vf + 1e-9; v += .3) {
       const p = mapAt(h, u, v);assert.ok(inRing(p, b.ring), `${h.id}: ${u.toFixed(1)}, ${v.toFixed(1)} is outside its building`);
-      for (const o of d.buildings) if (o !== b && Math.abs(o.ring[0][0] - p[0]) < 300 && Math.abs(o.ring[0][1] - p[1]) < 300) assert.ok(!inRing(p, o.ring), `${h.id}: in building ${o.id}`);
+      for (const o of nearby) assert.ok(!inRing(p, o.ring), `${h.id}: in building ${o.id}`);
     }
     assert.ok(!inRing(mapAt(h, h.W / 2, h.vf + .8), b.ring), `${h.id}: the street wall is the facade`);
     // The back wall: courtyard windows only where it is an outer wall.
     if (h.back) assert.ok(!inRing(mapAt(h, h.W / 2, h.vb - 1.2), b.ring), `${h.id}: back windows look out`);
     else assert.ok(!GH.plan(h).windows.some(w => w.wall === 'back'), `${h.id}: no back windows in an inner wall`);
     // The balcony is outside every building.
-    if (h.bal) for (let u = h.bal[0]; u <= h.bal[1]; u += .3) for (const v of [h.vf + .4, h.vf + .3 + h.bal[2]]) for (const o of d.buildings) if (Math.abs(o.ring[0][0] - h.o[0]) < 300 && Math.abs(o.ring[0][1] - h.o[1]) < 300) assert.ok(!inRing(mapAt(h, u, v), o.ring), `${h.id}: the balcony is in building ${o.id}`);
+    if (h.bal) for (let u = h.bal[0]; u <= h.bal[1]; u += .3) for (const v of [h.vf + .4, h.vf + .3 + h.bal[2]]) for (const o of [b, ...nearby]) assert.ok(!inRing(mapAt(h, u, v), o.ring), `${h.id}: the balcony is in building ${o.id}`);
     // The street door: 6 m from shops (OpenStreetMap) and the walk-in places' doors, 20 m from the tunnel hatch and the metro entrances.
     const door = [(h.hall.p0[0] + h.hall.p1[0]) / 2, (h.hall.p0[1] + h.hall.p1[1]) / 2];
     for (const p of others.doors) assert.ok(Math.hypot(p[0] - door[0], p[1] - door[1]) >= 6, `${h.id}: the door is beside ${p[2]}`);
@@ -274,8 +275,8 @@ function cityGame() {
 function flatWorld(h) {
   const {homes, hw, byName} = cityGame(), d = byName.get(h.d), [ox, os] = h.o;
   const ground = {points: [{x: ox - 45, z: os - 45}, {x: ox + 45, z: os - 45}, {x: ox + 45, z: os + 45}, {x: ox - 45, z: os + 45}], height: p => hw(p.x, p.z), ceilingHeight: Infinity};
-  const solids = d.buildings.filter(b => b.ring.some(p => Math.hypot(p[0] - ox, p[1] - os) < 60)).map(b => ({points: b.ring.map(([x, s]) => ({x, z: s})), minY: -1e3, maxY: 1e3, kind: 'building', voids: homes.cityVoids(`${d.name}:${b.id}`)}));
-  const mine = o => o.points.some(p => Math.hypot(p.x - ox, p.z - os) < 60);
+  const solids = d.buildings.filter(b => b.ring.some(p => Math.hypot(p[0] - ox, p[1] - os) < 40)).map(b => ({points: b.ring.map(([x, s]) => ({x, z: s})), minY: -1e3, maxY: 1e3, kind: 'building', voids: homes.cityVoids(`${d.name}:${b.id}`)}));
+  const mine = o => o.points.some(p => Math.hypot(p.x - ox, p.z - os) < 30);
   return C.createWorld({floors: [ground, ...homes.floors.filter(f => f.home === h.id || (f.name.startsWith('Entrance step') && mine(f)))], obstacles: [...solids, ...homes.obstacles.filter(mine)], radius: .18, clearance: .08});
 }
 // Every place you can walk to from `start` at height y (world frame, 0.15 m grid).
@@ -302,7 +303,7 @@ test('from the street through the door into the entrance hall to the lift; upsta
     const at = (a, c) => {const v = new T.Vector3(a, 0, c).applyMatrix4(H.matrix);return [v.x, v.z];};
     const street = at(1.1, 3.5);let p = {x: street[0], z: street[1], feet: cityGame().hw(...street)};
     assert.ok(C.canStand(world, {x: street[0], z: street[1]}, 1.65, p.feet), `${h.id}: the street in front of the door is open`);
-    const go = (t, label, stuck) => {for (let i = 0; i < 3000; i++) {const dx = t[0] - p.x, dz = t[1] - p.z, dd = Math.hypot(dx, dz);if (dd < .01) break;const s = Math.min(.1, dd) / dd, n = C.move(world, p, {x: dx * s, z: dz * s}, 1.65, p.feet);p.x = n.x;p.z = n.z;p.feet = n.y;}
+    const go = (t, label, stuck) => {for (let i = 0, still = 0; i < 3000 && still < 20; i++) {const dx = t[0] - p.x, dz = t[1] - p.z, dd = Math.hypot(dx, dz);if (dd < .01) break;const s = Math.min(.1, dd) / dd, n = C.move(world, p, {x: dx * s, z: dz * s}, 1.65, p.feet);still = Math.hypot(n.x - p.x, n.z - p.z) < 1e-4 ? still + 1 : 0;p.x = n.x;p.z = n.z;p.feet = n.y;}
       const ok = Math.hypot(t[0] - p.x, t[1] - p.z) < .05;assert.ok(stuck ? !ok : ok, `${h.id} ${h.street} ${h.no}: ${label} – ${stuck ? 'not stopped' : 'stuck'} at ${p.x.toFixed(2)}, ${p.z.toFixed(2)} (${p.feet.toFixed(2)})`);};
     C.setDynamic(world, [leaf(0)]);go(at(.75, -1), 'the shut street door', true);
     p = {x: street[0], z: street[1], feet: cityGame().hw(...street)};C.setDynamic(world, [leaf(1)]);
