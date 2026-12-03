@@ -36,7 +36,7 @@
       menu: [M('polse', 'Pølse i brød', 39, {eat: 15, line: 'A hot dog with mustard and fried onions.'}), M('lompe', 'Pølse i lompe', 35, {eat: 15}), M('kaffe', 'Kaffe 0,4 l', 32, {eat: 10, coffee: true}),
         M('bolle', 'Skolebolle', 29, {eat: 10}), M('sjoko', 'Sjokolade', 25, {eat: 5}), M('is', 'Is i beger', 39, {eat: 5, line: 'Cold, sweet and too fast.'}), M('brus', 'Brus 0,5 l', 34, {eat: 5, pant: true})]},
     bakery: {label: 'Bakery', glyph: '🥐', colour: '#b5763a', W: 7, D: 8, front: 'glass', staff: 'Baker',
-      menu: [M('kanel', 'Kanelbolle', 42, {eat: 15, line: 'Warm cinnamon bun. Very good.'}), M('skole', 'Skolebolle', 39, {eat: 15}), M('croissant', 'Croissant', 36, {eat: 12}), M('brod', 'Grovbrød', 59, {bag: 'brod'}), M('kaffe', 'Kaffe', 38, {eat: 10, coffee: true})]},
+      menu: [M('kanel', 'Kanelbolle', 42, {eat: 15, line: 'Warm cinnamon bun. Very good.'}), M('skole', 'Skolebolle', 39, {eat: 15}), M('croissant', 'Croissant', 36, {eat: 12}), M('grovbrod', 'Grovbrød', 59, {bag: 'grovbrod'}), M('kaffe', 'Kaffe', 38, {eat: 10, coffee: true})]},
     cafe: {label: 'Café', glyph: '☕', colour: '#7b4a2e', W: 8, D: 9, front: 'glass', staff: 'Barista',
       menu: [M('latte', 'Caffè latte', 54, {eat: 10, coffee: true}), M('cappuccino', 'Cappuccino', 52, {eat: 10, coffee: true}), M('filter', 'Filterkaffe', 39, {eat: 10, coffee: true}), M('te', 'Te', 42, {eat: 5}),
         M('kanel', 'Kanelbolle', 45, {eat: 15}), M('sandwich', 'Sandwich', 89, {eat: 25, line: 'A sandwich with cheese and ham. Now you are full.'})]},
@@ -92,7 +92,8 @@
     {id: 'skruer', name: 'Skruer', price: 59, color: 0x9e9e9e, use: 'keep'}, {id: 'maling', name: 'Maling 3 l', price: 399, color: 0x1976d2, use: 'keep'},
     {id: 'lyspare', name: 'Lyspære', price: 49, color: 0xfff59d, use: 'keep'}, {id: 'lp', name: 'LP (brukt)', price: 199, color: 0x212121, use: 'keep'},
     {id: 'lpny', name: 'LP (ny)', price: 349, color: 0x212121, use: 'keep'}, {id: 'singel', name: 'Singel 7"', price: 99, color: 0x212121, use: 'keep'},
-    {id: 'briller', name: 'Svømmebriller', price: 149, color: 0x00838f, use: 'keep'}, {id: 'pakke', name: 'A parcel', price: 0, color: 0xa1887f, use: 'parcel'}
+    {id: 'briller', name: 'Svømmebriller', price: 149, color: 0x00838f, use: 'keep'}, {id: 'pakke', name: 'A parcel', price: 0, color: 0xa1887f, use: 'parcel'},
+    {id: 'grovbrod', name: 'Grovbrød', price: 59, color: 0x8d5a2b, use: 'food', sober: 20}
   ];
   const PARCEL = ['a rubber duck', 'a pair of woolly socks from your aunt', 'a phone case that does not fit your phone', 'a jar of brown cheese', 'a postcard from Bergen', 'a book about trams'];
 
@@ -220,16 +221,63 @@
     else {o = P(a1, b1);uu = [-u[0], -u[1]];W = a1 - a0;D = b1 - b0;}
     return {o, u: uu, W, D, aDoor: clamp(p.doorA, 1.6, W - 1.6), church: true};
   }
+  // The patch's ground under a room goes below its floor (as the gyms and the police): grid points in the room (stretched one
+  // grid step back and to the sides) drop to 25 cm under the floor, those in a strip in front only down to the door's height
+  // (the street levels off in front of the shop instead of rising through the floor). Only the grid points near the room are visited.
+  function lowerGround(d, at, W, D, floorRel) {
+    if (!d || !d.h) return 0;
+    const st = d.step, corners = [at(-st, 0), at(W + st, 0), at(W + st, D + st), at(-st, D + st), at(-st, -st), at(W + st, -st)];
+    const xs = corners.map(p => p[0]), ss = corners.map(p => p[1]);
+    const i0 = Math.max(0, Math.floor((Math.min(...xs) - d.x0) / st)), i1 = Math.min(d.nx - 1, Math.ceil((Math.max(...xs) - d.x0) / st));
+    const j0 = Math.max(0, Math.floor((Math.min(...ss) - d.s0) / st)), j1 = Math.min(d.ns - 1, Math.ceil((Math.max(...ss) - d.s0) / st));
+    const o = at(0, 0), e = at(1, 0), u = [e[0] - o[0], e[1] - o[1]], v = [-u[1], u[0]];let n = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = d.x0 + i * st, s = d.s0 + j * st, a = (x - o[0]) * u[0] + (s - o[1]) * u[1], b = (x - o[0]) * v[0] + (s - o[1]) * v[1];
+      if (a < -st || a > W + st || b < -st || b > D + st) continue;
+      const rel = b >= 0 ? floorRel - .25 : floorRel - .05, k = j * d.nx + i;
+      if (d.h[k] > rel) {d.h[k] = rel;n++;}
+    }
+    return n;
+  }
+  // A church's door: a passage cut through its wall (the ring gets a notch from the wall to the nave's front, as notchFor).
+  function churchPassage(ring, F, half = 1.0) {
+    const L = frameAt(F), pd = L(F.aDoor, 0), out = L(F.aDoor, -1), dir = [out[0] - pd[0], out[1] - pd[1]];
+    let best = null;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length], ex = b[0] - a[0], es = b[1] - a[1], den = dir[0] * es - dir[1] * ex;if (Math.abs(den) < 1e-9) continue;
+      const t = ((a[0] - pd[0]) * es - (a[1] - pd[1]) * ex) / den, w = ((a[0] - pd[0]) * dir[1] - (a[1] - pd[1]) * dir[0]) / den;
+      if (t > 0 && w >= 0 && w <= 1 && (!best || t < best.t)) best = {t, i, w};
+    }
+    if (!best) return null;
+    const a = ring[best.i], b = ring[(best.i + 1) % ring.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), eu = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], s0 = best.w * len;
+    if (s0 - half < .3 || s0 + half > len - .3) return null;
+    const E0 = [a[0] + eu[0] * (s0 - half), a[1] + eu[1] * (s0 - half)], E1 = [a[0] + eu[0] * (s0 + half), a[1] + eu[1] * (s0 + half)];
+    const sameWay = eu[0] * F.u[0] + eu[1] * F.u[1] > 0, Q0 = L(F.aDoor + (sameWay ? -half : half), .2), Q1 = L(F.aDoor + (sameWay ? half : -half), .2);
+    return {ring: [...ring.slice(0, best.i + 1), E0, Q0, Q1, E1, ...ring.slice(best.i + 1)], E0, E1, length: best.t};
+  }
   // Before Surroundings.create: every room is cut into its building. Old square buildings (D.buildings[i].r.o) and patch
   // buildings (decoded rings) both. A building already cut by someone else, or a cut that does not fit, leaves the place out.
-  // -> [{p, frame, at(a, b) -> [x, s], bldg, patch, old}]
-  function prepare(districts, D, list) {
+  // District (district.js) lowers the patch's ground under the rooms. -> [{p, frame, at(a, b) -> [x, s], bldg, patch, old, floorRel?}]
+  function prepare(districts, D, list, District) {
     const out = [], used = new Set();
     for (const p of list || []) {
       if (p.kind === 'church') {
-        const d = (districts || []).find(x => x && x.name === p.patch), l = d && d.landmarks.find(x => x.id === p.landmark);if (!l) continue;
-        const frame = churchFrame(p);l.door = {place: p.id, frame};
-        out.push({p, frame, at: frameAt(frame), bldg: null, landmark: l, patch: d, old: false});continue;
+        const d = (districts || []).find(x => x && x.name === p.patch), l = d && d.landmarks.find(x => x.id === p.landmark);if (!l || l.door) continue;
+        const frame = churchFrame(p), ring = [];for (let i = 0; i < l.ring.length; i += 2) ring.push([l.ring[i], l.ring[i + 1]]);
+        // The nave's front stays inside the walls (a porch or buttresses can stand out at the end): moved in 0.4 m at a time.
+        for (let k = 0; k < 10; k++) {
+          const f = frameAt(frame);if ([-1.2, 0, 1.2].every(da => insidePoly(f(frame.aDoor + da, -.3), ring))) break;
+          const v = [-frame.u[1], frame.u[0]];frame.o = [frame.o[0] + v[0] * .4, frame.o[1] + v[1] * .4];frame.D -= .4;
+        }
+        // The door goes where the wall in front of it is long enough for the passage (buttresses break some walls up).
+        let pass = null;const a0 = frame.aDoor;
+        for (const da of [0, -.4, .4, -.8, .8, -1.2, 1.2, -1.6, 1.6]) {frame.aDoor = clamp(a0 + da, 1.4, frame.W - 1.4);pass = churchPassage(ring, frame);if (pass) break;}
+        if (!pass) continue;
+        const at = frameAt(frame);
+        const door = at(frame.aDoor, -pass.length - .8), floorRel = District ? District.height(d, door[0], door[1]) + .05 : 0;
+        if (District) lowerGround(d, at, frame.W, frame.D, floorRel);
+        l.door = {place: p.id, frame, ring: pass.ring, E0: pass.E0, E1: pass.E1, room: [at(0, 0), at(frame.W, 0), at(frame.W, frame.D), at(0, frame.D)]};
+        out.push({p, frame, at, bldg: null, landmark: l, patch: d, old: false, floorRel, passage: pass.length});continue;
       }
       let ring, set, bldg, patch = null;
       if (p.patch) {
@@ -243,7 +291,12 @@
       const key = (p.patch || 'old') + ':' + p.bkey;if (used.has(key)) continue;
       const c = cut(ring, p);if (!c) continue;
       set(c.ring);used.add(key);
-      out.push({p, frame: c.frame, at: frameAt(c.frame), bldg, patch, old: !p.patch});
+      const at = frameAt(c.frame), q = {p, frame: c.frame, at, bldg, patch, old: !p.patch};
+      // Inside the old ±800 m square the ground is the square's own grid (road-surface.js RoadSurface.world), whoever owns the
+      // building: there the floor follows the highest ground in the room, as on the old square.
+      const sq = D && D.terrain ? D.terrain.half : 0, inSq = ([x, s]) => Math.abs(x) <= sq && Math.abs(s) <= sq;
+      if (patch && District && ![at(0, 0), at(c.frame.W, 0), at(c.frame.W, c.frame.D), at(0, c.frame.D)].some(inSq)) {const door = at(c.frame.aDoor, -.8);q.floorRel = District.height(patch, door[0], door[1]) + .05;lowerGround(patch, at, c.frame.W, c.frame.D, q.floorRel);}
+      out.push(q);
     }
     return out;
   }
@@ -264,10 +317,24 @@
     const doorLeft = aDoor < W / 2, farA = doorLeft ? W - IN : IN, sgn = doorLeft ? -1 : 1;// sgn: from the far wall into the room
     const clearDoor = (a0, a1, b0) => !(b0 < 2.4 && a1 > aDoor - 1.3 && a0 < aDoor + 1.3);
     // A shelf along a wall with goods on four levels. side: 'L' (a = IN), 'R' (a = W - IN), 'B' (b = D - IN).
+    // Open shelving (the goods stand on boards, not inside a block): along a (axis 'a': a0..a1 at b0..b1, the back at side 'b0'
+    // or 'b1', or a spine down the middle 'mid') or along b. ys: the boards' heights; one solid for walking.
+    const rack = (a0, a1, b0, b1, h, ys, col, back) => {
+      box(a0, a1, b0, b1, 0, h, 'none', 1);box(a0, a1, b0, b1, 0, .1, col, 0);box(a0, a1, b0, b1, h - .03, h, col, 0);
+      for (const y of ys) if (y > .14) box(a0, a1, b0, b1, y - .025, y, col, 0);
+      const t = .035;
+      if (back === 'a0') box(a0, a0 + t, b0, b1, 0, h, col, 0);else if (back === 'a1') box(a1 - t, a1, b0, b1, 0, h, col, 0);
+      else if (back === 'b0') box(a0, a1, b0, b0 + t, 0, h, col, 0);else if (back === 'b1') box(a0, a1, b1 - t, b1, 0, h, col, 0);
+      else if (back === 'midA') box((a0 + a1) / 2 - t, (a0 + a1) / 2 + t, b0, b1, 0, h, col, 0);else if (back === 'midB') box(a0, a1, (b0 + b1) / 2 - t, (b0 + b1) / 2 + t, 0, h, col, 0);
+      if (back === 'b0' || back === 'b1' || back === 'midB') {box(a0, a0 + t, b0, b1, 0, h, col, 0);box(a1 - t, a1, b0, b1, 0, h, col, 0);}
+      else {box(a0, a1, b0, b0 + t, 0, h, col, 0);box(a0, a1, b1 - t, b1, 0, h, col, 0);}
+    };
+    const levelsY = (y0, step, n) => Array.from({length: n}, (_, l) => y0 + l * step);
     const wallShelf = (side, f0, f1, palette, h = 1.9, levels = 4, dep = .45, size = [.12, .2, .12]) => {
       if (f1 - f0 < .6) return;
-      if (side === 'B') {box(f0, f1, D - IN - dep, D - IN, 0, h, C.wood);for (let l = 0; l < levels; l++) for (let x = f0 + .1; x < f1 - .1; x += size[0] + .03) goods.push([x + size[0] / 2, D - IN - dep / 2, .35 + l * (h - .4) / levels, size[0], size[1], size[2], pal(palette)]);}
-      else {const a0 = side === 'L' ? IN : W - IN - dep, a1 = a0 + dep;box(a0, a1, f0, f1, 0, h, C.wood);for (let l = 0; l < levels; l++) for (let z = f0 + .1; z < f1 - .1; z += size[0] + .03) goods.push([(a0 + a1) / 2, z + size[0] / 2, .35 + l * (h - .4) / levels, size[2], size[1], size[0], pal(palette)]);}
+      const ys = levelsY(.35, (h - .4) / levels, levels);
+      if (side === 'B') {rack(f0, f1, D - IN - dep, D - IN, h, ys, C.wood, 'b1');for (let l = 0; l < levels; l++) for (let x = f0 + .1; x < f1 - .1; x += size[0] + .03) goods.push([x + size[0] / 2, D - IN - dep / 2, .35 + l * (h - .4) / levels, size[0], size[1], size[2], pal(palette)]);}
+      else {const a0 = side === 'L' ? IN : W - IN - dep, a1 = a0 + dep;rack(a0, a1, f0, f1, h, ys, C.wood, side === 'L' ? 'a0' : 'a1');for (let l = 0; l < levels; l++) for (let z = f0 + .1; z < f1 - .1; z += size[0] + .03) goods.push([(a0 + a1) / 2, z + size[0] / 2, .35 + l * (h - .4) / levels, size[2], size[1], size[0], pal(palette)]);}
     };
     const table = (a, b, r = .38, n = 2, chair = C.dark, top = C.oak, rot = 0) => {
       box(a - r, a + r, b - r, b + r, .72, .76, top, 1);box(a - .04, a + .04, b - .04, b + .04, 0, .72, C.steel, 0);
@@ -305,7 +372,7 @@
       const nG = Math.max(1, Math.min(3, Math.floor((W - 2.2) / 2.4))), gz0 = 3.2, gz1 = D - 2.0;
       if (gz1 - gz0 > 1.4) for (let i = 0; i < nG; i++) {
         const gx = nG === 1 ? (doorLeft ? W * .62 : W * .38) : 1.5 + i * (W - 3.0) / (nG - 1);
-        box(gx - .45, gx + .45, gz0, gz1, 0, 1.6, C.metal);
+        rack(gx - .45, gx + .45, gz0, gz1, 1.6, levelsY(.2, .4, 4), C.metal, 'midA');
         for (const sd of [-1, 1]) for (let l = 0; l < 4; l++) for (let z = gz0 + .1; z < gz1 - .1; z += .16) goods.push([gx + sd * .32, z + .08, .2 + l * .4, .14, .22, .13, pal(goodsPal.grocery)]);
         spots.push({id: 'shelf' + i + 'l', a: gx - .6, b0: gz0, b1: gz1, face: 'a+'}, {id: 'shelf' + i + 'r', a: gx + .6, b0: gz0, b1: gz1, face: 'a-'});
       }
@@ -336,7 +403,7 @@
       // The bar along the wall away from the door, the back bar with bottles, taps, stools; tables at the window.
       const bl = Math.min(D - 3.4, 5.5), b0 = D - IN - .3 - bl, aBar = doorLeft ? W - IN - 1.9 : IN + 1.2;
       cnt = counter(aBar, aBar + .7, b0, b0 + bl, C.leather, doorLeft ? 'a+' : 'a-');
-      const wallA = doorLeft ? W - IN - .35 : IN;box(wallA, wallA + .35, b0, b0 + bl, 0, 2.2, C.wood);
+      const wallA = doorLeft ? W - IN - .35 : IN;rack(wallA, wallA + .35, b0, b0 + bl, 2.2, [1.05, 1.45, 1.85], C.wood, doorLeft ? 'a1' : 'a0');box(wallA, wallA + .35, b0, b0 + bl, 0, 1.0, C.wood, 0);
       for (let l = 0; l < 3; l++) for (let z = b0 + .15; z < b0 + bl - .1; z += .12) goods.push([wallA + .17, z, 1.05 + l * .4, .07, .28, .07, pal(goodsPal.wine)]);
       for (let k = 0; k < 4; k++) box(cnt.top.a - .04, cnt.top.a + .04, b0 + .6 + k * .25, b0 + .64 + k * .25, 1.05, 1.45, C.gold, 0);
       for (let z = b0 + .4; z < b0 + bl - .2; z += .8) {const sa = doorLeft ? aBar - .55 : aBar + 1.25;box(sa - .18, sa + .18, z - .18, z + .18, .72, .78, C.leather, 0);box(sa - .03, sa + .03, z - .03, z + .03, 0, .72, C.steel, 0);seats.push({a: sa, b: z, h: .78, face: doorLeft ? Math.PI / 2 : -Math.PI / 2, stool: true});}
@@ -344,7 +411,7 @@
       tb.slice(0, 5).forEach(([a, b]) => table(a, b, .42, 4, C.leather, C.wood));
     } else if (kind === 'monopolet') {
       wallShelf('L', 2.4, D - .4, goodsPal.wine, 2.0, 5, .45, [.08, .3, .08]);wallShelf('R', 2.4, D - .4, goodsPal.wine, 2.0, 5, .45, [.08, .3, .08]);wallShelf('B', IN + .6, W - IN - .6, goodsPal.wine, 2.0, 5, .45, [.08, .3, .08]);
-      for (const gx of W > 8 ? [W * .38, W * .62] : [W / 2]) {box(gx - .4, gx + .4, 3.4, D - 2.0, 0, 1.4, C.wood);for (const sd of [-1, 1]) for (let l = 0; l < 3; l++) for (let z = 3.5; z < D - 2.1; z += .11) goods.push([gx + sd * .3, z, .25 + l * .42, .08, .3, .08, pal(goodsPal.wine)]);}
+      for (const gx of W > 8 ? [W * .38, W * .62] : [W / 2]) {rack(gx - .4, gx + .4, 3.4, D - 2.0, 1.4, levelsY(.25, .42, 3), C.wood, 'midA');for (const sd of [-1, 1]) for (let l = 0; l < 3; l++) for (let z = 3.5; z < D - 2.1; z += .11) goods.push([gx + sd * .3, z, .25 + l * .42, .08, .3, .08, pal(goodsPal.wine)]);}
       const ta0 = doorLeft ? W - IN - 3.0 : IN + .8;cnt = counter(ta0, ta0 + 2.2, 1.0, 1.6, C.white, 'b-');cnt.staff = {a: ta0 + 1.1, b: .55, yaw: 0};cnt.customer = {a: ta0 + 1.1, b: 2.25};
     } else if (kind === 'pharmacy' || kind === 'books' || kind === 'hardware' || kind === 'library') {
       const p = goodsPal[kind === 'library' ? 'books' : kind], size = kind === 'pharmacy' ? [.1, .14, .08] : kind === 'hardware' ? [.18, .2, .18] : [.04, .24, .17];
@@ -353,7 +420,7 @@
       else {wallShelf('B', IN + .6, W - IN - .6, p, 2.0, 5, .4, size);const ta0 = doorLeft ? W - IN - 2.8 : IN + .7;cnt = counter(ta0, ta0 + 2.0, 1.0, 1.6, kind === 'hardware' ? C.steel : C.oak, 'b-');cnt.staff = {a: ta0 + 1.0, b: .55, yaw: 0};cnt.customer = {a: ta0 + 1.0, b: 2.25};}
       if (kind === 'books' || kind === 'library') {const tb = W > 7 ? [[W * .4, D * .55], [W * .65, D * .55]] : [[W / 2, D * .55]];for (const [a, b] of tb) {box(a - .6, a + .6, b - .45, b + .45, 0, .78, C.oak);for (let k = 0; k < 8; k++) goods.push([a - .5 + k * .14, b - .2 + (k % 2) * .3, .78, .12, .03, .18, pal(p)]);}}
       if (kind === 'library') {for (const [a, b] of [[W * .4, D * .8], [W * .62, D * .8]]) if (b < D - 1.4) table(a, b, .45, 4, C.green, C.oak);}
-      if (kind === 'hardware') {const gx = W / 2;box(gx - .5, gx + .5, 3.4, D - 1.8, 0, 1.6, C.metal);for (const sd of [-1, 1]) for (let l = 0; l < 4; l++) for (let z = 3.5; z < D - 1.9; z += .22) goods.push([gx + sd * .32, z, .2 + l * .38, .18, .2, .18, pal(p)]);}
+      if (kind === 'hardware') {const gx = W / 2;rack(gx - .5, gx + .5, 3.4, D - 1.8, 1.6, levelsY(.2, .38, 4), C.metal, 'midA');for (const sd of [-1, 1]) for (let l = 0; l < 4; l++) for (let z = 3.5; z < D - 1.9; z += .22) goods.push([gx + sd * .32, z, .2 + l * .38, .18, .2, .18, pal(p)]);}
     } else if (kind === 'sports' || kind === 'clothes') {
       // Rails with clothes (the goods hang as thin boxes), a mirror, a fitting room, the counter.
       const p = goodsPal[kind === 'sports' ? 'sports' : 'clothes'];
@@ -425,18 +492,21 @@
   // ---------- The walk plan of a room in the world (pure) ----------
   // toWorld(x, s) -> {x, z}; height(x, z) -> the ground in world heights. -> {floorY, H, floors, obstacles, W, D, aDoor, at, …}
   const DW = {glass: .95, wood: .6, stone: .8};
-  function plan(prep, {toWorld, height, top = null}) {
+  // floorY: the floor (world height) when the caller knows it (patch places: the door's ground + 5 cm); otherwise the highest
+  // ground in the room + 5 cm (the old square, as Joker and Kiwi). A church's ramp reaches out through its passage.
+  function plan(prep, {toWorld, height, top = null, floorY: fy = null}) {
     const p = prep.p, K = KINDS[p.kind], F = prep.frame, W = F.W, D = F.D, aDoor = F.aDoor, half = DW[K.front] || .9;
     const L = frameAt(F), Wd = (a, b) => {const q = L(a, b);return toWorld(q[0], q[1]);};
     // The floor: the highest ground inside the room + 5 cm (never under the ground), as Joker and Kiwi.
-    let maxH = -1e9;for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {const w = Wd(W * i / 8, D * j / 8);maxH = Math.max(maxH, height(w.x, w.z));}
-    const floorY = maxH + .05, roofTop = Number.isFinite(top) ? top : floorY + 12;
+    let maxH = -1e9;if (!Number.isFinite(fy)) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {const w = Wd(W * i / 8, D * j / 8);maxH = Math.max(maxH, height(w.x, w.z));}
+    const floorY = Number.isFinite(fy) ? fy : maxH + .05, roofTop = Number.isFinite(top) ? top : floorY + 12;
     const H = clamp(Math.min(p.kind === 'church' ? 9 : p.kind === 'swim' || p.kind === 'cinema' ? 4.2 : 3.4, roofTop - floorY - .15), 2.6, 12);
     const rect = (a0, a1, b0, b1, y0, y1, kind = 'place', extra = {}) => ({points: [Wd(a0, b0), Wd(a1, b0), Wd(a1, b1), Wd(a0, b1)], minY: floorY + y0, maxY: floorY + y1, kind, ...extra});
     const floors = [], obstacles = [];
     floors.push({name: p.name, points: [Wd(0, 0), Wd(W, 0), Wd(W, D), Wd(0, D)], y: floorY, ceilingHeight: H, surfaceKind: p.kind === 'church' || p.kind === 'pub' ? 'wood' : 'tile'});
     // The slab from the door to the street: its far edge meets the ground (walk floors join within 5 cm).
-    let rl = 1.2, rise = 0;for (let it = 0; it < 4; it++) {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);rl = clamp(Math.abs(rise) / .2, 1.2, 6);}
+    const minRl = prep.passage ? prep.passage + 1.2 : 1.2;
+    let rl = minRl, rise = 0;for (let it = 0; it < 4; it++) {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);rl = clamp(Math.abs(rise) / .2, minRl, minRl + 6);}
     {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);}
     const o = Wd(aDoor, 0), q = Wd(aDoor, 1), grad = rise / rl, hw = half + .35;
     floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
@@ -462,8 +532,369 @@
   }
 
   // ---------- Browser ----------
-  function create(opts) {return createRooms(opts);}
-  let createRooms = () => null;
-  return {KINDS, KIND_IDS, PRODUCTS, PARCEL, C, DAYS, hours, openAt, hoursText, monopolet, serving, DRUNK_LIMIT, decode, edgeOf, notchFor, cut, churchFrame, frameAt, prepare, layout, plan, visits, VISIT_KEY, hash, IN, DW,
-    create, set browser(f) {createRooms = f;}};
+  // Signs: brand colours for the look-alike chains (background, text); the others take their kind's colour.
+  const BRAND = [[/^Kniwi/, '#5aa02c', '#ffffff'], [/^Remo 1000/, '#13306d', '#ffffff'], [/^Co-op/, '#00539f', '#ffffff'], [/^Mini Bunnpris/, '#e3001b', '#ffffff'], [/^Menny/, '#c8102e', '#ffffff'],
+    [/^Jokker/, '#e4002b', '#ffd200'], [/^7-Elleven/, '#ffffff', '#00813f'], [/^Narvessen/, '#e30613', '#ffffff'], [/^Deli di Luka/, '#c8102e', '#ffffff'], [/^Apotek 11/, '#00843d', '#ffffff'],
+    [/^Vitaapotek/, '#00843d', '#ffffff'], [/^Bootz/, '#0b2d71', '#ffffff'], [/^Burger Kong/, '#f5ebdc', '#d62300'], [/^McDonut/, '#da291c', '#ffc72c'], [/^Vinmonopolet/, '#ffffff', '#7a1f3d'],
+    [/^Sparebank 11/, '#002776', '#ffffff'], [/^H&N/, '#ffffff', '#e50010'], [/^XXXL/, '#111111', '#ffe600'], [/^Plateselskapet/, '#111111', '#ffffff'], [/^Norlie|^Arkk/, '#ffffff', '#1f4f8f'], [/^Deichman/, '#ffffff', '#e4002b']];
+  const brandOf = (name, K) => {for (const [re, bg, fg] of BRAND) if (re.test(name)) return {bg, fg};return {bg: K.colour, fg: '#ffffff'};};
+  // Wall and floor colours inside, per kind.
+  const WALLS = {pub: [0x2f4a3a, 0x6b4a2e], church: [0xece6da, 0x9a7b55], cafe: [0xe9dccb, 0x8a6a4a], bakery: [0xf1e6d2, 0x9a7a55], records: [0x2a2a2e, 0x5a4a3a], barber: [0xdfe3e6, 0x3a3a3a],
+    books: [0xefe9dc, 0x8a6a4a], monopolet: [0xf2f0ea, 0x8a7a6a], clothes: [0xf4f2ee, 0xb8ae9e], cinema: [0x3a1418, 0x2b2b2b], library: [0xf2efe6, 0x9a8a6a], flowers: [0xf2f5ee, 0x8a8a7a]};
+  const DEFAULT_WALL = [0xf2f1ec, 0xc9c5bc];
+  const LAMP_COL = 0xfff4dc, ROOF_COL = 0x4a4d52, SLAB_COL = 0x9a9890, FRAME = {glass: 0x2b2d31, wood: 0x4a2e1c, stone: 0x8d8a84};
+  const BUILD_NEAR = 60, DROP_FAR = 90, STAFF_NEAR = 28, STAFF_FAR = 40;
+
+  // create({T, world, avatars, audio, hooks, preps (prepare's result), District}) -> {group, floors, obstacles, poi, prompt, tick, …}.
+  // hooks (game-main fills them in once the wallet and the menu exist): pay(kr) -> bool, money(), kr(v), notice(text, s),
+  // menu (lic.menu), drunk(), drink({name, drunk}), eat(name, seconds), bag(id), hasBag(id), pant(), sit(spot), sitTaken(id),
+  // take(shop, product, price), payAt(shop), basket(shop) -> items, products() -> GameShops' products, lights() -> 0 (day) … 1,
+  // visited(place, n, of).
+  function createRooms({T, world, avatars, audio, hooks = {}, preps = [], District}) {
+    const t0 = typeof performance !== 'undefined' ? performance.now() : 0, group = new T.Group();group.name = 'Places';
+    const glow = {value: .1}, col = new T.Color(), toW = world.toWorld, sfx = n => {if (audio && audio.sfx) audio.sfx(n);};
+    // The rooms' own glow (night: lit from inside), added to what the lights give: emissive = the surface colour × glow.
+    const glowy = m => {
+      m.onBeforeCompile = sh => {sh.uniforms.uPlaceGlow = glow;sh.fragmentShader = 'uniform float uPlaceGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * uPlaceGlow;');};
+      m.customProgramCacheKey = () => 'places-glow';return m;
+    };
+    const M = {
+      outer: new T.MeshStandardMaterial({vertexColors: true, roughness: .75, metalness: .05}),
+      inner: glowy(new T.MeshStandardMaterial({vertexColors: true, roughness: .8})),
+      goods: glowy(new T.MeshStandardMaterial({roughness: .6})),
+      glass: new T.MeshStandardMaterial({color: 0xa8c4d0, roughness: .05, metalness: .2, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide}),
+      lamp: new T.MeshStandardMaterial({vertexColors: true, color: 0xffffff, emissive: 0xfff1d0, emissiveIntensity: .8, roughness: .4}),
+      wood: new T.MeshStandardMaterial({color: 0x5a3a22, roughness: .6}), frame: new T.MeshStandardMaterial({color: 0x2b2d31, roughness: .5, metalness: .4})
+    };
+    // A geometry from quads in world coordinates with a colour per vertex; each quad is turned to face `want`.
+    function builder() {
+      const pos = [], nor = [], cl = [], uv = [], idx = [];
+      const quad = (p, c, want, uvs = null) => {
+        const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], e2 = [p[3][0] - p[0][0], p[3][1] - p[0][1], p[3][2] - p[0][2]];
+        let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];const l = Math.hypot(...n) || 1;n = n.map(v => v / l);
+        if (want && n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0) {p = [p[0], p[3], p[2], p[1]];if (uvs) uvs = [uvs[0], uvs[3], uvs[2], uvs[1]];n = n.map(v => -v);}
+        col.set(c);const b = pos.length / 3;
+        for (let k = 0; k < 4; k++) {pos.push(...p[k]);nor.push(...n);cl.push(col.r, col.g, col.b);uv.push(...(uvs ? uvs[k] : [0, 0]));}
+        idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      };
+      const geometry = () => {
+        if (!idx.length) return null;
+        const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+        g.setAttribute('color', new T.Float32BufferAttribute(cl, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();return g;
+      };
+      return {quad, geometry, get count() {return idx.length / 3;}};
+    }
+    // A room's frame in the world: W3(a, b, y) -> [x, y, z]; ab(x, z) -> {a, b}; dir(a, b) a world direction; box() into a builder.
+    function frameOf(R) {
+      const o = toW(...R.prep.at(0, 0)), e = toW(...R.prep.at(1, 0)), f = toW(...R.prep.at(0, 1)), ua = [e.x - o.x, e.z - o.z], vb = [f.x - o.x, f.z - o.z], Y = R.plan.floorY;
+      const W3 = (a, b, y) => [o.x + ua[0] * a + vb[0] * b, Y + y, o.z + ua[1] * a + vb[1] * b];
+      const ab = (x, z) => {const dx = x - o.x, dz = z - o.z;return {a: dx * ua[0] + dz * ua[1], b: dx * vb[0] + dz * vb[1]};};
+      const dir = (a, b) => [ua[0] * a + vb[0] * b, 0, ua[1] * a + vb[1] * b];
+      // The same frame as a right-handed basis for objects: local x = a, y up, z = sb · b.
+      const sb = ua[0] * vb[1] - ua[1] * vb[0] > 0 ? 1 : -1;
+      const basis = new T.Matrix4().makeBasis(new T.Vector3(ua[0], 0, ua[1]), new T.Vector3(0, 1, 0), new T.Vector3(vb[0] * sb, 0, vb[1] * sb)).setPosition(o.x, Y, o.z);
+      const box = (B, a0, a1, b0, b1, y0, y1, c, bottom = false) => {
+        const P = W3;
+        B.quad([P(a0, b0, y1), P(a1, b0, y1), P(a1, b1, y1), P(a0, b1, y1)], c, [0, 1, 0]);
+        if (bottom) B.quad([P(a0, b0, y0), P(a1, b0, y0), P(a1, b1, y0), P(a0, b1, y0)], c, [0, -1, 0]);
+        B.quad([P(a0, b0, y0), P(a1, b0, y0), P(a1, b0, y1), P(a0, b0, y1)], c, dir(0, -1));B.quad([P(a0, b1, y0), P(a1, b1, y0), P(a1, b1, y1), P(a0, b1, y1)], c, dir(0, 1));
+        B.quad([P(a0, b0, y0), P(a0, b1, y0), P(a0, b1, y1), P(a0, b0, y1)], c, dir(-1, 0));B.quad([P(a1, b0, y0), P(a1, b1, y0), P(a1, b1, y1), P(a1, b0, y1)], c, dir(1, 0));
+      };
+      return {W3, ab, dir, basis, sb, box, o, ua, vb};
+    }
+    const L3 = (R, a, y, b) => new T.Vector3(a, y, R.F.sb * b);// a point in the room's right-handed group
+
+    // ---------- Every room's plan and its shell (always there: front, linings, floor, ceiling, lamps, roof, sign) ----------
+    const rooms = [], floors = [], obstacles = [], visitList = visitsFor(), signSlots = [];
+    const outer = builder(), inner = builder(), lamps = builder(), glassB = builder(), signB = builder(), fills = [];
+    const doorOf = q => q.at(q.frame.aDoor, -(q.passage || 0) - .8);
+    let current = null;
+    for (const prep of preps) {
+      const p = prep.p, K = KINDS[p.kind];let floorY = null, top = null;
+      if (prep.floorRel !== undefined && District && prep.patch) {const d = doorOf(prep), w = toW(d[0], d[1]);floorY = world.heightWorld(w.x, w.z) - District.height(prep.patch, d[0], d[1]) + prep.floorRel;}
+      if (prep.landmark) {const c = prep.landmark.c, w = toW(c[0], c[1]);top = (world.yLocal ? world.yLocal(c[0], c[1]) : world.heightWorld(w.x, w.z)) + prep.landmark.eave;}
+      else if (prep.bldg && Number.isFinite(prep.bldg.top)) top = prep.bldg.top;
+      const P = plan(prep, {toWorld: (x, s) => toW(x, s), height: world.heightWorld, top, floorY});
+      const R = {i: rooms.length, id: p.id, p, K, prep, plan: P, lay: P.lay, top, built: null, staff: null, open: 0, dist: Infinity};
+      R.F = frameOf(R);
+      // The public face of a place for other modules (issue #197 builds buying clothes and haircuts on it): kind, name, the
+      // counter (where you stand), the staff's spot, the mirrors, the barber's chairs, the fitting room (world x, y, z), a prompt hook.
+      const wp = q => q && (([x, y, z]) => ({x, y, z}))(R.F.W3(q.a, q.b, q.y || 0));
+      R.place = {id: p.id, kind: p.kind, name: p.name, street: p.street, counter: wp({...P.lay.counter.customer, y: 0}), staffSpot: wp({...P.lay.counter.staff, y: 0}),
+        mirrors: P.lay.extras.mirrors.map(m => wp(m)), chairs: P.lay.extras.chairs.map(c => ({...wp({...c, y: c.h}), face: c.face})), fitting: wp(P.lay.extras.fitting), prompt: null,
+        say: (no, en) => say(R, no, en), get inside() {return current === R;}};
+      rooms.push(R);floors.push(...P.floors);obstacles.push(...P.obstacles);
+      shell(R);
+    }
+    function shell(R) {
+      const {W, D, H, aDoor, half} = R.plan, F = R.F, K = R.K, [wall, floorCol] = WALLS[R.p.kind] || DEFAULT_WALL, church = !!R.prep.landmark;
+      const box = (B, ...a) => F.box(B, ...a), q = (B, pts, c, want, uvs) => B.quad(pts.map(([a, b, y]) => F.W3(a, b, y)), c, want, uvs);
+      // Inside: floor, linings, ceiling, lamps.
+      q(inner, [[IN, .14, 0], [W - IN, .14, 0], [W - IN, D - IN, 0], [IN, D - IN, 0]], floorCol, [0, 1, 0]);
+      q(inner, [[IN, .14, 0], [IN, D - IN, 0], [IN, D - IN, H], [IN, .14, H]], wall, F.dir(1, 0));
+      q(inner, [[W - IN, .14, 0], [W - IN, D - IN, 0], [W - IN, D - IN, H], [W - IN, .14, H]], wall, F.dir(-1, 0));
+      q(inner, [[IN, D - IN, 0], [W - IN, D - IN, 0], [W - IN, D - IN, H], [IN, D - IN, H]], wall, F.dir(0, -1));
+      q(inner, [[0, 0, H], [W, 0, H], [W, D, H], [0, D, H]], church ? 0x9a7b55 : 0xe8e6e0, [0, -1, 0]);
+      for (const [a, b] of R.lay.extras.lamps) box(lamps, a - .6, a + .6, b - .07, b + .07, H - .07, H - .01, LAMP_COL, true);
+      if (church) {
+        // The nave's front wall with the door (seen from the passage too), tall windows on both long walls.
+        for (const [a0, a1] of [[0, aDoor - half], [aDoor + half, W]]) if (a1 - a0 > .02) box(inner, a0, a1, -.08, .14, -.3, H, wall);
+        box(inner, aDoor - half, aDoor + half, -.08, .14, 2.3, H, wall);
+        for (let b = 3; b < D - 2.5; b += 3.4) for (const [a, s] of [[IN + .02, 1], [W - IN - .02, -1]]) q(lamps, [[a, b - .55, 3], [a, b + .55, 3], [a, b + .55, Math.min(H - 1, 7.4)], [a, b - .55, Math.min(H - 1, 7.4)]], 0xbcd6ee, F.dir(s, 0));
+        return;
+      }
+      // The street front: posts, sill (a wooden panel for pubs, stone for the bank), the fascia with the sign, glass, the slab.
+      const fr = FRAME[K.front] || FRAME.glass, gTop = clamp(H - .75, 2.45, 3.0), sill = K.front === 'wood' ? .9 : K.front === 'stone' ? .7 : .12, {bg} = brandOf(R.p.name, K);
+      box(outer, -.02, W + .02, -.06, .14, gTop, H, new T.Color(bg).multiplyScalar(.82).getHex());
+      for (const [a0, a1] of [[0, aDoor - half], [aDoor + half, W]]) if (a1 - a0 > .02) {
+        box(outer, a0, a1, -.05, .14, 0, sill, K.front === 'glass' ? fr : K.front === 'wood' ? 0x5a3a22 : 0xb5b0a6);
+        q(glassB, [[a0, .04, sill], [a1, .04, sill], [a1, .04, gTop], [a0, .04, gTop]], 0xffffff, F.dir(0, -1));
+      }
+      q(glassB, [[aDoor - half, .04, 2.38], [aDoor + half, .04, 2.38], [aDoor + half, .04, gTop], [aDoor - half, .04, gTop]], 0xffffff, F.dir(0, -1));
+      const posts = [0, W, aDoor - half, aDoor + half];
+      for (const [a0, a1] of [[0, aDoor - half], [aDoor + half, W]]) {const n = Math.floor((a1 - a0) / 2.2);for (let k = 1; k <= n; k++) posts.push(a0 + (a1 - a0) * k / (n + 1));}
+      for (const a of posts) box(outer, clamp(a - .05, -.02, W - .08), clamp(a + .05, .08, W + .02), -.05, .12, 0, gTop, fr);
+      box(outer, -.02, W + .02, -.05, .12, gTop - .06, gTop, fr);box(outer, aDoor - half, aDoor + half, -.05, .12, 2.3, 2.38, fr);
+      // The roof over the room (the building's own roof leaves the notch open) and the wall above the front (Surroundings).
+      const rt = Number.isFinite(R.top) ? R.top - R.plan.floorY : null;
+      if (rt !== null && rt > H + .3) q(outer, [[0, 0, rt - .03], [W, 0, rt - .03], [W, D, rt - .03], [0, D, rt - .03]], ROOF_COL, [0, 1, 0]);
+      if (rt !== null && rt > H + .05) fills.push([R.prep.bldg, R.prep.frame.P0, R.prep.frame.P1, R.plan.floorY + H]);
+      // The entrance slab: from the door down (or up) to the street.
+      const {rise, rl} = R.plan, hw = half + .35, yEnd = -rise + .02;
+      q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);
+      for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
+      // The sign: a slot in the sign canvas.
+      const sw = Math.min(W - .5, 5.5), sh = Math.min(.62, H - gTop - .12), yc = (gTop + H) / 2;signSlots.push(R);
+      R.signQuad = [[W / 2 - sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc + sh / 2], [W / 2 - sw / 2, -.075, yc + sh / 2]];R.signAspect = sw / sh;
+    }
+    // ---------- The signs: one canvas for all (512 × 64 a slot), lit at night ----------
+    const SW = 512, SH = 64, PER = 4, atlas = document.createElement('canvas');atlas.width = SW * PER;atlas.height = SH * Math.max(1, Math.ceil(signSlots.length / PER));
+    {
+      const c = atlas.getContext('2d');
+      signSlots.forEach((R, k) => {
+        const x = (k % PER) * SW, y = Math.floor(k / PER) * SH, {bg, fg} = brandOf(R.p.name, R.K), w = Math.round(Math.min(SW, SH * R.signAspect)), x0 = x + (SW - w) / 2;
+        c.fillStyle = bg;c.fillRect(x0, y, w, SH);c.fillStyle = fg;c.textAlign = 'center';c.textBaseline = 'middle';
+        let fs = 40;c.font = `bold ${fs}px Arial, sans-serif`;while (c.measureText(R.p.name).width > w - 16 && fs > 12) {fs -= 2;c.font = `bold ${fs}px Arial, sans-serif`;}
+        c.fillText(R.p.name, x0 + w / 2, y + SH / 2 + 2);
+        let u0 = x0 / atlas.width, u1 = (x0 + w) / atlas.width;const v1 = 1 - y / atlas.height, v0 = 1 - (y + SH) / atlas.height;
+        // Seen from the street (looking along +b), +a must run to the right: right = (−vb.z, vb.x) in the world's x, z.
+        if (R.F.ua[0] * -R.F.vb[1] + R.F.ua[1] * R.F.vb[0] < 0) [u0, u1] = [u1, u0];
+        signB.quad(R.signQuad.map(([a, b, yy]) => R.F.W3(a, b, yy)), 0xffffff, R.F.dir(0, -1), [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
+      });
+    }
+    const signTex = new T.CanvasTexture(atlas);signTex.colorSpace = T.SRGBColorSpace;signTex.anisotropy = 4;
+    M.sign = new T.MeshStandardMaterial({map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: .25, roughness: .5});
+    const meshOf = (B, mat, name, shadow = false) => {const g = B.geometry();if (!g) return null;const m = new T.Mesh(g, mat);m.name = name;m.receiveShadow = true;m.castShadow = shadow;m.userData.noMerge = true;group.add(m);return m;};
+    meshOf(outer, M.outer, 'Places (fronts)', true);meshOf(inner, M.inner, 'Places (rooms)');meshOf(lamps, M.lamp, 'Places (lamps)');
+    {const m = meshOf(glassB, M.glass, 'Places (glass)');if (m) {m.receiveShadow = false;m.renderOrder = 2;}}
+    meshOf(signB, M.sign, 'Places (signs)');
+    if (fills.length && world.facadeFills) world.facadeFills(fills);else if (world.facadeFill) for (const f of fills) world.facadeFill(...f);
+
+    const createMs = typeof performance !== 'undefined' ? performance.now() - t0 : 0;
+
+    // ---------- Near a place: the furniture, the goods, the door, the boards; the staff when nearer ----------
+    const unit = new T.BoxGeometry(1, 1, 1);
+    function textPlane(w, h, px, draw) {
+      const c = document.createElement('canvas');c.width = px;c.height = Math.round(px * h / w);draw(c.getContext('2d'), c.width, c.height);
+      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;
+      const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .35, roughness: .6}));m.userData.noMerge = true;return m;
+    }
+    const face = (m, nx, nz) => {m.rotation.y = Math.atan2(nx, nz);return m;};// a plane (facing +z) turned to face (nx, nz) in a room's group
+    function build(R) {
+      const {W, D, H, aDoor, half} = R.plan, F = R.F, g = new T.Group();g.name = R.p.name;
+      const fb = builder(), gb = builder();
+      for (const [a0, a1, b0, b1, y0, y1, c] of R.lay.boxes) {if (c === 'none') continue;F.box(c === 'glass' ? gb : fb, a0, a1, b0, b1, y0, y1, c === 'glass' ? 0xffffff : c, y0 > .02);}
+      const add = (B, mat) => {const geo = B.geometry();if (!geo) return null;const m = new T.Mesh(geo, mat);m.receiveShadow = true;m.userData.noMerge = true;g.add(m);return m;};
+      add(fb, M.inner);add(gb, M.glass);
+      const local = new T.Group();local.matrixAutoUpdate = false;local.matrix.copy(F.basis);g.add(local);
+      const goods = R.lay.goods;
+      if (goods.length) {
+        const im = new T.InstancedMesh(unit, M.goods, goods.length), m4 = new T.Matrix4(), cc = new T.Color();
+        goods.forEach(([a, b, y, w, h, d, c], k) => {m4.makeScale(w, h, d).setPosition(a, y + h / 2, F.sb * b);im.setMatrixAt(k, m4);im.setColorAt(k, cc.set(c));});
+        im.instanceMatrix.needsUpdate = true;if (im.instanceColor) im.instanceColor.needsUpdate = true;im.computeBoundingSphere();im.userData.noMerge = true;local.add(im);
+      }
+      // The door: two sliding glass leaves, or a wooden leaf that swings in.
+      const leaves = [];
+      if (R.K.front === 'glass') for (const s of [-1, 1]) {
+        const leaf = new T.Group(), pane = new T.Mesh(new T.PlaneGeometry(half - .02, 2.28), M.glass), rim = new T.Mesh(new T.BoxGeometry(half, .06, .05), M.frame), side = new T.Mesh(new T.BoxGeometry(.05, 2.28, .05), M.frame);
+        pane.position.y = 1.15;rim.position.y = 2.27;side.position.set(-s * (half / 2 - .03), 1.14, 0);leaf.add(pane, rim, side);leaf.position.set(aDoor + s * half / 2, 0, F.sb * .07);local.add(leaf);leaves.push({o: leaf, s, base: aDoor + s * half / 2});
+      } else {
+        const hinge = new T.Group(), door = new T.Mesh(new T.BoxGeometry(2 * half - .04, 2.28, .06), M.wood);door.position.set(half - .02, 1.14, 0);hinge.add(door);
+        hinge.position.set(aDoor - half + .02, 0, F.sb * .03);local.add(hinge);leaves.push({o: hinge, swing: true});
+      }
+      // The menu board behind the counter, the opening-hours plate by the door.
+      const cnt = R.lay.counter, st = cnt.staff, cu = cnt.customer;
+      if (R.K.menu && !R.K.church) {
+        const items = R.K.menu, bw = Math.min(1.5, W - 1), bh = Math.min(1.0, H - 2.2);
+        const board = textPlane(bw, bh, 512, (c, w, h) => {
+          c.fillStyle = '#1d1f22';c.fillRect(0, 0, w, h);c.fillStyle = '#ffffff';c.font = `bold ${h * .1}px Arial, sans-serif`;c.textAlign = 'center';c.fillText(R.p.name, w / 2, h * .13);
+          c.font = `${Math.min(h * .075, h * .8 / (items.length + 1))}px Arial, sans-serif`;
+          items.forEach((it, k) => {const yy = h * .27 + k * h * .72 / Math.max(5, items.length);c.textAlign = 'left';c.fillText(it.name, w * .06, yy);c.textAlign = 'right';c.fillText(it.price ? `${it.price},-` : 'gratis', w * .94, yy);});
+        });
+        const da = st.a - cu.a, db = st.b - cu.b;let pos, n;
+        if (Math.abs(db) >= Math.abs(da) && db > 0) {pos = [clamp(st.a, IN + bw / 2, W - IN - bw / 2), D - IN - .03];n = [0, -1];}
+        else if (Math.abs(da) > Math.abs(db)) {pos = da > 0 ? [W - IN - .03, clamp(st.b, IN + bw / 2, D - IN - bw / 2)] : [IN + .03, clamp(st.b, IN + bw / 2, D - IN - bw / 2)];n = [da > 0 ? -1 : 1, 0];}
+        else {const left = st.a < W / 2;pos = [left ? IN + .03 : W - IN - .03, clamp(st.b + 1.6, 1.4, D - 1)];n = [left ? 1 : -1, 0];}
+        board.position.copy(L3(R, pos[0], Math.min(H - bh / 2 - .25, 2.1), pos[1]));face(board, n[0], F.sb * n[1]);local.add(board);
+      }
+      {
+        const lines = R.p.hoursText ? R.p.hoursText.split(' · ') : [], plate = textPlane(.44, .58, 256, (c, w, h) => {
+          c.fillStyle = '#f7f5ef';c.fillRect(0, 0, w, h);c.fillStyle = '#16191d';c.textAlign = 'center';c.font = `bold ${h * .065}px Arial, sans-serif`;
+          const words = R.p.name.split(' ');let ln = '', y = h * .1;for (const wd of words) {if (c.measureText(ln + ' ' + wd).width > w * .9 && ln) {c.fillText(ln, w / 2, y);y += h * .075;ln = wd;} else ln = ln ? ln + ' ' + wd : wd;}c.fillText(ln, w / 2, y);
+          c.font = `${h * .05}px Arial, sans-serif`;c.fillText(R.K.label, w / 2, y + h * .07);c.font = `bold ${h * .05}px Arial, sans-serif`;c.fillText('Åpningstider', w / 2, y + h * .17);
+          c.font = `${h * .05}px Arial, sans-serif`;lines.forEach((t, k) => c.fillText(t, w / 2, y + h * (.25 + k * .07)));if (R.p.street) c.fillText(R.p.street, w / 2, h * .95);
+        });
+        if (R.prep.landmark) {
+          const pa = clamp(aDoor + half + .9, .5, W - .5), pb = -(R.prep.passage || 0) - .6;plate.position.copy(L3(R, pa, 1.5, pb));face(plate, 0, -F.sb);local.add(plate);
+          const post = new T.Mesh(new T.BoxGeometry(.06, 1.25, .06), M.frame);post.position.copy(L3(R, pa, .62, pb - .04));local.add(post);
+        } else {const pa = aDoor + half + .5 < W - .3 ? aDoor + half + .5 : aDoor - half - .5;plate.position.copy(L3(R, pa, 1.5, -.075));face(plate, 0, -F.sb);local.add(plate);}
+      }
+      g.updateMatrixWorld(true);group.add(g);
+      R.built = {g, leaves};R.open = -1;
+    }
+    function drop(R) {
+      if (!R.built) return;group.remove(R.built.g);
+      R.built.g.traverse(o => {if (o.geometry && o.geometry !== unit) o.geometry.dispose();if (o.material && o.material.map && o.material !== M.sign) {o.material.map.dispose();o.material.dispose();}});
+      R.built = null;
+    }
+    function staffOn(R) {
+      if (R.staff || !avatars) return;const st = R.lay.counter.staff, cu = R.lay.counter.customer, F = R.F, shirt = new T.Color(brandOf(R.p.name, R.K).bg).getHex();
+      const av = avatars.avatar(3 + (R.i % 5), R.K.staff, shirt === 0xffffff ? 0x2f4a34 : shirt);
+      const holder = new T.Group();holder.matrixAutoUpdate = false;holder.matrix.copy(F.basis);
+      av.group.position.copy(L3(R, st.a, 0, st.b));const d = L3(R, cu.a - st.a, 0, cu.b - st.b);av.group.rotation.y = Math.atan2(d.x, d.z);av.group.userData.noMerge = true;av.pose({stance: 'stand'});
+      holder.add(av.group);group.add(holder);holder.updateMatrixWorld(true);R.staff = {av, holder};
+    }
+    function staffOff(R) {if (!R.staff) return;group.remove(R.staff.holder);R.staff.av.dispose();R.staff = null;}
+    function say(R, no, en) {if (R.staff && no) R.staff.av.say(no);if (en && hooks.notice) hooks.notice(en, 4);}
+
+    // ---------- Where you are ----------
+    function roomAt(x, z, feet) {
+      for (const R of rooms) {
+        const {a, b} = R.F.ab(x, z);if (a < 0 || a > R.plan.W || b < 0 || b > R.plan.D) continue;
+        if (feet === undefined || (feet > R.plan.floorY - .6 && feet < R.plan.floorY + Math.min(R.plan.H, 3))) return R;
+      }
+      return null;
+    }
+    const inside = (x, z, feet) => !!roomAt(x, z, feet);
+    function lampAt(x, z, feet) {const R = roomAt(x, z, feet);if (!R) return null;const [lx, ly, lz] = R.F.W3(R.plan.W / 2, R.plan.D / 2, Math.min(R.plan.H, 4) - .35);return {x: lx, y: ly, z: lz, power: R.prep.landmark ? 7 : 4.5, reach: Math.max(8, Math.hypot(R.plan.W, R.plan.D) + 2)};}
+    function placeName(x, z, feet) {const R = roomAt(x, z, feet);return R ? `${R.p.name}${R.p.street && !R.p.name.includes(R.p.street) ? ', ' + R.p.street : ''}` : null;}
+    const shopOf = R => R.shop || (R.shop = {id: R.id, name: R.p.name, place: R.place, say: t => say(R, t)});
+    const shopAt = pl => {const R = roomAt(pl.x, pl.z, pl.feet);return R && R.K.shop ? shopOf(R) : null;};
+
+    // ---------- The counter, the shelves, the cash machine, the seats ----------
+    const KR = v => hooks.kr ? hooks.kr(v) : `${Math.round(v)} kr`;
+    function prompt(player) {
+      const R = roomAt(player.x, player.z, player.feet);if (!R) return null;
+      const {a, b} = R.F.ab(player.x, player.z), lay = R.lay, cu = lay.counter.customer, K = R.K, near = (p, r) => Math.hypot(a - p.a, b - p.b) < r;
+      if (K.hook && typeof R.place.prompt === 'function') {const t = R.place.prompt(player, R.place, {a, b});if (t) return t;}
+      if (near(cu, 1.15)) {
+        if (K.shop) {
+          const s = shopOf(R), mine = hooks.basket ? hooks.basket(s) : [], total = mine.reduce((t, x) => t + x.price, 0);
+          return mine.length ? {text: `□ Pay ${KR(total)} (${mine.length} item${mine.length > 1 ? 's' : ''})`, act: () => hooks.payAt(s)} : {text: '□ Talk to the cashier', act: () => say(R, 'Hei! Ta det du trenger fra hyllene.', 'The cashier: "Take what you need from the shelves and pay here."')};
+        }
+        if (K.church) return {text: '□ Light a candle (10 kr)', act: () => buy(R, K.menu[0])};
+        if (K.menu) return {text: `□ Order at the counter · ${R.p.name}`, act: () => openMenu(R)};
+        if (K.hook) return {text: `□ Talk to the ${K.staff.toLowerCase()}`, act: () => say(R, 'Hei! Bare se deg rundt.', R.p.kind === 'barber' ? 'The barber: "Have a seat, I will be with you in a moment."' : 'The shop assistant: "Just have a look round – the fitting room is at the back."')};
+      }
+      if (K.shop) for (const sp of lay.spots) {
+        const list = (hooks.products ? hooks.products() : []).filter(x => x.where === (sp.id === 'fridge' ? 'fridge' : 'shelf'));if (!list.length) continue;
+        let t = -1;
+        if (sp.id === 'fridge') {if (b > sp.b - 1.1 && b < sp.b && a > sp.a0 && a < sp.a1) t = (a - sp.a0) / (sp.a1 - sp.a0);}
+        else if (Math.abs(a - sp.a) < .55 && b > sp.b0 && b < sp.b1) t = (b - sp.b0) / (sp.b1 - sp.b0);
+        if (t < 0) continue;const pr = list[Math.min(list.length - 1, Math.floor(t * list.length))];
+        return {text: `□ Take ${pr.name} – ${KR(pr.price)}`, act: () => hooks.take && hooks.take(shopOf(R), pr, pr.price)};
+      }
+      if (lay.extras.atm && near(lay.extras.atm, .9)) return {text: '□ Cash machine: show my balance', act: () => {sfx('beep');hooks.notice && hooks.notice(`${R.p.name} · Your balance: ${KR(hooks.money ? hooks.money() : 0)}`, 4);}};
+      let best = null, bd = .8;lay.seats.forEach((s, k) => {const d = Math.hypot(a - s.a, b - s.b);if (d < bd) {bd = d;best = k;}});
+      if (best !== null) {
+        const s = lay.seats[best], id = 20000 + R.i * 64 + best;
+        if (hooks.sitTaken && hooks.sitTaken(id)) return {text: 'Someone is sitting there', act: () => {}};
+        return {text: s.pew ? '□ Sit in the pew' : '□ Sit down', act: () => sitAt(R, s, id)};
+      }
+      return null;
+    }
+    function sitAt(R, s, id) {
+      const F = R.F, [x, y, z] = F.W3(s.a, s.b, s.h - .05), fd = [Math.sin(s.face), Math.cos(s.face)], d = F.dir(fd[0], fd[1]), [sx, , sz] = F.W3(s.a - fd[0] * .6, s.b - fd[1] * .6, 0);
+      if (hooks.sit) hooks.sit({id, x, y, z, yaw: Math.atan2(-d[0], -d[2]), pitch: -.12, note: `Sitting in ${R.p.name} · □ stand up`, stand: {x: sx, z: sz, y: R.plan.floorY}});
+    }
+    const subOf = it => it.group ? `Alcohol · +${it.drunk} s drunk` : it.bag ? 'Goes into your bag' : it.eat ? `Eat or drink it now · −${it.eat} s drunk` : it.atm ? 'Your money' : it.parcel ? 'Is there one for you?' : '';
+    function openMenu(R) {
+      const K = R.K;
+      hooks.menu.show({title: () => `${K.glyph} ${R.p.name} · ${KR(hooks.money ? hooks.money() : 0)}`,
+        note: () => `${R.p.hoursText || ''}${openAt(R.p.week, new Date()) ? '' : ' · closed now'}${K.bar ? ' · beer and wine from 06, spirits from 13' : K.monopolet ? ' · by law: weekdays to 18, Saturdays to 16' : ''}`,
+        items: () => K.menu.map(it => ({label: `${it.name} · ${it.price ? KR(it.price) : 'free'}`, sub: subOf(it), act: () => buy(R, it), keep: true})).concat([{label: 'Close', act: () => {}}])});
+    }
+    function buy(R, it) {
+      const K = R.K, now = new Date(), drunk = hooks.drunk ? hooks.drunk() : 0;
+      if (!openAt(R.p.week, now) && !it.atm) {say(R, 'Beklager, vi har stengt nå.', `${R.p.name} is closed now (${R.p.hoursText}).`);sfx('locked');return;}
+      if (K.bar) {
+        const r = serving(R.p.week, now, it, drunk);
+        if (!r.ok) {const ln = {hours: [it.group === 3 ? 'Brennevin serverer vi først fra klokka 13.' : 'Skjenkingen er stengt nå.', it.group === 3 ? 'No spirits before 13:00 (alcohol act § 4-4, Oslo).' : 'No alcohol served between 03:00 and 06:00 (alcohol act § 4-4).'], drunk: ['Nei du, nå har du fått nok. Vil du ha en brus?', 'The bartender will not serve you: you are obviously drunk (alcohol act § 8-11).'], closed: ['Vi har stengt.', 'The pub is closed.']}[r.why];say(R, ln[0], ln[1]);sfx('locked');return;}
+      }
+      if (K.monopolet && !it.free) {
+        const r = monopolet(R.p.week, now);
+        if (!r.ok) {const ln = {sunday: ['Vi har stengt på søndager.', 'Vinmonopolet never sells on Sundays (alcohol act § 3-7).'], law: ['Salget er stengt for i dag.', 'Vinmonopolet sells weekdays 08.30–18 and Saturdays 08.30–16 (alcohol act § 3-7).'], closed: ['Vi har stengt nå.', `Closed now (${R.p.hoursText}).`]}[r.why];say(R, ln[0], ln[1]);sfx('locked');return;}
+        if (drunk >= DRUNK_LIMIT) {say(R, 'Beklager, jeg kan ikke selge til deg nå.', 'Vinmonopolet will not sell to someone who is obviously drunk (alcohol act § 8-11).');sfx('locked');return;}
+      }
+      if (it.atm) {hooks.notice && hooks.notice(`Your balance: ${KR(hooks.money ? hooks.money() : 0)}`, 4);return;}
+      if (it.parcel) {
+        if (hooks.hasBag && hooks.hasBag('pakke')) {say(R, 'Du har allerede en pakke.', 'Open the parcel in your bag first (D-pad ↓).');return;}
+        if (Math.random() < .35) {say(R, 'Beklager, det er ingen pakke til deg i dag.', 'No parcel for you today. Try another day.');return;}
+        if (hooks.bag) hooks.bag('pakke');say(R, 'Værsågod, her er pakken din.', 'A parcel for you – it is in your bag (D-pad ↓ to open it).');return;
+      }
+      if (it.price > 0 && !(hooks.pay && hooks.pay(it.price))) {say(R, 'Kortet ble avvist.', `Card declined: ${it.name} costs ${KR(it.price)}.`);sfx('locked');return;}
+      sfx(it.price ? 'register' : 'click');
+      if (it.bag) {if (hooks.bag) hooks.bag(it.bag);say(R, 'Takk skal du ha!', `${it.name} is in your bag (D-pad ↓).`);return;}
+      if (it.drunk) {if (hooks.drink) hooks.drink({name: it.name, drunk: it.drunk, group: it.group});say(R, 'Skål!');return;}
+      if (it.eat && hooks.eat) hooks.eat(it.name, it.eat);
+      if (it.pant && hooks.pant) hooks.pant();
+      say(R, 'Takk!', it.line || `${it.name}${it.price ? ` – ${KR(it.price)}` : ''}.`);
+    }
+
+    // ---------- Visits (saved) ----------
+    function visitsFor() {const none = {getItem: () => null, setItem() {}};try {return visits(typeof localStorage !== 'undefined' ? localStorage : none);} catch {return visits(none);}}
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => visitList.reload());
+
+    // ---------- Every frame ----------
+    let sweepT = 0;
+    function tick(dt, camera, player) {
+      const night = hooks.lights ? hooks.lights() : 0;glow.value = .06 + .32 * night;M.sign.emissiveIntensity = .22 + .85 * night;M.lamp.emissiveIntensity = .55 + .6 * night;
+      const cx = camera.position.x, cz = camera.position.z;
+      if ((sweepT -= dt) <= 0) {
+        sweepT = .35;let want = null, wd = BUILD_NEAR;
+        for (const R of rooms) {
+          const [x, , z] = R.F.W3(R.plan.W / 2, R.plan.D / 2, 0), d = Math.hypot(x - cx, z - cz);R.dist = d;
+          if (R.built && d > DROP_FAR) drop(R);else if (!R.built && d < wd) {wd = d;want = R;}
+          if (R.staff && d > STAFF_FAR) staffOff(R);else if (!R.staff && R.built && d < STAFF_NEAR) staffOn(R);
+        }
+        if (want) build(want);
+      }
+      const R = player && player.mode === 'foot' ? roomAt(player.x, player.z, player.feet) : null;
+      if (R !== current) {
+        if (R && R.F.ab(player.x, player.z).b > .5) {
+          current = R;
+          if (visitList.add(R.id) && hooks.visited) hooks.visited(R.place, visitList.count, rooms.length);
+          if (!R.K.shop && !R.K.church) say(R, 'Hei!');
+        } else if (!R) current = null;
+      }
+      for (const Q of rooms) {
+        if (!Q.built) continue;
+        const [dx, , dz] = Q.F.W3(Q.plan.aDoor, -(Q.prep.passage || 0), 0), d = player ? Math.hypot(player.x - dx, player.z - dz) : 99, want = d < 3.2 ? 1 : 0;
+        if (Q.open !== want) {
+          Q.open = Q.open < 0 ? want : clamp(Q.open + Math.sign(want - Q.open) * dt * 2.5, 0, 1);
+          for (const l of Q.built.leaves) {if (l.swing) l.o.rotation.y = -Q.F.sb * Q.open * 1.45;else l.o.position.x = l.base + l.s * Q.plan.half * .9 * Q.open;}
+          Q.built.g.updateMatrixWorld(true);
+        }
+        if (Q.staff) Q.staff.av.update(dt, camera);
+      }
+    }
+    const poi = () => rooms.map(R => {const d = R.prep.at(R.plan.aDoor, 1.5);return {x: d[0], s: d[1], color: R.K.colour, label: `${R.p.name} · ${R.K.label}${visitList.has(R.id) ? ' ✓' : ''}`, glyph: R.K.glyph, zoomLabel: 2.5};});
+    const keepClear = () => rooms.map(R => {const [x, , z] = R.F.W3(R.plan.aDoor, -(R.prep.passage || 0) - 1.5, 0);return {x, z, r: 3};});
+    return {group, floors, obstacles, hitboxes: [], rooms, visits: visitList, roomAt, inside, lampAt, placeName, shopAt, prompt, tick, poi, keepClear, build, drop, openMenu, buy, sitAt,
+      get current() {return current;}, places: () => rooms.map(R => R.place),
+      stats: () => ({rooms: rooms.length, built: rooms.filter(R => R.built).length, staff: rooms.filter(R => R.staff).length, signs: signSlots.length, fills: fills.length, createMs: Math.round(createMs)})};
+  }
+
+  const create = opts => createRooms(opts);
+  return {KINDS, KIND_IDS, PRODUCTS, PARCEL, C, DAYS, hours, openAt, hoursText, monopolet, serving, DRUNK_LIMIT, decode, edgeOf, notchFor, cut, churchFrame, churchPassage, lowerGround, frameAt, prepare, layout, plan, visits, VISIT_KEY, hash, IN, DW, BRAND, brandOf, create};
 });

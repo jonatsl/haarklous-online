@@ -387,14 +387,20 @@
     }
     // The wall above a shop cut into a district building (Kiwi Storgata, game-shops.js), in the building's own look: the front edge
     // p0 -> p1 of the notch (local x, s, in the ring's order) from height y0 up to the roof. Added to the near buildings.
-    function facadeFill(b, p0, p1, y0) {
-      if (!b || !b.city) return null;
-      const {look, tint, seed} = b.city, set = cityBuilder(), [a, c] = signedArea(b.ring) > 0 ? [p1, p0] : [p0, p1], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-      for (const band of CT.wallBands(look, b.base, b.bottom, b.top, false)) {
-        const lo = Math.max(band.y0, y0), hi = Math.min(band.y1, b.top);if (hi - lo < .01) continue;
-        const v = y => band.v0 + (band.v1 - band.v0) * (y - band.y0) / (band.y1 - band.y0);
-        attrs(set, () => quad(set, a, c, lo, hi, 0, CT.edgeU(len, band.bay), v(lo), v(hi)), band.cell, band.mode, seed, tint);
+    function facadeFill(b, p0, p1, y0) {return facadeFills([[b, p0, p1, y0]]);}
+    // Many at once (issue #200: the walk-in places) in one mesh. A building of the old square has no b.ring: its r.o is used.
+    function facadeFills(list) {
+      const set = cityBuilder();let n = 0;
+      for (const [b, p0, p1, y0] of list) {
+        if (!b || !b.city) continue;
+        const ring = b.ring || pairs(b.r.o), {look, tint, seed} = b.city, [a, c] = signedArea(ring) > 0 ? [p1, p0] : [p0, p1], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+        for (const band of CT.wallBands(look, b.base, b.bottom, b.top, false)) {
+          const lo = Math.max(band.y0, y0), hi = Math.min(band.y1, b.top);if (hi - lo < .01) continue;
+          const v = y => band.v0 + (band.v1 - band.v0) * (y - band.y0) / (band.y1 - band.y0);
+          attrs(set, () => quad(set, a, c, lo, hi, 0, CT.edgeU(len, band.bay), v(lo), v(hi)), band.cell, band.mode, seed, tint);n++;
+        }
       }
+      if (!n) return null;
       const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (wall above a shop)';m.userData.noMerge = true;}
       return m;
     }
@@ -425,7 +431,7 @@
       const look = CT.classify({style: b.s, kind: tags.kind || (b.s === 'brick' ? 'apartments' : ''), h: b.h, x: cx, s: cs, colour: tags.colour || b.c, roofColour: tags.roofColour, roofShape: tags.roofShape,
         material: tags.material, year: tags.year, heritage: tags.heritage, architect: tags.architect, seed: i + 1, keep});
       b.look = look.cls;lookCount[look.cls] = (lookCount[look.cls] || 0) + 1;
-      const tint = new T.Color(look.tint), seed = hashSeed(i + 1), hip = b.k ? pairs(b.k) : null;
+      const tint = new T.Color(look.tint), seed = hashSeed(i + 1), hip = b.k ? pairs(b.k) : null;b.city = {look, tint, seed};// facadeFill over a walk-in place (issue #200)
       if (Math.hypot(cx, cs) < NEAR_REACH) {const set = nearCell(cx, cs);cityWalls(set, ring, look, bottom, g0, top, tint, seed);cityRoof(set, ring, hip, top, look, seed);}
       farBuilding(farSet, ring, hip, look, bottom, top, tint);
     });
@@ -1034,7 +1040,7 @@
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
       water: [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}]};
     return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, crownGeo, leafMats, trunkGeo, barkMat, poleMat},
-      districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill};
+      districts: patches.map(P => P.d), get districtImagery() {return patches.map(P => P.nearImagery);}, update, buildGround, yLocal, yNatural, streets, bridges, riverPath: RP ? {data: RP, index: pathIx, lamps: pathLamps, benches: pathBenches} : null, geoNear, geoFar, looks: lookCount, city, facadeFill, facadeFills};
   }
   return {create, walkRects, openEdges, PLAY_HALF};
 });
