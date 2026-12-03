@@ -20,7 +20,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
 - Walk into about 85 real shops, cafés, pubs and churches, at their real addresses in the centre and near home.
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
-- With the money you earn you can buy a flat. It is yours alone: nobody else can own it or unlock its door.
+- With the money you earn you can buy a flat: in the stairwells round Haarklous plass or in one of 50 real buildings round the city (the map shows which are for sale). It is yours alone: nobody else can own it or unlock its door.
 - Turn on Real light in the pause menu and the game follows the real time in Oslo: dark nights with lit windows and street lamps. Snow can lie on the ground.
 - In the flat in Rathkes gate 1C you can play records, watch TV from the sofa, move the chairs and turn on the lava lamp.
 - Up to 12 players can play together in one lobby.
