@@ -238,10 +238,11 @@
         for (const o of [DECK.o0 + .3, DECK.o1 - .3]) girder.quad([a.d, a.y - .06, o], [b.d, b.y - .06, o], [b.d, b.y - db, o], [a.d, a.y - da, o]);
         girder.quad([a.d, a.y - da, DECK.o1 - .3], [b.d, b.y - db, DECK.o1 - .3], [b.d, b.y - db, DECK.o0 + .3], [a.d, a.y - da, DECK.o0 + .3]);
         // the mesh screens (the wind screen) on both sides, 2.8 m high, a top rail
-        for (const o of [DECK.o0, DECK.o1]) {walls.quad([a.d, a.y - da, o], [b.d, b.y - db, o], [b.d, b.y + 2.8, o], [a.d, a.y + 2.8, o]);}
+        if (b.sb <= I.length + .01) for (const o of [DECK.o0, DECK.o1]) {walls.quad([a.d, a.y - da, o], [b.d, b.y - db, o], [b.d, b.y + 2.8, o], [a.d, a.y + 2.8, o]);}
       }
-      for (let i = 0; i < deckPts.length - 1; i += 4) {const a = deckPts[i];for (const o of [DECK.o0, DECK.o1]) rails.rod([a.d, a.y - 1.4, o], [a.d, a.y + 2.85, o], .05, 4);}
-      for (const o of [DECK.o0, DECK.o1]) for (const h of [1.05, 2.85]) {let p = deckPts[0];for (let i = 4; i < deckPts.length; i += 4) {const q = deckPts[i];rails.rod([p.d, p.y + h, o], [q.d, q.y + h, o], .04, 4);p = q;}}
+      const nIn = deckPts.findIndex(p => p.sb > I.length + .01);// the in-run's points (the flat part in the start house has no screens)
+      for (let i = 0; i < nIn; i += 4) {const a = deckPts[i];for (const o of [DECK.o0, DECK.o1]) rails.rod([a.d, a.y - 1.4, o], [a.d, a.y + 2.85, o], .05, 4);}
+      for (const o of [DECK.o0, DECK.o1]) for (const h of [1.05, 2.85]) {let p = deckPts[0];for (let i = 4; i < nIn; i += 4) {const q = deckPts[i];rails.rod([p.d, p.y + h, o], [q.d, q.y + h, o], .04, 4);p = q;}}
       // stair treads on the right side of the deck (o 1.1 .. 2.7), a step per 0.2 m of height
       for (let y = .2; y < top.y; y += .2) {let d = 0;for (let i = 1; i < deckPts.length; i++) if (deckPts[i].y >= y) {const a = deckPts[i - 1], b = deckPts[i];d = a.d + (b.d - a.d) * (y - a.y) / (b.y - a.y || 1);break;}steps.box(d - .14, y - .1, 1.9, .3, .2, 1.6);}
       add(jg, deck.geo(), darkSteel, 'In-run deck');add(jg, track.geo(), iceMat, 'In-run tracks');add(jg, girder.geo(), steel, 'In-run girder');add(jg, steps.geo(), darkSteel, 'In-run stairs');add(jg, rails.geo(), steel, 'In-run rails');
@@ -258,7 +259,7 @@
       // The walk floor of the deck (the stair side and the track), the walls as solids, the steps down at the take-off.
       const deckRing = [];for (const p of deckPts) deckRing.push([p.d, DECK.o0 + .15]);for (const p of deckPts.slice().reverse()) deckRing.push([p.d, DECK.o1 - .15]);
       floors.push({name: 'Holmenkollbakken in-run', points: deckRing.map(([d, o]) => Wp(d, o)), height: p => {const q = J(p.x, p.z);return Y0 + deckY(q.d);}, ceilingHeight: 3});
-      for (let i = 0; i < deckPts.length - 1; i += 6) {const a = deckPts[i], b = deckPts[Math.min(deckPts.length - 1, i + 6)], lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);for (const [o0, o1] of [[DECK.o0 - .15, DECK.o0 + .1], [DECK.o1 - .1, DECK.o1 + .15]]) rectObs(Math.min(a.d, b.d), Math.max(a.d, b.d), o0, o1, lo - 2, hi + 2.8, 'wall');}
+      for (let i = 0; i < nIn - 1; i += 6) {const a = deckPts[i], b = deckPts[Math.min(nIn - 1, i + 6)], lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);for (const [o0, o1] of [[DECK.o0 - .15, DECK.o0 + .1], [DECK.o1 - .1, DECK.o1 + .15]]) rectObs(Math.min(a.d, b.d), Math.max(a.d, b.d), o0, o1, lo - 2, hi + 2.8, 'wall');}
       // At the take-off: steps down the right side onto the hill.
       floors.push({name: 'Holmenkollbakken take-off steps', points: [Wp(-.2, 1), Wp(6, 1), Wp(6, 2.7), Wp(-.2, 2.7)], height: p => {const q = J(p.x, p.z), t = Math.max(0, Math.min(1, q.d / 6));return Y0 + (H.groundY(6) + .03) * t;}, ceilingHeight: 3});
     }
