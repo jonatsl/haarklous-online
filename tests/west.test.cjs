@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 globalThis.window = globalThis;
 const ROOT = path.join(__dirname, '..');
-for (const f of ['surroundings-data.js', 'gamle-oslo-data.js', 'myrens-data.js', 'loren-data.js', 'okern-data.js', 'mollergata-data.js', 'grefsen-data.js', 'west-data.js']) require(path.join(ROOT, f));
+for (const f of ['surroundings-data.js', 'gamle-oslo-data.js', 'myrens-data.js', 'loren-data.js', 'okern-data.js', 'mollergata-data.js', 'grefsen-data.js', 'holmenkollen-data.js', 'west-data.js']) require(path.join(ROOT, f));
 require(path.join(ROOT, 'surroundings.js'));
 const District = require(path.join(ROOT, 'district.js')), RS = require(path.join(ROOT, 'road-surface.js'));
 const WT = require(path.join(ROOT, 'west-tiles.js')), WW = require(path.join(ROOT, 'west-world.js')), WL = require(path.join(ROOT, 'west-landmarks.js'));

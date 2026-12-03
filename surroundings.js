@@ -327,15 +327,17 @@
         return [...set].sort((a, b) => a - b);
       };
       const xt = ticksOf('x0', 'x1'), zt = ticksOf('s0', 's1'), nx = xt.length, nz = zt.length, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), index = [];
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-        const x = xt[i], z = zt[j], k = j * nx + i;
-        pos[k * 3] = x;pos[k * 3 + 1] = apronY(x, z);pos[k * 3 + 2] = z;
-        uv[k * 2] = (x + 9000) / 18000;uv[k * 2 + 1] = 1 - (z + 9000) / 18000;
-      }
       const inData = (i, j) => regions.some(r => xt[i] >= r.x0 - 1e-6 && xt[i + 1] <= r.x1 + 1e-6 && zt[j] >= r.s0 - 1e-6 && zt[j + 1] <= r.s1 + 1e-6);
+      // (a vertex gets its height only where a cell uses it: inside the data, the west's tiles too, it is never seen, issue #192)
+      const used = new Uint8Array(nx * nz);
       for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
         if (inData(i, j)) continue;// inside the terrain data
-        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;index.push(a, c, b, b, c, d);
+        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;index.push(a, c, b, b, c, d);used[a] = used[b] = used[c] = used[d] = 1;
+      }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const x = xt[i], z = zt[j], k = j * nx + i;
+        pos[k * 3] = x;pos[k * 3 + 1] = used[k] ? apronY(x, z) : ground;pos[k * 3 + 2] = z;
+        uv[k * 2] = (x + 9000) / 18000;uv[k * 2 + 1] = 1 - (z + 9000) / 18000;
       }
       const geo = new T.BufferGeometry();geo.setAttribute('position', new T.BufferAttribute(pos, 3));geo.setAttribute('uv', new T.BufferAttribute(uv, 2));geo.setIndex(index);geo.computeVertexNormals();
       if (FL) landTint(geo);
@@ -363,13 +365,15 @@
       const nx = FL.nx, ns = FL.ns, pos = new Float32Array(nx * ns * 3), uv = new Float32Array(nx * ns * 2), index = [];
       for (let j = 0; j < ns; j++) for (let i = 0; i < nx; i++) {
         const x = FL.x0 + i * FL.step, z = FL.s0 + j * FL.step, k = j * nx + i;
-        pos[k * 3] = x;pos[k * 3 + 1] = apronY(x, z) - (inR(x, z) ? 4 : 0);pos[k * 3 + 2] = z;uv[k * 2] = (x + 9000) / 18000;uv[k * 2 + 1] = 1 - (z + 9000) / 18000;
+        pos[k * 3] = x;pos[k * 3 + 1] = 0;pos[k * 3 + 2] = z;uv[k * 2] = (x + 9000) / 18000;uv[k * 2 + 1] = 1 - (z + 9000) / 18000;
       }
+      const used = new Uint8Array(nx * ns);
       for (let j = 0; j < ns - 1; j++) for (let i = 0; i < nx - 1; i++) {
         const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
         if ([a, b, c, d].every(q => inR(pos[q * 3], pos[q * 3 + 2]))) continue;
-        index.push(a, c, b, b, c, d);
+        index.push(a, c, b, b, c, d);used[a] = used[b] = used[c] = used[d] = 1;
       }
+      for (let k = 0; k < nx * ns; k++) if (used[k]) {const x = pos[k * 3], z = pos[k * 3 + 2];pos[k * 3 + 1] = apronY(x, z) - (inR(x, z) ? 4 : 0);}
       const geo = new T.BufferGeometry();geo.setAttribute('position', new T.BufferAttribute(pos, 3));geo.setAttribute('uv', new T.BufferAttribute(uv, 2));geo.setIndex(index);geo.computeVertexNormals();landTint(geo);
       const m = new T.Mesh(geo, landMat);m.name = 'Terrain (far land)';m.receiveShadow = true;geoFar.add(m);
       // The sea: each cell with a sea corner, less the map data's boxes (their own sea polygons), 25 cm above sea level.

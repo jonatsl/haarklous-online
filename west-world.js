@@ -25,6 +25,8 @@
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const B = 24, MARGIN = 96, SUB = 400, GSUB = 200, NEAR = 650, FLY_NEAR = 1000, DROP = 450, STREET_DROP = 1.6;
+  // Far away (beyond DETAIL m) a tile shows only the shared coarse ground and its big buildings (2 draw calls for the whole west).
+  const DETAIL = 2000, BIG_H = 14, BIG_AREA = 900;
   const W_ = () => (typeof window === 'undefined' ? globalThis : window);
   const clamp01 = v => Math.max(0, Math.min(1, v)), smooth = t => {t = clamp01(t);return t * t * (3 - 2 * t);};
   // A tile's weight at a point: 1 from B m inside its box, 0 from B m outside, smooth between (0.5 on the edge).
@@ -84,7 +86,7 @@
 
     // ---------- Level 0: far ground and far building boxes for every tile ----------
     function farGround(A) {
-      const t = A.t, res = 16, ni = Math.max(1, Math.round((t.x1 - t.x0) / res)), nj = Math.max(1, Math.round((t.s1 - t.s0) / res));
+      const t = A.t, res = 32, ni = Math.max(1, Math.round((t.x1 - t.x0) / res)), nj = Math.max(1, Math.round((t.s1 - t.s0) / res));
       const pos = new Float32Array((ni + 1) * (nj + 1) * 3), uv = new Float32Array((ni + 1) * (nj + 1) * 2), index = [];
       for (let j = 0; j <= nj; j++) for (let i = 0; i <= ni; i++) {
         const x = t.x0 + (t.x1 - t.x0) * i / ni, s = t.s0 + (t.s1 - t.s0) * j / nj, k = j * (ni + 1) + i;
@@ -107,12 +109,43 @@
         const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003});
         q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 1, b.s), q, sc.set(Math.max(1, b.L), b.h + 1, Math.max(1, b.W)));mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, K.city.farColour(look.upper, col.set(look.tint)));
+        if (b.h >= BIG_H || b.L * b.W >= BIG_AREA) bigList.push({k: A.k, m: m.clone(), c: mesh.instanceColor ? col.clone() : null});
       });
       mesh.instanceMatrix.needsUpdate = true;if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;mesh.computeBoundingSphere();
       mesh.name = 'Buildings (west far boxes)';mesh.userData.noMerge = true;K.geoFar.add(mesh);A.boxes = mesh;
     }
+    // The whole west far away: one coarse ground (64 m, a little below the tiles' own: its corners take the lowest ground within
+    // 64 m) and one mesh of the big buildings, with each tile's share switched off while the tile shows its own.
+    const bigList = [];
+    function coarseGround() {
+      const res = 64, pos = [], uv = [], index = [];
+      for (const A of S) {
+        const t = A.t, ni = Math.max(1, Math.round((t.x1 - t.x0) / res)), nj = Math.max(1, Math.round((t.s1 - t.s0) / res)), base = pos.length / 3;
+        for (let j = 0; j <= nj; j++) for (let i = 0; i <= ni; i++) {
+          const x = t.x0 + (t.x1 - t.x0) * i / ni, s = t.s0 + (t.s1 - t.s0) * j / nj;let lo = Infinity;
+          for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) lo = Math.min(lo, K.natural(x + a * 32, s + b * 32));
+          pos.push(x, ground + lo - 1.5, s);uv.push((x + 9000) / 18000, 1 - (s + 9000) / 18000);
+        }
+        for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {const a = base + j * (ni + 1) + i, b = a + 1, c = a + ni + 1, d = c + 1;index.push(a, c, b, b, c, d);}
+      }
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere();
+      const m = new T.Mesh(g, K.horizonMat);m.name = 'Terrain (west, far away)';m.receiveShadow = true;m.userData.noMerge = true;K.geoFar.add(m);return m;
+    }
     const t0 = performance.now();
     for (const A of S) {farGround(A);farBoxes(A);}
+    const coarse = coarseGround(), bigRange = new Map();
+    const big = bigList.length ? new T.InstancedMesh(unitBox, boxMat, bigList.length) : null, ZERO = new T.Matrix4().makeScale(0, 0, 0);
+    if (big) {
+      bigList.forEach((b, i) => {big.setMatrixAt(i, b.m);if (b.c) big.setColorAt(i, b.c);const r = bigRange.get(b.k) || [i, i];r[1] = i + 1;bigRange.set(b.k, r);});
+      big.computeBoundingSphere();big.name = 'Buildings (west, far away)';big.userData.noMerge = true;K.geoFar.add(big);
+    }
+    // detail on: the tile's own ground and boxes, its big buildings off in the shared mesh (no two boxes in one place)
+    function setDetail(A, on) {
+      if (A.detail === on) return;A.detail = on;A.farGround.visible = on;if (A.boxes) A.boxes.visible = on && A.level < 2;
+      const r = big && bigRange.get(A.k);if (!r) return;
+      for (let i = r[0]; i < r[1]; i++) big.setMatrixAt(i, on ? bigList[i].m : ZERO);big.instanceMatrix.needsUpdate = true;
+    }
+    for (const A of S) {A.detail = true;setDetail(A, false);}
     const startMs = Math.round(performance.now() - t0);
 
     // ---------- Level 1: decoded, the far ground painted ----------
@@ -128,6 +161,11 @@
       const g = A.farGround.geometry, uv = g.attributes.uv, t = A.t;
       for (let k = 0; k < uv.count; k++) {const x = g.attributes.position.getX(k), s = g.attributes.position.getZ(k);uv.setXY(k, (x - t.x0) / (t.x1 - t.x0), 1 - (s - t.s0) / (t.s1 - t.s0));}
       uv.needsUpdate = true;A.farGround.material = mat;A.painted = true;
+    }
+    // (a painting far behind is given back: 1 MB of video memory each)
+    function unpaint(A) {
+      const m = A.farGround.material;if (m === K.horizonMat) return;m.map.dispose();m.dispose();A.farGround.material = K.horizonMat;A.painted = false;
+      const g = A.farGround.geometry, uv = g.attributes.uv;for (let k = 0; k < uv.count; k++) {const x = g.attributes.position.getX(k), s = g.attributes.position.getZ(k);uv.setXY(k, (x + 9000) / 18000, 1 - (s + 9000) / 18000);}uv.needsUpdate = true;
     }
 
     // ---------- Level 2: everything near ----------
@@ -245,7 +283,7 @@
       }
       if (A.solids && api.onSolids) api.onSolids(A.k, A.solids, false);
       if (A.level === 2) for (const f of listeners) f({k: A.k, on: false, d: A.d, box: A.t});
-      A.solids = null;A.bumps = null;A.classes = null;A.traffic = null;A.green = null;A.job = null;A.level = 0;if (A.boxes) A.boxes.visible = true;
+      A.solids = null;A.bumps = null;A.classes = null;A.traffic = null;A.green = null;A.job = null;A.level = 0;if (A.boxes) A.boxes.visible = A.detail;
     }
     const dist = (A, x, s) => Math.hypot(x - Math.max(A.t.x0, Math.min(A.t.x1, x)), s - Math.max(A.t.s0, Math.min(A.t.s1, s)));
     const stats = {startMs, loads: 0, drops: 0, stepMs: 0, maxStepMs: 0, steps: {}};
@@ -257,11 +295,12 @@
       for (const A of S) if (A.level === 2 && dist(A, x, s) > reach + DROP) {drop(A);stats.drops++;}
       for (const A of S) if (A.R && A.level < 2 && !A.job && dist(A, x, s) > reach + DROP && !A.adj.some(U => U.level === 2 || U.job)) {A.R = null;A.G = null;}
       for (const A of S) if (A.d && A.level < 2 && !A.job && dist(A, x, s) > reach + DROP + 800) {A.d = null;}
+      for (const A of S) {const dd = dist(A, x, s);setDetail(A, dd < DETAIL);if (A.painted && dd > DETAIL + 1200) unpaint(A);}
       let n = 0;
       while (performance.now() - t0 < 6 && n++ < 8) {
         let best = null, bd = reach;for (const A of S) if (A.level < 2) {const dd = dist(A, x, s);if (dd < bd) {bd = dd;best = A;}}
         if (best) {if (!best.job) {best.job = buildNear(best);stats.loads++;}const q0 = performance.now(), r = best.job.next(), q = Math.round(performance.now() - q0);if (r.done) best.job = null;else stats.steps[r.value] = Math.max(stats.steps[r.value] || 0, q);continue;}
-        let far = null, fd = Infinity;for (const A of S) if (!A.painted) {const dd = dist(A, x, s);if (dd < fd) {fd = dd;far = A;}}
+        let far = null, fd = DETAIL + 400;for (const A of S) if (!A.painted) {const dd = dist(A, x, s);if (dd < fd) {fd = dd;far = A;}}
         if (far && frame++ % 3 === 0) {const q0 = performance.now();level1(far);stats.steps.far = Math.max(stats.steps.far || 0, Math.round(performance.now() - q0));continue;}
         break;
       }
@@ -279,7 +318,7 @@
     function traffic(x, s, check) {const k = ix.at(x, s);if (k < 0 || !S[k].traffic) return;const i = Math.floor(x / 100), j = Math.floor(s / 100);for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const g of S[k].traffic.get(`${i + a},${j + b}`) || []) check(g);}
     function greenery(x, s) {const k = ix.at(x, s);if (k < 0 || !S[k].green) return 0;const i = Math.floor(x / 40), j = Math.floor(s / 40);let m = 0;for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) m += S[k].green.get(`${i + a},${j + b}`) || 0;return m;}
     const listeners = [];
-    const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null,
+    const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, coarse, big,
       solids: () => S.filter(A => A.solids).map(A => ({k: A.k, list: A.solids})), level: k => S[k].level, data: W, B, NEAR};
     return api;
   }
@@ -311,5 +350,5 @@
     });
     return {farPoints: pos.length / 3, tiles: fields};
   }
-  return {terrain, playBoxes, create, blendWeight, attachLights, B, MARGIN, NEAR};
+  return {terrain, playBoxes, create, blendWeight, attachLights, B, MARGIN, NEAR, DETAIL};
 });
