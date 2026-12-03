@@ -22163,6 +22163,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     function infoBox(u, v, lines, d) {
       ctx.save();ctx.font = `bold ${13 * d}px system-ui`;const lh = 17 * d, pad = 8 * d, wBox = Math.max(...lines.map(t => ctx.measureText(t).width)) + pad * 2, hBox = lines.length * lh + pad * 1.4;
       let x = u - wBox / 2, y = v - 18 * d - hBox;x = Math.max(4 * d, Math.min(canvas.width - wBox - 4 * d, x));if (y < 4 * d) y = v + 18 * d;
+      // Keep the box out from under the legend panel (top right).
+      const lg = el.querySelector('.map-legend');if (lg && !lg.hidden) {const r = lg.getBoundingClientRect(), c = canvas.getBoundingClientRect(), lx = (r.left - c.left) * d, lb = (r.bottom - c.top) * d;if (x + wBox > lx && y < lb) x = Math.max(4 * d, lx - wBox - 4 * d);}
       ctx.fillStyle = '#1d2329ee';ctx.beginPath();if (ctx.roundRect) ctx.roundRect(x, y, wBox, hBox, 6 * d);else ctx.rect(x, y, wBox, hBox);ctx.fill();
       ctx.textAlign = 'left';ctx.textBaseline = 'top';lines.forEach((t, i) => {ctx.fillStyle = i ? '#dfe6ea' : '#ffffff';ctx.font = `${i ? '' : 'bold '}${13 * d}px system-ui`;ctx.fillText(t, x + pad, y + pad * .7 + i * lh);});
       ctx.restore();
