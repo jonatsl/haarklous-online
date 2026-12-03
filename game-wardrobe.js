@@ -133,7 +133,7 @@
     function open(kind, opts = {}) {
       if (ui.open) close();
       ui.open = true;ui.kind = kind;ui.place = opts.place || null;ui.cat = 0;ui.row = 0;ui.col = 0;ui.yaw = 0;ui.spin = true;ui.cut = null;ui.chair = opts.chair || null;
-      ui.base = [...state.look];ui.where = opts.where || '';
+      ui.base = [...state.look];ui.where = opts.where || '';ui.onClose = opts.onClose || null;
       if (kind === 'shop') {ui.profile = L.profileOf(ui.place, placeList());ui.range = L.shopRange(ui.place, ui.profile);}
       if (kind === 'barber') {ui.menu = L.barberMenu(ui.place);seatIn(opts.chair);}
       ui.cats = kind === 'shop' ? shopCats(ui.place) : kind === 'barber' ? barberCats(ui.place) : wardrobeCats();
@@ -152,6 +152,7 @@
       if (hooks.player && hooks.player.mode === 'look') hooks.player.mode = 'foot';
       if (hooks.onLook) hooks.onLook(state.look);// what you tried on goes back: you wear what you own
       ui.place = null;ui.kind = null;
+      if (ui.onClose) {const f = ui.onClose;ui.onClose = null;f();}// e.g. the wardrobe's panel slides shut again
     }
     // The barber's chair: you sit, the barber comes to stand behind you, the camera is the mirror.
     function seatIn(ch) {
