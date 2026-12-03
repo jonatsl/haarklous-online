@@ -157,8 +157,10 @@
       for (const c of (W.placeCuts && W.placeCuts[A.k]) || []) {const b = d.buildings[c.i];if (b) {b.ring = c.ring;b.hip = null;b.cut = c;}}
       A.d = d;return d;
     }
-    function level1(A) {
-      const d = decode(A), size = 512, canvas = K.paint(d, size), tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
+    function* level1(A) {// (in steps, as the near painting)
+      const d = decode(A), size = 512;yield 'decode';
+      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size);for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far';}} else canvas = K.paint(d, size);
+      const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});
       const g = A.farGround.geometry, uv = g.attributes.uv, t = A.t;
       for (let k = 0; k < uv.count; k++) {const x = g.attributes.position.getX(k), s = g.attributes.position.getZ(k);uv.setXY(k, (x - t.x0) / (t.x1 - t.x0), 1 - (s - t.s0) / (t.s1 - t.s0));}
@@ -179,7 +181,9 @@
       const inBox = r => {for (let i = 0; i < r.p.length; i += 2) if (r.p[i] >= x0 - 30 && r.p[i] <= x1 + 30 && r.p[i + 1] >= s0 - 30 && r.p[i + 1] <= s1 + 30) return true;return false;};
       const G = {id: 1000 + A.k, name: 'west ' + A.k, x0, s0, step: W.step, nx: Math.round((x1 - x0) / W.step) + 1, ns: Math.round((s1 - s0) / W.step) + 1, nat: (i, j, x, s) => K.natural(x, s)};
       const sets = [{roads: [A, ...A.nb].flatMap(U => U.d.roads).filter(inBox), owns: westOwns}, ...K.globalSets.map(q => ({roads: q.roads.filter(inBox), owns: q.owns})).filter(q => q.roads.length)];
-      A.G = G;A.R = K.RoadSurface.create({natural: K.natural, grids: [G], gridFor: (x, s) => x >= bx.x0 && x <= bx.x1 && s >= bx.s0 && s <= bx.s1 ? G : null, sets, slabsAt: K.slabsAt, easeFrom: 0});
+      // (the car streets' bridges of this tile and the next, issue #219: decks of their own, not on the ground)
+      const bridges = K.RoadSurface.bridgesOf({ways: [A, ...A.nb].flatMap(U => U.d.bridges || []).filter(inBox).map(b => [b.id, b.k, b.n, b.L, b.w, b.p, b.under])});
+      A.G = G;A.R = K.RoadSurface.create({natural: K.natural, grids: [G], gridFor: (x, s) => x >= bx.x0 && x <= bx.x1 && s >= bx.s0 && s <= bx.s1 ? G : null, sets, slabsAt: K.slabsAt, easeFrom: 0, bridges});
       return A.R;
     }
     const insideRing = (x, s, ring) => {let r = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > s) !== (b[1] > s) && x < (b[0] - a[0]) * (s - a[1]) / (b[1] - a[1]) + a[0]) r = !r;}return r;};
@@ -213,10 +217,12 @@
       surface(A);yield 'surface';
       const group = new T.Group();group.name = 'West tile ' + A.k + ' (near)';const farGroup = new T.Group();farGroup.name = 'West tile ' + A.k + ' (far detail)';
       const own = {group, farGroup, textures: [], materials: []};A.parts = own;
-      const nearSize = 1024, cnv = K.paint(d, nearSize), tex = new T.CanvasTexture(cnv);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
+      // (the 1024² painting in steps of a few ms, so walking or driving west does not hitch: issue #219)
+      const paintIn = function* (size, classes) {if (!K.paintSteps) return K.paint(d, size, classes);const g = K.paintSteps(d, size, classes);for (;;) {const r = g.next();if (r.done) return r.value;yield 'paint';}};
+      const nearSize = 1024, cnv = yield* paintIn(nearSize, false), tex = new T.CanvasTexture(cnv);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});K.city.ground(mat);own.textures.push(tex);own.materials.push(mat);
       yield 'paint';
-      const cls = K.paint(d, 512, true).getContext('2d').getImageData(0, 0, 512, 512).data;A.classes = new Uint8Array(512 * 512);for (let i = 0; i < A.classes.length; i++) A.classes[i] = cls[i * 4];
+      const cls = (yield* paintIn(512, true)).getContext('2d').getImageData(0, 0, 512, 512).data;A.classes = new Uint8Array(512 * 512);for (let i = 0; i < A.classes.length; i++) A.classes[i] = cls[i * 4];
       yield 'paint';
       for (let x = t.x0; x < t.x1 - 1e-6; x += GSUB) for (let s = t.s0; s < t.s1 - 1e-6; s += GSUB) {const m = groundPiece(A, x, s, Math.min(t.x1, x + GSUB), Math.min(t.s1, s + GSUB), mat);A.R.release();if (m) group.add(m);yield 'ground';}
       // Buildings: near (facade atlas) in 400 m pieces, and far (vertex colours, exact outlines) while the tile is near.
@@ -266,6 +272,17 @@
       for (const q of trees) {const y = ground + heightIn(A, q.x, q.s);solids.push({points: [[-.28, -.28], [.28, -.28], [.28, .28], [-.28, .28]].map(([a, c]) => tw(q.x + a, q.s + c)), minY: y - .5, maxY: y + 6, kind: 'tree'});}
       for (const r of d.sea) solids.push({points: WT.pairs(r).map(([x, s]) => tw(x, s)), minY: ground + W.seaRel - 3, maxY: ground + W.seaRel + .3, kind: 'water'});
       if (marks) {solids.push(...marks.solids);A.bumps = marks.bumps.length ? marks.bumps : null;}
+      // Bridge decks (issue #219): the decks whose middle is in this tile are drawn and walked on here (road-bridges.js).
+      A.deckFloors = null;
+      if (K.RoadBridges && A.R.decks.length) {
+        const mine = A.R.decks.filter(q => {const n = q.p.length / 2, i = Math.floor(n / 2) - (n % 2 ? 0 : 1), mx = (q.p[i * 2] + q.p[Math.min(n - 1, i + 1) * 2]) / 2, ms = (q.p[i * 2 + 1] + q.p[Math.min(n - 1, i + 1) * 2 + 1]) / 2;return ix.at(mx, ms) === A.k;});
+        if (mine.length) {
+          const RB = K.RoadBridges.create({T, streets: {...A.R, decks: mine}, ground, toWorld: K.toWorld, toLocal: K.toLocal});
+          for (const m of RB.meshes) {m.name = 'Bridges (west)';group.add(m);if (!own.materials.includes(m.material)) own.materials.push(m.material);}
+          solids.push(...RB.obstacles);A.deckFloors = RB.floors;
+        }
+      }
+      A.deckSurface = A.R.decks.length && K.RoadBridges ? K.RoadBridges.surfaceOf(A.R) : null;
       A.traffic = new Map();
       for (const r of d.roads) {
         const w = {residential: .35, tertiary: .7, secondary: 1, primary: 1.4, trunk: 2, trunk_link: 1.2, motorway: 2.2, primary_link: 1, secondary_link: .8}[r.k];if (!w) continue;
@@ -276,6 +293,7 @@
       K.geoNear.add(group);K.geoFar.add(farGroup);if (A.boxes) A.boxes.visible = false;
       A.solids = solids;A.level = 2;A.job = null;
       if (api.onSolids) api.onSolids(A.k, solids, true);
+      if (A.deckFloors && api.onFloors) api.onFloors(A.k, A.deckFloors, true);
       for (const f of listeners) f({k: A.k, on: true, d, box: A.t, near: group, far: farGroup});
     }
     function drop(A) {
@@ -286,6 +304,8 @@
         for (const g of geos) g.dispose();for (const t of A.parts.textures) t.dispose();for (const m of A.parts.materials) m.dispose();A.parts = null;
       }
       if (A.solids && api.onSolids) api.onSolids(A.k, A.solids, false);
+      if (A.deckFloors && api.onFloors) api.onFloors(A.k, A.deckFloors, false);
+      A.deckFloors = null;A.deckSurface = null;
       if (A.level === 2) for (const f of listeners) f({k: A.k, on: false, d: A.d, box: A.t});
       A.solids = null;A.bumps = null;A.classes = null;A.traffic = null;A.green = null;A.job = null;A.level = 0;if (A.boxes) A.boxes.visible = A.detail;
     }
@@ -293,7 +313,7 @@
     const stats = {startMs, loads: 0, drops: 0, stepMs: 0, maxStepMs: 0, steps: {}};
     // One step of work a frame (and up to ~6 ms of them): the nearest tile within reach that is not built yet first; then the
     // far paintings, nearest first; tiles far behind are dropped (and their street surface when no near tile needs it).
-    let frame = 0;// (a far painting every third frame: about 40 ms each)
+    // (a far painting in steps of a few ms, issue #219: it was about 40 ms in one go)
     function update(x, s, flying = false) {
       const reach = flying ? FLY_NEAR : NEAR, t0 = performance.now();
       for (const A of S) if (A.level === 2 && dist(A, x, s) > reach + DROP) {drop(A);stats.drops++;}
@@ -305,7 +325,7 @@
         let best = null, bd = reach;for (const A of S) if (A.level < 2) {const dd = dist(A, x, s);if (dd < bd) {bd = dd;best = A;}}
         if (best) {if (!best.job) {best.job = buildNear(best);stats.loads++;}const q0 = performance.now(), r = best.job.next(), q = Math.round(performance.now() - q0);if (r.done) best.job = null;else stats.steps[r.value] = Math.max(stats.steps[r.value] || 0, q);continue;}
         let far = null, fd = DETAIL + 400;for (const A of S) if (!A.painted) {const dd = dist(A, x, s);if (dd < fd) {fd = dd;far = A;}}
-        if (far && frame++ % 3 === 0) {const q0 = performance.now();level1(far);stats.steps.far = Math.max(stats.steps.far || 0, Math.round(performance.now() - q0));continue;}
+        if (far) {if (!far.pjob) far.pjob = level1(far);const q0 = performance.now(), r = far.pjob.next();if (r.done) far.pjob = null;stats.steps.far = Math.max(stats.steps.far || 0, Math.round(performance.now() - q0));continue;}
         break;
       }
       const ms = performance.now() - t0;stats.stepMs = Math.round(ms * 10) / 10;stats.maxStepMs = Math.max(stats.maxStepMs, Math.round(ms));
@@ -316,6 +336,16 @@
     }
     // For the walk-in places (issue #219): the street surface of these tiles now (their floors are planned at the start), and a
     // building's roof height as the tile will build it (the centre of its outline, cut or not).
+    // The bridge deck under (x, z) for something at height y (a vehicle gives its own): the highest deck top at most 1 m above
+    // y, else null (the ground). Only in built tiles (issue #219).
+    const deckList = [];
+    function deckAt(x, z, y) {
+      if (y === undefined) return null;
+      const l = K.toLocal(x, z), k = ix.at(l.x, l.s);if (k < 0) return null;const A = S[k];if (A.level !== 2 || !A.deckSurface) return null;
+      let best = null;
+      for (const o of A.R.decksAt(l.x, l.s, deckList)) {if (Math.abs(o.y) > o.d.W + A.R.PARAPET) continue;const h = ground + A.deckSurface(o.d, o.t, Math.max(-o.d.W, Math.min(o.d.W, o.y)));if (h <= y + 1 && (best === null || h > best)) best = h;}
+      return best;
+    }
     function surfaceTiles(ks) {for (const k of ks) {const A = S[k];if (!A) continue;surface(A);A.R.release();}}
     function buildingTop(k, i) {
       const A = S[k], b = A && decode(A).buildings[i];if (!b || b.ring.length < 3) return null;
@@ -330,7 +360,7 @@
     function traffic(x, s, check) {const k = ix.at(x, s);if (k < 0 || !S[k].traffic) return;const i = Math.floor(x / 100), j = Math.floor(s / 100);for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const g of S[k].traffic.get(`${i + a},${j + b}`) || []) check(g);}
     function greenery(x, s) {const k = ix.at(x, s);if (k < 0 || !S[k].green) return 0;const i = Math.floor(x / 40), j = Math.floor(s / 40);let m = 0;for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) m += S[k].green.get(`${i + a},${j + b}`) || 0;return m;}
     const listeners = [];
-    const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, coarse, big, surfaceTiles, buildingTop,
+    const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, onFloors: null, deckAt, coarse, big, surfaceTiles, buildingTop,
       solids: () => S.filter(A => A.solids).map(A => ({k: A.k, list: A.solids})), level: k => S[k].level, data: W, B, NEAR};
     return api;
   }

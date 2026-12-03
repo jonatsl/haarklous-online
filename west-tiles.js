@@ -72,6 +72,8 @@
       d.roads.push({k, w: k === 'tram' ? 2.6 : k === 'rail' ? 3.6 : W.roadWidth[k], n: nm ? W.names[nm - 1] : null, p});
     }}
     {const rd = reader(tile.a);while (!rd.done) {const k = W.areaKinds[rd.u()], n = rd.u();d.areas.push({k, o: line(rd, n, ox, os).map(r2)});}}
+    // Car streets on bridges (issue #219): [road index, layer, under], in bridges-data.js's way format (road-surface.js).
+    d.bridges = (tile.br || []).map(([i, L, under]) => {const r = d.roads[i];return r ? {id: `${tile.x0},${tile.s0}:${i}`, k: r.k, n: r.n, L, w: r.w, p: r.p, under} : null;}).filter(Boolean);
     {const rd = reader(tile.t);if (!rd.done) {const n = rd.u();for (let c = 0; c < n; c++) d.trees.push({x: r2(ox + rd.u() * Q), s: r2(os + rd.u() * Q)});}}
     return d;
   }

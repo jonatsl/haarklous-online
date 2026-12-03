@@ -80,10 +80,12 @@ function main() {
     if (surfaces.has(k)) return surfaces.get(k);
     const t = W.tiles[k], x0 = t.x0 - MARGIN, s0 = t.s0 - MARGIN, x1 = t.x1 + MARGIN, s1 = t.s1 + MARGIN;
     const inBox = r => {for (let i = 0; i < r.p.length; i += 2) if (r.p[i] >= x0 - 30 && r.p[i] <= x1 + 30 && r.p[i + 1] >= s0 - 30 && r.p[i + 1] <= s1 + 30) return true;return false;};
-    const roads = W.tiles.map((u, j) => j).filter(j => j === k || near96(t, W.tiles[j])).flatMap(j => decoded(j).roads).filter(inBox);
+    const near = W.tiles.map((u, j) => j).filter(j => j === k || near96(t, W.tiles[j])), roads = near.flatMap(j => decoded(j).roads).filter(inBox);
+    // (with the bridges' decks, issue #219: the ground under a deck is the ground, not the street)
+    const bridges = RS.bridgesOf({ways: near.flatMap(j => decoded(j).bridges || []).filter(inBox).map(b => [b.id, b.k, b.n, b.L, b.w, b.p, b.under])});
     const nat = (x, s) => {const h = height(x, s);return h === null ? 0 : h;};
     const G = {id: 1000 + k, name: 'west ' + k, x0, s0, step: W.step, nx: Math.round((x1 - x0) / W.step) + 1, ns: Math.round((s1 - s0) / W.step) + 1, nat: (i, j, x, s) => nat(x, s)};
-    const R = RS.create({natural: nat, grids: [G], gridFor: (x, s) => x >= x0 && x <= x1 && s >= s0 && s <= s1 ? G : null, sets: [{roads, owns: (x, s) => ix.at(x, s) >= 0}], easeFrom: 0});
+    const R = RS.create({natural: nat, grids: [G], gridFor: (x, s) => x >= x0 && x <= x1 && s >= s0 && s <= s1 ? G : null, sets: [{roads, owns: (x, s) => ix.at(x, s) >= 0}], easeFrom: 0, bridges});
     surfaces.set(k, R);return R;
   };
   const built = (k, x, s) => surfaceOf(k).height(x, s);

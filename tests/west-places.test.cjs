@@ -21,9 +21,11 @@ const surfaceOf = k => {
   if (surfaces.has(k)) return surfaces.get(k);
   const t = W.tiles[k], x0 = t.x0 - MARGIN, s0 = t.s0 - MARGIN, x1 = t.x1 + MARGIN, s1 = t.s1 + MARGIN;
   const inBox = r => {for (let i = 0; i < r.p.length; i += 2) if (r.p[i] >= x0 - 30 && r.p[i] <= x1 + 30 && r.p[i + 1] >= s0 - 30 && r.p[i + 1] <= s1 + 30) return true;return false;};
-  const roads = W.tiles.filter(u => u.x0 <= x1 && x0 <= u.x1 && u.s0 <= s1 && s0 <= u.s1).flatMap(u => WT.decode(W, u).roads).filter(inBox);
+  const near = W.tiles.filter(u => u.x0 <= x1 && x0 <= u.x1 && u.s0 <= s1 && s0 <= u.s1).map(u => WT.decode(W, u)), roads = near.flatMap(d => d.roads).filter(inBox);
+  // (with the bridges' decks, as west-world.js builds it)
+  const bridges = RS.bridgesOf({ways: near.flatMap(d => d.bridges || []).filter(inBox).map(b => [b.id, b.k, b.n, b.L, b.w, b.p, b.under])});
   const G = {id: 1000 + k, name: 'west ' + k, x0, s0, step: W.step, nx: Math.round((x1 - x0) / W.step) + 1, ns: Math.round((s1 - s0) / W.step) + 1, nat: (i, j, x, s) => natural(x, s)};
-  const R = RS.create({natural, grids: [G], gridFor: (x, s) => x >= x0 && x <= x1 && s >= s0 && s <= s1 ? G : null, sets: [{roads, owns: (x, s) => ix.at(x, s) >= 0}], easeFrom: 0});
+  const R = RS.create({natural, grids: [G], gridFor: (x, s) => x >= x0 && x <= x1 && s >= s0 && s <= s1 ? G : null, sets: [{roads, owns: (x, s) => ix.at(x, s) >= 0}], easeFrom: 0, bridges});
   surfaces.set(k, R);return R;
 };
 const height = (x, s) => {const k = ix.at(x, s);return k < 0 ? 0 : surfaceOf(k).height(x, s);};
