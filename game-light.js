@@ -160,18 +160,19 @@
             #ifdef WL_SNOW
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
-              float cover = smoothstep(nz - .07, nz + .07, uWlSnow * 1.3 - .16) * smoothstep(.45, .82, wlNw.y);
+              float cover = smoothstep(nz - .07, nz + .07, max(uWlSnow * 1.5 - .16, smoothstep(.5, .62, uWlSnow) * 1.1)) * smoothstep(.45, .82, wlNw.y);// (from 0.62 on no bare holes at all: they read as dark smudges)
               vec3 snowC = vec3(.80, .83, .88) * (.93 + .07 * wlNoise(vWlPos.xz * 13.0));
               #ifdef WL_GROUND
                 cover *= 1.0 - .7 * cRoad - .3 * (cPave + cKerb);// the driven road keeps the least; the pavements a little less than grass
                 snowC = mix(snowC, vec3(.45, .46, .48), cRoad * .55);// slush where the cars drive
               #endif
+              snowC *= 1.0 - .5 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
               diffuseColor.rgb = mix(diffuseColor.rgb, snowC, cover);
               roughnessFactor = mix(roughnessFactor, .72, cover);
             }
             #endif
             #ifdef WL_LAMPS
-            if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight;
+            if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight * (1.0 - .65 * smoothstep(120.0, 350.0, distance(vWlPos.xz, cameraPosition.xz)));// (seen from far, e.g. from a hill, the lamps' pools on walls are faint: houses stay dark)
             #endif
             #ifdef WL_FAR
             if (uWlNight > .002) {
@@ -180,6 +181,9 @@
               totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .22) * wall * uWlNight * .3;
             }
             #endif
+            // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 20 m off
+            // and more are lit by the sky alone. After the lamp pools above, so they keep their light.
+            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .8 * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
           }`);
       };
       mat.customProgramCacheKey = () => prevKey() + key;
