@@ -59,7 +59,8 @@ def chunks(x0, s0, x1, s1, size):
 
 
 def overpass(query, tries=30):
-    urls = ('https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter')
+    mail = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'   # (the one that answered best in Dec 2026)
+    urls = (mail, 'https://overpass-api.de/api/interpreter', mail, 'https://overpass.kumi.systems/api/interpreter')
     for attempt in range(tries):                         # busy servers (504 / 429): wait longer each time, next mirror
         url = urls[attempt % len(urls)]
         try:
@@ -77,25 +78,42 @@ CACHE = os.path.join(tempfile.gettempdir(), 'haarklous-west-chunks')
 os.makedirs(CACHE, exist_ok=True)
 
 
+# Where west-data.js already exists, only the parts of the box near its tiles (+ 128 m) are fetched (the tile cut does not
+# depend on the OSM data): the old map's areas inside the box (the city centre) are skipped.
+TILES = []
+if os.path.exists(os.path.join(ROOT, 'west-data.js')):
+    wsrc = open(os.path.join(ROOT, 'west-data.js'), encoding='utf-8').read()
+    TILES = [(t['x0'] - 128, t['s0'] - 128, t['x1'] + 128, t['s1'] + 128) for t in json.loads(wsrc[wsrc.index('{'):wsrc.rindex('}') + 1])['tiles']]
+needed = lambda x0, s0, x1, s1: not TILES or any(a < x1 and c > x0 and b < s1 and d > s0 for a, b, c, d in TILES)
+
+
 def fetch_chunk(x0, s0, x1, s1):
     name = os.path.join(CACHE, f'{x0:.0f}_{s0:.0f}_{x1:.0f}_{s1:.0f}.json.gz')
     if os.path.exists(name):
         with gzip.open(name, 'rt', encoding='utf-8') as f:
             return json.load(f)
+    if not needed(x0, s0, x1, s1):
+        return {'elements': []}
+    mx, ms = (x0 + x1) / 2, (s0 + s1) / 2
+    quarters = ((x0, s0, mx, ms), (mx, s0, x1, ms), (x0, ms, mx, s1), (mx, ms, x1, s1))
     bbox = f'{LAT0 - s1 / 111320:.5f},{LON0 + x0 / KX:.5f},{LAT0 - s0 / 111320:.5f},{LON0 + x1 / KX:.5f}'
+    # Relations are found through the ways in the box (much faster on busy servers than relation[...] in a box); a
+    # relation with 400 members or more (a whole forest, the fjord) is left out here, after the download.
     query = f'''[out:json][timeout:180][maxsize:1073741824][bbox:{bbox}];
-(way[building];relation[building];way[highway];way[railway];way[landuse];relation[landuse](if:count_members() < 400);way[leisure];relation[leisure](if:count_members() < 400);
- way[natural];relation[natural][natural!~"^(bay|strait|coastline)$"](if:count_members() < 400);way[amenity~"^(parking|school|kindergarten|grave_yard)$"];way[waterway];
- node[man_made=chimney];way[man_made=chimney];node[natural=tree];
- node[place~"^(suburb|neighbourhood|quarter)$"];node[railway=station];node[railway=halt];way[tourism=attraction];way[historic];node[historic=memorial];);out geom;'''
-    osm = overpass(query, 6 if x1 - x0 >= 400 else 30)   # a big chunk is cut sooner: small ones get through busy servers
+way->.w;rel(bw.w)->.r;
+(way.w[building];rel.r[building];way.w[highway];way.w[railway];way.w[landuse];rel.r[landuse];way.w[leisure];rel.r[leisure];
+ way.w[natural];rel.r[natural][natural!~"^(bay|strait|coastline)$"];way.w[amenity~"^(parking|school|kindergarten|grave_yard)$"];way.w[waterway];
+ node[man_made=chimney];way.w[man_made=chimney];node[natural=tree];
+ node[place~"^(suburb|neighbourhood|quarter)$"];node[railway=station];node[railway=halt];way.w[tourism=attraction];way.w[historic];node[historic=memorial];);out geom;'''
+    osm = overpass(query, 4 if x1 - x0 >= 400 else 30) if x1 - x0 < 400 or all(needed(*q) for q in quarters) else None   # a big chunk is cut sooner: small ones get through busy servers
+    if osm is not None:
+        osm['elements'] = [e for e in osm['elements'] if len(e.get('members', ())) < 400]
     if osm is None or osm.get('remark', '').lower().startswith('runtime error'):
         if x1 - x0 < 400:
             raise RuntimeError('Overpass failed')
-        mx, ms = (x0 + x1) / 2, (s0 + s1) / 2
         print(f'  cutting chunk x {x0:.0f}..{x1:.0f} s {s0:.0f}..{s1:.0f} in four', flush=True)
         els = []
-        for q in ((x0, s0, mx, ms), (mx, s0, x1, ms), (x0, ms, mx, s1), (mx, ms, x1, s1)):
+        for q in quarters:
             els += fetch_chunk(*q)['elements']
         osm = {'elements': els}
     with gzip.open(name, 'wt', encoding='utf-8') as f:
