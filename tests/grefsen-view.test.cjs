@@ -56,3 +56,15 @@ test('night: far windows thin out more beyond 2 km; side streets\' far lamps gro
   assert.match(all, /!f\.userData\.off/, 'a field can be left off (a built west tile\'s lamps once the whole west has its own)');
   assert.ok(src.length > 0);
 });
+
+test('night: the big offices and towers are lit cool-white, small or low buildings not', () => {
+  const tower = {ring: [[0, 0], [40, 0], [40, 30], [0, 30]], base: 10, top: 70}, villa = {ring: [[0, 0], [10, 0], [10, 10], [0, 10]], base: 10, top: 17};
+  const slim = {ring: [[0, 0], [12, 0], [12, 12], [0, 12]], base: 0, top: 30}, needle = {ring: [[0, 0], [12, 0], [12, 12], [0, 12]], base: 0, top: 45};
+  const o = NL.officeLights([tower, villa, slim]);
+  assert.ok(o.pos.length / 3 > 30, `${o.pos.length / 3} lights on the tower`);
+  for (let i = 0; i < o.pos.length; i += 3) {assert.ok(o.pos[i + 1] > 10 && o.pos[i + 1] < 70);assert.equal(o.info[i + 2], 0, 'not thinned far away');}
+  for (let i = 0; i < o.col.length; i += 3) assert.ok(o.col[i + 2] >= o.col[i] * .95, 'cool or white, not warm');
+  assert.equal(NL.officeLights([villa, slim]).pos.length, 0);
+  assert.ok(NL.officeLights([needle]).pos.length > 0, 'a slim tower over 40 m counts');
+  assert.deepEqual(NL.officeLights([tower]).pos, o.pos, 'the same every time');
+});

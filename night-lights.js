@@ -12,6 +12,7 @@
  *     car streets: a lamp hung over the middle every 28 m (as Oslo's wire-hung lamps), main roads brighter; footways, paths and
  *     cycleways: a lamp beside them every 38 m; none within 12 m of a mapped lamp in `avoid` ([x, s, …]).
  *   NightLights.lampPoints(lamps, yAt) -> {pos, col, info}   NightLights.LAMP_COLOURS
+ *   NightLights.officeLights(buildings) -> {pos, col, info}: the big offices and towers lit cool-white, seen from far (issue #228)
  * Browser part: NightLights.create({T, world, renderer}) -> {
  *   update(camera, {night, share, fogNear, fogFar, nearFar, time, vehicles, own}) once a frame,
  *   lampsNear(x, z, n) -> the n nearest lamps [{x, y, z, w}] (world) for the lamp pools,
@@ -55,6 +56,29 @@
         }
       }
       if (h > 40) {const p = ring[Math.floor(hash(bi + 3) * ring.length)];pos.push(p[0], b.top + 1.5, p[1]);col.push(2.6, .15, .1);info.push(3, 0, 1);}
+    });
+    return {pos, col, info};
+  }
+  // The offices and towers seen from far away (issue #228: the Barcode row, Oslo Plaza, Postgirobygget and the other big lit blocks
+  // of the centre stand out white-blue in the owner's photo from Grefsenkollen): buildings 24 m or more high with 600 m² or more
+  // of plan (or 40 m or more), one cool-white point every 12 m of wall on every other storey, about a third of them lit, not thinned
+  // with distance (kind 0). -> {pos, col, info}
+  function officeLights(buildings, {seed = 228} = {}) {
+    const pos = [], col = [], info = [];
+    buildings.forEach((b, bi) => {
+      const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
+      const h = b.top - b.base;if (h < 24 || (Math.abs(signedArea(ring)) < 600 && h < 40)) return;
+      const cw = signedArea(ring) > 0;
+      for (let e = 0; e < ring.length; e++) {
+        const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 6) continue;
+        const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len;
+        for (let u = 4; u < len - 2; u += 12) for (let f = 1; f * 3.3 < h - 2; f += 2) {
+          const r = hash3(bi * 37 + seed, e * 131 + Math.round(u), f);if (r > .32) continue;
+          const t = u / len, k = .5 + .35 * hash3(bi, e, f * 7 + seed), cool = r < .14;
+          pos.push(a[0] + (c[0] - a[0]) * t + nx * .8, b.base + f * 3.3, a[1] + (c[1] - a[1]) * t + ns * .8);
+          col.push((cool ? 1.6 : 2.3) * k, (cool ? 2.0 : 2.35) * k, (cool ? 2.8 : 2.4) * k);info.push(1.4, r * 1.8, 0);
+        }
+      }
     });
     return {pos, col, info};
   }
@@ -102,7 +126,7 @@
       // A building's windows (kind 4) thin out with distance: a city kilometres away is a carpet of single dots, not a white blur.
       // The far towns' lights (kind 5, issue #189) thin out more gently: the land kilometres away is not one white band.
       // (issue #228: and fewer again beyond 2 km, so the city centre seen from Grefsenkollen is single points with dark between)
-      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .8 * smoothstep(1500.0, 5000.0, dist)) : 1.0;
+      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .5 * smoothstep(500.0, 1500.0, dist)) * (1.0 - .8 * smoothstep(1500.0, 5000.0, dist)) : 1.0;
       float on = uOn * step(aInfo.y, uShare * thin);
       // A street's far lamps thin out too (kind 3): a side street keeps about (1.8 km / distance)^1.6 of them, a main road (bigger
       // lamps) (3.5 km / distance)^1.2, so the far streets are lines of single points, not bands of white.
@@ -147,6 +171,8 @@
     for (const b of world.data.buildings) if (b.base !== undefined) {const o = b.r.o, ring = [];for (let i = 0; i < o.length; i += 2) ring.push([o[i], o[i + 1]]);blds.push({ring, base: b.base, top: b.top, look: b.look});}
     for (const d of world.districts) for (const b of d.buildings) if (b.base !== undefined) blds.push({ring: b.ring, base: b.base, top: b.top, look: b.look});
     const win = windowLights(blds);
+    // (Storo and Nydalen have their own, game-grefsen.js)
+    const offices = officeLights([...world.districts.filter(d => d.name !== 'grefsen').flatMap(d => d.buildings), ...world.data.buildings.map(b => ({ring: b.r ? (() => {const o = b.r.o, r = [];for (let i = 0; i < o.length; i += 2) r.push([o[i], o[i + 1]]);return r;})() : null, base: b.base, top: b.top}))].filter(b => b.base !== undefined));
     // ---------- Street lamps ----------
     const mapped = [];for (let i = 0; i + 1 < world.data.lamps.length; i += 2) mapped.push(world.data.lamps[i], world.data.lamps[i + 1]);
     const pathLamps = world.riverPath ? world.riverPath.lamps : [];for (const l of pathLamps) mapped.push(l.x, l.s);
@@ -207,6 +233,7 @@
     // the same geometry, shown only while the near pass reaches far (on foot the facades' own lit windows do it).
     const farLampInfo = lp.info.map((v, i) => i % 3 === 2 ? 3 : v);
     const winFar = points(win.pos, win.col, win.info, true, 'Night lights (windows)', farRoot);
+    if (offices.pos.length) points(offices.pos, offices.col, offices.info, true, 'Night lights (offices and towers)', farRoot);
     points(flat(flat([], lp.pos), hz.pos), flat(flat([], lp.col), hz.col), flat(flat([], farLampInfo), hz.info), true, 'Night lights (far)', farRoot);
     points(lp.pos, lp.col.map(v => v * .9), lp.info.map((v, i) => i % 3 === 0 ? v * .55 : v), false, 'Night lights (street lamps)', nearRoot);
     const winNear = points(null, null, null, false, 'Night lights (windows, near pass)', nearRoot, winFar.geometry);winNear.userData.flyingOnly = true;
@@ -252,9 +279,9 @@
       vehiclePoints.visible = on && !!(o.vehicles && o.vehicles.length);vMat.uniforms.uFar.value = 1e5;vMat.uniforms.uFogD.value = o.fogNear || 0;
       if (vehiclePoints.visible) vehicleLights(o.vehicles, o.own);
     }
-    const stats = () => ({windows: win.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3, fields: fields.length});
+    const stats = () => ({windows: win.pos.length / 3, offices: offices.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3, fields: fields.length});
     return {update, lampsNear, addField, stats, fields, lamps};
   }
 
-  return {windowLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
+  return {windowLights, officeLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
 });

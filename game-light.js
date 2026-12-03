@@ -168,9 +168,10 @@
               #endif
               #ifdef WL_FARGROUND
                 // The far ground's map painting keeps what is street in its alpha (.55 road … 1 other ground): the streets stay dark
-                // lines in the snow, as from a hill in winter (issue #228).
-                float fRoad = 1.0 - smoothstep(.6, .68, diffuseColor.a), fPave = (1.0 - smoothstep(.78, .9, diffuseColor.a)) * (1.0 - fRoad);
-                cover *= 1.0 - .8 * fRoad - .35 * fPave;
+                // lines in the snow, as from a hill in winter, and the forests dark (issue #228).
+                // (the share of street in a texel, also where many streets are averaged far away; .93–.97 is forest: it stays dark)
+                float a = diffuseColor.a, fRoad = clamp((1.0 - a) / .45, 0.0, 1.0) * (1.0 - smoothstep(.9, .92, a)), fWood = smoothstep(.91, .93, a) * (1.0 - smoothstep(.965, .985, a));
+                cover *= (1.0 - .85 * fRoad) * (1.0 - .75 * fWood);
                 snowC = mix(snowC, vec3(.42, .43, .45), fRoad * .5);
               #endif
               snowC *= 1.0 - .5 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)

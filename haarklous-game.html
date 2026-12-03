@@ -5960,7 +5960,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const atlas = document.createElement('canvas');atlas.width = AT.w;atlas.height = AT.h;const actx = atlas.getContext('2d');
       for (const A of order) {
         const d = A.d || Object.assign(WT.decode(W, A.t), {landmarks: W.landmarks.filter(l => l.ring && ix.at(l.c[0], l.c[1]) === A.k)});yield 'high decode';
-        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t), false, {grain: false});let canvas;// (no grain at 3 m a pixel)
+        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t), false, {grain: false, wood: true});let canvas;// (no grain at 3 m a pixel)
         for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'high ' + r.value;}
         actx.clearRect(R.x, R.y, R.w, R.h);actx.drawImage(canvas, R.x, R.y, R.w, R.h);
         for (const f of highListeners) f({k: A.k, d});
@@ -5985,7 +5985,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     }
     function* level1(A) {// (in steps, as the near painting)
       const d = decode(A), size = 512;yield 'decode';
-      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size);for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far ' + r.value;}} else canvas = K.paint(d, size);
+      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size, false, {wood: true});for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far ' + r.value;}} else canvas = K.paint(d, size);
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});mat.userData.farGround = true;
       const g = A.farGround.geometry, uv = g.attributes.uv, t = A.t;
@@ -6232,6 +6232,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       }
     }));
     if (pos.length) lights.addField({pos, col, info, far: true, name: 'Night lights (west, far)'});
+    // the big offices and towers of the west lit cool-white (the City Hall, Aker Brygge, Majorstuen; issue #228)
+    if (NL.officeLights) {
+      const big = [];W.tiles.forEach(t => WT.farBoxes(W, t).forEach(b => {if (b.h < 24) return;const ca = Math.cos(b.a), sa = Math.sin(b.a), g = yAt(b.x, b.s);big.push({ring: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [b.x + u * b.L / 2 * ca - v * b.W / 2 * sa, b.s + u * b.L / 2 * sa + v * b.W / 2 * ca]), base: g, top: g + b.h});}));
+      const o = NL.officeLights(big, {seed: 192});if (o.pos.length) lights.addField({...o, far: true, name: 'Night lights (west offices and towers)'});
+    }
     const fields = new Map();
     // High up (issue #228) the lamps of every street of the west, gathered while the high view paints the tiles, as one far field:
     // the street pattern traced in light, the main roads brighter. A built tile's own far lamps are then left off (no double).
@@ -7249,9 +7254,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const patchColors = {...colors, cemetery: '#56703a', rail: '#7a7266', sand: '#b3a07a', rock: '#8a8780', paved: '#9a968e', garden: '#6a7653'};
     const patchClass = {parking: 'asphalt', paved: 'asphalt', playground: 'sand', sand: 'sand', yard: 'gravel', rail: 'gravel', rock: 'gravel'};
     const patchRoadOrder = [...roadOrder, 'bridleway', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway_link', 'motorway', 'rail'];
-    function paintPatch(d, size, classes = false) {const g = paintPatchSteps(d, size, classes);let r;while (!(r = g.next()).done);return r.value;}
+    function paintPatch(d, size, classes = false, opts = {}) {const g = paintPatchSteps(d, size, classes, opts);let r;while (!(r = g.next()).done);return r.value;}
     // The same painting in steps of a few milliseconds (the west's near tiles paint 1024² while you walk or drive, issue #219).
-    function* paintPatchSteps(d, size, classes = false, {grain = true} = {}) {
+    // opts: grain (pixel noise, default on), wood (far paintings, issue #228: forest areas get alpha .95, so the far ground's snow
+    // leaves them dark: GameLight's WL_FARGROUND).
+    function* paintPatchSteps(d, size, classes = false, {grain = true, wood = false} = {}) {
       const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d'), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
@@ -7277,6 +7284,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }
       yield* streetClassSteps(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));
+      if (wood) {ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = .05;for (const a of d.areas) if (a.k === 'wood') ring(a.o, '#000');ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';}
       return c;
     }
     // Ground on a regular grid with normals from the height data itself, so neighbouring tiles light the same at their seams.
@@ -7347,7 +7355,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const patches = districts.map(d => {
       const P = {d, farTrees: [], nearImagery: 'none'}, W = d.x1 - d.x0, H = d.s1 - d.s0;
       P.nearSize = Math.min(4096, 2 ** Math.ceil(Math.log2(Math.max(W, H) / .8)));P.farSize = Math.min(2048, P.nearSize / 2);
-      P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize));city.ground(P.near.mat);P.far.mat.userData.farGround = true;
+      P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize, false, {wood: true}));city.ground(P.near.mat);P.far.mat.userData.farGround = true;
       // The near ground tiles are cut from the street surface when the camera first comes near (update), not all at the start.
       for (let tx = d.x0; tx < d.x1 - 1e-6; tx += PATCH_TILE) for (let ts = d.s0; ts < d.s1 - 1e-6; ts += PATCH_TILE) {
         const x1 = Math.min(d.x1, tx + PATCH_TILE), s1 = Math.min(d.s1, ts + PATCH_TILE);
@@ -23200,9 +23208,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
               #endif
               #ifdef WL_FARGROUND
                 // The far ground's map painting keeps what is street in its alpha (.55 road … 1 other ground): the streets stay dark
-                // lines in the snow, as from a hill in winter (issue #228).
-                float fRoad = 1.0 - smoothstep(.6, .68, diffuseColor.a), fPave = (1.0 - smoothstep(.78, .9, diffuseColor.a)) * (1.0 - fRoad);
-                cover *= 1.0 - .8 * fRoad - .35 * fPave;
+                // lines in the snow, as from a hill in winter, and the forests dark (issue #228).
+                // (the share of street in a texel, also where many streets are averaged far away; .93–.97 is forest: it stays dark)
+                float a = diffuseColor.a, fRoad = clamp((1.0 - a) / .45, 0.0, 1.0) * (1.0 - smoothstep(.9, .92, a)), fWood = smoothstep(.91, .93, a) * (1.0 - smoothstep(.965, .985, a));
+                cover *= (1.0 - .85 * fRoad) * (1.0 - .75 * fWood);
                 snowC = mix(snowC, vec3(.42, .43, .45), fRoad * .5);
               #endif
               snowC *= 1.0 - .5 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
@@ -23391,6 +23400,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
  *     car streets: a lamp hung over the middle every 28 m (as Oslo's wire-hung lamps), main roads brighter; footways, paths and
  *     cycleways: a lamp beside them every 38 m; none within 12 m of a mapped lamp in `avoid` ([x, s, …]).
  *   NightLights.lampPoints(lamps, yAt) -> {pos, col, info}   NightLights.LAMP_COLOURS
+ *   NightLights.officeLights(buildings) -> {pos, col, info}: the big offices and towers lit cool-white, seen from far (issue #228)
  * Browser part: NightLights.create({T, world, renderer}) -> {
  *   update(camera, {night, share, fogNear, fogFar, nearFar, time, vehicles, own}) once a frame,
  *   lampsNear(x, z, n) -> the n nearest lamps [{x, y, z, w}] (world) for the lamp pools,
@@ -23434,6 +23444,29 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         }
       }
       if (h > 40) {const p = ring[Math.floor(hash(bi + 3) * ring.length)];pos.push(p[0], b.top + 1.5, p[1]);col.push(2.6, .15, .1);info.push(3, 0, 1);}
+    });
+    return {pos, col, info};
+  }
+  // The offices and towers seen from far away (issue #228: the Barcode row, Oslo Plaza, Postgirobygget and the other big lit blocks
+  // of the centre stand out white-blue in the owner's photo from Grefsenkollen): buildings 24 m or more high with 600 m² or more
+  // of plan (or 40 m or more), one cool-white point every 12 m of wall on every other storey, about a third of them lit, not thinned
+  // with distance (kind 0). -> {pos, col, info}
+  function officeLights(buildings, {seed = 228} = {}) {
+    const pos = [], col = [], info = [];
+    buildings.forEach((b, bi) => {
+      const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
+      const h = b.top - b.base;if (h < 24 || (Math.abs(signedArea(ring)) < 600 && h < 40)) return;
+      const cw = signedArea(ring) > 0;
+      for (let e = 0; e < ring.length; e++) {
+        const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 6) continue;
+        const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len;
+        for (let u = 4; u < len - 2; u += 12) for (let f = 1; f * 3.3 < h - 2; f += 2) {
+          const r = hash3(bi * 37 + seed, e * 131 + Math.round(u), f);if (r > .32) continue;
+          const t = u / len, k = .5 + .35 * hash3(bi, e, f * 7 + seed), cool = r < .14;
+          pos.push(a[0] + (c[0] - a[0]) * t + nx * .8, b.base + f * 3.3, a[1] + (c[1] - a[1]) * t + ns * .8);
+          col.push((cool ? 1.6 : 2.3) * k, (cool ? 2.0 : 2.35) * k, (cool ? 2.8 : 2.4) * k);info.push(1.4, r * 1.8, 0);
+        }
+      }
     });
     return {pos, col, info};
   }
@@ -23481,7 +23514,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       // A building's windows (kind 4) thin out with distance: a city kilometres away is a carpet of single dots, not a white blur.
       // The far towns' lights (kind 5, issue #189) thin out more gently: the land kilometres away is not one white band.
       // (issue #228: and fewer again beyond 2 km, so the city centre seen from Grefsenkollen is single points with dark between)
-      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .8 * smoothstep(1500.0, 5000.0, dist)) : 1.0;
+      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .5 * smoothstep(500.0, 1500.0, dist)) * (1.0 - .8 * smoothstep(1500.0, 5000.0, dist)) : 1.0;
       float on = uOn * step(aInfo.y, uShare * thin);
       // A street's far lamps thin out too (kind 3): a side street keeps about (1.8 km / distance)^1.6 of them, a main road (bigger
       // lamps) (3.5 km / distance)^1.2, so the far streets are lines of single points, not bands of white.
@@ -23526,6 +23559,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     for (const b of world.data.buildings) if (b.base !== undefined) {const o = b.r.o, ring = [];for (let i = 0; i < o.length; i += 2) ring.push([o[i], o[i + 1]]);blds.push({ring, base: b.base, top: b.top, look: b.look});}
     for (const d of world.districts) for (const b of d.buildings) if (b.base !== undefined) blds.push({ring: b.ring, base: b.base, top: b.top, look: b.look});
     const win = windowLights(blds);
+    // (Storo and Nydalen have their own, game-grefsen.js)
+    const offices = officeLights([...world.districts.filter(d => d.name !== 'grefsen').flatMap(d => d.buildings), ...world.data.buildings.map(b => ({ring: b.r ? (() => {const o = b.r.o, r = [];for (let i = 0; i < o.length; i += 2) r.push([o[i], o[i + 1]]);return r;})() : null, base: b.base, top: b.top}))].filter(b => b.base !== undefined));
     // ---------- Street lamps ----------
     const mapped = [];for (let i = 0; i + 1 < world.data.lamps.length; i += 2) mapped.push(world.data.lamps[i], world.data.lamps[i + 1]);
     const pathLamps = world.riverPath ? world.riverPath.lamps : [];for (const l of pathLamps) mapped.push(l.x, l.s);
@@ -23586,6 +23621,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // the same geometry, shown only while the near pass reaches far (on foot the facades' own lit windows do it).
     const farLampInfo = lp.info.map((v, i) => i % 3 === 2 ? 3 : v);
     const winFar = points(win.pos, win.col, win.info, true, 'Night lights (windows)', farRoot);
+    if (offices.pos.length) points(offices.pos, offices.col, offices.info, true, 'Night lights (offices and towers)', farRoot);
     points(flat(flat([], lp.pos), hz.pos), flat(flat([], lp.col), hz.col), flat(flat([], farLampInfo), hz.info), true, 'Night lights (far)', farRoot);
     points(lp.pos, lp.col.map(v => v * .9), lp.info.map((v, i) => i % 3 === 0 ? v * .55 : v), false, 'Night lights (street lamps)', nearRoot);
     const winNear = points(null, null, null, false, 'Night lights (windows, near pass)', nearRoot, winFar.geometry);winNear.userData.flyingOnly = true;
@@ -23631,11 +23667,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       vehiclePoints.visible = on && !!(o.vehicles && o.vehicles.length);vMat.uniforms.uFar.value = 1e5;vMat.uniforms.uFogD.value = o.fogNear || 0;
       if (vehiclePoints.visible) vehicleLights(o.vehicles, o.own);
     }
-    const stats = () => ({windows: win.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3, fields: fields.length});
+    const stats = () => ({windows: win.pos.length / 3, offices: offices.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3, fields: fields.length});
     return {update, lampsNear, addField, stats, fields, lamps};
   }
 
-  return {windowLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
+  return {windowLights, officeLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
 });
 </script><script>/* Map overlay (touchpad / M): the neighbourhood from OpenStreetMap with street names, your apartment, the
  * hostage-rescue start, the disc golf holes and the petanque court, and you (arrow). Vehicles are not shown.

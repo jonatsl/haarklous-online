@@ -218,7 +218,7 @@
       const atlas = document.createElement('canvas');atlas.width = AT.w;atlas.height = AT.h;const actx = atlas.getContext('2d');
       for (const A of order) {
         const d = A.d || Object.assign(WT.decode(W, A.t), {landmarks: W.landmarks.filter(l => l.ring && ix.at(l.c[0], l.c[1]) === A.k)});yield 'high decode';
-        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t), false, {grain: false});let canvas;// (no grain at 3 m a pixel)
+        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t), false, {grain: false, wood: true});let canvas;// (no grain at 3 m a pixel)
         for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'high ' + r.value;}
         actx.clearRect(R.x, R.y, R.w, R.h);actx.drawImage(canvas, R.x, R.y, R.w, R.h);
         for (const f of highListeners) f({k: A.k, d});
@@ -243,7 +243,7 @@
     }
     function* level1(A) {// (in steps, as the near painting)
       const d = decode(A), size = 512;yield 'decode';
-      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size);for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far ' + r.value;}} else canvas = K.paint(d, size);
+      let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size, false, {wood: true});for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far ' + r.value;}} else canvas = K.paint(d, size);
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});mat.userData.farGround = true;
       const g = A.farGround.geometry, uv = g.attributes.uv, t = A.t;
@@ -490,6 +490,11 @@
       }
     }));
     if (pos.length) lights.addField({pos, col, info, far: true, name: 'Night lights (west, far)'});
+    // the big offices and towers of the west lit cool-white (the City Hall, Aker Brygge, Majorstuen; issue #228)
+    if (NL.officeLights) {
+      const big = [];W.tiles.forEach(t => WT.farBoxes(W, t).forEach(b => {if (b.h < 24) return;const ca = Math.cos(b.a), sa = Math.sin(b.a), g = yAt(b.x, b.s);big.push({ring: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [b.x + u * b.L / 2 * ca - v * b.W / 2 * sa, b.s + u * b.L / 2 * sa + v * b.W / 2 * ca]), base: g, top: g + b.h});}));
+      const o = NL.officeLights(big, {seed: 192});if (o.pos.length) lights.addField({...o, far: true, name: 'Night lights (west offices and towers)'});
+    }
     const fields = new Map();
     // High up (issue #228) the lamps of every street of the west, gathered while the high view paints the tiles, as one far field:
     // the street pattern traced in light, the main roads brighter. A built tile's own far lamps are then left off (no double).
