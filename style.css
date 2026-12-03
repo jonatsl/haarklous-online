@@ -11,6 +11,7 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
 #game[data-case] #crosshair{display:none}
 #prompt{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:#0009;font-weight:600;white-space:nowrap;pointer-events:none}
 #notice{position:absolute;left:50%;top:14%;transform:translateX(-50%);max-width:min(720px,90%);padding:8px 16px;border-radius:8px;background:#000a;text-align:center;pointer-events:none}
+#fpsBox{position:absolute;right:8px;top:2px;padding:1px 5px;border-radius:4px;background:#0007;font:600 11px/1.2 ui-monospace,Consolas,monospace;color:#e8f0f4;pointer-events:none;z-index:5}
 #speedo{position:absolute;right:22px;bottom:18px;font:700 22px/1 ui-monospace,Consolas,monospace;text-shadow:0 1px 3px #000;pointer-events:none}
 #drunk{position:absolute;left:22px;top:18px;padding:5px 12px;border-radius:14px;background:#7a3b10cc;font-weight:700;pointer-events:none}
 .game-card{position:absolute;left:18px;bottom:18px;width:min(380px,calc(100% - 36px));display:grid;gap:3px;padding:12px 14px;border-radius:10px;background:var(--card);pointer-events:none;font-size:14px}

@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- (none)
+- An fps display (issue #243, branch `feat/fps-display`): a small "60 fps · 16.7 ms" in the top-right corner, off at first; the box on the start screen or in the pause menu, the I key, or Share in the pause menu switches it; remembered on this PC.
 
 On `main`:
 - The view from Grefsenkollen, round 2 (issue #237, PR #240, merged and live 3 Dec 2026): night lights that follow the streets, the north-west (Vinderen, Slemdal, Holmen) filled in, towers and landmarks lit.
@@ -119,6 +119,19 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · An optional fps display (issue #243)
+- **What:** a small number in the top-right corner: frames per second and the time of one frame in ms (for example "58 fps · 17.2 ms"), written 4 times a second.
+  - Off at first. Switched by the "Show fps" box on the start screen and in the pause menu, the I key (anywhere), or Share in the pause menu (on the controller; Y on the keyboard there too).
+  - Remembered on this PC (`haarklous-fps-v1` = on / off in localStorage); not in the account, like the controller choice (a PC has its own speed).
+  - It measures the real time between frames, not the game's own `fpsAvg` (that one never goes under 20, because a frame step is capped at 50 ms).
+  - When it is off it costs nothing: the frame calls `tick()`, which returns at once (no clock read, no page change).
+  - It sits above the wallet (top 2 px, 11 px text), so it covers nothing.
+- **Why:** issue #243 (the owner wants to see the fps while the game is being made faster, issue #242).
+- **Where:** `game-fps.js` (new), `game-main.js` (3 lines), `index.html` (the box, two check boxes, the script), `style.css` (`#fpsBox`), `controls-data.js` (KeyI → `fps`, `ALIAS.fps = share`, Share's pause-menu use, a line in "Real light, snow and the fps display"), `tests/fps.test.cjs` (new).
+- **Checked:** `tests/fps.test.cjs`, `tests/keynames.test.cjs`; the whole test suite (580 of 580); the load check: the I key turned it on (box shown, both check boxes ticked, saved "on"), the number showed in the corner by day and behind the pause menu, a second press turned it off; with a fake controller Share in the game opened quick chat (not the fps), Share in the pause menu turned it on and off.
+- **Not checked:** a real PS4 controller.
+- **Status:** branch `feat/fps-display`, pull request open, not merged.
 
 ### 2026-12-03 · The view from Grefsenkollen, round 2: lights that follow the streets, the north-west filled in (issue #237)
 - **What:**
