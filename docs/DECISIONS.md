@@ -9,6 +9,7 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- The streets at the foot of Torshovdalen and south of it lie on the ground again (issue #183): Mailundveien, Fagerheimgata, Christian Michelsens gate, Trondheimsveien, Carl Berners plass, Hasleveien, Grenseveien and the side streets stood 9–17 m above the ground with walls beside them; now they are within about 0.5 m of it, with the normal kerb. The old square's ground also meets the ground around it with no step.
 - Tunnels closer to the owner's photo and video (issue #188, PR #205): round cables in the trays, the round black district-heating pipe with straps and the white elbow, a snaking walkway, the main corridor evenly lit and light grey, the shaft's boards running in to the hatch ring, grey stair rails, a small alarm box, the hatch in paving with no tree beside it.
 
 On `main`:
@@ -96,6 +97,26 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · The streets at the foot of Torshovdalen and south of it lie on the ground (issue #183)
+- **What:**
+  - The road at the bottom of Torshovdalen (Mailundveien where it meets Fagerheimgata) and the streets south of it to Carl Berners plass stood high above the ground beside them, with a wall along the edge. Measured: Hasleveien 17 m, Trondheimsveien 15 m, Carl Berners plass and Grenseveien 14.5 m, Rosenhoffgata and Sinsenveien 13.4 m, Fagerheimgata 11.8 m, Christian Michelsens gate and Askergata 11.5 m, Mailundveien 11 m, Konghellegata 10 m, Olaf Schous vei 10 m. Walls up to about 7 m.
+  - Now all of them lie within about 0.5 m of the real ground, with the normal 12 cm kerb, and the ground beside them eases in with no wall.
+  - Also fixed on the way: where the old square's 4 m ground grid meets the 8 m grid of the map patches (|x| or |s| = 760 m from 17A), the ground had a step (on average 8–42 cm, up to 2.3 m beside streets). Now it meets with no step (on average under 1 cm).
+- **Why:** the owner asked for it (issue #183): level the road, no wall or step between the road and the ground.
+- **Cause:** a street that runs under or onto a bridge is lifted to the bridge with a ramp at a fixed grade (5–12 %). Where the ground falls away from the bridge faster than that, the ramp never came down to the ground, and the lift was handed on to the next streets at their ends. From the Sinsen bridge on Trondheimsveien this ran down Trondheimsveien and Mailundveien and spread over the whole area. The step at the old square's edge came from the two grids easing the ground beside a street over different distances.
+- **Fix (general code, `road-surface.js`):**
+  - A ramp's rise now also shrinks by at least half its grade per metre away from the bridge (a rounded cone), so it always comes down to the ground. The deck itself, and 30 m each side of a crossing under a bridge, keep the rise they need, so the bridges, the room under them and the crests stay as they were.
+  - Near the old square's edge (24 m) the ground beside the streets eases over the patch's distances, and the old grid's corners on the edge line take the patch's height there.
+- **Whole map:** 133 of 3,657 street profiles changed by more than 1 cm; outside this area at most about 1.2 m (Grensesvingen, Kong Håkon 5.s gate, Kværnerveien), mostly lower. Streets more than 1 m over the ground further than 150 m from a bridge: 45 → 1 (a service road at Mølleparken, 1.0 m, not lifted); more than 8 m anywhere: 37 → 0. `node tools/road-roughness.cjs` gives the same numbers before and after for all its streets.
+- **Where:** `road-surface.js` (`liftDeck`: `LIFT_FADE`, `LIFT_KEEP`; `seamOf`, `easeStep`, `side`, `vertex`; `world()` and `create` pass `playHalf`), `tests/road-ramps.test.cjs` (new).
+- **Checked:**
+  - `tests/road-ramps.test.cjs` (new, 4 tests: the streets in the area lie on the ground; no wall beside them; nowhere on the map a street stands over 1.5 m above the ground far from a bridge; the old square meets the patches with no step). All four fail with the old code and pass now.
+  - `roads`, `bridges`, `river-path`, `kerb-bump`, `city-cars` (the parking plan is unchanged, vehicle numbers stay) and the whole suite.
+  - Before and after pictures from the same camera spots (headless Chrome).
+  - Not checked: driving through the area with a controller; frames per second on a real PC.
+  - Not fixed (seen while measuring): a small pit about 2 m deep and 4 × 4 m in the road at about (30, 758) from 17A, caused by a service road with a hairpin; the real ground beside Mailundveien at the bottom of the park drops about 3.8 m within 7 m (a real bank, kept).
+- **Status:** branch `fix/torshovdalen-road`, PR (number below); not merged, not live.
 
 ### 2026-12-03 · Tunnels: closer to the owner's photo and video (issue #188, polish)
 - **What:**
