@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 globalThis.window = globalThis;
 const ROOT = path.join(__dirname, '..');
-for (const f of ['surroundings-data.js', 'gamle-oslo-data.js', 'myrens-data.js', 'loren-data.js', 'okern-data.js', 'mollergata-data.js', 'west-data.js']) require(path.join(ROOT, f));
+for (const f of ['surroundings-data.js', 'gamle-oslo-data.js', 'myrens-data.js', 'loren-data.js', 'okern-data.js', 'mollergata-data.js', 'grefsen-data.js', 'west-data.js']) require(path.join(ROOT, f));
 require(path.join(ROOT, 'surroundings.js'));
 const District = require(path.join(ROOT, 'district.js')), RS = require(path.join(ROOT, 'road-surface.js'));
 const WT = require(path.join(ROOT, 'west-tiles.js')), WW = require(path.join(ROOT, 'west-world.js')), WL = require(path.join(ROOT, 'west-landmarks.js'));
@@ -105,4 +105,23 @@ test('walk collision: static solids added and taken away again', () => {
   assert.ok(WC.canStand(w, {x: 5, z: 0}, 1.6, 0));
   WC.addStatic(w, box);assert.ok(!WC.canStand(w, {x: 5, z: 0}, 1.6, 0));
   WC.removeStatic(w, box);assert.ok(WC.canStand(w, {x: 5, z: 0}, 1.6, 0));
+});
+
+test('trees: no planted tree stands on a road or in a building (the Grefsen lesson)', () => {
+  let n = 0;
+  W.tiles.forEach((t, k) => {
+    const d = WT.decode(W, t), trees = WT.seedTrees(d), C = 32, cells = new Map(), key = (i, j) => i * 100003 + j;
+    const add = (o, x0, s0, x1, s1) => {for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(s0 / C); j <= Math.floor(s1 / C); j++) {const q = key(i, j);if (!cells.has(q)) cells.set(q, []);cells.get(q).push(o);}};
+    for (const r of d.roads) for (let i = 0; i + 3 < r.p.length; i += 2) {const g = {r, i}, w = (r.w || 3) / 2;add(g, Math.min(r.p[i], r.p[i + 2]) - w, Math.min(r.p[i + 1], r.p[i + 3]) - w, Math.max(r.p[i], r.p[i + 2]) + w, Math.max(r.p[i + 1], r.p[i + 3]) + w);}
+    for (const b of d.buildings) {const xs = b.ring.map(p => p[0]), ss = b.ring.map(p => p[1]);add({b}, Math.min(...xs), Math.min(...ss), Math.max(...xs), Math.max(...ss));}
+    for (const tr of trees) {
+      n++;
+      for (const g of cells.get(key(Math.floor(tr.x / C), Math.floor(tr.s / C))) || []) {
+        if (g.b) {assert.ok(!WT.inFlat(tr.x, tr.s, g.b.ring.flat()), `tile ${k}: tree at ${tr.x}, ${tr.s} in a building`);continue;}
+        const p = g.r.p, i = g.i, ax = p[i], as = p[i + 1], dx = p[i + 2] - ax, ds = p[i + 3] - as, u = Math.max(0, Math.min(1, ((tr.x - ax) * dx + (tr.s - as) * ds) / (dx * dx + ds * ds || 1)));
+        assert.ok(Math.hypot(tr.x - ax - u * dx, tr.s - as - u * ds) > (g.r.w || 3) / 2, `tile ${k}: tree at ${tr.x}, ${tr.s} on a ${g.r.k}`);
+      }
+    }
+  });
+  assert.ok(n > 1000, `${n} trees`);
 });
