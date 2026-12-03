@@ -113,7 +113,7 @@
     const RP = W.RIVER_PATH && W.RiverPath ? W.RIVER_PATH : null, pathIx = RP ? W.RiverPath.index(RP) : null, offPath = (x, s, r) => W.RiverPath ? W.RiverPath.clear(pathIx, x, s, r) : true;
     if (pathIx) for (const d of districts) d.trees = d.trees.filter(t => offPath(t.x, t.s, .4));
     const streets = W.RoadSurface.create({...RSW, bridges: bridgeWays, paths: RP ? W.RiverPath.pieces(RP, W.AKERSELVA) : [], slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika'].includes(CT.zoneAt(x, s))});
-    let westWorld = null;
+    let westWorld = null, westHigh = false;// (westHigh: the camera is high up, the west's high view, issue #228)
     const naturalLocal = RSW.natural, streetsHeight = streets.height;
     const relLocal = westTer ? (x, s) => westWorld && !RSW.gridFor(x, s) && westWorld.covers(x, s) ? westWorld.height(x, s) : streetsHeight(x, s) : streetsHeight;
     const yLocal = (x, s) => ground + relLocal(x, s), yNatural = (x, s) => ground + naturalLocal(x, s);
@@ -174,7 +174,7 @@
       for (let j = 0; j < count - 1; j++) for (let i = 0; i < count - 1; i++) {if (inHole(i, j) || inCut(i, j)) continue;const a = j * count + i, b = a + 1, c = a + count, d = c + 1;index.push(a, c, b, b, c, d);}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setIndex(index);g.computeVertexNormals();
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
-      const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});if (detail) city.ground(mat);
+      const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});if (detail) city.ground(mat);else mat.userData.farGround = true;// (far: streets dark in the snow, issue #228)
       const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);return {mesh: m, tex};
     }
 
@@ -597,13 +597,12 @@
       if (!on) {restore(nearPaint, nearBase);restore(outerPaint, outerBase);restore(farPaint, farBase);nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;setHorizonMap(horizonTex);imageryState = 'off';city.setPhoto(false);onStatus('Map-based ground (aerial imagery off).');return;}
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {imageryState = 'offline';onStatus('Offline: map-based ground. Aerial imagery loads when online.');return;}
       imageryState = 'loading';onStatus('Loading aerial imagery…');
-      const [nearTiles, outerTiles, farTiles, horizonTiles] = await Promise.all([loadTiles(18, NEAR_EXT, token), loadTiles(17, PLAY_HALF, token), loadTiles(15, FAR_EXT, token), loadTiles(12, 9000, token)]);
+      // (issue #228: what you see far away stays the drawn map even with the photo on: the view from Grefsenkollen, the air)
+      const [nearTiles, outerTiles] = await Promise.all([loadTiles(18, NEAR_EXT, token), loadTiles(17, PLAY_HALF, token)]);
       if (token !== imageryToken) return;
       if (nearTiles.loaded <= nearTiles.failed) {imageryState = 'failed';onStatus('Aerial imagery could not load; map-based ground.');return;}
       drawInto(nearPaint, NEAR_EXT, nearTiles, true);maskLean(nearPaint, nearBase, NEAR_EXT);overlayStreets(nearPaint, data.roads, ...squareP(nearPaint, NEAR_EXT));fillShadows(nearPaint, nearBase);
       if (outerTiles.loaded > outerTiles.failed) {drawInto(outerPaint, PLAY_HALF, outerTiles, true);maskLean(outerPaint, outerBase, PLAY_HALF);overlayStreets(outerPaint, data.roads, ...squareP(outerPaint, PLAY_HALF));fillShadows(outerPaint, outerBase);}
-      drawInto(farPaint, FAR_EXT, farTiles, true);fillShadows(farPaint, farBase);
-      if (horizonTiles.loaded > horizonTiles.failed) {const c = horizonImg.getContext('2d');c.drawImage(horizonCanvas, 0, 0, 2048, 2048);drawInto(horizonImg, 9000, horizonTiles, true);horizonImgTex.needsUpdate = true;setHorizonMap(horizonImgTex);}
       nearTerrain.tex.needsUpdate = outerTerrain.tex.needsUpdate = farTerrain.tex.needsUpdate = true;imageryState = 'on';city.setPhoto(true);onStatus('Aerial imagery: Esri World Imagery (loaded live, not stored).');
     }
 
@@ -826,7 +825,7 @@
     const patches = districts.map(d => {
       const P = {d, farTrees: [], nearImagery: 'none'}, W = d.x1 - d.x0, H = d.s1 - d.s0;
       P.nearSize = Math.min(4096, 2 ** Math.ceil(Math.log2(Math.max(W, H) / .8)));P.farSize = Math.min(2048, P.nearSize / 2);
-      P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize));city.ground(P.near.mat);
+      P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize));city.ground(P.near.mat);P.far.mat.userData.farGround = true;
       // The near ground tiles are cut from the street surface when the camera first comes near (update), not all at the start.
       for (let tx = d.x0; tx < d.x1 - 1e-6; tx += PATCH_TILE) for (let ts = d.s0; ts < d.s1 - 1e-6; ts += PATCH_TILE) {
         const x1 = Math.min(d.x1, tx + PATCH_TILE), s1 = Math.min(d.s1, ts + PATCH_TILE);
@@ -941,7 +940,7 @@
     function patchesImagery(on, token) {
       for (const P of patches) {
         if (!on) {for (const w of ['near', 'far']) {restore(P[w].tex.image, paintPatch(P.d, P[w].tex.image.width));P[w].tex.needsUpdate = true;}P.nearImagery = 'none';continue;}
-        P.nearImagery = 'wanted';loadPatchImagery(P, 'far', token);
+        P.nearImagery = 'wanted';// (the far ground stays drawn, issue #228)
       }
     }
     // Near imagery for a patch loads when the camera first comes within 700 m of it (a few hundred tiles at zoom 17).
@@ -949,7 +948,7 @@
       const l = toLocal(camera.x, camera.z);
       // Ground: the tiles round the camera at once, then the nearest missing one within GROUND_REACH, one a frame.
       buildGround(l.x, l.s, 60);
-      if (westWorld) westWorld.update(l.x, l.s, camera.y - yLocal(l.x, l.s) > 40);
+      if (westWorld) {const above = camera.y - yLocal(l.x, l.s);westHigh = W.WestWorld.highNow(westHigh, above, camera.y - ground);westWorld.update(l.x, l.s, above > 40, westHigh);}
       {let best = null, bd = GROUND_REACH;for (const t of groundTiles) if (!t.done) {const dd = tileDist(t, l.x, l.s);if (dd < bd) {bd = dd;best = t;}}if (best) buildGroundTile(best);}
       if (!patches.length) return;
       for (const P of patches) {

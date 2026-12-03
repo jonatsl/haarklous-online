@@ -1658,7 +1658,7 @@
     if (!wardrobe) return;if (player.mode !== 'foot') {notice('Stand on your feet to change your look.', 3);return;}
     setPaused(false);wardrobe.open('wardrobe', {});
   }
-  function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') !== 'off';} catch {return true;}}
+  function imageryWanted() {try {return localStorage.getItem('haarklous-aerial-imagery-v1') === 'on';} catch {return false;}}// (the drawn map by default, issue #228: the owner finds it looks better)
   $('startButton').onclick = begin;
   // The controls (issue #198): "I play with", the controls picture and the "How to play" lists, in both screens, with a cursor for the controller.
   const keyNames = window.GameKeyNames, ctlMenu = window.GameControlsMenu;

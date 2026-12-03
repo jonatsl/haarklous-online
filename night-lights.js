@@ -101,7 +101,8 @@
       vec4 mv = modelViewMatrix * vec4(position, 1.0);float dist = max(-mv.z, .1);gl_Position = projectionMatrix * mv;
       // A building's windows (kind 4) thin out with distance: a city kilometres away is a carpet of single dots, not a white blur.
       // The far towns' lights (kind 5, issue #189) thin out more gently: the land kilometres away is not one white band.
-      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) : 1.0;
+      // (issue #228: and fewer again beyond 2 km, so the city centre seen from Grefsenkollen is single points with dark between)
+      float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .72 * smoothstep(1800.0, 5500.0, dist)) : 1.0;
       float on = uOn * step(aInfo.y, uShare * thin);
       // Near field: gone at the near pass's end. Far field: street lamps (kind 3) only beyond it (the near field shows them there);
       // windows need no fade, the near pass's own buildings cover their points.
@@ -112,6 +113,9 @@
       float k = on * fade * exp(-dist * dist * uFogD * uFogD * .45) * min(1.0, .45 + .55 * px / uMin);
       if (kind > 3.5) k *= 1.0 - .45 * smoothstep(900.0, 5000.0, dist);
       if (kind > 4.5) k *= .65;
+      // A side street's lamps grow fainter far away, the main roads' (bigger lamps) stay bright: Ring 3 and the big roads read as
+      // ribbons of light across the city (issue #228).
+      if (abs(kind - 3.0) < .5 && aInfo.x < 2.0) k *= 1.0 - .45 * smoothstep(1500.0, 6000.0, dist);
       if (dist > 1500.0) k *= .82 + .18 * sin(uTime * 2.3 + position.x * 1.7 + position.z * .9);// the air shimmers far away
       vC = aCol * k;gl_PointSize = k > .002 ? min(size * 3.0, 110.0) : 0.0;
     }`;
@@ -240,7 +244,7 @@
     function update(camera, o) {
       const on = o.night > .002;shared.uOn.value = o.night;shared.uShare.value = o.share ?? 1;shared.uTime.value = o.time || 0;
       const h = renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(new T.Vector2()).y : 720;shared.uPx.value = h / (2 * Math.tan(camera.fov * Math.PI / 360));
-      for (const f of fields) {f.visible = on && !(f.userData.flyingOnly && (o.nearFar || camera.far) < 600);f.material.uniforms.uFar.value = o.nearFar || camera.far;f.material.uniforms.uFogD.value = f.userData.far ? o.fogFar || 0 : o.fogNear || 0;}
+      for (const f of fields) {f.visible = on && !f.userData.off && !(f.userData.flyingOnly && (o.nearFar || camera.far) < 600);f.material.uniforms.uFar.value = o.nearFar || camera.far;f.material.uniforms.uFogD.value = f.userData.far ? o.fogFar || 0 : o.fogNear || 0;}
       if (!attached && o.scene) {o.scene.add(vehiclePoints);attached = true;}
       vehiclePoints.visible = on && !!(o.vehicles && o.vehicles.length);vMat.uniforms.uFar.value = 1e5;vMat.uniforms.uFogD.value = o.fogNear || 0;
       if (vehiclePoints.visible) vehicleLights(o.vehicles, o.own);

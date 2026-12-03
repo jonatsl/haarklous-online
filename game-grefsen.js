@@ -525,6 +525,8 @@
       nightLights.addField({...fields, far: false, name: 'Night lights (Grefsenkollen)'});nightLights.addField({...fields, far: true, name: 'Night lights (Grefsenkollen, far)'});
       nightLights.addField({...glowF, far: true, name: 'Night lights (Grefsenkollen, lit snow and pitches)'});
       nightLights.addField({...accent, far: true, name: 'Night lights (Storo, Nydalen: shops, offices, traffic lights)'});
+      // (the same in the near pass: the villas within its reach below the rock keep their lit windows, issue #228)
+      nightLights.addField({...accent, far: false, name: 'Night lights (villas below the rock, near)'});
       nightLights.addField({...far, far: true, name: 'Night lights (Tryvann)'});
     }
 
