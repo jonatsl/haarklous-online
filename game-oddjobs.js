@@ -75,7 +75,7 @@
       });
       const j = rows[k % rows.length];if (!j) return;
       g.fillStyle = '#ffffff14';g.fillRect(0, h * .78, w, h * .22);g.fillStyle = '#ffd166';g.font = `800 ${w * .05}px Arial, sans-serif`;g.fillText(`${j.icon} ${j.name}`, w * .05, h * .82);
-      g.fillStyle = '#e8f1fb';g.font = `${w * .034}px Arial, sans-serif`;wrap(g, j.text, w * .05, h * .865, w * .9, w * .042);
+      g.fillStyle = '#e8f1fb';g.font = `${w * .034}px Arial, sans-serif`;wrap(g, signText(j.text), w * .05, h * .865, w * .9, w * .042);
     }
     // One poster of a column / notice board: one job, big.
     function onePoster(g, x, y, w, h, j, tint) {
@@ -85,6 +85,8 @@
       g.font = `700 ${w * .062}px Arial, sans-serif`;wrap(g, j.where, x + w / 2, y + h * .58, w * .9, w * .075);
       g.fillStyle = '#b3261e';g.font = `800 ${w * .07}px Arial, sans-serif`;wrap(g, j.pay, x + w / 2, y + h * .78, w * .9, w * .08);
     }
+    // In-world signs never name a button: the text's first sentences that do not.
+    const signText = t => (String(t).match(/[^.!?]+[.!?]+/g) || [t]).filter(x => !/[✕○□△]|R2|L2/.test(x)).slice(0, 2).join('').trim();
     const TINTS = ['#f4efe2', '#e7f0f7', '#fbe3d6', '#e6f2df', '#f6e8f2'];
     // ---------- Boards: built near, dropped far ----------
     const boards = DATA.boards.map(([id, kind, x, s, yaw]) => ({id, kind, x, s, yaw, meta: OJ.BOARDS[id] || {name: id}, built: null, solids: null}));
@@ -217,6 +219,7 @@
       else if (kind === 't') {mesh(new T.CylinderGeometry(.03, .03, .4, 6), M.wood, 0, -.2, 0, g);for (let i = 0; i < 4; i++) mesh(new T.ConeGeometry(.42 - i * .09, .5, 9), lib.paint(0x1f5a32, .9), 0, .1 + i * .3, 0, g);}
       else if (kind === 'c') {mesh(new T.SphereGeometry(.16, 12, 9), M.orange, 0, 0, 0, g).scale.set(1, .8, 1.5);mesh(new T.SphereGeometry(.1, 10, 8), M.orange, 0, .1, -.22, g);for (const x of [-.05, .05]) mesh(new T.ConeGeometry(.03, .06, 4), M.orange, x, .19, -.22, g);}
       else if (kind === 'f') {mesh(new T.BoxGeometry(.21, .03, .3), M.white, 0, 0, 0, g);mesh(new T.BoxGeometry(.19, .002, .26), M.yellow, 0, .017, 0, g);}
+      else if (kind === 'd') {mesh(new T.BoxGeometry(.08, .15, .03), M.dark, 0, 0, 0, g);mesh(new T.PlaneGeometry(.06, .07), new T.MeshBasicMaterial({color: 0x7CFC9A}), 0, .03, .016, g);}
       else if (kind === 'p') {mesh(new T.BoxGeometry(.32, .3, .14), lib.paint(0x23374f, .8), 0, 0, 0, g);mesh(new T.BoxGeometry(.24, .1, .12), M.white, 0, .17, 0, g);}
       g.traverse(o => {o.castShadow = false;});models[kind] = g;return g;
     }
@@ -336,7 +339,7 @@
 
     // ---------- The kit every job's runtime gets ----------
     const K = {T, lib, M, ctx, OJ, AIR, W, group, mesh, tex, toW, toL, yAt, rotY, dirW, here, distL, sfx, puff, add, waypoint, keepWaypoint, gearSet, clock, esc, panelEl, onePoster,
-      get gun() {return gun;}, get gearNow() {return gearNow;}, get swing() {return swing;}, set swing(v) {swing = v;}, st, data: DATA.jobs, stop, save, finishSoon: why => {if (cur) cur.endWhy = why;},
+      get gun() {return gun;}, get speed() {return speed;}, get gearNow() {return gearNow;}, get swing() {return swing;}, set swing(v) {swing = v;}, st, data: DATA.jobs, stop, save, finishSoon: why => {if (cur) cur.endWhy = why;},
       // A sound from a place: quieter further away (nothing beyond max).
       sfxAt: (name, w, max = 40, gain = 1) => {const c = ctx.camera.position, d = Math.hypot(w.x - c.x, w.z - c.z);if (d < max) sfx(name, {gain: gain * Math.max(.08, 1 - d / max)});},
       avatars: () => ctx.avatars,

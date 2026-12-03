@@ -33,8 +33,9 @@
   // haarklous-look-v1 (issue #197): your look (hair, beard, clothes …) and the clothes you have bought (game-look.js).
   // haarklous-skijump-v1 (issue #193): your ski jumps in Holmenkollbakken (the longest, the top 10, how many, today's longest).
   // haarklous-slalom-v1 (issue #194): your slalom and giant slalom runs in Grefsenkleiva (the best, the top 10, how many, today's best).
+  // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -59,6 +60,7 @@
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
+      if (k === 'haarklous-oddjobs-v1') {if (Object.keys(plain(obj(t).done)).length) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
       if (k === 'haarklous-licences-v1') {const l = obj(t);if (Object.keys(plain(l.have)).length || Object.keys(plain(l.theory)).length) return true;continue;}
@@ -122,6 +124,11 @@
     'haarklous-slalom-v1': (a, b) => {
       const SS = (typeof window === 'undefined' ? globalThis : window).SkiSlope, x = obj(a), y = obj(b);
       return JSON.stringify(SS ? SS.merge(x, y) : num(y.runs) > num(x.runs) ? y : x);
+    },
+    // Odd jobs (oddjobs.js merge): the better best of each job, the larger counts.
+    'haarklous-oddjobs-v1': (a, b) => {
+      const OJ = (typeof window === 'undefined' ? globalThis : window).OddJobs, x = obj(a), y = obj(b);
+      return JSON.stringify(OJ ? OJ.merge(x, y) : num(y.kr) > num(x.kr) ? y : x);
     },
     // The tunnels: what either has seen, every hatch opened, every duck found.
     'haarklous-underground-v1': (a, b) => {

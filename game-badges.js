@@ -100,6 +100,10 @@
     {id: 'places-10', icon: '🛍️', name: 'Out and about', how: 'Walk into 10 different shops, cafés, pubs or public buildings.', kr: 100, test: f => !!f.records.marks?.['places-10']},
     {id: 'places-30', icon: '🏙️', name: 'Knows the town', how: 'Walk into 30 different shops, cafés, pubs or public buildings.', kr: 250, test: f => !!f.records.marks?.['places-30']},
     {id: 'places-all', icon: '🗝️', name: 'Been everywhere', how: 'Walk into every shop, café, pub and public building you can enter.', kr: 1000, test: f => !!f.records.marks?.['places-all']},
+    {id: 'oddjob-first', icon: '📋', name: 'Odd-job man', how: 'Finish a job from a job board (posters and screens round the city).', kr: 50, test: f => !!f.records.marks?.['oddjob-first']},
+    {id: 'oddjob-five', icon: '🧰', name: 'Jack of all trades', how: 'Do five different odd jobs from the job boards.', kr: 200, test: f => !!f.records.marks?.['oddjob-five']},
+    {id: 'oddjob-all', icon: '🏅', name: 'Did every job in town', how: 'Do all fifteen odd jobs from the job boards (the Christmas trees only in December).', kr: 1000, test: f => !!f.records.marks?.['oddjob-all']},
+    {id: 'oddjob-rats', icon: '🐀', name: 'Pied Piper of Akerselva', how: 'Catch 50 rats by Akerselva, with the air rifle or the shovel.', kr: 300, test: f => !!f.records.marks?.['oddjob-rats']},
     {id: 'inner', icon: '🎾', name: 'The inner game', how: 'Open The Inner Game of Tennis at Deichman Grünerløkka.', kr: 150, hidden: true, test: f => !!f.records.marks?.inner}
   ];
   const shown = (got = {}) => BADGES.filter(b => !b.hidden || got[b.id]);
