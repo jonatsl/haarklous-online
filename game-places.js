@@ -161,11 +161,14 @@
   // PLACES.list rows: [id, osm, kind, sub, name, patch ('' = the old square), building ('w…' id or the old square's index),
   //   edge [x0, s0, x1, s1], t0, t1, depth, doorA (metres along the edge from its t0 point), hours, street, area]
   // PLACES.churches rows: [id, osm, name, patch, landmark id, frame {c, u}, room [a0, a1, b0, b1], door side, door along, street]
+  // PLACES.extra rows: as the list's (places placed by hand in tools/make-places.cjs; they come after the churches)
   function decode(P) {
     if (!P) return [];
-    const out = (P.list || []).map(r => ({id: r[0], osm: r[1], kind: r[2], sub: r[3] || '', name: r[4], patch: r[5] || null, bkey: r[6],
-      edge: [[r[7][0], r[7][1]], [r[7][2], r[7][3]]], t: [r[8], r[9]], depth: r[10], doorA: r[11], hoursRaw: r[12] || '', street: r[13] || '', area: r[14] || ''}));
+    const row = r => ({id: r[0], osm: r[1], kind: r[2], sub: r[3] || '', name: r[4], patch: r[5] || null, bkey: r[6],
+      edge: [[r[7][0], r[7][1]], [r[7][2], r[7][3]]], t: [r[8], r[9]], depth: r[10], doorA: r[11], hoursRaw: r[12] || '', street: r[13] || '', area: r[14] || ''});
+    const out = (P.list || []).map(row);
     for (const r of P.churches || []) out.push({id: r[0], osm: r[1], kind: 'church', sub: '', name: r[2], patch: r[3], landmark: r[4], frame: r[5], room: r[6], side: r[7], doorA: r[8], street: r[9] || '', area: r[10] || '', hoursRaw: r[11] || ''});
+    for (const r of P.extra || []) out.push(row(r));// hand-placed (Grefsenkollen restaurant, issue #212): last, so the others keep their order
     for (const p of out) {p.week = hours(p.hoursRaw) || hours(DEFAULT_HOURS[p.kind] || '');p.hoursText = hoursText(p.week);}
     return out;
   }
@@ -509,7 +512,9 @@
     let rl = minRl, rise = 0;for (let it = 0; it < 4; it++) {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);rl = clamp(Math.abs(rise) / .2, minRl, minRl + 6);}
     {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);}
     const o = Wd(aDoor, 0), q = Wd(aDoor, 1), grad = rise / rl, hw = half + .35;
-    floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
+    // (prep.ownEntrance: the module's own floor meets the door at the room's height: a flat walk floor through the door, not drawn.)
+    if (prep.ownEntrance) floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .3), Wd(aDoor + hw, .3), Wd(aDoor + hw, -1.2), Wd(aDoor - hw, -1.2)], y: floorY, ceilingHeight: Infinity, surfaceKind: 'wood'});
+    else floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
     // The front with the door gap, the linings (the building's own walls are round the notch already).
     const FT = .14;
     obstacles.push(rect(-.06, aDoor - half, -.08, FT, -.5, H), rect(aDoor + half, W + .06, -.08, FT, -.5, H));
@@ -612,6 +617,7 @@
     for (const prep of preps) {
       const p = prep.p, K = KINDS[p.kind];let floorY = null, top = null;
       if (prep.floorRel !== undefined && District && prep.patch) {const d = doorOf(prep), w = toW(d[0], d[1]);floorY = world.heightWorld(w.x, w.z) - District.height(prep.patch, d[0], d[1]) + prep.floorRel;}
+      if (typeof prep.floorAt === 'function') floorY = prep.floorAt(world);// a room set by its own module (the Grefsenkollen café: the terrace's height)
       if (prep.landmark) {const c = prep.landmark.c, w = toW(c[0], c[1]);top = (world.yLocal ? world.yLocal(c[0], c[1]) : world.heightWorld(w.x, w.z)) + prep.landmark.eave;}
       else if (prep.bldg && Number.isFinite(prep.bldg.top)) top = prep.bldg.top;
       const P = plan(prep, {toWorld: (x, s) => toW(x, s), height: world.heightWorld, top, floorY});
@@ -666,8 +672,8 @@
       if (rt !== null && rt > H + .05) fills.push([R.prep.bldg, R.prep.frame.P0, R.prep.frame.P1, R.plan.floorY + H]);
       // The entrance slab: from the door down (or up) to the street.
       const {rise, rl} = R.plan, hw = half + .35, yEnd = -rise + .02;
-      q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);
-      for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
+      if (!R.prep.ownEntrance) q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);// (prep.ownEntrance: the module's own floor meets the door)
+      if (!R.prep.ownEntrance) for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
       // The sign: a slot in the sign canvas.
       const sw = Math.min(W - .5, 5.5), sh = Math.min(.62, H - gTop - .12), yc = (gTop + H) / 2;signSlots.push(R);
       R.signQuad = [[W / 2 - sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc + sh / 2], [W / 2 - sw / 2, -.075, yc + sh / 2]];R.signAspect = sw / sh;

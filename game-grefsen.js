@@ -27,7 +27,10 @@
   'use strict';
   // Where the photo was taken (GPS of the photo), its heading and its (wide) lens; the restaurant's OSM id.
   const VIEW = {x: 1308.6, s: -2245.1, heading: 248, hfov: 106}, RESTAURANT_ID = 'w61815190', RAD = Math.PI / 180;
-  const DETAIL_R = 230, VIEW_CLEAR = {from: 212, to: 302, reach: 700, dip: 15, crown: 22, around: 11};// (the photo keeps its tall spruces on the left)
+  const DETAIL_R = 230, VIEW_CLEAR = {from: 175, to: 302, reach: 700, crown: 36, around: 11, left: 224, leftCrown: 9};
+  // How far under the eye a tree's top may reach at bearing b: on the photo's left (up to 224°) the tall dark spruces reach to 9°
+  // under it; elsewhere in the view 36° (the slope falls about 38° from the rock, so the houses of Grefsen show over the crowns).
+  const crownAt = b => b < VIEW_CLEAR.left ? VIEW_CLEAR.leftCrown : VIEW_CLEAR.crown;
   // The restaurant's wings (oriented rectangles fitted to its OSM footprint: c centre, u along the ridge, L length, W width) and
   // the terrace on the west side of the south wing (origin = the inner corner, along u, out along n; metres).
   const WINGS = [{c: [1512.4, -2504.55], u: [.5604, .8282], L: 36.32, W: 10.68}, {c: [1512.86, -2524.06], u: [.8686, -.4955], L: 49.04, W: 12.99},
@@ -58,28 +61,38 @@
   }
   const bearing = (x0, s0, x1, s1) => ((Math.atan2(x1 - x0, -(s1 - s0)) / RAD) % 360 + 360) % 360;
   // Would a tree (top at y, local frame) stand in the photo's view? Close round the spot, or in the wedge the photo shows
-  // (bearings 212–302°) and above a line 15° below the eye (the city lies 2–12° below it).
+  // (bearings 175–302°: a near spruce left of the frame reaches into it) and above its crown line (crownAt; the city lies 2–12° below the eye, the near villas 20–38°).
   function blocksView(x, s, top, eyeY, v = VIEW) {
     const d = Math.hypot(x - v.x, s - v.s);if (d < VIEW_CLEAR.around) return true;if (d > VIEW_CLEAR.reach) return false;
     const b = bearing(v.x, v.s, x, s);
-    return b > VIEW_CLEAR.from && b < VIEW_CLEAR.to && top > eyeY - d * Math.tan(VIEW_CLEAR.dip * RAD);
+    return b > VIEW_CLEAR.from && b < VIEW_CLEAR.to && top > eyeY - d * Math.tan(crownAt(b) * RAD);
   }
   const wingRects = () => WINGS.map(w => ({...w, n: [-w.u[1], w.u[0]]}));
   const deckAt = (a, b) => [DECK.o[0] + DECK.u[0] * a + DECK.n[0] * b, DECK.o[1] + DECK.u[1] * a + DECK.n[1] * b];
 
   // Before Surroundings.create: the patch's plain block for the restaurant goes (this module builds it), and so do the
   // patch's own trees that would stand in the photo's view.
-  function prepare(DISTRICTS) {
-    const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;if (!d) return;
+  // The café room the places cut into the restaurant (game-places.js, issue #212), taken over by prepare: {ring (with the
+  // notch), frame, deckY}. The room's floor is the terrace's, so you walk from the terrace straight in.
+  let cafe = null;
+  // The terrace's top in world heights: 0.3 m over the highest drawn ground under it (world.yLocal: the ground with the streets).
+  const deckTop = world => {let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);top = Math.max(top, world.yLocal(x, s));}return top + .3;};
+  function prepare(DISTRICTS, placePrep = null) {
+    const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;cafe = null;if (!d) return;
+    const q = (placePrep || []).find(q => q.p && q.p.bkey === RESTAURANT_ID && q.patch === d), b = d.buildings.find(x => x.id === RESTAURANT_ID);
+    if (q && b && DZ) {
+      let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let bb = 0; bb <= DECK.D; bb += 3) {const [x, s] = deckAt(a, bb);top = Math.max(top, DZ.height(d, x, s));}
+      q.floorRel = top + .3;q.floorAt = deckTop;q.ownEntrance = true;cafe = {ring: b.ring.map(p => [p[0], p[1]]), frame: q.frame, deckY: top + .3, id: q.p.id};
+    }
     d.buildings = d.buildings.filter(b => b.id !== RESTAURANT_ID);
     if (DZ) {const eye = DZ.height(d, VIEW.x, VIEW.s) + 1.6;d.trees = d.trees.filter(t => !blocksView(t.x, t.s, DZ.height(d, t.x, t.s) + (t.h || 12), eye));}
   }
 
-  function create({T, lib, world, nightLights, data}) {
+  function create({T, lib, world, nightLights, data, lightDirector = null}) {
     const W = typeof window === 'undefined' ? globalThis : window, G = data || W.GREFSEN;
     if (!G || !world.districts.some(d => d.name === 'grefsen')) return null;
     const F = forest(G.forest), yAt = (x, s) => world.yLocal(x, s), yNat = (x, s) => world.yNatural(x, s), toW = (x, s) => world.toWorld(x, s);
-    const near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkollen';farG.name = 'Grefsenkollen (far)';world.geoNear.add(near);world.geoFar.add(farG);
+    const glowMeshes = [], near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkollen';farG.name = 'Grefsenkollen (far)';world.geoNear.add(near);world.geoFar.add(farG);
     const obstacles = [], floors = [], poi = [], keepOut = [];// keepOut: circles [x, s, r] without trees
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
     const area = ring => ring.reduce((a, p, i) => {const q = ring[(i + 1) % ring.length];return a + p[0] * q[1] - q[0] * p[1];}, 0) / 2;
@@ -123,7 +136,12 @@
       for (let r = 0; r < 8; r++) for (let c = 0; c < 6; c++) {const off = r % 2 ? w / 12 : 0;x.fillStyle = `hsl(20,6%,${14 + Math.random() * 7}%)`;x.fillRect(c * w / 6 + off + 1, r * h / 8 + 1, w / 6 - 2, h / 8 - 2);}
     }, 2, 2);
     const wallMat = std({map: timberTex, roughness: .9, side: T.DoubleSide}), roofMat = std({map: roofTex, roughness: .8, side: T.DoubleSide}), trimMat = std({color: 0xe8e3d8, roughness: .7});
-    const ring = pairs(G.restaurant), ringCCW = area(ring) > 0 ? ring : ring.slice().reverse();
+    // The walls follow the footprint with the café's notch (when the places cut one); the windows' lights the plain footprint,
+    // less those in front of the café (its own room is lit).
+    const ring = cafe ? cafe.ring : pairs(G.restaurant), ring0 = pairs(G.restaurant), ringCCW = area(ring0) > 0 ? ring0 : ring0.slice().reverse();
+    // The café's floor is the terrace's (deckTop; game-places.js takes it through prep.floorAt), so you walk straight in.
+    const cafeY = cafe ? deckTop(world) : null;
+    const inCafe = (x, s) => {if (!cafe) return false;const f = cafe.frame, a = (x - f.o[0]) * f.u[0] + (s - f.o[1]) * f.u[1], b = -(x - f.o[0]) * f.u[1] + (s - f.o[1]) * f.u[0];return a > -.8 && a < f.W + .8 && b > -1.2 && b < f.D + .5;};
     let gMin = Infinity, gMax = -Infinity;for (const [x, s] of ring) {gMin = Math.min(gMin, yNat(x, s));gMax = Math.max(gMax, yNat(x, s));}
     const eaves = gMax + 6.9, wallBase = gMin - 1.4;
     {
@@ -133,6 +151,12 @@
         const v0 = wallBase - (eaves - 7);// the texture's storeys end at the eaves
         B.tri([a[0], wallBase, a[1]], [c[0], wallBase, c[1]], [c[0], eaves, c[1]], [u, v0], [u + len, v0], [u + len, v0 + eaves - wallBase]);
         B.tri([a[0], wallBase, a[1]], [c[0], eaves, c[1]], [a[0], eaves, a[1]], [u, v0], [u + len, v0 + eaves - wallBase], [u, v0 + eaves - wallBase]);u += len;
+      }
+      // Over the café's glass front (3.4 m, game-places.js): the log wall on up to the eaves.
+      if (cafe) {
+        const f = cafe.frame, y0 = cafeY + 3.4, v0 = y0 - (eaves - 7), P0 = f.o, P1 = [f.o[0] + f.u[0] * f.W, f.o[1] + f.u[1] * f.W];
+        B.tri([P0[0], y0, P0[1]], [P1[0], y0, P1[1]], [P1[0], eaves, P1[1]], [0, v0], [f.W, v0], [f.W, v0 + eaves - y0]);
+        B.tri([P0[0], y0, P0[1]], [P1[0], eaves, P1[1]], [P0[0], eaves, P0[1]], [0, v0], [f.W, v0 + eaves - y0], [0, v0 + eaves - y0]);
       }
       both(B.geo(), wallMat, 'Grefsenkollen restaurant (walls)');
     }
@@ -168,13 +192,13 @@
 
     // ---------------- The terrace (deck, railing, steps) ----------------
     let deckY = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);deckY = Math.max(deckY, yAt(x, s));}
-    deckY += .3;
+    deckY = cafeY !== null ? cafeY : deckY + .3;
     {
       const B = builder(), Rl = builder(), P = (a, b, y) => {const [x, s] = deckAt(a, b);return [x, y, s];};
-      B.quad(P(0, 0, deckY), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY), P(0, DECK.D, deckY));// (planks run along u)
+      B.quad(P(DECK.L, 0, deckY), P(0, 0, deckY), P(0, DECK.D, deckY), P(DECK.L, DECK.D, deckY));// (planks run along u; facing up: u × n points down)
       const low = a => Math.min(yAt(...deckAt(a, DECK.D)), yAt(...deckAt(a, DECK.D - 1))) - .4;
       for (let a = 0; a < DECK.L; a += 3) {const a1 = Math.min(DECK.L, a + 3);B.quad(P(a, DECK.D, low(a)), P(a1, DECK.D, low(a1)), P(a1, DECK.D, deckY), P(a, DECK.D, deckY));}
-      {const lo = Math.min(yAt(...deckAt(DECK.L, 0)), yAt(...deckAt(DECK.L, DECK.D))) - .4;B.quad(P(DECK.L, 0, lo), P(DECK.L, DECK.D, lo), P(DECK.L, DECK.D, deckY), P(DECK.L, 0, deckY));}
+      {const lo = Math.min(yAt(...deckAt(DECK.L, 0)), yAt(...deckAt(DECK.L, DECK.D))) - .4;B.quad(P(DECK.L, DECK.D, lo), P(DECK.L, 0, lo), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY));}
       // Railing: posts every 2 m and a top rail along the outer side (open at the steps) and the far end.
       const rail = (a0, b0, a1, b1) => {
         const L = Math.hypot(a1 - a0, b1 - b0), n = Math.max(1, Math.round(L / 2));
@@ -205,8 +229,8 @@
 
     // ---------------- Benches, the signpost ----------------
     const benchMat = lib.wood(0x7b5634, .75);
-    function bench(x, s, facing) {
-      const B = builder(), ry = Math.PI - facing * RAD, y = yAt(x, s), C = Math.cos(ry), S = Math.sin(ry), at = (a, z) => [x + a * C + z * S, s - a * S + z * C];
+    function bench(x, s, facing, yOf = yAt) {
+      const B = builder(), ry = Math.PI - facing * RAD, y = yOf(x, s), C = Math.cos(ry), S = Math.sin(ry), at = (a, z) => [x + a * C + z * S, s - a * S + z * C];
       for (const z of [-.1, .05, .2]) {const [px, ps] = at(0, z);B.box(px, y + .45, ps, 1.8, .05, .12, ry);}
       for (const h of [.65, .8]) {const [px, ps] = at(0, -.25);B.box(px, y + h, ps, 1.8, .1, .04, ry);}
       for (const a of [-.75, .75]) {const [px, ps] = at(a, 0);B.box(px, y + .22, ps, .08, .44, .5, ry);const [qx, qs] = at(a, -.25);B.box(qx, y + .55, qs, .08, .7, .06, ry);}
@@ -228,8 +252,10 @@
     // ---------------- The viewpoint: bare rock, a bench ----------------
     const rockTex = canvasTex(128, 128, (c, w, h) => {c.fillStyle = '#7a756d';c.fillRect(0, 0, w, h);for (let k = 0; k < 900; k++) {const v = 70 + Math.random() * 70;c.fillStyle = `rgba(${v},${v - 4},${v - 10},.35)`;c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 1 + Math.random() * 3);}for (let k = 0; k < 14; k++) {c.strokeStyle = 'rgba(40,38,34,.5)';c.beginPath();let px = Math.random() * w, py = Math.random() * h;c.moveTo(px, py);for (let q = 0; q < 5; q++) {px += (Math.random() - .5) * 40;py += (Math.random() - .5) * 40;c.lineTo(px, py);}c.stroke();}}, 3, 3);
     const rockMat = std({map: rockTex, roughness: .95});
-    const RC = {x: VIEW.x + 2, s: VIEW.s + 3, r: 10};// the slab, round the photo's spot and toward the mapped viewpoint
-    const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + .75 * Math.pow(1 - d * d, .7) + .12 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
+    // The rock: a small knob (1.6 m over the slope at the photo's spot), so the slope right below it is out of sight and the
+    // houses of Grefsen show over its edge, as in the photo (where it is a small dark wedge in the corner).
+    const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 5.6};// (its middle 2.5 m left of the spot: the rock fills the photo's lower left, on the right the slope falls away)
+    const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + 2 * Math.pow(1 - d * d, .55) + .14 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
     const rockY = (x, s) => yAt(x, s) + rockLift(x, s);
     {
       const B = builder(), NR = 7, NA = 28, P = (k, a) => {const r = RC.r * k / NR * (1 + .12 * Math.sin(a * 3 + 1) * (k / NR)), x = RC.x + Math.cos(a) * r, s = RC.s + Math.sin(a) * r;return [x, rockY(x, s) + (k === NR ? -.25 : 0), s];};
@@ -245,7 +271,7 @@
       floors.push({name: 'Grefsenkollen viewpoint', points: [...Array(16)].map((_, i) => toW(RC.x + Math.cos(i / 16 * 2 * Math.PI) * RC.r * .97, RC.s + Math.sin(i / 16 * 2 * Math.PI) * RC.r * .97)),
         height: p => {const q = world.toLocal(p.x, p.z);return Math.max(yAt(q.x, q.s), rockY(q.x, q.s));}, ceilingHeight: Infinity, surfaceKind: 'stone'});
     }
-    const back = VIEW.heading * RAD;bench(VIEW.x - Math.sin(back) * 4.5, VIEW.s + Math.cos(back) * 4.5, VIEW.heading);
+    const back = VIEW.heading * RAD;bench(VIEW.x - Math.sin(back) * 3.2, VIEW.s + Math.cos(back) * 3.2, VIEW.heading, (x, s) => Math.max(yAt(x, s), rockY(x, s)));
     // At the top: benches facing the city by the mapped viewpoint below the terrace, the signpost at the car park.
     for (const v of G.viewpoints) if (Math.hypot(v[0] - 1492.5, v[1] + 2488.6) < 5) {bench(v[0] - 3, v[1] - 2, 215);bench(v[0] + 3, v[1] + 2, 215);}
     signpost(1508, -2338, [['Restaurant ↑', [1514, -2514]], ['Utsikt · viewpoint', [VIEW.x, VIEW.s]], ['Trollvann 0,5 km', [1783, -2763]], ['Grefsenkleiva', [1663, -2201]]]);
@@ -323,28 +349,36 @@
 
     // ---------------- The spruce forest ----------------
     const eye = rockY(VIEW.x, VIEW.s) + 1.62;
-    // A spruce in the photo's view is cut down to a line 22° under the eye (dark crowns on the slope below the rock, as in the
-    // photo, with the houses of Grefsen still seen over them) or, when that leaves less than 1.2 m, left out.
+    // A spruce in the photo's view is cut down to its crown line under the eye (crownAt: dark crowns on the slope below the rock,
+    // as in the photo, with the houses of Grefsen seen over them); when that leaves less than 1.2 m it is a low young spruce
+    // within 90 m or left out.
     const keep = t => {
       for (const [x, s, r] of keepOut) if (Math.abs(t.x - x) < r && Math.abs(t.s - s) < r && Math.hypot(t.x - x, t.s - s) < r) return false;
       const g = yNat(t.x, t.s);if (!blocksView(t.x, t.s, g + t.h, eye)) return true;
       const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return false;
-      const room = eye - d * Math.tan(VIEW_CLEAR.crown * RAD) - g;if (room < 1.2) return false;t.h = room;return true;
+      const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;
+      if (room >= 1.2) {t.h = Math.min(t.h, room);return true;}
+      // On the steep slope just under the rock: low young spruces (2.4–4.8 m), a dark band over the snow as in the photo.
+      if (d > 90) return false;t.h = 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);return true;
     };
-    function spruceGeo(tiers, seg, trunk) {
+    // A spruce: stacked crowns (y0 base, y1 tip, r base radius, all × the tree's size). jit: the crowns' edge goes in and out
+    // and droops a little (each tier its own pattern), so the near trees read as spruce, not as a cone.
+    function spruceGeo(tiers, seg, trunk, jit = 0) {
       const pos = [], nor = [], col = [], dark = new T.Color('#122016'), light = new T.Color('#22371f'), bark = new T.Color('#3b2b1f');
       const put = (p, n, c) => {pos.push(...p);nor.push(...n);col.push(c.r, c.g, c.b);};
-      for (const [y0, y1, r] of tiers) {
+      tiers.forEach(([y0, y1, r], ti) => {
         const hgt = y1 - y0, L = Math.hypot(hgt, r), N = a => [Math.cos(a) * hgt / L, r / L, Math.sin(a) * hgt / L];
-        for (let k = 0; k < seg; k++) {const a0 = k / seg * 2 * Math.PI, a1 = (k + 1) / seg * 2 * Math.PI;put([Math.cos(a0) * r, y0, Math.sin(a0) * r], N(a0), dark);put([0, y1, 0], N((a0 + a1) / 2), light);put([Math.cos(a1) * r, y0, Math.sin(a1) * r], N(a1), dark);}
-      }
+        const rim = k => {const a = (k % seg) / seg * 2 * Math.PI + ti * .7, h1 = hash3(k % seg, ti, 41), h2 = hash3(k % seg, ti, 42);
+          const rr = r * (1 + jit * (h1 - .5) * 1.1);return {a, p: [Math.cos(a) * rr, y0 - jit * hgt * .22 * h2, Math.sin(a) * rr]};};
+        for (let k = 0; k < seg; k++) {const A = rim(k), B = rim(k + 1);put(A.p, N(A.a), dark);put([0, y1, 0], N((A.a + B.a) / 2), light);put(B.p, N(B.a), dark);}
+      });
       if (trunk) for (let k = 0; k < 3; k++) {
         const a0 = k * Math.PI * 2 / 3, a1 = a0 + Math.PI * 2 / 3, P = (a, y) => [Math.cos(a) * trunk[0], y, Math.sin(a) * trunk[0]], n0 = [Math.cos(a0), 0, Math.sin(a0)], n1 = [Math.cos(a1), 0, Math.sin(a1)];
         put(P(a0, 0), n0, bark);put(P(a1, 0), n1, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, 0), n0, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, trunk[1]), n0, bark);
       }
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('color', new T.Float32BufferAttribute(col, 3));return g;
     }
-    const detailGeo = spruceGeo([[.1, .56, .34], [.36, .8, .25], [.6, 1, .15]], 7, [.03, .2]), cheapGeo = spruceGeo([[.06, .6, .36], [.38, 1, .22]], 5, null), farGeo = spruceGeo([[.04, 1, .32]], 5, null);
+    const detailGeo = spruceGeo([[.07, .4, .36], [.28, .6, .3], [.47, .79, .22], [.66, 1, .13]], 9, [.03, .2], .55), cheapGeo = spruceGeo([[.06, .6, .36], [.38, 1, .22]], 5, null), farGeo = spruceGeo([[.04, 1, .32]], 5, null);
     const cutMat = () => {
       const m = new T.MeshStandardMaterial({vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide});m.userData.noSnow = true;m.userData.uCut = {value: new T.Vector2(0, 1e9)};
       m.onBeforeCompile = sh => {
@@ -370,6 +404,20 @@
       im.name = n ? 'Grefsenkollen forest (far)' : 'Grefsenkollen forest (near, cheap)';(n ? farG : near).add(im);return im;
     });
     const DCAP = 9000, detail = new T.InstancedMesh(detailGeo, detailMat, DCAP);detail.count = 0;detail.castShadow = true;detail.receiveShadow = true;detail.frustumCulled = false;detail.name = 'Grefsenkollen forest (near)';near.add(detail);
+    // Young spruces on the steep slope just under the viewpoint (the forest map has open rock there; the photo shows a dark band of
+    // low trees over the snow, the houses seen over them): 1.6–3.4 m, 7–55 m out in the view's wedge, never on a path or road.
+    const young = [];
+    {
+      const ways = ((world.districts.find(d => d.name === 'grefsen') || {}).roads || []).filter(r => r.p.some((v, i) => i % 2 === 0 && Math.hypot(v - VIEW.x, r.p[i + 1] - VIEW.s) < 90));
+      const onWay = (x, s) => ways.some(r => {for (let i = 0; i + 3 < r.p.length; i += 2) {const ax = r.p[i], as = r.p[i + 1], bx = r.p[i + 2] - ax, bs = r.p[i + 3] - as, L2 = bx * bx + bs * bs || 1, t = Math.max(0, Math.min(1, ((x - ax) * bx + (s - as) * bs) / L2));if (Math.hypot(ax + bx * t - x, as + bs * t - s) < (r.w || 3) / 2 + 1.5) return true;}return false;});
+      for (let k = 0; k < 500 && young.length < 110; k++) {
+        const b = (VIEW_CLEAR.left - 4 + 80 * hash3(k, 1, 51)) * RAD, d = 7 + 48 * Math.sqrt(hash3(k, 2, 52)), x = VIEW.x + Math.sin(b) * d, s = VIEW.s - Math.cos(b) * d;
+        if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r)) continue;
+        young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
+      }
+      const im = new T.InstancedMesh(detailGeo, detailMat, Math.max(1, young.length));young.forEach((t, k) => setTree(im, k, t, false));im.count = young.length;
+      im.instanceMatrix.needsUpdate = true;if (im.instanceColor) im.instanceColor.needsUpdate = true;im.computeBoundingSphere();im.castShadow = true;im.receiveShadow = true;im.name = 'Grefsenkollen young spruces';near.add(im);
+    }
     let lastFill = null;
     function fillDetail(x, s) {
       let n = 0;const i0 = Math.floor((x - DETAIL_R - F.x0) / F.step), i1 = Math.floor((x + DETAIL_R - F.x0) / F.step), j0 = Math.floor((s - DETAIL_R - F.s0) / F.step), j1 = Math.floor((s + DETAIL_R - F.s0) / F.step), buf = [];
@@ -391,6 +439,7 @@
           solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});
         }
       }
+      for (const t of young) if (Math.hypot(t.x - l.x, t.s - l.s) < R) {const y = yNat(t.x, t.s), r = .25;solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});}
       return solidList;
     }
 
@@ -401,7 +450,7 @@
       const r = ringCCW;
       for (let i = 0; i < r.length; i++) {
         const a = r[i], c = r[(i + 1) % r.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);if (L < 3) continue;const ux = (c[0] - a[0]) / L, us = (c[1] - a[1]) / L, ox = us * .35, os = -ux * .35;
-        for (let u = 2; u < L - 1; u += 4) for (const h of [1.8, 5.3]) {const x = a[0] + ux * u + ox, s = a[1] + us * u + os, k = hash3(Math.round(x), Math.round(s), h);light(x, eaves - 7 + h, s, [1.0 * 2.2, .64 * 2.2, .32 * 2.2], 1.5, k * .5, 0);}
+        for (let u = 2; u < L - 1; u += 4) for (const h of [1.8, 5.3]) {const x = a[0] + ux * u + ox, s = a[1] + us * u + os, k = hash3(Math.round(x), Math.round(s), h);if (inCafe(x, s)) continue;light(x, eaves - 7 + h, s, [1.0 * 2.2, .64 * 2.2, .32 * 2.2], 1.5, k * .5, 0);}
       }
     }
     for (const [x, s, h] of masts) {const y = yNat(x, s) + h + .1;light(x, y, s, [2.8, 2.8, 2.6], 1.6, 0, 0);}
@@ -419,9 +468,63 @@
     farLine(-5999, -5298, -6946, -4742, 30, () => 10, FLOOD, 5, 30);// Tryvann: the slopes down toward Wyller
     farLine(-5999, -5298, -6500, -5744, 18, () => 10, FLOOD, 5, 24);// … and down to Tryvann
     for (const [h, size, rank] of [[118, 5, 0], [70, 4, .5]]) {far.pos.push(-5962, hy(-5962, -5371) + h, -5371);far.col.push(3, .16, .1);far.info.push(size, rank, 1);}
+    // Colour in the carpet of lights (the photo has them): the big shops and offices at Storo and Nydalen lit blue-white, red and
+    // green traffic lights where the main roads meet.
+    const patch = world.districts.find(d => d.name === 'grefsen'), accent = {pos: [], col: [], info: []};
+    {
+      const area = r => {let A = 0;for (let i = 0; i < r.length; i++) {const a = r[i], b = r[(i + 1) % r.length];A += a[0] * b[1] - b[0] * a[1];}return Math.abs(A) / 2;};
+      for (const b of patch.buildings) {
+        if (!b.ring || b.ring.length < 3 || (b.h || 0) < 11) continue;const A = area(b.ring);if (A < 2500) continue;
+        const c = b.ring.reduce((o, p) => [o[0] + p[0] / b.ring.length, o[1] + p[1] / b.ring.length], [0, 0]), d = Math.hypot(c[0] - VIEW.x, c[1] - VIEW.s);if (d < 500 || d > 3200) continue;
+        const y0 = yNat(c[0], c[1]);for (let i = 0; i < b.ring.length; i++) {
+          const p0 = b.ring[i], p1 = b.ring[(i + 1) % b.ring.length], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+          for (let u = 4; u < L - 2; u += 9) for (let f = 1; f * 3.4 < b.h - 1; f += 2) {const t = u / L, x = p0[0] + (p1[0] - p0[0]) * t, s = p0[1] + (p1[1] - p0[1]) * t, k = hash3(Math.round(x), Math.round(s), f);if (k > .55) continue;
+            accent.pos.push(x, y0 + f * 3.4, s);accent.col.push(...(k < .2 ? [1.7, 2.1, 2.9] : [2.4, 2.5, 2.6]));accent.info.push(1.4, k, 4);}
+        }
+      }
+      // The villas and houses below the viewpoint (100–1100 m out in its view): one to three warm windows each, the photo's carpet
+      // of small lights (the city's window points thin out near you, and a house wall's windows are too small to read from up here).
+      for (const b of patch.buildings) {
+        if (!b.ring || b.ring.length < 3) continue;const n0 = b.ring.length, c = b.ring.reduce((o, p) => [o[0] + p[0] / n0, o[1] + p[1] / n0], [0, 0]), d = Math.hypot(c[0] - VIEW.x, c[1] - VIEW.s);
+        if (d < 100 || d > 1100) continue;const be = bearing(VIEW.x, VIEW.s, c[0], c[1]);if (be < 195 || be > 305) continue;
+        const y0 = yNat(c[0], c[1]), h0 = hash3(Math.round(c[0] * 3), Math.round(c[1] * 3), 61), n = 1 + Math.floor(h0 * 2.99);
+        for (let q = 0; q < n; q++) {
+          const k = hash3(Math.round(c[0] * 3), Math.round(c[1] * 3), 62 + q), i = Math.floor(k * n0 * .999), p0 = b.ring[i], p1 = b.ring[(i + 1) % n0], t = .2 + .6 * hash3(i, q, Math.round(c[0])), x = p0[0] + (p1[0] - p0[0]) * t, s = p0[1] + (p1[1] - p0[1]) * t, ox = x - c[0], os = s - c[1], L = Math.hypot(ox, os) || 1;
+          const up = (b.h || 7) > 6.5 && hash3(i, q, 63) > .5 ? 2.9 : 0, w = [[2.3, 1.45, .75], [2.2, 1.6, .95], [2.4, 1.3, .6]][q % 3];
+          accent.pos.push(x + ox / L * .35, y0 + 1.5 + up, s + os / L * .35);accent.col.push(...w);accent.info.push(1.2, k * .5, 0);
+        }
+      }
+      const ends = new Map(), MAIN = /^(primary|secondary|tertiary|trunk)/;
+      for (const r of patch.roads) if (MAIN.test(r.k || '')) for (const i of [0, r.p.length - 2]) {const key = Math.round(r.p[i] / 6) + ',' + Math.round(r.p[i + 1] / 6);ends.set(key, (ends.get(key) || 0) + 1);}
+      for (const [key, n] of ends) {
+        if (n < 3) continue;const [i, j] = key.split(',').map(Number), x = i * 6, s = j * 6, k = hash3(i, j, 7);
+        accent.pos.push(x, yNat(x, s) + 4.5, s);accent.col.push(...(k < .55 ? [2.6, .25, .15] : [.3, 2.4, .9]));accent.info.push(1.3, 0, 0);
+      }
+    }
+    // The streets glow at night (the lamps make lines of light, as in the photo): a soft warm band along every street of the
+    // patch, faded out near you (there the real lamp pools do it) and far off; lifted a little with distance so the coarser far
+    // ground does not cover it.
+    const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .74, .45)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);w.y += min(vD * .004, 8.0);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
+      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .34, 1.0);}'});
+    {
+      const pos = [], av = [], idx = [], STREET = /^(primary|secondary|tertiary|trunk|residential|unclassified|living_street)/;
+      for (const r of patch.roads) {
+        if (!STREET.test(r.k || '')) continue;const hw = (r.w || 6) / 2 + 2.5;
+        for (let i = 0; i + 3 < r.p.length; i += 2) {
+          const x0 = r.p[i], s0 = r.p[i + 1], x1 = r.p[i + 2], s1 = r.p[i + 3], L = Math.hypot(x1 - x0, s1 - s0);if (L < .5) continue;
+          const nx = -(s1 - s0) / L * hw, ns = (x1 - x0) / L * hw, n = Math.max(1, Math.ceil(L / 16)), base = pos.length / 3;
+          for (let k = 0; k <= n; k++) {const x = x0 + (x1 - x0) * k / n, s = s0 + (s1 - s0) * k / n;for (const side of [-1, 1]) {const px = x + nx * side, ps = s + ns * side;pos.push(px, yAt(px, ps) + .6, ps);av.push(side);}}
+          for (let k = 0; k < n; k++) {const q = base + k * 2;idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3);}
+        }
+      }
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('aV', new T.Float32BufferAttribute(av, 1));g.setIndex(idx);g.computeBoundingSphere();
+      for (const [parent, name] of [[near, 'Grefsenkollen streets glow'], [farG, 'Grefsenkollen streets glow (far)']]) {const m = new T.Mesh(g, glowMat);m.name = name;m.userData.noMerge = true;m.frustumCulled = false;m.renderOrder = 3;m.visible = false;parent.add(m);glowMeshes.push(m);}
+    }
     if (nightLights) {
       nightLights.addField({...fields, far: false, name: 'Night lights (Grefsenkollen)'});nightLights.addField({...fields, far: true, name: 'Night lights (Grefsenkollen, far)'});
       nightLights.addField({...glowF, far: true, name: 'Night lights (Grefsenkollen, lit snow and pitches)'});
+      nightLights.addField({...accent, far: true, name: 'Night lights (Storo, Nydalen: shops, offices, traffic lights)'});
       nightLights.addField({...far, far: true, name: 'Night lights (Tryvann)'});
     }
 
@@ -433,6 +536,7 @@
     near.updateMatrixWorld(true);lib.mergeStatic(near, o => o.isInstancedMesh || !!o.userData.noMerge);
     let fillT = 0;
     function update(camera, dt = 0) {
+      const nightV = lightDirector && lightDirector.gl ? lightDirector.gl.U.uWlNight.value : 0;glowMat.uniforms.uNight.value = nightV;for (const m of glowMeshes) m.visible = nightV > .01;
       const p = world.toLocal(camera.position.x, camera.position.z);
       nearCheapMat.userData.uCut.value.set(DETAIL_R - 8, camera.far);farCheapMat.userData.uCut.value.set(camera.far * .97, 1e9);
       fillT -= dt;

@@ -74,12 +74,12 @@
   if (window.GameOsloS) window.GameOsloS.prepare(DISTRICTS);
   // The tunnels under Oslo (issue #188): the open hatch outside the 7-Eleven in Storgata is cut out of the ground.
   if (window.GameUnderground && DISTRICTS.length) window.GameUnderground.prepare(DISTRICTS);
-  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js, so the patch's plain block goes.
-  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS);
   // Holmenkollen (issue #193): the ski jump, the chapel and the hotel are modelled by holmenkollen-model.js; the ground under the landing hill takes its profile.
   if (window.HolmenkollenModel && window.HOLMENKOLLEN && window.SkiJump) window.HolmenkollenModel.prepare(DISTRICTS, window.HOLMENKOLLEN, window.District, window.SkiJump.hill(window.HOLMENKOLLEN.jump).groundY);
   // Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200): their rooms are cut in now.
   const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District) : [];
+  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js (round the café room the places cut, issue #212), so the patch's plain block goes.
+  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
   const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES) : null;
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
@@ -189,7 +189,7 @@
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
     setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
-  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights}) : null;
+  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights, lightDirector: light}) : null;
   // Holmenkollen (issue #193): Holmenkollbakken (the lift, the platform, the in-run, the landing hill, the stands), ski jumping, the chapel, the hotel.
   const skijump = window.GameSkiJump ? window.GameSkiJump.create({T, lib, world, nightLights, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
     lobby: () => mp ? [...mp.remotes.values()] : [], myName: () => mp ? mp.net.name : 'You',

@@ -4009,13 +4009,14 @@ window.BUILDING_LOOKS = {"table":[[],["school"],["retail"],["apartments"],["apar
             cCol = mix(cCol, cAvg, smoothstep(3.0, 4.5, cLod));
             diffuseColor.rgb *= cCol;
             // Night (issue #190): a stable random share of the windows lit in warm colours (fewer late at night), now and then a
-            // cooler one; the shop fronts nearly all lit. Far away the cell's glass share glows instead of single windows.
+            // cooler one; the shop fronts nearly all lit. Far away the cell's glass share glows instead of single windows
+            // (faintly: seen from a hill whole walls read as lit otherwise, issue #212).
             if (uCityNight > .002) {
               float wH = cityHash(floor(vCityUv) * 1.37 + vCell.z * 17.3 + 4.1), isShop = float(cI == 16 || cI == 18);
               float wShare = mix(.36 * uCityShare, .85, isShop), wNear = 1.0 - smoothstep(4.0, 6.0, cLod);
               vec3 wc = mix(vec3(1.0, .62, .32), vec3(1.0, .78, .5), fract(wH * 13.7));
               wc = mix(wc, vec3(.78, .84, 1.0), step(.86, fract(wH * 7.3)) * (1.0 - isShop));wc = mix(wc, vec3(1.0, .93, .82), isShop);
-              totalEmissiveRadiance += wc * uCityNight * (step(wH, wShare) * cGlass * wNear * (cH < .3 ? .75 : 1.0) * 1.8 + uGlassAvg[cI] * wShare * .3 * (1.0 - wNear));
+              totalEmissiveRadiance += wc * uCityNight * (step(wH, wShare) * cGlass * wNear * (cH < .3 ? .75 : 1.0) * 1.8 + uGlassAvg[cI] * wShare * .15 * (1.0 - wNear));
             }`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .18, cGlass * (1.0 - smoothstep(3.0, 4.5, cLod)));')
           .replace('#include <normal_fragment_maps>', `
@@ -22106,18 +22107,19 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
             #ifdef WL_SNOW
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
-              float cover = smoothstep(nz - .07, nz + .07, uWlSnow * 1.3 - .16) * smoothstep(.45, .82, wlNw.y);
+              float cover = smoothstep(nz - .07, nz + .07, max(uWlSnow * 1.5 - .16, smoothstep(.5, .62, uWlSnow) * 1.1)) * smoothstep(.45, .82, wlNw.y);// (from 0.62 on no bare holes at all: they read as dark smudges)
               vec3 snowC = vec3(.80, .83, .88) * (.93 + .07 * wlNoise(vWlPos.xz * 13.0));
               #ifdef WL_GROUND
                 cover *= 1.0 - .7 * cRoad - .3 * (cPave + cKerb);// the driven road keeps the least; the pavements a little less than grass
                 snowC = mix(snowC, vec3(.45, .46, .48), cRoad * .55);// slush where the cars drive
               #endif
+              snowC *= 1.0 - .5 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
               diffuseColor.rgb = mix(diffuseColor.rgb, snowC, cover);
               roughnessFactor = mix(roughnessFactor, .72, cover);
             }
             #endif
             #ifdef WL_LAMPS
-            if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight;
+            if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight * (1.0 - .65 * smoothstep(120.0, 350.0, distance(vWlPos.xz, cameraPosition.xz)));// (seen from far, e.g. from a hill, the lamps' pools on walls are faint: houses stay dark)
             #endif
             #ifdef WL_FAR
             if (uWlNight > .002) {
@@ -22126,6 +22128,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
               totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .22) * wall * uWlNight * .3;
             }
             #endif
+            // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 20 m off
+            // and more are lit by the sky alone. After the lamp pools above, so they keep their light.
+            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .8 * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
           }`);
       };
       mat.customProgramCacheKey = () => prevKey() + key;
@@ -22315,7 +22320,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
       const h = b.top - b.base, storeys = Math.max(1, Math.min(60, Math.round(h / 3))), sh = h / storeys, cw = signedArea(ring) > 0;
       const office = b.look === 'glass' || b.look === 'newBlock' || b.look === 'concrete60', shed = b.look === 'shed' || b.look === 'industrial';
-      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .55 : 1);// (a villa has fewer, smaller windows than a block's bays)
+      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .8 : 1);// (a villa has fewer, smaller windows than a block's bays; seen from Grefsenkollen they still read as lit)
       for (let e = 0; e < ring.length; e++) {
         const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 2.5) continue;
         const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len, bays = Math.max(1, Math.round(len / 3.2));
@@ -26469,7 +26474,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   'use strict';
   // Where the photo was taken (GPS of the photo), its heading and its (wide) lens; the restaurant's OSM id.
   const VIEW = {x: 1308.6, s: -2245.1, heading: 248, hfov: 106}, RESTAURANT_ID = 'w61815190', RAD = Math.PI / 180;
-  const DETAIL_R = 230, VIEW_CLEAR = {from: 212, to: 302, reach: 700, dip: 15, crown: 22, around: 11};// (the photo keeps its tall spruces on the left)
+  const DETAIL_R = 230, VIEW_CLEAR = {from: 175, to: 302, reach: 700, crown: 36, around: 11, left: 224, leftCrown: 9};
+  // How far under the eye a tree's top may reach at bearing b: on the photo's left (up to 224°) the tall dark spruces reach to 9°
+  // under it; elsewhere in the view 36° (the slope falls about 38° from the rock, so the houses of Grefsen show over the crowns).
+  const crownAt = b => b < VIEW_CLEAR.left ? VIEW_CLEAR.leftCrown : VIEW_CLEAR.crown;
   // The restaurant's wings (oriented rectangles fitted to its OSM footprint: c centre, u along the ridge, L length, W width) and
   // the terrace on the west side of the south wing (origin = the inner corner, along u, out along n; metres).
   const WINGS = [{c: [1512.4, -2504.55], u: [.5604, .8282], L: 36.32, W: 10.68}, {c: [1512.86, -2524.06], u: [.8686, -.4955], L: 49.04, W: 12.99},
@@ -26500,28 +26508,38 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   }
   const bearing = (x0, s0, x1, s1) => ((Math.atan2(x1 - x0, -(s1 - s0)) / RAD) % 360 + 360) % 360;
   // Would a tree (top at y, local frame) stand in the photo's view? Close round the spot, or in the wedge the photo shows
-  // (bearings 212–302°) and above a line 15° below the eye (the city lies 2–12° below it).
+  // (bearings 175–302°: a near spruce left of the frame reaches into it) and above its crown line (crownAt; the city lies 2–12° below the eye, the near villas 20–38°).
   function blocksView(x, s, top, eyeY, v = VIEW) {
     const d = Math.hypot(x - v.x, s - v.s);if (d < VIEW_CLEAR.around) return true;if (d > VIEW_CLEAR.reach) return false;
     const b = bearing(v.x, v.s, x, s);
-    return b > VIEW_CLEAR.from && b < VIEW_CLEAR.to && top > eyeY - d * Math.tan(VIEW_CLEAR.dip * RAD);
+    return b > VIEW_CLEAR.from && b < VIEW_CLEAR.to && top > eyeY - d * Math.tan(crownAt(b) * RAD);
   }
   const wingRects = () => WINGS.map(w => ({...w, n: [-w.u[1], w.u[0]]}));
   const deckAt = (a, b) => [DECK.o[0] + DECK.u[0] * a + DECK.n[0] * b, DECK.o[1] + DECK.u[1] * a + DECK.n[1] * b];
 
   // Before Surroundings.create: the patch's plain block for the restaurant goes (this module builds it), and so do the
   // patch's own trees that would stand in the photo's view.
-  function prepare(DISTRICTS) {
-    const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;if (!d) return;
+  // The café room the places cut into the restaurant (game-places.js, issue #212), taken over by prepare: {ring (with the
+  // notch), frame, deckY}. The room's floor is the terrace's, so you walk from the terrace straight in.
+  let cafe = null;
+  // The terrace's top in world heights: 0.3 m over the highest drawn ground under it (world.yLocal: the ground with the streets).
+  const deckTop = world => {let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);top = Math.max(top, world.yLocal(x, s));}return top + .3;};
+  function prepare(DISTRICTS, placePrep = null) {
+    const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;cafe = null;if (!d) return;
+    const q = (placePrep || []).find(q => q.p && q.p.bkey === RESTAURANT_ID && q.patch === d), b = d.buildings.find(x => x.id === RESTAURANT_ID);
+    if (q && b && DZ) {
+      let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let bb = 0; bb <= DECK.D; bb += 3) {const [x, s] = deckAt(a, bb);top = Math.max(top, DZ.height(d, x, s));}
+      q.floorRel = top + .3;q.floorAt = deckTop;q.ownEntrance = true;cafe = {ring: b.ring.map(p => [p[0], p[1]]), frame: q.frame, deckY: top + .3, id: q.p.id};
+    }
     d.buildings = d.buildings.filter(b => b.id !== RESTAURANT_ID);
     if (DZ) {const eye = DZ.height(d, VIEW.x, VIEW.s) + 1.6;d.trees = d.trees.filter(t => !blocksView(t.x, t.s, DZ.height(d, t.x, t.s) + (t.h || 12), eye));}
   }
 
-  function create({T, lib, world, nightLights, data}) {
+  function create({T, lib, world, nightLights, data, lightDirector = null}) {
     const W = typeof window === 'undefined' ? globalThis : window, G = data || W.GREFSEN;
     if (!G || !world.districts.some(d => d.name === 'grefsen')) return null;
     const F = forest(G.forest), yAt = (x, s) => world.yLocal(x, s), yNat = (x, s) => world.yNatural(x, s), toW = (x, s) => world.toWorld(x, s);
-    const near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkollen';farG.name = 'Grefsenkollen (far)';world.geoNear.add(near);world.geoFar.add(farG);
+    const glowMeshes = [], near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkollen';farG.name = 'Grefsenkollen (far)';world.geoNear.add(near);world.geoFar.add(farG);
     const obstacles = [], floors = [], poi = [], keepOut = [];// keepOut: circles [x, s, r] without trees
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
     const area = ring => ring.reduce((a, p, i) => {const q = ring[(i + 1) % ring.length];return a + p[0] * q[1] - q[0] * p[1];}, 0) / 2;
@@ -26565,7 +26583,12 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       for (let r = 0; r < 8; r++) for (let c = 0; c < 6; c++) {const off = r % 2 ? w / 12 : 0;x.fillStyle = `hsl(20,6%,${14 + Math.random() * 7}%)`;x.fillRect(c * w / 6 + off + 1, r * h / 8 + 1, w / 6 - 2, h / 8 - 2);}
     }, 2, 2);
     const wallMat = std({map: timberTex, roughness: .9, side: T.DoubleSide}), roofMat = std({map: roofTex, roughness: .8, side: T.DoubleSide}), trimMat = std({color: 0xe8e3d8, roughness: .7});
-    const ring = pairs(G.restaurant), ringCCW = area(ring) > 0 ? ring : ring.slice().reverse();
+    // The walls follow the footprint with the café's notch (when the places cut one); the windows' lights the plain footprint,
+    // less those in front of the café (its own room is lit).
+    const ring = cafe ? cafe.ring : pairs(G.restaurant), ring0 = pairs(G.restaurant), ringCCW = area(ring0) > 0 ? ring0 : ring0.slice().reverse();
+    // The café's floor is the terrace's (deckTop; game-places.js takes it through prep.floorAt), so you walk straight in.
+    const cafeY = cafe ? deckTop(world) : null;
+    const inCafe = (x, s) => {if (!cafe) return false;const f = cafe.frame, a = (x - f.o[0]) * f.u[0] + (s - f.o[1]) * f.u[1], b = -(x - f.o[0]) * f.u[1] + (s - f.o[1]) * f.u[0];return a > -.8 && a < f.W + .8 && b > -1.2 && b < f.D + .5;};
     let gMin = Infinity, gMax = -Infinity;for (const [x, s] of ring) {gMin = Math.min(gMin, yNat(x, s));gMax = Math.max(gMax, yNat(x, s));}
     const eaves = gMax + 6.9, wallBase = gMin - 1.4;
     {
@@ -26575,6 +26598,12 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         const v0 = wallBase - (eaves - 7);// the texture's storeys end at the eaves
         B.tri([a[0], wallBase, a[1]], [c[0], wallBase, c[1]], [c[0], eaves, c[1]], [u, v0], [u + len, v0], [u + len, v0 + eaves - wallBase]);
         B.tri([a[0], wallBase, a[1]], [c[0], eaves, c[1]], [a[0], eaves, a[1]], [u, v0], [u + len, v0 + eaves - wallBase], [u, v0 + eaves - wallBase]);u += len;
+      }
+      // Over the café's glass front (3.4 m, game-places.js): the log wall on up to the eaves.
+      if (cafe) {
+        const f = cafe.frame, y0 = cafeY + 3.4, v0 = y0 - (eaves - 7), P0 = f.o, P1 = [f.o[0] + f.u[0] * f.W, f.o[1] + f.u[1] * f.W];
+        B.tri([P0[0], y0, P0[1]], [P1[0], y0, P1[1]], [P1[0], eaves, P1[1]], [0, v0], [f.W, v0], [f.W, v0 + eaves - y0]);
+        B.tri([P0[0], y0, P0[1]], [P1[0], eaves, P1[1]], [P0[0], eaves, P0[1]], [0, v0], [f.W, v0 + eaves - y0], [0, v0 + eaves - y0]);
       }
       both(B.geo(), wallMat, 'Grefsenkollen restaurant (walls)');
     }
@@ -26610,13 +26639,13 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
     // ---------------- The terrace (deck, railing, steps) ----------------
     let deckY = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);deckY = Math.max(deckY, yAt(x, s));}
-    deckY += .3;
+    deckY = cafeY !== null ? cafeY : deckY + .3;
     {
       const B = builder(), Rl = builder(), P = (a, b, y) => {const [x, s] = deckAt(a, b);return [x, y, s];};
-      B.quad(P(0, 0, deckY), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY), P(0, DECK.D, deckY));// (planks run along u)
+      B.quad(P(DECK.L, 0, deckY), P(0, 0, deckY), P(0, DECK.D, deckY), P(DECK.L, DECK.D, deckY));// (planks run along u; facing up: u × n points down)
       const low = a => Math.min(yAt(...deckAt(a, DECK.D)), yAt(...deckAt(a, DECK.D - 1))) - .4;
       for (let a = 0; a < DECK.L; a += 3) {const a1 = Math.min(DECK.L, a + 3);B.quad(P(a, DECK.D, low(a)), P(a1, DECK.D, low(a1)), P(a1, DECK.D, deckY), P(a, DECK.D, deckY));}
-      {const lo = Math.min(yAt(...deckAt(DECK.L, 0)), yAt(...deckAt(DECK.L, DECK.D))) - .4;B.quad(P(DECK.L, 0, lo), P(DECK.L, DECK.D, lo), P(DECK.L, DECK.D, deckY), P(DECK.L, 0, deckY));}
+      {const lo = Math.min(yAt(...deckAt(DECK.L, 0)), yAt(...deckAt(DECK.L, DECK.D))) - .4;B.quad(P(DECK.L, DECK.D, lo), P(DECK.L, 0, lo), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY));}
       // Railing: posts every 2 m and a top rail along the outer side (open at the steps) and the far end.
       const rail = (a0, b0, a1, b1) => {
         const L = Math.hypot(a1 - a0, b1 - b0), n = Math.max(1, Math.round(L / 2));
@@ -26647,8 +26676,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
     // ---------------- Benches, the signpost ----------------
     const benchMat = lib.wood(0x7b5634, .75);
-    function bench(x, s, facing) {
-      const B = builder(), ry = Math.PI - facing * RAD, y = yAt(x, s), C = Math.cos(ry), S = Math.sin(ry), at = (a, z) => [x + a * C + z * S, s - a * S + z * C];
+    function bench(x, s, facing, yOf = yAt) {
+      const B = builder(), ry = Math.PI - facing * RAD, y = yOf(x, s), C = Math.cos(ry), S = Math.sin(ry), at = (a, z) => [x + a * C + z * S, s - a * S + z * C];
       for (const z of [-.1, .05, .2]) {const [px, ps] = at(0, z);B.box(px, y + .45, ps, 1.8, .05, .12, ry);}
       for (const h of [.65, .8]) {const [px, ps] = at(0, -.25);B.box(px, y + h, ps, 1.8, .1, .04, ry);}
       for (const a of [-.75, .75]) {const [px, ps] = at(a, 0);B.box(px, y + .22, ps, .08, .44, .5, ry);const [qx, qs] = at(a, -.25);B.box(qx, y + .55, qs, .08, .7, .06, ry);}
@@ -26670,8 +26699,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // ---------------- The viewpoint: bare rock, a bench ----------------
     const rockTex = canvasTex(128, 128, (c, w, h) => {c.fillStyle = '#7a756d';c.fillRect(0, 0, w, h);for (let k = 0; k < 900; k++) {const v = 70 + Math.random() * 70;c.fillStyle = `rgba(${v},${v - 4},${v - 10},.35)`;c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 1 + Math.random() * 3);}for (let k = 0; k < 14; k++) {c.strokeStyle = 'rgba(40,38,34,.5)';c.beginPath();let px = Math.random() * w, py = Math.random() * h;c.moveTo(px, py);for (let q = 0; q < 5; q++) {px += (Math.random() - .5) * 40;py += (Math.random() - .5) * 40;c.lineTo(px, py);}c.stroke();}}, 3, 3);
     const rockMat = std({map: rockTex, roughness: .95});
-    const RC = {x: VIEW.x + 2, s: VIEW.s + 3, r: 10};// the slab, round the photo's spot and toward the mapped viewpoint
-    const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + .75 * Math.pow(1 - d * d, .7) + .12 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
+    // The rock: a small knob (1.6 m over the slope at the photo's spot), so the slope right below it is out of sight and the
+    // houses of Grefsen show over its edge, as in the photo (where it is a small dark wedge in the corner).
+    const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 5.6};// (its middle 2.5 m left of the spot: the rock fills the photo's lower left, on the right the slope falls away)
+    const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + 2 * Math.pow(1 - d * d, .55) + .14 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
     const rockY = (x, s) => yAt(x, s) + rockLift(x, s);
     {
       const B = builder(), NR = 7, NA = 28, P = (k, a) => {const r = RC.r * k / NR * (1 + .12 * Math.sin(a * 3 + 1) * (k / NR)), x = RC.x + Math.cos(a) * r, s = RC.s + Math.sin(a) * r;return [x, rockY(x, s) + (k === NR ? -.25 : 0), s];};
@@ -26687,7 +26718,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       floors.push({name: 'Grefsenkollen viewpoint', points: [...Array(16)].map((_, i) => toW(RC.x + Math.cos(i / 16 * 2 * Math.PI) * RC.r * .97, RC.s + Math.sin(i / 16 * 2 * Math.PI) * RC.r * .97)),
         height: p => {const q = world.toLocal(p.x, p.z);return Math.max(yAt(q.x, q.s), rockY(q.x, q.s));}, ceilingHeight: Infinity, surfaceKind: 'stone'});
     }
-    const back = VIEW.heading * RAD;bench(VIEW.x - Math.sin(back) * 4.5, VIEW.s + Math.cos(back) * 4.5, VIEW.heading);
+    const back = VIEW.heading * RAD;bench(VIEW.x - Math.sin(back) * 3.2, VIEW.s + Math.cos(back) * 3.2, VIEW.heading, (x, s) => Math.max(yAt(x, s), rockY(x, s)));
     // At the top: benches facing the city by the mapped viewpoint below the terrace, the signpost at the car park.
     for (const v of G.viewpoints) if (Math.hypot(v[0] - 1492.5, v[1] + 2488.6) < 5) {bench(v[0] - 3, v[1] - 2, 215);bench(v[0] + 3, v[1] + 2, 215);}
     signpost(1508, -2338, [['Restaurant ↑', [1514, -2514]], ['Utsikt · viewpoint', [VIEW.x, VIEW.s]], ['Trollvann 0,5 km', [1783, -2763]], ['Grefsenkleiva', [1663, -2201]]]);
@@ -26765,28 +26796,36 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
     // ---------------- The spruce forest ----------------
     const eye = rockY(VIEW.x, VIEW.s) + 1.62;
-    // A spruce in the photo's view is cut down to a line 22° under the eye (dark crowns on the slope below the rock, as in the
-    // photo, with the houses of Grefsen still seen over them) or, when that leaves less than 1.2 m, left out.
+    // A spruce in the photo's view is cut down to its crown line under the eye (crownAt: dark crowns on the slope below the rock,
+    // as in the photo, with the houses of Grefsen seen over them); when that leaves less than 1.2 m it is a low young spruce
+    // within 90 m or left out.
     const keep = t => {
       for (const [x, s, r] of keepOut) if (Math.abs(t.x - x) < r && Math.abs(t.s - s) < r && Math.hypot(t.x - x, t.s - s) < r) return false;
       const g = yNat(t.x, t.s);if (!blocksView(t.x, t.s, g + t.h, eye)) return true;
       const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return false;
-      const room = eye - d * Math.tan(VIEW_CLEAR.crown * RAD) - g;if (room < 1.2) return false;t.h = room;return true;
+      const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;
+      if (room >= 1.2) {t.h = Math.min(t.h, room);return true;}
+      // On the steep slope just under the rock: low young spruces (2.4–4.8 m), a dark band over the snow as in the photo.
+      if (d > 90) return false;t.h = 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);return true;
     };
-    function spruceGeo(tiers, seg, trunk) {
+    // A spruce: stacked crowns (y0 base, y1 tip, r base radius, all × the tree's size). jit: the crowns' edge goes in and out
+    // and droops a little (each tier its own pattern), so the near trees read as spruce, not as a cone.
+    function spruceGeo(tiers, seg, trunk, jit = 0) {
       const pos = [], nor = [], col = [], dark = new T.Color('#122016'), light = new T.Color('#22371f'), bark = new T.Color('#3b2b1f');
       const put = (p, n, c) => {pos.push(...p);nor.push(...n);col.push(c.r, c.g, c.b);};
-      for (const [y0, y1, r] of tiers) {
+      tiers.forEach(([y0, y1, r], ti) => {
         const hgt = y1 - y0, L = Math.hypot(hgt, r), N = a => [Math.cos(a) * hgt / L, r / L, Math.sin(a) * hgt / L];
-        for (let k = 0; k < seg; k++) {const a0 = k / seg * 2 * Math.PI, a1 = (k + 1) / seg * 2 * Math.PI;put([Math.cos(a0) * r, y0, Math.sin(a0) * r], N(a0), dark);put([0, y1, 0], N((a0 + a1) / 2), light);put([Math.cos(a1) * r, y0, Math.sin(a1) * r], N(a1), dark);}
-      }
+        const rim = k => {const a = (k % seg) / seg * 2 * Math.PI + ti * .7, h1 = hash3(k % seg, ti, 41), h2 = hash3(k % seg, ti, 42);
+          const rr = r * (1 + jit * (h1 - .5) * 1.1);return {a, p: [Math.cos(a) * rr, y0 - jit * hgt * .22 * h2, Math.sin(a) * rr]};};
+        for (let k = 0; k < seg; k++) {const A = rim(k), B = rim(k + 1);put(A.p, N(A.a), dark);put([0, y1, 0], N((A.a + B.a) / 2), light);put(B.p, N(B.a), dark);}
+      });
       if (trunk) for (let k = 0; k < 3; k++) {
         const a0 = k * Math.PI * 2 / 3, a1 = a0 + Math.PI * 2 / 3, P = (a, y) => [Math.cos(a) * trunk[0], y, Math.sin(a) * trunk[0]], n0 = [Math.cos(a0), 0, Math.sin(a0)], n1 = [Math.cos(a1), 0, Math.sin(a1)];
         put(P(a0, 0), n0, bark);put(P(a1, 0), n1, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, 0), n0, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, trunk[1]), n0, bark);
       }
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('color', new T.Float32BufferAttribute(col, 3));return g;
     }
-    const detailGeo = spruceGeo([[.1, .56, .34], [.36, .8, .25], [.6, 1, .15]], 7, [.03, .2]), cheapGeo = spruceGeo([[.06, .6, .36], [.38, 1, .22]], 5, null), farGeo = spruceGeo([[.04, 1, .32]], 5, null);
+    const detailGeo = spruceGeo([[.07, .4, .36], [.28, .6, .3], [.47, .79, .22], [.66, 1, .13]], 9, [.03, .2], .55), cheapGeo = spruceGeo([[.06, .6, .36], [.38, 1, .22]], 5, null), farGeo = spruceGeo([[.04, 1, .32]], 5, null);
     const cutMat = () => {
       const m = new T.MeshStandardMaterial({vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide});m.userData.noSnow = true;m.userData.uCut = {value: new T.Vector2(0, 1e9)};
       m.onBeforeCompile = sh => {
@@ -26812,6 +26851,20 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       im.name = n ? 'Grefsenkollen forest (far)' : 'Grefsenkollen forest (near, cheap)';(n ? farG : near).add(im);return im;
     });
     const DCAP = 9000, detail = new T.InstancedMesh(detailGeo, detailMat, DCAP);detail.count = 0;detail.castShadow = true;detail.receiveShadow = true;detail.frustumCulled = false;detail.name = 'Grefsenkollen forest (near)';near.add(detail);
+    // Young spruces on the steep slope just under the viewpoint (the forest map has open rock there; the photo shows a dark band of
+    // low trees over the snow, the houses seen over them): 1.6–3.4 m, 7–55 m out in the view's wedge, never on a path or road.
+    const young = [];
+    {
+      const ways = ((world.districts.find(d => d.name === 'grefsen') || {}).roads || []).filter(r => r.p.some((v, i) => i % 2 === 0 && Math.hypot(v - VIEW.x, r.p[i + 1] - VIEW.s) < 90));
+      const onWay = (x, s) => ways.some(r => {for (let i = 0; i + 3 < r.p.length; i += 2) {const ax = r.p[i], as = r.p[i + 1], bx = r.p[i + 2] - ax, bs = r.p[i + 3] - as, L2 = bx * bx + bs * bs || 1, t = Math.max(0, Math.min(1, ((x - ax) * bx + (s - as) * bs) / L2));if (Math.hypot(ax + bx * t - x, as + bs * t - s) < (r.w || 3) / 2 + 1.5) return true;}return false;});
+      for (let k = 0; k < 500 && young.length < 110; k++) {
+        const b = (VIEW_CLEAR.left - 4 + 80 * hash3(k, 1, 51)) * RAD, d = 7 + 48 * Math.sqrt(hash3(k, 2, 52)), x = VIEW.x + Math.sin(b) * d, s = VIEW.s - Math.cos(b) * d;
+        if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r)) continue;
+        young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
+      }
+      const im = new T.InstancedMesh(detailGeo, detailMat, Math.max(1, young.length));young.forEach((t, k) => setTree(im, k, t, false));im.count = young.length;
+      im.instanceMatrix.needsUpdate = true;if (im.instanceColor) im.instanceColor.needsUpdate = true;im.computeBoundingSphere();im.castShadow = true;im.receiveShadow = true;im.name = 'Grefsenkollen young spruces';near.add(im);
+    }
     let lastFill = null;
     function fillDetail(x, s) {
       let n = 0;const i0 = Math.floor((x - DETAIL_R - F.x0) / F.step), i1 = Math.floor((x + DETAIL_R - F.x0) / F.step), j0 = Math.floor((s - DETAIL_R - F.s0) / F.step), j1 = Math.floor((s + DETAIL_R - F.s0) / F.step), buf = [];
@@ -26833,6 +26886,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
           solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});
         }
       }
+      for (const t of young) if (Math.hypot(t.x - l.x, t.s - l.s) < R) {const y = yNat(t.x, t.s), r = .25;solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});}
       return solidList;
     }
 
@@ -26843,7 +26897,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const r = ringCCW;
       for (let i = 0; i < r.length; i++) {
         const a = r[i], c = r[(i + 1) % r.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);if (L < 3) continue;const ux = (c[0] - a[0]) / L, us = (c[1] - a[1]) / L, ox = us * .35, os = -ux * .35;
-        for (let u = 2; u < L - 1; u += 4) for (const h of [1.8, 5.3]) {const x = a[0] + ux * u + ox, s = a[1] + us * u + os, k = hash3(Math.round(x), Math.round(s), h);light(x, eaves - 7 + h, s, [1.0 * 2.2, .64 * 2.2, .32 * 2.2], 1.5, k * .5, 0);}
+        for (let u = 2; u < L - 1; u += 4) for (const h of [1.8, 5.3]) {const x = a[0] + ux * u + ox, s = a[1] + us * u + os, k = hash3(Math.round(x), Math.round(s), h);if (inCafe(x, s)) continue;light(x, eaves - 7 + h, s, [1.0 * 2.2, .64 * 2.2, .32 * 2.2], 1.5, k * .5, 0);}
       }
     }
     for (const [x, s, h] of masts) {const y = yNat(x, s) + h + .1;light(x, y, s, [2.8, 2.8, 2.6], 1.6, 0, 0);}
@@ -26861,9 +26915,63 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     farLine(-5999, -5298, -6946, -4742, 30, () => 10, FLOOD, 5, 30);// Tryvann: the slopes down toward Wyller
     farLine(-5999, -5298, -6500, -5744, 18, () => 10, FLOOD, 5, 24);// … and down to Tryvann
     for (const [h, size, rank] of [[118, 5, 0], [70, 4, .5]]) {far.pos.push(-5962, hy(-5962, -5371) + h, -5371);far.col.push(3, .16, .1);far.info.push(size, rank, 1);}
+    // Colour in the carpet of lights (the photo has them): the big shops and offices at Storo and Nydalen lit blue-white, red and
+    // green traffic lights where the main roads meet.
+    const patch = world.districts.find(d => d.name === 'grefsen'), accent = {pos: [], col: [], info: []};
+    {
+      const area = r => {let A = 0;for (let i = 0; i < r.length; i++) {const a = r[i], b = r[(i + 1) % r.length];A += a[0] * b[1] - b[0] * a[1];}return Math.abs(A) / 2;};
+      for (const b of patch.buildings) {
+        if (!b.ring || b.ring.length < 3 || (b.h || 0) < 11) continue;const A = area(b.ring);if (A < 2500) continue;
+        const c = b.ring.reduce((o, p) => [o[0] + p[0] / b.ring.length, o[1] + p[1] / b.ring.length], [0, 0]), d = Math.hypot(c[0] - VIEW.x, c[1] - VIEW.s);if (d < 500 || d > 3200) continue;
+        const y0 = yNat(c[0], c[1]);for (let i = 0; i < b.ring.length; i++) {
+          const p0 = b.ring[i], p1 = b.ring[(i + 1) % b.ring.length], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+          for (let u = 4; u < L - 2; u += 9) for (let f = 1; f * 3.4 < b.h - 1; f += 2) {const t = u / L, x = p0[0] + (p1[0] - p0[0]) * t, s = p0[1] + (p1[1] - p0[1]) * t, k = hash3(Math.round(x), Math.round(s), f);if (k > .55) continue;
+            accent.pos.push(x, y0 + f * 3.4, s);accent.col.push(...(k < .2 ? [1.7, 2.1, 2.9] : [2.4, 2.5, 2.6]));accent.info.push(1.4, k, 4);}
+        }
+      }
+      // The villas and houses below the viewpoint (100–1100 m out in its view): one to three warm windows each, the photo's carpet
+      // of small lights (the city's window points thin out near you, and a house wall's windows are too small to read from up here).
+      for (const b of patch.buildings) {
+        if (!b.ring || b.ring.length < 3) continue;const n0 = b.ring.length, c = b.ring.reduce((o, p) => [o[0] + p[0] / n0, o[1] + p[1] / n0], [0, 0]), d = Math.hypot(c[0] - VIEW.x, c[1] - VIEW.s);
+        if (d < 100 || d > 1100) continue;const be = bearing(VIEW.x, VIEW.s, c[0], c[1]);if (be < 195 || be > 305) continue;
+        const y0 = yNat(c[0], c[1]), h0 = hash3(Math.round(c[0] * 3), Math.round(c[1] * 3), 61), n = 1 + Math.floor(h0 * 2.99);
+        for (let q = 0; q < n; q++) {
+          const k = hash3(Math.round(c[0] * 3), Math.round(c[1] * 3), 62 + q), i = Math.floor(k * n0 * .999), p0 = b.ring[i], p1 = b.ring[(i + 1) % n0], t = .2 + .6 * hash3(i, q, Math.round(c[0])), x = p0[0] + (p1[0] - p0[0]) * t, s = p0[1] + (p1[1] - p0[1]) * t, ox = x - c[0], os = s - c[1], L = Math.hypot(ox, os) || 1;
+          const up = (b.h || 7) > 6.5 && hash3(i, q, 63) > .5 ? 2.9 : 0, w = [[2.3, 1.45, .75], [2.2, 1.6, .95], [2.4, 1.3, .6]][q % 3];
+          accent.pos.push(x + ox / L * .35, y0 + 1.5 + up, s + os / L * .35);accent.col.push(...w);accent.info.push(1.2, k * .5, 0);
+        }
+      }
+      const ends = new Map(), MAIN = /^(primary|secondary|tertiary|trunk)/;
+      for (const r of patch.roads) if (MAIN.test(r.k || '')) for (const i of [0, r.p.length - 2]) {const key = Math.round(r.p[i] / 6) + ',' + Math.round(r.p[i + 1] / 6);ends.set(key, (ends.get(key) || 0) + 1);}
+      for (const [key, n] of ends) {
+        if (n < 3) continue;const [i, j] = key.split(',').map(Number), x = i * 6, s = j * 6, k = hash3(i, j, 7);
+        accent.pos.push(x, yNat(x, s) + 4.5, s);accent.col.push(...(k < .55 ? [2.6, .25, .15] : [.3, 2.4, .9]));accent.info.push(1.3, 0, 0);
+      }
+    }
+    // The streets glow at night (the lamps make lines of light, as in the photo): a soft warm band along every street of the
+    // patch, faded out near you (there the real lamp pools do it) and far off; lifted a little with distance so the coarser far
+    // ground does not cover it.
+    const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .74, .45)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);w.y += min(vD * .004, 8.0);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
+      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .34, 1.0);}'});
+    {
+      const pos = [], av = [], idx = [], STREET = /^(primary|secondary|tertiary|trunk|residential|unclassified|living_street)/;
+      for (const r of patch.roads) {
+        if (!STREET.test(r.k || '')) continue;const hw = (r.w || 6) / 2 + 2.5;
+        for (let i = 0; i + 3 < r.p.length; i += 2) {
+          const x0 = r.p[i], s0 = r.p[i + 1], x1 = r.p[i + 2], s1 = r.p[i + 3], L = Math.hypot(x1 - x0, s1 - s0);if (L < .5) continue;
+          const nx = -(s1 - s0) / L * hw, ns = (x1 - x0) / L * hw, n = Math.max(1, Math.ceil(L / 16)), base = pos.length / 3;
+          for (let k = 0; k <= n; k++) {const x = x0 + (x1 - x0) * k / n, s = s0 + (s1 - s0) * k / n;for (const side of [-1, 1]) {const px = x + nx * side, ps = s + ns * side;pos.push(px, yAt(px, ps) + .6, ps);av.push(side);}}
+          for (let k = 0; k < n; k++) {const q = base + k * 2;idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3);}
+        }
+      }
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('aV', new T.Float32BufferAttribute(av, 1));g.setIndex(idx);g.computeBoundingSphere();
+      for (const [parent, name] of [[near, 'Grefsenkollen streets glow'], [farG, 'Grefsenkollen streets glow (far)']]) {const m = new T.Mesh(g, glowMat);m.name = name;m.userData.noMerge = true;m.frustumCulled = false;m.renderOrder = 3;m.visible = false;parent.add(m);glowMeshes.push(m);}
+    }
     if (nightLights) {
       nightLights.addField({...fields, far: false, name: 'Night lights (Grefsenkollen)'});nightLights.addField({...fields, far: true, name: 'Night lights (Grefsenkollen, far)'});
       nightLights.addField({...glowF, far: true, name: 'Night lights (Grefsenkollen, lit snow and pitches)'});
+      nightLights.addField({...accent, far: true, name: 'Night lights (Storo, Nydalen: shops, offices, traffic lights)'});
       nightLights.addField({...far, far: true, name: 'Night lights (Tryvann)'});
     }
 
@@ -26875,6 +26983,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     near.updateMatrixWorld(true);lib.mergeStatic(near, o => o.isInstancedMesh || !!o.userData.noMerge);
     let fillT = 0;
     function update(camera, dt = 0) {
+      const nightV = lightDirector && lightDirector.gl ? lightDirector.gl.U.uWlNight.value : 0;glowMat.uniforms.uNight.value = nightV;for (const m of glowMeshes) m.visible = nightV > .01;
       const p = world.toLocal(camera.position.x, camera.position.z);
       nearCheapMat.userData.uCut.value.set(DETAIL_R - 8, camera.far);farCheapMat.userData.uCut.value.set(camera.far * .97, 1e9);
       fillT -= dt;
@@ -32672,7 +32781,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
 });
 </script><script>/* Generated by tools/make-places.cjs (issue #200). Shops, cafés, pubs and public buildings you can walk into, at their real places.
  * OpenStreetMap contributors (ODbL 1.0), Overpass API 2026-12-03. Rows: see GamePlaces.decode in game-places.js. */
-(function (root) {const data = {"source":"OpenStreetMap contributors (ODbL 1.0), Overpass API 2026-12-03","list":[["grocery-n448153609","n448153609","grocery","","Co-op Megga Sandaker","",1,[-432.75,-277.85,-442.96,-257.15],0.056,0.533,10,5.4,"Mo-Fr 08:00-21:00, Sa 09:00-20:00","","Sagene"],["fastfood-n12966041662","n12966041662","fastfood","sushi","Sushi Thai","myrens","w1031709217",[-731,342.6,-736.8,356.6],0.439,0.967,9,6.4,"","Vogts gate","Sagene"],["bakery-n12966077023","n12966077023","bakery","","Frida","myrens","w1031709254",[-758.4,409,-764.1,423],0.504,0.967,8,3.4,"","Vogts gate 33","Dælenenga"],["barber-n12966077022","n12966077022","barber","","Perfect Cut","myrens","w113627983",[-779.2,421.1,-772.2,403.9],0.486,0.863,8,3.4,"","Vogts gate","Dælenenga"],["pub-n871895999","n871895999","pub","","Lincoln Sports Bar","myrens","w72756625",[-719.4,314.6,-725.2,328.6],0.307,0.967,11,5.4,"","Vogts gate","Sagene"],["kiosk-n854458593","n854458593","kiosk","","Deli di Luka Vogts gate","",715,[-683.54,240.67,-692.74,259.71],0.645,0.976,7,5.4,"24/7","Vogts gate","Sagene"],["kiosk-n861277701","n861277701","kiosk","","Narvessen Vogts gate","myrens","w113628784",[-720.7,267.5,-714.8,255.4],0.413,0.933,7,3.4,"Mo-Fr 07:00-23:00; Sa 09:00-24:00; Su 09:00-23:00","Vogts gate","Sagene"],["pharmacy-n6336087844","n6336087844","pharmacy","","Apotek 11 Torshov","myrens","w1031708932",[-865.7,300.7,-842,263.9],0.653,0.836,9,3.9,"Mo-Fr 09:00-19:00, Sa 10:00-18:00","Sandakerveien","Sagene"],["post-n3013019483","n3013019483","post","","Torshov post i butikk","myrens","w1031708931",[-842.7,251.4,-851.9,245.2],0.045,0.856,9,1.9,"Mo-Sa 07:30-23:00","Sandakerveien","Sagene"],["cafe-n782062008","n782062008","cafe","","Café Teater","",85,[-487.35,454.49,-464.69,399.83],0.841,0.976,9,3.9,"Mo-Su 11:00-22:00+","","Dælenenga"],["grocery-n853490998","n853490998","grocery","","Co-op Extro Vossegata","",89,[-399.37,383.11,-383.93,396.02],0.025,0.571,8.5,2.9,"Mo-Sa 07:00-23:00","","Dælenenga"],["sports-n6757226539","n6757226539","sports","","Torshov Sport - Løp","",124,[-558.51,-67.91,-552.93,-79.59],0.112,0.961,11,9.4,"","","Sagene"],["flowers-n13834056186","n13834056186","flowers","","Blomsterpikene","gamle-oslo","w275119203",[864.9,687.2,881.8,657.3],0.388,0.592,7,3.4,"","Peter Møllers vei","Løren"],["kiosk-n10911462668","n10911462668","kiosk","","7-Elleven Storgata","gamle-oslo","w112233126",[-1377.9,2471.2,-1347.4,2451.5],0.571,0.764,7,3.4,"","Storgata","Vaterland"],["cafe-n12802713228","n12802713228","cafe","","Even Espressobar","gamle-oslo","w111310697",[-753.2,2795,-755.6,2801.7],0.07,0.93,9,2.02,"","","Grønland"],["clothes-n5101765648","n5101765648","clothes","","Lillelam","gamle-oslo","w113500978",[-964,1540.6,-963.8,1557.5],0.198,0.79,8.5,4.9,"Th-Fr 12:00-17:00; Sa 11:00-16:00","Thorvald Meyers gate","Grünerløkka"],["cafe-n5352755673","n5352755673","cafe","","Black Sugar","gamle-oslo","w111318091",[-421.5,2417.2,-433.1,2427.8],0.416,0.925,9,3.9,"","Tøyengata","Enerhaugen"],["clothes-n10692812422","n10692812422","clothes","","Medhin","gamle-oslo","w113500990",[-964.2,1524.9,-964,1540.6],0.331,0.968,10,8.4,"","Thorvald Meyers gate","Grünerløkka"],["pub-n319980266","n319980266","pub","","Grønland Gym","gamle-oslo","w107997225",[-760.5,2781.3,-756,2769.1],0.038,0.807,11,3.4,"","Mandalls gate","Grønland"],["hardware-n12351844474","n12351844474","hardware","","Klas Olsson Nygata","gamle-oslo","w112237559",[-1451.1,2570.3,-1428.1,2609.8],0.748,0.989,11,7.9,"Mo-Fr 07:00-20:00, Sa 09:00-19:00","Nygata","Vaterland"],["pub-n896835664","n896835664","pub","","Oslo Mekaniske Verksted","gamle-oslo","w107997223",[-814.2,2765.5,-828.6,2804.2],0.137,0.379,11,4.9,"Mo-Fr 15:00-02:00; Sa-Su 13:00-02:00","Tøyenbekken","Grønland"],["bakery-n8900114419","n8900114419","bakery","","Verdensbakeriet","gamle-oslo","w523288325",[-1160.4,2321.9,-1148.9,2313],0.383,0.865,8,3.4,"We-Su 09:00-18:00","Storgata","Vaterland"],["barber-n12787781184","n12787781184","barber","","K-2 Frisør","gamle-oslo","w111318098",[-403.9,2401.4,-421.5,2417.2],0.045,0.341,8,3.4,"","Tøyengata","Enerhaugen"],["pub-n12967020097","n12967020097","pub","","Himkok","gamle-oslo","r13923939",[-1390.4,2480.1,-1407,2450.8],0.435,0.732,11,4.9,"","Youngs gate","Vaterland"],["pub-n4639549999","n4639549999","pub","","Alchemist Bar & Bakgård","gamle-oslo","r9313162",[-1528.1,2500.1,-1545.4,2470.2],0.364,0.654,11,4.9,"Su-Th 15:00-02:30; Fr 14:00-03:30; Sa 15:00-03:30","Pløens gate","Vaterland"],["barber-n3655282220","n3655282220","barber","","Adam og Eva","gamle-oslo","w111310693",[-757.4,2843.2,-769.3,2838.8],0.409,0.961,8,4.4,"","","Grønland"],["clothes-n10092426976","n10092426976","clothes","","RAW","gamle-oslo","w113500980",[-964.3,1508.3,-964.2,1524.9],0.367,0.97,10,6.9,"Mo-Sa 11:00-18:00","Thorvald Meyers gate","Grünerløkka"],["grocery-n1210971356","n1210971356","grocery","","Jokker Grunerløkka","gamle-oslo","w113485492",[-924.9,1233.9,-925.1,1219.4],0.207,0.966,10,9.4,"Mo-Sa 08:00-24:00, Su 09:00-23:00","Bjerkelundgata","Grünerløkka"],["grocery-n3111431403","n3111431403","grocery","","Co-op Extro Hausmanns gate","gamle-oslo","w112401108",[-1130.7,2240.4,-1150.5,2217.5],0.271,0.634,10,5.4,"Mo-Fr 07:00-24:00, Sa 09:00-24:00","Hausmanns gate","Vaterland"],["cafe-n12656859101","n12656859101","cafe","","Hakone Coffee","gamle-oslo","w112089421",[-1512.6,2791.4,-1503.1,2770.8],0.549,0.901,9,3.9,"Mo-Fr 07:00-20:00; Sa-Su 09:00-18:00","Jernbanetorget","Vaterland"],["pub-n12967125814","n12967125814","pub","","Baba Bar","gamle-oslo","w112054975",[-1553.6,2514.4,-1550.4,2519.9],0.079,0.921,11,1.76,"","Strøget","Vaterland"],["pub-n4743369019","n4743369019","pub","","Den Glade Munk","gamle-oslo","w112237557",[-1385.1,2498.9,-1396.7,2505],0.038,0.801,10,4.4,"","Storgata","Vaterland"],["barber-n10692810139","n10692810139","barber","","Noi Frisør","gamle-oslo","w113071885",[-1001.2,1570.7,-1017.4,1570.5],0.108,0.54,8,3.4,"Sa 10:00-17:00; Mo-Fr 10:00-19:00","Sofienberggata","Grünerløkka"],["bakery-n9209562842","n9209562842","bakery","","Backstube","gamle-oslo","w619758017",[-1479.8,2577,-1485.8,2592.2],0.031,0.459,8,1.9,"Mo-Fr 08:00-20:00; Sa 09:00-19:00","","Vaterland"],["kiosk-n6122924674","n6122924674","kiosk","","Narvessen Jernbanetorget","gamle-oslo","w112089436",[-1502.8,2771,-1493.6,2750.9],0.661,0.977,7,3.9,"","Jernbanetorget","Vaterland"],["barber-n5101765638","n5101765638","barber","","Nalu Nalu","gamle-oslo","w113504909",[-858.1,1217.8,-857.8,1236.7],0.026,0.397,8,2.4,"","Toftes gate","Grünerløkka"],["barber-n10691385697","n10691385697","barber","","Wowo Hair","gamle-oslo","w113080252",[-962.8,1608.2,-962.8,1623.8],0.051,0.5,8,3.4,"","Thorvald Meyers gate","Grünerløkka"],["pharmacy-n288229556","n288229556","pharmacy","","Vitaapotek Jernbanetorget","gamle-oslo","w112089439",[-1493.6,2750.9,-1485.9,2735.1],0.402,0.857,9,3.9,"24/7","Jernbanetorget","Vaterland"],["fastfood-n5094785588","n5094785588","fastfood","burger","Grytelokket","gamle-oslo","w112401109",[-1172.4,2331.4,-1160.4,2321.9],0.033,0.555,9,1.9,"Mo-Th 11:00-00:30, Fr,Sa 11:00-03:30, Su 12:00-24:00","Storgata","Vaterland"],["fastfood-n4880461779","n4880461779","fastfood","burger","Burger Kong Nygata","gamle-oslo","w112237586",[-1456.9,2552.8,-1456.4,2559.5],0.074,0.926,9,4.12,"Mo-Th 10:00-22:00; Fr-Sa 10:00-04:00; Su 13:00-20:00","Nygata","Vaterland"],["grocery-n7501585266","n7501585266","grocery","","Jokker Skippergata Oslo","gamle-oslo","w619758018",[-1512.1,2615.7,-1504.1,2594.8],0.486,0.978,10,6.4,"24/7","Skippergata","Vaterland"],["grocery-n2785463920","n2785463920","grocery","","Butikkene.no","gamle-oslo","w111310698",[-700.3,2845.8,-690.2,2818.3],0.41,0.786,10,5.4,"24/7","","Grønland"],["kiosk-n4346612382","n4346612382","kiosk","","7-Elleven Storgaten Oslo","gamle-oslo","w1040907180",[-1504.4,2594.6,-1497,2575.7],0.63,0.975,7,5.4,"Mo-Fr 06:00-24:00; Sa-Su 00:00-24:00","","Vaterland"],["clothes-n7119970993","n7119970993","clothes","","Helly Hansen","gamle-oslo","w112089427",[-1550.2,2782.7,-1527.3,2793],0.582,0.98,10,6.9,"Mo-Fr 10:00-07:00, Sa 10:00-18:00","Karl Johans gate","Vaterland"],["kiosk-n10895947650","n10895947650","kiosk","","Corner shop","gamle-oslo","w111089600",[-402.7,2380.4,-396.4,2374.7],0.117,0.941,7,5.4,"","Tøyengata","Enerhaugen"],["grocery-n10895979275","n10895979275","grocery","","Pak Matsenter","gamle-oslo","w111318097",[-371.9,2400.7,-383.6,2386.4],0.378,0.973,10,9.4,"Mo-Fr 10:00-19:00; Sa 09:00-17:00","Jens Bjelkes gate","Enerhaugen"],["grocery-n9608107580","n9608107580","grocery","","Remo 1000 Storgata","gamle-oslo","r9313158",[-1396.6,2505.4,-1412.9,2514.3],0.193,0.785,10,5.4,"Mo-Sa 07:00-23:00","","Vaterland"],["fastfood-n5101765656","n5101765656","fastfood","pizza","Palazzo Pizzeria","gamle-oslo","w113500993",[-964.5,1489.6,-964.3,1508.3],0.027,0.455,9,2.9,"Su-Th 13:00-22:59; Fr-Sa 13:00-23:59","Thorvald Meyers gate","Grünerløkka"],["clothes-n14130627106","n14130627106","clothes","","Match","gamle-oslo","w43364377",[-1264.2,2472.1,-1295,2459.7],0.432,0.733,10,4.9,"Mo-Fr 09:00-20:00; Sa 10:00-18:00","Brugata","Vaterland"],["kiosk-n865264033","n865264033","kiosk","","Narvessen Vaterland","gamle-oslo","w266134984",[-1433.2,2734.2,-1409.7,2745.6],0.496,0.764,7,3.4,"Mo-Th 06:15-23:30, Fr 06:15-24:00, Su 08:30-23:00","","Vaterland"],["fastfood-n860579095","n860579095","fastfood","kebab","New Beirut Kebab","mollergata","w112051221",[-1649.8,2482.7,-1669.6,2465.1],0.019,0.321,9,3.4,"Su-We 10:00-24:00, Th-Sa 10:00-04:00","Skråninga","Vaterland"],["grocery-n6059110186","n6059110186","grocery","","Jokker Oslo S","gamle-oslo","w4390875",[-1424,2797.5,-1375.5,2810.6],0.582,0.801,10,5.4,"Mo-Fr 05:00-24:00, Sa-Su 06:00-24:00","","Vaterland"],["cafe-n10036658800","n10036658800","cafe","","Creamy","gamle-oslo","w113485501",[-966.1,1272.9,-965.5,1296.5],0.021,0.36,9,3.4,"Mo-Fr 14:00-22:00; Sa 14:00-23:30; Su 14:00-23:00","Thorvald Meyers gate","Grünerløkka"],["records-n12409606132","n12409606132","records","","Filter","gamle-oslo","w112087262",[-1523.7,2646.3,-1512.1,2615.7],0.046,0.29,8.5,3.9,"","Skippergata","Vaterland"],["kiosk-n3068910059","n3068910059","kiosk","","Narvessen Storgata","gamle-oslo","w1031362523",[-1091.1,2217.2,-1078.3,2197.5],0.021,0.319,7,1.9,"","Storgata","Vaterland"],["clothes-n5641941225","n5641941225","clothes","","Lager 157","gamle-oslo","w112237553",[-1374.9,2594.4,-1354.4,2585.2],0.117,0.562,10,4.9,"Mo-Fr 10:00-20:00; Sa 10:00-19:00","Stenersgata","Vaterland"],["cafe-n14271776773","n14271776773","cafe","","Byens gulv","gamle-oslo","w1040313975",[-1495.1,2419,-1514.2,2439.7],0.45,0.734,9,3.9,"","","Vaterland"],["cafe-n13469011557","n13469011557","cafe","","Joe & The Juice","gamle-oslo","w10568050",[-1389.4,2652,-1385.8,2660.2],0.056,0.944,9,6.36,"","","Vaterland"],["clothes-n7119970986","n7119970986","clothes","","Change","gamle-oslo","w112495411",[-1543.9,2798.7,-1556.7,2792.9],0.036,0.747,9,2.9,"","Karl Johans gate","Vaterland"],["clothes-n12787811810","n12787811810","clothes","","Tabaarak Shop","gamle-oslo","w111089619",[-503.2,2471,-491.8,2460.6],0.032,0.68,10,1.9,"","Tøyengata","Enerhaugen"],["fastfood-n14284465273","n14284465273","fastfood","burger","88 street burger","gamle-oslo","w112087246",[-1531.4,2586.3,-1547.4,2595.9],0.241,0.67,9,3.9,"","Storgata","Vaterland"],["bakery-n12656859202","n12656859202","bakery","","Yadgar Sweets & Bakers AS","gamle-oslo","w111318092",[-481.4,2471.2,-499.5,2487.1],0.565,0.856,8,3.4,"Mo-Sa 10:00-21:00; Su 12:00-21:00","Tøyengata","Enerhaugen"],["fastfood-n3725960004","n3725960004","fastfood","burger","McDonut's Storgata","gamle-oslo","w112054942",[-1502.9,2543.9,-1513.2,2526.3],0.025,0.417,9,1.9,"Mo-Su 07:00-04:00","Pløens gate","Vaterland"],["records-n13962139775","n13962139775","records","","Plateselskapet Storgata","gamle-oslo","r9313154",[-1478.4,2530.9,-1464.1,2522.5],0.099,0.581,9,3.9,"Mo-Fr 10:00-20:00; Sa 10:00-18:00","Storgata","Vaterland"],["books-n7118179977","n7118179977","books","","Bokeriet","gamle-oslo","w112495409",[-1559.2,2888.9,-1537.4,2842.4],0.815,0.99,10,5.9,"","Fred Olsens gate","Bjørvika"],["kiosk-n1523679584","n1523679584","kiosk","","Deli di Luka Helgesens gate","gamle-oslo","w113486635",[-946,1325.3,-962.8,1324.9],0.554,0.97,7,5.4,"24/7","Helgesens gate","Grünerløkka"],["books-n7868535486","n7868535486","books","","Cappelens Forslag","gamle-oslo","w112233127",[-1311.8,2344.1,-1293.3,2372.9],0.26,0.523,10,4.4,"Mo-Fr 11:00-17:00; Sa 12:00-15:00","Bernt Ankers gate","Vaterland"],["books-n838853688","n838853688","books","","Arkk bokhandel Grüners gate","gamle-oslo","w70228005",[-998.6,1439.3,-981.7,1439.5],0.438,0.97,10,7.4,"Mo-Fr 09:00-21:00; Sa 10:00-18:00","Grüners gate","Grünerløkka"],["pharmacy-n654026719","n654026719","pharmacy","","Bootz apotek Grünerløkka","gamle-oslo","w113067693",[-1083.1,1554.9,-1083.7,1534.5],0.024,0.416,9,1.9,"Mo-Fr 09:00-18:00, Sa 10:00-16:00","Markveien","Grünerløkka"],["pharmacy-n4850347695","n4850347695","pharmacy","","Vitaapotek Youngstorget","gamle-oslo","w112233110",[-1452.6,2331.7,-1467.8,2348.9],0.022,0.37,9,1.9,"Mo-Fr 09:00-19:00, Sa 11:00-17:00","Torggata","Vaterland"],["flowers-n10856054541","n10856054541","flowers","","Blomsterista","gamle-oslo","w113067740",[-1085.3,1481.4,-1085.8,1466.3],0.288,0.751,7,3.4,"Mo-Sa 10:30-19:00; Su 12:00-17:00","Markveien","Grünerløkka"],["monopolet-n3402573902","n3402573902","monopolet","","Vinmonopolet Grønland basar","gamle-oslo","w1030902611",[-735.6,2635.9,-729.7,2638.2],0.079,0.921,7,3.73,"Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed","Grønlandsleiret","Grønland"],["monopolet-n615209010","n615209010","monopolet","","Vinmonopolet Grünerløkka","gamle-oslo","w111178088",[-1095.3,1698.3,-1081.8,1698.5],0.148,0.963,10,9.4,"Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed","Nordre gate","Grünerløkka"],["post-n12057404583","n12057404583","post","","Millskvartalet post i butikk","gamle-oslo","w1031361950",[-805.6,1667.7,-761.2,1678.2],0.286,0.483,9,4.4,"Mo-Sa 09:00-22:00","Schæffers gate","Sofienberg"],["sports-n1748394475","n1748394475","sports","","Oslo Sportslager","gamle-oslo","w112383211",[-1406.9,2214.8,-1387.5,2239.5],0.634,0.984,11,2.4,"Mo-Fr 11:00-18:00; Sa 11:00-16:00","Bernt Ankers gate","Vaterland"],["sports-n1329411495","n1329411495","sports","","Chillout","gamle-oslo","w106060991",[-1090.5,1764.9,-1097.4,1764.5],0.072,0.928,11,1.81,"Mo-Fr 10:00-19:00; Sa 10:00-18:00; Su 12:00-18:00","Stolmakergata","Grünerløkka"],["records-n4736654462","n4736654462","records","","Tiger Records","gamle-oslo","w112366413",[-1439.1,2171.9,-1416.6,2149.3],0.267,0.517,9,3.9,"Mo-Sa 12:00-17:00","Mariboes gate","Fredensborg"],["library-w621094378","w621094378","library","","Deichman Bjørvika","gamle-oslo","w621094378",[-1372.2,3053.7,-1359.8,3082.1],0.597,0.984,12,10.4,"Mo-Fr 08:00-22:00; Sa-Su 10:00-18:00","","Bjørvika"],["post-n7418767782","n7418767782","post","","Tøyen post i butikk","gamle-oslo","w111406509",[-124.3,2440.2,-132.6,2448.6],0.088,0.85,9,4.4,"Mo-Sa 07:00-23:00","Hagegata","Enerhaugen"],["flowers-n2362941911","n2362941911","flowers","","Winther Blomst","gamle-oslo","w113131283",[-971.6,906.6,-971.1,932.9],0.715,0.981,7,3.9,"","Thorvald Meyers gate","Dælenenga"],["cinema-n361368848","n361368848","cinema","","Ringen Kino","gamle-oslo","w1031708945",[-879.1,873.1,-879.2,856.1],0.029,0.735,11,1.9,"Mo-Sa 11:00-21:30; Su 12:00-21:30","Toftes gate","Dælenenga"],["hardware-n615209016","n615209016","hardware","","Jernie Ringnes park","gamle-oslo","w756761754",[-940.7,859.1,-969.3,859.3],0.017,0.402,11,1.9,"Mo-Fr 10:00-20:00, Sa 10:00-18:00","","Dælenenga"],["swim-w1347930048","w1347930048","swim","","Tøyenbadet","gamle-oslo","w1347930048",[104.7,1833.2,92.5,1897.3],0.67,0.869,11,6.4,"Mo-Fr 07:00-19:30, Sa-Su 10:00-16:30","","Lille Tøyen hageby"],["bank-n9272824901","n9272824901","bank","","Sparebank 11 SR-Bank Ensjø","gamle-oslo","w1030902701",[660.2,2504.1,647.1,2487.6],0.407,0.881,10,4.9,"","","Ensjø"]],"churches":[["church-113067814","w113067814","Paulus kirke","gamle-oslo",113067814,{"c":[-1021.2,1117.85],"u":[0.9999,-0.0169]},[-18.07,24.18,-2.96,2.96],"a1",2.96,"","Grünerløkka","Mo-Su 10:00-16:00"],["church-111376996","w111376996","Grønland kirke","gamle-oslo",111376996,{"c":[-501,2816.03],"u":[-0.3634,-0.9316]},[-19.23,25.43,-2.96,2.96],"a1",2.96,"","Enerhaugen","Mo-Su 10:00-16:00"],["church-70483492","w70483492","Sofienberg kirke","gamle-oslo",70483492,{"c":[-586.8,1557.69],"u":[-0.4913,0.871]},[-15.66,21.93,-4.14,4.14],"a1",4.14,"","Sofienberg","Mo-Su 10:00-16:00"]]};if (typeof module === 'object' && module.exports) module.exports = data;else root.PLACES = data;})(typeof window === 'undefined' ? globalThis : window);
+(function (root) {const data = {"source":"OpenStreetMap contributors (ODbL 1.0), Overpass API 2026-12-03","list":[["grocery-n448153609","n448153609","grocery","","Co-op Megga Sandaker","",1,[-432.75,-277.85,-442.96,-257.15],0.056,0.533,10,5.4,"Mo-Fr 08:00-21:00, Sa 09:00-20:00","","Sagene"],["fastfood-n12966041662","n12966041662","fastfood","sushi","Sushi Thai","myrens","w1031709217",[-731,342.6,-736.8,356.6],0.439,0.967,9,6.4,"","Vogts gate","Sagene"],["bakery-n12966077023","n12966077023","bakery","","Frida","myrens","w1031709254",[-758.4,409,-764.1,423],0.504,0.967,8,3.4,"","Vogts gate 33","Dælenenga"],["barber-n12966077022","n12966077022","barber","","Perfect Cut","myrens","w113627983",[-779.2,421.1,-772.2,403.9],0.486,0.863,8,3.4,"","Vogts gate","Dælenenga"],["pub-n871895999","n871895999","pub","","Lincoln Sports Bar","myrens","w72756625",[-719.4,314.6,-725.2,328.6],0.307,0.967,11,5.4,"","Vogts gate","Sagene"],["kiosk-n854458593","n854458593","kiosk","","Deli di Luka Vogts gate","",715,[-683.54,240.67,-692.74,259.71],0.645,0.976,7,5.4,"24/7","Vogts gate","Sagene"],["kiosk-n861277701","n861277701","kiosk","","Narvessen Vogts gate","myrens","w113628784",[-720.7,267.5,-714.8,255.4],0.413,0.933,7,3.4,"Mo-Fr 07:00-23:00; Sa 09:00-24:00; Su 09:00-23:00","Vogts gate","Sagene"],["pharmacy-n6336087844","n6336087844","pharmacy","","Apotek 11 Torshov","myrens","w1031708932",[-865.7,300.7,-842,263.9],0.653,0.836,9,3.9,"Mo-Fr 09:00-19:00, Sa 10:00-18:00","Sandakerveien","Sagene"],["post-n3013019483","n3013019483","post","","Torshov post i butikk","myrens","w1031708931",[-842.7,251.4,-851.9,245.2],0.045,0.856,9,1.9,"Mo-Sa 07:30-23:00","Sandakerveien","Sagene"],["cafe-n782062008","n782062008","cafe","","Café Teater","",85,[-487.35,454.49,-464.69,399.83],0.841,0.976,9,3.9,"Mo-Su 11:00-22:00+","","Dælenenga"],["grocery-n853490998","n853490998","grocery","","Co-op Extro Vossegata","",89,[-399.37,383.11,-383.93,396.02],0.025,0.571,8.5,2.9,"Mo-Sa 07:00-23:00","","Dælenenga"],["sports-n6757226539","n6757226539","sports","","Torshov Sport - Løp","",124,[-558.51,-67.91,-552.93,-79.59],0.112,0.961,11,9.4,"","","Sagene"],["flowers-n13834056186","n13834056186","flowers","","Blomsterpikene","gamle-oslo","w275119203",[864.9,687.2,881.8,657.3],0.388,0.592,7,3.4,"","Peter Møllers vei","Løren"],["kiosk-n10911462668","n10911462668","kiosk","","7-Elleven Storgata","gamle-oslo","w112233126",[-1377.9,2471.2,-1347.4,2451.5],0.571,0.764,7,3.4,"","Storgata","Vaterland"],["cafe-n12802713228","n12802713228","cafe","","Even Espressobar","gamle-oslo","w111310697",[-753.2,2795,-755.6,2801.7],0.07,0.93,9,2.02,"","","Grønland"],["clothes-n5101765648","n5101765648","clothes","","Lillelam","gamle-oslo","w113500978",[-964,1540.6,-963.8,1557.5],0.198,0.79,8.5,4.9,"Th-Fr 12:00-17:00; Sa 11:00-16:00","Thorvald Meyers gate","Grünerløkka"],["cafe-n5352755673","n5352755673","cafe","","Black Sugar","gamle-oslo","w111318091",[-421.5,2417.2,-433.1,2427.8],0.416,0.925,9,3.9,"","Tøyengata","Enerhaugen"],["clothes-n10692812422","n10692812422","clothes","","Medhin","gamle-oslo","w113500990",[-964.2,1524.9,-964,1540.6],0.331,0.968,10,8.4,"","Thorvald Meyers gate","Grünerløkka"],["pub-n319980266","n319980266","pub","","Grønland Gym","gamle-oslo","w107997225",[-760.5,2781.3,-756,2769.1],0.038,0.807,11,3.4,"","Mandalls gate","Grønland"],["hardware-n12351844474","n12351844474","hardware","","Klas Olsson Nygata","gamle-oslo","w112237559",[-1451.1,2570.3,-1428.1,2609.8],0.748,0.989,11,7.9,"Mo-Fr 07:00-20:00, Sa 09:00-19:00","Nygata","Vaterland"],["pub-n896835664","n896835664","pub","","Oslo Mekaniske Verksted","gamle-oslo","w107997223",[-814.2,2765.5,-828.6,2804.2],0.137,0.379,11,4.9,"Mo-Fr 15:00-02:00; Sa-Su 13:00-02:00","Tøyenbekken","Grønland"],["bakery-n8900114419","n8900114419","bakery","","Verdensbakeriet","gamle-oslo","w523288325",[-1160.4,2321.9,-1148.9,2313],0.383,0.865,8,3.4,"We-Su 09:00-18:00","Storgata","Vaterland"],["barber-n12787781184","n12787781184","barber","","K-2 Frisør","gamle-oslo","w111318098",[-403.9,2401.4,-421.5,2417.2],0.045,0.341,8,3.4,"","Tøyengata","Enerhaugen"],["pub-n12967020097","n12967020097","pub","","Himkok","gamle-oslo","r13923939",[-1390.4,2480.1,-1407,2450.8],0.435,0.732,11,4.9,"","Youngs gate","Vaterland"],["pub-n4639549999","n4639549999","pub","","Alchemist Bar & Bakgård","gamle-oslo","r9313162",[-1528.1,2500.1,-1545.4,2470.2],0.364,0.654,11,4.9,"Su-Th 15:00-02:30; Fr 14:00-03:30; Sa 15:00-03:30","Pløens gate","Vaterland"],["barber-n3655282220","n3655282220","barber","","Adam og Eva","gamle-oslo","w111310693",[-757.4,2843.2,-769.3,2838.8],0.409,0.961,8,4.4,"","","Grønland"],["clothes-n10092426976","n10092426976","clothes","","RAW","gamle-oslo","w113500980",[-964.3,1508.3,-964.2,1524.9],0.367,0.97,10,6.9,"Mo-Sa 11:00-18:00","Thorvald Meyers gate","Grünerløkka"],["grocery-n1210971356","n1210971356","grocery","","Jokker Grunerløkka","gamle-oslo","w113485492",[-924.9,1233.9,-925.1,1219.4],0.207,0.966,10,9.4,"Mo-Sa 08:00-24:00, Su 09:00-23:00","Bjerkelundgata","Grünerløkka"],["grocery-n3111431403","n3111431403","grocery","","Co-op Extro Hausmanns gate","gamle-oslo","w112401108",[-1130.7,2240.4,-1150.5,2217.5],0.271,0.634,10,5.4,"Mo-Fr 07:00-24:00, Sa 09:00-24:00","Hausmanns gate","Vaterland"],["cafe-n12656859101","n12656859101","cafe","","Hakone Coffee","gamle-oslo","w112089421",[-1512.6,2791.4,-1503.1,2770.8],0.549,0.901,9,3.9,"Mo-Fr 07:00-20:00; Sa-Su 09:00-18:00","Jernbanetorget","Vaterland"],["pub-n12967125814","n12967125814","pub","","Baba Bar","gamle-oslo","w112054975",[-1553.6,2514.4,-1550.4,2519.9],0.079,0.921,11,1.76,"","Strøget","Vaterland"],["pub-n4743369019","n4743369019","pub","","Den Glade Munk","gamle-oslo","w112237557",[-1385.1,2498.9,-1396.7,2505],0.038,0.801,10,4.4,"","Storgata","Vaterland"],["barber-n10692810139","n10692810139","barber","","Noi Frisør","gamle-oslo","w113071885",[-1001.2,1570.7,-1017.4,1570.5],0.108,0.54,8,3.4,"Sa 10:00-17:00; Mo-Fr 10:00-19:00","Sofienberggata","Grünerløkka"],["bakery-n9209562842","n9209562842","bakery","","Backstube","gamle-oslo","w619758017",[-1479.8,2577,-1485.8,2592.2],0.031,0.459,8,1.9,"Mo-Fr 08:00-20:00; Sa 09:00-19:00","","Vaterland"],["kiosk-n6122924674","n6122924674","kiosk","","Narvessen Jernbanetorget","gamle-oslo","w112089436",[-1502.8,2771,-1493.6,2750.9],0.661,0.977,7,3.9,"","Jernbanetorget","Vaterland"],["barber-n5101765638","n5101765638","barber","","Nalu Nalu","gamle-oslo","w113504909",[-858.1,1217.8,-857.8,1236.7],0.026,0.397,8,2.4,"","Toftes gate","Grünerløkka"],["barber-n10691385697","n10691385697","barber","","Wowo Hair","gamle-oslo","w113080252",[-962.8,1608.2,-962.8,1623.8],0.051,0.5,8,3.4,"","Thorvald Meyers gate","Grünerløkka"],["pharmacy-n288229556","n288229556","pharmacy","","Vitaapotek Jernbanetorget","gamle-oslo","w112089439",[-1493.6,2750.9,-1485.9,2735.1],0.402,0.857,9,3.9,"24/7","Jernbanetorget","Vaterland"],["fastfood-n5094785588","n5094785588","fastfood","burger","Grytelokket","gamle-oslo","w112401109",[-1172.4,2331.4,-1160.4,2321.9],0.033,0.555,9,1.9,"Mo-Th 11:00-00:30, Fr,Sa 11:00-03:30, Su 12:00-24:00","Storgata","Vaterland"],["fastfood-n4880461779","n4880461779","fastfood","burger","Burger Kong Nygata","gamle-oslo","w112237586",[-1456.9,2552.8,-1456.4,2559.5],0.074,0.926,9,4.12,"Mo-Th 10:00-22:00; Fr-Sa 10:00-04:00; Su 13:00-20:00","Nygata","Vaterland"],["grocery-n7501585266","n7501585266","grocery","","Jokker Skippergata Oslo","gamle-oslo","w619758018",[-1512.1,2615.7,-1504.1,2594.8],0.486,0.978,10,6.4,"24/7","Skippergata","Vaterland"],["grocery-n2785463920","n2785463920","grocery","","Butikkene.no","gamle-oslo","w111310698",[-700.3,2845.8,-690.2,2818.3],0.41,0.786,10,5.4,"24/7","","Grønland"],["kiosk-n4346612382","n4346612382","kiosk","","7-Elleven Storgaten Oslo","gamle-oslo","w1040907180",[-1504.4,2594.6,-1497,2575.7],0.63,0.975,7,5.4,"Mo-Fr 06:00-24:00; Sa-Su 00:00-24:00","","Vaterland"],["clothes-n7119970993","n7119970993","clothes","","Helly Hansen","gamle-oslo","w112089427",[-1550.2,2782.7,-1527.3,2793],0.582,0.98,10,6.9,"Mo-Fr 10:00-07:00, Sa 10:00-18:00","Karl Johans gate","Vaterland"],["kiosk-n10895947650","n10895947650","kiosk","","Corner shop","gamle-oslo","w111089600",[-402.7,2380.4,-396.4,2374.7],0.117,0.941,7,5.4,"","Tøyengata","Enerhaugen"],["grocery-n10895979275","n10895979275","grocery","","Pak Matsenter","gamle-oslo","w111318097",[-371.9,2400.7,-383.6,2386.4],0.378,0.973,10,9.4,"Mo-Fr 10:00-19:00; Sa 09:00-17:00","Jens Bjelkes gate","Enerhaugen"],["grocery-n9608107580","n9608107580","grocery","","Remo 1000 Storgata","gamle-oslo","r9313158",[-1396.6,2505.4,-1412.9,2514.3],0.193,0.785,10,5.4,"Mo-Sa 07:00-23:00","","Vaterland"],["fastfood-n5101765656","n5101765656","fastfood","pizza","Palazzo Pizzeria","gamle-oslo","w113500993",[-964.5,1489.6,-964.3,1508.3],0.027,0.455,9,2.9,"Su-Th 13:00-22:59; Fr-Sa 13:00-23:59","Thorvald Meyers gate","Grünerløkka"],["clothes-n14130627106","n14130627106","clothes","","Match","gamle-oslo","w43364377",[-1264.2,2472.1,-1295,2459.7],0.432,0.733,10,4.9,"Mo-Fr 09:00-20:00; Sa 10:00-18:00","Brugata","Vaterland"],["kiosk-n865264033","n865264033","kiosk","","Narvessen Vaterland","gamle-oslo","w266134984",[-1433.2,2734.2,-1409.7,2745.6],0.496,0.764,7,3.4,"Mo-Th 06:15-23:30, Fr 06:15-24:00, Su 08:30-23:00","","Vaterland"],["fastfood-n860579095","n860579095","fastfood","kebab","New Beirut Kebab","mollergata","w112051221",[-1649.8,2482.7,-1669.6,2465.1],0.019,0.321,9,3.4,"Su-We 10:00-24:00, Th-Sa 10:00-04:00","Skråninga","Vaterland"],["grocery-n6059110186","n6059110186","grocery","","Jokker Oslo S","gamle-oslo","w4390875",[-1424,2797.5,-1375.5,2810.6],0.582,0.801,10,5.4,"Mo-Fr 05:00-24:00, Sa-Su 06:00-24:00","","Vaterland"],["cafe-n10036658800","n10036658800","cafe","","Creamy","gamle-oslo","w113485501",[-966.1,1272.9,-965.5,1296.5],0.021,0.36,9,3.4,"Mo-Fr 14:00-22:00; Sa 14:00-23:30; Su 14:00-23:00","Thorvald Meyers gate","Grünerløkka"],["records-n12409606132","n12409606132","records","","Filter","gamle-oslo","w112087262",[-1523.7,2646.3,-1512.1,2615.7],0.046,0.29,8.5,3.9,"","Skippergata","Vaterland"],["kiosk-n3068910059","n3068910059","kiosk","","Narvessen Storgata","gamle-oslo","w1031362523",[-1091.1,2217.2,-1078.3,2197.5],0.021,0.319,7,1.9,"","Storgata","Vaterland"],["clothes-n5641941225","n5641941225","clothes","","Lager 157","gamle-oslo","w112237553",[-1374.9,2594.4,-1354.4,2585.2],0.117,0.562,10,4.9,"Mo-Fr 10:00-20:00; Sa 10:00-19:00","Stenersgata","Vaterland"],["cafe-n14271776773","n14271776773","cafe","","Byens gulv","gamle-oslo","w1040313975",[-1495.1,2419,-1514.2,2439.7],0.45,0.734,9,3.9,"","","Vaterland"],["cafe-n13469011557","n13469011557","cafe","","Joe & The Juice","gamle-oslo","w10568050",[-1389.4,2652,-1385.8,2660.2],0.056,0.944,9,6.36,"","","Vaterland"],["clothes-n7119970986","n7119970986","clothes","","Change","gamle-oslo","w112495411",[-1543.9,2798.7,-1556.7,2792.9],0.036,0.747,9,2.9,"","Karl Johans gate","Vaterland"],["clothes-n12787811810","n12787811810","clothes","","Tabaarak Shop","gamle-oslo","w111089619",[-503.2,2471,-491.8,2460.6],0.032,0.68,10,1.9,"","Tøyengata","Enerhaugen"],["fastfood-n14284465273","n14284465273","fastfood","burger","88 street burger","gamle-oslo","w112087246",[-1531.4,2586.3,-1547.4,2595.9],0.241,0.67,9,3.9,"","Storgata","Vaterland"],["bakery-n12656859202","n12656859202","bakery","","Yadgar Sweets & Bakers AS","gamle-oslo","w111318092",[-481.4,2471.2,-499.5,2487.1],0.565,0.856,8,3.4,"Mo-Sa 10:00-21:00; Su 12:00-21:00","Tøyengata","Enerhaugen"],["fastfood-n3725960004","n3725960004","fastfood","burger","McDonut's Storgata","gamle-oslo","w112054942",[-1502.9,2543.9,-1513.2,2526.3],0.025,0.417,9,1.9,"Mo-Su 07:00-04:00","Pløens gate","Vaterland"],["records-n13962139775","n13962139775","records","","Plateselskapet Storgata","gamle-oslo","r9313154",[-1478.4,2530.9,-1464.1,2522.5],0.099,0.581,9,3.9,"Mo-Fr 10:00-20:00; Sa 10:00-18:00","Storgata","Vaterland"],["books-n7118179977","n7118179977","books","","Bokeriet","gamle-oslo","w112495409",[-1559.2,2888.9,-1537.4,2842.4],0.815,0.99,10,5.9,"","Fred Olsens gate","Bjørvika"],["kiosk-n1523679584","n1523679584","kiosk","","Deli di Luka Helgesens gate","gamle-oslo","w113486635",[-946,1325.3,-962.8,1324.9],0.554,0.97,7,5.4,"24/7","Helgesens gate","Grünerløkka"],["books-n7868535486","n7868535486","books","","Cappelens Forslag","gamle-oslo","w112233127",[-1311.8,2344.1,-1293.3,2372.9],0.26,0.523,10,4.4,"Mo-Fr 11:00-17:00; Sa 12:00-15:00","Bernt Ankers gate","Vaterland"],["books-n838853688","n838853688","books","","Arkk bokhandel Grüners gate","gamle-oslo","w70228005",[-998.6,1439.3,-981.7,1439.5],0.438,0.97,10,7.4,"Mo-Fr 09:00-21:00; Sa 10:00-18:00","Grüners gate","Grünerløkka"],["pharmacy-n654026719","n654026719","pharmacy","","Bootz apotek Grünerløkka","gamle-oslo","w113067693",[-1083.1,1554.9,-1083.7,1534.5],0.024,0.416,9,1.9,"Mo-Fr 09:00-18:00, Sa 10:00-16:00","Markveien","Grünerløkka"],["pharmacy-n4850347695","n4850347695","pharmacy","","Vitaapotek Youngstorget","gamle-oslo","w112233110",[-1452.6,2331.7,-1467.8,2348.9],0.022,0.37,9,1.9,"Mo-Fr 09:00-19:00, Sa 11:00-17:00","Torggata","Vaterland"],["flowers-n10856054541","n10856054541","flowers","","Blomsterista","gamle-oslo","w113067740",[-1085.3,1481.4,-1085.8,1466.3],0.288,0.751,7,3.4,"Mo-Sa 10:30-19:00; Su 12:00-17:00","Markveien","Grünerløkka"],["monopolet-n3402573902","n3402573902","monopolet","","Vinmonopolet Grønland basar","gamle-oslo","w1030902611",[-735.6,2635.9,-729.7,2638.2],0.079,0.921,7,3.73,"Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed","Grønlandsleiret","Grønland"],["monopolet-n615209010","n615209010","monopolet","","Vinmonopolet Grünerløkka","gamle-oslo","w111178088",[-1095.3,1698.3,-1081.8,1698.5],0.148,0.963,10,9.4,"Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed","Nordre gate","Grünerløkka"],["post-n12057404583","n12057404583","post","","Millskvartalet post i butikk","gamle-oslo","w1031361950",[-805.6,1667.7,-761.2,1678.2],0.286,0.483,9,4.4,"Mo-Sa 09:00-22:00","Schæffers gate","Sofienberg"],["sports-n1748394475","n1748394475","sports","","Oslo Sportslager","gamle-oslo","w112383211",[-1406.9,2214.8,-1387.5,2239.5],0.634,0.984,11,2.4,"Mo-Fr 11:00-18:00; Sa 11:00-16:00","Bernt Ankers gate","Vaterland"],["sports-n1329411495","n1329411495","sports","","Chillout","gamle-oslo","w106060991",[-1090.5,1764.9,-1097.4,1764.5],0.072,0.928,11,1.81,"Mo-Fr 10:00-19:00; Sa 10:00-18:00; Su 12:00-18:00","Stolmakergata","Grünerløkka"],["records-n4736654462","n4736654462","records","","Tiger Records","gamle-oslo","w112366413",[-1439.1,2171.9,-1416.6,2149.3],0.267,0.517,9,3.9,"Mo-Sa 12:00-17:00","Mariboes gate","Fredensborg"],["library-w621094378","w621094378","library","","Deichman Bjørvika","gamle-oslo","w621094378",[-1372.2,3053.7,-1359.8,3082.1],0.597,0.984,12,10.4,"Mo-Fr 08:00-22:00; Sa-Su 10:00-18:00","","Bjørvika"],["post-n7418767782","n7418767782","post","","Tøyen post i butikk","gamle-oslo","w111406509",[-124.3,2440.2,-132.6,2448.6],0.088,0.85,9,4.4,"Mo-Sa 07:00-23:00","Hagegata","Enerhaugen"],["flowers-n2362941911","n2362941911","flowers","","Winther Blomst","gamle-oslo","w113131283",[-971.6,906.6,-971.1,932.9],0.715,0.981,7,3.9,"","Thorvald Meyers gate","Dælenenga"],["cinema-n361368848","n361368848","cinema","","Ringen Kino","gamle-oslo","w1031708945",[-879.1,873.1,-879.2,856.1],0.029,0.735,11,1.9,"Mo-Sa 11:00-21:30; Su 12:00-21:30","Toftes gate","Dælenenga"],["hardware-n615209016","n615209016","hardware","","Jernie Ringnes park","gamle-oslo","w756761754",[-940.7,859.1,-969.3,859.3],0.017,0.402,11,1.9,"Mo-Fr 10:00-20:00, Sa 10:00-18:00","","Dælenenga"],["swim-w1347930048","w1347930048","swim","","Tøyenbadet","gamle-oslo","w1347930048",[104.7,1833.2,92.5,1897.3],0.67,0.869,11,6.4,"Mo-Fr 07:00-19:30, Sa-Su 10:00-16:30","","Lille Tøyen hageby"],["bank-n9272824901","n9272824901","bank","","Sparebank 11 SR-Bank Ensjø","gamle-oslo","w1030902701",[660.2,2504.1,647.1,2487.6],0.407,0.881,10,4.9,"","","Ensjø"]],"churches":[["church-113067814","w113067814","Paulus kirke","gamle-oslo",113067814,{"c":[-1021.2,1117.85],"u":[0.9999,-0.0169]},[-18.07,24.18,-2.96,2.96],"a1",2.96,"","Grünerløkka","Mo-Su 10:00-16:00"],["church-111376996","w111376996","Grønland kirke","gamle-oslo",111376996,{"c":[-501,2816.03],"u":[-0.3634,-0.9316]},[-19.23,25.43,-2.96,2.96],"a1",2.96,"","Enerhaugen","Mo-Su 10:00-16:00"],["church-70483492","w70483492","Sofienberg kirke","gamle-oslo",70483492,{"c":[-586.8,1557.69],"u":[-0.4913,0.871]},[-15.66,21.93,-4.14,4.14],"a1",4.14,"","Sofienberg","Mo-Su 10:00-16:00"]],"extra":[["cafe-w61815190","w61815190","cafe","","Grefsenkollen restaurant","grefsen","w61815190",[1497.8,-2516.6,1518.1,-2486.6],0.392,0.613,9,4,"","Grefsenkollveien","Grefsenkollen"]]};if (typeof module === 'object' && module.exports) module.exports = data;else root.PLACES = data;})(typeof window === 'undefined' ? globalThis : window);
 </script><script>/* Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200, 3 Dec 2026: "Make it possible
  * to walk inside many more stores and buildings, and for stores and public stuff you implement, they should be at their actual
  * location"). The list is places-data.js (tools/make-places.cjs, from OpenStreetMap): each place is a room cut into the ground
@@ -32836,11 +32945,14 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
   // PLACES.list rows: [id, osm, kind, sub, name, patch ('' = the old square), building ('w…' id or the old square's index),
   //   edge [x0, s0, x1, s1], t0, t1, depth, doorA (metres along the edge from its t0 point), hours, street, area]
   // PLACES.churches rows: [id, osm, name, patch, landmark id, frame {c, u}, room [a0, a1, b0, b1], door side, door along, street]
+  // PLACES.extra rows: as the list's (places placed by hand in tools/make-places.cjs; they come after the churches)
   function decode(P) {
     if (!P) return [];
-    const out = (P.list || []).map(r => ({id: r[0], osm: r[1], kind: r[2], sub: r[3] || '', name: r[4], patch: r[5] || null, bkey: r[6],
-      edge: [[r[7][0], r[7][1]], [r[7][2], r[7][3]]], t: [r[8], r[9]], depth: r[10], doorA: r[11], hoursRaw: r[12] || '', street: r[13] || '', area: r[14] || ''}));
+    const row = r => ({id: r[0], osm: r[1], kind: r[2], sub: r[3] || '', name: r[4], patch: r[5] || null, bkey: r[6],
+      edge: [[r[7][0], r[7][1]], [r[7][2], r[7][3]]], t: [r[8], r[9]], depth: r[10], doorA: r[11], hoursRaw: r[12] || '', street: r[13] || '', area: r[14] || ''});
+    const out = (P.list || []).map(row);
     for (const r of P.churches || []) out.push({id: r[0], osm: r[1], kind: 'church', sub: '', name: r[2], patch: r[3], landmark: r[4], frame: r[5], room: r[6], side: r[7], doorA: r[8], street: r[9] || '', area: r[10] || '', hoursRaw: r[11] || ''});
+    for (const r of P.extra || []) out.push(row(r));// hand-placed (Grefsenkollen restaurant, issue #212): last, so the others keep their order
     for (const p of out) {p.week = hours(p.hoursRaw) || hours(DEFAULT_HOURS[p.kind] || '');p.hoursText = hoursText(p.week);}
     return out;
   }
@@ -33184,7 +33296,9 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     let rl = minRl, rise = 0;for (let it = 0; it < 4; it++) {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);rl = clamp(Math.abs(rise) / .2, minRl, minRl + 6);}
     {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);}
     const o = Wd(aDoor, 0), q = Wd(aDoor, 1), grad = rise / rl, hw = half + .35;
-    floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
+    // (prep.ownEntrance: the module's own floor meets the door at the room's height: a flat walk floor through the door, not drawn.)
+    if (prep.ownEntrance) floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .3), Wd(aDoor + hw, .3), Wd(aDoor + hw, -1.2), Wd(aDoor - hw, -1.2)], y: floorY, ceilingHeight: Infinity, surfaceKind: 'wood'});
+    else floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
     // The front with the door gap, the linings (the building's own walls are round the notch already).
     const FT = .14;
     obstacles.push(rect(-.06, aDoor - half, -.08, FT, -.5, H), rect(aDoor + half, W + .06, -.08, FT, -.5, H));
@@ -33287,6 +33401,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     for (const prep of preps) {
       const p = prep.p, K = KINDS[p.kind];let floorY = null, top = null;
       if (prep.floorRel !== undefined && District && prep.patch) {const d = doorOf(prep), w = toW(d[0], d[1]);floorY = world.heightWorld(w.x, w.z) - District.height(prep.patch, d[0], d[1]) + prep.floorRel;}
+      if (typeof prep.floorAt === 'function') floorY = prep.floorAt(world);// a room set by its own module (the Grefsenkollen café: the terrace's height)
       if (prep.landmark) {const c = prep.landmark.c, w = toW(c[0], c[1]);top = (world.yLocal ? world.yLocal(c[0], c[1]) : world.heightWorld(w.x, w.z)) + prep.landmark.eave;}
       else if (prep.bldg && Number.isFinite(prep.bldg.top)) top = prep.bldg.top;
       const P = plan(prep, {toWorld: (x, s) => toW(x, s), height: world.heightWorld, top, floorY});
@@ -33341,8 +33456,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       if (rt !== null && rt > H + .05) fills.push([R.prep.bldg, R.prep.frame.P0, R.prep.frame.P1, R.plan.floorY + H]);
       // The entrance slab: from the door down (or up) to the street.
       const {rise, rl} = R.plan, hw = half + .35, yEnd = -rise + .02;
-      q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);
-      for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
+      if (!R.prep.ownEntrance) q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);// (prep.ownEntrance: the module's own floor meets the door)
+      if (!R.prep.ownEntrance) for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
       // The sign: a slot in the sign canvas.
       const sw = Math.min(W - .5, 5.5), sh = Math.min(.62, H - gTop - .12), yc = (gTop + H) / 2;signSlots.push(R);
       R.signQuad = [[W / 2 - sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc + sh / 2], [W / 2 - sw / 2, -.075, yc + sh / 2]];R.signAspect = sw / sh;
@@ -38806,12 +38921,12 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   if (window.GameOsloS) window.GameOsloS.prepare(DISTRICTS);
   // The tunnels under Oslo (issue #188): the open hatch outside the 7-Eleven in Storgata is cut out of the ground.
   if (window.GameUnderground && DISTRICTS.length) window.GameUnderground.prepare(DISTRICTS);
-  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js, so the patch's plain block goes.
-  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS);
   // Holmenkollen (issue #193): the ski jump, the chapel and the hotel are modelled by holmenkollen-model.js; the ground under the landing hill takes its profile.
   if (window.HolmenkollenModel && window.HOLMENKOLLEN && window.SkiJump) window.HolmenkollenModel.prepare(DISTRICTS, window.HOLMENKOLLEN, window.District, window.SkiJump.hill(window.HOLMENKOLLEN.jump).groundY);
   // Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200): their rooms are cut in now.
   const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District) : [];
+  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js (round the café room the places cut, issue #212), so the patch's plain block goes.
+  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
   const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES) : null;
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
@@ -38921,7 +39036,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
     setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
-  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights}) : null;
+  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights, lightDirector: light}) : null;
   // Holmenkollen (issue #193): Holmenkollbakken (the lift, the platform, the in-run, the landing hill, the stands), ski jumping, the chapel, the hotel.
   const skijump = window.GameSkiJump ? window.GameSkiJump.create({T, lib, world, nightLights, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
     lobby: () => mp ? [...mp.remotes.values()] : [], myName: () => mp ? mp.net.name : 'You',
