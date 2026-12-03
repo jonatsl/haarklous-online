@@ -47,11 +47,12 @@ test('high view: the west\'s street lamps for the night field (every car street,
   if (main >= 0 && street >= 0) assert.ok(lp.info[main * 3] > lp.info[street * 3], 'a main road lamp is bigger (it stays bright far away)');
 });
 
-test('night: far windows thin out more beyond 2 km; side streets\' far lamps grow fainter, main roads\' do not', () => {
+test('night: far windows thin out more beyond 2 km; side streets\' far lamps grow fainter, main roads\' less; far lamps are small, dim points', () => {
   const src = NL.create.toString();// (the shader lives in the module's text)
   const all = require('node:fs').readFileSync(path.join(ROOT, 'night-lights.js'), 'utf8');
-  assert.match(all, /pow\(900\.0 \/ dist, 1\.5\)\) \* \(1\.0 - \.85 \* smoothstep\(1500\.0, 5000\.0, dist\)/, 'far windows: whole buildings drop out');
-  assert.match(all, /pow\(1400\.0 \/ dist, 1\.6\) : pow\(3500\.0 \/ dist, 1\.2\)/, 'far lamps thin out, main roads less');
+  assert.match(all, /pow\(750\.0 \/ dist, 1\.5\)\) \* \(1\.0 - \.85 \* smoothstep\(1500\.0, 5000\.0, dist\)/, 'far windows: whole buildings drop out');
+  assert.match(all, /pow\(1000\.0 \/ dist, 1\.6\) : pow\(2500\.0 \/ dist, 1\.2\)/, 'far lamps thin out, main roads less');
+  assert.match(all, /if \(abs\(kind - 3\.0\) < \.5\) k \*= 1\.0 - \.4 \* smoothstep\(500\.0, 2000\.0, dist\)/, 'far lamps dimmer: small points, not white blobs (issue #237)');
   assert.match(all, /aInfo\.x < 2\.0\) k \*= 1\.0 - \.45 \* smoothstep/);
   assert.match(all, /!f\.userData\.off/, 'a field can be left off (a built west tile\'s lamps once the whole west has its own)');
   assert.ok(src.length > 0);

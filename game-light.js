@@ -202,8 +202,10 @@
               diffuseColor.rgb *= 1.0 - .4 * win * wall * wlFade;
               #ifdef WL_FAR
               if (uWlNight > .002) {
-                float wh = wlHash(wc * vec2(1.0, 7.13) + floor(vWlPos.xz / 61.0) * 3.71);
-                totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .24) * win * wall * uWlNight * .5;
+                // (issue #237: far away fewer lit and dimmer, and whole 61 m squares dark, so the far city is not an even carpet)
+                float wh = wlHash(wc * vec2(1.0, 7.13) + floor(vWlPos.xz / 61.0) * 3.71), wlD = distance(vWlPos, cameraPosition);
+                float wlShare = .24 * (1.0 - .55 * smoothstep(1200.0, 5000.0, wlD)) * step(.35 * smoothstep(700.0, 2500.0, wlD), wlHash(floor(vWlPos.xz / 61.0) + vec2(5.3, 1.7)));
+                totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, wlShare) * win * wall * uWlNight * .5 * (1.0 - .45 * smoothstep(1500.0, 6000.0, wlD));
               }
               #endif
             }

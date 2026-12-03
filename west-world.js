@@ -486,7 +486,8 @@
       const storeys = Math.max(1, Math.round(b.h / 3)), n = Math.min(10, Math.max(1, Math.round(b.L * b.W * storeys / 260))), g = yAt(b.x, b.s), ca = Math.cos(b.a), sa = Math.sin(b.a);
       for (let q = 0; q < n; q++) {
         const r = hash(k * 100003 + i * 37 + q * 3), u = (hash(k * 7919 + i * 31 + q) - .5) * b.L, side = r < .5 ? -1 : 1, v = side * (b.W / 2 + .7), y = g + 1.6 + Math.floor(hash(i * 13 + q + k) * storeys) * 3;
-        const c = WARM[q % 3];pos.push(b.x + u * ca - v * sa, y, b.s + u * sa + v * ca);col.push(c[0] * 1.5, c[1] * 1.5, c[2] * 1.5);info.push(1.6, hash(k * 31 + i * 7 + q * 101), 4);
+        // (the box's own number in the size's decimals: far away whole buildings drop out, NightLights.windowLights, issue #237)
+        const c = WARM[q % 3];pos.push(b.x + u * ca - v * sa, y, b.s + u * sa + v * ca);col.push(c[0] * 1.5, c[1] * 1.5, c[2] * 1.5);info.push(1.5 + .0098 * hash(k * 7919 + i * 13 + 5), hash(k * 31 + i * 7 + q * 101), 4);
       }
     }));
     if (pos.length) lights.addField({pos, col, info, far: true, name: 'Night lights (west, far)'});

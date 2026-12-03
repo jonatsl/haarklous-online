@@ -137,11 +137,11 @@
       // (issue #237: a window's building drops out as a whole: its number is in the size's decimals, see windowLights)
       float kind = aInfo.z, thin = kind > 4.5 ? min(1.0, pow(1200.0 / dist, 1.8)) : kind > 3.5 ? 1.0 - .5 * smoothstep(500.0, 1500.0, dist) : 1.0;
       float on = uOn * step(aInfo.y, uShare * thin);
-      if (kind > 3.5 && kind < 4.5) on *= step(fract(aInfo.x * 100.0 + .001), min(1.0, pow(900.0 / dist, 1.5)) * (1.0 - .85 * smoothstep(1500.0, 5000.0, dist)));
+      if (kind > 3.5 && kind < 4.5) on *= step(fract(aInfo.x * 100.0 + .001), min(1.0, pow(750.0 / dist, 1.5)) * (1.0 - .85 * smoothstep(1500.0, 5000.0, dist)));
       // A street's far lamps thin out too (kind 3 + 0.45 × the street's number): whole streets drop out, not single lamps, so the
-      // street pattern stays (issue #237): (1.4 km / distance)^1.6 of the side streets, (3.5 km / distance)^1.2 of the main roads
+      // street pattern stays (issue #237): (1 km / distance)^1.6 of the side streets, (2.5 km / distance)^1.2 of the main roads
       // (bigger lamps), (0.7 km / distance)^1.6 of the park paths (smaller: the parks stay dark far away).
-      if (abs(kind - 3.0) < .5) on *= step(clamp((kind - 3.0) / .45, 0.0, 1.0), aInfo.x < 1.7 ? pow(700.0 / dist, 1.6) : aInfo.x < 2.0 ? pow(1400.0 / dist, 1.6) : pow(3500.0 / dist, 1.2));
+      if (abs(kind - 3.0) < .5) on *= step(clamp((kind - 3.0) / .45, 0.0, 1.0), aInfo.x < 1.7 ? pow(700.0 / dist, 1.6) : aInfo.x < 2.0 ? pow(1000.0 / dist, 1.6) : pow(2500.0 / dist, 1.2));
       // Near field: gone at the near pass's end. Far field: street lamps (kind 3) only beyond it (the near field shows them there);
       // windows need no fade, the near pass's own buildings cover their points.
       float fade = uMode < .5 ? 1.0 - smoothstep(uFar * .86, uFar * .99, dist) : abs(kind - 3.0) < .5 ? smoothstep(uFar * .86, uFar * .99, dist) : 1.0;
@@ -155,8 +155,10 @@
       // ribbons of light across the city (issue #228).
       if (abs(kind - 3.0) < .5 && aInfo.x < 2.0) k *= 1.0 - .45 * smoothstep(1500.0, 6000.0, dist);
       // The city kilometres off is a fine dust, dimmer than the streets below you (the owner's photo): all but the red aviation
-      // lights and the main roads' lamps fade by half from 1.5 km to 6 km.
-      if (abs(kind - 1.0) > .5 && !(abs(kind - 3.0) < .5 && aInfo.x >= 2.0)) k *= 1.0 - .5 * smoothstep(1500.0, 6000.0, dist);
+      // lights fade by half from 1.5 km to 6 km, and the far street lamps by 40 % more from 0.5 km to 2 km (issue #237: the main
+      // roads were white bands, the lamps white blobs; in the photo they are small points, the roads faint rows).
+      if (abs(kind - 1.0) > .5) k *= 1.0 - .5 * smoothstep(1500.0, 6000.0, dist);
+      if (abs(kind - 3.0) < .5) k *= 1.0 - .4 * smoothstep(500.0, 2000.0, dist);
       if (dist > 1500.0) k *= .82 + .18 * sin(uTime * 2.3 + position.x * 1.7 + position.z * .9);// the air shimmers far away
       vC = aCol * k;gl_PointSize = k > .002 ? min(size * 3.0, 110.0) : 0.0;
     }`;
