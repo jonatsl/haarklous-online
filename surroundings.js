@@ -757,7 +757,8 @@
         for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }
       yield* streetClassSteps(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));
-      if (wood) {ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = .05;for (const a of d.areas) if (a.k === 'wood') ring(a.o, '#000');ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';}
+      // (and the buildings .84: seen from far, a block's walls and shadows keep a share of the snow off it)
+      if (wood) {ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = .05;for (const a of d.areas) if (a.k === 'wood') ring(a.o, '#000');ctx.globalAlpha = .16;for (const b of d.buildings) ring(b.ring.flat(), '#000');ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';}
       return c;
     }
     // Ground on a regular grid with normals from the height data itself, so neighbouring tiles light the same at their seams.

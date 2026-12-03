@@ -143,6 +143,9 @@
       // A side street's lamps grow fainter far away, the main roads' (bigger lamps) stay bright: Ring 3 and the big roads read as
       // ribbons of light across the city (issue #228).
       if (abs(kind - 3.0) < .5 && aInfo.x < 2.0) k *= 1.0 - .45 * smoothstep(1500.0, 6000.0, dist);
+      // The city kilometres off is a fine dust, dimmer than the streets below you (the owner's photo): all but the red aviation
+      // lights and the main roads' lamps fade a little more beyond 2 km.
+      if (abs(kind - 1.0) > .5 && !(abs(kind - 3.0) < .5 && aInfo.x >= 2.0)) k *= 1.0 - .35 * smoothstep(2000.0, 7000.0, dist);
       if (dist > 1500.0) k *= .82 + .18 * sin(uTime * 2.3 + position.x * 1.7 + position.z * .9);// the air shimmers far away
       vC = aCol * k;gl_PointSize = k > .002 ? min(size * 3.0, 110.0) : 0.0;
     }`;

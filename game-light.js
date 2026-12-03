@@ -157,6 +157,7 @@
             #ifdef DOUBLE_SIDED
               wlNw *= faceDirection;// the side you see (the hills' and roofs' triangles may face down)
             #endif
+            float wlCover = 0.0;
             #ifdef WL_SNOW
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
@@ -172,11 +173,13 @@
                 // (the share of street in a texel, also where many streets are averaged far away; .93–.97 is forest: it stays dark)
                 float a = diffuseColor.a, fRoad = clamp((1.0 - a) / .45, 0.0, 1.0) * (1.0 - smoothstep(.9, .92, a)), fWood = smoothstep(.91, .93, a) * (1.0 - smoothstep(.965, .985, a));
                 cover *= (1.0 - .85 * fRoad) * (1.0 - .75 * fWood);
+                // kilometres off the snow lets the map show through a little (walls, yards and trees between the roofs): no pale flat land
+                cover *= 1.0 - .35 * smoothstep(3000.0, 9000.0, distance(vWlPos.xz, cameraPosition.xz));
                 snowC = mix(snowC, vec3(.42, .43, .45), fRoad * .5);
               #endif
               snowC *= 1.0 - .5 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
               diffuseColor.rgb = mix(diffuseColor.rgb, snowC, cover);
-              roughnessFactor = mix(roughnessFactor, .72, cover);
+              roughnessFactor = mix(roughnessFactor, .72, cover);wlCover = cover;
             }
             #endif
             #ifdef WL_LAMPS
@@ -198,7 +201,8 @@
             #endif
             // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 20 m off
             // and more are lit by the sky alone. After the lamp pools above, so they keep their light.
-            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .8 * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
+            // (snow keeps a little more: under the town's lit clouds the snowy roofs and gardens below a hill stay grey, as in the photo)
+            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - (.8 - .25 * wlCover) * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
           }`);
       };
       mat.customProgramCacheKey = () => prevKey() + key;

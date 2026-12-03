@@ -7284,7 +7284,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }
       yield* streetClassSteps(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));
-      if (wood) {ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = .05;for (const a of d.areas) if (a.k === 'wood') ring(a.o, '#000');ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';}
+      // (and the buildings .84: seen from far, a block's walls and shadows keep a share of the snow off it)
+      if (wood) {ctx.globalCompositeOperation = 'destination-out';ctx.globalAlpha = .05;for (const a of d.areas) if (a.k === 'wood') ring(a.o, '#000');ctx.globalAlpha = .16;for (const b of d.buildings) ring(b.ring.flat(), '#000');ctx.globalAlpha = 1;ctx.globalCompositeOperation = 'source-over';}
       return c;
     }
     // Ground on a regular grid with normals from the height data itself, so neighbouring tiles light the same at their seams.
@@ -23197,6 +23198,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
             #ifdef DOUBLE_SIDED
               wlNw *= faceDirection;// the side you see (the hills' and roofs' triangles may face down)
             #endif
+            float wlCover = 0.0;
             #ifdef WL_SNOW
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
@@ -23212,11 +23214,13 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
                 // (the share of street in a texel, also where many streets are averaged far away; .93–.97 is forest: it stays dark)
                 float a = diffuseColor.a, fRoad = clamp((1.0 - a) / .45, 0.0, 1.0) * (1.0 - smoothstep(.9, .92, a)), fWood = smoothstep(.91, .93, a) * (1.0 - smoothstep(.965, .985, a));
                 cover *= (1.0 - .85 * fRoad) * (1.0 - .75 * fWood);
+                // kilometres off the snow lets the map show through a little (walls, yards and trees between the roofs): no pale flat land
+                cover *= 1.0 - .35 * smoothstep(3000.0, 9000.0, distance(vWlPos.xz, cameraPosition.xz));
                 snowC = mix(snowC, vec3(.42, .43, .45), fRoad * .5);
               #endif
               snowC *= 1.0 - .5 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
               diffuseColor.rgb = mix(diffuseColor.rgb, snowC, cover);
-              roughnessFactor = mix(roughnessFactor, .72, cover);
+              roughnessFactor = mix(roughnessFactor, .72, cover);wlCover = cover;
             }
             #endif
             #ifdef WL_LAMPS
@@ -23238,7 +23242,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
             #endif
             // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 20 m off
             // and more are lit by the sky alone. After the lamp pools above, so they keep their light.
-            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .8 * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
+            // (snow keeps a little more: under the town's lit clouds the snowy roofs and gardens below a hill stay grey, as in the photo)
+            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - (.8 - .25 * wlCover) * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
           }`);
       };
       mat.customProgramCacheKey = () => prevKey() + key;
@@ -23531,6 +23536,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       // A side street's lamps grow fainter far away, the main roads' (bigger lamps) stay bright: Ring 3 and the big roads read as
       // ribbons of light across the city (issue #228).
       if (abs(kind - 3.0) < .5 && aInfo.x < 2.0) k *= 1.0 - .45 * smoothstep(1500.0, 6000.0, dist);
+      // The city kilometres off is a fine dust, dimmer than the streets below you (the owner's photo): all but the red aviation
+      // lights and the main roads' lamps fade a little more beyond 2 km.
+      if (abs(kind - 1.0) > .5 && !(abs(kind - 3.0) < .5 && aInfo.x >= 2.0)) k *= 1.0 - .35 * smoothstep(2000.0, 7000.0, dist);
       if (dist > 1500.0) k *= .82 + .18 * sin(uTime * 2.3 + position.x * 1.7 + position.z * .9);// the air shimmers far away
       vC = aCol * k;gl_PointSize = k > .002 ? min(size * 3.0, 110.0) : 0.0;
     }`;
