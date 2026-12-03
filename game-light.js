@@ -160,7 +160,7 @@
             #ifdef WL_SNOW
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
-              float cover = smoothstep(nz - .07, nz + .07, uWlSnow * 1.5 - .16) * smoothstep(.45, .82, wlNw.y);// (from 0.6 on no bare holes: they read as dark smudges)
+              float cover = smoothstep(nz - .07, nz + .07, max(uWlSnow * 1.5 - .16, smoothstep(.5, .62, uWlSnow) * 1.1)) * smoothstep(.45, .82, wlNw.y);// (from 0.62 on no bare holes at all: they read as dark smudges)
               vec3 snowC = vec3(.80, .83, .88) * (.93 + .07 * wlNoise(vWlPos.xz * 13.0));
               #ifdef WL_GROUND
                 cover *= 1.0 - .7 * cRoad - .3 * (cPave + cKerb);// the driven road keeps the least; the pavements a little less than grass
