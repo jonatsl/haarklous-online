@@ -288,9 +288,12 @@
       sh.fragmentShader = 'varying vec3 vTint;varying float vTown;uniform float uPhoto;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
         vec4 sampledDiffuseColor = texture2D(map, vMapUv);float inMap = uPhoto * step(abs(vMapUv.x - .5), .5) * step(abs(vMapUv.y - .5), .5);
         diffuseColor.rgb *= mix(mix(vTint, sampledDiffuseColor.rgb * .46, vTown), sampledDiffuseColor.rgb * .46, inMap);
+        diffuseColor.a = mix(.95, 1.0, smoothstep(.2, .6, max(vTown, inMap)));// (forest: GameLight's far snow leaves it dark, issue #228)
         #endif`);
     };
     landMat.customProgramCacheKey = () => 'farLand1';
+    // Under snow the forests out to the horizon (Nordmarka, the ridges) stay dark green-grey, not one pale flat land (issue #228).
+    landMat.userData.farGround = true;
     function setHorizonMap(tex) {horizonMat.map = landMat.map = tex;horizonMat.needsUpdate = landMat.needsUpdate = true;landPhoto.value = tex === horizonImgTex ? 1 : 0;}
     let apronBox = null;
     // The flat land beyond the terrain data lies below the lowest ground in the data, so it never floats above the real ground
@@ -342,7 +345,9 @@
       }
       const geo = new T.BufferGeometry();geo.setAttribute('position', new T.BufferAttribute(pos, 3));geo.setAttribute('uv', new T.BufferAttribute(uv, 2));geo.setIndex(index);geo.computeVertexNormals();
       if (FL) landTint(geo);
-      const apron = new T.Mesh(geo, FL ? landMat : horizonMat);apron.name = 'Terrain (apron)';apron.receiveShadow = true;geoFar.add(apron);
+      // In 3 × 3 pieces (the same number of cells each way), so the pieces behind you are not drawn (issue #228: about half of its
+      // 140,000 triangles saved, from the hills too).
+      for (const part of splitCells(geo, index, nx, nz, 3)) {const apron = new T.Mesh(part, FL ? landMat : horizonMat);apron.name = 'Terrain (apron)';apron.receiveShadow = true;geoFar.add(apron);}
       apronBox = {x0: xt[0], x1: xt[nx - 1], s0: zt[0], s1: zt[nz - 1]};
     }
     if (FL) farLandMeshes();
@@ -350,6 +355,18 @@
     horizon.rotation.x = -Math.PI / 2;horizon.position.y = BASE_Y - .5;geoFar.add(horizon);
     const fjord = new T.Mesh(new T.PlaneGeometry(7000, 6000), new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .18, metalness: .15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));fjord.material.userData.noSnow = true;
     fjord.rotation.x = -Math.PI / 2;fjord.position.set(-600, horizon.position.y + 2, 6200);if (!FL) geoFar.add(fjord);// (the far land has the real fjord)
+    // A grid mesh's cells (two triangles each, from index) in n × n pieces by their grid column and row, each piece with only its
+    // own vertices (copies of every attribute), so each has its own bounds for frustum culling.
+    function splitCells(geo, index, nx, nz, n) {
+      const parts = [...Array(n * n)].map(() => []);
+      for (let t = 0; t < index.length; t += 6) {const a = index[t], i = a % nx, j = (a - i) / nx;parts[Math.min(n - 1, Math.floor(i * n / (nx - 1))) + n * Math.min(n - 1, Math.floor(j * n / (nz - 1)))].push(...index.slice(t, t + 6));}
+      return parts.filter(p => p.length).map(p => {
+        const map = new Map(), idx = new Uint32Array(p.length);for (let k = 0; k < p.length; k++) {let v = map.get(p[k]);if (v === undefined) {v = map.size;map.set(p[k], v);}idx[k] = v;}
+        const g = new T.BufferGeometry();
+        for (const [name, at] of Object.entries(geo.attributes)) {const w = at.itemSize, arr = new Float32Array(map.size * w);for (const [o, v] of map) for (let c = 0; c < w; c++) arr[v * w + c] = at.array[o * w + c];g.setAttribute(name, new T.BufferAttribute(arr, w));}
+        g.setIndex(new T.BufferAttribute(idx, 1));g.computeBoundingSphere();return g;
+      });
+    }
     // Each vertex of the far land: its forest colour (a little varied) and how built-up it is.
     function landTint(geo) {
       const P = geo.attributes.position, n = P.count, tint = new Float32Array(n * 3), town = new Float32Array(n), c = new T.Color(), a = new T.Color(0x2f4027), b = new T.Color(0x45573a);

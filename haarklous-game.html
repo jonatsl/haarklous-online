@@ -5909,11 +5909,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
 
     // ---------- The high view (issue #228): Grefsenkollen, Holmenkollen's tower, a helicopter, the Barcode's top floor ----------
     // High up (highNow) the west's buildings are shown as boxes with their hip roofs in two instanced meshes: every building of the
-    // tiles within HIGH_REACH m, the big ones beyond (the meshes are filled again when a tile crosses that line or is built or
+    // tiles within FULL_REACH m, all but the small ones (sheds, garages: under a pixel there) out to HIGH_REACH, the big ones beyond (the meshes are filled again when a tile crosses that line or is built or
     // dropped); and every tile is painted once, nearest first and a few ms a frame, into one map texture for the shared coarse
     // ground (the drawn map at 3.1 m a pixel: single streets and blocks read from the hill). Each tile's decoded data goes past the
     // onHigh listeners on the way (the street lamps at night), then {done: true}.
-    const HIGH_REACH = 5500, AT = atlasLayout(W), totalBoxes = S.reduce((n, A) => n + (A.boxes ? A.boxes.count : 0), 0), CAP = Math.max(1, totalBoxes);
+    const FULL_REACH = 2500, HIGH_REACH = 5500, SMALL_AREA = 90, AT = atlasLayout(W), totalBoxes = S.reduce((n, A) => n + (A.boxes ? A.boxes.count : 0), 0), CAP = Math.max(1, totalBoxes);
     const wallBox = (() => {// a box without its bottom (10 triangles), its flat roof dark grey
       const g = new T.BoxGeometry(1, 1, 1);g.translate(0, .5, 0);g.clearGroups();const N = g.attributes.normal, c = [], keep = [], idx = g.index.array;
       for (let i = 0; i < N.count; i++) {const top = N.getY(i) > .9;c.push(top ? .5 : 1, top ? .49 : 1, top ? .48 : 1);}
@@ -5928,12 +5928,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const all = new T.InstancedMesh(wallBox, boxMat, CAP), roofs = new T.InstancedMesh(hipGeo, boxMat, CAP);
     all.name = 'Buildings (west, high view)';roofs.name = 'Roofs (west, high view)';
     for (const m of [all, roofs]) {m.setColorAt(0, new T.Color(1, 1, 1));m.count = 0;m.visible = false;m.frustumCulled = false;m.userData.noMerge = true;K.geoFar.add(m);}
-    // A tile's boxes and roofs, kept: matrices, colours, and which are big (shown beyond HIGH_REACH too).
+    // A tile's boxes and roofs, kept: matrices, colours, and their size class (0 small, 1 middle, 2 big: shown beyond HIGH_REACH too).
     function fillTile(A) {
       const list = WT.farBoxes(W, A.t), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
       const box = {m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3), big: new Uint8Array(list.length), n: 0}, roof = {m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3), big: new Uint8Array(list.length), n: 0};
       list.forEach((b, i) => {
-        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003}), isBig = b.h >= BIG_H || b.L * b.W >= BIG_AREA ? 1 : 0;
+        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003}), isBig = b.h >= BIG_H || b.L * b.W >= BIG_AREA ? 2 : b.L * b.W >= SMALL_AREA ? 1 : 0;
         // (6 m into the ground: the coarse ground under it lies a little low)
         q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 6, b.s), q, sc.set(Math.max(1, b.L), b.h + 6, Math.max(1, b.W)));m.toArray(box.m, box.n * 16);
         K.city.farColour(look.upper, col.set(look.tint)).toArray(box.c, box.n * 3);box.big[box.n++] = isBig;
@@ -5944,11 +5944,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       });
       A.hv = {box, roof};A.hvKey = -1;
     }
-    // Fill the two meshes from the kept tiles: 0 a built tile (its own buildings show), 1 its big buildings, 2 all of them.
-    const hvKey = (A, x, s) => A.level === 2 ? 0 : dist(A, x, s) < HIGH_REACH ? 2 : 1;
+    // Fill the two meshes from the kept tiles: 0 a built tile (its own buildings show), 1 its big buildings, 2 all but the small, 3 all.
+    const hvKey = (A, x, s) => {if (A.level === 2) return 0;const d = dist(A, x, s);return d < FULL_REACH ? 3 : d < HIGH_REACH ? 2 : 1;};
     function compact(x, s) {
       let a = 0, r = 0;const AM = all.instanceMatrix.array, AC = all.instanceColor.array, RM = roofs.instanceMatrix.array, RC = roofs.instanceColor.array;
-      const put = (src, M, Cc, at, key) => {let n = at;for (let i = 0; i < src.n; i++) {if (key < 2 && !src.big[i]) continue;M.set(src.m.subarray(i * 16, i * 16 + 16), n * 16);Cc.set(src.c.subarray(i * 3, i * 3 + 3), n * 3);n++;}return n;};
+      const put = (src, M, Cc, at, key) => {let n = at;for (let i = 0; i < src.n; i++) {if (src.big[i] < 3 - key) continue;M.set(src.m.subarray(i * 16, i * 16 + 16), n * 16);Cc.set(src.c.subarray(i * 3, i * 3 + 3), n * 3);n++;}return n;};
       for (const A of S) {const key = A.hvKey = hvKey(A, x, s);if (!A.hv || !key) continue;a = put(A.hv.box, AM, AC, a, key);r = put(A.hv.roof, RM, RC, r, key);}
       all.count = a;roofs.count = r;for (const o of [all, roofs]) {o.instanceMatrix.needsUpdate = true;o.instanceColor.needsUpdate = true;}
     }
@@ -6815,9 +6815,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       sh.fragmentShader = 'varying vec3 vTint;varying float vTown;uniform float uPhoto;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
         vec4 sampledDiffuseColor = texture2D(map, vMapUv);float inMap = uPhoto * step(abs(vMapUv.x - .5), .5) * step(abs(vMapUv.y - .5), .5);
         diffuseColor.rgb *= mix(mix(vTint, sampledDiffuseColor.rgb * .46, vTown), sampledDiffuseColor.rgb * .46, inMap);
+        diffuseColor.a = mix(.95, 1.0, smoothstep(.2, .6, max(vTown, inMap)));// (forest: GameLight's far snow leaves it dark, issue #228)
         #endif`);
     };
     landMat.customProgramCacheKey = () => 'farLand1';
+    // Under snow the forests out to the horizon (Nordmarka, the ridges) stay dark green-grey, not one pale flat land (issue #228).
+    landMat.userData.farGround = true;
     function setHorizonMap(tex) {horizonMat.map = landMat.map = tex;horizonMat.needsUpdate = landMat.needsUpdate = true;landPhoto.value = tex === horizonImgTex ? 1 : 0;}
     let apronBox = null;
     // The flat land beyond the terrain data lies below the lowest ground in the data, so it never floats above the real ground
@@ -6869,7 +6872,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       }
       const geo = new T.BufferGeometry();geo.setAttribute('position', new T.BufferAttribute(pos, 3));geo.setAttribute('uv', new T.BufferAttribute(uv, 2));geo.setIndex(index);geo.computeVertexNormals();
       if (FL) landTint(geo);
-      const apron = new T.Mesh(geo, FL ? landMat : horizonMat);apron.name = 'Terrain (apron)';apron.receiveShadow = true;geoFar.add(apron);
+      // In 3 × 3 pieces (the same number of cells each way), so the pieces behind you are not drawn (issue #228: about half of its
+      // 140,000 triangles saved, from the hills too).
+      for (const part of splitCells(geo, index, nx, nz, 3)) {const apron = new T.Mesh(part, FL ? landMat : horizonMat);apron.name = 'Terrain (apron)';apron.receiveShadow = true;geoFar.add(apron);}
       apronBox = {x0: xt[0], x1: xt[nx - 1], s0: zt[0], s1: zt[nz - 1]};
     }
     if (FL) farLandMeshes();
@@ -6877,6 +6882,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     horizon.rotation.x = -Math.PI / 2;horizon.position.y = BASE_Y - .5;geoFar.add(horizon);
     const fjord = new T.Mesh(new T.PlaneGeometry(7000, 6000), new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .18, metalness: .15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));fjord.material.userData.noSnow = true;
     fjord.rotation.x = -Math.PI / 2;fjord.position.set(-600, horizon.position.y + 2, 6200);if (!FL) geoFar.add(fjord);// (the far land has the real fjord)
+    // A grid mesh's cells (two triangles each, from index) in n × n pieces by their grid column and row, each piece with only its
+    // own vertices (copies of every attribute), so each has its own bounds for frustum culling.
+    function splitCells(geo, index, nx, nz, n) {
+      const parts = [...Array(n * n)].map(() => []);
+      for (let t = 0; t < index.length; t += 6) {const a = index[t], i = a % nx, j = (a - i) / nx;parts[Math.min(n - 1, Math.floor(i * n / (nx - 1))) + n * Math.min(n - 1, Math.floor(j * n / (nz - 1)))].push(...index.slice(t, t + 6));}
+      return parts.filter(p => p.length).map(p => {
+        const map = new Map(), idx = new Uint32Array(p.length);for (let k = 0; k < p.length; k++) {let v = map.get(p[k]);if (v === undefined) {v = map.size;map.set(p[k], v);}idx[k] = v;}
+        const g = new T.BufferGeometry();
+        for (const [name, at] of Object.entries(geo.attributes)) {const w = at.itemSize, arr = new Float32Array(map.size * w);for (const [o, v] of map) for (let c = 0; c < w; c++) arr[v * w + c] = at.array[o * w + c];g.setAttribute(name, new T.BufferAttribute(arr, w));}
+        g.setIndex(new T.BufferAttribute(idx, 1));g.computeBoundingSphere();return g;
+      });
+    }
     // Each vertex of the far land: its forest colour (a little varied) and how built-up it is.
     function landTint(geo) {
       const P = geo.attributes.position, n = P.count, tint = new Float32Array(n * 3), town = new Float32Array(n), c = new T.Color(), a = new T.Color(0x2f4027), b = new T.Color(0x45573a);
