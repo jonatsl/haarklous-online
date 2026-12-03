@@ -266,6 +266,9 @@
   const toWorld = world.toWorld, heightAt = groundAt;
   const localHeadingToYaw = h => {const dx = Math.sin(h), ds = Math.cos(h), wx = dx * Math.cos(theta) + ds * Math.sin(theta), wz = -dx * Math.sin(theta) + ds * Math.cos(theta);return Math.atan2(-wx, -wz);};
   const VH = window.GameVehicles.create({T, lib, audio, heightAt, collision, worldFor});
+  // Drifting (issue #196, game-drift.js): tyre smoke and skid marks, and the road's grip from the weather (and snow lying on the ground).
+  const DRIFT = window.GameDrift, driftFx = DRIFT ? DRIFT.createFx({T, scene, heightAt, viewHeight: () => renderer.domElement.height}) : null, driftScore = DRIFT ? new DRIFT.Scorer() : null;
+  if (DRIFT) {VH.hooks.fx = driftFx;VH.hooks.grip = () => DRIFT.surfaceGrip(weather.state, (weather.state && weather.state.snowGround) || window.haarklousSnowGround || 0);}
   const vehicles = [];
   D.vehicles.cars.forEach(c => {const p = toWorld(c.x, c.s);vehicles.push(new VH.Car(p.x, p.z, localHeadingToYaw(c.heading), c.model));});
   {const p = toWorld(D.vehicles.motorcycle.x, D.vehicles.motorcycle.s);vehicles.push(new VH.Motorcycle(p.x, p.z, Math.PI / 2 + .3));}
@@ -855,7 +858,7 @@
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
     g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0});ownAv.update(dt, camera, false);
   }
-  function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : 'R2 throttle · L2 brake / reverse · Left stick steer · Right stick look · R3 / V first / third person · □ get off', v.aircraft || v.help ? 9 : 6);}
+  function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
   function tryDrive(v) {
     {const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);return;}}
     const i = vehicles.indexOf(v);if (v !== caravan) leaveGamePilot();
@@ -1450,7 +1453,7 @@
     const kx = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), ky = (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0);
     const input = {
       move: {x: st ? st.move.x : 0, y: st ? st.move.y : 0}, look: {x: st ? st.look.x : 0, y: st ? st.look.y : 0},
-      held: Object.assign({}, st?.buttons || {}), pressed: new Set(edges), released: new Set(released), r2: st ? st.run : 0, l2: st ? st.aim : 0, gamepad: Boolean(gp), mouse: {...mouse}
+      held: Object.assign({}, st?.buttons || {}), pressed: new Set(edges), released: new Set(released), r2: st ? st.run : 0, l2: st ? st.aim : 0, gamepad: Boolean(gp), pad: gp, mouse: {...mouse}
     };
     if (kx || ky) {input.move.x = kx;input.move.y = ky;}
     const map = {Space: 'cross', KeyC: 'circle', KeyE: 'square', KeyF: 'triangle', Escape: 'options', KeyM: 'touchpad', KeyG: 'gallery', KeyZ: 'prone', KeyR: 'reload', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ShiftLeft: 'l3', KeyQ: 'l1', KeyV: 'view', KeyY: 'share', KeyP: 'phone', KeyB: 'badges', KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren'};
@@ -1640,6 +1643,7 @@
     cullT -= dt;if (cullT <= 0) {cullT = .4;for (const v of vehicles) {const near = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < (v.cullDistance || 170);v.group.visible = near || v === player.vehicle;}remoteDyn = vehicles.some((v, i) => mp.remoteDriven(i));}
     vehicles.forEach((v, i) => {if (v === player.vehicle && player.mode === 'vehicle') return;if (mp.remoteDriven(i) || (gp && v === caravan)) return;if (!v.group.visible && Math.abs(v.speed || 0) < .01 && !v.aircraft) return;v.update(wdt, {});});
     if (fleet) fleet.tick(dt, camera, i => mp.occupied(i), player.vehicle);
+    if (driftFx) driftFx.update(dt, camera);
     beerT = Math.max(0, beerT - dt);mp.update(dt);if (remoteDyn) {remoteDyn = false;updateDynamic();}updatePilotAvatar(dt);thirdPersonTick(dt);if (player.mode === 'jumpseat' && skyd.ride) seatCamera();
     if (living) living.tick(dt, input, player, camera);// flat 501: chair in your hands, record player, TV, lava lamp, their sound
     if (rentals) rentals.tick(dt, player);jobs.tick(dt, {player, drunk: dl, camera});jobs.remoteTick(mp.remotes, vehicles, dt, camera);renderJobHud(crewTick());licTick(dt);if (jobs.phone.open) jobs.phone.render();
@@ -1801,7 +1805,7 @@
     const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
     // Construction machines: the arrow keys work as the right stick on a keyboard.
     const kb = (a, b) => (input.held[a] ? 1 : 0) - (input.held[b] ? 1 : 0), rx = Math.max(-1, Math.min(1, input.look.x + (v.site ? kb('right', 'left') : 0))), ry = Math.max(-1, Math.min(1, input.look.y + (v.site ? kb('down', 'up') : 0)));
-    v.update(dt, {throttle: input.r2, brake: input.l2, steer, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
+    v.update(dt, {throttle: input.r2, brake: input.l2, steer, handbrake: !!input.held.cross, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
     // Look around from the seat (right stick / mouse); the excavators use the right stick for the boom, so mouse only there.
     const tool = v.kind === 'excavator' || v.rightStickTool, lookX = tool ? 0 : input.look.x, lookY = tool ? 0 : input.look.y;
     // R3 / V: first ↔ third person (the construction-site machines cycle their own views in siteMachineView).
@@ -1809,7 +1813,7 @@
     if (player.third && !v.site) {
       // Third person: behind and above along the seat's heading (the excavator's cab, which swings), no roll, no drunk sway.
       const seat = v.seat();orbitInput(input, dt, !tool);fpHands(v, false);
-      chaseAt.x = v.x;chaseAt.y = v.y;chaseAt.z = v.z;chaseAt.yaw = seat.yaw;chaseCamera(dt, v.chaseRig || (v.chaseRig = CH.rigFor(v)), 'road', v.y, 70);
+      chaseAt.x = v.x;chaseAt.y = v.y;chaseAt.z = v.z;chaseAt.yaw = seat.yaw - (v.slip || 0) * .55;chaseCamera(dt, v.chaseRig || (v.chaseRig = CH.rigFor(v)), 'road', v.y, 70);// into a slide (issue #196)
     } else {
       player.lookYaw = (player.lookYaw || 0) - input.mouse.dx * .0024 * sensitivity.mouse - lookX * 2.2 * dt;player.lookPitch = Math.max(-1.2, Math.min(1, (player.lookPitch || 0) - input.mouse.dy * .0024 * sensitivity.mouse - lookY * 1.6 * dt));
       if (!input.mouse.dx && !lookX) player.lookYaw *= Math.max(0, 1 - dt * 1.2);
@@ -1821,6 +1825,14 @@
     }
     player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw;
     $('speedo').hidden = false;$('speedo').textContent = v.rental ? rentals.hud(v) : v.hud ? v.hud() : v.kind === 'excavator' ? `${(Math.abs(v.speed) * 3.6).toFixed(1)} km/h · bucket ${Math.round(v.load * 100)} %` : `${Math.round(Math.abs(v.speed) * 3.6)} km/h${v.kind === 'motorcycle' ? ` · gear ${v.gear} · ${Math.round(v.rpm / 100) * 100} rpm` : ''}`;
+    if (v.ds && driftScore) driftTick(v, dt, input);
+  }
+  // Drifting (issue #196): the score of the drift going on (on the speedometer), kroner and a record when it ends, the rumble.
+  function driftTick(v, dt, input) {
+    const r = driftScore.update(dt, v);DRIFT.rumble(input.pad, v.ds.level);
+    if (r && r.lost) notice(`💥 Drift lost (${r.points} points)`, 2);
+    else if (r) {const kr = DRIFT.pay(r.points), best = badges.record('drift', {points: r.points}).best, what = `Drift: ${r.points} points in ${r.seconds} s${best ? ' – your best' : ''}`;if (kr) earn(kr, what);else notice(`🌀 ${what}`, 2.5);}
+    if (driftScore.points > 0) $('speedo').textContent += ` · 🌀 ${Math.round(driftScore.points)}`;
   }
   // Construction-site machines (ported from the Unreal version, where the cabs were hard to see from): R3 / V cycles the
   // view from the cab, from outside (behind and above along the operator's heading; the mouse turns it round the machine)
@@ -2862,7 +2874,7 @@
   Object.assign(window.haarklousGame, {licences: lic, licBegin, licVehicle, openLicPlace, openLicPhone, schoolCar, schoolBike, LIC_SIGNS});
   Object.assign(window.haarklousGame, {police, policeCars});// issue #140
   Object.defineProperty(window.haarklousGame, 'licTest', {get: () => licTest});
-  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed});
+  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH});
   Object.assign(window.haarklousGame, {renderer, chase, orbit, toggleThird});Object.defineProperties(window.haarklousGame, {third: {get: () => player.third}, ownAvatar: {get: () => ownAv}, ownDrone: {get: () => ownDrone}});// third person (issue #129)
   // Minigolf (issue #114): paying, the bar's drinks (the same drunk effect as a beer), records and badges, the shared clock.
   if (mgl) {

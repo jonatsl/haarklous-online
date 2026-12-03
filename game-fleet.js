@@ -258,6 +258,7 @@
         const t = TYPES[rec.type], s = SHAPES[rec.type];
         super(p.x, p.z, yaw, 0, {lazy: true, length: t.L});this.fleetInit(rec);
         this.width = t.W;this.height = t.H;this.kind = t.kind;if (rec.type === 'lorry') this.radius = 1.25;
+        if (window.GameDrift) this.drift = window.GameDrift.PROFILES[rec.type] || window.GameDrift.DEFAULT;// how this body drifts (issue #196)
         this.roofY = (s.lorry ? 2.95 : t.H) + (rec.type === 'taxi' ? .26 : .08);this.signZ = (s.zA2 + s.zC2) / 2;// the taxi job's roof sign (game-jobs.js)
         // The shared interior sits behind this body's windscreen and at its window line.
         this.cab = {dy: s.belt - .92, dz: s.zA + .78};const {dy, dz} = this.cab;

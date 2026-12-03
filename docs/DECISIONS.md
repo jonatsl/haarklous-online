@@ -9,6 +9,7 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Car drifting (issue #196): ✕ / Space is the handbrake. Pull it in a turn and the back slides out; keep the throttle and the steering to hold the slide, let go of the steering (or steer the other way) to catch it. Strong cars can slide on the throttle alone. Rain, snow and ice give less grip. Tyre squeal, smoke, skid marks that fade, a little camera turn and controller rumble. A drift scores points (🌀 on the speedometer); a long one pays a few kroner. Lorries hardly slide. Badge 🌀 Sideways.
 - Beds: your spawn point (issue #185): □ beside your bed (17A, a flat you own, Rathkes gate 501) to sleep there; you start there and wake there after a knock-out in a mission; □ again resets it; 🛏 on the map.
 - Camouflage covers the whole body (issue #182): arms, legs, body, gloves and a balaclava; also the team clothes in team deathmatch.
 - No enemies on the map (issue #181): in the arena games, paintball and prop hunt the minimap and the big map do not show your enemies; team mates stay.
@@ -91,6 +92,22 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · Car drifting is easier (issue #196)
+- **What:** a slide model on top of the old car model. Normal driving is exactly as before (Node test: same numbers).
+  - **Handbrake:** ✕ on the controller, Space on the keyboard (it was free in a car). In a turn above about 18 km/h the back steps out at once. Hold the throttle and the steering to keep the slide; it does not spin out. Let go of the steering or steer the other way and the car straightens within about a second.
+  - **Throttle and lift-off:** strong cars (sedans, pickups, police cars) slide on full throttle with full steering. Lifting off the throttle hard in a fast turn gives a small kick.
+  - **Weather:** rain, sleet, snow and ice lower the grip (dry 1, rain about 0.7, snow about 0.5, ice 0.32). Snow lying on the ground also counts if the game has it (`weather.state.snowGround` or `window.haarklousSnowGround`).
+  - **Feedback:** tyre squeal, white tyre smoke, black skid marks that fade in 45 s, the third-person camera turns a little into the slide, rumble on the controller.
+  - **Which cars:** all cars (the fleet, the city cars, taxis, police cars). Each fleet type has its own feel; lorries hardly slide. Site machines, motorcycles and bikes are not changed.
+  - **Online:** other players see your car at its slip angle and see the smoke and the marks (the slip rides in the vehicle state; no Worker change).
+  - **Score:** the speedometer shows 🌀 and the points while you slide. A drift ends after about a second of driving straight. 500 points or more pays 5–60 kr. A crash during a drift loses the points. Badge 🌀 Sideways (one drift of 2000 points).
+- **Why:** issue #196, the owner: "Make car drifting easier."
+- **Decisions:** the handbrake is the free ✕ / Space button. The slide model only starts when you ask for it (handbrake, full throttle in a strong car, lift-off, or low grip), so normal city driving does not change. Smoke is one Points object and the marks are one mesh (a ring of 1400 quads), so there are no new draw calls per car.
+- **Where:** `game-drift.js` (new: the model, the grip, the score, the smoke and marks), `game-vehicles.js` (`Car.update` calls it, slip in the net state, the squeal), `game-fleet.js` and `game-police.js` (the feel per type), `game-audio.js` (the squeal), `game-badges.js` (record `drift`, badge `drift`), `game-main.js` (the handbrake button, the camera, the score, the rumble), `index.html` (the controls), `tests/drift.test.cjs`.
+- **Checked:** `node --test tests/drift.test.cjs` (straight and normal driving unchanged, handbrake slide and recovery, a 5 s held drift, counter-steer, power oversteer, lift-off, lorries, wet and snow grip, 60 s of random input, the score). In the browser (headless Chrome, a fake controller): a hatchback at the airstrip, handbrake in a turn, slip about 40° held for several seconds, skid marks and smoke behind it, "🌀" points on the speedometer, "Drift lost" when it hit a wall.
+- **Not checked:** a real DualShock 4 (rumble only with a fake pad); the drift seen by a second player online.
+- **Status:** branch `feat/drift-bikes-pennyboard`, not merged yet.
 
 ### 2026-12-03 · Sleep in a bed: your spawn point (issue #185)
 - **What:** like in Minecraft, a bed you may sleep in becomes your spawn point.

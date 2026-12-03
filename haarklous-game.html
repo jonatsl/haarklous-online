@@ -441,6 +441,7 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
         <dl class="controls small">
           <dt>Jumping</dt><dd>✕ / Space: tap for a small hop, hold for a high jump (about 1 m) · land on benches, crates, walls and car roofs (walk off the edge to drop down) · jump at a ledge up to chest height (1.6 m) and you pull yourself up · fences and railings up to about 1.2 m you jump over · shop counters, the water and high walls stay closed</dd>
           <dt>Motorcycle / car</dt><dd>□ get on/in · R2 throttle · L2 brake/reverse · left stick steer · right stick look · R3 / V first / third person (kept for the next vehicle) · police car: L3 / H blue lights, again for the siren, again off</dd>
+          <dt>Drifting (cars)</dt><dd>Hold ✕ / Space (handbrake) while you steer: the back slides out · throttle + steering into the turn hold the slide · let off or steer the other way to end it · strong cars slide in a hard turn at full throttle, and rain and snow make every car slide easier · a long drift pays a few kroner (🌀 on the speedometer)</dd>
           <dt>Police (Grønland)</dt><dd>Oslo politihus, Grønlandsleiret 44 (🚔 on the map): walk in through the glass doors, □ talk to the officer at the desk or take a queue ticket · behind the steel door: the glattceller – □ opens a cell door, □ on the hatch opens or closes it · Oslo fengsel (Botsen, 🔒) is behind the police station: □ opens the gates in the outer and inner wall, cross the yard to cell wing A, □ talk to the prison officer, □ open the cells · police cars stand outside the police station and around the city: drive them with class B</dd>
           <dt>Excavator</dt><dd>L1/L2 left track forward/back · R1/R2 right track · left stick: swing and stick · right stick: boom and bucket · R3 / V first / third person (the mouse turns the camera)</dd>
           <dt>Disc golf / petanque</dt><dd>Aim with the camera · hold R2, release to throw · ○ quit · disc golf: walk to the next tee after each hole (□ takes you straight there); the minimap shows the course; online you play together with the others in your lobby – □ at a tee joins their round, you see their discs fly, and the shared scorecard shows who is away (throws next, nobody has to wait)</dd>
@@ -5758,6 +5759,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         case 'hit': burst(500, 1, .4, .002, .15, 'lowpass');break;
         case 'cheer': for (let i = 0; i < 6; i++) tone(rand(300, 700), rand(400, 900), .04, .05, .4, 'sawtooth', t + i * .05);break;
         case 'starter': tone(220, 320, .08, .02, .5, 'square');break;
+        // The pennyboard (issue #195): a push (shoe on the road), the pop of an ollie, landing, a fall.
+        case 'boardPush': burst(700, .8, .18, .02, .16, 'lowpass');burst(2400, .7, .05, .01, .1);break;
+        case 'boardPop': tone(900, 500, .12, .001, .05, 'triangle');burst(1800, 3, .25, .001, .04);burst(220, 1, .25, .002, .08, 'lowpass');break;
+        case 'boardLand': burst(300, .9, .35, .002, .14, 'lowpass');burst(2200, 2, .12, .001, .05);break;
+        case 'boardFall': burst(400, .7, .45, .003, .3, 'lowpass');burst(1500, .8, .2, .01, .35);tone(160, 70, .2, .003, .25);break;
         case 'coin': tone(1320, 1320, .12, .004, .12, 'triangle');tone(1760, 1760, .12, .004, .3, 'triangle', t + .09);break;
         case 'register': tone(2400, 2400, .08, .003, .08, 'square');tone(2400, 2400, .08, .003, .08, 'square', t + .14);burst(260, .8, .4, .004, .2, 'lowpass', t + .35);break;
         case 'alarm': for (let i = 0; i < 6; i++) tone(i % 2 ? 1500 : 1900, i % 2 ? 1500 : 1900, .12, .004, .16, 'square', t + i * .18);break;
@@ -5832,7 +5838,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (kind === 'heli') return heliEngine();
       if (kind === 'drone') return droneMotors();
       if (kind === 'emotor') return eMotor();
-      const spec = {bike: {cyl: 4, idle: 1300, max: 11500, tone: 1, gain: .22}, car: {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16}, excavator: {cyl: 4, idle: 900, max: 2100, tone: .45, gain: .2}, plane: {cyl: 4, idle: 700, max: 2750, tone: .85, gain: .22}, diesel: {cyl: 6, idle: 650, max: 2200, tone: .4, gain: .22}}[kind] || {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16};
+      if (kind === 'squeal') return squeal();
+      if (kind === 'board') return boardRoll();
+      const spec = {moped: {cyl: 1, idle: 1800, max: 8500, tone: .95, gain: .13}, bike: {cyl: 4, idle: 1300, max: 11500, tone: 1, gain: .22}, car: {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16}, excavator: {cyl: 4, idle: 900, max: 2100, tone: .45, gain: .2}, plane: {cyl: 4, idle: 700, max: 2750, tone: .85, gain: .22}, diesel: {cyl: 6, idle: 650, max: 2200, tone: .4, gain: .22}}[kind] || {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16};
       const t = now(), saw = ctx.createOscillator(), sq = ctx.createOscillator(), sub = ctx.createOscillator();saw.type = 'sawtooth';sq.type = 'square';sub.type = 'sine';
       const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);for (let i = 0; i < 1024; i++) {const x = i / 512 - 1;curve[i] = Math.tanh(x * 3);}shaper.curve = curve;
       const lp = ctx.createBiquadFilter();lp.type = 'lowpass';const g = ctx.createGain();g.gain.value = 0;
@@ -5879,6 +5887,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           glide(tG.gain, .012 * rpm, tt, b);glide(tailG.gain, .025 * rpm, tt, a);
         },
         stop() {const tt = now();[slapG, rG, tG, tailG].forEach(g => glide(g.gain, 0, tt, .4));setTimeout(() => {[lfo, tur, tur2, tail, n, rumble].forEach(o => {try {o.stop();} catch {}});[slapG, rG, tG, tailG].forEach(g => {try {g.disconnect();} catch {}});}, 2500);}
+      };
+    }
+    // Tyre squeal (issue #196): narrow-band noise and a wavering tone that follow how hard the tyres slide. set(level 0..1, speed m/s)
+    function squeal() {
+      const t = now(), n = noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), of = ctx.createBiquadFilter(), og = ctx.createGain();
+      bp.type = 'bandpass';bp.frequency.value = 1500;bp.Q.value = 7;g.gain.value = 0;n.connect(bp).connect(g);
+      o.type = 'sawtooth';o.frequency.value = 780;lfo.frequency.value = 6.5;depth.gain.value = 35;lfo.connect(depth).connect(o.frequency);of.type = 'bandpass';of.frequency.value = 1600;of.Q.value = 2;og.gain.value = .35;o.connect(of).connect(og).connect(g);
+      out(g);n.start(t);o.start(t);lfo.start(t);const pace = pacer();
+      return {
+        set(level, speed = 0) {const tt = now(), k = Math.max(.05, pace()), l = Math.max(0, Math.min(1, fin(level)));glide(g.gain, .085 * l * Math.min(1, .4 + l), tt, k);glide(bp.frequency, 1150 + Math.min(900, fin(speed) * 35), tt, k);glide(o.frequency, 700 + Math.min(300, fin(speed) * 12), tt, k);},
+        stop() {const tt = now();glide(g.gain, 0, tt, .08);setTimeout(() => {try {n.stop();o.stop();lfo.stop();} catch {}try {g.disconnect();} catch {}}, 700);}
+      };
+    }
+    // Pennyboard wheels (issue #195): a rumble that rises with the speed and gets rougher on gravel and grass, and the
+    // shoe's scrape while you foot-brake. set(speed m/s, rough 0..1, brake 0..1)
+    function boardRoll() {
+      const t = now(), n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lp.type = 'lowpass';lp.frequency.value = 300;lp.Q.value = .8;g.gain.value = 0;am.gain.value = .7;lfo.type = 'square';lfo.frequency.value = 3;depth.gain.value = .25;lfo.connect(depth).connect(am.gain);n.connect(lp).connect(am).connect(g);out(g);
+      const s = noise(), hp = ctx.createBiquadFilter(), sg = ctx.createGain();hp.type = 'bandpass';hp.frequency.value = 2200;hp.Q.value = .6;sg.gain.value = 0;s.connect(hp).connect(sg);out(sg);
+      n.start(t);s.start(t);lfo.start(t);const pace = pacer();
+      return {
+        set(speed, rough = 0, brake = 0) {const tt = now(), k = Math.max(.05, pace()), v = Math.max(0, fin(speed)), r = Math.max(0, Math.min(1, fin(rough)));glide(lp.frequency, 180 + v * 45 + r * 900, tt, k);glide(g.gain, Math.min(.16, v * .018) * (1 + r * 1.4), tt, k);glide(lfo.frequency, 1 + v * 1.6, tt, k);glide(sg.gain, Math.min(1, fin(brake)) * Math.min(1, v / 2) * .07, tt, k);},
+        stop() {const tt = now();glide(g.gain, 0, tt, .1);glide(sg.gain, 0, tt, .1);setTimeout(() => {try {n.stop();s.stop();lfo.stop();} catch {}try {g.disconnect();sg.disconnect();} catch {}}, 700);}
       };
     }
     // FPV quad: four slightly detuned motors (whine) plus propeller wash. set(thrust 0..1, level 0..1 = distance from the pilot)
@@ -6421,6 +6452,196 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   }
   return {create, tracks: info, records: RECORDS, renderOffline};
 });
+</script><script>/* Car drifting (issue #196): an arcade slide model on top of the cars' old kinematic steering, and its smoke, skid marks,
+ * score and controller rumble.
+ *
+ * The car keeps today's model while it grips: the old speed and steering formulas, and yaw -= speed * tan(steer) / 2.63 * dt.
+ * A slide starts only on purpose (the handbrake while steering, full throttle in a hard turn in a strong car, lifting off
+ * the throttle in a fast hard turn) or on a slippery road (rain, sleet, snow). In a slide the car has a slip angle
+ * `slip` (rad, body yaw minus the direction it travels; + = nose to the left of the way it goes): the body is drawn at its
+ * yaw and the car moves along yaw - slip. The angle eases toward a target set by the inputs: throttle + steering into the
+ * turn hold it, letting off or counter-steering ends it smoothly. The path curves with the steering (less than when
+ * gripping) and with the rear's grip and the throttle pulling it round, never more than the road's grip allows. The angle
+ * is capped below 66°, so the car never spins.
+ *
+ * Pure (Node-tested in tests/drift.test.cjs):
+ *   step(car, input, dt, mu)  car = {speed, yaw, steerAngle, slip, airborne, drift: {power 0..1, slide 0..1}}, its slide
+ *                             state is kept in car.ds; input = {throttle, brake, steer (-1..1, + right), handbrake}
+ *                             -> car.ds.level (0..1: how hard the tyres slide: smoke, squeal, marks, rumble)
+ *   oldStep(car, input, dt)   the model before issue #196 (for the tests)
+ *   surfaceGrip(weather, snowGround) -> mu (1 dry, about .7 wet, .45 snow, .3 ice)
+ *   PROFILES                  per parked-car type (game-fleet.js): power (strong cars slide under power) and slide (a lorry hardly)
+ *   Scorer                    update(dt, car) -> {points, seconds} when a drift ends ({lost: true, points} after a crash);
+ *                             .points while drifting
+ *   pay(points) -> kroner
+ * Browser only:
+ *   createFx({T, scene, heightAt, viewHeight}) -> {tyres(car, dt, level), update(dt, camera), smoke, marks}
+ *   rumble(gamepad, level)    the DualShock's motors while the tyres slide (Gamepad API, where the browser has it)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.GameDrift = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const G = 9.81, WB = 2.63, MAX_SLIP = 1.15;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const DEFAULT = {power: .55, slide: 1};
+  // Parked cars (game-parking.js types): electric saloons and pickups are strong, small cars and vans weak, lorries hardly slide.
+  const PROFILES = {small: {power: .35, slide: 1}, hatch: {power: .6, slide: 1}, sedan: {power: .9, slide: 1}, estate: {power: .55, slide: 1},
+    suv: {power: .65, slide: .9}, van: {power: .4, slide: .7}, pickup: {power: .75, slide: .9}, taxi: {power: .55, slide: 1}, v70: {power: .6, slide: 1},
+    lorry: {power: .1, slide: .15}, police: {power: .95, slide: 1}};
+
+  // The road's grip from the weather (game-weather.js state) and an amount of snow lying on the ground (0..1).
+  function surfaceGrip(w, snowGround = 0) {
+    let mu = 1;
+    if (w) {
+      const k = w.kind, i = clamp(+w.intensity || 0, 0, 1), t = Number.isFinite(+w.temp) ? +w.temp : 5;
+      if (k === 'rain') mu = .78 - .1 * i;
+      else if (k === 'sleet') mu = .6 - .1 * i;
+      else if (k === 'snow') mu = t > 1.5 ? .62 : .48 - .1 * i;
+      if (t <= 0 && (k === 'rain' || k === 'sleet')) mu = Math.min(mu, .32);// freezing rain: ice
+    }
+    const s = clamp(+snowGround || 0, 0, 1);if (s > 0) mu = Math.min(mu, 1 - .62 * s);
+    return clamp(mu, .25, 1);
+  }
+
+  // The car model before issue #196 (kinematic bicycle model, no slip).
+  function oldStep(c, inp, dt) {
+    const v = c.speed, steer = clamp(inp.steer, -1, 1), grip = c.airborne ? 0 : 1;
+    const forwardAcc = grip * inp.throttle * Math.max(1, 4.2 - Math.abs(v) * .08), braking = grip * inp.brake * (v > .3 ? 8 : 0), reverse = grip * inp.brake * (v <= .3 ? 2.2 : 0);
+    c.speed = Math.max(-5, Math.min(36, v + (forwardAcc - braking - reverse - v * .03 - grip * Math.sign(v) * .2) * dt));
+    if (grip && Math.abs(c.speed) < .05 && inp.throttle < .05 && inp.brake < .05) c.speed = 0;
+    c.steerAngle += (steer * .6 * Math.max(.35, 1 - Math.abs(v) / 30) - c.steerAngle) * Math.min(1, dt * 5);
+    c.yaw -= grip * c.speed * Math.tan(c.steerAngle) / WB * dt;
+  }
+
+  function step(c, inp, dt, mu = 1) {
+    const P = c.drift || DEFAULT, st = c.ds || (c.ds = {n: 0, kick: 0, hiAgo: 9, level: 0});
+    const v = c.speed, grip = c.airborne ? 0 : 1, steer = clamp(inp.steer, -1, 1), thr = clamp(inp.throttle || 0, 0, 1), hb = grip && inp.handbrake ? 1 : 0;
+    const b0 = c.slip || 0;
+    // Along the car: today's model, plus the locked rear wheels of the handbrake and the scrub of a sliding car.
+    const forwardAcc = grip * thr * Math.max(1, 4.2 - Math.abs(v) * .08), braking = grip * inp.brake * (v > .3 ? 8 : 0), reverse = grip * inp.brake * (v <= .3 ? 2.2 : 0);
+    const scrub = grip * Math.abs(Math.sin(b0)) * 2.2 * Math.sign(v), hbAcc = hb * (v > .3 ? 2.6 : 0);
+    c.speed = Math.max(-5, Math.min(36, v + (forwardAcc - braking - reverse - v * .03 - grip * Math.sign(v) * .2 - scrub - hbAcc) * dt));
+    if (grip && Math.abs(c.speed) < .05 && thr < .05 && inp.brake < .05) c.speed = 0;
+    c.steerAngle += (steer * .6 * Math.max(.35, 1 - Math.abs(v) / 30) - c.steerAngle) * Math.min(1, dt * 5);
+    const V = c.speed, wg = grip * V * Math.tan(c.steerAngle) / WB;// today's turn rate (the car turns left at -wg rad/s)
+    st.hiAgo = thr > .7 ? 0 : st.hiAgo + dt;st.kick = Math.max(0, st.kick - dt);
+    if (!grip) {st.level = 0;return st.level;}// in the air: nothing changes until it lands
+    // Would the car break loose now, and which way (n = +1 left, -1 right)?
+    const demand = Math.abs(V * wg), dir = -Math.sign(wg), lowMu = mu < .9;
+    const lift = V > 11 && thr < .2 && st.hiAgo < .3 && Math.abs(steer) > .45 && demand > mu * G * 1.2 && P.slide > .3;
+    const starts = dir !== 0 && V > 4.5 && ((hb && V > 5 && Math.abs(steer) > .12) || (V > 8 && thr * P.power > .5 && Math.abs(steer) > .55 && demand > mu * G * (2.4 - 1.4 * P.power)) || lift || (lowMu && V > 6 && demand > mu * G * 2.3));
+    if (!st.n && starts) {st.n = dir;if (lift) st.kick = .6;}
+    else if (st.n && starts && dir !== st.n && Math.abs(b0) < .06) {st.n = dir;if (lift) st.kick = .6;}// a flick the other way
+    if (!st.n) {c.slip = 0;c.yaw -= wg * dt;st.level = 0;return 0;}// gripping: exactly as before
+    // Sliding. The slip angle eases toward a target the inputs set.
+    const n = st.n, into = -steer * n;// + = steering into the turn, - = counter-steering
+    const hold = clamp((into - .05) / .55, 0, 1);
+    let A = hb ? .55 + .35 * Math.abs(steer) : thr * (.25 + .45 * P.power) * hold + .25 * Math.max(0, into) * (thr > .2 ? 1 : .3);
+    if (lowMu) A += clamp((demand / (mu * G) - 2.3) * .15, 0, .35) + (hb || thr > .3 ? (1 - mu) * .25 : 0);
+    if (st.kick > 0) A = Math.max(A, .3);
+    if (into < -.2 && !hb) A = Math.max(0, A - .6 * -into);
+    if (Math.abs(V) < 3) A = 0;
+    A = clamp(A * P.slide, 0, MAX_SLIP);
+    const target = n * A, growing = Math.abs(target) > Math.abs(b0);
+    const k = Math.abs(V) < 3 ? 4 : growing ? 2.4 * (hb ? 1.5 : 1) : (2 + 1.5 * Math.max(0, -into)) * (mu < .6 ? .7 : 1);
+    let b1 = clamp(b0 + (target - b0) * (1 - Math.exp(-k * dt)), -MAX_SLIP, MAX_SLIP);
+    // The path: the front wheels steer it (less than when gripping); the rear's grip and the throttle pull it round toward the
+    // nose; never sharper than the road's grip allows.
+    const cK = (mu * G * .55 + thr * 3.2 * P.power) / Math.max(4, Math.abs(V)), lim = mu * G * 1.3 / Math.max(3, Math.abs(V));
+    const courseRate = clamp(-wg * .6 + cK * b0 * Math.sign(V || 1), -lim, lim);
+    if (Math.abs(b1) < .02 && A === 0 || Math.abs(V) < 1.2 || V < 0) {b1 = 0;st.n = 0;}
+    c.yaw += courseRate * dt + (b1 - b0);c.slip = b1;
+    st.level = clamp(Math.abs(b1) / .5, 0, 1) * clamp((Math.abs(V) - 2) / 6, 0, 1);
+    if (hb && Math.abs(V) > 2) st.level = Math.max(st.level, .5);
+    return st.level;
+  }
+
+  // ---------- The drift score: angle (degrees) × speed (km/h) × time; a drift ends after 0.9 s without one ----------
+  class Scorer {
+    constructor() {this.points = 0;this.seconds = 0;this.calm = 0;this.lastV = 0;this.lost = false;}
+    update(dt, c) {
+      const a = Math.abs(c.slip || 0), V = Math.abs(c.speed || 0), crashed = this.lastV - V > 3 && dt < .2;this.lastV = V;
+      if (crashed && this.points > 0) {const r = {lost: true, points: Math.round(this.points)};this.points = 0;this.seconds = 0;this.lost = true;return r;}
+      if (a > .2 && V > 5 && !c.airborne) {this.points += a * 57.3 * V * 3.6 * dt * .15;this.seconds += dt;this.calm = 0;this.lost = false;return null;}
+      if (this.points > 0 && (this.calm += dt) > .9) {const r = {points: Math.round(this.points), seconds: Math.round(this.seconds * 10) / 10};this.points = 0;this.seconds = 0;return r;}
+      return null;
+    }
+  }
+  const pay = points => points >= 500 ? Math.min(60, Math.floor(points / 100)) : 0;
+
+  // ---------- Controller rumble while the tyres slide (Gamepad API: Chrome and Edge have it for the DualShock 4) ----------
+  let rumbleAt = 0;
+  function rumble(pad, level) {
+    const a = pad && pad.vibrationActuator;if (!a || !a.playEffect || !(level > .05)) return false;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();if (now - rumbleAt < 110) return false;rumbleAt = now;
+    try {const p = a.playEffect('dual-rumble', {duration: 140, startDelay: 0, strongMagnitude: clamp(level * .45, 0, 1), weakMagnitude: clamp(level * .8, 0, 1)});if (p && p.catch) p.catch(() => {});} catch {return false;}
+    return true;
+  }
+
+  // ---------- Smoke (one Points object, pooled puffs) and skid marks (one mesh, a ring of quads that fade) ----------
+  function createFx({T, scene, heightAt, viewHeight = () => 720}) {
+    // Smoke: each puff grows, rises a little, drifts back and fades; size and alpha per puff in a small shader.
+    const SN = 160, sPos = new Float32Array(SN * 3), sSize = new Float32Array(SN), sAlpha = new Float32Array(SN), puffs = [];
+    for (let i = 0; i < SN; i++) puffs.push({age: 1, life: 1, vx: 0, vy: 0, vz: 0, s0: 1});
+    const sGeo = new T.BufferGeometry();sGeo.setAttribute('position', new T.BufferAttribute(sPos, 3));sGeo.setAttribute('size', new T.BufferAttribute(sSize, 1));sGeo.setAttribute('alpha', new T.BufferAttribute(sAlpha, 1));
+    const sMat = new T.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {scale: {value: 400}, tint: {value: new T.Color(.82, .82, .8)}},
+      vertexShader: 'attribute float size; attribute float alpha; varying float vA; uniform float scale; void main(){vA=alpha; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=size*scale/max(.5,-mv.z); gl_Position=projectionMatrix*mv;}',
+      fragmentShader: 'varying float vA; uniform vec3 tint; void main(){vec2 d=gl_PointCoord-.5; float r=dot(d,d)*4.0; if(r>1.0) discard; float a=vA*(1.0-r)*(1.0-r); gl_FragColor=vec4(tint,a);}'});
+    const smoke = new T.Points(sGeo, sMat);smoke.frustumCulled = false;smoke.name = 'Tyre smoke (issue #196)';smoke.renderOrder = 2;scene.add(smoke);
+    let next = 0, alive = 0;
+    function puff(x, y, z, vx, vz, s0) {const i = next, p = puffs[i];next = (next + 1) % SN;p.age = 0;p.life = 1.4 + Math.random() * 1.2;p.vx = vx + (Math.random() - .5) * .8;p.vy = .35 + Math.random() * .4;p.vz = vz + (Math.random() - .5) * .8;p.s0 = s0;sPos[i * 3] = x;sPos[i * 3 + 1] = y;sPos[i * 3 + 2] = z;alive = SN;}
+    // Skid marks: dark quads 2.5 cm over the road (polygon offset as well, depthWrite off: no flicker), 22 cm wide.
+    const MN = 1400, mPos = new Float32Array(MN * 12), mCol = new Float32Array(MN * 16), mBorn = new Float32Array(MN).fill(-1e9), mA = new Float32Array(MN), idx = [];
+    for (let i = 0; i < MN; i++) {const b = i * 4;idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);}
+    for (let i = 0; i < MN * 4; i++) {mCol[i * 4] = mCol[i * 4 + 1] = mCol[i * 4 + 2] = .06;}
+    const mGeo = new T.BufferGeometry();mGeo.setAttribute('position', new T.BufferAttribute(mPos, 3));mGeo.setAttribute('color', new T.BufferAttribute(mCol, 4));mGeo.setIndex(idx);
+    const mMat = new T.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: T.DoubleSide});
+    const marks = new T.Mesh(mGeo, mMat);marks.frustumCulled = false;marks.name = 'Skid marks (issue #196)';marks.renderOrder = 1;scene.add(marks);
+    let mNext = 0, clock = 0, fadeT = 0, dirty = false;const FADE = 45;
+    function quad(a, b, alpha) {
+      const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, px = -dz / L * .11, pz = dx / L * .11, i = mNext, o = i * 12;mNext = (mNext + 1) % MN;
+      mPos.set([a.x + px, a.y, a.z + pz, a.x - px, a.y, a.z - pz, b.x + px, b.y, b.z + pz, b.x - px, b.y, b.z - pz], o);
+      mBorn[i] = clock;mA[i] = alpha;for (let k = 0; k < 4; k++) mCol[(i * 4 + k) * 4 + 3] = alpha;dirty = true;
+    }
+    // Each car's two rear wheels keep the last point of their marks.
+    const W = {x: 0, z: 0};
+    function tyres(c, dt, level) {
+      const f = {x: -Math.sin(c.yaw), z: -Math.cos(c.yaw)}, r = {x: -f.z, z: f.x}, back = (c.length || 4.2) * .31, half = (c.width || 1.8) * .42;
+      const tr = c.tyreFx || (c.tyreFx = {w: [null, null], acc: 0});
+      if (!(level > .08) || c.airborne) {tr.w[0] = tr.w[1] = null;return;}
+      const course = c.yaw - (c.slip || 0), vx = -Math.sin(course) * c.speed, vz = -Math.cos(course) * c.speed;
+      tr.acc += dt * level * 26;
+      for (let s = 0; s < 2; s++) {
+        const side = s ? 1 : -1;W.x = c.x - f.x * back + r.x * half * side;W.z = c.z - f.z * back + r.z * half * side;
+        const y = heightAt(W.x, W.z, c.y) + .025, p = {x: W.x, y, z: W.z}, last = tr.w[s];
+        if (!last || Math.hypot(p.x - last.x, p.z - last.z) > 3) tr.w[s] = p;
+        else if (Math.hypot(p.x - last.x, p.z - last.z) > .35) {quad(last, p, .25 + .45 * level);tr.w[s] = p;}
+        if (tr.acc >= 1) puff(W.x, y + .25, W.z, vx * .25, vz * .25, .9 + level * .9);
+      }
+      if (tr.acc >= 1) tr.acc -= Math.floor(tr.acc);
+    }
+    function update(dt, camera) {
+      clock += dt;
+      sMat.uniforms.scale.value = viewHeight() / (2 * Math.tan((camera.fov || 70) * Math.PI / 360));
+      if (alive > 0) {
+        let any = false;
+        for (let i = 0; i < SN; i++) {
+          const p = puffs[i];if (p.age >= p.life) {sAlpha[i] = 0;continue;}any = true;p.age += dt;const k = p.age / p.life, e = Math.exp(-dt * 1.6);
+          p.vx *= e;p.vz *= e;p.vy *= Math.exp(-dt * .8);sPos[i * 3] += p.vx * dt;sPos[i * 3 + 1] += p.vy * dt;sPos[i * 3 + 2] += p.vz * dt;
+          sSize[i] = p.s0 * (1 + 2.6 * k);sAlpha[i] = k >= 1 ? 0 : .42 * (1 - k) * Math.min(1, p.age * 8);
+        }
+        sGeo.attributes.position.needsUpdate = sGeo.attributes.size.needsUpdate = sGeo.attributes.alpha.needsUpdate = true;if (!any) alive = 0;
+      }
+      if ((fadeT -= dt) <= 0) {fadeT = .5;for (let i = 0; i < MN; i++) {if (mBorn[i] < -1e8) continue;const a = mA[i] * clamp(1 - (clock - mBorn[i]) / FADE, 0, 1);if (a <= 0) mBorn[i] = -1e9;for (let k = 0; k < 4; k++) mCol[(i * 4 + k) * 4 + 3] = a;}dirty = true;}
+      if (dirty) {mGeo.attributes.position.needsUpdate = mGeo.attributes.color.needsUpdate = true;dirty = false;}
+    }
+    return {tyres, update, smoke, marks, count: () => ({puffs: puffs.filter(p => p.age < p.life).length, marks: Array.from(mBorn).filter(b => b > -1e8).length})};
+  }
+  return {step, oldStep, surfaceGrip, PROFILES, DEFAULT, Scorer, pay, rumble, createFx, MAX_SLIP};
+});
 </script><script>/* Drivable vehicles for the open world: a 2005 Honda CBF600S (blue-grey half fairing, Scorpion silencer,
  * no top box), parked hatchbacks, and a tracked excavator with a working boom, stick and bucket.
  * World (model) coordinates; vehicles follow the terrain via heightAt(x, z, y) (y = the vehicle's own height, so stacked floors such as
@@ -6500,6 +6721,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
 
     // ---------- Base: terrain following and collision ----------
     const G = 9.81;// gravity, m/s²
+    // Drifting (issue #196): the cars' model is in game-drift.js; hooks.fx (smoke and skid marks) and hooks.grip() (the road's
+    // grip from the weather) are set by the game. Without game-drift.js the cars drive as before.
+    const DR = (typeof window === 'undefined' ? globalThis : window).GameDrift || null, hooks = {fx: null, grip: null};
+    const DR0 = (c, inp, dt) => {
+      const v = c.speed, grip = c.airborne ? 0 : 1, forwardAcc = grip * inp.throttle * Math.max(1, 4.2 - Math.abs(v) * .08), braking = grip * inp.brake * (v > .3 ? 8 : 0), reverse = grip * inp.brake * (v <= .3 ? 2.2 : 0);
+      c.speed = Math.max(-5, Math.min(36, v + (forwardAcc - braking - reverse - v * .03 - grip * Math.sign(v) * .2) * dt));
+      if (grip && Math.abs(c.speed) < .05 && inp.throttle < .05 && inp.brake < .05) c.speed = 0;
+      c.steerAngle += (inp.steer * .6 * Math.max(.35, 1 - Math.abs(v) / 30) - c.steerAngle) * Math.min(1, dt * 5);c.yaw -= grip * c.speed * Math.tan(c.steerAngle) / 2.63 * dt;
+    };
     // Kerbs (issue #169): steps up to STEP_MAX (m) are taken by the suspension; BUMP (m/s) is the largest upward kick one gives.
     const STEP_MAX = .35, BUMP = .6;
     // The part of the ground's change from (x0, z0, h0) to (x1, z1, h1) that is a step (a kerb face), found by halving the
@@ -6574,6 +6804,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           const n = this.outN, len = Math.hypot(n.x, n.z), k = Math.min(2.5, v * .15);
           if (len > 1e-6) {this.knockX = n.x / len * k;this.knockZ = n.z / len * k;}
         } else {this.speed = 0;this.knockX = this.knockZ = 0;}
+        if (this.slip) {this.slip = 0;if (this.ds) this.ds.n = 0;}// a crash ends a slide
       }
       // Four ground samples: front and rear (y and pitch), left and right of the middle (roll). Kerbs (issue #169): a sample
       // that crosses a step (a kerb face: up to STEP_MAX in a few millimetres) does not pass the step straight to the body.
@@ -6629,7 +6860,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         // The bounce from a crash (m/s along the contact normal) dies away in about half a second.
         let kx = this.knockX || 0, kz = this.knockZ || 0;
         if (kx || kz) {const e = Math.exp(-dt * 5);this.knockX = Math.abs(kx * e) < .05 ? 0 : kx * e;this.knockZ = Math.abs(kz * e) < .05 ? 0 : kz * e;}
-        const f = this.forward(), nx = this.x + (f.x * this.speed + kx) * dt, nz = this.z + (f.z * this.speed + kz) * dt;
+        // A sliding car travels along yaw - slip (issue #196); with no slip this is its forward direction as before.
+        const s = this.slip || 0, f = s ? {x: -Math.sin(this.yaw - s), z: -Math.cos(this.yaw - s)} : this.forward(), nx = this.x + (f.x * this.speed + kx) * dt, nz = this.z + (f.z * this.speed + kz) * dt;
         if (Math.abs(this.speed) < .001 && !kx && !kz) {this.x = nx;this.z = nz;return;}
         const b = this.blockedAt(nx, nz);
         if (!b) {this.x = nx;this.z = nz;}
@@ -6829,7 +7061,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     class Car extends Vehicle {
       // opt.lazy: the model is made later with buildBody(model) (the parked cars of game-fleet.js, issue #113, override it).
       constructor(x, z, yaw, model = 0, opt = {}) {
-        super(x, z, yaw, .95, opt.length || 4.2);this.width = 1.8;this.height = 1.45;this.kind = 'car';this.name = carNames[model % carColors.length] + ' hatchback';this.steerAngle = 0;this.rpm = 800;this.engine = null;this.wheelSpin = 0;
+        super(x, z, yaw, .95, opt.length || 4.2);this.width = 1.8;this.height = 1.45;this.kind = 'car';this.name = carNames[model % carColors.length] + ' hatchback';this.steerAngle = 0;this.rpm = 800;this.engine = null;this.wheelSpin = 0;this.slip = 0;
         this.hips = {d: {pos: V3(-.37, .62, .28), stance: 'drive'}, p: {pos: V3(.37, .62, .28), stance: 'sit'}};this.passengerEye = V3(.37, 1.24, .22);this.flies = true;
         // The back seat: behind the driver, behind the passenger, the middle (five in a car).
         for (const [k, x] of [['p2', -.42], ['p3', .42], ['p4', 0]]) this.hips[k] = {pos: V3(x, .66, 1.04), stance: 'sit'};
@@ -6846,20 +7078,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         this.arms = twin.get(P.arms);this.forearms = P.forearms.map(m => twin.get(m));
       }
       seat() {const f = this.forward(), r = {x: -f.z, z: f.x};return {x: this.x + r.x * -.37 - f.x * .22, y: this.y + 1.24 - this.squash, z: this.z + r.z * -.37 - f.z * .22, yaw: this.yaw, pitch: this.pitch, roll: this.roll || 0};}
-      enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('carDoor');audio.sfx('starter');this.engine = audio.engine('car');}
-      exit() {this.active = false;this.hands.visible = false;this.arms.visible = false;if (this.engine) this.engine.stop();this.engine = null;this.speed = 0;audio.sfx('carDoor');return this.exitPoint(-1);}
+      enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('carDoor');audio.sfx('starter');this.engine = audio.engine('car');this.squeal = audio.engine('squeal');}
+      exit() {this.active = false;this.hands.visible = false;this.arms.visible = false;if (this.engine) this.engine.stop();this.engine = null;if (this.squeal) this.squeal.stop();this.squeal = null;this.speed = 0;this.slip = 0;if (this.ds) this.ds.n = 0;audio.sfx('carDoor');return this.exitPoint(-1);}
       update(dt, input) {
         if (this.active) {
-          const v = this.speed, wobble = input.drunk ? Math.sin(performance.now() / 420) * .4 * input.drunk : 0, steer = Math.max(-1, Math.min(1, input.steer + wobble));
-          // In the air the tyres have no grip: throttle, brakes and steering do nothing until the car lands.
-          const grip = this.airborne ? 0 : 1;
-          const forwardAcc = grip * input.throttle * Math.max(1, 4.2 - Math.abs(v) * .08), braking = grip * input.brake * (v > .3 ? 8 : 0), reverse = grip * input.brake * (v <= .3 ? 2.2 : 0);
-          this.speed = Math.max(-5, Math.min(36, v + (forwardAcc - braking - reverse - v * .03 - grip * Math.sign(v) * .2) * dt));
-          if (grip && Math.abs(this.speed) < .05 && input.throttle < .05 && input.brake < .05) this.speed = 0;
-          this.steerAngle += (steer * .6 * Math.max(.35, 1 - Math.abs(v) / 30) - this.steerAngle) * Math.min(1, dt * 5);
-          this.yaw -= grip * this.speed * Math.tan(this.steerAngle) / 2.63 * dt;
+          const wobble = input.drunk ? Math.sin(performance.now() / 420) * .4 * input.drunk : 0, steer = Math.max(-1, Math.min(1, input.steer + wobble));
+          // In the air the tyres have no grip: throttle, brakes and steering do nothing until the car lands. Drifting (issue
+          // #196, game-drift.js): while the tyres grip this is the old model exactly; the handbrake (✕ / Space), power or a
+          // slippery road can make the rear slide (this.slip, the body's angle to the way it travels).
+          const inp = this.driveIn || (this.driveIn = {throttle: 0, brake: 0, steer: 0, handbrake: false});inp.throttle = input.throttle;inp.brake = input.brake;inp.steer = steer;inp.handbrake = !!input.handbrake;
+          if (DR) DR.step(this, inp, dt, hooks.grip ? hooks.grip() : 1);else DR0(this, inp, dt);
           const target = 800 + Math.abs(this.speed) * 3.6 * 38 % 3600 + input.throttle * 1500;this.rpm += (Math.min(6200, target) - this.rpm) * Math.min(1, dt * 5);if (this.engine) this.engine.set(this.rpm, input.throttle);
-        } else this.speed *= Math.max(0, 1 - dt * 4);
+          const lv = this.ds ? this.ds.level : 0;if (this.squeal) this.squeal.set(lv, Math.abs(this.speed));if (hooks.fx && (lv > .08 || this.tyreFx)) hooks.fx.tyres(this, dt, lv);
+        } else {this.speed *= Math.max(0, 1 - dt * 4);if (this.slip) {this.slip *= Math.max(0, 1 - dt * 4);if (Math.abs(this.slip) < .01 || Math.abs(this.speed) < .5) this.slip = 0;}}
         this.move(dt);this.settle(dt);if (!this.airborne) this.roll = this.terrainRoll || 0;
         this.wheelSpin += this.speed * dt / .31;
         for (const w of this.wheels) {w.wheel.rotation.x = -this.wheelSpin;if (w.front) w.holder.rotation.y = this.steerAngle;}
@@ -6867,9 +7098,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         this.place();
         if (this.active) this.solveArms();
       }
-      netExtra() {return [this.steerAngle];}
-      netApply(a) {this.steerAngle = a[0] || 0;}
-      netAnimate(dt) {this.wheelSpin += this.speed * dt / .31;for (const w of this.wheels) {w.wheel.rotation.x = -this.wheelSpin;if (w.front) w.holder.rotation.y = this.steerAngle;}this.steeringWheel.rotation.y = -this.steerAngle * 1.6;}
+      // The slip angle goes along (issue #196): others see the car sideways, with smoke and marks.
+      netExtra() {return [this.steerAngle, this.slip || 0];}
+      netApply(a) {this.steerAngle = a[0] || 0;this.slip = a[1] || 0;}
+      netAnimate(dt) {
+        this.wheelSpin += this.speed * dt / .31;for (const w of this.wheels) {w.wheel.rotation.x = -this.wheelSpin;if (w.front) w.holder.rotation.y = this.steerAngle;}this.steeringWheel.rotation.y = -this.steerAngle * 1.6;
+        if (hooks.fx && (this.slip || this.tyreFx)) hooks.fx.tyres(this, dt, Math.min(1, Math.abs(this.slip || 0) / .5) * Math.max(0, Math.min(1, (Math.abs(this.speed) - 2) / 6)));
+      }
       // Two-bone arm: shoulder fixed beside the seat, elbow bends down and outward, forearm ends at the wrist.
       solveArms() {
         this.group.updateMatrixWorld(true);const L1 = .3, L2 = .27;
@@ -6988,7 +7223,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       netAnimate(dt) {this.trackPhase += dt;this.tracks[0].position.z = ((this.vl * this.trackPhase) % .156);this.tracks[1].position.z = ((this.vr * this.trackPhase) % .156);}
     }
     // The model helpers are shared with the e-scooters and city bikes (game-rentals.js).
-    return {Motorcycle, Car, Excavator, Vehicle, cabin, parts: {mesh, box, cyl, rounded, rod, hand, forearm, wheel, decal}};
+    return {Motorcycle, Car, Excavator, Vehicle, cabin, hooks, parts: {mesh, box, cyl, rounded, rod, hand, forearm, wheel, decal}};
   }
   return {create};
 });
@@ -13315,6 +13550,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
         const t = TYPES[rec.type], s = SHAPES[rec.type];
         super(p.x, p.z, yaw, 0, {lazy: true, length: t.L});this.fleetInit(rec);
         this.width = t.W;this.height = t.H;this.kind = t.kind;if (rec.type === 'lorry') this.radius = 1.25;
+        if (window.GameDrift) this.drift = window.GameDrift.PROFILES[rec.type] || window.GameDrift.DEFAULT;// how this body drifts (issue #196)
         this.roofY = (s.lorry ? 2.95 : t.H) + (rec.type === 'taxi' ? .26 : .08);this.signZ = (s.zA2 + s.zC2) / 2;// the taxi job's roof sign (game-jobs.js)
         // The shared interior sits behind this body's windscreen and at its window line.
         this.cab = {dy: s.belt - .92, dz: s.zA + .78};const {dy, dz} = this.cab;
@@ -18719,6 +18955,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {id: 'licence', icon: '🪪', name: 'Licensed', how: 'Pass a licence test: a driving licence, a machine or crane certificate, a pilot licence or the drone certificate.', kr: 100, test: f => keys(f.lic && f.lic.have).length > 0},
     {id: 'licences', icon: '🎓', name: 'Every licence', how: `Hold all ${LICENCE_COUNT} licences: classes B, A and C, the machine and crane certificates, PPL(A), PPL(H) and the drone certificate.`, kr: 300, test: f => keys(f.lic && f.lic.have).length >= LICENCE_COUNT},
     {id: 'airborne', icon: '🚁', name: 'Airborne', how: 'Fly the helicopter or the plane 50 m above the ground.', kr: 100, test: f => !!f.records.marks?.airborne},
+    {id: 'drift', icon: '🌀', name: 'Sideways', how: 'Hold one drift worth 2000 points in a car (✕ / Space is the handbrake; throttle and steering hold the slide).', kr: 150, test: f => n(f.records.drift?.best) >= 2000},
+    {id: 'pennyboard', icon: '🛹', name: 'Pink cruiser', how: 'Find the pink pennyboard and ride it 500 m.', kr: 100, test: f => !!f.records.marks?.pennyboard},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
@@ -18768,6 +19006,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     else if (kind === 'prophunt-round') {const p = g('prophunt', {});p.rounds = n(p.rounds) + 1;if (x.survived) p.survived = n(p.survived) + 1;if (x.cleared) p.cleared = n(p.cleared) + 1;p.finds = n(p.finds) + n(x.finds);}
     else if (kind === 'prophunt-match') {const p = g('prophunt', {});p.matches = n(p.matches) + 1;if (x.won) p.won = n(p.won) + 1;if (p.best == null || n(x.pts) > p.best) {p.best = n(x.pts);best = true;}}
     else if (kind === 'mark') {g('marks', {})[x.id] = 1;}
+    else if (kind === 'drift') {const d = g('drift', {});d.count = n(d.count) + 1;if (n(x.points) > n(d.best)) {d.best = Math.round(n(x.points));best = true;}}// issue #196
     return {best};
   }
 
@@ -18792,6 +19031,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       out.prophunt = {matches: count(x.matches, y.matches), won: count(x.won, y.won), rounds: count(x.rounds, y.rounds), survived: count(x.survived, y.survived), cleared: count(x.cleared, y.cleared), finds: count(x.finds, y.finds), best};}
     {const x = a.mission || {}, y = b.mission || {};out.mission = {done: count(x.done, y.done), failed: count(x.failed, y.failed), best: lower(x.best, y.best)};}
     {const x = a.skydive || {}, y = b.skydive || {};out.skydive = {jumps: count(x.jumps, y.jumps), soft: count(x.soft, y.soft), best: lower(x.best, y.best)};}
+    {const x = a.drift || {}, y = b.drift || {};out.drift = {count: count(x.count, y.count), best: Math.max(n(x.best), n(y.best))};}
     out.marks = {...(b.marks || {}), ...(a.marks || {})};
     return JSON.stringify(out);
   }
@@ -18860,6 +19100,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       if (n(R.prophunt?.rounds)) rows.push(['Prop hunt', `${n(R.prophunt.matches)} matches, ${n(R.prophunt.won)} won · ${n(R.prophunt.survived)} rounds survived · ${n(R.prophunt.finds)} finds${R.prophunt.best != null ? ` · best ${R.prophunt.best} points` : ''}`]);
       if (n(R.mission?.done) + n(R.mission?.failed)) rows.push(['Hostage rescue', `${n(R.mission.done)} rescued${R.mission.best != null ? ` · best time ${clock(R.mission.best)}` : ''}`]);
       if (n(R.skydive?.jumps)) rows.push(['Skydiving', `${n(R.skydive.jumps)} jumps, ${n(R.skydive.soft)} soft landings${R.skydive.best != null ? ` · closest to the target ${R.skydive.best} m` : ''}`]);
+      if (n(R.drift?.count)) rows.push(['Drifting', `${n(R.drift.count)} drifts · best ${n(R.drift.best)} points`]);
       if (n(R.pingpong?.won) + n(R.pingpong?.lost)) rows.push(['Table tennis against Ola', `${n(R.pingpong.won)} won, ${n(R.pingpong.lost)} lost`]);
       for (const [i, t] of Object.entries(f.kayak)) rows.push([`Kayak · ${(labels.kayak || [])[i] || `put-in ${+i + 1}`} → Vaterland`, clock(t)]);
       if (f.route.best != null) rows.push(['Ensjø → Rathkes gate', `${clock(f.route.best)} · ${n(f.route.runs)} runs`]);
@@ -25201,6 +25442,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       if (!PoliceCar) PoliceCar = class extends VH.Car {
         constructor(x, z, yaw, k) {
           super(x, z, yaw, 3);this.name = 'police car';this.police = true;this.blue = 0;this.phase = (k * .37) % 1;
+          if (typeof window !== 'undefined' && window.GameDrift) this.drift = window.GameDrift.PROFILES.police;// strong: slides under power (issue #196)
           for (const geo of L.sides) {const m = new T.Mesh(geo, L.mat);this.group.add(m);}
           const base = new T.Mesh(L.base, L.baseMat);base.position.set(0, 1.5, .28);base.castShadow = true;this.group.add(base);
           this.lampA = new T.MeshStandardMaterial({color: 0x1d3fbf, emissive: 0x2a55ff, emissiveIntensity: 0, roughness: .3, metalness: .1});this.lampB = this.lampA.clone();
@@ -30342,6 +30584,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const toWorld = world.toWorld, heightAt = groundAt;
   const localHeadingToYaw = h => {const dx = Math.sin(h), ds = Math.cos(h), wx = dx * Math.cos(theta) + ds * Math.sin(theta), wz = -dx * Math.sin(theta) + ds * Math.cos(theta);return Math.atan2(-wx, -wz);};
   const VH = window.GameVehicles.create({T, lib, audio, heightAt, collision, worldFor});
+  // Drifting (issue #196, game-drift.js): tyre smoke and skid marks, and the road's grip from the weather (and snow lying on the ground).
+  const DRIFT = window.GameDrift, driftFx = DRIFT ? DRIFT.createFx({T, scene, heightAt, viewHeight: () => renderer.domElement.height}) : null, driftScore = DRIFT ? new DRIFT.Scorer() : null;
+  if (DRIFT) {VH.hooks.fx = driftFx;VH.hooks.grip = () => DRIFT.surfaceGrip(weather.state, (weather.state && weather.state.snowGround) || window.haarklousSnowGround || 0);}
   const vehicles = [];
   D.vehicles.cars.forEach(c => {const p = toWorld(c.x, c.s);vehicles.push(new VH.Car(p.x, p.z, localHeadingToYaw(c.heading), c.model));});
   {const p = toWorld(D.vehicles.motorcycle.x, D.vehicles.motorcycle.s);vehicles.push(new VH.Motorcycle(p.x, p.z, Math.PI / 2 + .3));}
@@ -30931,7 +31176,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
     g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0});ownAv.update(dt, camera, false);
   }
-  function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : 'R2 throttle · L2 brake / reverse · Left stick steer · Right stick look · R3 / V first / third person · □ get off', v.aircraft || v.help ? 9 : 6);}
+  function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
   function tryDrive(v) {
     {const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);return;}}
     const i = vehicles.indexOf(v);if (v !== caravan) leaveGamePilot();
@@ -31526,7 +31771,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const kx = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), ky = (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0);
     const input = {
       move: {x: st ? st.move.x : 0, y: st ? st.move.y : 0}, look: {x: st ? st.look.x : 0, y: st ? st.look.y : 0},
-      held: Object.assign({}, st?.buttons || {}), pressed: new Set(edges), released: new Set(released), r2: st ? st.run : 0, l2: st ? st.aim : 0, gamepad: Boolean(gp), mouse: {...mouse}
+      held: Object.assign({}, st?.buttons || {}), pressed: new Set(edges), released: new Set(released), r2: st ? st.run : 0, l2: st ? st.aim : 0, gamepad: Boolean(gp), pad: gp, mouse: {...mouse}
     };
     if (kx || ky) {input.move.x = kx;input.move.y = ky;}
     const map = {Space: 'cross', KeyC: 'circle', KeyE: 'square', KeyF: 'triangle', Escape: 'options', KeyM: 'touchpad', KeyG: 'gallery', KeyZ: 'prone', KeyR: 'reload', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ShiftLeft: 'l3', KeyQ: 'l1', KeyV: 'view', KeyY: 'share', KeyP: 'phone', KeyB: 'badges', KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren'};
@@ -31716,6 +31961,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     cullT -= dt;if (cullT <= 0) {cullT = .4;for (const v of vehicles) {const near = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < (v.cullDistance || 170);v.group.visible = near || v === player.vehicle;}remoteDyn = vehicles.some((v, i) => mp.remoteDriven(i));}
     vehicles.forEach((v, i) => {if (v === player.vehicle && player.mode === 'vehicle') return;if (mp.remoteDriven(i) || (gp && v === caravan)) return;if (!v.group.visible && Math.abs(v.speed || 0) < .01 && !v.aircraft) return;v.update(wdt, {});});
     if (fleet) fleet.tick(dt, camera, i => mp.occupied(i), player.vehicle);
+    if (driftFx) driftFx.update(dt, camera);
     beerT = Math.max(0, beerT - dt);mp.update(dt);if (remoteDyn) {remoteDyn = false;updateDynamic();}updatePilotAvatar(dt);thirdPersonTick(dt);if (player.mode === 'jumpseat' && skyd.ride) seatCamera();
     if (living) living.tick(dt, input, player, camera);// flat 501: chair in your hands, record player, TV, lava lamp, their sound
     if (rentals) rentals.tick(dt, player);jobs.tick(dt, {player, drunk: dl, camera});jobs.remoteTick(mp.remotes, vehicles, dt, camera);renderJobHud(crewTick());licTick(dt);if (jobs.phone.open) jobs.phone.render();
@@ -31877,7 +32123,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
     // Construction machines: the arrow keys work as the right stick on a keyboard.
     const kb = (a, b) => (input.held[a] ? 1 : 0) - (input.held[b] ? 1 : 0), rx = Math.max(-1, Math.min(1, input.look.x + (v.site ? kb('right', 'left') : 0))), ry = Math.max(-1, Math.min(1, input.look.y + (v.site ? kb('down', 'up') : 0)));
-    v.update(dt, {throttle: input.r2, brake: input.l2, steer, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
+    v.update(dt, {throttle: input.r2, brake: input.l2, steer, handbrake: !!input.held.cross, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
     // Look around from the seat (right stick / mouse); the excavators use the right stick for the boom, so mouse only there.
     const tool = v.kind === 'excavator' || v.rightStickTool, lookX = tool ? 0 : input.look.x, lookY = tool ? 0 : input.look.y;
     // R3 / V: first ↔ third person (the construction-site machines cycle their own views in siteMachineView).
@@ -31885,7 +32131,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (player.third && !v.site) {
       // Third person: behind and above along the seat's heading (the excavator's cab, which swings), no roll, no drunk sway.
       const seat = v.seat();orbitInput(input, dt, !tool);fpHands(v, false);
-      chaseAt.x = v.x;chaseAt.y = v.y;chaseAt.z = v.z;chaseAt.yaw = seat.yaw;chaseCamera(dt, v.chaseRig || (v.chaseRig = CH.rigFor(v)), 'road', v.y, 70);
+      chaseAt.x = v.x;chaseAt.y = v.y;chaseAt.z = v.z;chaseAt.yaw = seat.yaw - (v.slip || 0) * .55;chaseCamera(dt, v.chaseRig || (v.chaseRig = CH.rigFor(v)), 'road', v.y, 70);// into a slide (issue #196)
     } else {
       player.lookYaw = (player.lookYaw || 0) - input.mouse.dx * .0024 * sensitivity.mouse - lookX * 2.2 * dt;player.lookPitch = Math.max(-1.2, Math.min(1, (player.lookPitch || 0) - input.mouse.dy * .0024 * sensitivity.mouse - lookY * 1.6 * dt));
       if (!input.mouse.dx && !lookX) player.lookYaw *= Math.max(0, 1 - dt * 1.2);
@@ -31897,6 +32143,14 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw;
     $('speedo').hidden = false;$('speedo').textContent = v.rental ? rentals.hud(v) : v.hud ? v.hud() : v.kind === 'excavator' ? `${(Math.abs(v.speed) * 3.6).toFixed(1)} km/h · bucket ${Math.round(v.load * 100)} %` : `${Math.round(Math.abs(v.speed) * 3.6)} km/h${v.kind === 'motorcycle' ? ` · gear ${v.gear} · ${Math.round(v.rpm / 100) * 100} rpm` : ''}`;
+    if (v.ds && driftScore) driftTick(v, dt, input);
+  }
+  // Drifting (issue #196): the score of the drift going on (on the speedometer), kroner and a record when it ends, the rumble.
+  function driftTick(v, dt, input) {
+    const r = driftScore.update(dt, v);DRIFT.rumble(input.pad, v.ds.level);
+    if (r && r.lost) notice(`💥 Drift lost (${r.points} points)`, 2);
+    else if (r) {const kr = DRIFT.pay(r.points), best = badges.record('drift', {points: r.points}).best, what = `Drift: ${r.points} points in ${r.seconds} s${best ? ' – your best' : ''}`;if (kr) earn(kr, what);else notice(`🌀 ${what}`, 2.5);}
+    if (driftScore.points > 0) $('speedo').textContent += ` · 🌀 ${Math.round(driftScore.points)}`;
   }
   // Construction-site machines (ported from the Unreal version, where the cabs were hard to see from): R3 / V cycles the
   // view from the cab, from outside (behind and above along the operator's heading; the mouse turns it round the machine)
@@ -32938,7 +33192,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   Object.assign(window.haarklousGame, {licences: lic, licBegin, licVehicle, openLicPlace, openLicPhone, schoolCar, schoolBike, LIC_SIGNS});
   Object.assign(window.haarklousGame, {police, policeCars});// issue #140
   Object.defineProperty(window.haarklousGame, 'licTest', {get: () => licTest});
-  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed});
+  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH});
   Object.assign(window.haarklousGame, {renderer, chase, orbit, toggleThird});Object.defineProperties(window.haarklousGame, {third: {get: () => player.third}, ownAvatar: {get: () => ownAv}, ownDrone: {get: () => ownDrone}});// third person (issue #129)
   // Minigolf (issue #114): paying, the bar's drinks (the same drunk effect as a beer), records and badges, the shared clock.
   if (mgl) {
