@@ -14,7 +14,7 @@
   else root.District = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const STYLES = ['brick', 'plaster', 'shed', 'modern', 'industrial'];
+  const STYLES = ['brick', 'plaster', 'shed', 'modern', 'industrial', 'house'];// 'house': villas and row houses (issue #189)
   const bytes = b64 => {const bin = atob(b64), out = new Uint8Array(bin.length);for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);return out;};
   const words = (b64, Type) => {const b = bytes(b64);return new Type(b.buffer, 0, b.length / Type.BYTES_PER_ELEMENT);};
   function decode(raw) {
