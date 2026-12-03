@@ -133,7 +133,8 @@ function planArgs(osm) {
   const D = window.SURROUNDINGS, DS = window.DISTRICTS.map(d => District.decode(d)), areas = [...D.areas, ...DS.flatMap(d => d.areas)];
   const points = [...D.lamps];for (let i = 0; i < D.trees.length; i += 3) points.push(D.trees[i], D.trees[i + 1]);for (const d of DS) for (const t of d.trees) points.push(t.x, t.s);
   return {roads: [...D.roads, ...DS.flatMap(d => d.roads)], osm, water: [...areas.filter(a => a.k === 'water').map(a => a.o), ...DS.flatMap(d => d.sea)],
-    rects: window.Surroundings.walkRects(D.terrain.half, 760, DS), buildings: [...D.buildings.map(b => b.r.o), ...DS.flatMap(d => d.buildings.map(b => b.ring.flat()))], points,
+    // (the seam corner fills of issue #231 left out: the parked vehicles, and so every vehicle number, stay as before)
+    rects: window.Surroundings.walkRects(D.terrain.half, 760, DS).filter(r => !/^Fill /.test(r.name)), buildings: [...D.buildings.map(b => b.r.o), ...DS.flatMap(d => d.buildings.map(b => b.ring.flat()))], points,
     // A job's stopping place (the taxi's ring, game-jobs.js) is never under a vehicle; the taxi stops beside a parked car within reach.
     clear: [...window.JOBS.doors, ...window.JOBS.pickups].map(d => ({x: d.cx, s: d.cs, r: .5}))};
 }

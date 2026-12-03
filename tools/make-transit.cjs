@@ -98,14 +98,14 @@ function joinWays(rel) {
 function cumulative(pts) {const c = [0];for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + dist(pts[i - 1], pts[i]));return c;}
 // Resample a line every `step` metres, carrying a per-point value along.
 function resample(pts, vals, step) {
-  const c = cumulative(pts), L = c[c.length - 1], out = [], ov = [];
+  const c = cumulative(pts), L = c[c.length - 1], out = [], ov = [], on = [];// on: the segment j (pts[j] to pts[j + 1]) each point is on
   let j = 0;
   for (let d = 0; d <= L + 1e-6; d += step) {
     while (j < pts.length - 2 && c[j + 1] < d) j++;
     const seg = c[j + 1] - c[j] || 1, t = Math.max(0, Math.min(1, (d - c[j]) / seg));
-    out.push([pts[j][0] + (pts[j + 1][0] - pts[j][0]) * t, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * t]);ov.push(vals[t < .5 ? j : j + 1]);
+    out.push([pts[j][0] + (pts[j + 1][0] - pts[j][0]) * t, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * t]);ov.push(vals[t < .5 ? j : j + 1]);on.push(j);
   }
-  return {pts: out, vals: ov};
+  return {pts: out, vals: ov, on};
 }
 // Where on the line (metres from its start) a point projects, searching from `from` onwards (stops come in order).
 function project(pts, c, p, from = 0) {
@@ -166,7 +166,10 @@ function build(rel) {
     return [p[0] - ds / L * oS[i], p[1] + dx / L * oS[i]];// right of travel in (x east, s south) is (-ds, dx)
   });
   P = smooth(smooth(P, mode === 'bus' ? 3 : 2), mode === 'bus' ? 2 : 1);
-  const tunAt = rs.vals.map(i => tun[i]);
+  // In or out of a tunnel by the way each 2 m point lies on (segment j belongs to the way of its end point j + 1: joinWays drops a
+  // way's first point, which the way before it already has). Until issue #231 the nearer end point decided, so the first half of a
+  // way's first segment counted to the way before: at Storo the metro came out of its tunnel 25 m late and went in 50 m late.
+  const tunAt = rs.on.map(j => tun[Math.min(tun.length - 1, j + 1)]);
   const c = cumulative(P), Ltot = c[c.length - 1];
   // Stops: stop positions (role stop*), else platforms, in the relation's order; each with its platform if there is one.
   const ms = rel.members.filter(m => m.type !== 'relation');

@@ -116,7 +116,9 @@ test('from the street through the door to the counter, and back out', () => {
     const ch = churchSolids.filter(c => c.ring.some(p => Math.hypot(p[0] - o[0], p[1] - o[1]) < 80)).map(c => ({points: c.ring.map(([x, s]) => ({x, z: s})), minY: -1e3, maxY: 1e3, voids: c.voids, kind: 'building'}));
     const ground = {points: [{x: -5e3, z: -5e3}, {x: 5e3, z: -5e3}, {x: 5e3, z: 5e3}, {x: -5e3, z: 5e3}], height: p => height(p.x, p.z), ceilingHeight: Infinity};
     const wd = WC.createWorld({floors: [...P.floors, ground], obstacles: [...P.obstacles, ...near, ...ch], radius: .18, clearance: .08});
-    const ent = wd.floors.find(f => /entrance/.test(f.name)), far = {x: (ent.points[2].x + ent.points[3].x) / 2, z: (ent.points[2].z + ent.points[3].z) / 2};
+    // (the slab's outer edge: its two corners farthest from the door; its sides are in 0.4 m pieces since issue #231)
+    const ent = wd.floors.find(f => /entrance/.test(f.name)), dr = toWorld(...q.at(F.aDoor, 0)), out2 = [...ent.points].sort((u, v) => Math.hypot(v.x - dr.x, v.z - dr.z) - Math.hypot(u.x - dr.x, u.z - dr.z)).slice(0, 2);
+    const far = {x: (out2[0].x + out2[1].x) / 2, z: (out2[0].z + out2[1].z) / 2};
     if (Math.abs(ent.surface(far) - height(far.x, far.z)) > .03) {fails.push(`${q.p.id}: the entrance slab does not meet the street`);continue;}
     const S = .5, A0 = -1.5, B0 = -(q.passage || 0) - 3, nA = Math.ceil((F.W + 3) / S), nB = Math.ceil((F.D - B0 + .5) / S), Wd = (a, b) => toWorld(...q.at(a, b));
     const i0 = Math.round((F.aDoor - A0) / S), sp = Wd(A0 + i0 * S, B0), cu = P.lay.counter.customer;

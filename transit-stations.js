@@ -3,7 +3,7 @@
  * TransitStations.spec(station, stops, {ground(x, s) -> y, platformLayer}) -> {name, c [x, s], a (axis unit), n (right of it),
  *   tracks [v], type 'island' | 'side', underground, platform (floor height), rail, entrance [x, s] | null, ...}
  *   stops = [{x, s, hx, hs, tunnel}] where the trains of each direction stop (local metres); v = metres to the right of the axis.
- * TransitStations.layout(spec, ground, built(x, s) -> bool, {fix: {E, d}, avoid(x, s)}) -> {floors, obstacles, cuts, boxes, signs, kiosk, inside(x, s, y), deep(x, s, y), spots}
+ * TransitStations.layout(spec, ground, built(x, s) -> bool, {fix: {E, d}, avoid(x, s), road(x, s)}) -> {floors, obstacles, cuts, boxes, signs, kiosk, inside(x, s, y), deep(x, s, y), spots}
  *   all in local metres: floors {points [[x, s]], y | slope {o: [x, s], dir: [x, s], g} | height: 'threshold'}, obstacles
  *   {points, minY, maxY}, cuts = polygons where the ground is not drawn or walked (the entrance), boxes {u0, u1, v0, v1, y0, y1,
  *   colour, kind} in the station frame for the meshes (or {pts, ...} in local metres for the entrance stair and corridor).
@@ -125,14 +125,15 @@
     const LAND = 1.6, K = 6.4, hw = STAIR_W / 2 + .1;// the landing; the pavilion reaches to where the stair is 2.7 m deep
     // The stair runs along a local axis (x or s), so the pavilion and the hole in the ground are simple: the one that keeps out
     // of the hall and leaves the shortest way to the mezzanine.
-    const avoid = opts.avoid || (() => false);
+    const avoid = opts.avoid || (() => false), road = opts.road || (() => false);
     function stairFrom(E, only) {
       const gE = ground(E[0], E[1]), top = gE + .06, len = Math.max(3, (top - my) / GRADE), tB = LAND + len;let best = null;
       for (const d of only ? [only] : [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const at = (t, w = 0) => [E[0] + d[0] * t - d[1] * w, E[1] + d[1] * t + d[0] * w];
         let hits = 0;for (let t = K; t <= tB + 3.6; t += 1) for (const w of [-hw, hw]) if (inHall(at(t, w))) hits++;
         // the pavilion must not stand in a building (the stair may run on under one), nor on ground that cannot be cut
-        let walls = 0;for (let t = -1; t <= K + 1; t += 1) for (const w of [-hw - .6, 0, hw + .6]) {if (built(...at(t, w))) walls++;if (avoid(...at(t, w))) walls += 20;}
+        // and not in a car street (a service road too: Helsfyr's stood across one, issue #231)
+        let walls = 0;for (let t = -1; t <= K + 1; t += 1) for (const w of [-hw - .6, 0, hw + .6]) {if (built(...at(t, w)) || road(...at(t, w))) walls++;if (avoid(...at(t, w))) walls += 20;}
         // and the door must open onto the street, not onto a wall (Grønland's faced a building 1 m away)
         for (let t = -4; t <= -1.5; t += .5) for (const w of [-hw, 0, hw]) if (built(...at(t, w))) walls += 3;
         // a building's walls reach about 3 m under the street: the stair may go under one only once it is deep enough for your head
