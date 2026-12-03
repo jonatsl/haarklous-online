@@ -20,7 +20,7 @@ const ROOT = path.join(__dirname, '..');
 const ASSET = path.join(ROOT, 'assets/osm/flats-osm-2026-12-03.json.gz');
 const AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.server-smoke.workers.dev)';
 const LAT0 = 59.936404, LON0 = 10.776657, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
-const BOX = {x0: -1860, s0: -460, x1: 2364, s1: 4060};// the district patches plus 60 m
+const BOX = {x0: -1860, s0: -3564, x1: 2364, s1: 4060};// the district patches (Grefsenkollen too) plus 60 m
 const BBOX = [LAT0 - BOX.s1 / 111320, LON0 + BOX.x0 / KX, LAT0 - BOX.s0 / 111320, LON0 + BOX.x1 / KX].map(v => v.toFixed(5)).join(',');
 const local = (lat, lon) => [Math.round((lon - LON0) * KX * 10) / 10, Math.round(-(lat - LAT0) * 111320 * 10) / 10];
 
@@ -52,7 +52,7 @@ function loadMap() {
   globalThis.window = globalThis;if (!globalThis.atob) globalThis.atob = s => Buffer.from(s, 'base64').toString('binary');
   const req = f => require(path.join(ROOT, f));
   window.DISTRICTS = [];
-  for (const f of ['gamle-oslo-data.js', 'loren-data.js', 'mollergata-data.js', 'myrens-data.js', 'okern-data.js']) req(f);
+  for (const f of ['gamle-oslo-data.js', 'loren-data.js', 'mollergata-data.js', 'myrens-data.js', 'okern-data.js', 'grefsen-data.js']) {try {req(f);} catch {/* a patch this checkout does not have */}}
   const DZ = req('district.js'), raw = window.DISTRICTS;
   const districts = raw.map(d => DZ.decode(d));
   return {DZ, districts};
@@ -76,6 +76,7 @@ function othersOf(districts, DZ) {
   const mg = req('minigolf-data.js') || window.MINIGOLF, minigolf = req('game-minigolf.js');step(() => minigolf.prepare(districts, mg || window.MINIGOLF));
   const ccd = req('construction-city-data.js') || window.CONSTRUCTION_CITY, cc = req('game-construction-city.js');step(() => cc.prepare(districts, ccd || window.CONSTRUCTION_CITY));
   const ug = req('game-underground.js') || window.GameUnderground;step(() => ug.prepare(districts));
+  const gf = req('game-grefsen.js') || window.GameGrefsen;step(() => gf.prepare(districts));
   // The walk-in places (issue #200): their rooms are cut into buildings; their doors are kept 8 m from a flat's street door.
   const doors = [];
   const plData = req('places-data.js') || window.PLACES, places = req('game-places.js') || window.GamePlaces;
@@ -99,15 +100,14 @@ const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000
 // hood (for the price), streets (the address's street; the flat's wall faces it), plan, style, floor: a number, 'top' or 'high'.
 // face: 'south' = the wall must face south (the fjord); anyRoad: the wall may face any street (a square's houses). shop: prefer a building with a shop on the ground floor. bal: balcony.
 const PLACE = {Bjørvika: 1.5, Sørenga: 1.45, Vulkan: 1.4, Sentrum: 1.3, Youngstorget: 1.3, Grünerløkka: 1.22, Fredensborg: 1.18, Sofienberg: 1.12, Kampen: 1.08, Gamlebyen: 1.04,
-  Vålerenga: 1.04, Galgeberg: 1.0, Grønland: .9, Tøyen: .92, Vaterland: .9, Ensjø: 1.02, Løren: 1.0, Økern: .94, Hasle: .96, Sinsen: .98, Sagene: 1.06, Rodeløkka: 1.05, Etterstad: .95};
+  Vålerenga: 1.04, Galgeberg: 1.0, Grønland: .9, Tøyen: .92, Vaterland: .9, Ensjø: 1.02, Løren: 1.0, Økern: .94, Hasle: .96, Sinsen: .98, Sagene: 1.06, Rodeløkka: 1.05, Etterstad: .95,
+  Nydalen: 1.1, Storo: 1.0, Grefsen: 1.08, Grefsenkollen: 1.12};
 const STYLE_F = {lux: 1.15, student: .85, loft: 1.05, bourgeois: 1.05, scandi: 1};
 const WANT = [
   // Bjørvika / Sørenga: the Barcode penthouse with a fjord view, modern flats on the quay.
   {hood: 'Bjørvika', streets: ['Dronning Eufemias gate'], plan: 'grand', style: 'lux', n: 'top', face: 'south', bal: 'terrace', name: 'Barcode penthouse', size: 'l'},
   {hood: 'Bjørvika', streets: ['Operagata'], plan: 'two', style: 'lux', n: 'high', bal: 'balcony'},
-  {hood: 'Bjørvika', streets: ['Dronning Eufemias gate', 'Operagata'], plan: 'one', style: 'scandi', n: 5},
   {hood: 'Sørenga', streets: ['Sørengkaia'], plan: 'two', style: 'scandi', n: 'high', bal: 'balcony'},
-  {hood: 'Sørenga', streets: ['Sørengkaia'], plan: 'one', style: 'lux', n: 4, bal: 'balcony'},
   {hood: 'Sørenga', streets: ['Sørengkaia'], plan: 'studio', style: 'scandi', n: 3},
   // Sentrum: Storgata (the tiny studio over a shop), Karl Johan's east end, Youngstorget, Torggata, Hammersborg, Brugata.
   {hood: 'Sentrum', streets: ['Storgata'], plan: 'studio', style: 'student', n: 2, shop: true, name: 'Studio over the shop', size: 's'},
@@ -141,12 +141,10 @@ const WANT = [
   {hood: 'Grønland', streets: ['Grønland'], plan: 'one', style: 'student', n: 3},
   {hood: 'Grønland', streets: ['Grønlandsleiret'], plan: 'two', style: 'bourgeois', n: 4, near: [-650, 2750]},
   {hood: 'Grønland', streets: ['Tøyengata'], plan: 'studio', style: 'student', n: 2, near: [-650, 2450]},
-  {hood: 'Grønland', streets: ['Smedgata', 'Hollendergata'], plan: 'one', style: 'scandi', n: 3},
   {hood: 'Tøyen', streets: ['Hagegata'], plan: 'two', style: 'scandi', n: 3},
   {hood: 'Tøyen', streets: ['Sørligata', 'Kolstadgata'], plan: 'studio', style: 'student', n: 4},
   {hood: 'Tøyen', streets: ['Jens Bjelkes gate'], plan: 'one', style: 'bourgeois', n: 2, near: [-300, 2400]},
   {hood: 'Kampen', streets: ['Bøgata'], plan: 'two', style: 'bourgeois', n: 2},
-  {hood: 'Kampen', streets: ['Normannsgata', 'Kampengata'], plan: 'one', style: 'scandi', n: 3},
   {hood: 'Gamlebyen', streets: ['Oslo gate'], plan: 'two', style: 'bourgeois', n: 3},
   {hood: 'Gamlebyen', streets: ['St. Halvards gate'], plan: 'studio', style: 'scandi', n: 2},
   {hood: 'Gamlebyen', streets: ['Schweigaards gate'], plan: 'one', style: 'student', n: 4, near: [-200, 3150]},
@@ -157,7 +155,12 @@ const WANT = [
   {hood: 'Løren', streets: ['Lørenveien', 'Lørenvangen'], plan: 'two', style: 'scandi', n: 'high', bal: 'balcony'},
   {hood: 'Økern', streets: ['Økernveien'], plan: 'one', style: 'scandi', n: 'high', bal: 'balcony', near: [1700, 300]},
   {hood: 'Hasle', streets: ['Hasleveien'], plan: 'grand', style: 'scandi', n: 'high', bal: 'balcony'},
-  {hood: 'Ensjø', streets: ['Ensjøveien'], plan: 'two', style: 'lux', n: 'high', bal: 'balcony'}
+  {hood: 'Ensjø', streets: ['Ensjøveien'], plan: 'two', style: 'lux', n: 'high', bal: 'balcony'},
+  // Grefsenkollen's patch (issue #189): Nydalen, Storo, Grefsen and high up on Grefsenkollveien with the view over the city.
+  {hood: 'Nydalen', streets: ['Nydalen allé', 'Gunnar Schjelderups vei'], plan: 'two', style: 'lux', n: 'high', bal: 'balcony'},
+  {hood: 'Storo', streets: ['Vitaminveien', 'Nycoveien', 'Fernanda Nissens gate'], plan: 'one', style: 'scandi', n: 'high'},
+  {hood: 'Grefsen', streets: ['Kapellveien', 'Grefsenveien', 'Kurveien'], plan: 'two', style: 'bourgeois', n: 3},
+  {hood: 'Grefsenkollen', streets: ['Grefsenkollveien', 'Lachmanns vei'], plan: 'grand', style: 'scandi', n: 'top', bal: 'balcony'}
 ];
 // Plans: width W and depth D ranges (m), rooms (the Norwegian count: bedrooms + the living room), bedrooms.
 const PLANS = {

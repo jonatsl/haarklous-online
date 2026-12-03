@@ -186,7 +186,9 @@ test('the city list: 50 flats with their own ids, most in central Oslo, a few el
   assert.equal(new Set(ALL.map(h => h.id)).size, 114, 'every id is its own (and none is a stair-tower id)');
   assert.deepEqual(CITY.map(h => h.id), CITY.map((h, i) => `c${String(i + 1).padStart(2, '0')}`));
   const central = CITY.filter(h => CENTRAL.includes(h.hood)).length;
-  assert.ok(central >= 40 && CITY.length - central >= 5 && CITY.length - central <= 8, `${central} central, ${CITY.length - central} elsewhere`);
+  assert.ok(central >= 40 && CITY.length - central >= 5 && CITY.length - central <= 10, `${central} central, ${CITY.length - central} elsewhere`);
+  // Some on Grefsenkollen's patch (issue #189), when this checkout has it.
+  if (require('node:fs').existsSync(require('node:path').join(__dirname, '../grefsen-data.js'))) assert.ok(CITY.filter(h => h.d === 'grefsen').length >= 3);
   assert.equal(new Set(CITY.map(h => `${h.d}:${h.b}`)).size, 50, 'one flat a building');
   for (const h of CITY) {
     assert.ok(['band', 'studio'].includes(h.plan) && GH.STYLES[h.style], `${h.id}: plan ${h.plan}, style ${h.style}`);
@@ -219,9 +221,11 @@ test('the city flats: on real buildings no other feature uses, inside the outlin
     assert.ok(!others.taken.has(`${h.d}:${h.b}`), `${h.id}: another feature changes building ${h.b}`);
     const d = districts.find(x => x.name === h.d), b = d.buildings.find(x => x.id === h.b);assert.ok(b, `${h.id}: building ${h.b}`);
     const nearby = d.buildings.filter(o => o !== b && o.ring.some(p => Math.hypot(p[0] - h.o[0], p[1] - h.o[1]) < 80));
-    assert.ok(h.storeys * 3.1 <= b.h + 1, `${h.id}: ${h.storeys} storeys in a ${b.h} m building`);
+    // The floor fits in the building (counted from the street at the door, which can lie a few metres below the building's foot;
+    // the game also keeps the flat under the roof).
+    assert.ok(GH.cityFloor(h.n) + h.ceil <= b.h + 4, `${h.id}: floor ${h.n} in a ${b.h} m building`);
     // The flat with its walls (0.3 m) lies in the outline (after its hall's notch is cut), clear of other buildings.
-    for (let u = -.3; u <= h.W + .3 + 1e-9; u += .3) for (let v = h.vb - .3; v <= h.vf + 1e-9; v += .3) {
+    for (let u = -.27; u <= h.W + .27 + 1e-9; u += .27) for (let v = h.vb - .27; v <= h.vf + 1e-9; v += .27) {// the walls (0.3 m), less 3 cm for the rounding of o and r
       const p = mapAt(h, u, v);assert.ok(inRing(p, b.ring), `${h.id}: ${u.toFixed(1)}, ${v.toFixed(1)} is outside its building`);
       for (const o of nearby) assert.ok(!inRing(p, o.ring), `${h.id}: in building ${o.id}`);
     }
