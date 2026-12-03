@@ -701,7 +701,7 @@
       for (const r of d.roads) m.roads.push({...r, k: r.k === 'rail' ? 'tram' : r.k});
       for (const b of d.buildings) m.buildings.push({r: {o: b.ring.flat()}, s: b.style});
     }
-    for (const l of W.landmarks) if (l.ring) m.buildings.push({r: {o: l.ring}, s: 'brick'});
+    for (const l of W.landmarks) if (l.ring && l.kind !== 'fountain') m.buildings.push({r: {o: l.ring}, s: 'brick'});// (the fountain is no building on the map)
     return m;
   };})();
   const mapData = !world.west ? mapData0 : Object.defineProperties({...mapData0}, {areas: {get: () => [...mapData0.areas, ...westMap().areas]},
