@@ -176,11 +176,11 @@
     const win = windowLights(blds);
     // (Storo and Nydalen have their own, game-grefsen.js)
     const offices = officeLights([...world.districts.filter(d => d.name !== 'grefsen').flatMap(d => d.buildings), ...world.data.buildings.map(b => ({ring: b.r ? (() => {const o = b.r.o, r = [];for (let i = 0; i < o.length; i += 2) r.push([o[i], o[i + 1]]);return r;})() : null, base: b.base, top: b.top}))].filter(b => b.base !== undefined));
-    // ---------- Street lamps ----------
+    // ---------- Street lamps ---------- (the map's own: world.streetLamps gives each head's height; wire-hung ones hang higher, issue #226)
     const mapped = [];for (let i = 0; i + 1 < world.data.lamps.length; i += 2) mapped.push(world.data.lamps[i], world.data.lamps[i + 1]);
     const pathLamps = world.riverPath ? world.riverPath.lamps : [];for (const l of pathLamps) mapped.push(l.x, l.s);
     const roads = [...world.data.roads, ...world.districts.flatMap(d => d.roads)];
-    const lamps = [...roadLamps(roads, {avoid: mapped}), ...[...Array(world.data.lamps.length >> 1)].map((_, i) => ({x: world.data.lamps[i * 2], s: world.data.lamps[i * 2 + 1], h: 5.05, k: 'pole'})), ...pathLamps.map(l => ({x: l.x, s: l.s, h: 4.68, k: 'pole'}))];
+    const lamps = [...roadLamps(roads, {avoid: mapped}), ...(world.streetLamps ? world.streetLamps.map(l => ({x: l.x, s: l.s, h: l.h, k: 'pole'})) : [...Array(world.data.lamps.length >> 1)].map((_, i) => ({x: world.data.lamps[i * 2], s: world.data.lamps[i * 2 + 1], h: 5.05, k: 'pole'}))), ...pathLamps.map(l => ({x: l.x, s: l.s, h: 4.68, k: 'pole'}))];
     const lp = lampPoints(lamps, world.yLocal);
     // ---------- Beyond the map: towns on the land out to the horizon, houses up the hills, boats on the fjord ----------
     const hz = {pos: [], col: [], info: []}, H = world.horizon;
