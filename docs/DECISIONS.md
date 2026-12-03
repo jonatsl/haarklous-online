@@ -9,7 +9,7 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Walk into 87 shops, cafés, pubs, churches and other places at their real addresses (issue #200): mostly in the centre, some near home. Glass fronts with signs, opening hours, goods, staff; order at the counter, take from the shelves and pay in grocery shops, pubs and Vinmonopolet with the real alcohol rules, sit at tables and in pews. Icons on the map, a visit counter and badges. Clothes shops and barbers have nothing to buy yet (issue #197).
+- Walk into 87 shops, cafés, pubs, churches and other places at their real addresses (issue #200, PR #207): mostly in the centre, some near home. Glass fronts with signs, opening hours, goods, staff; order at the counter, take from the shelves and pay in grocery shops, pubs and Vinmonopolet with the real alcohol rules, sit at tables and in pews. Icons on the map, a visit counter and badges. Clothes shops and barbers have nothing to buy yet (issue #197).
 - The streets at the foot of Torshovdalen and south of it lie on the ground again (issue #183, PR #206): Mailundveien, Fagerheimgata, Christian Michelsens gate, Trondheimsveien, Carl Berners plass, Hasleveien, Grenseveien and the side streets stood 9–17 m above the ground with walls beside them; now they are within about 0.5 m of it, with the normal kerb. The old square's ground also meets the ground around it with no step.
 - Tunnels closer to the owner's photo and video (issue #188, PR #205): round cables in the trays, the round black district-heating pipe with straps and the white elbow, a snaking walkway, the main corridor evenly lit and light grey, the shaft's boards running in to the hatch ring, grey stair rails, a small alarm box, the hatch in paving with no tree beside it.
 
@@ -125,7 +125,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - `node --test tests/places.test.cjs` (the list, opening hours, the alcohol rules, every room inside its own building with the front on the street wall and no overlaps, and a walk from the street to every counter and back) and the whole suite.
   - Load check in headless Chrome: walked into a kiosk, a grocery shop, a café, a pub, a church, a barber, Vinmonopolet and a clothes shop; looked at the screenshots (inside, from the street by day and night, the map); the counter prompt, the staff, the visit notice and the floor height (the feet on the floor) were right.
   - Not checked: frames per second on a real PC; a real DualShock 4; two players online; every one of the 87 rooms by eye.
-- **Status:** branch `feat/more-places`, pull request (see below); not merged, not live.
+- **Status:** branch `feat/more-places`, PR #207 (https://github.com/jonatsl/haarklous-online/pull/207); not merged, not live.
 
 ### 2026-12-03 · The streets at the foot of Torshovdalen and south of it lie on the ground (issue #183)
 - **What:**
