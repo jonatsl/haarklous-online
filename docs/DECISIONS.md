@@ -10,6 +10,9 @@ Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://
 
 In pull requests (not merged yet):
 - Tunnels under Oslo (issue #188, PR pending): an open hatch with a railing and a warning sign on the pavement outside the 7-Eleven in Storgata (⊙ on the map) leads down a round board-marked concrete shaft with a steel stair into the service tunnel under Storgata: cable racks with yellow and red end caps, district-heating and drain pipes, a grating walkway, tube lamps, red numbers on the wall and green signs with the distance to the nearest way out; at the foot of the stair an old stone sewer arch and a red alarm box; a wide, darker room to the north-east. From there about 7 km of tunnels run under the real streets of the centre (Storgata, Torggata, Youngstorget, Møllergata, Grønland, Grünerløkka): junctions, stairs between levels, darker old side tunnels, an old brick sewer by Akerselva, a district heating hall, pump, valve and transformer rooms, a break room with a radio, a graffiti hall and a store room; 11 more hatches with ladders that open from below. The map is blank underground and draws the tunnels you have seen (north up, ways out in green); the HUD says which street you are under and which way you face; L1 / Q is a head torch; twelve rubber ducks to find (a badge), valves that let off steam, rats.
+- Beds: your spawn point (issue #185): □ beside your bed (17A, a flat you own, Rathkes gate 501) to sleep there; you start there and wake there after a knock-out in a mission; □ again resets it; 🛏 on the map.
+- Camouflage covers the whole body (issue #182): arms, legs, body, gloves and a balaclava; also the team clothes in team deathmatch.
+- No enemies on the map (issue #181): in the arena games, paintball and prop hunt the minimap and the big map do not show your enemies; team mates stay.
 
 On `main`:
 - The feed (issue #184, 24 Nov 2026, PR #180, merged 3 Dec 2026): a social media place in the pause menu (button Feed, R3 on the controller, O on the keyboard). Write a post (up to 280 characters) and add one picture, from your photo album in the game or from the device. Your posts are seen by you and by your friends in the game (the Friends list); you see theirs, newest first, and can like them. You can delete your own posts. Needs an account.
@@ -111,6 +114,44 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - Screenshots in headless Chrome compared with the owner's photo and video: the hatch with its lid, railing and sign; the corridor (walkway, racks, pipes, red numbers); the shaft and stair; the wide room with sacks and ceiling hatches; the map drawn as you go, with N and the scale.
   - Not checked here: frames per second on a real PC (headless Chrome is too slow to judge), two players online together, the ladder climb by hand with a controller.
 - **Status:** branch `feat/underground`, pull request pending; not live.
+
+### 2026-12-03 · Sleep in a bed: your spawn point (issue #185)
+- **What:** like in Minecraft, a bed you may sleep in becomes your spawn point.
+  - **Which beds:** the bed in your own flat (Haarklous plass 17A), the beds in a flat you own ("Flats you can buy"), and the three beds in Rathkes gate flat 501 (its door is open to everybody, so its beds are too). In somebody else's flat (or one for sale) the prompt says it is not your bed.
+  - **Use:** stand beside the bed (within 0.9 m of it, on its floor, with no wall between) and look at it: "□ Sleep here – set spawn point". The screen fades, "You slept", and a notice says where your spawn point is now. The time of day does not change.
+  - **From then on:** you start the game in the bed (beside it, where you stood), and you wake up there after being shot in a mission (the hostage rescue, or an Arsenalet mission that is lost while you are down). Without a bed the game works as before (start by the street door of 17A; a lost Arsenalet mission puts you at its door; after the hostage rescue you stay where you are).
+  - **Reset:** □ at the same bed again ("Your spawn point · □ Reset it").
+  - **Map:** a 🛏 marker on the map and the minimap (its label when you zoom in).
+  - **Sold the flat:** the next time the game would use that bed, it forgets it, says so, and you start by 17A again.
+- **Why:** issue #185 (from Henrik): "click on beds to change spawn point similarly to Minecraft".
+- **Decisions:** no pause-menu button (another builder is reworking the menus; the same bed resets it). A flat's bed only counts as yours when you are logged in and the server's list of flats says it is yours; while that is not known yet, the bed is neither used nor forgotten (you start at 17A that time). There is no general "knocked out in the street" in the game, so only the missions' knock-outs wake you in your bed; the arena, paintball and prop hunt keep their own respawns. Falling out of the world was not changed.
+- **Where:** `game-beds.js` (new: the beds, the rules, the fade), `game-homes.js` (`bedsOf`), `game-main.js` (`beds`, `bedPrompt`, `wakeInBed`, the start, the map marker), `game-arsenal-ops.js` (a lost mission while down wakes you in your bed), `case-game.js` (`onFinish` says if you were down), `game-progress.js` (the key `haarklous-spawn-v1` is part of the account progress), `index.html` (the script and the controls), `tests/beds.test.cjs`.
+- **Checked:** `node --test tests/beds.test.cjs` (the fallback rules, set / reset, the bed prompt's distance and direction, the saved text, the progress key). In the browser: beside the 17A bed the prompt shows; □ fades to "You slept" and saves the spawn; the prompt then says "Your spawn point"; the 🛏 is on the map; the prompt shows at the Rathkes gate 501 double bed; no prompt from the hall behind the wall the 17A bed stands against (it did show there before the wall check was added); a wake from far away puts you beside the bed; a new start of the game (same browser profile) starts beside the bed; □ at the bed again resets it.
+- **Not checked:** a real knock-out in the hostage rescue or an Arsenalet mission (the wake itself was checked); a bed in a bought flat with a real account online (the rules for it are Node-tested).
+- **Status:** PR #201 (https://github.com/jonatsl/haarklous-online/pull/201, branch `fix/issues-181-182-185`), not merged yet.
+
+### 2026-12-03 · Camouflage covers the whole body (issue #182)
+- **What:** the camouflage clothes from Arsenalet now cover the whole figure: jacket and sleeves, trousers, gloves, the neck and a balaclava over the head and face. Only a band round the eyes, the eyes and the boots stay as they are. The vest is still worn over the suit; the separate hood is gone (the balaclava does its work).
+  - **Team deathmatch:** the team clothes (Green = woodland, Sand = desert) are the same whole suit.
+  - **Who:** other players in the arena who wear camouflage, and the arena's bots. When a player leaves the arena or takes the camouflage off, their own clothes come back.
+- **Why:** the owner's issue #182: with only a vest and a hood the arms, legs and face stayed in the player's own colours, so a player in the right pattern was easy to see in the plants.
+- **Where:** `game-avatars.js` (`wear(material)` on every figure: the suit material on all jacket, trouser, skin and hair parts; the eye band), `game-arsenal.js` (`dress` / `undress` use it).
+- **Not changed:** your own first-person view in the arena shows only the weapon (no arms are drawn there), so there is nothing to dress. The mission people (guards, police, robbers, dealers) do not wear camouflage.
+- **Checked:** the game starts without errors (load check). Screenshots of a team deathmatch bot standing in the pine wood, before and after: before, teal sleeves, dark trousers and a bare face; after, the whole figure in the woodland pattern, close up the eye opening shows.
+- **Not checked:** a real second player online wearing it (the same `dress` code runs for remote players as for bots).
+- **Status:** PR #201 (https://github.com/jonatsl/haarklous-online/pull/201, branch `fix/issues-181-182-185`), not merged yet.
+
+### 2026-12-03 · No enemies on the map in shooting games and prop hunt (issue #181)
+- **What:** while you play a game against other players, the minimap and the big map no longer show your enemies (no arrow, no name).
+  - **Gun game and free for all:** everybody else in the game is hidden.
+  - **Team deathmatch (the arena) and paintball:** the other team is hidden; your team mates stay on the map.
+  - **Prop hunt:** hunters no longer see hiders (as before) and hiders no longer see hunters. Hiders now see the other hiders (team mates), and hunters see the other hunters.
+  - **Outside a game** the map is as before. Players who are not in your game are shown as before (prop hunt's hiders stay hidden from people outside the game, as before).
+- **Why:** the owner's issue #181: the minimap must not show where your enemies are.
+- **Where:** `game-map.js` (`hiddenOnMap`, pure), `game-main.js` (`mapSide`: which game, game id and team each player is in; `lobbyArrows` uses both), `tests/map.test.cjs`.
+- **Checked:** `node --test tests/map.test.cjs` (the rule for every mode: who is hidden for whom). The game starts without errors (load check) and `mapSide()` gives your side in an arena game.
+- **Not checked:** two real players online in one game (the hiding of a real remote player's arrow was not seen on screen).
+- **Status:** PR #201 (https://github.com/jonatsl/haarklous-online/pull/201, branch `fix/issues-181-182-185`), not merged yet.
 
 ### 2026-11-24 · Doors open again, and a jump no longer goes through a closed door
 - **What was wrong:**
