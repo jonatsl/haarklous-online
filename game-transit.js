@@ -143,9 +143,9 @@
   // box). And the mouth itself, as high as the portal face. (Before: one solid 1.2 m over the portal along the whole box, so
   // where the buried box ran under a street, Trondheimsveien by Sinsen, it stood out of the street as an invisible wall.)
   const wingTop = (u, rail0, H, y) => Math.max(rail0 + H * (1 + u / 18 * .78), y + 1.2);
-  function portalWalls({end, rail0, H, railAt, v0, v1, vm}) {
+  function portalWalls({end, rail0, H, railAt, v0, v1, vm, wing = 18}) {
     const out = [];
-    for (let u = -18; u < end - 1e-9; u += 2) {
+    for (let u = -wing; u < end - 1e-9; u += 2) {
       const ua = u, ub = Math.min(end, u + 2);
       const top = ub <= 0 ? Math.max(wingTop(ua, rail0, H, railAt(ua)), wingTop(ub, rail0, H, railAt(ub))) : Math.max(railAt(ua), railAt(ub)) + H + .45;
       out.push({ua, ub, v: v0 - .22, t: .25, top}, {ua, ub, v: v1 + .22, t: .25, top});
@@ -153,10 +153,12 @@
     out.push({ua: .3, ub: 1.2, v: vm, t: (v1 - v0) / 2, top: rail0 + H + 1.2});
     return out;
   }
-  // Does the mouth (its face and the open cut in front, with the walls) stand in a car street's carriageway? L(u, v) -> [x, s];
-  // onRoad(x, s). The game does not cut streets, so such a mouth would wall the street off (Grefsenveien at Storo, issue #226).
-  function portalInStreet(L, v0, v1, onRoad) {
-    for (let u = -18; u <= 1.2; u += 1) for (let v = v0 - .5; v <= v1 + .5 + 1e-9; v += Math.max(.5, (v1 - v0 + 1) / 8)) {const q = L(u, v);if (onRoad(q[0], q[1])) return true;}
+  // Does the mouth (its face and the open cut in front, with the walls `wing` metres out) stand in a car street's carriageway?
+  // L(u, v) -> [x, s]; onRoad(x, s). The game does not cut streets, so such a mouth would wall the street off (Grefsenveien at
+  // Storo, issue #226). A mouth whose walls in front would reach a street gets shorter walls (issue #231: at Storo the street
+  // crosses the line just in front of the mouth; in the city it is a bridge over the cut).
+  function portalInStreet(L, v0, v1, onRoad, wing = 18) {
+    for (let u = -wing; u <= 1.2; u += 1) for (let v = v0 - .5; v <= v1 + .5 + 1e-9; v += Math.max(.5, (v1 - v0 + 1) / 8)) {const q = L(u, v);if (onRoad(q[0], q[1])) return true;}
     return false;
   }
   function create(ctx) {
@@ -194,13 +196,25 @@
     // ---------- Metro heights along the track (rail level) ----------
     // Open track: the ground, smoothed over ±20 m. A station: its platform level over the platform. Tunnel: a straight
     // line between those, kept at least 7 m under the ground once 80 m away from a portal.
-    const railY = new Map();
+    const railY = new Map(), streetAt = world.streets && world.streets.classAt ? (x, s) => world.streets.classAt(x, s) === world.streets.C.ROAD : null;
     function metroY(dir) {
       if (railY.has(dir)) return railY.get(dir);
       const n = dir.n, g = new Float32Array(n), Y = new Float32Array(n), pin = new Uint8Array(n);
       for (let k = 0; k < n; k++) {const p = W(dir.X[k], dir.S[k]);g[k] = terrain(p.x, p.z);}
-      const gs = new Float32Array(n);for (let k = 0; k < n; k++) {let a = 0, c = 0;for (let j = Math.max(0, k - 10); j <= Math.min(n - 1, k + 10); j++) {a += g[j];c++;}gs[k] = a / c;}
+      // (open track: the ground of the open samples only; the hill over a tunnel next to a mouth lifted the track out of the
+      // ground, 1.1 m over Grefsenveien at Storo, issue #231)
+      const gs = new Float32Array(n);for (let k = 0; k < n; k++) {let a = 0, c = 0;for (let j = Math.max(0, k - 10); j <= Math.min(n - 1, k + 10); j++) {if (!dir.tunnel[k] && dir.tunnel[j]) continue;a += g[j];c++;}gs[k] = a / c;}
       for (let k = 0; k < n; k++) if (!dir.tunnel[k]) {Y[k] = gs[k];pin[k] = 1;}
+      // Where open track crosses a car street at grade (the smoothed ground within 2 m of it), the rails are at the street, eased
+      // in over 10 m on each side: the smoothing lifted the train 1.1 m over Grefsenveien at Storo (issue #231).
+      if (streetAt) {
+        const road = new Int8Array(n);for (let k = 0; k < n; k++) road[k] = !dir.tunnel[k] && Math.abs(gs[k] - g[k]) < 2 && streetAt(dir.X[k], dir.S[k]) ? 1 : 0;
+        for (let k = 0; k < n; k++) {
+          if (dir.tunnel[k]) continue;
+          let d = 99;for (let j = Math.max(0, k - 5); j <= Math.min(n - 1, k + 5); j++) if (road[j]) d = Math.min(d, Math.abs(j - k));
+          if (d < 6) {const w = 1 - d / 6;Y[k] = Y[k] * (1 - w) + g[k] * w;}
+        }
+      }
       for (const st of dir.stops) {
         const S = stations.find(q => q.place && q.place === st.place);if (!S) continue;
         const half = TS.PLAT / 2 + 8;for (let k = Math.max(0, st.k - Math.round(half / TT.STEP)); k <= Math.min(n - 1, st.k + Math.round(half / TT.STEP)); k++) {Y[k] = S.sp.rail;pin[k] = 1;}
@@ -263,7 +277,8 @@
         // No mouth in a car street (issue #226): the street is not cut, so the mouth, its cut and walls, or the box's roof where
         // it is not under the ground would stand in the lanes (they did at Trondheimsveien by Sinsen and Grefsenveien at Storo).
         const boxInStreet = () => {for (let u = 0; u < end; u += 1) for (let v = v0 - .5; v <= v1 + .5; v += 1) {const q = L(u, v);if (onRoad(q[0], q[1]) && gr(u, v) < railAt(u) + H + .15) return true;}return false;};// (its roof 0.3 m or more out of a street)
-        if (onRoad && (portalInStreet(L, v0, v1, onRoad) || boxInStreet())) {
+        let wing = 18;if (onRoad) while (wing >= 0 && portalInStreet(L, v0, v1, onRoad, wing)) wing -= 2;
+        if (onRoad && (wing < 0 || boxInStreet())) {
           portals.skipped.push({x: o[0], s: o[1], refs: [...new Set(g.tracks.map(t => t.d.line.ref))]});continue;
         }
         // the cut-and-cover box: its walls (both faces), roof and ceiling, 2 m at a time
@@ -284,7 +299,7 @@
         quad(P3(-.05, v0 - .45, rail0 + H + 1.1), P3(-.05, v1 + .45, rail0 + H + 1.1), P3(1.2, v1 + .45, rail0 + H + 1.1), P3(1.2, v0 - .45, rail0 + H + 1.1), dim);
         // walls along the track in front: from the portal's height down to 1.2 m over the rail, 18 m out
         const wtop = (u, y) => wingTop(u, rail0, H, y);
-        for (const [v, sv] of [[v0, -1], [v1, 1]]) for (let u = 0; u > -18; u -= 2) {
+        for (const [v, sv] of [[v0, -1], [v1, 1]]) for (let u = 0; u > -wing; u -= 2) {
           const ya = railAt(u), yb = railAt(u - 2), ta = wtop(u, ya), tb = wtop(u - 2, yb);
           quad(P3(u, v, ya - .4), P3(u - 2, v, yb - .4), P3(u - 2, v, tb), P3(u, v, ta), dim);
           quad(P3(u - 2, v + sv * .35, yb - .4), P3(u, v + sv * .35, ya - .4), P3(u, v + sv * .35, ta), P3(u - 2, v + sv * .35, tb), concrete);
@@ -292,8 +307,8 @@
         }
         // solid for walkers (and cars): the box's walls, the wing walls, and the mouth itself
         const gMin = Math.min(gr(0, vm), rail0) - 2;
-        for (const w of portalWalls({end, rail0, H, railAt, v0, v1, vm})) obstacles.push({points: [L(w.ua, w.v - w.t), L(w.ub, w.v - w.t), L(w.ub, w.v + w.t), L(w.ua, w.v + w.t)].map(q => W(...q)), minY: gMin, maxY: w.top, kind: 'portal'});
-        portals.push({x: o[0], s: o[1], tracks: g.tracks.length, length: end, rail: rail0, refs: [...new Set(g.tracks.map(t => t.d.line.ref))], face: W(...L(-14, vm)), look: W(...L(4, vm))});
+        for (const w of portalWalls({end, rail0, H, railAt, v0, v1, vm, wing})) obstacles.push({points: [L(w.ua, w.v - w.t), L(w.ub, w.v - w.t), L(w.ub, w.v + w.t), L(w.ua, w.v + w.t)].map(q => W(...q)), minY: gMin, maxY: w.top, kind: 'portal'});
+        portals.push({x: o[0], s: o[1], tracks: g.tracks.length, length: end, wing, rail: rail0, refs: [...new Set(g.tracks.map(t => t.d.line.ref))], face: W(...L(-14, vm)), look: W(...L(4, vm))});
       }
       if (pos.length) {
         const geo = new T.BufferGeometry();geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));geo.computeVertexNormals();
