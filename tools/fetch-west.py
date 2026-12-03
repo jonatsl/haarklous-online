@@ -60,12 +60,12 @@ def chunks(x0, s0, x1, s1, size):
 
 def overpass(query, tries=30):
     mail = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'   # (the one that answered best in Dec 2026)
-    urls = (mail, 'https://overpass-api.de/api/interpreter')   # (kumi.systems mostly timed out after 5 minutes)
+    urls = (mail, 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter')
     for attempt in range(tries):                         # busy servers (504 / 429): wait longer each time, next mirror
         url = urls[attempt % len(urls)]
         try:
             req = urllib.request.Request(url, data=urllib.parse.urlencode({'data': query}).encode(), headers={'User-Agent': AGENT})
-            return json.loads(urllib.request.urlopen(req, timeout=300).read().decode('utf-8'))
+            return json.loads(urllib.request.urlopen(req, timeout=150).read().decode('utf-8'))
         except Exception as e:
             print('  overpass', url, 'failed:', e, file=sys.stderr, flush=True)
             time.sleep(8 + 4 * (attempt % 4))
