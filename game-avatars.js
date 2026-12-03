@@ -101,7 +101,7 @@
     const collar = (r0, r1, h, y = .6) => [new T.CylinderGeometry(r0, r1, h, 14, 1, true), [0, y, 0], [0, 0, 0], [1, 1, .85]];
     const TOP_EXTRA = {
       plain: null, tee: null, sweater: [collar(.06, .07, .03, .61)],
-      hoodie: [[new T.TorusGeometry(.1, .05, 8, 16, PI), [0, .56, .03], [PI / 2 + .5, 0, 0], [1, 1.2, 1]]], shirt: [collar(.058, .08, .05)], jacket: [collar(.065, .085, .07)],
+      hoodie: [collar(.066, .08, .04, .6), [new T.SphereGeometry(.1, 12, 8), [0, .54, .1], [-.35, 0, 0], [1.25, .8, .5]]], shirt: [collar(.058, .08, .05)], jacket: [collar(.065, .085, .07)],
       puffer: [collar(.075, .095, .08)], coat: [collar(.07, .09, .07)], bunad: [collar(.062, .08, .05)]
     };
     const line = (h, y, z = -.126, w = .012) => [new T.BoxGeometry(w, h, .006), [0, y, z]];

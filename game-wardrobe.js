@@ -166,6 +166,7 @@
     function standUp() {
       if (self) self.group.visible = false;
       if (ui.place) ui.place.staffHome();
+      if (ui.near0 != null && ui.cam) {ui.cam.near = ui.near0;ui.cam.updateProjectionMatrix();}ui.near0 = null;// the game's own near plane again
     }
     const placeList = () => hooks.places ? hooks.places() : [];
 
@@ -209,7 +210,7 @@
     const edge = (v, k) => {const on = Math.abs(v) > .55, e = on && !ui.stick[k] ? Math.sign(v) : 0;ui.stick[k] = on;return e;};
     function update(dt, input, camera) {
       if (!ui.open) return;
-      const p = input.pressed, cat = ui.cats[ui.cat];
+      ui.cam = camera;const p = input.pressed, cat = ui.cats[ui.cat];
       if (!ui.cut) {
         let dr = edge(input.move.y, 'y'), dc = edge(input.move.x, 'x');
         if (p.has('up')) dr = -1;if (p.has('down')) dr = 1;if (p.has('left')) dc = -1;if (p.has('right')) dc = 1;
@@ -239,10 +240,13 @@
           ui.cats = barberCats(ui.place);refresh();
         }
       } else if (st) st.pose({stance: 'stand'});
-      // The camera in the mirror, looking back at you (a little to the side as you move the right stick).
+      // The camera where your mirror image's eyes are (behind the mirror, as far as you are in front of it), looking back at
+      // you (a little to the side as you move the right stick); the near plane cuts away the mirror and the wall behind it.
       const m = ch.mirror, h = ch.hip, d = ch.dir, side = Math.max(-.5, Math.min(.5, Math.sin(ui.spin ? 0 : ui.yaw) * .5)), rx = -d[2], rz = d[0];
-      camera.position.set(m.x - d[0] * .08 + rx * side, h.y + .82, m.z - d[2] * .08 + rz * side);camera.up.set(0, 1, 0);camera.lookAt(h.x, h.y + .72, h.z);
-      if (camera.fov !== 46) {camera.fov = 46;camera.updateProjectionMatrix();}
+      const dist = Math.max(.3, (m.x - h.x) * d[0] + (m.z - h.z) * d[2]);
+      camera.position.set(m.x + d[0] * dist + rx * side, h.y + .82, m.z + d[2] * dist + rz * side);camera.up.set(0, 1, 0);camera.lookAt(h.x, h.y + .62, h.z);
+      if (ui.near0 == null) ui.near0 = camera.near;
+      const near = dist + .04;if (camera.fov !== 46 || Math.abs(camera.near - near) > .01) {camera.fov = 46;camera.near = near;camera.updateProjectionMatrix();}
     }
     // The preview, drawn into its frame after the main picture.
     function render3(renderer) {
