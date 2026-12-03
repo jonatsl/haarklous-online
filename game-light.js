@@ -172,7 +172,7 @@
             }
             #endif
             #ifdef WL_LAMPS
-            if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight;
+            if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight * (1.0 - .65 * smoothstep(120.0, 350.0, distance(vWlPos.xz, cameraPosition.xz)));// (seen from far, e.g. from a hill, the lamps' pools on walls are faint: houses stay dark)
             #endif
             #ifdef WL_FAR
             if (uWlNight > .002) {
