@@ -21795,7 +21795,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
       const h = b.top - b.base, storeys = Math.max(1, Math.min(60, Math.round(h / 3))), sh = h / storeys, cw = signedArea(ring) > 0;
       const office = b.look === 'glass' || b.look === 'newBlock' || b.look === 'concrete60', shed = b.look === 'shed' || b.look === 'industrial';
-      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .55 : 1);// (a villa has fewer, smaller windows than a block's bays)
+      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .8 : 1);// (a villa has fewer, smaller windows than a block's bays; seen from Grefsenkollen they still read as lit)
       for (let e = 0; e < ring.length; e++) {
         const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 2.5) continue;
         const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len, bays = Math.max(1, Math.round(len / 3.2));
@@ -26159,7 +26159,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const rockMat = std({map: rockTex, roughness: .95});
     // The rock: a small knob (1.6 m over the slope at the photo's spot), so the slope right below it is out of sight and the
     // houses of Grefsen show over its edge, as in the photo (where it is a small dark wedge in the corner).
-    const RC = {x: VIEW.x + 1, s: VIEW.s + .6, r: 6.5};
+    const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 6.5};// (its middle 2.5 m left of the spot: the rock fills the photo's lower left, on the right the slope falls away)
     const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + 2 * Math.pow(1 - d * d, .55) + .14 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
     const rockY = (x, s) => yAt(x, s) + rockLift(x, s);
     {
@@ -30760,7 +30760,9 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     let rl = minRl, rise = 0;for (let it = 0; it < 4; it++) {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);rl = clamp(Math.abs(rise) / .2, minRl, minRl + 6);}
     {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);}
     const o = Wd(aDoor, 0), q = Wd(aDoor, 1), grad = rise / rl, hw = half + .35;
-    if (!prep.ownEntrance) floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
+    // (prep.ownEntrance: the module's own floor meets the door at the room's height: a flat walk floor through the door, not drawn.)
+    if (prep.ownEntrance) floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .3), Wd(aDoor + hw, .3), Wd(aDoor + hw, -1.2), Wd(aDoor - hw, -1.2)], y: floorY, ceilingHeight: Infinity, surfaceKind: 'wood'});
+    else floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
     // The front with the door gap, the linings (the building's own walls are round the notch already).
     const FT = .14;
     obstacles.push(rect(-.06, aDoor - half, -.08, FT, -.5, H), rect(aDoor + half, W + .06, -.08, FT, -.5, H));

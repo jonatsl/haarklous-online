@@ -254,7 +254,7 @@
     const rockMat = std({map: rockTex, roughness: .95});
     // The rock: a small knob (1.6 m over the slope at the photo's spot), so the slope right below it is out of sight and the
     // houses of Grefsen show over its edge, as in the photo (where it is a small dark wedge in the corner).
-    const RC = {x: VIEW.x + 1, s: VIEW.s + .6, r: 6.5};
+    const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 6.5};// (its middle 2.5 m left of the spot: the rock fills the photo's lower left, on the right the slope falls away)
     const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + 2 * Math.pow(1 - d * d, .55) + .14 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
     const rockY = (x, s) => yAt(x, s) + rockLift(x, s);
     {
