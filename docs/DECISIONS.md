@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- The view from Grefsenkollen, round 2 (issue #237): night lights that follow the streets, the north-west (Vinderen, Slemdal, Holmen) filled in, towers and landmarks lit.
+- The view from Grefsenkollen, round 2 (issue #237, PR #240): night lights that follow the streets, the north-west (Vinderen, Slemdal, Holmen) filled in, towers and landmarks lit.
 
 On `main`:
 - Streets through buildings (issue #231, PR #238, merged and live 3 Dec 2026): 85 streets that run through or under a building get a real opening (Edvard Griegs allé, Mastrups gate, Tore Hunds vei and more); streets that really end at a building end there; no fence where two map parts meet; shop slabs no longer trip; the metro at Storo goes into a real tunnel mouth; Helsfyr's metro entrance is off the service road.
@@ -139,7 +139,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Where:** `night-lights.js`, `game-light.js`, `game-grefsen.js` (glow only), `west-world.js` (far window numbers, lamp sizes), `surroundings.js` (the north-west overlay on the far land, `distWindows`), `nw-view.js`, `nw-view-data.js`, `tools/fetch-nw-view.py`, `tools/make-nw-view.py`, `assets/osm/nw-view-osm.json.gz` (new), `game-main.js` (one line), `index.html`, `tests/grefsen-view.test.cjs`, `tests/grefsen-view-2.test.cjs` (new), `haarklous-game.html`. No tree code changed, no new controls, no Worker change, vehicles unchanged (12,598).
 - **Checked:** the whole test suite after the last merge of `main` (577 of 577); the load check; day and night pictures from the photo camera next to the photo (not in the repo).
 - **Not checked:** a real PS4 controller; the north-west from a helicopter or Holmenkollen's platform (it is built the first time you are high anywhere); a slow PC (the paint takes 7 short steps).
-- **Status:** branch `feat/grefsen-view-2`, pull request open, not merged or deployed yet.
+- **Status:** PR #240 (https://github.com/jonatsl/haarklous-online/pull/240), open, not merged or deployed yet.
 
 ### 2026-12-03 · Streets through buildings, and the other streets that ended in a wall (issue #231)
 - **What:**
