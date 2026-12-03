@@ -125,3 +125,15 @@ test('trees: no planted tree stands on a road or in a building (the Grefsen less
   });
   assert.ok(n > 1000, `${n} trees`);
 });
+
+test('ground: no spikes (the terrain model has bad values over the fjord; make-west clears them)', () => {
+  let worst = 0, at = null;
+  for (const t of W.tiles) {
+    const g = WT.heights(t), n = g.nx;
+    for (let j = 1; j < g.ns - 1; j++) for (let i = 1; i < n - 1; i++) {
+      const k = j * n + i, d = g.h[k] - (g.h[k - 1] + g.h[k + 1] + g.h[k - n] + g.h[k + n]) / 4;
+      if (d > worst) {worst = d;at = [t.x0 + i * g.step, t.s0 + j * g.step];}
+    }
+  }
+  assert.ok(worst < 15, `a point stands ${worst.toFixed(1)} m over its neighbours at ${at}`);
+});

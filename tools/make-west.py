@@ -149,6 +149,16 @@ def to_utm33(lat, lon):                     # the same formula as generate-surro
 
 DTM = json.load(open(os.path.join(ROOT, 'assets/osm/west-dtm-4m.json'), encoding='utf-8'))
 raw = np.array(Image.open(os.path.join(ROOT, 'assets/osm/west-dtm-4m.png')), dtype=float) / 100 - 10
+# The terrain model has bad values over the sea (spots up to 194 m in the fjord: dark spikes in the far view). A cell over
+# 3 m with at least 70 % sea-level cells within 20 m round it is set to sea level (twice, for small clusters).
+for _ in range(2):
+    wet = (raw <= .05).astype(float); K_ = 5; pad_ = np.pad(wet, K_, mode='edge'); acc_ = np.zeros_like(wet)
+    for dy in range(-K_, K_ + 1):
+        for dx in range(-K_, K_ + 1):
+            acc_ += pad_[K_ + dy:K_ + dy + wet.shape[0], K_ + dx:K_ + dx + wet.shape[1]]
+    spikes = (raw > 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)
+    print('terrain model: sea spikes cleared', int(spikes.sum()))
+    raw[spikes] = 0.0
 
 
 def dtm_at(x, s_):
