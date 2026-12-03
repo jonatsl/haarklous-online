@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Less memory: the walking collision world packed into numbers (issue #242 step "Memory 2", PR #PRNUM): about 195 MB less, nothing plays differently.
+- Less memory: the walking collision world packed into numbers (issue #242 step "Memory 2", PR #266): about 195 MB less, nothing plays differently.
 - An fps display (issue #243, branch `feat/fps-display`): a small "60 fps · 16.7 ms" in the top-right corner, off at first; the box on the start screen or in the pause menu, the I key, or Share in the pause menu switches it; remembered on this PC.
 
 On `main`:
@@ -140,7 +140,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - The whole test suite (584 of 584 after merging main); the load check.
 - **Not checked:** a person walking or driving with a real controller (the answers are the same, so nothing should feel different); the vehicle worlds inside the page (only the walking world was rebuilt with the old code there; the vehicle worlds use the same code, tested in Node).
 - **Where:** `walk-collision.js`, `game-main.js` (`worldFor`: one shared packed list), `tests/collision-packed.test.cjs` (new), `tests/fixtures/walk-collision-old.cjs` (the old module, for the test only).
-- **Status:** PR #PRNUM, part of #242, not merged.
+- **Status:** PR #266, part of #242, not merged.
 
 ### 2026-12-03 · An optional fps display (issue #243)
 - **What:** a small number in the top-right corner: frames per second and the time of one frame in ms (for example "58 fps · 17.2 ms"), written 4 times a second.
