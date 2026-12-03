@@ -292,3 +292,44 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
 .ar-mb dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0;font-size:14px}.ar-mb dt{opacity:.65}.ar-mb dd{margin:0}
 .ar-mb .bars{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:13px}.ar-mb .bars i{display:block;height:8px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden}.ar-mb .bars u{display:block;height:100%;background:#f2c23a}
 .ar-mb .sw{display:flex;gap:4px;margin:8px 0}.ar-mb .sw b{width:44px;height:28px;border-radius:5px;border:1px solid rgba(255,255,255,.25)}
+/* Controls in the start screen and the pause menu (issue #198): "I play with", the controls picture, the collapsed "How to play" lists, the cursor. */
+#start .panel,#pause .panel{width:min(780px,calc(100% - 32px))}
+.panel .start-btn{display:block;margin:4px 0 12px}
+kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border:1px solid #ffffff59;border-bottom-width:3px;border-radius:5px;background:#ffffff14;font:600 .88em/1.35 ui-monospace,Consolas,monospace;text-align:center;color:inherit;vertical-align:.05em;white-space:nowrap}
+#prompt kbd.kc,#notice kbd.kc{border-color:#ffffff80;background:#ffffff22}
+.nav-cur{outline:2px solid var(--accent) !important;outline-offset:2px;border-radius:6px}
+.ctl-title{margin:20px 0 4px}
+.ctl-device{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:14px 0 6px}
+.ctl-device>span{font-weight:700;margin-right:4px}.ctl-device small{opacity:.7;margin-left:4px}
+.panel .ctl-device button,.panel .ctl-tabs button{margin:0;padding:6px 12px;font-size:13px;background:#ffffff12;color:var(--ink);border:1px solid #ffffff30;font-weight:600}
+.panel .ctl-device button.on,.panel .ctl-tabs button.on{background:var(--accent);color:#11161c;border-color:var(--accent)}
+.ctl-block details{border-top:1px solid #ffffff1c}
+.ctl-block details:last-child{border-bottom:1px solid #ffffff1c}
+.ctl-block summary{cursor:pointer;padding:8px 4px;font-weight:700;color:#fff;list-style:none;user-select:none}
+.ctl-block summary::-webkit-details-marker{display:none}
+.ctl-block summary::before{content:'▸';display:inline-block;width:1.1em;color:var(--accent);transition:transform .15s}
+.ctl-block details[open]>summary::before{transform:rotate(90deg)}
+.ctl-block summary small{font-weight:400;opacity:.65}
+.ctl-block summary:hover{background:#ffffff0d}
+.ctl-block .controls{margin:2px 0 12px 1.1em;font-size:13px}.ctl-block .controls dt{font:700 13px/1.45 system-ui,sans-serif}
+.ctl-head{margin:16px 0 6px}.ctl-head small{font-weight:400;opacity:.65;font-size:12px}
+.ctl-tabs{display:flex;gap:6px;margin:2px 0 8px}
+.ctl-svg{border-radius:10px;background:#0b0f13;padding:6px 8px}
+.ctl-svg.choosing{outline:2px dashed var(--accent);outline-offset:2px}
+.pic-svg{display:block;width:100%;height:auto;max-height:300px}
+.pic-svg .body{fill:#2b323b;stroke:#4d5966;stroke-width:2}
+.pic-svg .cap{fill:#1a1f25;stroke:#5a6774;stroke-width:1.5;transition:fill .12s}
+.pic-svg .ring{fill:#20262d}
+.pic-svg .gl{font:700 22px system-ui,sans-serif;text-anchor:middle;fill:#e8e4da;pointer-events:none}
+.pic-svg .gl.sm{font-size:14px}.pic-svg .gl.xs{font-size:11px}
+.pic-svg .lbl{font:600 11px system-ui,sans-serif;text-anchor:middle;fill:#9aa6b2;pointer-events:none}
+.pic-svg .hs{cursor:pointer}
+.pic-svg .hs:hover .cap{fill:#36404b}
+.pic-svg .hs.sel .cap{fill:#5a4a1c;stroke:var(--accent);stroke-width:3}
+.pic-svg .hs.dim{cursor:default;opacity:.35}.pic-svg .hs.dim:hover .cap{fill:#1a1f25}
+.pic-svg g[data-k] .cap{stroke:#8a96a2}
+.ctl-info{min-height:64px;margin:8px 0 2px;padding:8px 12px;border-radius:8px;background:#ffffff0a;font-size:13px}
+.ctl-info h4{margin:2px 0 6px;font-size:16px}.ctl-info h4 small{font-weight:400;opacity:.7;font-size:12px;margin-left:6px}
+.ctl-info .pg{color:var(--accent)}
+.ctl-info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.ctl-info dt{opacity:.7}.ctl-info dd{margin:0}
+.ctl-hint{margin:2px 0 8px}
