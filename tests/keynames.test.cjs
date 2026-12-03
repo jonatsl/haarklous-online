@@ -74,6 +74,7 @@ test('names: pairs, defaults and the [[controller|keyboard]] markup', () => {
   assert.equal(k('[[Hold L2 + R2|Hold both mouse buttons]] to grip'), 'Hold both mouse buttons to grip');
   assert.equal(p('[[Hold L2 + R2|Hold both mouse buttons]] to grip'), 'Hold L2 + R2 to grip');
   assert.equal(p('R1[[| (or 1)]]'), 'R1');assert.equal(k('R1[[| (or 1)]]'), 'X (or 1)');
+  assert.equal(p('✕ / click sets it'), '✕ sets it');assert.equal(k('✕ / click sets it'), 'click sets it');
   assert.equal(k('Options / Esc'), 'Esc');assert.equal(k('Touchpad: map'), 'M: map');
   assert.equal(k('PPL(A) and A1/A3, class B'), 'PPL(A) and A1/A3, class B');// not button names
   assert.equal(KN.html('□ / E open', 'keys'), '<kbd class="kc">E</kbd> open');

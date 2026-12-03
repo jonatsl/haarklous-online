@@ -36,7 +36,7 @@
     ['Options', KEY_FOR.options], ['Share', KEY_FOR.share], ['[Tt]ouchpad', KEY_FOR.touchpad]
   ];
   // Keyboard and mouse names that may stand after a " / " beside a controller name.
-  const KEY = ['left mouse button', 'right mouse button', 'left mouse', 'right mouse', 'both mouse buttons', 'mouse buttons', 'the mouse wheel', 'mouse wheel', 'wheel', 'mouse', 'drag',
+  const KEY = ['left mouse button', 'right mouse button', 'left mouse', 'right mouse', 'both mouse buttons', 'mouse buttons', 'the mouse wheel', 'mouse wheel', 'wheel', 'mouse', 'click', 'drag',
     'Space', 'Shift', 'Esc', 'Enter', 'Delete', 'Backspace', 'Tab', 'WASD', 'W/S', 'A/D', 'A D', 'W S', '\\+ −', '\\+', '−', '[A-Z]', '[0-9]'];
   const B = '(?![\\w’\'])';// no letter straight after a name
   const padRe = new RegExp('^(?:' + PAD.map(p => p[0] + B).join('|') + ')');
@@ -95,7 +95,7 @@
     flush();
     return merge(out);
   }
-  function splitOr(k, out) {k.split(' or ').forEach((x, n) => {if (n) out.push({s: ' or ', key: false});out.push({s: x, key: !/^(mouse|drag|wheel|the mouse wheel|arrow keys)$/.test(x) || x === 'arrow keys'});});}
+  function splitOr(k, out) {k.split(' or ').forEach((x, n) => {if (n) out.push({s: ' or ', key: false});out.push({s: x, key: !/^(mouse|click|drag|wheel|the mouse wheel)$/.test(x)});});}
   function merge(list) {const out = [];for (const p of list) {const last = out[out.length - 1];if (last && !last.key && !p.key) last.s += p.s;else out.push({...p});}return out;}
   function translate(text, device) {return parts(text, device).map(p => p.s).join('');}
   const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

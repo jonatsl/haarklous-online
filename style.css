@@ -311,7 +311,7 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
 .ctl-block details[open]>summary::before{transform:rotate(90deg)}
 .ctl-block summary small{font-weight:400;opacity:.65}
 .ctl-block summary:hover{background:#ffffff0d}
-.ctl-block .controls{margin:2px 0 12px 1.1em;font-size:13px}
+.ctl-block .controls{margin:2px 0 12px 1.1em;font-size:13px}.ctl-block .controls dt{font:700 13px/1.45 system-ui,sans-serif}
 .ctl-head{margin:16px 0 6px}.ctl-head small{font-weight:400;opacity:.65;font-size:12px}
 .ctl-tabs{display:flex;gap:6px;margin:2px 0 8px}
 .ctl-svg{border-radius:10px;background:#0b0f13;padding:6px 8px}
