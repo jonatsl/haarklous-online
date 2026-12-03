@@ -133,7 +133,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Where:** `materials.js`, `surroundings.js`, `west-world.js`, `road-bridges.js`, `game-site.js`, `game-badminton.js`, `game-minigolf.js`, `game-main.js` (two lines).
 - **Checked:** the whole test suite; the load check; the pictures above.
 - **Not checked:** a WebGL context loss (the graphics card dropping the game's data): the freed meshes would come back empty, as the textures already do; a real PS4 controller; digging the soil in a browser (the code path that refills a freed soil tile was read, not run).
-- **Status:** branch `perf/buildings`, pull request open (part of #242), not merged.
+- **Status:** branch `perf/buildings`, PR #265 (https://github.com/jonatsl/haarklous-online/pull/265), part of #242, not merged.
 
 ### 2026-12-03 · An optional fps display (issue #243)
 - **What:** a small number in the top-right corner: frames per second and the time of one frame in ms (for example "58 fps · 17.2 ms"), written 4 times a second.
