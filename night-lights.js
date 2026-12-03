@@ -42,7 +42,7 @@
       const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
       const h = b.top - b.base, storeys = Math.max(1, Math.min(60, Math.round(h / 3))), sh = h / storeys, cw = signedArea(ring) > 0;
       const office = b.look === 'glass' || b.look === 'newBlock' || b.look === 'concrete60', shed = b.look === 'shed' || b.look === 'industrial';
-      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .55 : 1);// (a villa has fewer, smaller windows than a block's bays)
+      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .8 : 1);// (a villa has fewer, smaller windows than a block's bays; seen from Grefsenkollen they still read as lit)
       for (let e = 0; e < ring.length; e++) {
         const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 2.5) continue;
         const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len, bays = Math.max(1, Math.round(len / 3.2));

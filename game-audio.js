@@ -241,6 +241,9 @@
         case 'gulp': for (let i = 0; i < 3; i++) tone(160, 90, .25, .02, .12, 'sine', t + .25 + i * .32);break;
         case 'shutter': burst(4000, 2, .3, .001, .03);burst(1500, 2, .2, .001, .05, 'bandpass', t + .07);break;
         // Ski jumping (issue #193): the landing (a heavy thump and the skis slapping the snow); the crowd (a roar that swells, cheers).
+        // Downhill skiing (issue #194): a hockey stop's spray of snow (a hissing scrape); a slalom pole knocked (a plastic clack).
+        case 'skiSpray': burst(3800, .7, .38, .02, .7, 'highpass');burst(900, .6, .18, .02, .5, 'bandpass');break;
+        case 'pole': burst(1800, 3, .4, .001, .05);tone(620, 380, .12, .002, .09, 'triangle');break;
         case 'skiLand': burst(140, .7, .7, .004, .22, 'lowpass');burst(2400, .8, .25, .002, .3, 'highpass');tone(80, 45, .35, .003, .18);break;
         case 'crowd': burst(700, .35, .32, .5, 2.6, 'bandpass');burst(1500, .5, .16, .7, 2.2, 'bandpass', t + .2);for (let i = 0; i < 10; i++) tone(rand(280, 760), rand(420, 980), .025, .06, .5, 'sawtooth', t + .15 + i * .12);break;
         case 'beep': tone(2000, 2000, .05, .005, .08, 'square');break;

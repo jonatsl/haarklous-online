@@ -444,13 +444,14 @@
             cCol = mix(cCol, cAvg, smoothstep(3.0, 4.5, cLod));
             diffuseColor.rgb *= cCol;
             // Night (issue #190): a stable random share of the windows lit in warm colours (fewer late at night), now and then a
-            // cooler one; the shop fronts nearly all lit. Far away the cell's glass share glows instead of single windows.
+            // cooler one; the shop fronts nearly all lit. Far away the cell's glass share glows instead of single windows
+            // (faintly: seen from a hill whole walls read as lit otherwise, issue #212).
             if (uCityNight > .002) {
               float wH = cityHash(floor(vCityUv) * 1.37 + vCell.z * 17.3 + 4.1), isShop = float(cI == 16 || cI == 18);
               float wShare = mix(.36 * uCityShare, .85, isShop), wNear = 1.0 - smoothstep(4.0, 6.0, cLod);
               vec3 wc = mix(vec3(1.0, .62, .32), vec3(1.0, .78, .5), fract(wH * 13.7));
               wc = mix(wc, vec3(.78, .84, 1.0), step(.86, fract(wH * 7.3)) * (1.0 - isShop));wc = mix(wc, vec3(1.0, .93, .82), isShop);
-              totalEmissiveRadiance += wc * uCityNight * (step(wH, wShare) * cGlass * wNear * (cH < .3 ? .75 : 1.0) * 1.8 + uGlassAvg[cI] * wShare * .3 * (1.0 - wNear));
+              totalEmissiveRadiance += wc * uCityNight * (step(wH, wShare) * cGlass * wNear * (cH < .3 ? .75 : 1.0) * 1.8 + uGlassAvg[cI] * wShare * .15 * (1.0 - wNear));
             }`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .18, cGlass * (1.0 - smoothstep(3.0, 4.5, cLod)));')
           .replace('#include <normal_fragment_maps>', `

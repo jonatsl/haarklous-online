@@ -1096,7 +1096,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
@@ -1110,6 +1110,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['air', 'In the Caravan\'s cockpit in the air: the game\'s pilot takes over and you go to the door'],
       ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
       ['skijump', 'Push off from the bar · at the edge: jump · in the air: Telemark landing · result board: jump again'],
+      ['ski', 'Hop (over a bump: bigger air) · on the T-bar: hold to ride up faster · result board: the same course again'],
       ['drone', 'Reset after a crash'],
       ['weapons', 'Hold in the yellow ring: start a gun game'],
       ['paintball', 'Admin: hold to start'],
@@ -1125,6 +1126,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
       ['skydive', 'Back to your seat · freefall: back loop'],
       ['skijump', 'Leave the start bar · out-run: brake · result board: done'],
+      ['ski', 'Standing still: skis off · in a run: give up · on the T-bar: let go · result board: ski on'],
       ['drone', 'Pack the drone away'],
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
@@ -1141,6 +1143,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['skydive', 'Go to the door, open or close the roll-up door · freefall: front loop'],
       ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
       ['skijump', 'The lift (museum lobby, viewing platform) · in the start house: sit on the bar · in the air: two-foot landing'],
+      ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
       ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
       ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
       ['paintball', 'Reload'],
@@ -1157,6 +1160,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['air', 'Jumper in the Caravan: the game\'s pilot flies you up'],
       ['skydive', 'Freefall: barrel roll'],
       ['skijump', 'Result board: the replay from the judges\' tower'],
+      ['ski', 'Result board: ski on'],
       ['weapons', 'Next weapon'],
       ['paintball', 'Admin: paint / reball · hold: leave'],
       ['prophunt', 'Hider: taunt · hold: leave'],
@@ -1184,6 +1188,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['vehicle', 'Brake, reverse'],
       ['board', 'Foot brake'],
       ['skijump', 'Out-run: brake'],
+      ['ski', 'Brake: snow-plough · fast: a hockey stop with a snow spray'],
       ['site', 'Brake, reverse · excavator: left track back · cranes: hoist down'],
       ['air', 'Plane: wheel brakes'],
       ['weapons', 'Aim'], ['paintball', 'Aim'], ['prophunt', 'Hunter: aim'],
@@ -1200,6 +1205,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['site', 'Throttle · excavator: right track back · cranes: hoist up'],
       ['kayak', 'Hold while paddling: sprint'],
       ['skijump', 'In the air: hold to open the V'],
+      ['ski', 'Hold: tuck (faster, wider turns)'],
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
@@ -1208,14 +1214,15 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['foot', 'Run on / off (until you stop)'],
       ['kayak', 'Hold: sprint'],
       ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
-      ['weapons', 'Hostage rescue: run']]},
+      ['weapons', 'Hostage rescue: run'],
+      ['ski', 'Hold: tuck (as R2)']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
       ['air', 'Chase camera, other views'],
       ['drone', 'FPV ↔ view from behind the drone'],
       ['skydive', 'Outside view'],
-      ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'],
+      ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'],
       ['menu', 'Pause menu: the feed']]},
     {id: 'options', glyph: 'Options', name: 'Options', uses: [
       ['foot', 'Pause and settings'],
@@ -1253,6 +1260,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['kayak', '↑ paddle, ↓ back-paddle, ←→ turn'],
       ['board', '←→ lean to carve'],
       ['skijump', 'In-run: ↓ crouch (faster), ←→ balance · in the air: ↑↓ lean forward / back, ←→ roll'],
+      ['ski', '←→ carve turns · ↑ skate (push off) · ↓ brake (snow-plough)'],
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
@@ -1261,7 +1269,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -1287,7 +1295,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
-    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
     KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
@@ -1357,6 +1365,11 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Flight', 'left stick ↑ lean forward, ↓ lean back (too far forward and you dive, too far back and you stall) · ←→ roll level against the gusts · hold R2 (or the right stick ↑) to open the V – it carries you much further'],
       ['Landing', 'Just before the snow: ✕ Telemark (best style marks) or □ two feet · too late, too hard or leaning and you fall · L2 / ○ brake in the out-run'],
       ['Points', '60 at the K line (red) and 1.8 a metre, five judges (the highest and the lowest are struck out), wind and gate points · the board shows your best and your top 10 and the longest jump today in your lobby · ✕ jump again · △ replay from the judges\' tower · ○ done · R3 camera: first person, chase, TV']]},
+    {id: 'ski', title: 'Skiing and slalom in Grefsenkleiva', items: [
+      ['Grefsenkleiva', 'The ski centre on Grefsenkollen (🚩 on the map) has its own snow all year · □ on the snow puts on skis (free) · □ at the bottom of a lift takes the T-bar up (hold ✕ faster, ○ let go) · ○ standing still takes the skis off'],
+      ['Skiing', 'left stick ←→ carve turns (easy at once) · hold R2 or L3 to tuck (faster) · L2 or left stick ↓ brake: slow it is a snow-plough, fast a hockey stop · left stick ↑ skate · ✕ hop · trees, pylons and huts make you fall · R3 chase camera ↔ first person'],
+      ['Slalom', 'The start huts at the top of the pistes (□): a slalom on Grefsenkleiva (red and blue poles) and a giant slalom on Familieløypa (panels) · the clock starts at the start wand · pass every gate between its two poles; a missed gate is +5 s · two split times · the board shows your time, your best, your top 10, the best today in your lobby and the prize money · ✕ again · ○ ski on'],
+      ['At night', 'The pistes are floodlit: ski any time']]},
     {id: 'site', title: 'Construction site and the excavator', items: [
       ['Construction site', 'North in Torshovdalen, through the gate: dozer, 30 t excavator, wheel loader, hauler, tipper truck, mobile crane and tower crane · □ climb in · R2 / W, L2 / S drive (excavator: tracks) · [[the right stick|the arrow keys]] work the blade, bucket, body or boom · mobile crane: L1 outriggers · cranes: ✕ hook or set down a load · R3 view: cab, outside, above the hook · □ get out'],
       ['Excavator', '[[L1 / L2 left track forward / back · R1 / R2 right track|Q / S left track forward / back · X / W right track forward / back]] · left stick: swing and stick · [[right stick|arrow keys]]: boom and bucket · R3 first / third person (the mouse turns the camera)']]},
@@ -3996,13 +4009,14 @@ window.BUILDING_LOOKS = {"table":[[],["school"],["retail"],["apartments"],["apar
             cCol = mix(cCol, cAvg, smoothstep(3.0, 4.5, cLod));
             diffuseColor.rgb *= cCol;
             // Night (issue #190): a stable random share of the windows lit in warm colours (fewer late at night), now and then a
-            // cooler one; the shop fronts nearly all lit. Far away the cell's glass share glows instead of single windows.
+            // cooler one; the shop fronts nearly all lit. Far away the cell's glass share glows instead of single windows
+            // (faintly: seen from a hill whole walls read as lit otherwise, issue #212).
             if (uCityNight > .002) {
               float wH = cityHash(floor(vCityUv) * 1.37 + vCell.z * 17.3 + 4.1), isShop = float(cI == 16 || cI == 18);
               float wShare = mix(.36 * uCityShare, .85, isShop), wNear = 1.0 - smoothstep(4.0, 6.0, cLod);
               vec3 wc = mix(vec3(1.0, .62, .32), vec3(1.0, .78, .5), fract(wH * 13.7));
               wc = mix(wc, vec3(.78, .84, 1.0), step(.86, fract(wH * 7.3)) * (1.0 - isShop));wc = mix(wc, vec3(1.0, .93, .82), isShop);
-              totalEmissiveRadiance += wc * uCityNight * (step(wH, wShare) * cGlass * wNear * (cH < .3 ? .75 : 1.0) * 1.8 + uGlassAvg[cI] * wShare * .3 * (1.0 - wNear));
+              totalEmissiveRadiance += wc * uCityNight * (step(wH, wShare) * cGlass * wNear * (cH < .3 ? .75 : 1.0) * 1.8 + uGlassAvg[cI] * wShare * .15 * (1.0 - wNear));
             }`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .18, cGlass * (1.0 - smoothstep(3.0, 4.5, cLod)));')
           .replace('#include <normal_fragment_maps>', `
@@ -7203,6 +7217,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         case 'gulp': for (let i = 0; i < 3; i++) tone(160, 90, .25, .02, .12, 'sine', t + .25 + i * .32);break;
         case 'shutter': burst(4000, 2, .3, .001, .03);burst(1500, 2, .2, .001, .05, 'bandpass', t + .07);break;
         // Ski jumping (issue #193): the landing (a heavy thump and the skis slapping the snow); the crowd (a roar that swells, cheers).
+        // Downhill skiing (issue #194): a hockey stop's spray of snow (a hissing scrape); a slalom pole knocked (a plastic clack).
+        case 'skiSpray': burst(3800, .7, .38, .02, .7, 'highpass');burst(900, .6, .18, .02, .5, 'bandpass');break;
+        case 'pole': burst(1800, 3, .4, .001, .05);tone(620, 380, .12, .002, .09, 'triangle');break;
         case 'skiLand': burst(140, .7, .7, .004, .22, 'lowpass');burst(2400, .8, .25, .002, .3, 'highpass');tone(80, 45, .35, .003, .18);break;
         case 'crowd': burst(700, .35, .32, .5, 2.6, 'bandpass');burst(1500, .5, .16, .7, 2.2, 'bandpass', t + .2);for (let i = 0; i < 10; i++) tone(rand(280, 760), rand(420, 980), .025, .06, .5, 'sawtooth', t + .15 + i * .12);break;
         case 'beep': tone(2000, 2000, .05, .005, .08, 'square');break;
@@ -9517,8 +9534,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   // haarklous-pennyboard-v1 (issue #195): whether you have the pink pennyboard, where you left it, how far you have ridden it.
   // haarklous-look-v1 (issue #197): your look (hair, beard, clothes …) and the clothes you have bought (game-look.js).
   // haarklous-skijump-v1 (issue #193): your ski jumps in Holmenkollbakken (the longest, the top 10, how many, today's longest).
+  // haarklous-slalom-v1 (issue #194): your slalom and giant slalom runs in Grefsenkleiva (the best, the top 10, how many, today's best).
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -9542,6 +9560,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (k === 'haarklous-underground-v1') {const u = obj(t);if ((u.map && bitsSet(u.map)) || (u.hatches || []).length || (u.ducks || []).length) return true;continue;}
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
+      if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
       if (k === 'haarklous-licences-v1') {const l = obj(t);if (Object.keys(plain(l.have)).length || Object.keys(plain(l.theory)).length) return true;continue;}
@@ -9600,6 +9619,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const seen = new Set(), top = [...(Array.isArray(x.top) ? x.top : []), ...(Array.isArray(y.top) ? y.top : [])].filter(e => e && Number.isFinite(+e.total) && !seen.has(e.at + '|' + e.dist) && seen.add(e.at + '|' + e.dist)).sort((p, q) => q.total - p.total || q.dist - p.dist).slice(0, 10);
       const tx = plain(x.today), ty = plain(y.today), today = !tx.date ? (ty.date ? ty : null) : !ty.date ? tx : tx.date === ty.date ? {date: tx.date, best: Math.max(num(tx.best), num(ty.best))} : tx.date > ty.date ? tx : ty;
       return JSON.stringify({v: 1, best, top, jumps: Math.max(num(x.jumps), num(y.jumps)), today});
+    },
+    // Slalom (ski-slope.js merge): the better best of each course, the best 10 of both lists, the most runs, the later day's best.
+    'haarklous-slalom-v1': (a, b) => {
+      const SS = (typeof window === 'undefined' ? globalThis : window).SkiSlope, x = obj(a), y = obj(b);
+      return JSON.stringify(SS ? SS.merge(x, y) : num(y.runs) > num(x.runs) ? y : x);
     },
     // The tunnels: what either has seen, every hatch opened, every duck found.
     'haarklous-underground-v1': (a, b) => {
@@ -21384,6 +21408,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {id: 'skijump-k', icon: '🎿', name: 'K-point', how: 'Land a ski jump at 120 m or more (the red K line) without falling.', kr: 100, test: f => !!f.records.marks?.['skijump-k']},
     {id: 'skijump-hs', icon: '🏔️', name: 'Hill size', how: 'Land a ski jump at 134 m or more (the blue HS line) without falling.', kr: 200, test: f => !!f.records.marks?.['skijump-hs']},
     {id: 'skijump-telemark', icon: '🏅', name: 'Perfect Telemark', how: 'Land a ski jump in a Telemark with style marks of 19 or more from the middle three judges.', kr: 150, test: f => !!f.records.marks?.['skijump-telemark']},
+    // Grefsenkleiva (issue #194): slalom and giant slalom.
+    {id: 'slalom', icon: '🚩', name: 'Through the gates', how: 'Finish a slalom or a giant slalom run in Grefsenkleiva (□ at a start hut at the top of the pistes).', kr: 50, test: f => !!f.records.marks?.slalom},
+    {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
+    {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 25 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
+    {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
@@ -22078,18 +22107,19 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
             #ifdef WL_SNOW
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
-              float cover = smoothstep(nz - .07, nz + .07, uWlSnow * 1.3 - .16) * smoothstep(.45, .82, wlNw.y);
+              float cover = smoothstep(nz - .07, nz + .07, max(uWlSnow * 1.5 - .16, smoothstep(.5, .62, uWlSnow) * 1.1)) * smoothstep(.45, .82, wlNw.y);// (from 0.62 on no bare holes at all: they read as dark smudges)
               vec3 snowC = vec3(.80, .83, .88) * (.93 + .07 * wlNoise(vWlPos.xz * 13.0));
               #ifdef WL_GROUND
                 cover *= 1.0 - .7 * cRoad - .3 * (cPave + cKerb);// the driven road keeps the least; the pavements a little less than grass
                 snowC = mix(snowC, vec3(.45, .46, .48), cRoad * .55);// slush where the cars drive
               #endif
+              snowC *= 1.0 - .5 * uWlNight;// snow at night: grey, not paper white (the owner's night photo)
               diffuseColor.rgb = mix(diffuseColor.rgb, snowC, cover);
               roughnessFactor = mix(roughnessFactor, .72, cover);
             }
             #endif
             #ifdef WL_LAMPS
-            if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight;
+            if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight * (1.0 - .65 * smoothstep(120.0, 350.0, distance(vWlPos.xz, cameraPosition.xz)));// (seen from far, e.g. from a hill, the lamps' pools on walls are faint: houses stay dark)
             #endif
             #ifdef WL_FAR
             if (uWlNight > .002) {
@@ -22098,6 +22128,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
               totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .22) * wall * uWlNight * .3;
             }
             #endif
+            // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 20 m off
+            // and more are lit by the sky alone. After the lamp pools above, so they keep their light.
+            if (uWlNight > .002) diffuseColor.rgb *= 1.0 - .8 * uWlNight * smoothstep(20.0, 200.0, distance(vWlPos.xz, cameraPosition.xz));
           }`);
       };
       mat.customProgramCacheKey = () => prevKey() + key;
@@ -22287,7 +22320,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
       const h = b.top - b.base, storeys = Math.max(1, Math.min(60, Math.round(h / 3))), sh = h / storeys, cw = signedArea(ring) > 0;
       const office = b.look === 'glass' || b.look === 'newBlock' || b.look === 'concrete60', shed = b.look === 'shed' || b.look === 'industrial';
-      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .55 : 1);// (a villa has fewer, smaller windows than a block's bays)
+      const share = maxShare * (shed ? .25 : office ? 1.15 : b.look === 'house' ? .8 : 1);// (a villa has fewer, smaller windows than a block's bays; seen from Grefsenkollen they still read as lit)
       for (let e = 0; e < ring.length; e++) {
         const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 2.5) continue;
         const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len, bays = Math.max(1, Math.round(len / 3.2));
@@ -26441,7 +26474,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   'use strict';
   // Where the photo was taken (GPS of the photo), its heading and its (wide) lens; the restaurant's OSM id.
   const VIEW = {x: 1308.6, s: -2245.1, heading: 248, hfov: 106}, RESTAURANT_ID = 'w61815190', RAD = Math.PI / 180;
-  const DETAIL_R = 230, VIEW_CLEAR = {from: 212, to: 302, reach: 700, dip: 15, crown: 22, around: 11};// (the photo keeps its tall spruces on the left)
+  const DETAIL_R = 230, VIEW_CLEAR = {from: 175, to: 302, reach: 700, crown: 36, around: 11, left: 224, leftCrown: 9};
+  // How far under the eye a tree's top may reach at bearing b: on the photo's left (up to 224°) the tall dark spruces reach to 9°
+  // under it; elsewhere in the view 36° (the slope falls about 38° from the rock, so the houses of Grefsen show over the crowns).
+  const crownAt = b => b < VIEW_CLEAR.left ? VIEW_CLEAR.leftCrown : VIEW_CLEAR.crown;
   // The restaurant's wings (oriented rectangles fitted to its OSM footprint: c centre, u along the ridge, L length, W width) and
   // the terrace on the west side of the south wing (origin = the inner corner, along u, out along n; metres).
   const WINGS = [{c: [1512.4, -2504.55], u: [.5604, .8282], L: 36.32, W: 10.68}, {c: [1512.86, -2524.06], u: [.8686, -.4955], L: 49.04, W: 12.99},
@@ -26472,28 +26508,38 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   }
   const bearing = (x0, s0, x1, s1) => ((Math.atan2(x1 - x0, -(s1 - s0)) / RAD) % 360 + 360) % 360;
   // Would a tree (top at y, local frame) stand in the photo's view? Close round the spot, or in the wedge the photo shows
-  // (bearings 212–302°) and above a line 15° below the eye (the city lies 2–12° below it).
+  // (bearings 175–302°: a near spruce left of the frame reaches into it) and above its crown line (crownAt; the city lies 2–12° below the eye, the near villas 20–38°).
   function blocksView(x, s, top, eyeY, v = VIEW) {
     const d = Math.hypot(x - v.x, s - v.s);if (d < VIEW_CLEAR.around) return true;if (d > VIEW_CLEAR.reach) return false;
     const b = bearing(v.x, v.s, x, s);
-    return b > VIEW_CLEAR.from && b < VIEW_CLEAR.to && top > eyeY - d * Math.tan(VIEW_CLEAR.dip * RAD);
+    return b > VIEW_CLEAR.from && b < VIEW_CLEAR.to && top > eyeY - d * Math.tan(crownAt(b) * RAD);
   }
   const wingRects = () => WINGS.map(w => ({...w, n: [-w.u[1], w.u[0]]}));
   const deckAt = (a, b) => [DECK.o[0] + DECK.u[0] * a + DECK.n[0] * b, DECK.o[1] + DECK.u[1] * a + DECK.n[1] * b];
 
   // Before Surroundings.create: the patch's plain block for the restaurant goes (this module builds it), and so do the
   // patch's own trees that would stand in the photo's view.
-  function prepare(DISTRICTS) {
-    const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;if (!d) return;
+  // The café room the places cut into the restaurant (game-places.js, issue #212), taken over by prepare: {ring (with the
+  // notch), frame, deckY}. The room's floor is the terrace's, so you walk from the terrace straight in.
+  let cafe = null;
+  // The terrace's top in world heights: 0.3 m over the highest drawn ground under it (world.yLocal: the ground with the streets).
+  const deckTop = world => {let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);top = Math.max(top, world.yLocal(x, s));}return top + .3;};
+  function prepare(DISTRICTS, placePrep = null) {
+    const W = typeof window === 'undefined' ? globalThis : window, d = DISTRICTS.find(p => p.name === 'grefsen'), DZ = W.District;cafe = null;if (!d) return;
+    const q = (placePrep || []).find(q => q.p && q.p.bkey === RESTAURANT_ID && q.patch === d), b = d.buildings.find(x => x.id === RESTAURANT_ID);
+    if (q && b && DZ) {
+      let top = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let bb = 0; bb <= DECK.D; bb += 3) {const [x, s] = deckAt(a, bb);top = Math.max(top, DZ.height(d, x, s));}
+      q.floorRel = top + .3;q.floorAt = deckTop;q.ownEntrance = true;cafe = {ring: b.ring.map(p => [p[0], p[1]]), frame: q.frame, deckY: top + .3, id: q.p.id};
+    }
     d.buildings = d.buildings.filter(b => b.id !== RESTAURANT_ID);
     if (DZ) {const eye = DZ.height(d, VIEW.x, VIEW.s) + 1.6;d.trees = d.trees.filter(t => !blocksView(t.x, t.s, DZ.height(d, t.x, t.s) + (t.h || 12), eye));}
   }
 
-  function create({T, lib, world, nightLights, data}) {
+  function create({T, lib, world, nightLights, data, lightDirector = null}) {
     const W = typeof window === 'undefined' ? globalThis : window, G = data || W.GREFSEN;
     if (!G || !world.districts.some(d => d.name === 'grefsen')) return null;
     const F = forest(G.forest), yAt = (x, s) => world.yLocal(x, s), yNat = (x, s) => world.yNatural(x, s), toW = (x, s) => world.toWorld(x, s);
-    const near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkollen';farG.name = 'Grefsenkollen (far)';world.geoNear.add(near);world.geoFar.add(farG);
+    const glowMeshes = [], near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkollen';farG.name = 'Grefsenkollen (far)';world.geoNear.add(near);world.geoFar.add(farG);
     const obstacles = [], floors = [], poi = [], keepOut = [];// keepOut: circles [x, s, r] without trees
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
     const area = ring => ring.reduce((a, p, i) => {const q = ring[(i + 1) % ring.length];return a + p[0] * q[1] - q[0] * p[1];}, 0) / 2;
@@ -26537,7 +26583,12 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       for (let r = 0; r < 8; r++) for (let c = 0; c < 6; c++) {const off = r % 2 ? w / 12 : 0;x.fillStyle = `hsl(20,6%,${14 + Math.random() * 7}%)`;x.fillRect(c * w / 6 + off + 1, r * h / 8 + 1, w / 6 - 2, h / 8 - 2);}
     }, 2, 2);
     const wallMat = std({map: timberTex, roughness: .9, side: T.DoubleSide}), roofMat = std({map: roofTex, roughness: .8, side: T.DoubleSide}), trimMat = std({color: 0xe8e3d8, roughness: .7});
-    const ring = pairs(G.restaurant), ringCCW = area(ring) > 0 ? ring : ring.slice().reverse();
+    // The walls follow the footprint with the café's notch (when the places cut one); the windows' lights the plain footprint,
+    // less those in front of the café (its own room is lit).
+    const ring = cafe ? cafe.ring : pairs(G.restaurant), ring0 = pairs(G.restaurant), ringCCW = area(ring0) > 0 ? ring0 : ring0.slice().reverse();
+    // The café's floor is the terrace's (deckTop; game-places.js takes it through prep.floorAt), so you walk straight in.
+    const cafeY = cafe ? deckTop(world) : null;
+    const inCafe = (x, s) => {if (!cafe) return false;const f = cafe.frame, a = (x - f.o[0]) * f.u[0] + (s - f.o[1]) * f.u[1], b = -(x - f.o[0]) * f.u[1] + (s - f.o[1]) * f.u[0];return a > -.8 && a < f.W + .8 && b > -1.2 && b < f.D + .5;};
     let gMin = Infinity, gMax = -Infinity;for (const [x, s] of ring) {gMin = Math.min(gMin, yNat(x, s));gMax = Math.max(gMax, yNat(x, s));}
     const eaves = gMax + 6.9, wallBase = gMin - 1.4;
     {
@@ -26547,6 +26598,12 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         const v0 = wallBase - (eaves - 7);// the texture's storeys end at the eaves
         B.tri([a[0], wallBase, a[1]], [c[0], wallBase, c[1]], [c[0], eaves, c[1]], [u, v0], [u + len, v0], [u + len, v0 + eaves - wallBase]);
         B.tri([a[0], wallBase, a[1]], [c[0], eaves, c[1]], [a[0], eaves, a[1]], [u, v0], [u + len, v0 + eaves - wallBase], [u, v0 + eaves - wallBase]);u += len;
+      }
+      // Over the café's glass front (3.4 m, game-places.js): the log wall on up to the eaves.
+      if (cafe) {
+        const f = cafe.frame, y0 = cafeY + 3.4, v0 = y0 - (eaves - 7), P0 = f.o, P1 = [f.o[0] + f.u[0] * f.W, f.o[1] + f.u[1] * f.W];
+        B.tri([P0[0], y0, P0[1]], [P1[0], y0, P1[1]], [P1[0], eaves, P1[1]], [0, v0], [f.W, v0], [f.W, v0 + eaves - y0]);
+        B.tri([P0[0], y0, P0[1]], [P1[0], eaves, P1[1]], [P0[0], eaves, P0[1]], [0, v0], [f.W, v0 + eaves - y0], [0, v0 + eaves - y0]);
       }
       both(B.geo(), wallMat, 'Grefsenkollen restaurant (walls)');
     }
@@ -26582,13 +26639,13 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
     // ---------------- The terrace (deck, railing, steps) ----------------
     let deckY = -Infinity;for (let a = 0; a <= DECK.L; a += 3) for (let b = 0; b <= DECK.D; b += 3) {const [x, s] = deckAt(a, b);deckY = Math.max(deckY, yAt(x, s));}
-    deckY += .3;
+    deckY = cafeY !== null ? cafeY : deckY + .3;
     {
       const B = builder(), Rl = builder(), P = (a, b, y) => {const [x, s] = deckAt(a, b);return [x, y, s];};
-      B.quad(P(0, 0, deckY), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY), P(0, DECK.D, deckY));// (planks run along u)
+      B.quad(P(DECK.L, 0, deckY), P(0, 0, deckY), P(0, DECK.D, deckY), P(DECK.L, DECK.D, deckY));// (planks run along u; facing up: u × n points down)
       const low = a => Math.min(yAt(...deckAt(a, DECK.D)), yAt(...deckAt(a, DECK.D - 1))) - .4;
       for (let a = 0; a < DECK.L; a += 3) {const a1 = Math.min(DECK.L, a + 3);B.quad(P(a, DECK.D, low(a)), P(a1, DECK.D, low(a1)), P(a1, DECK.D, deckY), P(a, DECK.D, deckY));}
-      {const lo = Math.min(yAt(...deckAt(DECK.L, 0)), yAt(...deckAt(DECK.L, DECK.D))) - .4;B.quad(P(DECK.L, 0, lo), P(DECK.L, DECK.D, lo), P(DECK.L, DECK.D, deckY), P(DECK.L, 0, deckY));}
+      {const lo = Math.min(yAt(...deckAt(DECK.L, 0)), yAt(...deckAt(DECK.L, DECK.D))) - .4;B.quad(P(DECK.L, DECK.D, lo), P(DECK.L, 0, lo), P(DECK.L, 0, deckY), P(DECK.L, DECK.D, deckY));}
       // Railing: posts every 2 m and a top rail along the outer side (open at the steps) and the far end.
       const rail = (a0, b0, a1, b1) => {
         const L = Math.hypot(a1 - a0, b1 - b0), n = Math.max(1, Math.round(L / 2));
@@ -26619,8 +26676,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
     // ---------------- Benches, the signpost ----------------
     const benchMat = lib.wood(0x7b5634, .75);
-    function bench(x, s, facing) {
-      const B = builder(), ry = Math.PI - facing * RAD, y = yAt(x, s), C = Math.cos(ry), S = Math.sin(ry), at = (a, z) => [x + a * C + z * S, s - a * S + z * C];
+    function bench(x, s, facing, yOf = yAt) {
+      const B = builder(), ry = Math.PI - facing * RAD, y = yOf(x, s), C = Math.cos(ry), S = Math.sin(ry), at = (a, z) => [x + a * C + z * S, s - a * S + z * C];
       for (const z of [-.1, .05, .2]) {const [px, ps] = at(0, z);B.box(px, y + .45, ps, 1.8, .05, .12, ry);}
       for (const h of [.65, .8]) {const [px, ps] = at(0, -.25);B.box(px, y + h, ps, 1.8, .1, .04, ry);}
       for (const a of [-.75, .75]) {const [px, ps] = at(a, 0);B.box(px, y + .22, ps, .08, .44, .5, ry);const [qx, qs] = at(a, -.25);B.box(qx, y + .55, qs, .08, .7, .06, ry);}
@@ -26642,8 +26699,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // ---------------- The viewpoint: bare rock, a bench ----------------
     const rockTex = canvasTex(128, 128, (c, w, h) => {c.fillStyle = '#7a756d';c.fillRect(0, 0, w, h);for (let k = 0; k < 900; k++) {const v = 70 + Math.random() * 70;c.fillStyle = `rgba(${v},${v - 4},${v - 10},.35)`;c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 1 + Math.random() * 3);}for (let k = 0; k < 14; k++) {c.strokeStyle = 'rgba(40,38,34,.5)';c.beginPath();let px = Math.random() * w, py = Math.random() * h;c.moveTo(px, py);for (let q = 0; q < 5; q++) {px += (Math.random() - .5) * 40;py += (Math.random() - .5) * 40;c.lineTo(px, py);}c.stroke();}}, 3, 3);
     const rockMat = std({map: rockTex, roughness: .95});
-    const RC = {x: VIEW.x + 2, s: VIEW.s + 3, r: 10};// the slab, round the photo's spot and toward the mapped viewpoint
-    const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + .75 * Math.pow(1 - d * d, .7) + .12 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
+    // The rock: a small knob (1.6 m over the slope at the photo's spot), so the slope right below it is out of sight and the
+    // houses of Grefsen show over its edge, as in the photo (where it is a small dark wedge in the corner).
+    const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 5.6};// (its middle 2.5 m left of the spot: the rock fills the photo's lower left, on the right the slope falls away)
+    const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + 2 * Math.pow(1 - d * d, .55) + .14 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
     const rockY = (x, s) => yAt(x, s) + rockLift(x, s);
     {
       const B = builder(), NR = 7, NA = 28, P = (k, a) => {const r = RC.r * k / NR * (1 + .12 * Math.sin(a * 3 + 1) * (k / NR)), x = RC.x + Math.cos(a) * r, s = RC.s + Math.sin(a) * r;return [x, rockY(x, s) + (k === NR ? -.25 : 0), s];};
@@ -26659,7 +26718,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       floors.push({name: 'Grefsenkollen viewpoint', points: [...Array(16)].map((_, i) => toW(RC.x + Math.cos(i / 16 * 2 * Math.PI) * RC.r * .97, RC.s + Math.sin(i / 16 * 2 * Math.PI) * RC.r * .97)),
         height: p => {const q = world.toLocal(p.x, p.z);return Math.max(yAt(q.x, q.s), rockY(q.x, q.s));}, ceilingHeight: Infinity, surfaceKind: 'stone'});
     }
-    const back = VIEW.heading * RAD;bench(VIEW.x - Math.sin(back) * 4.5, VIEW.s + Math.cos(back) * 4.5, VIEW.heading);
+    const back = VIEW.heading * RAD;bench(VIEW.x - Math.sin(back) * 3.2, VIEW.s + Math.cos(back) * 3.2, VIEW.heading, (x, s) => Math.max(yAt(x, s), rockY(x, s)));
     // At the top: benches facing the city by the mapped viewpoint below the terrace, the signpost at the car park.
     for (const v of G.viewpoints) if (Math.hypot(v[0] - 1492.5, v[1] + 2488.6) < 5) {bench(v[0] - 3, v[1] - 2, 215);bench(v[0] + 3, v[1] + 2, 215);}
     signpost(1508, -2338, [['Restaurant ↑', [1514, -2514]], ['Utsikt · viewpoint', [VIEW.x, VIEW.s]], ['Trollvann 0,5 km', [1783, -2763]], ['Grefsenkleiva', [1663, -2201]]]);
@@ -26737,28 +26796,36 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 
     // ---------------- The spruce forest ----------------
     const eye = rockY(VIEW.x, VIEW.s) + 1.62;
-    // A spruce in the photo's view is cut down to a line 22° under the eye (dark crowns on the slope below the rock, as in the
-    // photo, with the houses of Grefsen still seen over them) or, when that leaves less than 1.2 m, left out.
+    // A spruce in the photo's view is cut down to its crown line under the eye (crownAt: dark crowns on the slope below the rock,
+    // as in the photo, with the houses of Grefsen seen over them); when that leaves less than 1.2 m it is a low young spruce
+    // within 90 m or left out.
     const keep = t => {
       for (const [x, s, r] of keepOut) if (Math.abs(t.x - x) < r && Math.abs(t.s - s) < r && Math.hypot(t.x - x, t.s - s) < r) return false;
       const g = yNat(t.x, t.s);if (!blocksView(t.x, t.s, g + t.h, eye)) return true;
       const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return false;
-      const room = eye - d * Math.tan(VIEW_CLEAR.crown * RAD) - g;if (room < 1.2) return false;t.h = room;return true;
+      const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;
+      if (room >= 1.2) {t.h = Math.min(t.h, room);return true;}
+      // On the steep slope just under the rock: low young spruces (2.4–4.8 m), a dark band over the snow as in the photo.
+      if (d > 90) return false;t.h = 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);return true;
     };
-    function spruceGeo(tiers, seg, trunk) {
+    // A spruce: stacked crowns (y0 base, y1 tip, r base radius, all × the tree's size). jit: the crowns' edge goes in and out
+    // and droops a little (each tier its own pattern), so the near trees read as spruce, not as a cone.
+    function spruceGeo(tiers, seg, trunk, jit = 0) {
       const pos = [], nor = [], col = [], dark = new T.Color('#122016'), light = new T.Color('#22371f'), bark = new T.Color('#3b2b1f');
       const put = (p, n, c) => {pos.push(...p);nor.push(...n);col.push(c.r, c.g, c.b);};
-      for (const [y0, y1, r] of tiers) {
+      tiers.forEach(([y0, y1, r], ti) => {
         const hgt = y1 - y0, L = Math.hypot(hgt, r), N = a => [Math.cos(a) * hgt / L, r / L, Math.sin(a) * hgt / L];
-        for (let k = 0; k < seg; k++) {const a0 = k / seg * 2 * Math.PI, a1 = (k + 1) / seg * 2 * Math.PI;put([Math.cos(a0) * r, y0, Math.sin(a0) * r], N(a0), dark);put([0, y1, 0], N((a0 + a1) / 2), light);put([Math.cos(a1) * r, y0, Math.sin(a1) * r], N(a1), dark);}
-      }
+        const rim = k => {const a = (k % seg) / seg * 2 * Math.PI + ti * .7, h1 = hash3(k % seg, ti, 41), h2 = hash3(k % seg, ti, 42);
+          const rr = r * (1 + jit * (h1 - .5) * 1.1);return {a, p: [Math.cos(a) * rr, y0 - jit * hgt * .22 * h2, Math.sin(a) * rr]};};
+        for (let k = 0; k < seg; k++) {const A = rim(k), B = rim(k + 1);put(A.p, N(A.a), dark);put([0, y1, 0], N((A.a + B.a) / 2), light);put(B.p, N(B.a), dark);}
+      });
       if (trunk) for (let k = 0; k < 3; k++) {
         const a0 = k * Math.PI * 2 / 3, a1 = a0 + Math.PI * 2 / 3, P = (a, y) => [Math.cos(a) * trunk[0], y, Math.sin(a) * trunk[0]], n0 = [Math.cos(a0), 0, Math.sin(a0)], n1 = [Math.cos(a1), 0, Math.sin(a1)];
         put(P(a0, 0), n0, bark);put(P(a1, 0), n1, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, 0), n0, bark);put(P(a1, trunk[1]), n1, bark);put(P(a0, trunk[1]), n0, bark);
       }
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('color', new T.Float32BufferAttribute(col, 3));return g;
     }
-    const detailGeo = spruceGeo([[.1, .56, .34], [.36, .8, .25], [.6, 1, .15]], 7, [.03, .2]), cheapGeo = spruceGeo([[.06, .6, .36], [.38, 1, .22]], 5, null), farGeo = spruceGeo([[.04, 1, .32]], 5, null);
+    const detailGeo = spruceGeo([[.07, .4, .36], [.28, .6, .3], [.47, .79, .22], [.66, 1, .13]], 9, [.03, .2], .55), cheapGeo = spruceGeo([[.06, .6, .36], [.38, 1, .22]], 5, null), farGeo = spruceGeo([[.04, 1, .32]], 5, null);
     const cutMat = () => {
       const m = new T.MeshStandardMaterial({vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide});m.userData.noSnow = true;m.userData.uCut = {value: new T.Vector2(0, 1e9)};
       m.onBeforeCompile = sh => {
@@ -26784,6 +26851,20 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       im.name = n ? 'Grefsenkollen forest (far)' : 'Grefsenkollen forest (near, cheap)';(n ? farG : near).add(im);return im;
     });
     const DCAP = 9000, detail = new T.InstancedMesh(detailGeo, detailMat, DCAP);detail.count = 0;detail.castShadow = true;detail.receiveShadow = true;detail.frustumCulled = false;detail.name = 'Grefsenkollen forest (near)';near.add(detail);
+    // Young spruces on the steep slope just under the viewpoint (the forest map has open rock there; the photo shows a dark band of
+    // low trees over the snow, the houses seen over them): 1.6–3.4 m, 7–55 m out in the view's wedge, never on a path or road.
+    const young = [];
+    {
+      const ways = ((world.districts.find(d => d.name === 'grefsen') || {}).roads || []).filter(r => r.p.some((v, i) => i % 2 === 0 && Math.hypot(v - VIEW.x, r.p[i + 1] - VIEW.s) < 90));
+      const onWay = (x, s) => ways.some(r => {for (let i = 0; i + 3 < r.p.length; i += 2) {const ax = r.p[i], as = r.p[i + 1], bx = r.p[i + 2] - ax, bs = r.p[i + 3] - as, L2 = bx * bx + bs * bs || 1, t = Math.max(0, Math.min(1, ((x - ax) * bx + (s - as) * bs) / L2));if (Math.hypot(ax + bx * t - x, as + bs * t - s) < (r.w || 3) / 2 + 1.5) return true;}return false;});
+      for (let k = 0; k < 500 && young.length < 110; k++) {
+        const b = (VIEW_CLEAR.left - 4 + 80 * hash3(k, 1, 51)) * RAD, d = 7 + 48 * Math.sqrt(hash3(k, 2, 52)), x = VIEW.x + Math.sin(b) * d, s = VIEW.s - Math.cos(b) * d;
+        if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r)) continue;
+        young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
+      }
+      const im = new T.InstancedMesh(detailGeo, detailMat, Math.max(1, young.length));young.forEach((t, k) => setTree(im, k, t, false));im.count = young.length;
+      im.instanceMatrix.needsUpdate = true;if (im.instanceColor) im.instanceColor.needsUpdate = true;im.computeBoundingSphere();im.castShadow = true;im.receiveShadow = true;im.name = 'Grefsenkollen young spruces';near.add(im);
+    }
     let lastFill = null;
     function fillDetail(x, s) {
       let n = 0;const i0 = Math.floor((x - DETAIL_R - F.x0) / F.step), i1 = Math.floor((x + DETAIL_R - F.x0) / F.step), j0 = Math.floor((s - DETAIL_R - F.s0) / F.step), j1 = Math.floor((s + DETAIL_R - F.s0) / F.step), buf = [];
@@ -26805,6 +26886,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
           solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});
         }
       }
+      for (const t of young) if (Math.hypot(t.x - l.x, t.s - l.s) < R) {const y = yNat(t.x, t.s), r = .25;solidList.push({points: [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toW(t.x + a, t.s + b)), minY: y - .3, maxY: y + t.h, kind: 'tree'});}
       return solidList;
     }
 
@@ -26815,7 +26897,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const r = ringCCW;
       for (let i = 0; i < r.length; i++) {
         const a = r[i], c = r[(i + 1) % r.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);if (L < 3) continue;const ux = (c[0] - a[0]) / L, us = (c[1] - a[1]) / L, ox = us * .35, os = -ux * .35;
-        for (let u = 2; u < L - 1; u += 4) for (const h of [1.8, 5.3]) {const x = a[0] + ux * u + ox, s = a[1] + us * u + os, k = hash3(Math.round(x), Math.round(s), h);light(x, eaves - 7 + h, s, [1.0 * 2.2, .64 * 2.2, .32 * 2.2], 1.5, k * .5, 0);}
+        for (let u = 2; u < L - 1; u += 4) for (const h of [1.8, 5.3]) {const x = a[0] + ux * u + ox, s = a[1] + us * u + os, k = hash3(Math.round(x), Math.round(s), h);if (inCafe(x, s)) continue;light(x, eaves - 7 + h, s, [1.0 * 2.2, .64 * 2.2, .32 * 2.2], 1.5, k * .5, 0);}
       }
     }
     for (const [x, s, h] of masts) {const y = yNat(x, s) + h + .1;light(x, y, s, [2.8, 2.8, 2.6], 1.6, 0, 0);}
@@ -26833,9 +26915,63 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     farLine(-5999, -5298, -6946, -4742, 30, () => 10, FLOOD, 5, 30);// Tryvann: the slopes down toward Wyller
     farLine(-5999, -5298, -6500, -5744, 18, () => 10, FLOOD, 5, 24);// … and down to Tryvann
     for (const [h, size, rank] of [[118, 5, 0], [70, 4, .5]]) {far.pos.push(-5962, hy(-5962, -5371) + h, -5371);far.col.push(3, .16, .1);far.info.push(size, rank, 1);}
+    // Colour in the carpet of lights (the photo has them): the big shops and offices at Storo and Nydalen lit blue-white, red and
+    // green traffic lights where the main roads meet.
+    const patch = world.districts.find(d => d.name === 'grefsen'), accent = {pos: [], col: [], info: []};
+    {
+      const area = r => {let A = 0;for (let i = 0; i < r.length; i++) {const a = r[i], b = r[(i + 1) % r.length];A += a[0] * b[1] - b[0] * a[1];}return Math.abs(A) / 2;};
+      for (const b of patch.buildings) {
+        if (!b.ring || b.ring.length < 3 || (b.h || 0) < 11) continue;const A = area(b.ring);if (A < 2500) continue;
+        const c = b.ring.reduce((o, p) => [o[0] + p[0] / b.ring.length, o[1] + p[1] / b.ring.length], [0, 0]), d = Math.hypot(c[0] - VIEW.x, c[1] - VIEW.s);if (d < 500 || d > 3200) continue;
+        const y0 = yNat(c[0], c[1]);for (let i = 0; i < b.ring.length; i++) {
+          const p0 = b.ring[i], p1 = b.ring[(i + 1) % b.ring.length], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+          for (let u = 4; u < L - 2; u += 9) for (let f = 1; f * 3.4 < b.h - 1; f += 2) {const t = u / L, x = p0[0] + (p1[0] - p0[0]) * t, s = p0[1] + (p1[1] - p0[1]) * t, k = hash3(Math.round(x), Math.round(s), f);if (k > .55) continue;
+            accent.pos.push(x, y0 + f * 3.4, s);accent.col.push(...(k < .2 ? [1.7, 2.1, 2.9] : [2.4, 2.5, 2.6]));accent.info.push(1.4, k, 4);}
+        }
+      }
+      // The villas and houses below the viewpoint (100–1100 m out in its view): one to three warm windows each, the photo's carpet
+      // of small lights (the city's window points thin out near you, and a house wall's windows are too small to read from up here).
+      for (const b of patch.buildings) {
+        if (!b.ring || b.ring.length < 3) continue;const n0 = b.ring.length, c = b.ring.reduce((o, p) => [o[0] + p[0] / n0, o[1] + p[1] / n0], [0, 0]), d = Math.hypot(c[0] - VIEW.x, c[1] - VIEW.s);
+        if (d < 100 || d > 1100) continue;const be = bearing(VIEW.x, VIEW.s, c[0], c[1]);if (be < 195 || be > 305) continue;
+        const y0 = yNat(c[0], c[1]), h0 = hash3(Math.round(c[0] * 3), Math.round(c[1] * 3), 61), n = 1 + Math.floor(h0 * 2.99);
+        for (let q = 0; q < n; q++) {
+          const k = hash3(Math.round(c[0] * 3), Math.round(c[1] * 3), 62 + q), i = Math.floor(k * n0 * .999), p0 = b.ring[i], p1 = b.ring[(i + 1) % n0], t = .2 + .6 * hash3(i, q, Math.round(c[0])), x = p0[0] + (p1[0] - p0[0]) * t, s = p0[1] + (p1[1] - p0[1]) * t, ox = x - c[0], os = s - c[1], L = Math.hypot(ox, os) || 1;
+          const up = (b.h || 7) > 6.5 && hash3(i, q, 63) > .5 ? 2.9 : 0, w = [[2.3, 1.45, .75], [2.2, 1.6, .95], [2.4, 1.3, .6]][q % 3];
+          accent.pos.push(x + ox / L * .35, y0 + 1.5 + up, s + os / L * .35);accent.col.push(...w);accent.info.push(1.2, k * .5, 0);
+        }
+      }
+      const ends = new Map(), MAIN = /^(primary|secondary|tertiary|trunk)/;
+      for (const r of patch.roads) if (MAIN.test(r.k || '')) for (const i of [0, r.p.length - 2]) {const key = Math.round(r.p[i] / 6) + ',' + Math.round(r.p[i + 1] / 6);ends.set(key, (ends.get(key) || 0) + 1);}
+      for (const [key, n] of ends) {
+        if (n < 3) continue;const [i, j] = key.split(',').map(Number), x = i * 6, s = j * 6, k = hash3(i, j, 7);
+        accent.pos.push(x, yNat(x, s) + 4.5, s);accent.col.push(...(k < .55 ? [2.6, .25, .15] : [.3, 2.4, .9]));accent.info.push(1.3, 0, 0);
+      }
+    }
+    // The streets glow at night (the lamps make lines of light, as in the photo): a soft warm band along every street of the
+    // patch, faded out near you (there the real lamp pools do it) and far off; lifted a little with distance so the coarser far
+    // ground does not cover it.
+    const glowMat = new T.ShaderMaterial({uniforms: {uNight: {value: 0}, uCol: {value: new T.Color(1, .74, .45)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      vertexShader: 'attribute float aV;varying float vV;varying float vD;void main(){vec4 w = modelMatrix * vec4(position, 1.0);vD = distance(w.xz, cameraPosition.xz);w.y += min(vD * .004, 8.0);vV = aV;gl_Position = projectionMatrix * viewMatrix * w;}',
+      fragmentShader: 'uniform float uNight;uniform vec3 uCol;varying float vV;varying float vD;void main(){float a = 1.0 - abs(vV);a *= a * uNight * smoothstep(60.0, 220.0, vD) * (1.0 - smoothstep(2600.0, 5200.0, vD));gl_FragColor = vec4(uCol * a * .34, 1.0);}'});
+    {
+      const pos = [], av = [], idx = [], STREET = /^(primary|secondary|tertiary|trunk|residential|unclassified|living_street)/;
+      for (const r of patch.roads) {
+        if (!STREET.test(r.k || '')) continue;const hw = (r.w || 6) / 2 + 2.5;
+        for (let i = 0; i + 3 < r.p.length; i += 2) {
+          const x0 = r.p[i], s0 = r.p[i + 1], x1 = r.p[i + 2], s1 = r.p[i + 3], L = Math.hypot(x1 - x0, s1 - s0);if (L < .5) continue;
+          const nx = -(s1 - s0) / L * hw, ns = (x1 - x0) / L * hw, n = Math.max(1, Math.ceil(L / 16)), base = pos.length / 3;
+          for (let k = 0; k <= n; k++) {const x = x0 + (x1 - x0) * k / n, s = s0 + (s1 - s0) * k / n;for (const side of [-1, 1]) {const px = x + nx * side, ps = s + ns * side;pos.push(px, yAt(px, ps) + .6, ps);av.push(side);}}
+          for (let k = 0; k < n; k++) {const q = base + k * 2;idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3);}
+        }
+      }
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('aV', new T.Float32BufferAttribute(av, 1));g.setIndex(idx);g.computeBoundingSphere();
+      for (const [parent, name] of [[near, 'Grefsenkollen streets glow'], [farG, 'Grefsenkollen streets glow (far)']]) {const m = new T.Mesh(g, glowMat);m.name = name;m.userData.noMerge = true;m.frustumCulled = false;m.renderOrder = 3;m.visible = false;parent.add(m);glowMeshes.push(m);}
+    }
     if (nightLights) {
       nightLights.addField({...fields, far: false, name: 'Night lights (Grefsenkollen)'});nightLights.addField({...fields, far: true, name: 'Night lights (Grefsenkollen, far)'});
       nightLights.addField({...glowF, far: true, name: 'Night lights (Grefsenkollen, lit snow and pitches)'});
+      nightLights.addField({...accent, far: true, name: 'Night lights (Storo, Nydalen: shops, offices, traffic lights)'});
       nightLights.addField({...far, far: true, name: 'Night lights (Tryvann)'});
     }
 
@@ -26847,6 +26983,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     near.updateMatrixWorld(true);lib.mergeStatic(near, o => o.isInstancedMesh || !!o.userData.noMerge);
     let fillT = 0;
     function update(camera, dt = 0) {
+      const nightV = lightDirector && lightDirector.gl ? lightDirector.gl.U.uWlNight.value : 0;glowMat.uniforms.uNight.value = nightV;for (const m of glowMeshes) m.visible = nightV > .01;
       const p = world.toLocal(camera.position.x, camera.position.z);
       nearCheapMat.userData.uCut.value.set(DETAIL_R - 8, camera.far);farCheapMat.userData.uCut.value.set(camera.far * .97, 1e9);
       fillT -= dt;
@@ -26872,7 +27009,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
  *   SkiKit.netState(p) / SkiKit.readNet(a). kind: 1 ski jump, 2 slalom; phase: PHASES index. Older clients ignore it (they see a
  *   walking figure where the skier is).
  * Pure (Node-tested): accel, legIK, netState, readNet, PHASES, SURFACE. Browser: SkiKit.create({T}) -> {skier(av, opts), poseRemote(av,
- *   ski, g, dt, key), drop(key)}; skier(av, {suit, helmet}) -> {pose(p), body(visible), skis, dispose()}.
+ *   ski, g, dt, key), drop(key)}; skier(av, {suit, helmet, ski, alpine}) -> {pose(p), body(visible), skis, dispose()} (alpine: short
+ *   skis and poles). poseRemote poses every kind (a ski jumper or an alpine skier), so one SkiKit instance serves all other players.
  * p for pose: {phase, crouch 0..1, lean (deg, the whole body forward from upright, about the feet, in every phase: on a slope the
  *   body stands at right angles to it), skiPitch (deg, tips up from
  *   level), vee (deg), roll (deg), tele (0..1 into the landing), spin (rad, tumbling), t (s)}.
@@ -26920,18 +27058,30 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const p = g.attributes.position;for (let i = 0; i < p.count; i++) {const z = p.getZ(i);if (z < -1.2) p.setY(i, p.getY(i) + (z + 1.2) * (z + 1.2) * 1.6);}
       g.computeVertexNormals();return g;
     })();
+    // An alpine ski (issue #194): 1.65 m, 7 cm wide, the boot in the middle, the tip and the tail turned up a little.
+    const alpineGeo = (() => {
+      const shape = new T.Shape();const w = .035;shape.moveTo(-w, .78);shape.quadraticCurveTo(-w, .83, 0, .84);shape.quadraticCurveTo(w, .83, w, .78);shape.lineTo(w * 1.15, -.7);shape.quadraticCurveTo(w, -.8, 0, -.82);shape.quadraticCurveTo(-w, -.8, -w * 1.15, -.7);shape.closePath();
+      const g = new T.ExtrudeGeometry(shape, {depth: .02, bevelEnabled: false});g.rotateX(Math.PI / 2);g.translate(0, .005, 0);
+      const p = g.attributes.position;for (let i = 0; i < p.count; i++) {const z = p.getZ(i);if (z < -.62) p.setY(i, p.getY(i) + (z + .62) * (z + .62) * 1.4);if (z > .7) p.setY(i, p.getY(i) + (z - .7) * (z - .7) * 1.2);}
+      g.computeVertexNormals();return g;
+    })();
+    // A ski pole (1.2 m, grip at the top, a basket near the tip), along -y from the hand.
+    const poleGeo = new T.CylinderGeometry(.009, .007, 1.2, 5);poleGeo.translate(0, -.6, 0);const basketGeo = new T.CylinderGeometry(.045, .045, .01, 8);basketGeo.translate(0, -1.08, 0);
+    const poleMat = new T.MeshStandardMaterial({color: 0x9aa3ad, roughness: .35, metalness: .6});
     const bindGeo = new T.BoxGeometry(.11, .06, .3), helmetGeo = new T.SphereGeometry(.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * .58), goggleGeo = new T.CylinderGeometry(.122, .122, .05, 18, 1, true, -1.1, 2.2);
     const skiMats = [0xd32f2f, 0x1565c0, 0xf9a825, 0x111418, 0xffffff].map(c => new T.MeshStandardMaterial({color: c, roughness: .35, metalness: .1}));
     const bindMat = new T.MeshStandardMaterial({color: 0x202326, roughness: .5}), goggleMat = new T.MeshStandardMaterial({color: 0x1b1b1f, roughness: .1, metalness: .6, emissive: 0x332200, emissiveIntensity: .2});
     const suits = new Map(), helmets = new Map();
     const suitMat = c => {if (!suits.has(c)) suits.set(c, new T.MeshStandardMaterial({color: c, roughness: .55, metalness: .05}));return suits.get(c);};
     const helmetMat = c => {if (!helmets.has(c)) helmets.set(c, new T.MeshStandardMaterial({color: c, roughness: .3, metalness: .2}));return helmets.get(c);};
-    function skier(av, {suit = 0x1565c0, helmet = 0xf5f5f5, ski = 0} = {}) {
-      const J = av.joints, g = av.group, skis = [];
+    function skier(av, {suit = 0x1565c0, helmet = 0xf5f5f5, ski = 0, alpine = false} = {}) {
+      const J = av.joints, g = av.group, skis = [], poles = [];
       for (const side of [-1, 1]) {
-        const s = new T.Group(), m = new T.Mesh(skiGeo, skiMats[ski % skiMats.length]);m.castShadow = true;s.add(m);
+        const s = new T.Group(), m = new T.Mesh(alpine ? alpineGeo : skiGeo, skiMats[ski % skiMats.length]);m.castShadow = true;s.add(m);
         const b = new T.Mesh(bindGeo, bindMat);b.position.set(0, .035, -.02);s.add(b);s.rotation.order = 'XYZ';s.userData.side = side;g.add(s);skis.push(s);
       }
+      // alpine: a pole in each hand (at the end of the forearm, pointing down and back)
+      if (alpine) for (const arm of [J.L, J.R]) {const q = new T.Group();q.position.set(0, -.27, 0);q.add(new T.Mesh(poleGeo, poleMat), new T.Mesh(basketGeo, poleMat));arm.el.add(q);poles.push({q, arm});}
       const hel = new T.Mesh(helmetGeo, helmetMat(helmet));hel.position.set(0, .035, .01);hel.castShadow = true;J.head.add(hel);
       const gog = new T.Mesh(goggleGeo, goggleMat);gog.position.set(0, .03, -.005);gog.rotation.y = Math.PI;J.head.add(gog);
       av.wear(suitMat(suit), {clothes: true});
@@ -26944,6 +27094,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       }
       function pose(p) {
         const ph = p.phase || 'stand', c = clamp(p.crouch ?? 0, 0, 1), lean = (p.lean || 0) * RAD, vee = (p.vee || 0) * RAD, tele = clamp(p.tele || 0, 0, 1);
+        // the poles: tips back and out (tucked: along the body)
+        for (const {q} of poles) q.rotation.set(-.9 - .5 * (ph === 'tuck' ? c : ph === 'turn' ? c * .6 : 0), 0, 0);
         av.pose({stance: 'stand', speed: 0, dt: 0});// resets every joint
         let hipsY = .95, feet, skiPitch = (p.skiPitch || 0) * RAD, torso = 0, neck = 0, armX = 0, armZ = .12, elb = .2, groupLean = lean, spin = 0, footY = .045;
         if (ph === 'bar') {
@@ -26974,7 +27126,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         });
       }
       function body(visible) {J.hips.visible = visible;}
-      function dispose() {skis.forEach(s => g.remove(s));J.head.remove(hel);J.head.remove(gog);av.wear(null);J.hips.visible = true;}
+      function dispose() {skis.forEach(s => g.remove(s));poles.forEach(({q, arm}) => arm.el.remove(q));J.head.remove(hel);J.head.remove(gog);av.wear(null);J.hips.visible = true;}
       pose({phase: 'stand'});
       return {pose, body, skis, dispose};
     }
@@ -26983,7 +27135,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     function poseRemote(av, st, g, dt, key) {
       let r = remote.get(key);const s = st && readNet(st.ski);
       if (!s) {if (r) {r.dispose();remote.delete(key);}return false;}
-      if (!r) {r = skier(av, {suit: 0xc62828, helmet: 0xffffff, ski: 1});remote.set(key, r);}
+      if (r && r.kind !== s.kind) {r.dispose();remote.delete(key);r = null;}
+      // kind 1: a ski jumper (long skis, red suit); kind 2: an alpine skier (short skis and poles, issue #194)
+      if (!r) {r = s.kind === 2 ? skier(av, {suit: 0x2e7d32, helmet: 0x212121, ski: 2, alpine: true}) : skier(av, {suit: 0xc62828, helmet: 0xffffff, ski: 1});r.kind = s.kind;remote.set(key, r);}
       r.pose({phase: s.phase, crouch: s.crouch, lean: s.lean, vee: s.vee, roll: s.roll, skiPitch: s.skiPitch, tele: s.tele, spin: s.phase === 'fall' ? (performance.now() / 1000 * 4) % (Math.PI * 2) : 0});
       return true;
     }
@@ -28086,6 +28240,759 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       stats: () => ({...M.stats(), gate, cam}), test: {get ride() {return ride;}, startJump, startLift, view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, toW, setGate(g) {gate = clamp(g, 1, I.gates);}, setCam(c) {cam = c;}}};
   }
   return {create, readSave, record, badgesFor, prize, STORE};
+});
+</script><script>/* Downhill skiing and slalom (issue #194): the pure parts (Node-tested in tests/slalom.test.cjs). The game round them is game-ski.js.
+ * Coordinates: the map's local frame (x east, s south, metres); a heading is a bearing (rad, 0 = north = -s, + clockwise), so the
+ * way you face is (sin yaw, -cos yaw) and your right is (cos yaw, sin yaw).
+ * - line(flat [x0, s0, x1, s1, ...]) -> {L, at(a) -> {x, s, ux, us}, project(x, s, hint) -> {a, o}} : a piste's centre line,
+ *   sampled every metre; a = metres along it, o = metres to its right. project() searches near `hint` (the last a) so a piste that
+ *   bends back on itself (Familieløypa) does not jump between its parts.
+ * - The skier: skier({x, s, y, yaw}) -> state; step(S, dt, inp, env) -> events. inp {steer -1..1, tuck 0..1, brake 0..1,
+ *   push 0..1, hop}; env {h(x, s) the snow's height, mu(x, s) the friction (SkiKit.SURFACE), hit(x, s, y) -> true at a tree,
+ *   a pylon, a wall}. Carving: the skis turn (fast at any speed: easy to steer) and the snow takes the sideways speed and gives
+ *   most of it back along the skis (you keep your speed through a turn); tuck = less air drag and wider turns; brake = snow-plough
+ *   when slow, a hockey stop (the skis across, snow spraying) when fast; push = skating / poling on the flat; hop = a small jump.
+ *   Where the snow bends away faster than gravity can follow (a roller, a bump) you fly; a hard landing or a crash at speed is a fall.
+ *   Events: {type: 'air'}, {type: 'land', vn}, {type: 'spray', v}, {type: 'fall', why}, {type: 'up'}, {type: 'bump'} (a soft hit).
+ * - course(piste, kind 'sl' | 'gs', {clear}) -> {kind, name, line, a0 (the start wand), a1 (the finish line), gates [{n, a, c, w, colour,
+ *   poles [{x, s}, {x, s}]}], splits [gate numbers]} : slalom gates every 14 m (two poles 4.2 m apart), giant slalom every 32 m
+ *   (6.5 m), alternately left and right of the centre line, red and blue; the finish is 45 m before `clear` (the first
+ *   building on the piste's run-out: clearUntil(line, w, building rings)).
+ * - run(course) -> {state 'ready' | 'running' | 'done' | 'dnf', t, next, missed [n], splits [{k, t}], tick(dt, a, o) -> events}:
+ *   the clock starts when you pass the start wand and stops at the finish line; each gate is passed (between its poles) or missed
+ *   (+ PENALTY s each: a time penalty, not a disqualification). Events: start, gate {n, ok}, split {k, t}, finish {time, missed,
+ *   total}, dnf {why}.
+ * - Records (localStorage STORE): readSave(store), record(save, kind, result, date) -> {save, isBest, rank}, badgesFor(kind, result),
+ *   prize(kind, result), merge(a, b) (two saves join: GameProgress), PAR {sl, gs} (s).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.SkiSlope = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const G = 9.81, RHO = 1.15, MASS = 75, STORE = 'haarklous-slalom-v1', PENALTY = 5;
+  // Par times (s): a clean run at a good pace (the test's pilot skis about par). Under par on the slalom earns a badge.
+  const PAR = {sl: 25, gs: 45};
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
+
+  // ---------------- A piste's centre line ----------------
+  function line(flat) {
+    const P = [];for (let i = 0; i + 1 < flat.length; i += 2) if (!P.length || Math.hypot(flat[i] - P[P.length - 1][0], flat[i + 1] - P[P.length - 1][1]) > .01) P.push([flat[i], flat[i + 1]]);
+    // samples every metre (xs, ss, the direction ux, us)
+    const xs = [], ss = [], ux = [], us = [];let L = 0;
+    for (let i = 0; i + 1 < P.length; i++) {
+      const [ax, as] = P[i], [bx, bs] = P[i + 1], d = Math.hypot(bx - ax, bs - as), dx = (bx - ax) / d, ds = (bs - as) / d;
+      for (let t = xs.length ? Math.ceil(L) - L : 0; t < d - 1e-9; t += 1) {xs.push(ax + dx * t);ss.push(as + ds * t);ux.push(dx);us.push(ds);}
+      L += d;
+    }
+    const last = P[P.length - 1];xs.push(last[0]);ss.push(last[1]);ux.push(ux[ux.length - 1] || 0);us.push(us[us.length - 1] || 1);
+    // smooth the direction over ±6 m so a corner of the line is a curve for the frame (gates and o stay continuous)
+    const n = xs.length, sx = new Float64Array(n), sz = new Float64Array(n);
+    for (let i = 0; i < n; i++) {let a = 0, b = 0;for (let k = Math.max(0, i - 6); k <= Math.min(n - 1, i + 6); k++) {a += ux[k];b += us[k];}const m = Math.hypot(a, b) || 1;sx[i] = a / m;sz[i] = b / m;}
+    function at(a) {
+      const f = clamp(a, 0, n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i;
+      const dx = sx[i] + (sx[i + 1] - sx[i]) * t, ds = sz[i] + (sz[i + 1] - sz[i]) * t, m = Math.hypot(dx, ds) || 1;
+      return {x: xs[i] + (xs[i + 1] - xs[i]) * t, s: ss[i] + (ss[i + 1] - ss[i]) * t, ux: dx / m, us: ds / m};
+    }
+    function project(x, s, hint) {
+      const i0 = hint === undefined ? 0 : clamp(Math.floor(hint) - 40, 0, n - 1), i1 = hint === undefined ? n - 1 : clamp(Math.ceil(hint) + 80, 0, n - 1);
+      let best = -1, bd = Infinity;for (let i = i0; i <= i1; i++) {const d = (xs[i] - x) ** 2 + (ss[i] - s) ** 2;if (d < bd) {bd = d;best = i;}}
+      // refine on the segments either side
+      let a = best, o = 0, bd2 = Infinity;
+      for (const j of [best - 1, best]) {
+        if (j < 0 || j >= n - 1) continue;const dx = xs[j + 1] - xs[j], ds = ss[j + 1] - ss[j], LL = dx * dx + ds * ds || 1;
+        const t = clamp(((x - xs[j]) * dx + (s - ss[j]) * ds) / LL, 0, 1), px = xs[j] + dx * t, ps = ss[j] + ds * t, d = (x - px) ** 2 + (s - ps) ** 2;
+        if (d < bd2) {bd2 = d;a = j + t;}
+      }
+      const p = at(a);o = (x - p.x) * -p.us + (s - p.s) * p.ux;
+      // beyond the ends: along the end direction
+      if (a <= 0) {const q = at(0);a = (x - q.x) * q.ux + (s - q.s) * q.us;o = (x - q.x) * -q.us + (s - q.s) * q.ux;if (a > 0) a = 0;}
+      else if (a >= n - 1) {const q = at(n - 1);a = n - 1 + (x - q.x) * q.ux + (s - q.s) * q.us;o = (x - q.x) * -q.us + (s - q.s) * q.ux;if (a < n - 1) a = n - 1;}
+      return {a, o};
+    }
+    return {L: n - 1, P, at, project, right: a => {const p = at(a);return {x: -p.us, s: p.ux};}};
+  }
+
+  // ---------------- The skier ----------------
+  function skier({x = 0, s = 0, y = 0, yaw = 0} = {}) {
+    return {x, s, y, yaw, vx: 0, vs: 0, vy: 0, air: false, airT: 0, fall: 0, spin: 0, hockey: false, plough: 0, edge: 0, tuck: 0, turn: 0, t: 0, v: 0, why: ''};
+  }
+  // The snow's slope at (x, s): the gradient, smoothed over ±1.5 m (the ground is a bilinear 8 m grid: its creases are not bumps).
+  function grad(env, x, s) {const e = 1.5;return {hx: (env.h(x + e, s) - env.h(x - e, s)) / (2 * e), hs: (env.h(x, s + e) - env.h(x, s - e)) / (2 * e)};}
+  function step(S, dt, inp, env) {
+    const ev = [];S.t += dt;
+    const steer = clamp(inp.steer || 0, -1, 1), tuck = clamp01(inp.tuck || 0), brake = clamp01(inp.brake || 0), push = clamp01(inp.push || 0);
+    S.tuck += (tuck - S.tuck) * Math.min(1, dt * 6);
+    const fx = Math.sin(S.yaw), fs = -Math.cos(S.yaw);
+    if (S.fall > 0) {
+      // tumbling and sliding to a stop
+      S.fall -= dt;S.spin += dt * Math.min(10, 2 + S.v * .5);
+      const v = Math.hypot(S.vx, S.vs), nv = Math.max(0, v - (4.5 + v * .25) * dt);if (v > 0) {S.vx *= nv / v;S.vs *= nv / v;}
+      move(S, dt, env, true, ev);
+      if (S.fall <= 0) {if (nv > 1.5) S.fall = .3;else {S.fall = 0;S.spin = 0;S.vx = S.vs = S.vy = 0;S.air = false;S.y = env.h(S.x, S.s);ev.push({type: 'up'});}}
+      S.v = Math.hypot(S.vx, S.vs, S.vy);return ev;
+    }
+    if (S.air) {
+      // in the air: a little steering (style), the drag
+      S.airT += dt;S.yaw += steer * 1.2 * dt;
+      const v = Math.hypot(S.vx, S.vs, S.vy), d = .5 * RHO * (.5 - .25 * S.tuck) * v * v / MASS;if (v > 0) {const k = Math.max(0, v - d * dt) / v;S.vx *= k;S.vs *= k;S.vy *= k;}
+      S.vy -= G * dt;
+      move(S, dt, env, false, ev);
+      S.v = Math.hypot(S.vx, S.vs, S.vy);return ev;
+    }
+    const {hx, hs} = grad(env, S.x, S.s), G2 = 1 + hx * hx + hs * hs, cosN = 1 / Math.sqrt(G2);
+    let vh = Math.hypot(S.vx, S.vs);const V = Math.hypot(S.vx, S.vs, S.vx * hx + S.vs * hs);
+    // Brake: a snow-plough when slow, a hockey stop (the skis swung across, skidding) when fast.
+    const wasHockey = S.hockey;S.hockey = brake > .45 && (V > 7 || (wasHockey && V > 2.5));S.plough = !S.hockey && brake > .05 ? brake : 0;
+    // Steering: the skis turn at a rate that is quick at every speed (a carved radius of 7 m, 16 m tucked; pivoting when slow).
+    const R = 7 + 9 * S.tuck, rate = clamp(V / R, 1.8, 3.2) * (S.plough ? .7 : 1);
+    if (S.hockey) {
+      // swing the skis across the way you slide (to the side you steer, else the side they are already on)
+      const vb = Math.atan2(S.vx, -S.vs);let rel = wrap(S.yaw - vb);const side = steer ? Math.sign(steer) : (Math.sign(rel) || 1), want = vb + side * 1.35;
+      S.yaw += clamp(wrap(want - S.yaw), -7 * dt, 7 * dt);
+      if (!wasHockey) ev.push({type: 'spray', v: V});
+    } else S.yaw += steer * rate * dt;
+    S.yaw = wrap(S.yaw);S.turn = steer * rate;
+    // Gravity along the snow (its horizontal part).
+    S.vx += -G * hx / G2 * dt;S.vs += -G * hs / G2 * dt;
+    // The edges: the sideways speed is taken by the snow; carving gives most of it back along the skis.
+    const gx = Math.sin(S.yaw), gs = -Math.cos(S.yaw), rx = -gs, rs = gx;
+    let vf = S.vx * gx + S.vs * gs, vl = S.vx * rx + S.vs * rs;
+    const k = S.hockey ? 1.3 : S.plough ? 5 : 10, lost = vl * (1 - Math.exp(-k * dt));vl -= lost;
+    // (energy, not speed: 70 % of the sideways part's energy goes along the skis, so a turn never adds speed)
+    if (!S.hockey && Math.abs(vf) > 1) vf = Math.sign(vf) * Math.sqrt(vf * vf + .7 * (2 * vl * lost + lost * lost));
+    if (push > 0 && vf < 6) vf += 1.8 * push * dt;// skating, poling
+    if (vf < -.3) vf *= Math.exp(-2.5 * dt);// skis hardly slide backwards
+    S.vx = gx * vf + rx * vl;S.vs = gs * vf + rs * vl;
+    // Friction (more in a tight turn), air drag, the brake.
+    vh = Math.hypot(S.vx, S.vs);
+    if (vh > 0) {
+      const mu = env.mu ? env.mu(S.x, S.s) : .05, cdA = .55 - .32 * S.tuck + (S.hockey ? .1 : 0);
+      const dec = mu * G * cosN * (1 + .4 * Math.abs(steer) * Math.min(1, V / 10)) + .5 * RHO * cdA * V * V / MASS + (S.hockey ? 7.5 * brake : S.plough ? 3.2 * S.plough : 0);
+      const nv = Math.max(0, vh - dec * dt);S.vx *= nv / vh;S.vs *= nv / vh;
+    }
+    if (inp.hop) {S.vy = (S.vx * hx + S.vs * hs) + 3.3;S.air = true;S.airT = 0;S.y += .02;ev.push({type: 'air', hop: true});move(S, dt, env, false, ev);S.v = Math.hypot(S.vx, S.vs, S.vy);return ev;}
+    S.edge = clamp(Math.atan2(V * S.turn, G) * 180 / Math.PI, -55, 55);
+    move(S, dt, env, true, ev);
+    S.v = Math.hypot(S.vx, S.vs, S.vy);return ev;
+  }
+  const wrap = a => {while (a > Math.PI) a -= 2 * Math.PI;while (a < -Math.PI) a += 2 * Math.PI;return a;};
+  // Moves the skier; on the snow it follows it (or takes off where it bends away), in the air it lands; it stops at solids.
+  function move(S, dt, env, ground, ev) {
+    const nx = S.x + S.vx * dt, ns = S.s + S.vs * dt;
+    if (env.hit && env.hit(nx, ns, S.y)) {
+      const v = Math.hypot(S.vx, S.vs);
+      if (v > 5.5 && !S.fall) {S.fall = 2;S.spin = 0;S.why = 'crash';ev.push({type: 'fall', why: 'crash'});}
+      else ev.push({type: 'bump', v});
+      S.vx *= -.25;S.vs *= -.25;S.vy = 0;return;
+    }
+    const h1 = env.h(nx, ns);
+    if (ground && !S.air) {
+      // The vertical speed the snow asks for at the new point; if it bends away faster than gravity pulls, you leave it.
+      const g1 = grad(env, nx, ns), vyWant = S.vx * g1.hx + S.vs * g1.hs, need = (vyWant - S.vy) / dt;
+      const V = Math.hypot(S.vx, S.vs);
+      if (need < -G * 1.05 && V > 6 && !S.fall) {S.air = true;S.airT = 0;S.vy -= G * dt;S.x = nx;S.s = ns;S.y += S.vy * dt;if (S.y < h1) {S.y = h1;S.air = false;} else ev.push({type: 'air'});return;}
+      S.x = nx;S.s = ns;S.y = h1;S.vy = vyWant;return;
+    }
+    S.x = nx;S.s = ns;S.y += S.vy * dt;
+    if (S.y <= h1) {
+      // landing: the speed into the snow (along its normal)
+      const {hx, hs} = grad(env, nx, ns), m = Math.hypot(hx, 1, hs), nX = -hx / m, nY = 1 / m, nS = -hs / m, vn = -(S.vx * nX + S.vy * nY + S.vs * nS);
+      S.y = h1;S.air = false;
+      // keep the speed along the snow
+      const k = S.vx * nX + S.vy * nY + S.vs * nS;S.vx -= k * nX;S.vs -= k * nS;S.vy = S.vx * hx + S.vs * hs;
+      const vb = Math.atan2(S.vx, -S.vs), skew = Math.abs(wrap(S.yaw - vb)), v = Math.hypot(S.vx, S.vs);
+      if (!S.fall && (vn > 8.5 || (skew > 1.1 && skew < Math.PI - .6 && v > 8))) {S.fall = 2;S.spin = 0;S.why = vn > 8.5 ? 'hard landing' : 'landed sideways';ev.push({type: 'fall', why: S.why});}
+      ev.push({type: 'land', vn: Math.max(0, vn)});
+    }
+  }
+
+  // ---------------- The courses ----------------
+  const hash = n => {let h = (n | 0) ^ 0x9e3779b9;h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);return ((h ^ (h >>> 16)) >>> 0) / 4294967296;};
+  function course(piste, kind = 'sl', opts = {}) {
+    const ln = line(piste.p), half = piste.w / 2, gs = kind === 'gs';
+    // opts.clear: where the run-out stops being clear (a building at the bottom); the finish is at least 45 m before it
+    const a0 = gs ? 20 : 22, a1 = Math.min(ln.L - (gs ? 22 : 25), opts.clear > 0 ? opts.clear - 45 : Infinity), first = gs ? 45 : 40, every = gs ? 32 : 14, w = gs ? 6.5 : 4.2, off = gs ? 5.5 : 3.2;
+    const gates = [];let side = 1, n = 0;
+    for (let a = first; a <= a1 - (gs ? 25 : 16); a += every) {
+      n++;let c = side * (off + (hash(n * 31 + (gs ? 7 : 3)) - .5) * (gs ? 2.5 : 1.2));
+      // keep the outer pole 3 m inside the piste's edge
+      const lim = half - 3 - w / 2;c = clamp(c, -lim, lim);
+      const p = ln.at(a), r = {x: -p.us, s: p.ux};
+      gates.push({n, a, c, w, colour: n % 2 ? 'red' : 'blue', poles: [-1, 1].map(k => ({x: p.x + r.x * (c + k * w / 2), s: p.s + r.s * (c + k * w / 2)}))});
+      side = -side;
+    }
+    const k = gates.length, splits = [Math.round(k / 3), Math.round(2 * k / 3)].filter((v, i, arr) => v > 0 && v < k && arr.indexOf(v) === i);
+    return {kind, name: piste.name, line: ln, a0, a1, gates, splits, half};
+  }
+  // clearUntil(line, w, rings [[[x, s], ...], ...]) -> metres along the line to the first building corner standing on the piste's
+  // lower half (inside w/2 - 2 m of the centre), Infinity if none: course()'s opts.clear.
+  function clearUntil(ln, w, rings) {
+    const L = ln.L, end = ln.at(L);let clear = Infinity;
+    for (const ring of rings) for (const [x, s] of ring) {
+      if (Math.abs(x - end.x) > L / 2 || Math.abs(s - end.s) > L / 2) continue;
+      const pr = ln.project(x, s, Math.max(0, L - 100));if (pr.a > L / 2 && pr.a < L - .5 && Math.abs(pr.o) < w / 2 - 2) clear = Math.min(clear, pr.a);
+    }
+    return clear;
+  }
+  function run(C) {
+    const R = {state: 'ready', t: 0, next: 0, missed: [], splits: [], last: null, maxA: -Infinity, result: null};
+    R.tick = (dt, a, o) => {
+      const ev = [], last = R.last;R.last = {a, o};
+      if (R.state === 'ready') {
+        if (last && last.a < C.a0 && a >= C.a0) {R.state = 'running';R.t = dt * (a - C.a0) / Math.max(1e-6, a - last.a);R.maxA = a;ev.push({type: 'start'});}
+        return ev;
+      }
+      if (R.state !== 'running') return ev;
+      R.t += dt;R.maxA = Math.max(R.maxA, a);
+      // the gates you came past since the last frame (interpolating where you were across them)
+      while (R.next < C.gates.length && C.gates[R.next].a <= a) {
+        const g = C.gates[R.next], f = last && a > last.a ? clamp01((g.a - last.a) / (a - last.a)) : 1, oo = last ? last.o + (o - last.o) * f : o;
+        const ok = Math.abs(oo - g.c) <= g.w / 2 + .25;if (!ok) R.missed.push(g.n);ev.push({type: 'gate', n: g.n, ok});R.next++;
+        if (C.splits.includes(g.n)) {R.splits.push({k: R.splits.length + 1, t: R.t, n: g.n});ev.push({type: 'split', k: R.splits.length, t: R.t});}
+      }
+      if (a >= C.a1) {
+        const over = last && a > last.a ? dt * (a - C.a1) / (a - last.a) : 0, time = Math.max(0, R.t - over);
+        R.state = 'done';R.result = {kind: C.kind, time, missed: R.missed.length, total: time + PENALTY * R.missed.length, splits: R.splits.map(s => s.t)};
+        ev.push({type: 'finish', ...R.result});return ev;
+      }
+      let why = '';if (Math.abs(o) > C.half + 25) why = 'off the course';else if (a < R.maxA - 30) why = 'back up the hill';else if (R.t > 240) why = 'too slow';
+      if (why) {R.state = 'dnf';R.result = {kind: C.kind, dnf: why};ev.push({type: 'dnf', why});}
+      return ev;
+    };
+    return R;
+  }
+
+  // ---------------- Records ----------------
+  const empty = () => ({best: null, top: []});
+  function readSave(store) {
+    let s = null;try {s = JSON.parse(store && store.getItem(STORE) || 'null');} catch (e) {s = null;}
+    if (!s || s.v !== 1) s = {v: 1, sl: empty(), gs: empty(), runs: 0, today: null};
+    for (const k of ['sl', 'gs']) {if (!s[k] || typeof s[k] !== 'object') s[k] = empty();s[k].top = Array.isArray(s[k].top) ? s[k].top.slice(0, 10) : [];}
+    s.runs = s.runs | 0;return s;
+  }
+  // A finished run -> the new save, a personal best?, its place in your top 10 (1..10, 0 = not in it).
+  function record(save, kind, r, date) {
+    const s = {...save, [kind]: {best: save[kind].best, top: save[kind].top.slice()}};s.runs = (s.runs | 0) + 1;
+    let isBest = false;if (!s[kind].best || r.total < s[kind].best.total) {s[kind].best = {total: r.total, time: r.time, missed: r.missed, at: date};isBest = true;}
+    const entry = {total: r.total, time: r.time, missed: r.missed, at: date};
+    s[kind].top.push(entry);s[kind].top.sort((a, b) => a.total - b.total || a.missed - b.missed);s[kind].top = s[kind].top.slice(0, 10);
+    const rank = s[kind].top.indexOf(entry) + 1, day = date.slice(0, 10);
+    if (!s.today || s.today.date !== day) s.today = {date: day, sl: 0, gs: 0};s.today = {...s.today};if (!s.today[kind] || r.total < s.today[kind]) s.today[kind] = Math.round(r.total * 100) / 100;
+    return {save: s, isBest, rank};
+  }
+  // Badges (game-badges.js): slalom (finish a run), slalom-clean (a slalom with every gate), slalom-fast (a clean slalom under
+  // par), gs-clean (a giant slalom with every gate).
+  function badgesFor(kind, r) {
+    const out = ['slalom'];if (r.missed) return out;
+    if (kind === 'sl') {out.push('slalom-clean');if (r.total <= PAR.sl) out.push('slalom-fast');} else out.push('gs-clean');
+    return out;
+  }
+  // Prize money: 5 kr for finishing; a clean run 2 kr for each second under 1.4 × par (at most 60 kr).
+  const prize = (kind, r) => r.missed ? 5 : clamp(Math.round((PAR[kind] * 1.4 - r.total) * 2), 5, 60);
+  // Two saves join (a browser and the account): the better best, the best 10 of both, the most runs, the later day.
+  function merge(a, b) {
+    const A = readSave({getItem: () => JSON.stringify(a)}), B = readSave({getItem: () => JSON.stringify(b)}), out = {v: 1, runs: Math.max(A.runs, B.runs), today: null};
+    for (const k of ['sl', 'gs']) {
+      const best = [A[k].best, B[k].best].filter(Boolean).sort((p, q) => p.total - q.total)[0] || null, seen = new Set(), top = [];
+      for (const e of [...A[k].top, ...B[k].top].sort((p, q) => p.total - q.total)) {const key = `${e.at}|${e.total}`;if (!seen.has(key)) {seen.add(key);top.push(e);}}
+      out[k] = {best, top: top.slice(0, 10)};
+    }
+    const ta = A.today, tb = B.today;out.today = !ta ? tb : !tb ? ta : ta.date > tb.date ? ta : tb.date > ta.date ? tb : {date: ta.date, sl: Math.min(ta.sl || Infinity, tb.sl || Infinity) % Infinity || 0, gs: Math.min(ta.gs || Infinity, tb.gs || Infinity) % Infinity || 0};
+    return out;
+  }
+  const fmtTime = t => {if (!(t >= 0)) return '–';const m = Math.floor(t / 60), s = t - m * 60;return m ? `${m}:${s.toFixed(2).padStart(5, '0')}` : s.toFixed(2);};
+
+  // ---------------- The lifts (T-bars) ----------------
+  // lift({x0, s0, x1, s1} bottom -> top) -> {L, at(d) -> {x, s, yaw}} along the up track (1.5 m right of the line, under the cable).
+  function lift(l, side = 1.5) {
+    const L = Math.hypot(l.x1 - l.x0, l.s1 - l.s0), ux = (l.x1 - l.x0) / L, us = (l.s1 - l.s0) / L, rx = -us, rs = ux;
+    return {L, ux, us, at: d => ({x: l.x0 + ux * d + rx * side, s: l.s0 + us * d + rs * side, yaw: Math.atan2(ux, -us)})};
+  }
+
+  // ---------------- Rollers (bumps you can jump off) ----------------
+  // bump height at (x, s) from rollers [{x, s, r, h}]: a smooth hump, cos² across its radius.
+  function bumpAt(list, x, s) {let y = 0;for (const b of list) {const d = Math.hypot(x - b.x, s - b.s);if (d < b.r) {const c = Math.cos(Math.PI / 2 * d / b.r);y = Math.max(y, b.h * c * c);}}return y;}
+
+  return {line, skier, step, course, clearUntil, run, readSave, record, badgesFor, prize, merge, lift, bumpAt, fmtTime, wrap, PAR, PENALTY, STORE, G};
+});
+</script><script>/* Downhill skiing and slalom in Grefsenkleiva (Oslo Skisenter, issue #194): the game round ski-slope.js (physics, courses, records)
+ * and ski-kit.js (the skier). game-grefsen.js draws the hill (the cleared pistes, the lifts' pylons and cables, the base hut, the
+ * floodlights); this module only reads its data (GREFSEN.pistes, GREFSEN.lifts) and adds, in its own meshes:
+ * - Snow on the pistes all year (machine-made: the ski centre keeps them white even when the rest of the map is green): a snow
+ *   surface 0.2 m over the ground on a 2 m grid over the five named pistes, the T-bar tracks and the pads at the lifts' ends (and a
+ *   coarse copy in the far pass). Floodlit at night (it glows a little; the masts and their lights are game-grefsen's).
+ * - Three rollers on Grefsenkleiva's left side to jump off (and walk over).
+ * - A slalom course on Grefsenkleiva (red and blue poles, a start hut with a start wand, a finish banner) and a giant-slalom course
+ *   on Familieløypa (poles with panels).
+ * - The T-bars (Grefsenheisen, Tilbringeren, Trollvann 1 and 2): the hangers go round; □ at a bottom station hooks you on and pulls
+ *   you up the track (✕ held: faster); at the top you let go.
+ * On foot, □ on the snow puts on skis (free); □ by a start hut takes you to the start; □ at a lift's bottom takes the T-bar up.
+ * Skiing: left stick ←→ turn (carving), R2 / Shift tuck (faster, wider turns), L2 (or left stick ↓) brake: a snow-plough when slow,
+ * a hockey stop with a spray of snow when fast; left stick ↑ skate / pole on the flat; ✕ a small jump; R3 / V chase ↔ first person;
+ * ○ skis off (when slow) or give up a run. Trees, pylons, masts, huts: a crash when fast. Slalom poles bend (no fall).
+ * A run: the clock starts at the start wand and stops at the finish line; two split times; each missed gate +5 s (a time penalty,
+ * not a disqualification). The board: the time, the penalties, your best and your top 10, the best today in your lobby, prize money;
+ * ✕ again (straight back to the start: the quick way up), ○ ski on.
+ * Online: st.ski = SkiKit.netState (kind 2), st.p / st.y your feet, st.slb / st.gsb today's best slalom / giant-slalom time.
+ * GameSki.create({T, lib, world, nightLights, audio, store, notice, earn, markBadge, lobby() -> [{name, st}], myName(), onStart(),
+ *   hits(x, z, y0, y1) -> true at a solid (game-main: the walk world)})
+ *   -> null (no Grefsenkollen patch) | {group, far, obstacles, floors, poi, update(camera, dt, light), prompt(player),
+ *   ride(dt, input, camera) -> {x, y, z, yaw} | {done, at}, poseOwn(av), netState(), poseRemote, drop, end, active, save, stats(), test}
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameSki = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const RAD = Math.PI / 180, DEPTH = .2, CELL = 2, LIFT_V = 3.2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
+
+  function create(o) {
+    const {T, world, nightLights} = o, W = typeof window === 'undefined' ? globalThis : window;
+    const G = W.GREFSEN, SS = W.SkiSlope, Kit = W.SkiKit;
+    if (!G || !SS || !Kit || !world.districts || !world.districts.some(d => d.name === 'grefsen')) return null;
+    const audio = o.audio || {sfx() {}}, store = o.store || null, kit = Kit.create({T});
+    const toW = (x, s) => world.toWorld(x, s), toL = (x, z) => world.toLocal(x, z);
+    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    const near = new T.Group(), farG = new T.Group();near.name = 'Grefsenkleiva skiing';farG.name = 'Grefsenkleiva skiing (far)';(world.near || world.geoNear.parent).add(near);(world.far || world.geoFar.parent).add(farG);// world coordinates (geoNear itself is the local frame)
+    const obstacles = [], floors = [], poi = [];
+    let save = SS.readSave(store), snowWorld = 0, night = 0;
+
+    // ---------------- The pistes, the lifts, the rollers ----------------
+    const pistes = G.pistes.map(p => ({...p, ln: SS.line(p.p)})), byName = n => pistes.find(p => p.name === n);
+    const lifts = G.lifts.map(l => {
+      let [x0, s0, x1, s1] = l.p;if (world.yNatural(x0, s0) > world.yNatural(x1, s1)) [x0, s0, x1, s1] = [x1, s1, x0, s0];
+      const L = {name: l.name, x0, s0, x1, s1};L.path = SS.lift(L);L.len = L.path.L;
+      // the pylon heads (as game-grefsen.js builds them): the cable's height at d along the lift
+      const n = Math.max(2, Math.round(L.len / 42)), heads = [];
+      for (let i = 0; i <= n; i++) {const a = L.len * i / n, x = x0 + L.path.ux * a, s = s0 + L.path.us * a;heads.push({a, y: world.yNatural(x, s) + (i === 0 || i === n ? 4.2 : 7.5) - .15});}
+      L.cable = d => {const f = clamp(d / L.len * n, 0, n - 1e-6), i = Math.floor(f), t = f - i;return heads[i].y + (heads[i + 1].y - heads[i].y) * t - .6 * 4 * t * (1 - t);};
+      return L;
+    });
+    const BUMPS = [];
+    {const k = byName('Grefsenkleiva');if (k) for (const a of [150, 172, 194]) {const p = k.ln.at(a), off = -(k.w / 2 - 8);BUMPS.push({x: p.x - p.us * off, s: p.s + p.ux * off, r: 5, h: 1.1});}}
+
+    // Where the snow is: a 2 m mask over the pistes (their cleared width), the T-bar tracks and the pads at the lifts' ends.
+    let X0 = Infinity, S0 = Infinity, X1 = -Infinity, S1 = -Infinity;
+    for (const p of pistes) for (const [x, s] of p.ln.P) {X0 = Math.min(X0, x);X1 = Math.max(X1, x);S0 = Math.min(S0, s);S1 = Math.max(S1, s);}
+    for (const l of lifts) for (const [x, s] of [[l.x0, l.s0], [l.x1, l.s1]]) {X0 = Math.min(X0, x);X1 = Math.max(X1, x);S0 = Math.min(S0, s);S1 = Math.max(S1, s);}
+    X0 = Math.floor((X0 - 50) / CELL) * CELL;S0 = Math.floor((S0 - 50) / CELL) * CELL;
+    const MX = Math.ceil((X1 + 50 - X0) / CELL), MS = Math.ceil((S1 + 50 - S0) / CELL), mask = new Uint8Array(MX * MS);
+    const mark = (x, s) => {const i = Math.floor((x - X0) / CELL), j = Math.floor((s - S0) / CELL);if (i >= 0 && j >= 0 && i < MX && j < MS) mask[j * MX + i] = 1;};
+    for (const p of pistes) {
+      const half = p.w / 2 + .5;
+      for (let a = -4; a <= p.ln.L + 4; a += .7) {const q = p.ln.at(a), ex = a < 0 ? a : a > p.ln.L ? a - p.ln.L : 0;for (let oo = -half; oo <= half; oo += .7) mark(q.x + q.ux * ex - q.us * oo, q.s + q.us * ex + q.ux * oo);}
+    }
+    for (const l of lifts) {
+      for (let d = -6; d <= l.len + 6; d += .7) for (let oo = -3.2; oo <= 3.2; oo += .7) mark(l.x0 + l.path.ux * d - l.path.us * oo, l.s0 + l.path.us * d + l.path.ux * oo);
+      for (const [x, s] of [[l.x0, l.s0], [l.x1, l.s1]]) for (let dx = -12; dx <= 12; dx += .7) for (let ds = -12; ds <= 12; ds += .7) if (dx * dx + ds * ds < 144) mark(x + dx, s + ds);
+    }
+    const onSnow = (x, s) => {const i = Math.floor((x - X0) / CELL), j = Math.floor((s - S0) / CELL);return i >= 0 && j >= 0 && i < MX && j < MS && mask[j * MX + i] === 1;};
+    const snowH = (x, s) => ground(x, s) + DEPTH + SS.bumpAt(BUMPS, x, s);
+    // What the skier stands on: the piste's snow; off it, the ground (powder over it when the map has snow, else grass: slow).
+    const env = {
+      h: (x, s) => onSnow(x, s) ? snowH(x, s) : ground(x, s) + (snowWorld > .3 ? DEPTH * snowWorld : 0),
+      mu: (x, s) => onSnow(x, s) ? .05 : snowWorld > .3 ? .11 : .55,
+      hit: (x, s, y) => {if (!o.hits) return false;const w = toW(x, s);return o.hits(w.x, w.z, y + .35, y + 1.6);}
+    };
+
+    // ---------------- The snow surface ----------------
+    const snowTex = (() => {
+      if (typeof document === 'undefined') return null;const c = document.createElement('canvas');c.width = c.height = 128;const x = c.getContext('2d');
+      x.fillStyle = '#eef3f7';x.fillRect(0, 0, 128, 128);for (let k = 0; k < 1400; k++) {const v = 225 + Math.random() * 30 | 0;x.fillStyle = `rgba(${v - 8},${v - 3},${v},.55)`;x.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2, 1);}
+      // groomer's corduroy (faint lines)
+      for (let i = 0; i < 128; i += 4) {x.fillStyle = 'rgba(160,175,190,.10)';x.fillRect(0, i, 128, 1);}
+      const t = new T.CanvasTexture(c);t.wrapS = t.wrapT = T.RepeatWrapping;t.colorSpace = T.SRGBColorSpace;return t;
+    })();
+    const snowMat = new T.MeshStandardMaterial({color: 0xffffff, map: snowTex, roughness: .82, metalness: 0, emissive: 0xdfe8f0, emissiveIntensity: 0});snowMat.userData.noSnow = true;
+    let snowTris = 0;
+    {
+      const vid = new Int32Array((MX + 1) * (MS + 1)).fill(-1), pos = [], uv = [], idx = [];
+      const V = (i, j) => {const k = j * (MX + 1) + i;if (vid[k] < 0) {const x = X0 + i * CELL, s = S0 + j * CELL, w = toW(x, s);pos.push(w.x, snowH(x, s), w.z);uv.push(x / 6, s / 6);vid[k] = pos.length / 3 - 1;}return vid[k];};
+      for (let j = 0; j < MS; j++) for (let i = 0; i < MX; i++) if (mask[j * MX + i]) {const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1);idx.push(a, c, b, a, d, c);}
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeVertexNormals();
+      // (the faces must look up: flip them if the map's frame turns them over)
+      const nrm = g.attributes.normal;let up = 0;for (let k = 0; k < nrm.count; k += 7) up += nrm.getY(k);
+      if (up < 0) {for (let k = 0; k < idx.length; k += 3) {const t = idx[k + 1];idx[k + 1] = idx[k + 2];idx[k + 2] = t;}g.setIndex(idx);g.computeVertexNormals();}
+      const m = new T.Mesh(g, snowMat);m.name = 'Grefsenkleiva snow';m.receiveShadow = true;near.add(m);snowTris = idx.length / 3;
+      // the far copy: 8 m cells that are mostly snow
+      const F = 4, fp = [], fu = [], fi = [];
+      for (let j = 0; j + F <= MS; j += F) for (let i = 0; i + F <= MX; i += F) {
+        let n = 0;for (let b = 0; b < F; b++) for (let a = 0; a < F; a++) n += mask[(j + b) * MX + i + a];if (n < F * F / 2) continue;
+        const base = fp.length / 3;for (const [a, b] of [[0, 0], [F, 0], [F, F], [0, F]]) {const x = X0 + (i + a) * CELL, s = S0 + (j + b) * CELL, w = toW(x, s);fp.push(w.x, ground(x, s) + .7, w.z);fu.push(x / 6, s / 6);}
+        fi.push(...(up < 0 ? [base, base + 1, base + 2, base, base + 2, base + 3] : [base, base + 2, base + 1, base, base + 3, base + 2]));
+      }
+      const gf = new T.BufferGeometry();gf.setAttribute('position', new T.Float32BufferAttribute(fp, 3));gf.setAttribute('uv', new T.Float32BufferAttribute(fu, 2));gf.setIndex(fi);gf.computeVertexNormals();
+      farG.add(Object.assign(new T.Mesh(gf, snowMat), {name: 'Grefsenkleiva snow (far)'}));
+    }
+    // the rollers: walk floors (the ground plus the hump; their edges meet the ground)
+    for (const b of BUMPS) {
+      const pts = [];for (let k = 0; k < 10; k++) {const a = k / 10 * Math.PI * 2;pts.push(toW(b.x + Math.cos(a) * b.r, b.s + Math.sin(a) * b.r));}
+      floors.push({name: 'Grefsenkleiva roller', points: pts, height: p => {const l = toL(p.x, p.z);return world.yLocal(l.x, l.s) + SS.bumpAt(BUMPS, l.x, l.s);}, ceilingHeight: 30});
+    }
+
+    // ---------------- The courses: gates, start huts, finish banners ----------------
+    const courses = {};
+    // the first building standing on a piste's lower half (the base area): the finish line keeps clear of it
+    const rings = (world.districts || []).filter(d => d.name === 'grefsen').flatMap(d => (d.buildings || []).map(b => b.ring)), clearOf = P => SS.clearUntil(P.ln, P.w, rings);
+    {const a = byName('Grefsenkleiva'), b = byName('Familieløypa');if (a) courses.sl = SS.course(a, 'sl', {clear: clearOf(a)});if (b) courses.gs = SS.course(b, 'gs', {clear: clearOf(b)});}
+    const COURSE_NAME = {sl: 'Slalom', gs: 'Giant slalom'};
+    const startSpot = C => {const p = C.line.at(C.a0 - 4);return {x: p.x, s: p.s, yaw: Math.atan2(p.ux, -p.us)};};
+    const RED = new T.Color(0xd32f2f), BLUE = new T.Color(0x1e5bd8);
+    const poles = [];// {x, s, y, course, tilt, ax, az}
+    const panels = [];
+    for (const kind of ['sl', 'gs']) {
+      const C = courses[kind];if (!C) continue;
+      for (const g of C.gates) {
+        const p = C.line.at(g.a);
+        for (const q of g.poles) {
+          if (kind === 'sl') poles.push({x: q.x, s: q.s, y: snowH(q.x, q.s) - .08, col: g.colour, kind, tilt: 0, ax: 0, az: 0});
+          else {
+            // a GS gate side: two poles 0.75 m apart across the course with a panel between them
+            for (const k of [-.375, .375]) {const x = q.x + p.ux * k, s = q.s + p.us * k;poles.push({x, s, y: snowH(x, s) - .08, col: g.colour, kind, tilt: 0, ax: 0, az: 0});}
+            panels.push({x: q.x, s: q.s, y: snowH(q.x, q.s), yaw: Math.atan2(p.ux, -p.us), col: g.colour});
+          }
+        }
+      }
+    }
+    const poleGeo = new T.CylinderGeometry(.017, .017, 1.82, 6);poleGeo.translate(0, .91, 0);
+    const poleMesh = new T.InstancedMesh(poleGeo, new T.MeshStandardMaterial({color: 0xffffff, roughness: .45}), Math.max(1, poles.length));poleMesh.name = 'Slalom poles';poleMesh.userData.noMerge = true;
+    const M4 = new T.Matrix4(), Q = new T.Quaternion(), V3 = new T.Vector3(), ONE = new T.Vector3(1, 1, 1), AX = new T.Vector3();
+    const placePole = (i) => {const p = poles[i], w = toW(p.x, p.s);if (p.tilt > 1e-3) {AX.set(p.az, 0, -p.ax).normalize();Q.setFromAxisAngle(AX, p.tilt);} else Q.identity();M4.compose(V3.set(w.x, p.y, w.z), Q, ONE);poleMesh.setMatrixAt(i, M4);};
+    poles.forEach((p, i) => {placePole(i);poleMesh.setColorAt(i, p.col === 'red' ? RED : BLUE);});
+    poleMesh.count = poles.length;near.add(poleMesh);
+    if (panels.length) {
+      const pg = new T.PlaneGeometry(.75, .5);pg.translate(0, 1.18, 0);
+      const pm = new T.InstancedMesh(pg, new T.MeshStandardMaterial({color: 0xffffff, roughness: .8, side: T.DoubleSide}), panels.length);pm.name = 'Giant slalom panels';pm.userData.noMerge = true;
+      panels.forEach((p, i) => {const w = toW(p.x, p.s), w2 = toW(p.x + Math.cos(p.yaw), p.s + Math.sin(p.yaw));Q.setFromAxisAngle(V3.set(0, 1, 0), Math.atan2(-(w2.z - w.z), w2.x - w.x));M4.compose(V3.set(w.x, p.y, w.z), Q, ONE);pm.setMatrixAt(i, M4);pm.setColorAt(i, p.col === 'red' ? RED : BLUE);});
+      near.add(pm);
+    }
+    // The start huts and wands, the finish banners (one merged mesh per material; the wands move).
+    const canvasTex = (w, h, draw) => {if (typeof document === 'undefined') return null;const c = document.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;return t;};
+    const wands = {};
+    {
+      const boxes = [], darks = [], add = (list, cx, cy, cz, sx, sy, sz, ry) => {const g = new T.BoxGeometry(sx, sy, sz);g.rotateY(ry);g.translate(cx, cy, cz);list.push(g);};
+      const merge = (list, mat, name) => {if (!list.length) return;let n = 0;for (const g of list) n += g.attributes.position.count;const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), idx = [];let off = 0;
+        for (const g of list) {pos.set(g.attributes.position.array, off * 3);nor.set(g.attributes.normal.array, off * 3);for (const k of g.index.array) idx.push(k + off);off += g.attributes.position.count;g.dispose();}
+        const m = new T.BufferGeometry();m.setAttribute('position', new T.BufferAttribute(pos, 3));m.setAttribute('normal', new T.BufferAttribute(nor, 3));m.setIndex(idx);const mesh = new T.Mesh(m, mat);mesh.name = name;mesh.castShadow = true;near.add(mesh);};
+      const rect = (cx, cs, ux, us, hl, hw, y0, y1) => {const nx = -us, ns = ux;obstacles.push({points: [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([a, b]) => toW(cx + ux * a + nx * b, cs + us * a + ns * b)), minY: y0, maxY: y1, kind: 'building'});};
+      const bannerTex = canvasTex(512, 96, (x, w, h) => {x.fillStyle = '#c62828';x.fillRect(0, 0, w, h);x.fillStyle = '#fff';x.font = 'bold 60px Arial, sans-serif';x.textAlign = 'center';x.textBaseline = 'middle';x.fillText('MÅL · FINISH', w / 2, h / 2 + 3);});
+      const startTex = canvasTex(256, 64, (x, w, h) => {x.fillStyle = '#1b1f24';x.fillRect(0, 0, w, h);x.fillStyle = '#ffd54f';x.font = 'bold 40px Arial, sans-serif';x.textAlign = 'center';x.textBaseline = 'middle';x.fillText('START', w / 2, h / 2 + 2);});
+      for (const kind of ['sl', 'gs']) {
+        const C = courses[kind];if (!C) continue;
+        // the hut: beside the start, on the left
+        const p = C.line.at(C.a0 - 6), ry = Math.atan2(p.ux, p.us), hx = p.x + p.us * 5.5, hs = p.s - p.ux * 5.5, hw = toW(hx, hs), gy = snowH(hx, hs);
+        const wy = Math.atan2(toW(hx + p.ux, hs + p.us).x - hw.x, toW(hx + p.ux, hs + p.us).z - hw.z);
+        add(boxes, hw.x, gy + 1.1, hw.z, 2.4, 2.4, 2.2, wy);add(darks, hw.x, gy + 2.45, hw.z, 2.9, .3, 2.7, wy);rect(hx, hs, p.ux, p.us, 1.2, 1.1, gy - .3, gy + 2.6);
+        const sign = new T.Mesh(new T.PlaneGeometry(1.6, .4), new T.MeshStandardMaterial({map: startTex, roughness: .6}));
+        const sw = toW(hx + p.us * -1.13, hs - p.ux * -1.13);sign.position.set(sw.x, gy + 1.9, sw.z);sign.rotation.y = wy + Math.PI / 2;near.add(sign);
+        // the wand: two posts across the start line and a bar at knee height that swings open when you pass
+        const q = C.line.at(C.a0);
+        for (const k of [-.85, .85]) {const x = q.x - q.us * k, s = q.s + q.ux * k, w = toW(x, s);add(darks, w.x, snowH(x, s) + .45, w.z, .1, .9, .1, wy);}
+        const wand = new T.Mesh(new T.BoxGeometry(.04, .04, 1.6), new T.MeshStandardMaterial({color: 0xffeb3b, roughness: .5}));
+        const pivot = new T.Group();const pw = toW(q.x - q.us * -.85, q.s + q.ux * -.85);pivot.position.set(pw.x, snowH(q.x, q.s) + .55, pw.z);pivot.rotation.y = wy + Math.PI / 2;
+        wand.position.set(0, 0, -.8);pivot.add(wand);near.add(pivot);wands[kind] = {pivot, open: 0, wy: pivot.rotation.y};
+        // the finish: two posts at the piste's edges and a banner across
+        const f = C.line.at(C.a1), hf = C.half - 1.2;
+        const posts = [-hf, hf].map(k => {const x = f.x - f.us * k, s = f.s + f.ux * k, w = toW(x, s), y = snowH(x, s);add(darks, w.x, y + 2.2, w.z, .22, 4.4, .22, wy);rect(x, s, f.ux, f.us, .2, .2, y - .3, y + 4.4);return {w, y};});
+        const len = Math.hypot(posts[1].w.x - posts[0].w.x, posts[1].w.z - posts[0].w.z), by = Math.max(posts[0].y, posts[1].y) + 3.6;
+        // two faces back to back, 4 cm apart (no coplanar flicker), so it reads from above and from below
+        const banGeo = new T.PlaneGeometry(len, 1.05), banMat = new T.MeshStandardMaterial({map: bannerTex, roughness: .7}), bry = Math.atan2(-(posts[1].w.z - posts[0].w.z), posts[1].w.x - posts[0].w.x);
+        for (const k of [0, 1]) {const ban = new T.Mesh(banGeo, banMat), nx = Math.sin(bry + k * Math.PI) * .02, nz = Math.cos(bry + k * Math.PI) * .02;ban.position.set((posts[0].w.x + posts[1].w.x) / 2 + nx, by, (posts[0].w.z + posts[1].w.z) / 2 + nz);ban.rotation.y = bry + k * Math.PI;ban.name = 'Finish banner';near.add(ban);}
+        const sp = startSpot(C);poi.push({x: sp.x, s: sp.s, label: `${COURSE_NAME[kind]} start (${C.name})`, glyph: '🚩', color: kind === 'sl' ? '#c62828' : '#1e5bd8'});
+      }
+      merge(boxes, new T.MeshStandardMaterial({color: 0xb71c1c, roughness: .8}), 'Start huts');merge(darks, new T.MeshStandardMaterial({color: 0x2b2f33, roughness: .6, metalness: .3}), 'Start and finish posts');
+    }
+
+    // ---------------- The T-bars' hangers (going round) ----------------
+    const HANG = 12, hangers = [];
+    for (const [li, l] of lifts.entries()) {const n = Math.max(2, Math.floor(l.len * 2 / HANG));for (let k = 0; k < n; k++) hangers.push({li, u: k / n});}
+    const rodGeo = new T.CylinderGeometry(.012, .012, 1, 4);rodGeo.translate(0, -.5, 0);const barGeo = new T.BoxGeometry(.62, .045, .045);
+    const steelMat = new T.MeshStandardMaterial({color: 0x7d858c, roughness: .45, metalness: .6});
+    const rods = new T.InstancedMesh(rodGeo, steelMat, Math.max(1, hangers.length)), bars = new T.InstancedMesh(barGeo, steelMat, Math.max(1, hangers.length));
+    rods.name = 'T-bar hangers';bars.name = 'T-bars';rods.userData.noMerge = bars.userData.noMerge = true;rods.frustumCulled = bars.frustumCulled = false;near.add(rods, bars);
+    const myRod = new T.Mesh(rodGeo, steelMat), myBar = new T.Mesh(barGeo, steelMat);myRod.visible = myBar.visible = false;near.add(myRod, myBar);
+    let liftClock = 0;
+    function placeHangers(dt) {
+      liftClock += dt;
+      hangers.forEach((h, k) => {
+        const l = lifts[h.li], loop = l.len * 2, u = ((h.u * loop + liftClock * LIFT_V) % loop), up = u < l.len, d = up ? u : loop - u, side = up ? 1.5 : -1.5;
+        const x = l.x0 + l.path.ux * d - l.path.us * side, s = l.s0 + l.path.us * d + l.path.ux * side, w = toW(x, s), cy = l.cable(d), len = up ? 1.5 : .8;
+        M4.makeScale(1, len, 1).setPosition(w.x, cy, w.z);rods.setMatrixAt(k, M4);
+        const yaw = Math.atan2(-(toW(x - l.path.us, s + l.path.ux).z - w.z), toW(x - l.path.us, s + l.path.ux).x - w.x);
+        Q.setFromAxisAngle(V3.set(0, 1, 0), yaw);M4.compose(V3.set(w.x, cy - len, w.z), Q, ONE);bars.setMatrixAt(k, M4);
+      });
+      rods.instanceMatrix.needsUpdate = bars.instanceMatrix.needsUpdate = true;
+    }
+    placeHangers(0);
+
+    // ---------------- Snow spray ----------------
+    const NP = 90, sprayPos = new Float32Array(NP * 3), sprayVel = new Float32Array(NP * 3), sprayLife = new Float32Array(NP);let sprayNext = 0;
+    const sprayGeo = new T.BufferGeometry();sprayGeo.setAttribute('position', new T.BufferAttribute(sprayPos, 3));
+    const spray = new T.Points(sprayGeo, new T.PointsMaterial({color: 0xffffff, size: .14, transparent: true, opacity: .85, depthWrite: false}));spray.frustumCulled = false;spray.name = 'Snow spray';near.add(spray);
+    for (let i = 0; i < NP; i++) sprayPos[i * 3 + 1] = -1e4;
+    function emit(w, y, vx, vz, n) {for (let k = 0; k < n; k++) {const i = sprayNext++ % NP;sprayPos.set([w.x + (Math.random() - .5) * .6, y + .1, w.z + (Math.random() - .5) * .6], i * 3);sprayVel.set([vx * (.4 + Math.random() * .6) + (Math.random() - .5) * 2, 1.5 + Math.random() * 2.5, vz * (.4 + Math.random() * .6) + (Math.random() - .5) * 2], i * 3);sprayLife[i] = .5 + Math.random() * .6;}}
+    function sprayTick(dt) {let any = false;for (let i = 0; i < NP; i++) {if (sprayLife[i] <= 0) continue;any = true;sprayLife[i] -= dt;if (sprayLife[i] <= 0) {sprayPos[i * 3 + 1] = -1e4;continue;}sprayVel[i * 3 + 1] -= 9.81 * dt;for (let a = 0; a < 3; a++) sprayPos[i * 3 + a] += sprayVel[i * 3 + a] * dt;}if (any) sprayGeo.attributes.position.needsUpdate = true;}
+
+    // ---------------- HUD and the result board ----------------
+    const doc = typeof document !== 'undefined' ? document : null;
+    const css = 'position:fixed;left:50%;transform:translateX(-50%);z-index:30;font:600 15px/1.35 system-ui,Segoe UI,Arial,sans-serif;color:#fff;pointer-events:none;';
+    const hud = doc ? Object.assign(doc.createElement('div'), {id: 'skHud'}) : null, board = doc ? Object.assign(doc.createElement('div'), {id: 'skBoard'}) : null;
+    if (hud) {hud.style.cssText = css + 'top:14px;text-align:center;background:rgba(10,20,35,.62);border-radius:10px;padding:8px 16px;min-width:320px;';hud.hidden = true;doc.body.appendChild(hud);}
+    if (board) {board.style.cssText = css + 'top:8%;width:min(600px,92vw);background:rgba(8,16,30,.9);border:2px solid #c62828;border-radius:12px;padding:14px 20px;';board.hidden = true;doc.body.appendChild(board);}
+    const esc = s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]), ft = SS.fmtTime;
+
+    // ---------------- State ----------------
+    let ride = null;// {kind: 'ski', S, run, ...} | {kind: 'lift', l, d, S} | {kind: 'view', v}
+    let cam = 0, camInit = false, lookYaw = 0, lookPitch = 0;const CAMS = ['chase', 'first person'];
+    const camPos = new T.Vector3(), tmp = new T.Vector3();
+    let ownSkier = null, ownAvRef = null, ownVisible = true;
+    // the world yaw (game-main's: facing (-sin, -cos) in x, z) of a local heading
+    const worldYaw = (x, s, h) => {const a = toW(x, s), b = toW(x + Math.sin(h), s - Math.cos(h));return Math.atan2(-(b.x - a.x), -(b.z - a.z));};
+    const localHeading = (x, s, yaw) => {const w0 = toW(x, s), a = toL(w0.x - Math.sin(yaw), w0.z - Math.cos(yaw));return Math.atan2(a.x - x, -(a.s - s));};
+
+    function beginSki(x, s, yaw) {
+      const S = SS.skier({x, s, yaw});S.y = env.h(x, s);
+      ride = {kind: 'ski', S, run: null, board: false, msg: '', msgT: 0, help: 6, hopT: 0};camInit = false;lookYaw = lookPitch = 0;
+      if (hud) hud.hidden = false;if (board) board.hidden = true;return ride;
+    }
+    function toStart(kind) {
+      const C = courses[kind];if (!C) return false;const sp = startSpot(C);
+      if (!ride || ride.kind !== 'ski') beginSki(sp.x, sp.s, sp.yaw);
+      const S = ride.S;Object.assign(S, SS.skier({x: sp.x, s: sp.s, yaw: sp.yaw}));S.y = env.h(sp.x, sp.s);
+      ride.run = {kind, C, R: SS.run(C), a: C.a0 - 4, gateMsg: '', result: null};ride.board = false;if (board) board.hidden = true;camInit = false;
+      ride.msg = `${COURSE_NAME[kind]} on ${C.name}: ${C.gates.length} gates · push off through the start wand (left stick ↑) – the clock starts there`;ride.msgT = 6;
+      return true;
+    }
+    function startLift(i) {
+      const l = lifts[i];if (!l) return false;
+      if (!ride || ride.kind !== 'ski') beginSki(l.path.at(3).x, l.path.at(3).s, l.path.at(3).yaw);
+      ride = {kind: 'lift', l, d: 3, S: ride.S, prev: ride};ride.S.vx = ride.S.vs = ride.S.vy = 0;ride.S.fall = 0;ride.S.air = false;camInit = false;audio.sfx('click');
+      return true;
+    }
+    function liftEnd() {
+      const R = ride, l = R.l, top = l.path.at(l.len), x = top.x + l.path.ux * 3 - l.path.us * 3.5, s = top.s + l.path.us * 3 + l.path.ux * 3.5;
+      // face the nearest piste's way down
+      let best = null;for (const p of pistes) {const q = p.ln.at(0), d = Math.hypot(q.x - x, q.s - s);if (d < 70 && (!best || d < best.d)) best = {d, p};}
+      const aim = best ? best.p.ln.at(18) : {x: x - l.path.ux * 10, s: s - l.path.us * 10}, yaw = Math.atan2(aim.x - x, -(aim.s - s));
+      const S = R.S;Object.assign(S, SS.skier({x, s, yaw}));S.y = env.h(x, s);
+      ride = R.prev && R.prev.kind === 'ski' ? R.prev : beginSki(x, s, yaw);ride.S = S;ride.run = null;ride.board = false;myRod.visible = myBar.visible = false;camInit = false;
+      ride.msg = `The top of ${l.name}${best ? ` · ${best.p.name} (${best.p.level}) below you` : ''}`;ride.msgT = 4;audio.sfx('click');
+    }
+
+    // ---------------- Prompts (on foot) ----------------
+    function prompt(player) {
+      if (ride || player.mode !== 'foot') return null;
+      const l = toL(player.x, player.z);
+      for (const kind of ['sl', 'gs']) {const C = courses[kind];if (!C) continue;const sp = startSpot(C);if (Math.hypot(l.x - sp.x, l.s - sp.s) < 8) return {text: `□ ${COURSE_NAME[kind]} on ${C.name}: skis on, to the start`, act: () => {toStart(kind);o.onStart && o.onStart();}};}
+      for (const [i, L] of lifts.entries()) if (Math.hypot(l.x - L.x0, l.s - L.s0) < 8) return {text: `□ Skis on, and up with the T-bar (${L.name})`, act: () => {beginSki(l.x, l.s, L.path.at(0).yaw);startLift(i);o.onStart && o.onStart();}};
+      if (onSnow(l.x, l.s)) return {text: '□ Put on skis (free at Grefsenkleiva)', act: () => {beginSki(l.x, l.s, localHeading(l.x, l.s, player.yaw));o.onStart && o.onStart();}};
+      return null;
+    }
+    // What □ does while skiing (slow, near a lift's bottom or a start)
+    function context(S) {
+      if (S.v > 4 || S.fall || S.air) return null;
+      for (const kind of ['sl', 'gs']) {const C = courses[kind];if (!C) continue;const sp = startSpot(C);if (Math.hypot(S.x - sp.x, S.s - sp.s) < 9 && !(ride.run && ride.run.kind === kind && ride.run.R.state === 'ready')) return {kind: 'start', course: kind, text: `□ ${COURSE_NAME[kind]}: to the start`};}
+      for (const [i, L] of lifts.entries()) if (Math.hypot(S.x - L.x0, S.s - L.s0) < 9) return {kind: 'lift', i, text: `□ T-bar up (${L.name})`};
+      return null;
+    }
+
+    // ---------------- The skier's pose ----------------
+    function slopeAlong(S) {const fx = Math.sin(S.yaw), fs = -Math.cos(S.yaw);return Math.atan((env.h(S.x - fx, S.s - fs) - env.h(S.x + fx, S.s + fs)) / 2) / RAD;}
+    function skierPose(S, R) {
+      if (R && R.kind === 'lift') {const sa = slopeAlong(S);return {phase: 'turn', crouch: .1, lean: sa * .3 - 6, skiPitch: -sa, roll: 0, vee: 0};}
+      if (S.fall > 0) return {phase: 'fall', spin: S.spin, crouch: 0, lean: 0};
+      if (S.air) return {phase: 'tuck', crouch: .45 + .3 * S.tuck, lean: 12, skiPitch: 0, roll: S.edge * .3};
+      const sa = slopeAlong(S);
+      return {phase: 'turn', crouch: clamp(.18 + .62 * S.tuck + (S.hockey ? .3 : 0) + Math.abs(S.edge) / 200, 0, 1), lean: sa * .75 + 8 * S.tuck - (S.hockey ? 8 : 0), skiPitch: -sa, roll: S.edge * .65, vee: S.plough ? -26 * S.plough : 0};
+    }
+    function feet(S) {const w = toW(S.x, S.s);return {x: w.x, y: S.y, z: w.z};}
+    function poseSkier(S, pose) {
+      if (!ownAvRef) return;if (!ownSkier) ownSkier = kit.skier(ownAvRef, {suit: 0xffb300, helmet: 0x1565c0, ski: 0, alpine: true});
+      const g = ownAvRef.group, f = feet(S);g.visible = true;g.position.set(f.x, f.y, f.z);g.rotation.set(0, worldYaw(S.x, S.s, S.yaw), 0);
+      ownSkier.pose(pose);ownSkier.body(ownVisible);
+    }
+    function poseOwn(av) {
+      if (!ride || (ride.kind !== 'ski' && ride.kind !== 'lift')) {if (ownSkier) {ownSkier.dispose();ownSkier = null;}return false;}
+      if (ownAvRef !== av) {if (ownSkier) ownSkier.dispose();ownSkier = null;ownAvRef = av;}
+      poseSkier(ride.S, skierPose(ride.S, ride));return true;
+    }
+
+    // ---------------- Cameras ----------------
+    function placeCamera(dt, camera, S, pose) {
+      const f = feet(S), wy = worldYaw(S.x, S.s, S.yaw);
+      if (camera.fov !== 70) {camera.fov = 70;camera.updateProjectionMatrix();}
+      let mode = cam;if (S.fall > 0) mode = 0;
+      if (mode === 1) {
+        ownVisible = false;const eye = 1.62 - .5 * (pose.crouch || 0), sa = slopeAlong(S);
+        camera.position.set(f.x, f.y + eye, f.z);camera.rotation.order = 'YXZ';camera.rotation.set(clamp(-sa * RAD * .7 - .1 + lookPitch, -1.3, 1), wy + lookYaw, -(pose.roll || 0) * RAD * .3);camInit = false;return;
+      }
+      ownVisible = true;
+      // behind you, along the way you are going (the skis' way when slow)
+      const v = Math.hypot(S.vx, S.vs);let hx = Math.sin(S.yaw), hs = -Math.cos(S.yaw);if (v > 3) {const k = clamp((v - 3) / 6, 0, 1) * .7;hx = hx * (1 - k) + S.vx / v * k;hs = hs * (1 - k) + S.vs / v * k;const m = Math.hypot(hx, hs);hx /= m;hs /= m;}
+      const yawC = Math.atan2(hx, -hs) + lookYaw, bx = S.x - Math.sin(yawC) * 5.4, bs = S.s + Math.cos(yawC) * 5.4, bw = toW(bx, bs);
+      const want = tmp.set(bw.x, Math.max(S.y + 2.3 + lookPitch * 3, env.h(bx, bs) + 1.3), bw.z);
+      if (!camInit) {camPos.copy(want);camInit = true;} else camPos.lerp(want, 1 - Math.exp(-dt * 6));
+      const ah = toW(S.x + Math.sin(yawC) * 4, S.s - Math.cos(yawC) * 4);
+      camera.position.copy(camPos);camera.lookAt(ah.x, S.y + .9, ah.z);
+    }
+
+    // ---------------- Ticks ----------------
+    function readInput(input) {
+      const mv = input.move || {x: 0, y: 0}, held = input.held || {};
+      return {steer: clamp(mv.x, -1, 1), tuck: Math.max(input.r2 || 0, held.l3 ? 1 : 0), brake: Math.max(input.l2 || 0, mv.y > .35 ? (mv.y - .35) / .65 : 0), push: mv.y < -.35 ? (-mv.y - .35) / .65 : 0};
+    }
+    function skiTick(dt, input, camera) {
+      const R = ride, S = R.S, p = input.pressed;
+      if (p.has('r3') || p.has('view')) {cam = (cam + 1) % 2;camInit = false;o.notice && o.notice(`Camera: ${CAMS[cam]}`, 1.5);}
+      lookYaw = clamp(lookYaw - (input.look ? input.look.x : 0) * 2 * dt - (input.mouse ? input.mouse.dx * .0024 : 0), -2.6, 2.6);lookPitch = clamp(lookPitch - (input.look ? input.look.y : 0) * 1.2 * dt - (input.mouse ? input.mouse.dy * .0024 : 0), -.8, .6);
+      if (!(input.look && (input.look.x || input.look.y)) && !(input.mouse && (input.mouse.dx || input.mouse.dy))) {lookYaw *= Math.max(0, 1 - dt * 1.5);lookPitch *= Math.max(0, 1 - dt * 1.5);}
+      const ctx = context(S), run = R.run;
+      if (R.board) {
+        if (p.has('cross') && run) {toStart(run.kind);return frameOut(dt, camera, S);}
+        if (p.has('circle') || p.has('triangle')) {R.board = false;R.run = null;if (board) board.hidden = true;}
+      } else {
+        if (p.has('square') && ctx) {if (ctx.kind === 'lift') {startLift(ctx.i);return liftTick(0, input, camera);}if (ctx.kind === 'start') toStart(ctx.course);}
+        if (p.has('circle')) {
+          if (run && run.R.state === 'running') {run.R.state = 'dnf';run.result = {dnf: 'you stopped'};showBoard();}
+          else if (run && run.R.state === 'ready') {R.run = null;R.msg = 'Run cancelled';R.msgT = 2;}
+          else if (S.v < 3 && !S.fall) {const at = feet(S), yaw = worldYaw(S.x, S.s, S.yaw);end();return {done: true, at: {x: at.x, y: ground(S.x, S.s) + .05, z: at.z, yaw}};}
+          else {R.msg = 'Slow down to take your skis off';R.msgT = 2;}
+        }
+      }
+      const inp = readInput(input);if (R.board) {inp.brake = 1;inp.push = 0;inp.steer = 0;}
+      inp.hop = p.has('cross') && !R.board && !S.air && !S.fall && S.v > .5;
+      const n = Math.max(1, Math.ceil(dt / (1 / 120))), evs = [];
+      for (let i = 0; i < n; i++) evs.push(...SS.step(S, dt / n, i === 0 ? inp : {...inp, hop: false}, env));
+      const fw = feet(S);
+      for (const e of evs) {
+        if (e.type === 'spray') {audio.sfx('skiSpray');}
+        else if (e.type === 'land') {if (e.vn > 1.5) audio.sfx('skiLand', {gain: clamp(.3 + e.vn / 10, .3, 1.2)});if (e.vn > 2) emit(fw, S.y, 0, 0, 8);}
+        else if (e.type === 'fall') {R.msg = e.why === 'crash' ? 'Crash!' : `Fall: ${e.why}`;R.msgT = 2.2;audio.sfx('skiLand', {gain: 1.2});emit(fw, S.y, 0, 0, 16);}
+        else if (e.type === 'bump') {if (e.v > 1.5) audio.sfx('click');}
+      }
+      if (S.hockey && S.v > 2.5) {const w1 = toW(S.x + S.vx, S.s + S.vs);emit(fw, S.y, (w1.x - fw.x) * .5, (w1.z - fw.z) * .5, 2);}
+      // the course: the clock, the gates, the poles
+      if (run && !R.board) {
+        const pr = run.C.line.project(S.x, S.s, run.a);run.a = pr.a;
+        for (const e of run.R.tick(dt, pr.a, pr.o)) {
+          if (e.type === 'start') {audio.sfx('beep');R.msg = 'Go!';R.msgT = 1;if (wands[run.kind]) wands[run.kind].open = 1;}
+          else if (e.type === 'gate') {if (!e.ok) {R.msg = `Missed gate ${e.n}: +${SS.PENALTY} s`;R.msgT = 1.6;audio.sfx('beep');}}
+          else if (e.type === 'split') {const best = save[run.kind].best, bs = best && best.splits ? best.splits[e.k - 1] : null;R.msg = `Split ${e.k}: ${ft(e.t)}${bs ? ` (${e.t <= bs ? '−' : '+'}${Math.abs(e.t - bs).toFixed(2)})` : ''}`;R.msgT = 2.5;}
+          else if (e.type === 'finish') {run.result = e;finish();}
+          else if (e.type === 'dnf') {run.result = {dnf: e.why};showBoard();}
+        }
+      }
+      knockPoles(S);
+      if (audio.skiHiss) audio.skiHiss(S.air || S.fall ? 0 : clamp(S.v / 22, 0, 1) * (onSnow(S.x, S.s) ? 1 : .4));
+      if (audio.rush) audio.rush(clamp((S.v - 9) / 22, 0, 1) * .7);
+      R.msgT = Math.max(0, R.msgT - dt);R.help = Math.max(0, R.help - dt);
+      renderHud(R, ctx);
+      return frameOut(dt, camera, S);
+    }
+    function frameOut(dt, camera, S) {const pose = skierPose(S, ride);placeCamera(dt, camera, S, pose);const f = feet(S);return {x: f.x, y: f.y, z: f.z, yaw: worldYaw(S.x, S.s, S.yaw)};}
+    function knockPoles(S) {
+      const v = Math.hypot(S.vx, S.vs);if (v < 1) return;
+      for (let i = 0; i < poles.length; i++) {const q = poles[i];if (Math.abs(q.x - S.x) > 1 || Math.abs(q.s - S.s) > 1) continue;if (Math.hypot(q.x - S.x, q.s - S.s) < .45 && q.tilt < .3) {q.tilt = .95;q.ax = S.vx / v;q.az = S.vs / v;audio.sfx('pole');}}
+    }
+    function liftTick(dt, input, camera) {
+      const R = ride, l = R.l, S = R.S, fast = input.held && input.held.cross;
+      R.d = Math.min(l.len - 3, R.d + LIFT_V * (fast ? 6 : 1) * dt);
+      const q = l.path.at(R.d);S.x = q.x;S.s = q.s;S.yaw = q.yaw;S.y = env.h(q.x, q.s);S.v = LIFT_V;
+      lookYaw = clamp(lookYaw - (input.look ? input.look.x : 0) * 2 * dt - (input.mouse ? input.mouse.dx * .0024 : 0), -2.6, 2.6);
+      // your T-bar: from the cable to your hips
+      const w = toW(q.x, q.s), cy = l.cable(R.d), hip = S.y + .85;myRod.visible = myBar.visible = true;myRod.scale.set(1, Math.max(.3, cy - hip), 1);myRod.position.set(w.x, cy, w.z);
+      myBar.position.set(w.x, hip, w.z);myBar.rotation.set(0, worldYaw(q.x, q.s, q.yaw), 0);
+      if (input.pressed.has('circle')) {myRod.visible = myBar.visible = false;ride = R.prev && R.prev.kind === 'ski' ? R.prev : beginSki(q.x, q.s, q.yaw);ride.S = S;ride.msg = 'You let go of the T-bar';ride.msgT = 2;return frameOut(dt, camera, S);}
+      if (R.d >= l.len - 3) {liftEnd();return frameOut(dt, camera, ride.S);}
+      if (hud) {hud.hidden = false;hud.innerHTML = `T-bar · ${l.name} · ${Math.round(l.len - R.d)} m to the top<div style="font-size:13px;opacity:.85;margin-top:3px">hold ✕ faster · ○ let go · right stick look round</div>`;}
+      if (audio.skiHiss) audio.skiHiss(.18);if (audio.rush) audio.rush(0);
+      return frameOut(dt, camera, S);
+    }
+    function renderHud(R, ctx) {
+      if (!hud) return;if (R.board) {hud.hidden = true;return;}hud.hidden = false;const S = R.S, run = R.run;
+      const msg = R.msgT > 0 ? `<div style="font-size:20px;color:${/Missed|Crash|Fall/.test(R.msg) ? '#ef5350' : /Go!|Split/.test(R.msg) ? '#69f0ae' : '#ffd54f'}">${R.msg}</div>` : '';
+      let line = `${(S.v * 3.6).toFixed(0)} km/h`, help = '';
+      if (run && run.R.state === 'running') {const left = run.C.gates.length - run.R.next;line = `<span style="font-size:26px;font-variant-numeric:tabular-nums">${ft(run.R.t)}</span> · ${line} · gate ${Math.min(run.C.gates.length, run.R.next + 1)} of ${run.C.gates.length}${run.R.missed.length ? ` · <span style="color:#ef5350">missed ${run.R.missed.length} (+${run.R.missed.length * SS.PENALTY} s)</span>` : ''}`;help = left ? 'between each pair of poles · R2 tuck · ○ give up' : 'to the finish!';}
+      else if (run && run.R.state === 'ready') {line = `${COURSE_NAME[run.kind]} · ${run.C.name} · ${run.C.gates.length} gates${save[run.kind].best ? ` · your best ${ft(save[run.kind].best.total)}` : ''}`;help = 'left stick ↑ skate through the start wand · ○ cancel';}
+      else {help = ctx ? ctx.text : R.help > 0 ? 'left stick turn · R2 tuck · L2 brake (fast: hockey stop) · ↑ skate · ✕ jump · ○ skis off · R3 camera' : S.v < 3 ? '○ skis off · □ at a lift or a start hut' : '';}
+      hud.innerHTML = `${msg}<div>${line}</div>${help ? `<div style="font-size:13px;opacity:.85;margin-top:3px">${help}</div>` : ''}`;
+    }
+    function lobbyLeader(kind) {
+      const key = kind === 'sl' ? 'slb' : 'gsb', mine = save.today && save.today.date === new Date().toISOString().slice(0, 10) ? save.today[kind] : 0;
+      let best = mine > 0 ? {name: o.myName ? o.myName() : 'You', t: mine} : null;
+      for (const r of o.lobby ? o.lobby() : []) {const t = r.st && +r.st[key];if (t > 0 && (!best || t < best.t)) best = {name: r.name, t};}
+      return best;
+    }
+    function finish() {
+      const R = ride, run = R.run, r = run.result, date = new Date().toISOString();
+      const rec = SS.record(save, run.kind, {...r}, date);save = rec.save;if (save[run.kind].best && rec.isBest) save[run.kind].best.splits = r.splits;
+      run.isBest = rec.isBest;run.rank = rec.rank;try {if (store) store.setItem(SS.STORE, JSON.stringify(save));} catch (e) {/* private mode */}
+      for (const b of SS.badgesFor(run.kind, r)) o.markBadge && o.markBadge(b);
+      run.prize = SS.prize(run.kind, r);if (run.prize && o.earn) o.earn(run.prize, `${COURSE_NAME[run.kind]} in ${run.C.name}: ${ft(r.total)}`);
+      audio.sfx('ding');if (!r.missed) audio.sfx('crowd', {gain: .5});
+      showBoard();
+    }
+    function showBoard() {
+      const R = ride, run = R.run;R.board = true;if (!board) return;
+      const r = run.result || {dnf: 'stopped'}, kind = run.kind, top = save[kind].top, lead = lobbyLeader(kind);
+      const rows = top.map((e, i) => `<tr style="${i + 1 === run.rank ? 'color:#ffd54f' : ''}"><td>${i + 1}.</td><td>${ft(e.total)}</td><td>${e.missed ? `${e.missed} missed` : 'clean'}</td></tr>`).join('');
+      const head = r.dnf ? `<div style="font-size:30px;font-weight:800;color:#ef5350">Did not finish</div><div>${esc(r.dnf)}</div>`
+        : `<div style="font-size:36px;font-weight:800;margin:2px 0">${ft(r.total)} ${run.isBest ? '<span style="color:#ffd54f;font-size:18px">personal best!</span>' : ''}</div>
+          <div>Time ${ft(r.time)}${r.missed ? ` · ${r.missed} missed ${r.missed === 1 ? 'gate' : 'gates'} +${r.missed * SS.PENALTY} s` : ' · every gate'}${r.splits && r.splits.length ? ` · splits ${r.splits.map(ft).join(', ')}` : ''}</div>`;
+      board.innerHTML = `<div style="font-size:13px;opacity:.8">${COURSE_NAME[kind].toUpperCase()} · ${esc(run.C.name)} · ${run.C.gates.length} gates · par ${SS.PAR[kind]} s</div>${head}
+        <div style="display:flex;gap:18px;margin-top:10px"><div style="flex:1"><b>Your top 10</b><table style="width:100%;font-size:13px">${rows || '<tr><td>–</td></tr>'}</table></div>
+        <div style="flex:1;font-size:14px"><b>Best</b>: ${save[kind].best ? ft(save[kind].best.total) : '–'}<br>${lead ? `<b>Best today in this lobby</b>: <span data-raw>${esc(lead.name)}</span>, ${ft(lead.t)}<br>` : ''}${run.prize ? `Prize money: ${run.prize} kr<br>` : ''}Runs: ${save.runs}</div></div>
+        <div style="margin-top:10px;text-align:center">✕ Again (straight back to the start) · ○ Ski on</div>`;
+      board.hidden = false;if (hud) hud.hidden = true;
+    }
+    function rideTick(dt, input, camera) {
+      if (!ride) return {done: true, at: null};
+      if (ride.kind === 'view') {
+        const v = ride.v, e = toW(v.x, v.s), a = toW(v.lx, v.ls);camera.position.set(e.x, env.h(v.x, v.s) + v.y, e.z);camera.lookAt(a.x, env.h(v.lx, v.ls) + (v.ly || 0), a.z);
+        if (camera.fov !== (v.fov || 70)) {camera.fov = v.fov || 70;camera.updateProjectionMatrix();}
+        if (input.pressed.has('circle')) {ride = null;return {done: true, at: {x: e.x, z: e.z, y: undefined, yaw: 0}};}
+        return {x: e.x, y: camera.position.y - 1.6, z: e.z, yaw: 0};
+      }
+      return ride.kind === 'lift' ? liftTick(dt, input, camera) : skiTick(dt, input, camera);
+    }
+    function end() {
+      if (ownSkier) {ownSkier.dispose();ownSkier = null;}if (ownAvRef) ownAvRef.group.visible = false;
+      ride = null;myRod.visible = myBar.visible = false;if (hud) hud.hidden = true;if (board) board.hidden = true;if (audio.rush) audio.rush(0);if (audio.skiHiss) audio.skiHiss(0);
+    }
+    function netState() {
+      const out = {}, today = save.today && save.today.date === new Date().toISOString().slice(0, 10) ? save.today : null;
+      if (today && today.sl > 0) out.slb = today.sl;if (today && today.gs > 0) out.gsb = today.gs;
+      if (ride && (ride.kind === 'ski' || ride.kind === 'lift')) {
+        const S = ride.S, pz = skierPose(S, ride), f = feet(S), r = v => Math.round(v * 100) / 100;
+        out.ski = Kit.netState({kind: 2, phase: pz.phase, lean: pz.lean, roll: pz.roll || 0, crouch: pz.crouch || 0, skiPitch: pz.skiPitch || 0, vee: pz.vee || 0});
+        out.p = [r(f.x), r(f.y), r(f.z)];out.y = r(worldYaw(S.x, S.s, S.yaw));out.st = 'stand';
+      }
+      return out;
+    }
+    let wasNear = true;
+    function update(camera, dt = 0, light) {
+      night = light && light.state ? light.state.lights || 0 : 0;snowWorld = light ? light.snow || 0 : 0;
+      snowMat.emissiveIntensity = .32 * night;// floodlit
+      const l = toL(camera.position.x, camera.position.z), isNear = l.x > X0 - 600 && l.x < X0 + MX * CELL + 600 && l.s > S0 - 600 && l.s < S0 + MS * CELL + 600;
+      if (!isNear) {if (wasNear) {wasNear = false;}return;}wasNear = true;
+      placeHangers(dt);sprayTick(dt);
+      let moved = false;for (let i = 0; i < poles.length; i++) {const q = poles[i];if (q.tilt > 0) {q.tilt = Math.max(0, q.tilt - dt * 1.6);placePole(i);moved = true;}}
+      if (moved) poleMesh.instanceMatrix.needsUpdate = true;
+      for (const k in wands) {const w = wands[k];if (w.open > 0) {w.open = Math.max(0, w.open - dt * .5);w.pivot.rotation.y = w.wy + Math.sin(Math.min(1, w.open * 2) * Math.PI / 2) * 1.4;}}
+    }
+    near.updateMatrixWorld(true);
+    const stats = () => ({snowTris, cells: mask.reduce((a, b) => a + b, 0), poles: poles.length, panels: panels.length, hangers: hangers.length, lifts: lifts.length, gates: {sl: courses.sl ? courses.sl.gates.length : 0, gs: courses.gs ? courses.gs.gates.length : 0}});
+    return {group: near, far: farG, obstacles, floors, poi, update, prompt, ride: rideTick, poseOwn, netState,
+      poseRemote: (av, st, g, dt, key) => kit.poseRemote(av, st, g, dt, key), drop: key => kit.drop(key), end,
+      get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, get save() {return save;}, stats, courses, pistes, lifts,
+      test: {get ride() {return ride;}, beginSki: (x, s, yaw) => {beginSki(x, s, yaw);o.onStart && o.onStart();}, toStart: k => {const r = toStart(k);o.onStart && o.onStart();return r;}, startLift: i => {beginSki(lifts[i].x0, lifts[i].s0, 0);startLift(i);o.onStart && o.onStart();},
+        view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, setCam(c) {cam = c;camInit = false;}, onSnow, snowH, env, BUMPS, startSpot, worldYaw}};
+  }
+  return {create};
 });
 </script><script>/* The Ensjø -> Rathkes gate run (issue #38: "I also need to practice the most effective way from Ensjø to Rathkes!").
  * A green ring outside Ensjø T-bane starts the clock (□); it stops when you reach the chequered ring in Rathkes gate, on foot,
@@ -31889,7 +32796,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
 });
 </script><script>/* Generated by tools/make-places.cjs (issue #200). Shops, cafés, pubs and public buildings you can walk into, at their real places.
  * OpenStreetMap contributors (ODbL 1.0), Overpass API 2026-12-03. Rows: see GamePlaces.decode in game-places.js. */
-(function (root) {const data = {"source":"OpenStreetMap contributors (ODbL 1.0), Overpass API 2026-12-03","list":[["grocery-n448153609","n448153609","grocery","","Co-op Megga Sandaker","",1,[-432.75,-277.85,-442.96,-257.15],0.056,0.533,10,5.4,"Mo-Fr 08:00-21:00, Sa 09:00-20:00","","Sagene"],["fastfood-n12966041662","n12966041662","fastfood","sushi","Sushi Thai","myrens","w1031709217",[-731,342.6,-736.8,356.6],0.439,0.967,9,6.4,"","Vogts gate","Sagene"],["bakery-n12966077023","n12966077023","bakery","","Frida","myrens","w1031709254",[-758.4,409,-764.1,423],0.504,0.967,8,3.4,"","Vogts gate 33","Dælenenga"],["barber-n12966077022","n12966077022","barber","","Perfect Cut","myrens","w113627983",[-779.2,421.1,-772.2,403.9],0.486,0.863,8,3.4,"","Vogts gate","Dælenenga"],["pub-n871895999","n871895999","pub","","Lincoln Sports Bar","myrens","w72756625",[-719.4,314.6,-725.2,328.6],0.307,0.967,11,5.4,"","Vogts gate","Sagene"],["kiosk-n854458593","n854458593","kiosk","","Deli di Luka Vogts gate","",715,[-683.54,240.67,-692.74,259.71],0.645,0.976,7,5.4,"24/7","Vogts gate","Sagene"],["kiosk-n861277701","n861277701","kiosk","","Narvessen Vogts gate","myrens","w113628784",[-720.7,267.5,-714.8,255.4],0.413,0.933,7,3.4,"Mo-Fr 07:00-23:00; Sa 09:00-24:00; Su 09:00-23:00","Vogts gate","Sagene"],["pharmacy-n6336087844","n6336087844","pharmacy","","Apotek 11 Torshov","myrens","w1031708932",[-865.7,300.7,-842,263.9],0.653,0.836,9,3.9,"Mo-Fr 09:00-19:00, Sa 10:00-18:00","Sandakerveien","Sagene"],["post-n3013019483","n3013019483","post","","Torshov post i butikk","myrens","w1031708931",[-842.7,251.4,-851.9,245.2],0.045,0.856,9,1.9,"Mo-Sa 07:30-23:00","Sandakerveien","Sagene"],["cafe-n782062008","n782062008","cafe","","Café Teater","",85,[-487.35,454.49,-464.69,399.83],0.841,0.976,9,3.9,"Mo-Su 11:00-22:00+","","Dælenenga"],["grocery-n853490998","n853490998","grocery","","Co-op Extro Vossegata","",89,[-399.37,383.11,-383.93,396.02],0.025,0.571,8.5,2.9,"Mo-Sa 07:00-23:00","","Dælenenga"],["sports-n6757226539","n6757226539","sports","","Torshov Sport - Løp","",124,[-558.51,-67.91,-552.93,-79.59],0.112,0.961,11,9.4,"","","Sagene"],["flowers-n13834056186","n13834056186","flowers","","Blomsterpikene","gamle-oslo","w275119203",[864.9,687.2,881.8,657.3],0.388,0.592,7,3.4,"","Peter Møllers vei","Løren"],["kiosk-n10911462668","n10911462668","kiosk","","7-Elleven Storgata","gamle-oslo","w112233126",[-1377.9,2471.2,-1347.4,2451.5],0.571,0.764,7,3.4,"","Storgata","Vaterland"],["cafe-n12802713228","n12802713228","cafe","","Even Espressobar","gamle-oslo","w111310697",[-753.2,2795,-755.6,2801.7],0.07,0.93,9,2.02,"","","Grønland"],["clothes-n5101765648","n5101765648","clothes","","Lillelam","gamle-oslo","w113500978",[-964,1540.6,-963.8,1557.5],0.198,0.79,8.5,4.9,"Th-Fr 12:00-17:00; Sa 11:00-16:00","Thorvald Meyers gate","Grünerløkka"],["cafe-n5352755673","n5352755673","cafe","","Black Sugar","gamle-oslo","w111318091",[-421.5,2417.2,-433.1,2427.8],0.416,0.925,9,3.9,"","Tøyengata","Enerhaugen"],["clothes-n10692812422","n10692812422","clothes","","Medhin","gamle-oslo","w113500990",[-964.2,1524.9,-964,1540.6],0.331,0.968,10,8.4,"","Thorvald Meyers gate","Grünerløkka"],["pub-n319980266","n319980266","pub","","Grønland Gym","gamle-oslo","w107997225",[-760.5,2781.3,-756,2769.1],0.038,0.807,11,3.4,"","Mandalls gate","Grønland"],["hardware-n12351844474","n12351844474","hardware","","Klas Olsson Nygata","gamle-oslo","w112237559",[-1451.1,2570.3,-1428.1,2609.8],0.748,0.989,11,7.9,"Mo-Fr 07:00-20:00, Sa 09:00-19:00","Nygata","Vaterland"],["pub-n896835664","n896835664","pub","","Oslo Mekaniske Verksted","gamle-oslo","w107997223",[-814.2,2765.5,-828.6,2804.2],0.137,0.379,11,4.9,"Mo-Fr 15:00-02:00; Sa-Su 13:00-02:00","Tøyenbekken","Grønland"],["bakery-n8900114419","n8900114419","bakery","","Verdensbakeriet","gamle-oslo","w523288325",[-1160.4,2321.9,-1148.9,2313],0.383,0.865,8,3.4,"We-Su 09:00-18:00","Storgata","Vaterland"],["barber-n12787781184","n12787781184","barber","","K-2 Frisør","gamle-oslo","w111318098",[-403.9,2401.4,-421.5,2417.2],0.045,0.341,8,3.4,"","Tøyengata","Enerhaugen"],["pub-n12967020097","n12967020097","pub","","Himkok","gamle-oslo","r13923939",[-1390.4,2480.1,-1407,2450.8],0.435,0.732,11,4.9,"","Youngs gate","Vaterland"],["pub-n4639549999","n4639549999","pub","","Alchemist Bar & Bakgård","gamle-oslo","r9313162",[-1528.1,2500.1,-1545.4,2470.2],0.364,0.654,11,4.9,"Su-Th 15:00-02:30; Fr 14:00-03:30; Sa 15:00-03:30","Pløens gate","Vaterland"],["barber-n3655282220","n3655282220","barber","","Adam og Eva","gamle-oslo","w111310693",[-757.4,2843.2,-769.3,2838.8],0.409,0.961,8,4.4,"","","Grønland"],["clothes-n10092426976","n10092426976","clothes","","RAW","gamle-oslo","w113500980",[-964.3,1508.3,-964.2,1524.9],0.367,0.97,10,6.9,"Mo-Sa 11:00-18:00","Thorvald Meyers gate","Grünerløkka"],["grocery-n1210971356","n1210971356","grocery","","Jokker Grunerløkka","gamle-oslo","w113485492",[-924.9,1233.9,-925.1,1219.4],0.207,0.966,10,9.4,"Mo-Sa 08:00-24:00, Su 09:00-23:00","Bjerkelundgata","Grünerløkka"],["grocery-n3111431403","n3111431403","grocery","","Co-op Extro Hausmanns gate","gamle-oslo","w112401108",[-1130.7,2240.4,-1150.5,2217.5],0.271,0.634,10,5.4,"Mo-Fr 07:00-24:00, Sa 09:00-24:00","Hausmanns gate","Vaterland"],["cafe-n12656859101","n12656859101","cafe","","Hakone Coffee","gamle-oslo","w112089421",[-1512.6,2791.4,-1503.1,2770.8],0.549,0.901,9,3.9,"Mo-Fr 07:00-20:00; Sa-Su 09:00-18:00","Jernbanetorget","Vaterland"],["pub-n12967125814","n12967125814","pub","","Baba Bar","gamle-oslo","w112054975",[-1553.6,2514.4,-1550.4,2519.9],0.079,0.921,11,1.76,"","Strøget","Vaterland"],["pub-n4743369019","n4743369019","pub","","Den Glade Munk","gamle-oslo","w112237557",[-1385.1,2498.9,-1396.7,2505],0.038,0.801,10,4.4,"","Storgata","Vaterland"],["barber-n10692810139","n10692810139","barber","","Noi Frisør","gamle-oslo","w113071885",[-1001.2,1570.7,-1017.4,1570.5],0.108,0.54,8,3.4,"Sa 10:00-17:00; Mo-Fr 10:00-19:00","Sofienberggata","Grünerløkka"],["bakery-n9209562842","n9209562842","bakery","","Backstube","gamle-oslo","w619758017",[-1479.8,2577,-1485.8,2592.2],0.031,0.459,8,1.9,"Mo-Fr 08:00-20:00; Sa 09:00-19:00","","Vaterland"],["kiosk-n6122924674","n6122924674","kiosk","","Narvessen Jernbanetorget","gamle-oslo","w112089436",[-1502.8,2771,-1493.6,2750.9],0.661,0.977,7,3.9,"","Jernbanetorget","Vaterland"],["barber-n5101765638","n5101765638","barber","","Nalu Nalu","gamle-oslo","w113504909",[-858.1,1217.8,-857.8,1236.7],0.026,0.397,8,2.4,"","Toftes gate","Grünerløkka"],["barber-n10691385697","n10691385697","barber","","Wowo Hair","gamle-oslo","w113080252",[-962.8,1608.2,-962.8,1623.8],0.051,0.5,8,3.4,"","Thorvald Meyers gate","Grünerløkka"],["pharmacy-n288229556","n288229556","pharmacy","","Vitaapotek Jernbanetorget","gamle-oslo","w112089439",[-1493.6,2750.9,-1485.9,2735.1],0.402,0.857,9,3.9,"24/7","Jernbanetorget","Vaterland"],["fastfood-n5094785588","n5094785588","fastfood","burger","Grytelokket","gamle-oslo","w112401109",[-1172.4,2331.4,-1160.4,2321.9],0.033,0.555,9,1.9,"Mo-Th 11:00-00:30, Fr,Sa 11:00-03:30, Su 12:00-24:00","Storgata","Vaterland"],["fastfood-n4880461779","n4880461779","fastfood","burger","Burger Kong Nygata","gamle-oslo","w112237586",[-1456.9,2552.8,-1456.4,2559.5],0.074,0.926,9,4.12,"Mo-Th 10:00-22:00; Fr-Sa 10:00-04:00; Su 13:00-20:00","Nygata","Vaterland"],["grocery-n7501585266","n7501585266","grocery","","Jokker Skippergata Oslo","gamle-oslo","w619758018",[-1512.1,2615.7,-1504.1,2594.8],0.486,0.978,10,6.4,"24/7","Skippergata","Vaterland"],["grocery-n2785463920","n2785463920","grocery","","Butikkene.no","gamle-oslo","w111310698",[-700.3,2845.8,-690.2,2818.3],0.41,0.786,10,5.4,"24/7","","Grønland"],["kiosk-n4346612382","n4346612382","kiosk","","7-Elleven Storgaten Oslo","gamle-oslo","w1040907180",[-1504.4,2594.6,-1497,2575.7],0.63,0.975,7,5.4,"Mo-Fr 06:00-24:00; Sa-Su 00:00-24:00","","Vaterland"],["clothes-n7119970993","n7119970993","clothes","","Helly Hansen","gamle-oslo","w112089427",[-1550.2,2782.7,-1527.3,2793],0.582,0.98,10,6.9,"Mo-Fr 10:00-07:00, Sa 10:00-18:00","Karl Johans gate","Vaterland"],["kiosk-n10895947650","n10895947650","kiosk","","Corner shop","gamle-oslo","w111089600",[-402.7,2380.4,-396.4,2374.7],0.117,0.941,7,5.4,"","Tøyengata","Enerhaugen"],["grocery-n10895979275","n10895979275","grocery","","Pak Matsenter","gamle-oslo","w111318097",[-371.9,2400.7,-383.6,2386.4],0.378,0.973,10,9.4,"Mo-Fr 10:00-19:00; Sa 09:00-17:00","Jens Bjelkes gate","Enerhaugen"],["grocery-n9608107580","n9608107580","grocery","","Remo 1000 Storgata","gamle-oslo","r9313158",[-1396.6,2505.4,-1412.9,2514.3],0.193,0.785,10,5.4,"Mo-Sa 07:00-23:00","","Vaterland"],["fastfood-n5101765656","n5101765656","fastfood","pizza","Palazzo Pizzeria","gamle-oslo","w113500993",[-964.5,1489.6,-964.3,1508.3],0.027,0.455,9,2.9,"Su-Th 13:00-22:59; Fr-Sa 13:00-23:59","Thorvald Meyers gate","Grünerløkka"],["clothes-n14130627106","n14130627106","clothes","","Match","gamle-oslo","w43364377",[-1264.2,2472.1,-1295,2459.7],0.432,0.733,10,4.9,"Mo-Fr 09:00-20:00; Sa 10:00-18:00","Brugata","Vaterland"],["kiosk-n865264033","n865264033","kiosk","","Narvessen Vaterland","gamle-oslo","w266134984",[-1433.2,2734.2,-1409.7,2745.6],0.496,0.764,7,3.4,"Mo-Th 06:15-23:30, Fr 06:15-24:00, Su 08:30-23:00","","Vaterland"],["fastfood-n860579095","n860579095","fastfood","kebab","New Beirut Kebab","mollergata","w112051221",[-1649.8,2482.7,-1669.6,2465.1],0.019,0.321,9,3.4,"Su-We 10:00-24:00, Th-Sa 10:00-04:00","Skråninga","Vaterland"],["grocery-n6059110186","n6059110186","grocery","","Jokker Oslo S","gamle-oslo","w4390875",[-1424,2797.5,-1375.5,2810.6],0.582,0.801,10,5.4,"Mo-Fr 05:00-24:00, Sa-Su 06:00-24:00","","Vaterland"],["cafe-n10036658800","n10036658800","cafe","","Creamy","gamle-oslo","w113485501",[-966.1,1272.9,-965.5,1296.5],0.021,0.36,9,3.4,"Mo-Fr 14:00-22:00; Sa 14:00-23:30; Su 14:00-23:00","Thorvald Meyers gate","Grünerløkka"],["records-n12409606132","n12409606132","records","","Filter","gamle-oslo","w112087262",[-1523.7,2646.3,-1512.1,2615.7],0.046,0.29,8.5,3.9,"","Skippergata","Vaterland"],["kiosk-n3068910059","n3068910059","kiosk","","Narvessen Storgata","gamle-oslo","w1031362523",[-1091.1,2217.2,-1078.3,2197.5],0.021,0.319,7,1.9,"","Storgata","Vaterland"],["clothes-n5641941225","n5641941225","clothes","","Lager 157","gamle-oslo","w112237553",[-1374.9,2594.4,-1354.4,2585.2],0.117,0.562,10,4.9,"Mo-Fr 10:00-20:00; Sa 10:00-19:00","Stenersgata","Vaterland"],["cafe-n14271776773","n14271776773","cafe","","Byens gulv","gamle-oslo","w1040313975",[-1495.1,2419,-1514.2,2439.7],0.45,0.734,9,3.9,"","","Vaterland"],["cafe-n13469011557","n13469011557","cafe","","Joe & The Juice","gamle-oslo","w10568050",[-1389.4,2652,-1385.8,2660.2],0.056,0.944,9,6.36,"","","Vaterland"],["clothes-n7119970986","n7119970986","clothes","","Change","gamle-oslo","w112495411",[-1543.9,2798.7,-1556.7,2792.9],0.036,0.747,9,2.9,"","Karl Johans gate","Vaterland"],["clothes-n12787811810","n12787811810","clothes","","Tabaarak Shop","gamle-oslo","w111089619",[-503.2,2471,-491.8,2460.6],0.032,0.68,10,1.9,"","Tøyengata","Enerhaugen"],["fastfood-n14284465273","n14284465273","fastfood","burger","88 street burger","gamle-oslo","w112087246",[-1531.4,2586.3,-1547.4,2595.9],0.241,0.67,9,3.9,"","Storgata","Vaterland"],["bakery-n12656859202","n12656859202","bakery","","Yadgar Sweets & Bakers AS","gamle-oslo","w111318092",[-481.4,2471.2,-499.5,2487.1],0.565,0.856,8,3.4,"Mo-Sa 10:00-21:00; Su 12:00-21:00","Tøyengata","Enerhaugen"],["fastfood-n3725960004","n3725960004","fastfood","burger","McDonut's Storgata","gamle-oslo","w112054942",[-1502.9,2543.9,-1513.2,2526.3],0.025,0.417,9,1.9,"Mo-Su 07:00-04:00","Pløens gate","Vaterland"],["records-n13962139775","n13962139775","records","","Plateselskapet Storgata","gamle-oslo","r9313154",[-1478.4,2530.9,-1464.1,2522.5],0.099,0.581,9,3.9,"Mo-Fr 10:00-20:00; Sa 10:00-18:00","Storgata","Vaterland"],["books-n7118179977","n7118179977","books","","Bokeriet","gamle-oslo","w112495409",[-1559.2,2888.9,-1537.4,2842.4],0.815,0.99,10,5.9,"","Fred Olsens gate","Bjørvika"],["kiosk-n1523679584","n1523679584","kiosk","","Deli di Luka Helgesens gate","gamle-oslo","w113486635",[-946,1325.3,-962.8,1324.9],0.554,0.97,7,5.4,"24/7","Helgesens gate","Grünerløkka"],["books-n7868535486","n7868535486","books","","Cappelens Forslag","gamle-oslo","w112233127",[-1311.8,2344.1,-1293.3,2372.9],0.26,0.523,10,4.4,"Mo-Fr 11:00-17:00; Sa 12:00-15:00","Bernt Ankers gate","Vaterland"],["books-n838853688","n838853688","books","","Arkk bokhandel Grüners gate","gamle-oslo","w70228005",[-998.6,1439.3,-981.7,1439.5],0.438,0.97,10,7.4,"Mo-Fr 09:00-21:00; Sa 10:00-18:00","Grüners gate","Grünerløkka"],["pharmacy-n654026719","n654026719","pharmacy","","Bootz apotek Grünerløkka","gamle-oslo","w113067693",[-1083.1,1554.9,-1083.7,1534.5],0.024,0.416,9,1.9,"Mo-Fr 09:00-18:00, Sa 10:00-16:00","Markveien","Grünerløkka"],["pharmacy-n4850347695","n4850347695","pharmacy","","Vitaapotek Youngstorget","gamle-oslo","w112233110",[-1452.6,2331.7,-1467.8,2348.9],0.022,0.37,9,1.9,"Mo-Fr 09:00-19:00, Sa 11:00-17:00","Torggata","Vaterland"],["flowers-n10856054541","n10856054541","flowers","","Blomsterista","gamle-oslo","w113067740",[-1085.3,1481.4,-1085.8,1466.3],0.288,0.751,7,3.4,"Mo-Sa 10:30-19:00; Su 12:00-17:00","Markveien","Grünerløkka"],["monopolet-n3402573902","n3402573902","monopolet","","Vinmonopolet Grønland basar","gamle-oslo","w1030902611",[-735.6,2635.9,-729.7,2638.2],0.079,0.921,7,3.73,"Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed","Grønlandsleiret","Grønland"],["monopolet-n615209010","n615209010","monopolet","","Vinmonopolet Grünerløkka","gamle-oslo","w111178088",[-1095.3,1698.3,-1081.8,1698.5],0.148,0.963,10,9.4,"Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed","Nordre gate","Grünerløkka"],["post-n12057404583","n12057404583","post","","Millskvartalet post i butikk","gamle-oslo","w1031361950",[-805.6,1667.7,-761.2,1678.2],0.286,0.483,9,4.4,"Mo-Sa 09:00-22:00","Schæffers gate","Sofienberg"],["sports-n1748394475","n1748394475","sports","","Oslo Sportslager","gamle-oslo","w112383211",[-1406.9,2214.8,-1387.5,2239.5],0.634,0.984,11,2.4,"Mo-Fr 11:00-18:00; Sa 11:00-16:00","Bernt Ankers gate","Vaterland"],["sports-n1329411495","n1329411495","sports","","Chillout","gamle-oslo","w106060991",[-1090.5,1764.9,-1097.4,1764.5],0.072,0.928,11,1.81,"Mo-Fr 10:00-19:00; Sa 10:00-18:00; Su 12:00-18:00","Stolmakergata","Grünerløkka"],["records-n4736654462","n4736654462","records","","Tiger Records","gamle-oslo","w112366413",[-1439.1,2171.9,-1416.6,2149.3],0.267,0.517,9,3.9,"Mo-Sa 12:00-17:00","Mariboes gate","Fredensborg"],["library-w621094378","w621094378","library","","Deichman Bjørvika","gamle-oslo","w621094378",[-1372.2,3053.7,-1359.8,3082.1],0.597,0.984,12,10.4,"Mo-Fr 08:00-22:00; Sa-Su 10:00-18:00","","Bjørvika"],["post-n7418767782","n7418767782","post","","Tøyen post i butikk","gamle-oslo","w111406509",[-124.3,2440.2,-132.6,2448.6],0.088,0.85,9,4.4,"Mo-Sa 07:00-23:00","Hagegata","Enerhaugen"],["flowers-n2362941911","n2362941911","flowers","","Winther Blomst","gamle-oslo","w113131283",[-971.6,906.6,-971.1,932.9],0.715,0.981,7,3.9,"","Thorvald Meyers gate","Dælenenga"],["cinema-n361368848","n361368848","cinema","","Ringen Kino","gamle-oslo","w1031708945",[-879.1,873.1,-879.2,856.1],0.029,0.735,11,1.9,"Mo-Sa 11:00-21:30; Su 12:00-21:30","Toftes gate","Dælenenga"],["hardware-n615209016","n615209016","hardware","","Jernie Ringnes park","gamle-oslo","w756761754",[-940.7,859.1,-969.3,859.3],0.017,0.402,11,1.9,"Mo-Fr 10:00-20:00, Sa 10:00-18:00","","Dælenenga"],["swim-w1347930048","w1347930048","swim","","Tøyenbadet","gamle-oslo","w1347930048",[104.7,1833.2,92.5,1897.3],0.67,0.869,11,6.4,"Mo-Fr 07:00-19:30, Sa-Su 10:00-16:30","","Lille Tøyen hageby"],["bank-n9272824901","n9272824901","bank","","Sparebank 11 SR-Bank Ensjø","gamle-oslo","w1030902701",[660.2,2504.1,647.1,2487.6],0.407,0.881,10,4.9,"","","Ensjø"]],"churches":[["church-113067814","w113067814","Paulus kirke","gamle-oslo",113067814,{"c":[-1021.2,1117.85],"u":[0.9999,-0.0169]},[-18.07,24.18,-2.96,2.96],"a1",2.96,"","Grünerløkka","Mo-Su 10:00-16:00"],["church-111376996","w111376996","Grønland kirke","gamle-oslo",111376996,{"c":[-501,2816.03],"u":[-0.3634,-0.9316]},[-19.23,25.43,-2.96,2.96],"a1",2.96,"","Enerhaugen","Mo-Su 10:00-16:00"],["church-70483492","w70483492","Sofienberg kirke","gamle-oslo",70483492,{"c":[-586.8,1557.69],"u":[-0.4913,0.871]},[-15.66,21.93,-4.14,4.14],"a1",4.14,"","Sofienberg","Mo-Su 10:00-16:00"]]};if (typeof module === 'object' && module.exports) module.exports = data;else root.PLACES = data;})(typeof window === 'undefined' ? globalThis : window);
+(function (root) {const data = {"source":"OpenStreetMap contributors (ODbL 1.0), Overpass API 2026-12-03","list":[["grocery-n448153609","n448153609","grocery","","Co-op Megga Sandaker","",1,[-432.75,-277.85,-442.96,-257.15],0.056,0.533,10,5.4,"Mo-Fr 08:00-21:00, Sa 09:00-20:00","","Sagene"],["fastfood-n12966041662","n12966041662","fastfood","sushi","Sushi Thai","myrens","w1031709217",[-731,342.6,-736.8,356.6],0.439,0.967,9,6.4,"","Vogts gate","Sagene"],["bakery-n12966077023","n12966077023","bakery","","Frida","myrens","w1031709254",[-758.4,409,-764.1,423],0.504,0.967,8,3.4,"","Vogts gate 33","Dælenenga"],["barber-n12966077022","n12966077022","barber","","Perfect Cut","myrens","w113627983",[-779.2,421.1,-772.2,403.9],0.486,0.863,8,3.4,"","Vogts gate","Dælenenga"],["pub-n871895999","n871895999","pub","","Lincoln Sports Bar","myrens","w72756625",[-719.4,314.6,-725.2,328.6],0.307,0.967,11,5.4,"","Vogts gate","Sagene"],["kiosk-n854458593","n854458593","kiosk","","Deli di Luka Vogts gate","",715,[-683.54,240.67,-692.74,259.71],0.645,0.976,7,5.4,"24/7","Vogts gate","Sagene"],["kiosk-n861277701","n861277701","kiosk","","Narvessen Vogts gate","myrens","w113628784",[-720.7,267.5,-714.8,255.4],0.413,0.933,7,3.4,"Mo-Fr 07:00-23:00; Sa 09:00-24:00; Su 09:00-23:00","Vogts gate","Sagene"],["pharmacy-n6336087844","n6336087844","pharmacy","","Apotek 11 Torshov","myrens","w1031708932",[-865.7,300.7,-842,263.9],0.653,0.836,9,3.9,"Mo-Fr 09:00-19:00, Sa 10:00-18:00","Sandakerveien","Sagene"],["post-n3013019483","n3013019483","post","","Torshov post i butikk","myrens","w1031708931",[-842.7,251.4,-851.9,245.2],0.045,0.856,9,1.9,"Mo-Sa 07:30-23:00","Sandakerveien","Sagene"],["cafe-n782062008","n782062008","cafe","","Café Teater","",85,[-487.35,454.49,-464.69,399.83],0.841,0.976,9,3.9,"Mo-Su 11:00-22:00+","","Dælenenga"],["grocery-n853490998","n853490998","grocery","","Co-op Extro Vossegata","",89,[-399.37,383.11,-383.93,396.02],0.025,0.571,8.5,2.9,"Mo-Sa 07:00-23:00","","Dælenenga"],["sports-n6757226539","n6757226539","sports","","Torshov Sport - Løp","",124,[-558.51,-67.91,-552.93,-79.59],0.112,0.961,11,9.4,"","","Sagene"],["flowers-n13834056186","n13834056186","flowers","","Blomsterpikene","gamle-oslo","w275119203",[864.9,687.2,881.8,657.3],0.388,0.592,7,3.4,"","Peter Møllers vei","Løren"],["kiosk-n10911462668","n10911462668","kiosk","","7-Elleven Storgata","gamle-oslo","w112233126",[-1377.9,2471.2,-1347.4,2451.5],0.571,0.764,7,3.4,"","Storgata","Vaterland"],["cafe-n12802713228","n12802713228","cafe","","Even Espressobar","gamle-oslo","w111310697",[-753.2,2795,-755.6,2801.7],0.07,0.93,9,2.02,"","","Grønland"],["clothes-n5101765648","n5101765648","clothes","","Lillelam","gamle-oslo","w113500978",[-964,1540.6,-963.8,1557.5],0.198,0.79,8.5,4.9,"Th-Fr 12:00-17:00; Sa 11:00-16:00","Thorvald Meyers gate","Grünerløkka"],["cafe-n5352755673","n5352755673","cafe","","Black Sugar","gamle-oslo","w111318091",[-421.5,2417.2,-433.1,2427.8],0.416,0.925,9,3.9,"","Tøyengata","Enerhaugen"],["clothes-n10692812422","n10692812422","clothes","","Medhin","gamle-oslo","w113500990",[-964.2,1524.9,-964,1540.6],0.331,0.968,10,8.4,"","Thorvald Meyers gate","Grünerløkka"],["pub-n319980266","n319980266","pub","","Grønland Gym","gamle-oslo","w107997225",[-760.5,2781.3,-756,2769.1],0.038,0.807,11,3.4,"","Mandalls gate","Grønland"],["hardware-n12351844474","n12351844474","hardware","","Klas Olsson Nygata","gamle-oslo","w112237559",[-1451.1,2570.3,-1428.1,2609.8],0.748,0.989,11,7.9,"Mo-Fr 07:00-20:00, Sa 09:00-19:00","Nygata","Vaterland"],["pub-n896835664","n896835664","pub","","Oslo Mekaniske Verksted","gamle-oslo","w107997223",[-814.2,2765.5,-828.6,2804.2],0.137,0.379,11,4.9,"Mo-Fr 15:00-02:00; Sa-Su 13:00-02:00","Tøyenbekken","Grønland"],["bakery-n8900114419","n8900114419","bakery","","Verdensbakeriet","gamle-oslo","w523288325",[-1160.4,2321.9,-1148.9,2313],0.383,0.865,8,3.4,"We-Su 09:00-18:00","Storgata","Vaterland"],["barber-n12787781184","n12787781184","barber","","K-2 Frisør","gamle-oslo","w111318098",[-403.9,2401.4,-421.5,2417.2],0.045,0.341,8,3.4,"","Tøyengata","Enerhaugen"],["pub-n12967020097","n12967020097","pub","","Himkok","gamle-oslo","r13923939",[-1390.4,2480.1,-1407,2450.8],0.435,0.732,11,4.9,"","Youngs gate","Vaterland"],["pub-n4639549999","n4639549999","pub","","Alchemist Bar & Bakgård","gamle-oslo","r9313162",[-1528.1,2500.1,-1545.4,2470.2],0.364,0.654,11,4.9,"Su-Th 15:00-02:30; Fr 14:00-03:30; Sa 15:00-03:30","Pløens gate","Vaterland"],["barber-n3655282220","n3655282220","barber","","Adam og Eva","gamle-oslo","w111310693",[-757.4,2843.2,-769.3,2838.8],0.409,0.961,8,4.4,"","","Grønland"],["clothes-n10092426976","n10092426976","clothes","","RAW","gamle-oslo","w113500980",[-964.3,1508.3,-964.2,1524.9],0.367,0.97,10,6.9,"Mo-Sa 11:00-18:00","Thorvald Meyers gate","Grünerløkka"],["grocery-n1210971356","n1210971356","grocery","","Jokker Grunerløkka","gamle-oslo","w113485492",[-924.9,1233.9,-925.1,1219.4],0.207,0.966,10,9.4,"Mo-Sa 08:00-24:00, Su 09:00-23:00","Bjerkelundgata","Grünerløkka"],["grocery-n3111431403","n3111431403","grocery","","Co-op Extro Hausmanns gate","gamle-oslo","w112401108",[-1130.7,2240.4,-1150.5,2217.5],0.271,0.634,10,5.4,"Mo-Fr 07:00-24:00, Sa 09:00-24:00","Hausmanns gate","Vaterland"],["cafe-n12656859101","n12656859101","cafe","","Hakone Coffee","gamle-oslo","w112089421",[-1512.6,2791.4,-1503.1,2770.8],0.549,0.901,9,3.9,"Mo-Fr 07:00-20:00; Sa-Su 09:00-18:00","Jernbanetorget","Vaterland"],["pub-n12967125814","n12967125814","pub","","Baba Bar","gamle-oslo","w112054975",[-1553.6,2514.4,-1550.4,2519.9],0.079,0.921,11,1.76,"","Strøget","Vaterland"],["pub-n4743369019","n4743369019","pub","","Den Glade Munk","gamle-oslo","w112237557",[-1385.1,2498.9,-1396.7,2505],0.038,0.801,10,4.4,"","Storgata","Vaterland"],["barber-n10692810139","n10692810139","barber","","Noi Frisør","gamle-oslo","w113071885",[-1001.2,1570.7,-1017.4,1570.5],0.108,0.54,8,3.4,"Sa 10:00-17:00; Mo-Fr 10:00-19:00","Sofienberggata","Grünerløkka"],["bakery-n9209562842","n9209562842","bakery","","Backstube","gamle-oslo","w619758017",[-1479.8,2577,-1485.8,2592.2],0.031,0.459,8,1.9,"Mo-Fr 08:00-20:00; Sa 09:00-19:00","","Vaterland"],["kiosk-n6122924674","n6122924674","kiosk","","Narvessen Jernbanetorget","gamle-oslo","w112089436",[-1502.8,2771,-1493.6,2750.9],0.661,0.977,7,3.9,"","Jernbanetorget","Vaterland"],["barber-n5101765638","n5101765638","barber","","Nalu Nalu","gamle-oslo","w113504909",[-858.1,1217.8,-857.8,1236.7],0.026,0.397,8,2.4,"","Toftes gate","Grünerløkka"],["barber-n10691385697","n10691385697","barber","","Wowo Hair","gamle-oslo","w113080252",[-962.8,1608.2,-962.8,1623.8],0.051,0.5,8,3.4,"","Thorvald Meyers gate","Grünerløkka"],["pharmacy-n288229556","n288229556","pharmacy","","Vitaapotek Jernbanetorget","gamle-oslo","w112089439",[-1493.6,2750.9,-1485.9,2735.1],0.402,0.857,9,3.9,"24/7","Jernbanetorget","Vaterland"],["fastfood-n5094785588","n5094785588","fastfood","burger","Grytelokket","gamle-oslo","w112401109",[-1172.4,2331.4,-1160.4,2321.9],0.033,0.555,9,1.9,"Mo-Th 11:00-00:30, Fr,Sa 11:00-03:30, Su 12:00-24:00","Storgata","Vaterland"],["fastfood-n4880461779","n4880461779","fastfood","burger","Burger Kong Nygata","gamle-oslo","w112237586",[-1456.9,2552.8,-1456.4,2559.5],0.074,0.926,9,4.12,"Mo-Th 10:00-22:00; Fr-Sa 10:00-04:00; Su 13:00-20:00","Nygata","Vaterland"],["grocery-n7501585266","n7501585266","grocery","","Jokker Skippergata Oslo","gamle-oslo","w619758018",[-1512.1,2615.7,-1504.1,2594.8],0.486,0.978,10,6.4,"24/7","Skippergata","Vaterland"],["grocery-n2785463920","n2785463920","grocery","","Butikkene.no","gamle-oslo","w111310698",[-700.3,2845.8,-690.2,2818.3],0.41,0.786,10,5.4,"24/7","","Grønland"],["kiosk-n4346612382","n4346612382","kiosk","","7-Elleven Storgaten Oslo","gamle-oslo","w1040907180",[-1504.4,2594.6,-1497,2575.7],0.63,0.975,7,5.4,"Mo-Fr 06:00-24:00; Sa-Su 00:00-24:00","","Vaterland"],["clothes-n7119970993","n7119970993","clothes","","Helly Hansen","gamle-oslo","w112089427",[-1550.2,2782.7,-1527.3,2793],0.582,0.98,10,6.9,"Mo-Fr 10:00-07:00, Sa 10:00-18:00","Karl Johans gate","Vaterland"],["kiosk-n10895947650","n10895947650","kiosk","","Corner shop","gamle-oslo","w111089600",[-402.7,2380.4,-396.4,2374.7],0.117,0.941,7,5.4,"","Tøyengata","Enerhaugen"],["grocery-n10895979275","n10895979275","grocery","","Pak Matsenter","gamle-oslo","w111318097",[-371.9,2400.7,-383.6,2386.4],0.378,0.973,10,9.4,"Mo-Fr 10:00-19:00; Sa 09:00-17:00","Jens Bjelkes gate","Enerhaugen"],["grocery-n9608107580","n9608107580","grocery","","Remo 1000 Storgata","gamle-oslo","r9313158",[-1396.6,2505.4,-1412.9,2514.3],0.193,0.785,10,5.4,"Mo-Sa 07:00-23:00","","Vaterland"],["fastfood-n5101765656","n5101765656","fastfood","pizza","Palazzo Pizzeria","gamle-oslo","w113500993",[-964.5,1489.6,-964.3,1508.3],0.027,0.455,9,2.9,"Su-Th 13:00-22:59; Fr-Sa 13:00-23:59","Thorvald Meyers gate","Grünerløkka"],["clothes-n14130627106","n14130627106","clothes","","Match","gamle-oslo","w43364377",[-1264.2,2472.1,-1295,2459.7],0.432,0.733,10,4.9,"Mo-Fr 09:00-20:00; Sa 10:00-18:00","Brugata","Vaterland"],["kiosk-n865264033","n865264033","kiosk","","Narvessen Vaterland","gamle-oslo","w266134984",[-1433.2,2734.2,-1409.7,2745.6],0.496,0.764,7,3.4,"Mo-Th 06:15-23:30, Fr 06:15-24:00, Su 08:30-23:00","","Vaterland"],["fastfood-n860579095","n860579095","fastfood","kebab","New Beirut Kebab","mollergata","w112051221",[-1649.8,2482.7,-1669.6,2465.1],0.019,0.321,9,3.4,"Su-We 10:00-24:00, Th-Sa 10:00-04:00","Skråninga","Vaterland"],["grocery-n6059110186","n6059110186","grocery","","Jokker Oslo S","gamle-oslo","w4390875",[-1424,2797.5,-1375.5,2810.6],0.582,0.801,10,5.4,"Mo-Fr 05:00-24:00, Sa-Su 06:00-24:00","","Vaterland"],["cafe-n10036658800","n10036658800","cafe","","Creamy","gamle-oslo","w113485501",[-966.1,1272.9,-965.5,1296.5],0.021,0.36,9,3.4,"Mo-Fr 14:00-22:00; Sa 14:00-23:30; Su 14:00-23:00","Thorvald Meyers gate","Grünerløkka"],["records-n12409606132","n12409606132","records","","Filter","gamle-oslo","w112087262",[-1523.7,2646.3,-1512.1,2615.7],0.046,0.29,8.5,3.9,"","Skippergata","Vaterland"],["kiosk-n3068910059","n3068910059","kiosk","","Narvessen Storgata","gamle-oslo","w1031362523",[-1091.1,2217.2,-1078.3,2197.5],0.021,0.319,7,1.9,"","Storgata","Vaterland"],["clothes-n5641941225","n5641941225","clothes","","Lager 157","gamle-oslo","w112237553",[-1374.9,2594.4,-1354.4,2585.2],0.117,0.562,10,4.9,"Mo-Fr 10:00-20:00; Sa 10:00-19:00","Stenersgata","Vaterland"],["cafe-n14271776773","n14271776773","cafe","","Byens gulv","gamle-oslo","w1040313975",[-1495.1,2419,-1514.2,2439.7],0.45,0.734,9,3.9,"","","Vaterland"],["cafe-n13469011557","n13469011557","cafe","","Joe & The Juice","gamle-oslo","w10568050",[-1389.4,2652,-1385.8,2660.2],0.056,0.944,9,6.36,"","","Vaterland"],["clothes-n7119970986","n7119970986","clothes","","Change","gamle-oslo","w112495411",[-1543.9,2798.7,-1556.7,2792.9],0.036,0.747,9,2.9,"","Karl Johans gate","Vaterland"],["clothes-n12787811810","n12787811810","clothes","","Tabaarak Shop","gamle-oslo","w111089619",[-503.2,2471,-491.8,2460.6],0.032,0.68,10,1.9,"","Tøyengata","Enerhaugen"],["fastfood-n14284465273","n14284465273","fastfood","burger","88 street burger","gamle-oslo","w112087246",[-1531.4,2586.3,-1547.4,2595.9],0.241,0.67,9,3.9,"","Storgata","Vaterland"],["bakery-n12656859202","n12656859202","bakery","","Yadgar Sweets & Bakers AS","gamle-oslo","w111318092",[-481.4,2471.2,-499.5,2487.1],0.565,0.856,8,3.4,"Mo-Sa 10:00-21:00; Su 12:00-21:00","Tøyengata","Enerhaugen"],["fastfood-n3725960004","n3725960004","fastfood","burger","McDonut's Storgata","gamle-oslo","w112054942",[-1502.9,2543.9,-1513.2,2526.3],0.025,0.417,9,1.9,"Mo-Su 07:00-04:00","Pløens gate","Vaterland"],["records-n13962139775","n13962139775","records","","Plateselskapet Storgata","gamle-oslo","r9313154",[-1478.4,2530.9,-1464.1,2522.5],0.099,0.581,9,3.9,"Mo-Fr 10:00-20:00; Sa 10:00-18:00","Storgata","Vaterland"],["books-n7118179977","n7118179977","books","","Bokeriet","gamle-oslo","w112495409",[-1559.2,2888.9,-1537.4,2842.4],0.815,0.99,10,5.9,"","Fred Olsens gate","Bjørvika"],["kiosk-n1523679584","n1523679584","kiosk","","Deli di Luka Helgesens gate","gamle-oslo","w113486635",[-946,1325.3,-962.8,1324.9],0.554,0.97,7,5.4,"24/7","Helgesens gate","Grünerløkka"],["books-n7868535486","n7868535486","books","","Cappelens Forslag","gamle-oslo","w112233127",[-1311.8,2344.1,-1293.3,2372.9],0.26,0.523,10,4.4,"Mo-Fr 11:00-17:00; Sa 12:00-15:00","Bernt Ankers gate","Vaterland"],["books-n838853688","n838853688","books","","Arkk bokhandel Grüners gate","gamle-oslo","w70228005",[-998.6,1439.3,-981.7,1439.5],0.438,0.97,10,7.4,"Mo-Fr 09:00-21:00; Sa 10:00-18:00","Grüners gate","Grünerløkka"],["pharmacy-n654026719","n654026719","pharmacy","","Bootz apotek Grünerløkka","gamle-oslo","w113067693",[-1083.1,1554.9,-1083.7,1534.5],0.024,0.416,9,1.9,"Mo-Fr 09:00-18:00, Sa 10:00-16:00","Markveien","Grünerløkka"],["pharmacy-n4850347695","n4850347695","pharmacy","","Vitaapotek Youngstorget","gamle-oslo","w112233110",[-1452.6,2331.7,-1467.8,2348.9],0.022,0.37,9,1.9,"Mo-Fr 09:00-19:00, Sa 11:00-17:00","Torggata","Vaterland"],["flowers-n10856054541","n10856054541","flowers","","Blomsterista","gamle-oslo","w113067740",[-1085.3,1481.4,-1085.8,1466.3],0.288,0.751,7,3.4,"Mo-Sa 10:30-19:00; Su 12:00-17:00","Markveien","Grünerløkka"],["monopolet-n3402573902","n3402573902","monopolet","","Vinmonopolet Grønland basar","gamle-oslo","w1030902611",[-735.6,2635.9,-729.7,2638.2],0.079,0.921,7,3.73,"Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed","Grønlandsleiret","Grønland"],["monopolet-n615209010","n615209010","monopolet","","Vinmonopolet Grünerløkka","gamle-oslo","w111178088",[-1095.3,1698.3,-1081.8,1698.5],0.148,0.963,10,9.4,"Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed","Nordre gate","Grünerløkka"],["post-n12057404583","n12057404583","post","","Millskvartalet post i butikk","gamle-oslo","w1031361950",[-805.6,1667.7,-761.2,1678.2],0.286,0.483,9,4.4,"Mo-Sa 09:00-22:00","Schæffers gate","Sofienberg"],["sports-n1748394475","n1748394475","sports","","Oslo Sportslager","gamle-oslo","w112383211",[-1406.9,2214.8,-1387.5,2239.5],0.634,0.984,11,2.4,"Mo-Fr 11:00-18:00; Sa 11:00-16:00","Bernt Ankers gate","Vaterland"],["sports-n1329411495","n1329411495","sports","","Chillout","gamle-oslo","w106060991",[-1090.5,1764.9,-1097.4,1764.5],0.072,0.928,11,1.81,"Mo-Fr 10:00-19:00; Sa 10:00-18:00; Su 12:00-18:00","Stolmakergata","Grünerløkka"],["records-n4736654462","n4736654462","records","","Tiger Records","gamle-oslo","w112366413",[-1439.1,2171.9,-1416.6,2149.3],0.267,0.517,9,3.9,"Mo-Sa 12:00-17:00","Mariboes gate","Fredensborg"],["library-w621094378","w621094378","library","","Deichman Bjørvika","gamle-oslo","w621094378",[-1372.2,3053.7,-1359.8,3082.1],0.597,0.984,12,10.4,"Mo-Fr 08:00-22:00; Sa-Su 10:00-18:00","","Bjørvika"],["post-n7418767782","n7418767782","post","","Tøyen post i butikk","gamle-oslo","w111406509",[-124.3,2440.2,-132.6,2448.6],0.088,0.85,9,4.4,"Mo-Sa 07:00-23:00","Hagegata","Enerhaugen"],["flowers-n2362941911","n2362941911","flowers","","Winther Blomst","gamle-oslo","w113131283",[-971.6,906.6,-971.1,932.9],0.715,0.981,7,3.9,"","Thorvald Meyers gate","Dælenenga"],["cinema-n361368848","n361368848","cinema","","Ringen Kino","gamle-oslo","w1031708945",[-879.1,873.1,-879.2,856.1],0.029,0.735,11,1.9,"Mo-Sa 11:00-21:30; Su 12:00-21:30","Toftes gate","Dælenenga"],["hardware-n615209016","n615209016","hardware","","Jernie Ringnes park","gamle-oslo","w756761754",[-940.7,859.1,-969.3,859.3],0.017,0.402,11,1.9,"Mo-Fr 10:00-20:00, Sa 10:00-18:00","","Dælenenga"],["swim-w1347930048","w1347930048","swim","","Tøyenbadet","gamle-oslo","w1347930048",[104.7,1833.2,92.5,1897.3],0.67,0.869,11,6.4,"Mo-Fr 07:00-19:30, Sa-Su 10:00-16:30","","Lille Tøyen hageby"],["bank-n9272824901","n9272824901","bank","","Sparebank 11 SR-Bank Ensjø","gamle-oslo","w1030902701",[660.2,2504.1,647.1,2487.6],0.407,0.881,10,4.9,"","","Ensjø"]],"churches":[["church-113067814","w113067814","Paulus kirke","gamle-oslo",113067814,{"c":[-1021.2,1117.85],"u":[0.9999,-0.0169]},[-18.07,24.18,-2.96,2.96],"a1",2.96,"","Grünerløkka","Mo-Su 10:00-16:00"],["church-111376996","w111376996","Grønland kirke","gamle-oslo",111376996,{"c":[-501,2816.03],"u":[-0.3634,-0.9316]},[-19.23,25.43,-2.96,2.96],"a1",2.96,"","Enerhaugen","Mo-Su 10:00-16:00"],["church-70483492","w70483492","Sofienberg kirke","gamle-oslo",70483492,{"c":[-586.8,1557.69],"u":[-0.4913,0.871]},[-15.66,21.93,-4.14,4.14],"a1",4.14,"","Sofienberg","Mo-Su 10:00-16:00"]],"extra":[["cafe-w61815190","w61815190","cafe","","Grefsenkollen restaurant","grefsen","w61815190",[1497.8,-2516.6,1518.1,-2486.6],0.392,0.613,9,4,"","Grefsenkollveien","Grefsenkollen"]]};if (typeof module === 'object' && module.exports) module.exports = data;else root.PLACES = data;})(typeof window === 'undefined' ? globalThis : window);
 </script><script>/* Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200, 3 Dec 2026: "Make it possible
  * to walk inside many more stores and buildings, and for stores and public stuff you implement, they should be at their actual
  * location"). The list is places-data.js (tools/make-places.cjs, from OpenStreetMap): each place is a room cut into the ground
@@ -32053,11 +32960,14 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
   // PLACES.list rows: [id, osm, kind, sub, name, patch ('' = the old square), building ('w…' id or the old square's index),
   //   edge [x0, s0, x1, s1], t0, t1, depth, doorA (metres along the edge from its t0 point), hours, street, area]
   // PLACES.churches rows: [id, osm, name, patch, landmark id, frame {c, u}, room [a0, a1, b0, b1], door side, door along, street]
+  // PLACES.extra rows: as the list's (places placed by hand in tools/make-places.cjs; they come after the churches)
   function decode(P) {
     if (!P) return [];
-    const out = (P.list || []).map(r => ({id: r[0], osm: r[1], kind: r[2], sub: r[3] || '', name: r[4], patch: r[5] || null, bkey: r[6],
-      edge: [[r[7][0], r[7][1]], [r[7][2], r[7][3]]], t: [r[8], r[9]], depth: r[10], doorA: r[11], hoursRaw: r[12] || '', street: r[13] || '', area: r[14] || ''}));
+    const row = r => ({id: r[0], osm: r[1], kind: r[2], sub: r[3] || '', name: r[4], patch: r[5] || null, bkey: r[6],
+      edge: [[r[7][0], r[7][1]], [r[7][2], r[7][3]]], t: [r[8], r[9]], depth: r[10], doorA: r[11], hoursRaw: r[12] || '', street: r[13] || '', area: r[14] || ''});
+    const out = (P.list || []).map(row);
     for (const r of P.churches || []) out.push({id: r[0], osm: r[1], kind: 'church', sub: '', name: r[2], patch: r[3], landmark: r[4], frame: r[5], room: r[6], side: r[7], doorA: r[8], street: r[9] || '', area: r[10] || '', hoursRaw: r[11] || ''});
+    for (const r of P.extra || []) out.push(row(r));// hand-placed (Grefsenkollen restaurant, issue #212): last, so the others keep their order
     for (const p of out) {p.week = hours(p.hoursRaw) || hours(DEFAULT_HOURS[p.kind] || '');p.hoursText = hoursText(p.week);}
     return out;
   }
@@ -32401,7 +33311,9 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     let rl = minRl, rise = 0;for (let it = 0; it < 4; it++) {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);rl = clamp(Math.abs(rise) / .2, minRl, minRl + 6);}
     {const e = Wd(aDoor, -rl);rise = floorY - height(e.x, e.z);}
     const o = Wd(aDoor, 0), q = Wd(aDoor, 1), grad = rise / rl, hw = half + .35;
-    floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
+    // (prep.ownEntrance: the module's own floor meets the door at the room's height: a flat walk floor through the door, not drawn.)
+    if (prep.ownEntrance) floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .3), Wd(aDoor + hw, .3), Wd(aDoor + hw, -1.2), Wd(aDoor - hw, -1.2)], y: floorY, ceilingHeight: Infinity, surfaceKind: 'wood'});
+    else floors.push({name: `${p.name} entrance`, points: [Wd(aDoor - hw, .02), Wd(aDoor + hw, .02), Wd(aDoor + hw, -rl), Wd(aDoor - hw, -rl)], y: floorY, slope: {x: (q.x - o.x) * grad, z: (q.z - o.z) * grad, origin: o}, ceilingHeight: Infinity, surfaceKind: 'stone'});
     // The front with the door gap, the linings (the building's own walls are round the notch already).
     const FT = .14;
     obstacles.push(rect(-.06, aDoor - half, -.08, FT, -.5, H), rect(aDoor + half, W + .06, -.08, FT, -.5, H));
@@ -32504,6 +33416,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     for (const prep of preps) {
       const p = prep.p, K = KINDS[p.kind];let floorY = null, top = null;
       if (prep.floorRel !== undefined && District && prep.patch) {const d = doorOf(prep), w = toW(d[0], d[1]);floorY = world.heightWorld(w.x, w.z) - District.height(prep.patch, d[0], d[1]) + prep.floorRel;}
+      if (typeof prep.floorAt === 'function') floorY = prep.floorAt(world);// a room set by its own module (the Grefsenkollen café: the terrace's height)
       if (prep.landmark) {const c = prep.landmark.c, w = toW(c[0], c[1]);top = (world.yLocal ? world.yLocal(c[0], c[1]) : world.heightWorld(w.x, w.z)) + prep.landmark.eave;}
       else if (prep.bldg && Number.isFinite(prep.bldg.top)) top = prep.bldg.top;
       const P = plan(prep, {toWorld: (x, s) => toW(x, s), height: world.heightWorld, top, floorY});
@@ -32558,8 +33471,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       if (rt !== null && rt > H + .05) fills.push([R.prep.bldg, R.prep.frame.P0, R.prep.frame.P1, R.plan.floorY + H]);
       // The entrance slab: from the door down (or up) to the street.
       const {rise, rl} = R.plan, hw = half + .35, yEnd = -rise + .02;
-      q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);
-      for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
+      if (!R.prep.ownEntrance) q(outer, [[aDoor - hw, .14, .015], [aDoor + hw, .14, .015], [aDoor + hw, -rl, yEnd], [aDoor - hw, -rl, yEnd]], SLAB_COL, [0, 1, 0]);// (prep.ownEntrance: the module's own floor meets the door)
+      if (!R.prep.ownEntrance) for (const [a, s] of [[aDoor - hw, -1], [aDoor + hw, 1]]) q(outer, [[a, .14, .015], [a, -rl, yEnd], [a, -rl, yEnd - .4], [a, .14, -.4]], SLAB_COL, F.dir(s, 0));
       // The sign: a slot in the sign canvas.
       const sw = Math.min(W - .5, 5.5), sh = Math.min(.62, H - gTop - .12), yc = (gTop + H) / 2;signSlots.push(R);
       R.signQuad = [[W / 2 - sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc + sh / 2], [W / 2 - sw / 2, -.075, yc + sh / 2]];R.signAspect = sw / sh;
@@ -38023,12 +38936,12 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   if (window.GameOsloS) window.GameOsloS.prepare(DISTRICTS);
   // The tunnels under Oslo (issue #188): the open hatch outside the 7-Eleven in Storgata is cut out of the ground.
   if (window.GameUnderground && DISTRICTS.length) window.GameUnderground.prepare(DISTRICTS);
-  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js, so the patch's plain block goes.
-  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS);
   // Holmenkollen (issue #193): the ski jump, the chapel and the hotel are modelled by holmenkollen-model.js; the ground under the landing hill takes its profile.
   if (window.HolmenkollenModel && window.HOLMENKOLLEN && window.SkiJump) window.HolmenkollenModel.prepare(DISTRICTS, window.HOLMENKOLLEN, window.District, window.SkiJump.hill(window.HOLMENKOLLEN.jump).groundY);
   // Shops, cafés, pubs and public buildings you can walk into, at their real places (issue #200): their rooms are cut in now.
   const PLACE_PREP = window.GamePlaces && window.PLACES && DISTRICTS.length ? window.GamePlaces.prepare(DISTRICTS, D, window.GamePlaces.decode(window.PLACES), window.District) : [];
+  // Grefsenkollen (issue #189): its restaurant is built by game-grefsen.js (round the café room the places cut, issue #212), so the patch's plain block goes.
+  if (window.GameGrefsen) window.GameGrefsen.prepare(DISTRICTS, PLACE_PREP);
   // The 50 city flats you can buy (issue #199): their entrance halls are cut into the ground floors of their real buildings.
   const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES) : null;
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
@@ -38138,11 +39051,15 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
     setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
-  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights}) : null;
+  const grefsen = window.GameGrefsen ? window.GameGrefsen.create({T, lib, world, nightLights, lightDirector: light}) : null;
   // Holmenkollen (issue #193): Holmenkollbakken (the lift, the platform, the in-run, the landing hill, the stands), ski jumping, the chapel, the hotel.
   const skijump = window.GameSkiJump ? window.GameSkiJump.create({T, lib, world, nightLights, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
     lobby: () => mp ? [...mp.remotes.values()] : [], myName: () => mp ? mp.net.name : 'You',
     onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'skijump';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}}) : null;
+  // Skiing and slalom at Grefsenkleiva (issue #194, game-ski.js): skis on, the T-bars, free skiing, a slalom and a giant slalom with a clock.
+  const ski = window.GameSki && window.SkiSlope ? window.GameSki.create({T, lib, world, nightLights, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
+    lobby: () => mp ? [...mp.remotes.values()] : [], myName: () => mp ? mp.net.name : 'You', hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1),
+    onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'ski';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}}) : null;
   function applyWeather(w) {
     light.setWeather(w);if (!deepSaved) light.apply();
     // Wind blows toward (from + 180°); north is -s on the map, east is +x.
@@ -38206,8 +39123,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     headingToYaw: h => {const dx = Math.sin(h), ds = Math.cos(h), wx = dx * Math.cos(theta) + ds * Math.sin(theta), wz = -dx * Math.sin(theta) + ds * Math.cos(theta);return Math.atan2(-wx, -wz);}};
   const phRules = window.GameProphunt && window.PROPHUNT ? new window.GameProphunt.Rules(window.PROPHUNT, phCtx) : null;let prophunt = null;
   const extraObstacles = [...(phRules ? window.GameProphunt.obstacles(phRules, world.heightWorld) : []), ...(siteField ? window.GameSite.fenceObstacles(siteField, groundAt) : []), ...(pbRules ? pbRules.obstacles : []), ...(catacomb ? catacomb.obstacles : []), ...(tunnels ? tunnels.obstacles : []), ...(rides ? rides.obstacles : []), ...signObstacles, ...(storgata ? storgata.obstacles : [])];
-  const staticObstacles = [...apt.obstacles, ...towers.flatMap(towerObstacles), ...worldSolids(), ...(homes ? homes.obstacles : []), ...fire.obstacles, ...stash.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...landmarks.obstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : [])];
-  const walkFloors = [...apt.floors, ...towers.flatMap(towerFloors), ...(homes ? homes.floors : []), ...shops.floors, ...sculpture.floors, ...oksen.floors, ...landmarks.floors, ...(grefsen ? grefsen.floors : []), ...(skijump ? skijump.floors : []), ...gyms.flatMap(g => g.floors), ...(catacomb ? catacomb.floors : []), ...(tunnels ? tunnels.floors : []), ...walkGroundFloors];
+  const staticObstacles = [...apt.obstacles, ...towers.flatMap(towerObstacles), ...worldSolids(), ...(homes ? homes.obstacles : []), ...fire.obstacles, ...stash.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...landmarks.obstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : [])];
+  const walkFloors = [...apt.floors, ...towers.flatMap(towerFloors), ...(homes ? homes.floors : []), ...shops.floors, ...sculpture.floors, ...oksen.floors, ...landmarks.floors, ...(grefsen ? grefsen.floors : []), ...(skijump ? skijump.floors : []), ...(ski ? ski.floors : []), ...gyms.flatMap(g => g.floors), ...(catacomb ? catacomb.floors : []), ...(tunnels ? tunnels.floors : []), ...walkGroundFloors];
   staticObstacles.push(...grl.flatMap(m => m.obstacles || []));walkFloors.unshift(...grl.flatMap(m => m.floors || []), ...(kayak ? kayak.bridges.map(b => b.floor) : []));
   // Road bridges (issue #139): each deck is a floor of its own over the ground (you walk on it and under it); its parapets, its
   // underside and its piers are solids, for vehicles too.
@@ -38219,7 +39136,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function worldFor(r) {
     const key = r.toFixed(2);
     if (!vehicleWorlds.has(key)) {
-      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])], radius: r, clearance: .08});
+      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])], radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       if (fleet) fleet.applyLayer([w]);
@@ -38637,7 +39554,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     {x: OKSEN_AT.x, s: OKSEN_AT.s, color: '#3a4436', label: 'Torshovoksen', glyph: '◉'},
     ...gyms.map(g => ({x: g.local.x, s: g.local.s, color: '#c4161c', label: g.name, glyph: '🧗'})),
     {...world.toLocal(AIR.jump.x, AIR.jump.z), color: '#c8322c', label: 'Skydiving (jump plane)', glyph: '🪂'},
-    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(route ? route.poi() : []),
+    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(route ? route.poi() : []),
     ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
@@ -38723,7 +39640,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (player.mode === 'look') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197)
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
-    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump') return null;
+    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski') return null;
     if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
@@ -38735,7 +39652,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -38841,7 +39758,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
   function thirdPersonTick(dt) {
     const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0, kick = 0;
-    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}// the skier (issue #193): posed by game-skijump.js
+    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
     if (m === 'passenger' && v) {player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw + (player.lookYaw || 0);if (!third) passengerView(v);}
     if (third && (m === 'vehicle' || m === 'passenger') && v) {
       const a = v.hipAnchor(m === 'vehicle' ? 'd' : player.seat || 'p');
@@ -39416,6 +40333,12 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
     player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
   }
+  // Grefsenkleiva (issue #194): skiing, the T-bar and the slalom; game-ski.js moves you and the camera, here you go back on foot.
+  function updateSki(dt, input) {
+    const r = ski.ride(dt, input, camera);
+    if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
+    player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
+  }
   function startKayak(i) {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'kayak';player.lookYaw = 0;player.lookPitch = 0;notice(kayak.start(i), 8);}
   function updateKayak(dt, input, dl) {
     // R3 / V: first ↔ third person (issue #129: the shared chase camera and your avatar in the cockpit).
@@ -39695,7 +40618,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -39714,6 +40637,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     else if (player.mode === 'kayak') updateKayak(dt, input, dl);
     else if (player.mode === 'board') updateBoard(dt, input, dl);
     else if (player.mode === 'skijump') updateSkiJump(dt, input);
+    else if (player.mode === 'ski') updateSki(dt, input);
     else if (player.mode === 'hatch') tunnelClimb(dt, input);
     else if (player.mode === 'look') wardrobe.update(dt, input, camera);// clothes shops, barbers, the wardrobe (issue #197)
     else updateFoot(dt, input, dl);
@@ -40346,7 +41270,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Kayaking (issue #45): sitting in a kayak on Akerselva; running (the librarian in Deichman shushes runners, issue #47).
     if (player.mode === 'kayak' && kayak && kayak.pose) {const k = kayak.pose;s.st = 'sit';s.p = [r(k.x), r(k.y + .28), r(k.z)];s.y = r(k.yaw);s.ky = [r(k.x), r(k.y), r(k.z), r(k.yaw)];}
     if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}
-    if (skijump) Object.assign(s, skijump.netState());// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today// the pennyboard (issue #195): [lean, push, tumbling]
+    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
@@ -40640,7 +41564,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
     onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)),
-    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (skijump) skijump.drop(id);},
+    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
     showTag: id => (!paintball || !paintball.rules.inGame() || !paintball.rules.memberPlaying(id) || paintball.rules.teamOfMember(id) === paintball.rules.myTeam()) && (!arsenal || arsenal.showTag(id))});
@@ -41026,7 +41950,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
