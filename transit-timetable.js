@@ -43,7 +43,7 @@
   function decode(data) {
     const names = data.names, phases = data.phases || {};
     const places = data.places.map(([n, x, s, metro], i) => ({i, name: names[n], x, s, metro: !!metro, poles: [], lines: []}));
-    const poles = data.poles.map(([p, x, s, h, tram], i) => ({i, place: places[p], x, s, heading: h, tram: !!tram, serves: []}));
+    const poles = data.poles.map(([p, x, s, h, tram, wall], i) => ({i, place: places[p], x, s, heading: h, tram: !!tram, wall: !!wall, serves: []}));// wall: a west building beside it (issue #219)
     poles.forEach(q => q.place.poles.push(q));
     const lines = data.lines.map((L, li) => {
       const line = {i: li, mode: L.mode, ref: L.ref, colour: L.colour, artic: !!L.artic, night: !!L.night, hw: L.hw, dirs: []};

@@ -99,7 +99,7 @@
   const cc = CC_DATA ? window.GameConstructionCity.create({T, lib, world, data: CC_DATA, ground: world.heightWorld}) : null;if (cc) farScene.add(cc.far);
   // Metro, bus and tram (issue #111): Ruter's real lines and stops on a timetable that is a function of the shared clock.
   const transit = window.GameTransit && window.TRANSIT && window.TransitTimetable ? window.GameTransit.create({T, lib, world, data: window.TRANSIT, root: view, ground: (x, z, hx, hz) => {if (hx !== undefined && world.bridges) {const y = world.bridges.alongAt(x, z, hx, hz);if (y !== null) return y;}return groundAt(x, z);},// on a road bridge when heading along it (issue #139)
-    clock: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), rects: window.Surroundings.walkRects(D.terrain.half, world.playHalf, DISTRICTS),
+    clock: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), rects: [...window.Surroundings.walkRects(D.terrain.half, world.playHalf, DISTRICTS), ...(world.west ? window.WEST.tiles.map(t => ({x0: t.x0, s0: t.s0, x1: t.x1, s1: t.s1})) : [])],// (and the west's tiles, issue #219)
     get player() {return player;}, get wallet() {return wallet;}, kr: v => KR(v), notice: (t, s) => notice(t, s), audio, sens: () => sensitivity, onFoot: () => player.mode === 'foot',
     remotes: () => mp ? [...mp.remotes.values()] : [], onPaid: () => {walletT = 6;},
     safeSpot: (x, z, y) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y, maxDistance: 3}),
@@ -474,7 +474,12 @@
     // static solids (a car that fails keeps its number but is never drawn or in the way).
     // Every parked bicycle and moped can be ridden (issue #195): game-bikes.js gives the fleet their classes.
     const bikes = window.GameBikes ? window.GameBikes.create({T, lib, audio, VH}) : null;
-    fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, ok: q => {
+    // The west of Oslo's parked vehicles (issue #219, west-parking-data.js): made with the rest, numbered after every older vehicle
+    // (below); each place is checked once its west tile is built (its street surface and solids come with the tile).
+    const WP = window.WEST_PARKING && world.west && window.WestTiles ? window.WEST_PARKING : null, westIx = WP ? window.WestTiles.index(window.WEST) : null;
+    const extra = WP ? {cars: GP.unpack(WP.cars), small: GP.unpack(WP.small)} : null;
+    const ready = westIx ? (x, z) => {const l = world.toLocal(x, z), k = westIx.at(l.x, l.s);return k < 0 || world.west.level(k) === 2;} : null;
+    fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, extra, ready, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
       if (atDoor(q)) {fleet.voidAtDoors = (fleet.voidAtDoors || 0) + 1;return false;}// in front of a shop's door: an empty number
       // not in a bus or tram lane (issue #111): the bus's swept path and the car's half width (a refused place keeps its number)
@@ -512,6 +517,8 @@
   }
   // The parked bicycles and mopeds you can ride (issue #195), after every older vehicle so their numbers stay.
   if (fleet && fleet.smallVehicles) {fleet.smallVehicles.forEach((v, k) => {v.index = vehicles.length + k;});vehicles.push(...fleet.smallVehicles);}
+  // The west of Oslo's parked vehicles (issue #219): after every older vehicle (9232 and on), the cars first, then the bicycles and mopeds.
+  if (fleet && fleet.extraCars) {for (const v of [...fleet.extraCars, ...fleet.extraSmallVehicles]) {v.index = vehicles.length;vehicles.push(v);}if (world.west) world.west.onTile(() => fleet.touch());}
   vehicles.forEach(v => {v.spawn = v.netGet();});
   vehicles.forEach(v => {if (!v.lazy) scene.add(v.group);});// a parked fleet vehicle adds its own when it is built
   vehicles.filter(v => v.kind === 'excavator').forEach(ex => {
@@ -701,7 +708,8 @@
     roads: {get: () => [...mapData0.roads, ...westMap().roads]}, buildings: {get: () => [...mapData0.buildings, ...westMap().buildings]}});
   const westPoi = world.west ? [...window.WEST.landmarks.map(l => ({x: l.c[0], s: l.c[1], color: '#7b5e2a', label: l.name, glyph: '★'})),
     ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
-    ...window.WEST.stations.filter(st => st.k !== 'tram').map(st => ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
+    ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
+       ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
   let rentals = null, jobs = null;// the e-scooter / city bike trips and the jobs (made below, once the wallet exists)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},

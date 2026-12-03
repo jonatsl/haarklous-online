@@ -9,10 +9,11 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Traffic in the west (issue #219, PR #221 (https://github.com/jonatsl/haarklous-online/pull/221), 3 Dec 2026): about 3,000 parked cars, vans, taxis and motorcycles and 330 bicycles and mopeds in the west that you can take, most in the centres (Majorstuen, Frogner, Skøyen, Lysaker, Jar, Bekkestua). The metro runs on through the west (line 3 through Jar and Bekkestua, line 2 to Røa and Østerås, lines 1 and 5 through Majorstuen), tram 13 through Skøyen to Lilleaker and the Frogner and Majorstuen trams, with stops, names on the map, timetables and rides. No moving car traffic.
 - Walk-in places in the west (issue #219 part 1, PR #220 (https://github.com/jonatsl/haarklous-online/pull/220), 3 Dec 2026): 41 shops, cafés, pubs, a church and other places at their real addresses at Majorstuen and Bogstadveien, Frogner, Vika, Skøyen, Røa, Lysaker, Jar and Bekkestua, on the big map like the others; six clothes shops and five barbers work with your look. Flats for sale in the west come in part 2.
 
 On `main`:
-- The west of Oslo (issue #192, PR #218, merged and live 3 Dec 2026): the map goes on west from St. Hanshaugen and Bislett over Majorstuen, Frogner, Skøyen, Ullern and Lysaker to Jar and Bekkestua, with real ground, streets, buildings, parks and trees, and simple models of the Royal Palace, Bislett stadion, Colosseum, NRK Marienlyst and the Monolith. Walk, drive or fly in with no wall. No parked cars, city cars or transit vehicles there yet.
+- The west of Oslo (issue #192, PR #218, merged and live 3 Dec 2026): the map goes on west from St. Hanshaugen and Bislett over Majorstuen, Frogner, Skøyen, Ullern and Lysaker to Jar and Bekkestua, with real ground, streets, buildings, parks and trees, and simple models of the Royal Palace, Bislett stadion, Colosseum, NRK Marienlyst and the Monolith. Walk, drive or fly in with no wall. Parked cars and the metro and trams there come with issue #219 (traffic in the west).
 - Skiing and slalom in Grefsenkleiva (issue #194, PR #217, merged 3 Dec 2026): the pistes of Oslo Skisenter Grefsenkleiva on Grefsenkollen are white all year (the ski centre makes its own snow) and you can ski them: □ on the snow puts on skis, □ at the bottom of a lift takes the T-bar up (you ride it; hold ✕ to go faster). Easy carving turns with the left stick, R2 or L3 to tuck, L2 for a snow-plough or, fast, a hockey stop with a snow spray, ✕ to hop, small jumps off three rollers, and you fall when you hit a tree, a pylon or a hut. A slalom on Grefsenkleiva (21 red and blue gates) and a giant slalom on Familieløypa (17 gates) with a start hut and a start wand, a clock, two split times, +5 s for each missed gate, a finish banner, a result board (your time, your best, your top 10, the best today in your lobby), four badges and a little prize money. The pistes are floodlit at night. Other players see you ski.
 - Grefsenkollen polish (issue #212, PR #215, merged and live 3 Dec 2026): the night view from the rock reads like the owner's photo (a small snowy rock in the lower left, young spruces on the slope, the houses of Grefsen dark with warm windows, soft lines of street light, blue-white lights at Storo and Nydalen, red and green traffic lights), no dark smudges on the snow, spruces with stacked ragged crowns, and the restaurant is a walk-in café you enter from the terrace.
 - Holmenkollen and ski jumping (issue #193, PR #214, merged 3 Dec 2026): Holmenkollen is in the map (a new patch of about 2.2 × 2.7 km north-west of the city with real ground, roads and houses, the spruce forest, Holmenkollen kapell and Holmenkollen Park hotel in dark timber). Holmenkollbakken stands at its real place: the steel in-run on its tower with the wind screens, the viewing platform, the landing hill with the K and HS lines and distance boards, wind nets, floodlights (a bright landmark at night), stands, the judges' tower and flags; green mats in summer, white with snow. Take the lift from the ski museum up to the platform (or the stairs), sit on the start bar and jump: crouch in the in-run, time the take-off, hold the V and the balance in the air, land in a Telemark. Distance, five judges, wind and gate points, your best and your top 10, the longest jump today in your lobby, badges and a little prize money. First person, chase and TV cameras, a replay from the judges' tower. Others in the lobby see you jump.
@@ -108,6 +109,31 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-03 · Parked cars, the metro and trams in the west (issue #219)
+- **What:** the west of Oslo now has traffic.
+  - About 3,000 parked cars, vans, taxis and motorcycles and about 330 bicycles and mopeds in the west's streets, car parks and taxi ranks. Most stand at Majorstuen, Frogner, Skøyen, Lysaker, Jar and Bekkestua; villa streets are quiet. You can take any of them and drive, like the cars in the city.
+  - The metro runs on through the west: line 3 (Kolsåsbanen) through Majorstuen, Smestad, Montebello, Jar and Bekkestua to Gjønnes (the last stop in the map; signs say Kolsås), line 2 (Røabanen) through Borgen, Smestad and Røa to Østerås, and lines 1 and 5 from the common tunnel through Majorstuen to Vinderen, Gaustad, Blindern and Ullevål stadion.
+  - Trams in the west: line 13 (Lilleakerbanen) through Skøyen to Lilleaker, and the Frogner and Majorstuen trams (11, 12, 19).
+  - The bus lines in the west came along too (the same data).
+  - Every stop has its real place, its name on the big map and the minimap, a timetable and a live board. You can ride.
+  - Nationaltheatret and Stortinget are underground stations with entrances in the west's ground; the other west stations are open air.
+- **Why:** the owner's issue #219: make the new west alive (part 2 of the west).
+- **How it stays fast:**
+  - A parked vehicle's model is made only when its tile is built (within 650 m); far ones cost nothing. They are drawn with the same shared instanced meshes as the city cars.
+  - Trains, trams and buses are the same system as before; no new lights.
+  - Checked (headless, after merging main): about 100 draw calls and 0.2 M triangles on the platform at Bekkestua, about 250 draw calls and 0.37 M triangles driving at Majorstuen.
+- **Choices made (the owner can change them):**
+  - The west's vehicles get numbers after every older vehicle (the old ones keep their numbers). Total vehicles in the game: 12,638 (3,405 new).
+  - How many: a fixed share of the places OpenStreetMap gives (streets, car parks), more in the centres. The plan is made by a tool and stored, so it is the same on every computer.
+- **Not done (said clearly):**
+  - No moving car traffic in the west: the game has no driving traffic anywhere yet (all city cars are parked). Buses, trams and trains do move.
+  - Tram 13 ends at Lilleaker: there is no tram line to Jar or Bekkestua in the real data (Kolsåsbanen is metro line 3).
+  - Line 1 (Holmenkollbanen) runs only to the west's edge: the Holmenkollen patch is not part of the transit's walkable map yet.
+  - The station roofs at open west stations stand on the natural ground; where the built tile lifts the street a little there can be a small step.
+- **Where:** `tools/make-west-parking.cjs` (new: fetch and plan) → `west-parking-data.js` (new) and `assets/osm/west-parking-osm.json.gz`; `game-fleet.js` (`extra`, `ready`, `touch`); `game-main.js` (fleet and transit hooks); `tools/fetch-transit.py` (box over the west) → `assets/osm/transit-osm.json.gz`; `tools/make-transit.cjs` (west rects, west walls) → `transit-data.js`; `transit-timetable.js`, `game-transit.js` (west ground and holes); `west-world.js` (small hook: honours `WEST.cuts`); `index.html`; tests `tests/west-traffic.test.cjs` (new), `tests/metro-entrances.test.cjs`.
+- **Checked:** Node tests; in headless Chrome on the built file: took a parked Volvo at Majorstuen and drove it; stood on the platform at Bekkestua, saw line 3 come in and open its doors, got on (□ Get on metro 3 to Kolsås), rode one stop to Gjønnes and got off; the big map and the minimap at Majorstuen.
+- **Status:** branch `feat/west-traffic`, PR #221 (https://github.com/jonatsl/haarklous-online/pull/221); part of issue #219; not merged.
 
 ### 2026-12-03 · Walk-in places in the west of Oslo (issue #219, part 1)
 - **What:** 41 shops, cafés, pubs, a church and other places in the west you can walk into, at their real addresses (OpenStreetMap), like the 87 in the centre (chain names in the game's own spelling, as there): glass front with a sign, opening hours, goods, staff, order at the counter. They show on the big map like the others.

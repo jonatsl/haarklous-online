@@ -148,5 +148,5 @@ function build() {
   const by = {};for (const c of plan.cars) by[c.where] = (by[c.where] || 0) + 1;
   console.log(`Wrote parking-data.js (${(js.length / 1024).toFixed(0)} KB) in ${Date.now() - t0} ms: ${plan.cars.length} motor vehicles (${Object.entries(by).map(([k, n]) => `${n} ${k}`).join(', ')}), ${plan.small.length} bicycles and mopeds; from ${osm.ways.length} tagged streets, ${osm.lots.length} car parks, ${osm.stops.length / 2} stops, ${osm.crossings.length / 2} crossings, ${osm.bikes.length / 3} bike parkings, ${osm.taxis.length / 3} taxi ranks`);
 }
-module.exports = {osmData, planArgs};
+module.exports = {osmData, planArgs, side, simplify, overpass, KEEP, STREETS, LAT0, LON0};
 if (require.main === module) (async () => {if (process.argv.includes('--fetch') || !fs.existsSync(ASSET)) await fetchAsset();build();})();

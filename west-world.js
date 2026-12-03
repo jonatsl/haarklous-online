@@ -199,7 +199,27 @@
           if (insideRing(cx, cs, r) && insideRing(cx + st, cs, r) && insideRing(cx, cs + st, r) && insideRing(cx + st, cs + st, r) && !r.some(q => q[0] > cx && q[0] < cx + st && q[1] > cs && q[1] < cs + st)) hid.add(i + ',' + j);
         }
       }
-      const t = A.R.tile(G, i0, j0, i1, j1, (i, j) => hid.has(i + ',' + j));
+      // W.cuts: holes another module draws its own ground in (a metro entrance's stair, issue #219): cells wholly inside are left
+      // out, cells a hole's outline crosses are drawn in 0.5 m pieces without the inside ones (as surroundings.js does for d.cuts).
+      const cuts = (W.cuts || []).map(p => ({p, x0: Math.min(...p.map(q => q[0])), x1: Math.max(...p.map(q => q[0])), s0: Math.min(...p.map(q => q[1])), s1: Math.max(...p.map(q => q[1]))})).filter(c => c.x1 > x0 && c.x0 < x1 && c.s1 > s0 && c.s0 < s1);
+      const pieces = [], cutAt = (cx, cs, r) => cuts.filter(q => q.x1 > cx && q.x0 < cx + r && q.s1 > cs && q.s0 < cs + r), inAny = (hit, x, s) => hit.some(q => insideRing(x, s, q.p));
+      const cutState = (i, j) => {
+        const cx = G.x0 + i * st, cs = G.s0 + j * st, hit = cutAt(cx, cs, st);if (!hit.length) return 0;
+        const corners = [[cx, cs], [cx + st, cs], [cx, cs + st], [cx + st, cs + st]], inside = hit.some(q => q.p.some(([x, s]) => x > cx && x < cx + st && s > cs && s < cs + st));
+        if (corners.every(([x, s]) => inAny(hit, x, s)) && !inside) return 1;
+        return corners.some(([x, s]) => inAny(hit, x, s)) || inside || inAny(hit, cx + st / 2, cs + st / 2) ? 2 : 0;
+      };
+      const t = A.R.tile(G, i0, j0, i1, j1, (i, j) => {if (hid.has(i + ',' + j)) return true;if (!cuts.length) return false;const c = cutState(i, j);if (c === 2) pieces.push([i, j]);return c !== 0;});
+      if (pieces.length) {
+        const pos = Array.from(t.pos), nor = Array.from(t.nor), street = Array.from(t.street), index = Array.from(t.index), n = Math.round(st / .5), q = st / n;
+        const vertex = (x, s) => {const gx = (heightIn(A, x + 1, s) - heightIn(A, x - 1, s)) / 2, gs = (heightIn(A, x, s + 1) - heightIn(A, x, s - 1)) / 2, l = Math.hypot(gx, 1, gs);pos.push(x, A.R.height(x, s), s);nor.push(-gx / l, 1 / l, -gs / l);street.push(0, 99, 99, 0);return pos.length / 3 - 1;};
+        for (const [i, j] of pieces) {
+          const cx = G.x0 + i * st, cs = G.s0 + j * st, hit = cutAt(cx, cs, st), ids = [];
+          for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) ids.push(vertex(cx + a * q, cs + b * q));
+          for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {if (inAny(hit, cx + (a + .5) * q, cs + (b + .5) * q)) continue;const P = ids[b * (n + 1) + a], B2 = P + 1, C2 = P + n + 1, E = C2 + 1;index.push(P, C2, B2, B2, C2, E);}
+        }
+        Object.assign(t, {pos: new Float32Array(pos), nor: new Float32Array(nor), street: new Float32Array(street), index: pos.length / 3 > 65535 ? new Uint32Array(index) : new Uint16Array(index)});
+      }
       // within B m of a tile edge or a seam: the blended surface (see height)
       const tt = A.t, nearSeam = A.seams.length > 0;
       for (let k = 0; k < t.pos.length / 3; k++) {

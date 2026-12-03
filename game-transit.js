@@ -109,14 +109,29 @@
     return best;
   }
   function thinW(a, b, t) {const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * t, nz = dx / L * t;return [{x: a.x - nx, z: a.z - nz}, {x: b.x - nx, z: b.z - nz}, {x: b.x + nx, z: b.z + nz}, {x: a.x + nx, z: a.z + nz}];}
+  // The west of Oslo (issue #219, west-data.js): its real ground (the tiles' height grids, decoded when asked) and the buildings
+  // round its metro stations' entrances (Nationaltheatret, Stortinget), so a station there is planned like one in a patch. Its
+  // entrance holes go into WEST.cuts, which west-world.js leaves out of the tiles' ground.
+  function westKit(data, west = window.WEST) {
+    const WT = window.WestTiles;if (!west || !WT) return null;
+    const ix = WT.index(west), grids = new Map(), decoded = new Map();
+    const height = (x, s) => {const k = ix.at(x, s);if (k < 0) return null;if (!grids.has(k)) grids.set(k, WT.heights(west.tiles[k], west.step));return WT.heightOn(grids.get(k), x, s);};
+    // the buildings of the tiles within 300 m of a station that has entrances (only the underground ones have them in OSM)
+    const near = new Set();
+    for (const st of data.stations || []) if ((st.entrances || []).length) west.tiles.forEach((t, k) => {if (st.at[0] > t.x0 - 300 && st.at[0] < t.x1 + 300 && st.at[1] > t.s0 - 300 && st.at[1] < t.s1 + 300) near.add(k);});
+    for (const k of near) decoded.set(k, WT.decode(west, west.tiles[k]));
+    return {west, height, covers: (x, s) => ix.at(x, s) >= 0, buildings: [...decoded.values()]};
+  }
   function prepare(districts, data, heightOf, groundY) {
     if (!data || !window.TransitStations) return null;
     const patchOf = (x, s) => districts.find(d => x >= d.x0 && x <= d.x1 && s >= d.s0 && s <= d.s1);
-    const ground = (x, s) => {const d = patchOf(x, s);return groundY + (d ? heightOf(d, x, s) : 0);};
-    PLAN = plan(data, ground, buildingTest(districts));
+    const WK = westKit(data);if (WK) WK.west.cuts = [];
+    const ground = (x, s) => {const d = patchOf(x, s);if (d) return groundY + heightOf(d, x, s);const w = WK && WK.height(x, s);return groundY + (w === null || !WK ? 0 : w);};
+    PLAN = plan(data, ground, buildingTest(WK ? [...districts, ...WK.buildings] : districts));
     for (const {L} of PLAN) for (const c of L.cuts) {
       const xs = c.map(p => p[0]), ss = c.map(p => p[1]);
       for (const d of districts) if (Math.max(...xs) >= d.x0 && Math.min(...xs) <= d.x1 && Math.max(...ss) >= d.s0 && Math.min(...ss) <= d.s1) d.cuts = (d.cuts || []).concat([c]);
+      if (WK && c.some(p => WK.covers(p[0], p[1]))) WK.west.cuts = (WK.west.cuts || []).concat([c]);
     }
     return PLAN;
   }
@@ -351,7 +366,7 @@
       // the shelter: 3.6 × 1.6 m behind the pole (away from the road), clear of buildings and lanes
       const back = (t, w) => ({x: p.x - rw.x * t + rw.z * w, z: p.z - rw.z * t - rw.x * w});
       const corners = [back(.9, .2), back(2.4, .2), back(.9, -4.2), back(2.4, -4.2), back(1.6, -2)];
-      const shelter = q.serves.length > 0 && !corners.some(inBuilding) && !corners.some(c => {const l = toLocal(c.x, c.z), n = nearestLane(l.x, l.s, 3.2);return !!n;});
+      const shelter = q.serves.length > 0 && !q.wall && !corners.some(inBuilding) && !corners.some(c => {const l = toLocal(c.x, c.z), n = nearestLane(l.x, l.s, 3.2);return !!n;});
       return {q, p, yaw, shelter, model: null, board: null, boardT: 0, y: 0, name: q.place.name};
     });
     for (const P of poles) {
