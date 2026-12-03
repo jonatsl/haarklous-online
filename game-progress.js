@@ -2,7 +2,7 @@
  * photos in IndexedDB). Logged in, the same values are your account's: they come from the server when you log in, on any PC or
  * browser, and are saved there by themselves – every 20 s when something changed, and when the tab is hidden or closed.
  * The first time you log in on a browser that has progress of its own, the game asks whether to move it into the account:
- * money, bottles and the bag add up, the better best score wins, badges, licences, climbing ticks, the catacomb map and the photos join.
+ * money, bottles and the bag add up, the better best score wins, badges, licences, climbing ticks, the catacomb and tunnel maps and the photos join.
  * If you say no, it stays in this browser and comes back when you log out (and you are not asked again for that account).
  * Photos go to the account's own album on the server (at most 60, cloud/src/progress.js). Graphics settings stay per device.
  *
@@ -25,9 +25,10 @@
   'use strict';
   const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1'];
   // haarklous-storgata-v1 (issue #65): the quests of the people at Kiwi Storgata and the magic powers you have learned.
+  // haarklous-underground-v1 (issue #188): the tunnels under Oslo you have seen (map bits), the hatches you opened, the ducks you found.
   // haarklous-spawn-v1 (issue #185): the bed you sleep in, your spawn point (game-beds.js); the account's own one wins.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-spawn-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -48,6 +49,7 @@
       if (SETTINGS.includes(k) || !KEYS.includes(k)) continue;
       if (k === 'haarklous-wallet-v1') {const w = obj(t);if (num(w.money) !== START_MONEY || num(w.pant) > 0 || Object.values(w.bag || {}).some(n => num(n) > 0)) return true;continue;}
       if (k === 'haarklous-catacomb-map-v1') {if (bitsSet(t)) return true;continue;}
+      if (k === 'haarklous-underground-v1') {const u = obj(t);if ((u.map && bitsSet(u.map)) || (u.hatches || []).length || (u.ducks || []).length) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
       if (k === 'haarklous-licences-v1') {const l = obj(t);if (Object.keys(plain(l.have)).length || Object.keys(plain(l.theory)).length) return true;continue;}
       if (k === 'haarklous-route-v1') {const r = obj(t);if (r.best !== null && r.best !== undefined || num(r.runs) > 0) return true;continue;}
@@ -67,6 +69,11 @@
   const maxEach = (a, b) => {const o = {...b, ...a};for (const k of Object.keys(b)) if (k in a) o[k] = Math.max(num(a[k]), num(b[k]));return o;};
   const addEach = (a, b) => {const o = {...b, ...a};for (const k of Object.keys(b)) if (k in a) o[k] = num(a[k]) + num(b[k]);return o;};
   const better = (a, b, low) => a === null || a === undefined ? b ?? null : b === null || b === undefined ? a : low ? Math.min(a, b) : Math.max(a, b);
+  const orBits = (a, b) => {
+    let p, q;try {p = atob(a);q = atob(b);} catch {return a;}
+    let out = '';for (let i = 0; i < Math.max(p.length, q.length); i++) out += String.fromCharCode((p.charCodeAt(i) || 0) | (q.charCodeAt(i) || 0));
+    return btoa(out);
+  };
   const RULES = {
     'haarklous-wallet-v1': (a, b, mode) => {
       if (mode !== 'move') return a;const x = obj(a), y = obj(b);
@@ -86,10 +93,11 @@
       const x = obj(a), y = obj(b), join = (p, q) => {p = plain(p);q = plain(q);const o = {...q, ...p};for (const k of Object.keys(q)) if (p[k] && q[k]) o[k] = String(p[k]) < String(q[k]) ? p[k] : q[k];return o;};
       return JSON.stringify({have: join(x.have, y.have), theory: join(x.theory, y.theory), fails: maxEach(plain(x.fails), plain(y.fails)), theoryFails: maxEach(plain(x.theoryFails), plain(y.theoryFails))});
     },
-    'haarklous-catacomb-map-v1': (a, b) => {
-      let p, q;try {p = atob(a);q = atob(b);} catch {return a;}
-      let out = '';for (let i = 0; i < Math.max(p.length, q.length); i++) out += String.fromCharCode((p.charCodeAt(i) || 0) | (q.charCodeAt(i) || 0));
-      return btoa(out);
+    'haarklous-catacomb-map-v1': (a, b) => orBits(a, b),
+    // The tunnels: what either has seen, every hatch opened, every duck found.
+    'haarklous-underground-v1': (a, b) => {
+      const x = obj(a), y = obj(b), union = (p, q) => [...new Set([...(Array.isArray(p) ? p : []), ...(Array.isArray(q) ? q : [])])];
+      return JSON.stringify({map: x.map && y.map ? orBits(x.map, y.map) : x.map || y.map || '', hatches: union(x.hatches, y.hatches), ducks: union(x.ducks, y.ducks)});
     }
   };
   function merge(account, browser, rules = {}, mode = 'move') {

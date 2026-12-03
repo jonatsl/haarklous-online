@@ -71,11 +71,15 @@
   if (window.GamePolice && DISTRICTS.length) window.GamePolice.prepare(DISTRICTS, window.District);
   // Oslo S (issue #141): the old station on Jernbanetorget becomes a 14 m plastered building and the square is paved.
   if (window.GameOsloS) window.GameOsloS.prepare(DISTRICTS);
+  // The tunnels under Oslo (issue #188): the open hatch outside the 7-Eleven in Storgata is cut out of the ground.
+  if (window.GameUnderground && DISTRICTS.length) window.GameUnderground.prepare(DISTRICTS);
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
   // The catacomb under Torshovdalen (issue #43): three mausoleums, long stairs, torch-lit bone galleries and dark quarry tunnels.
   const catacomb = window.GameCatacomb ? window.GameCatacomb.create({T, lib, world, audio}) : null;if (catacomb) scene.add(catacomb.group);
+  // The service tunnels under Storgata and the centre (issue #188): their own map, a head torch, ladders up to hatches.
+  const tunnels = window.GameUnderground ? window.GameUnderground.create({T, lib, world, audio}) : null;if (tunnels) {scene.add(tunnels.group);tunnels.onDuck = (n, of) => notice(n >= of ? `All ${of} rubber ducks found! Quack.` : `A rubber duck! ${n} / ${of} found in the tunnels.`, 4);}
   // Grünerløkka (issues #44, #45, #47): the library with its books and the librarian, table tennis in the park at Schous plass,
   // the gate and backyard of Rathkes gate 1 (for the coming flat 1C) and kayaking down Akerselva from three put-ins.
   const library = window.GameLibrary && DISTRICTS.length ? window.GameLibrary.create({T, lib, world, audio, root: view}) : null;
@@ -198,7 +202,7 @@
   }
   // Inside a catacomb mausoleum the ground is not walked on: its door threshold, landing and stair take over (far below = no floor).
   // Under Construction City, its entrance aprons and the top of its garage ramp the building's own floors take over too.
-  const floorsOver = ground => world.terrainFloors().map(f => ({...f, height: p => (catacomb && catacomb.cutsGround(p.x, p.z)) || (cc && cc.cutsGround(p.x, p.z)) || (transit && transit.cutsGround(p.x, p.z)) || (mgl && mgl.cutsGround(p.x, p.z)) ? -1e4 : ground(p.x, p.z)}));
+  const floorsOver = ground => world.terrainFloors().map(f => ({...f, height: p => (catacomb && catacomb.cutsGround(p.x, p.z)) || (tunnels && tunnels.cutsGround(p.x, p.z)) || (cc && cc.cutsGround(p.x, p.z)) || (transit && transit.cutsGround(p.x, p.z)) || (mgl && mgl.cutsGround(p.x, p.z)) ? -1e4 : ground(p.x, p.z)}));
   // Vehicles have Akerselva's bridge decks as floors of their own over the ground (issue #147: a bike rides on under a bridge
   // along the turvei), as walking has since issue #64.
   const walkGroundFloors = floorsOver(terrainAt), groundFloors = [...(kayak ? kayak.bridges.map(b => b.floor) : []), ...walkGroundFloors];
@@ -231,9 +235,9 @@
   const phCtx = {toWorld: world.toWorld, toLocal: world.toLocal, ground: world.heightWorld,
     headingToYaw: h => {const dx = Math.sin(h), ds = Math.cos(h), wx = dx * Math.cos(theta) + ds * Math.sin(theta), wz = -dx * Math.sin(theta) + ds * Math.cos(theta);return Math.atan2(-wx, -wz);}};
   const phRules = window.GameProphunt && window.PROPHUNT ? new window.GameProphunt.Rules(window.PROPHUNT, phCtx) : null;let prophunt = null;
-  const extraObstacles = [...(phRules ? window.GameProphunt.obstacles(phRules, world.heightWorld) : []), ...(siteField ? window.GameSite.fenceObstacles(siteField, groundAt) : []), ...(pbRules ? pbRules.obstacles : []), ...(catacomb ? catacomb.obstacles : []), ...(rides ? rides.obstacles : []), ...signObstacles, ...(storgata ? storgata.obstacles : [])];
+  const extraObstacles = [...(phRules ? window.GameProphunt.obstacles(phRules, world.heightWorld) : []), ...(siteField ? window.GameSite.fenceObstacles(siteField, groundAt) : []), ...(pbRules ? pbRules.obstacles : []), ...(catacomb ? catacomb.obstacles : []), ...(tunnels ? tunnels.obstacles : []), ...(rides ? rides.obstacles : []), ...signObstacles, ...(storgata ? storgata.obstacles : [])];
   const staticObstacles = [...apt.obstacles, ...towers.flatMap(towerObstacles), ...worldSolids(), ...(homes ? homes.obstacles : []), ...fire.obstacles, ...stash.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...landmarks.obstacles];
-  const walkFloors = [...apt.floors, ...towers.flatMap(towerFloors), ...(homes ? homes.floors : []), ...shops.floors, ...sculpture.floors, ...oksen.floors, ...landmarks.floors, ...gyms.flatMap(g => g.floors), ...(catacomb ? catacomb.floors : []), ...walkGroundFloors];
+  const walkFloors = [...apt.floors, ...towers.flatMap(towerFloors), ...(homes ? homes.floors : []), ...shops.floors, ...sculpture.floors, ...oksen.floors, ...landmarks.floors, ...gyms.flatMap(g => g.floors), ...(catacomb ? catacomb.floors : []), ...(tunnels ? tunnels.floors : []), ...walkGroundFloors];
   staticObstacles.push(...grl.flatMap(m => m.obstacles || []));walkFloors.unshift(...grl.flatMap(m => m.floors || []), ...(kayak ? kayak.bridges.map(b => b.floor) : []));
   // Road bridges (issue #139): each deck is a floor of its own over the ground (you walk on it and under it); its parapets, its
   // underside and its piers are solids, for vehicles too.
@@ -643,6 +647,7 @@
     ...grl.flatMap(m => m.poi ? m.poi() : []),
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
     ...(catacomb ? catacomb.poi() : []),
+    ...(tunnels ? tunnels.poi() : []),
     ...(homes && homeReg.mine && homes.byId.has(homeReg.mine) ? [(p => ({...world.toLocal(p.x, p.z), color: '#1f6f43', label: 'Your flat', glyph: '🏠'}))(homes.doorWorld(homeReg.mine))] : []),
     ...(rentals ? rentals.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
@@ -740,6 +745,7 @@
     const cp = gymPrompt();if (cp) return cp;
     {const rp = route && route.prompt(player);if (rp) return rp;}
     {const cp = catacomb && player.mode === 'foot' ? catacomb.prompt() : null;if (cp) return cp;}
+    {const tp = tunnels && player.mode === 'foot' ? tunnels.prompt(player) : null;if (tp) return tp;}
     {const sg = storgataPrompt();if (sg) return sg;}
     const shp = shopPrompt();if (shp) return shp;
     {const ccp = ccPrompt();if (ccp) return ccp;}
@@ -1503,7 +1509,7 @@
     const np = music.position();$('nowPlaying').textContent = np ? `${np.title} (${Math.floor(np.length / 60)}:${String(Math.round(np.length % 60)).padStart(2, '0')} loop)` : '–';
   }
   $('musicVol').oninput = e => {music.setVolume(+e.target.value);renderSettings();};
-  function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
+  function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside || tunnels?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
   $('sensPad').oninput = e => {setSens('pad', +e.target.value);renderSettings();};$('sensMouse').oninput = e => {setSens('mouse', +e.target.value);renderSettings();};
   $('minimapOn').onchange = e => {map.minimap = e.target.checked;};
   $('imagery').onchange = e => {try {localStorage.setItem('haarklous-aerial-imagery-v1', e.target.checked ? 'on' : 'off');} catch {}world.setImagery(e.target.checked);};
@@ -1574,7 +1580,7 @@
       // The button that left the mission (○, ✕ …) must not also crouch or jump.
       if (!caseGame.active) {player.mode = 'foot';['circle', 'cross', 'square', 'options'].forEach(b => input.pressed.delete(b));}
     }
-    if (catacomb) catacombTick(dt, input);
+    if (catacomb || tunnels) catacombTick(dt, input);
     badgeTick(dt);
     if (input.pressed.has('touchpad') && !caseGame?.active) map.toggle(player);
     if (map.open) {
@@ -1634,6 +1640,7 @@
     else if (player.mode === 'hang') updateHang(dt, input, dl);
     else if (player.mode === 'belay') updateBelay(dt, input, dl);
     else if (player.mode === 'kayak') updateKayak(dt, input, dl);
+    else if (player.mode === 'hatch') tunnelClimb(dt, input);
     else updateFoot(dt, input, dl);
     if (player.air && player.mode !== 'foot' && player.mode !== 'minigame') {player.air = null;player.jumpY = player.jumpV = 0;}// got into a seat mid-jump
     // Other vehicles: parked ones idle (far ones are hidden and skipped), ones driven by other players are posed by the lobby.
@@ -1691,7 +1698,7 @@
     const alt = player.mode === 'drone' || player.mode === 'skydive' || player.vehicle?.aircraft ? camera.position.y - groundAt(at.x, at.z) : 0;
     if (map.guide({dt, camera, x: at.x, z: at.z, you: player, heading, view, alt, others: lobbyArrows(), ground: groundAt, show: !photo.active}) === 'reached') notice('Waypoint reached.', 2.5);
   }
-  function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
+  function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const u = tunnels && tunnels.placeName(player);if (u) return u;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
     if (storgata && Math.hypot(player.x - storgata.people.kjell.at.x, player.z - storgata.people.kjell.at.z) < 60) return 'Kiwi Storgata 33, Oslo';
     // In a district patch: the nearest mapped neighbourhood (Ensjø, Kampen, Vålerenga, Gamlebyen …).
     const l = world.toLocal(player.x, player.z);if (Math.abs(l.x) > world.playHalf || Math.abs(l.s) > world.playHalf) {const near = DISTRICTS.flatMap(d => d.places).sort((a, b) => Math.hypot(a.x - l.x, a.s - l.s) - Math.hypot(b.x - l.x, b.s - l.s))[0];if (near) return `${near.name}, Oslo`;}
@@ -1788,6 +1795,7 @@
     else if ((library && library.inside(player.x, player.z, player.feet)) || (homes && homes.inside(player.x, player.z, player.feet))) surface = 'wood';
     else if (cc && cc.inside(player.x, player.z, player.feet)) surface = cc.surfaceAt(player.x, player.z, player.feet);
     else if (inApartment()) {const r = roomAt();surface = r === 'bath' ? 'tile' : r ? 'wood' : 'metal';}
+    else if (tunnels?.state.inside) {surface = 'metal';stair = true;}
     else if (towerAt(player.x, player.z, player.feet) || catacomb?.state.depth > 0) {surface = 'stone';stair = true;}
     else {const s = world.surfaceAt(player.x, player.z);surface = s === 'asphalt' ? 'asphalt' : s === 'gravel' ? 'gravel' : s === 'sand' ? 'sand' : 'grass';}
     audio.footstep(surface, stair, soft);
@@ -2537,15 +2545,17 @@
   // above, the far scene and the sun's shadows are not drawn, and the sun and sky are dimmed for anything not made for the dark.
   let deepNow = false, deepSaved = null;
   function catacombTick(dt, input) {
-    const st = catacomb.update(dt, {camera, player}), layer = st.inside ? catacomb.mapLayer : null;
-    // The tunnels are 2 m wide, so the map zooms in down here and back out above.
-    if (map.layer !== layer) {map.layer = layer;if (layer) {map.surfaceScale = map.scale;map.scale = Math.max(map.scale, 6);notice('The catacombs. Your map is blank down here – it fills in with what you see.', 5);} else if (map.surfaceScale) map.scale = map.surfaceScale;}
-    if (input.pressed.has('l1') && st.inside && player.mode === 'foot') notice(catacomb.toggleLamp() ? 'Torch on · L1 / Q switches it off' : 'Torch off', 2);
-    const tDeep = !st.camDeep && !!(transit && transit.deep), deep = st.camDeep || tDeep;
+    // Two places under the ground: the catacomb and the tunnels under Oslo (issue #188); the one you are in owns the map and torch.
+    const stC = catacomb ? catacomb.update(dt, {camera, player}) : null, stT = tunnels ? tunnels.update(dt, {camera, player}) : null;
+    const sys = stT && stT.inside ? tunnels : stC && stC.inside ? catacomb : null, layer = sys ? sys.mapLayer : null;
+    // The tunnels are narrow, so the map zooms in down here and back out above.
+    if (map.layer !== layer) {const was = map.layer;map.layer = layer;if (layer) {if (!was) map.surfaceScale = map.scale;map.scale = Math.max(map.scale, 6);notice(sys === tunnels ? 'Under the streets. Your map is blank down here – it fills in with the tunnels you see. North is up.' : 'The catacombs. Your map is blank down here – it fills in with what you see.', 5);} else if (map.surfaceScale) map.scale = map.surfaceScale;}
+    if (input.pressed.has('l1') && sys && player.mode === 'foot') notice(sys.toggleLamp() ? (sys === tunnels ? 'Head torch on · L1 / Q switches it off' : 'Torch on · L1 / Q switches it off') : 'Torch off', 2);
+    const camDeep = !!((stC && stC.camDeep) || (stT && stT.camDeep)), tDeep = !camDeep && !!(transit && transit.deep), deep = camDeep || tDeep, inTunnels = !!(stT && stT.camDeep);
     if (deep) {
       if (!deepSaved) deepSaved = {fog: scene.fog.color.clone()};
       if (sun.intensity > 0) {deepSaved.sun = sun.intensity;deepSaved.sky = sky.intensity;sun.intensity = 0;sky.intensity = deepSaved.sky * .15;}
-      scene.fog.color.setHex(tDeep ? 0x1d1f22 : 0x0a0807);scene.fog.density = tDeep ? .009 : .045;
+      scene.fog.color.setHex(tDeep ? 0x1d1f22 : inTunnels ? 0x0c0d0e : 0x0a0807);scene.fog.density = tDeep ? .009 : inTunnels ? .03 : .045;
     } else if (deepSaved) {
       if (deepSaved.sun !== undefined) {sun.intensity = deepSaved.sun;sky.intensity = deepSaved.sky;}
       scene.fog.color.copy(deepSaved.fog);deepSaved = null;applyNearFog();if (weather.state) applyWeather(weather.state);
@@ -2553,10 +2563,18 @@
     // Eyes get used to the dark: more exposure deep down.
     if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;renderer.shadowMap.autoUpdate = !deep;renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : 1.05;}
   }
+  // Climbing a ladder between the tunnels and a hatch in the street (issue #188): you can look round on the way.
+  function tunnelClimb(dt, input) {
+    const ms = .0024 * sensitivity.mouse, curve = v => Math.sign(v) * v * v;
+    player.yaw -= input.mouse.dx * ms + curve(input.look.x) * 2 * sensitivity.pad * dt;player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - input.mouse.dy * ms - curve(input.look.y) * 1.4 * sensitivity.pad * dt));
+    const r = tunnels ? tunnels.ride(dt, player) : {done: true};
+    if (r && r.done) {player.mode = 'foot';if (r.place) {const yaw = player.yaw, pitch = player.pitch;place(r.place.x, r.place.z, yaw, r.place.y);player.pitch = pitch;}if (r.text) notice(r.text, 5);}
+    camera.position.set(player.x, player.feet + player.eye, player.z);camera.rotation.order = 'YXZ';camera.rotation.set(player.pitch, player.yaw, 0);
+  }
   let weatherIndoor = false;
   function updateAmbience() {
     const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet);
-    const inApt = inFlat(), tw = towerAt(player.x, player.z, player.feet), under = catacomb?.state.depth > .3, r501 = rathkes && rathkes.inside(player.x, player.z, player.feet), homeAt = homes && homes.inside(player.x, player.z, player.feet), indoor = inApt || tw || under || r501 || homeAt || golfIn || policeIn || (arsenal && (arsenal.inHouse(player.x, player.z, player.feet) || (arsenal.bank && arsenal.bank.inside(player.x, player.z, player.feet)))) || shops.shopAt(player, player.feet) || (library && library.inside(player.x, player.z, player.feet)) || gym.zoneAt(player, player.feet) || (cc && cc.indoor(player.x, player.z, player.feet)) ? 1 : player.mode === 'jumpseat' ? .6 : player.mode === 'transit' || (transit && transit.deep) ? .8 : player.vehicle && player.vehicle.kind === 'car' ? .7 : player.vehicle && player.vehicle.aircraft ? .4 : 0;
+    const inApt = inFlat(), tw = towerAt(player.x, player.z, player.feet), under = catacomb?.state.depth > .3 || tunnels?.state.depth > .3, r501 = rathkes && rathkes.inside(player.x, player.z, player.feet), homeAt = homes && homes.inside(player.x, player.z, player.feet), indoor = inApt || tw || under || r501 || homeAt || golfIn || policeIn || (arsenal && (arsenal.inHouse(player.x, player.z, player.feet) || (arsenal.bank && arsenal.bank.inside(player.x, player.z, player.feet)))) || shops.shopAt(player, player.feet) || (library && library.inside(player.x, player.z, player.feet)) || gym.zoneAt(player, player.feet) || (cc && cc.indoor(player.x, player.z, player.feet)) ? 1 : player.mode === 'jumpseat' ? .6 : player.mode === 'transit' || (transit && transit.deep) ? .8 : player.vehicle && player.vehicle.kind === 'car' ? .7 : player.vehicle && player.vehicle.aircraft ? .4 : 0;
     weatherIndoor = indoor >= 1 && player.mode !== 'drone';
     const skyAir = player.mode === 'skydive' && skyd.jumper ? Math.hypot(skyd.jumper.vel.x, skyd.jumper.vel.y, skyd.jumper.vel.z) : 0;const ws = weather.state, wet = ws && ['rain', 'sleet', 'snow'].includes(ws.kind) ? ws.intensity : 0;
     audio.ambience({indoor, rain: ws && ws.kind === 'rain' ? wet : ws && ws.kind === 'sleet' ? wet * .6 : 0, windSpeed: Math.max(ws ? ws.wind : 4, skyAir), green: world.greenery(player.x, player.z), traffic: world.trafficDistance(player.x, player.z), height: Math.max(0, player.feet - heightAt(player.x, player.z)) + (inApt ? 10 : 0), stair: Boolean(tw) || under || (r501 && r501.place === 'stair'), kitchen: inApt && roomAt() === 'kitchen'});
@@ -2572,7 +2590,7 @@
   const ghost = $('ghost'), gctx = ghost.getContext('2d');
   function renderFrame(dt, t, forPhoto = false) {
     // Sun shadow frustum follows the player (wide outdoors, tight indoors for crisp shadows).
-    const flying = player.mode === 'drone' || player.vehicle?.aircraft, indoor = !flying && (inApartment() || towerAt(player.x, player.z, player.feet) || !!(mgl && mgl.inside(player.x, player.z, player.feet)) || !!(homes && homes.inside(player.x, player.z, player.feet)) || !!gym.zoneAt(player, player.feet) || catacomb?.state.inside || !!(rathkes && rathkes.inside(player.x, player.z, player.feet)) || !!(police && police.inside(player.x, player.z, player.feet))), reach = indoor ? 16 : 42;
+    const flying = player.mode === 'drone' || player.vehicle?.aircraft, indoor = !flying && (inApartment() || towerAt(player.x, player.z, player.feet) || !!(mgl && mgl.inside(player.x, player.z, player.feet)) || !!(homes && homes.inside(player.x, player.z, player.feet)) || !!gym.zoneAt(player, player.feet) || catacomb?.state.inside || tunnels?.state.inside || !!(rathkes && rathkes.inside(player.x, player.z, player.feet)) || !!(police && police.inside(player.x, player.z, player.feet))), reach = indoor ? 16 : 42;
     if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
     if (sun.shadow.camera.right !== reach) {Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: indoor ? 100 : 240});sun.shadow.camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
@@ -2770,7 +2788,7 @@
   const orbView = new T.Vector3();
   function magicFx(dt) {
     fx.update(dt, camera);
-    if (catacomb) {if (fx.orb.level > .02) {camera.updateMatrixWorld();orbView.copy(fx.orb.pos).applyMatrix4(camera.matrixWorldInverse);catacomb.setOrb(orbView, fx.orb.level);} else catacomb.setOrb(null, 0);}
+    for (const u of [catacomb, tunnels]) if (u) {if (fx.orb.level > .02) {camera.updateMatrixWorld();orbView.copy(fx.orb.pos).applyMatrix4(camera.matrixWorldInverse);u.setOrb(orbView, fx.orb.level);} else u.setOrb(null, 0);}
   }
   // Other players' light orbs: a small glowing ball by their shoulder (no light, to keep the light count fixed).
   const remoteOrbMat = new T.MeshBasicMaterial({color: 0xfff1c8});
@@ -2844,6 +2862,8 @@
   function badgeTick(dt) {
     badgeT -= dt;if (badgeT > 0) return;badgeT = .5;
     if (catacomb && catacomb.state.inside) markBadge('catacomb');
+    if (tunnels && tunnels.state.inside) markBadge('underground');
+    if (tunnels && tunnels.found.size >= tunnels.DUCKS) markBadge('tunnel-ducks');
     if (library && library.reading && (library.reading.which === 'moby' || library.reading.which === 'inner')) markBadge(library.reading.which);
     const v = player.vehicle;if (player.mode === 'vehicle' && v && v.aircraft && v.y - groundAt(v.x, v.z) > 50) markBadge('airborne');
     // A paintball game you played in ended: won or lost (a win counts only with somebody on the other team).
@@ -2853,7 +2873,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, vehicles, cc, transit, arsenal, place, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, vehicles, cc, transit, arsenal, place, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
