@@ -12,7 +12,7 @@
     const barrelMat = new T.MeshStandardMaterial({color: 0x6d6a63, metalness: .85, roughness: .28});
     const frameMat = lib.polymer(0x232528), grip = lib.polymer(0x1f2124), dark = new T.MeshStandardMaterial({color: 0x0b0b0c, roughness: .6});
     const dot = new T.MeshStandardMaterial({color: 0xf4f1e2, emissive: 0x6a6a5a, roughness: .4});
-    const glove = lib.glove(), sleeve = lib.sleeve(), cuffMat = new T.MeshStandardMaterial({color: 0x17191b, roughness: .7});
+    const glove = lib.glove(true), sleeve = lib.sleeve(true), cuffMat = new T.MeshStandardMaterial({color: 0x17191b, roughness: .7});
     const add = (parent, geometry, material, x = 0, y = 0, z = 0) => {const m = new T.Mesh(geometry, material);m.position.set(x, y, z);parent.add(m);return m;};
     // Extrude a side profile given as (u = -z, v = y) points across the x axis, centred on x = 0.
     function profile(points, width, bevel, curves = []) {

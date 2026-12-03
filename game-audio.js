@@ -222,6 +222,9 @@
       const tone = (f0, f1, peak, attack, decay, type = 'sine', at = t) => {const o = ctx.createOscillator(), e = ctx.createGain();o.type = type;o.frequency.setValueAtTime(f0, at);o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + attack + decay);o.connect(e);sink(e);env(e, at, peak * level, attack, decay);play(V, o, at, at + attack + decay + .05);};
       switch (name) {
         case 'doorOpen': tone(320, 520, .03, .05, .35, 'sawtooth');burst(600, 1, .05, .01, .2);break;
+        // The barber's scissors (issue #197): two quick metal snips; the clippers: a short buzz.
+        case 'snip': for (let i = 0; i < 2; i++) {burst(6500, 5, .22, .001, .035, 'bandpass', t + i * .13);tone(3900, 3600, .04, .001, .03, 'triangle', t + i * .13);}break;
+        case 'clipper': tone(118, 122, .05, .02, .7, 'sawtooth');burst(3000, 1.5, .04, .02, .7, 'bandpass');break;
         case 'doorClose': burst(160, .8, .5, .004, .25, 'lowpass');tone(90, 50, .3, .003, .2);break;
         case 'locked': for (let i = 0; i < 3; i++) burst(2600, 6, .12, .002, .05, 'bandpass', t + i * .07);break;
         case 'carDoor': burst(220, .8, .5, .004, .3, 'lowpass');tone(70, 40, .4, .003, .25);break;
