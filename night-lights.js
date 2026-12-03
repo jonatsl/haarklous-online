@@ -14,7 +14,10 @@
  *     cycleways: a lamp beside them every 38 m; none within 12 m of a mapped lamp in `avoid` ([x, s, …]).
  *   NightLights.lampPoints(lamps, yAt) -> {pos, col, info, farInfo}   NightLights.LAMP_COLOURS
  *     farInfo: the same with kind 3 + 0.45 × q (the far field's street lamps; size 2.2 main road, 1.8 street, 1.6 path)
- *   NightLights.officeLights(buildings) -> {pos, col, info}: the big offices and towers lit cool-white, seen from far (issue #228)
+ *   NightLights.officeLights(buildings) -> {pos, col, info}: the big offices and towers lit cool-white, seen from far (issue #228);
+ *     towers of 50 m or more (Oslo Plaza, Postgirobygget, the Barcode row) lit densely, with a ring of light round the top (issue #237)
+ *   NightLights.landmarkLights(landmarks, yAt) -> {pos, col, info}: the district landmarks' own lights (issue #237): the Opera's
+ *     glass foyer (warm white, its ring's walls up to 11 m) and MUNCH's leaning slab (cool white, every 4 m storey); others none
  * Browser part: NightLights.create({T, world, renderer}) -> {
  *   update(camera, {night, share, fogNear, fogFar, nearFar, time, vehicles, own}) once a frame,
  *   lampsNear(x, z, n) -> the n nearest lamps [{x, y, z, w}] (world) for the lamp pools,
@@ -68,24 +71,62 @@
   // The offices and towers seen from far away (issue #228: the Barcode row, Oslo Plaza, Postgirobygget and the other big lit blocks
   // of the centre stand out white-blue in the owner's photo from Grefsenkollen): buildings 24 m or more high with 600 m² or more
   // of plan (or 40 m or more), one cool-white point every 12 m of wall on every other storey, about a third of them lit, not thinned
-  // with distance (kind 0). -> {pos, col, info}
+  // with distance (kind 0). Towers of 50 m or more (issue #237: Oslo Plaza, Postgirobygget, the Barcode row are what you pick out
+  // from the hill) are lit more densely, a point every 7 m on every storey, about 45 % lit, and a ring of bright cool light round
+  // the top every 4 m. -> {pos, col, info}
   function officeLights(buildings, {seed = 228} = {}) {
     const pos = [], col = [], info = [];
     buildings.forEach((b, bi) => {
       const ring = b.ring;if (!ring || ring.length < 3 || !(b.top > b.base)) return;
       const h = b.top - b.base;if (h < 24 || (Math.abs(signedArea(ring)) < 600 && h < 40)) return;
-      const cw = signedArea(ring) > 0;
+      const cw = signedArea(ring) > 0, tower = h >= 50, du = tower ? 7 : 12, df = tower ? 1 : 2, keep = tower ? .45 : .32;
       for (let e = 0; e < ring.length; e++) {
-        const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 6) continue;
+        const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
         const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len;
-        for (let u = 4; u < len - 2; u += 12) for (let f = 1; f * 3.3 < h - 2; f += 2) {
-          const r = hash3(bi * 37 + seed, e * 131 + Math.round(u), f);if (r > .32) continue;
+        if (tower && len > 1) for (let u = 1; u < len; u += 4) {const t = u / len;pos.push(a[0] + (c[0] - a[0]) * t + nx, b.top - .8, a[1] + (c[1] - a[1]) * t + ns);col.push(1.9, 2.3, 3.0);info.push(1.8, 0, 0);}
+        if (len < 6) continue;
+        for (let u = 4; u < len - 2; u += du) for (let f = 1; f * 3.3 < h - 2; f += df) {
+          const r = hash3(bi * 37 + seed, e * 131 + Math.round(u), f);if (r > keep) continue;
           const t = u / len, k = .5 + .35 * hash3(bi, e, f * 7 + seed), cool = r < .14;
           pos.push(a[0] + (c[0] - a[0]) * t + nx * .8, b.base + f * 3.3, a[1] + (c[1] - a[1]) * t + ns * .8);
           col.push((cool ? 1.6 : 2.3) * k, (cool ? 2.0 : 2.35) * k, (cool ? 2.8 : 2.4) * k);info.push(1.4, r * 1.8, 0);
         }
       }
     });
+    return {pos, col, info};
+  }
+  // The district landmarks' own lights (issue #237), seen from the hill with the towers: the Opera's glass foyer under the white
+  // roof (warm white, three rows up to 11 m on every wall, a point every 3 m) and MUNCH's slab (cool white on every 4 m storey, a
+  // point every 3.5 m, its top floors leaning toward the fjord as game-landmarks.js builds them). landmarks: the district data's
+  // [{kind, ring (flat), c, axis, L, W, top, …}]; yAt(x, s) the ground. -> {pos, col, info} (kind 0, not thinned)
+  function landmarkLights(landmarks, yAt) {
+    const pos = [], col = [], info = [];
+    const wall = (ring, rows, step, share, rgb, seed, lean = null) => {
+      const cw = signedArea(ring) > 0;
+      for (let e = 0; e < ring.length; e++) {
+        const a = ring[e], c = ring[(e + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);if (len < 1) continue;
+        const nx = (cw ? 1 : -1) * (c[1] - a[1]) / len, ns = (cw ? -1 : 1) * (c[0] - a[0]) / len;
+        for (let u = step / 2; u < len; u += step) rows.forEach((y, f) => {
+          const r = hash3(seed, e * 131 + Math.round(u * 3), f);if (r > share) return;
+          const t = u / len, k = .75 + .35 * hash3(seed + 1, e * 7 + f, Math.round(u));let x = a[0] + (c[0] - a[0]) * t + nx * .8, s = a[1] + (c[1] - a[1]) * t + ns * .8;
+          if (lean) [x, s] = lean([x, s], y);
+          pos.push(x, y, s);col.push(rgb[0] * k, rgb[1] * k, rgb[2] * k);info.push(1.5, r / share * .5, 0);
+        });
+      }
+    };
+    const pairs = f => {const o = [];for (let i = 0; i + 1 < f.length; i += 2) o.push([f[i], f[i + 1]]);return o;};
+    for (const l of landmarks || []) {
+      if (!l || !l.ring || !l.c) continue;
+      const yb = yAt(l.c[0], l.c[1]);
+      if (l.kind === 'opera') wall(pairs(l.ring), [yb + 2.5, yb + 6.5, yb + 10.5], 3, .7, [2.4, 2.2, 1.85], 811);
+      else if (l.kind === 'munch' && l.axis) {
+        const u = l.axis, n = [-u[1], u[0]], c = l.c, hl = l.L * .44, hw = Math.min(l.W / 2, 16), top = yb + l.top, kink = yb + l.top * .72;
+        const slab = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [c[0] + u[0] * p * hl + n[0] * q * hw, c[1] + u[1] * p * hl + n[1] * q * hw]);
+        const lean = (p, y) => {const t = Math.max(0, (y - kink) / (top - kink));return [p[0] - u[0] * 11 * t * t, p[1] - u[1] * 11 * t * t];};
+        const rows = [];for (let y = yb + 8; y < top - 1.5; y += 4) rows.push(y);
+        wall(slab, rows, 3.5, .55, [1.9, 2.2, 2.7], 545, lean);wall(pairs(l.ring), [yb + 2.2], 3, .8, [2.3, 2.15, 1.9], 546);
+      }
+    }
     return {pos, col, info};
   }
 
@@ -250,6 +291,8 @@
     const farLampInfo = lp.farInfo;
     const winFar = points(win.pos, win.col, win.info, true, 'Night lights (windows)', farRoot);
     if (offices.pos.length) points(offices.pos, offices.col, offices.info, true, 'Night lights (offices and towers)', farRoot);
+    const marks = landmarkLights(world.districts.flatMap(d => d.landmarks || []), world.yLocal);// (the Opera, MUNCH, issue #237)
+    if (marks.pos.length) points(marks.pos, marks.col, marks.info, true, 'Night lights (landmarks)', farRoot);
     points(flat(flat([], lp.pos), hz.pos), flat(flat([], lp.col), hz.col), flat(flat([], farLampInfo), hz.info), true, 'Night lights (far)', farRoot);
     points(lp.pos, lp.col.map(v => v * .9), lp.info.map((v, i) => i % 3 === 0 ? v * .55 : v), false, 'Night lights (street lamps)', nearRoot);
     const winNear = points(null, null, null, false, 'Night lights (windows, near pass)', nearRoot, winFar.geometry);winNear.userData.flyingOnly = true;
@@ -299,5 +342,5 @@
     return {update, lampsNear, addField, stats, fields, lamps};
   }
 
-  return {windowLights, officeLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
+  return {windowLights, officeLights, landmarkLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
 });
