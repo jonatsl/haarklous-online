@@ -5,6 +5,11 @@ main = "src/index.js"
 compatibility_date = "2025-09-01"
 account_id = "46fd597da1c5fe9de4c3ebbaae86f906"
 workers_dev = true
+# The game's own address (Dec 2026; the domain is at one.com, its DNS at Cloudflare). The Worker sends workers.dev and www. here.
+routes = [
+  { pattern = "haarklous-online.no", custom_domain = true },
+  { pattern = "www.haarklous-online.no", custom_domain = true }
+]
 # Better Auth and the Postgres driver (player accounts, src/auth.js) need Node's APIs.
 compatibility_flags = ["nodejs_compat"]
 

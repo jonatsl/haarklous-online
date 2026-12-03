@@ -167,7 +167,7 @@
   // Real weather (issue #23): MET Norway's forecast for Haarklous plass through the game's Worker (/weather), every hour. Clouds
   // dim the sun and grey the sky, fog thickens the haze, rain / sleet / snow fall around you outdoors, the wind blows them and is
   // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day.
-  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.server-smoke.workers.dev/weather');
+  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.no/weather');
   const BASE_LIGHT = {sun: sun.intensity, sky: sky.intensity, fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), skyColor: sky.color.clone(), groundColor: sky.groundColor.clone()};
   // The near haze is tuned for a 450 m view on foot; when the view reaches further (flying, skydiving) it thins in step,
   // so the ground below is not washed out while the far layer beyond it looks clear.

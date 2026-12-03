@@ -4,11 +4,12 @@ Every change and every feature gets an entry here, in the same commit or pull re
 Newest first. Each entry says **what** changed, **why** (the decision and who made it), **where** (files), and **status** (branch / PR, on `main`, live or not).
 Technical detail for continuing the work lives in `docs/HANDOFF.md`; this file is the plain record.
 
-Live game: https://haarklous-online.server-smoke.workers.dev · Source: https://github.com/jonatsl/haarklous-online · Unreal version: https://github.com/jonatsl/haarklous-ue5
+Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haarklous-online · Unreal version: https://github.com/jonatsl/haarklous-ue5
 
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- The game's own address, https://haarklous-online.no (3 Dec 2026, branch `feat/own-domain`): the old workers.dev link sends you there.
 - Walk into 87 shops, cafés, pubs, churches and other places at their real addresses (issue #200, PR #207): mostly in the centre, some near home. Glass fronts with signs, opening hours, goods, staff; order at the counter, take from the shelves and pay in grocery shops, pubs and Vinmonopolet with the real alcohol rules, sit at tables and in pews. Icons on the map, a visit counter and badges. Clothes shops and barbers have nothing to buy yet (issue #197).
 - The streets at the foot of Torshovdalen and south of it lie on the ground again (issue #183, PR #206): Mailundveien, Fagerheimgata, Christian Michelsens gate, Trondheimsveien, Carl Berners plass, Hasleveien, Grenseveien and the side streets stood 9–17 m above the ground with walls beside them; now they are within about 0.5 m of it, with the normal kerb. The old square's ground also meets the ground around it with no step.
 - Tunnels closer to the owner's photo and video (issue #188, PR #205): round cables in the trays, the round black district-heating pipe with straps and the white elbow, a snaking walkway, the main corridor evenly lit and light grey, the shaft's boards running in to the hatch ring, grey stair rails, a small alarm box, the hatch in paving with no tree beside it.
@@ -99,6 +100,16 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 
 ## Log
 
+### 2026-12-03 · The game's own address: haarklous-online.no
+- **What:** the game is at https://haarklous-online.no.
+  - The old link (https://haarklous-online.server-smoke.workers.dev) and www.haarklous-online.no still work and send you to the new address.
+  - Lobbies, accounts, friends, saved progress and the weather work on the new address; offline copies of the game talk to it too.
+  - If you were logged in on the old address, log in once more on the new one. Your account and progress are the same.
+  - The sign-up emails and the map tools name the new address.
+- **Why:** the user bought the domain at one.com and asked for the game to use it. The domain stays at one.com; its DNS moved to Cloudflare (nameservers changed in one.com on 3 Dec 2026), because a Cloudflare Worker can only use a domain whose DNS Cloudflare runs.
+- **Where:** `cloud/wrangler.toml` (the two custom domains), `cloud/src/index.js` (sends the old address and www. to the new one), `game-account.js`, `game-friends.js`, `game-net.js`, `game-main.js`, `cloud/src/mail.js`, `tools/*`, `tests/account.test.cjs`, `README.md`, `AGENTS.md`, `docs/HANDOFF.md`.
+- **Checked:** `node --test` (396 pass, new cases for the new address); the Worker builds with the domain settings (`wrangler deploy --dry-run`).
+- **Status:** on branch `feat/own-domain`, PR #187 (https://github.com/jonatsl/haarklous-online/pull/187). Live once Cloudflare reports the domain active and the branch is deployed.
 ### 2026-12-03 · Walk into many more shops and buildings, at their real places (issue #200)
 - **What:**
   - 87 real places you can walk into, each at its real address, cut into the ground floor of its real building behind the street wall (as Joker, Kiwi and the climbing gyms). Most are in the centre (Storgata, Torggata, Youngstorget, Grønland, Grünerløkka, Tøyen, Bjørvika); some near home (Torshov, Sandaker).

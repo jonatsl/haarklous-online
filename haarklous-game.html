@@ -7465,15 +7465,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  // The deployed lobby server. When the game itself is served from workers.dev it uses its own host.
-  const DEPLOYED = 'haarklous-online.server-smoke.workers.dev';
+  // The deployed lobby server. When the game itself is served by the Worker (its own address or workers.dev) it uses that host.
+  const DEPLOYED = 'haarklous-online.no';
   const store = {get(k) {try {return localStorage.getItem(k);} catch {return null;}}, set(k, v) {try {localStorage.setItem(k, v);} catch {}}};
   const randomCode = () => Array.from({length: 4}, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
   const validCode = c => /^[A-HJ-NP-Z2-9]{4}$/.test(c);
   function serverBase() {
     const q = new URLSearchParams(location.search).get('server');
     if (q) return q.replace(/\/$/, '');
-    if (location.protocol === 'https:' && /workers\.dev$/.test(location.hostname)) return `wss://${location.host}`;
+    if (location.protocol === 'https:' && /(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname)) return `wss://${location.host}`;
     return `wss://${DEPLOYED}`;
   }
   function create({onMessage, onStatus}) {
@@ -7528,7 +7528,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
 });
 </script><script>/* Player accounts (optional): log in with email and password. The game's Cloudflare Worker runs Better Auth with the accounts
  * in Supabase (cloud/src/auth.js); the session is an HttpOnly cookie on that host, so accounts work only in the online version
- * (https://haarklous-online.server-smoke.workers.dev, or `npx wrangler dev` on localhost). Playing needs no account.
+ * (https://haarklous-online.no, the old workers.dev link, or `npx wrangler dev` on localhost). Playing needs no account.
  * When you are logged in, your account name is your name in the lobbies.
  * Email (issue #55, when the server can send it, see cloud/src/mail.js): sign-up sends a "confirm your email" link, and
  * "Forgot password?" sends a reset link. Both links open the game again (?verified=1 or ?reset=1&token=…), see link().
@@ -7546,7 +7546,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   else root.GameAccount = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const ONLINE = 'https://haarklous-online.server-smoke.workers.dev';
+  const ONLINE = 'https://haarklous-online.no';
   const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   function check({mode, name, email, password, again}) {
     if (mode === 'signup' && !String(name || '').trim()) return 'Choose a player name.';
@@ -7569,7 +7569,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     if (q.get('reset') === '1') return error || !q.get('token') ? {kind: 'reset', error: error || 'INVALID_TOKEN'} : {kind: 'reset', token: q.get('token')};
     return null;
   }
-  const available = loc => (loc.protocol === 'https:' && /workers\.dev$/.test(loc.hostname)) || /^(localhost|127\.0\.0\.1)$/.test(loc.hostname);
+  // Served by the Worker: its own address (haarklous-online.no, Dec 2026) or the old workers.dev one.
+  const available = loc => (loc.protocol === 'https:' && /(^|\.)haarklous-online\.no$|workers\.dev$/.test(loc.hostname)) ||/^(localhost|127\.0\.0\.1)$/.test(loc.hostname);
   // Better Auth's error codes in plain words.
   const WORDS = {
     INVALID_EMAIL_OR_PASSWORD: 'Wrong email or password.',
@@ -7656,7 +7657,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   else root.GameFriends = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const ONLINE = 'https://haarklous-online.server-smoke.workers.dev';
+  const ONLINE = 'https://haarklous-online.no';
   // The controller's keyboard: letters (names are matched without regard to case), digits and the signs names use.
   const OSK = [
     ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
@@ -34318,7 +34319,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // Real weather (issue #23): MET Norway's forecast for Haarklous plass through the game's Worker (/weather), every hour. Clouds
   // dim the sun and grey the sky, fog thickens the haze, rain / sleet / snow fall around you outdoors, the wind blows them and is
   // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day.
-  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.server-smoke.workers.dev/weather');
+  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.no/weather');
   const BASE_LIGHT = {sun: sun.intensity, sky: sky.intensity, fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), skyColor: sky.color.clone(), groundColor: sky.groundColor.clone()};
   // The near haze is tuned for a 450 m view on foot; when the view reaches further (flying, skydiving) it thins in step,
   // so the ground below is not washed out while the far layer beyond it looks clear.

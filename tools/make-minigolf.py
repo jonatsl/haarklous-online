@@ -30,7 +30,7 @@ from shapely.geometry import Polygon, box
 from shapely.affinity import rotate, translate
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.server-smoke.workers.dev)'
+AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)'
 LAT0, LON0 = 59.936404, 10.776657
 KX = 111320 * math.cos(math.radians(LAT0))
 CACHE = os.path.join(ROOT, 'assets/osm/minigolf-osm-2026-11-15.json')
