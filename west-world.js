@@ -486,7 +486,8 @@
       const storeys = Math.max(1, Math.round(b.h / 3)), n = Math.min(10, Math.max(1, Math.round(b.L * b.W * storeys / 260))), g = yAt(b.x, b.s), ca = Math.cos(b.a), sa = Math.sin(b.a);
       for (let q = 0; q < n; q++) {
         const r = hash(k * 100003 + i * 37 + q * 3), u = (hash(k * 7919 + i * 31 + q) - .5) * b.L, side = r < .5 ? -1 : 1, v = side * (b.W / 2 + .7), y = g + 1.6 + Math.floor(hash(i * 13 + q + k) * storeys) * 3;
-        const c = WARM[q % 3];pos.push(b.x + u * ca - v * sa, y, b.s + u * sa + v * ca);col.push(c[0] * 1.5, c[1] * 1.5, c[2] * 1.5);info.push(1.6, hash(k * 31 + i * 7 + q * 101), 4);
+        // (the box's own number in the size's decimals: far away whole buildings drop out, NightLights.windowLights, issue #237)
+        const c = WARM[q % 3];pos.push(b.x + u * ca - v * sa, y, b.s + u * sa + v * ca);col.push(c[0] * 1.5, c[1] * 1.5, c[2] * 1.5);info.push(1.5 + .0098 * hash(k * 7919 + i * 13 + 5), hash(k * 31 + i * 7 + q * 101), 4);
       }
     }));
     if (pos.length) lights.addField({pos, col, info, far: true, name: 'Night lights (west, far)'});
@@ -507,14 +508,14 @@
         return;
       }
       const lp = NL.lampPoints(NL.roadLamps(e.d.roads), yAt);
-      for (let i = 0; i < lp.pos.length; i++) {wide.pos.push(lp.pos[i]);wide.col.push(lp.col[i]);wide.info.push(i % 3 === 2 ? 3 : lp.info[i]);}
+      for (let i = 0; i < lp.pos.length; i++) {wide.pos.push(lp.pos[i]);wide.col.push(lp.col[i]);wide.info.push(lp.farInfo[i]);}
     });
     west.onTile(e => {
       if (e.on) {
         const blds = e.d.buildings.filter(b => b.base !== undefined).map(b => ({ring: b.ring, base: b.base, top: b.top}));
         const w = NL.windowLights(blds, {seed: 192 + e.k}), lp = NL.lampPoints(NL.roadLamps(e.d.roads), yAt);
         fields.set(e.k, [w.pos.length ? lights.addField({...w, far: true, name: 'Night lights (west tile windows)'}) : null,
-          lp.pos.length ? off(lights.addField({pos: lp.pos, col: lp.col, info: lp.info.map((v, i) => i % 3 === 2 ? 3 : v), far: true, name: 'Night lights (west tile lamps)'})) : null,
+          lp.pos.length ? off(lights.addField({pos: lp.pos, col: lp.col, info: lp.farInfo, far: true, name: 'Night lights (west tile lamps)'})) : null,
           lp.pos.length ? lights.addField({pos: lp.pos, col: lp.col.map(v => v * .9), info: lp.info.map((v, i) => i % 3 === 0 ? v * .55 : v), far: false, name: 'Night lights (west tile lamps, near)'}) : null].filter(Boolean));
       } else {
         for (const p of fields.get(e.k) || []) {p.removeFromParent();p.geometry.dispose();p.material.dispose();const i = lights.fields.indexOf(p);if (i >= 0) lights.fields.splice(i, 1);}

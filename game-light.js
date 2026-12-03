@@ -137,10 +137,10 @@
     function patch(mat, opts = {}) {
       if (!mat || !mat.isMeshStandardMaterial || mat.userData.noWorldLight) return mat;
       const was = patched.get(mat);if (was && mat.onBeforeCompile === was.fn) return mat;
-      const o = {snow: opts.snow !== false && !mat.userData.noSnow, ground: !!(opts.ground || mat.userData.cityGround), lamps: !!opts.lamps, far: !!(opts.far || mat.userData.farWalls), farGround: !!mat.userData.farGround};
+      const o = {snow: opts.snow !== false && !mat.userData.noSnow, ground: !!(opts.ground || mat.userData.cityGround), lamps: !!opts.lamps, far: !!(opts.far || mat.userData.farWalls), farGround: !!mat.userData.farGround, distWin: !!mat.userData.distWindows};
       const prev = mat.onBeforeCompile, own = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') && !(was && mat.customProgramCacheKey === was.keyFn);
       const prevKey = own ? mat.customProgramCacheKey.bind(mat) : (src => () => src)(prev.toString());
-      const key = `|wl2${o.snow ? 's' : ''}${o.ground ? 'g' : ''}${o.lamps ? 'l' : ''}${o.far ? 'f' : ''}${o.farGround ? 'G' : ''}`;
+      const key = `|wl2${o.snow ? 's' : ''}${o.ground ? 'g' : ''}${o.lamps ? 'l' : ''}${o.far ? 'f' : ''}${o.farGround ? 'G' : ''}${o.distWin ? 'w' : ''}`;
       mat.onBeforeCompile = function (sh, r) {
         prev.call(this, sh, r);
         Object.assign(sh.uniforms, U);
@@ -150,7 +150,7 @@
             wlP = instanceMatrix * wlP;wlN = mat3(instanceMatrix) * wlN;
           #endif
           vWlPos = (modelMatrix * wlP).xyz;vWlN = normalize(mat3(modelMatrix) * wlN);}`);
-        const defs = (o.snow ? '#define WL_SNOW\n' : '') + (o.ground ? '#define WL_GROUND\n' : '') + (o.lamps ? '#define WL_LAMPS\n' : '') + (o.far ? '#define WL_FAR\n' : '') + (o.farGround ? '#define WL_FARGROUND\n' : '');
+        const defs = (o.snow ? '#define WL_SNOW\n' : '') + (o.ground ? '#define WL_GROUND\n' : '') + (o.lamps ? '#define WL_LAMPS\n' : '') + (o.far ? '#define WL_FAR\n' : '') + (o.farGround ? '#define WL_FARGROUND\n' : '') + (o.distWin ? '#define WL_DISTWIN\n' : '');
         sh.fragmentShader = defs + GLSL + '\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           {
             vec3 wlNw = normalize(vWlN);
@@ -185,18 +185,29 @@
             #ifdef WL_LAMPS
             if (uWlNight > .002) totalEmissiveRadiance += diffuseColor.rgb * wlLights(vWlPos, wlNw) * uWlNight * (1.0 - .65 * smoothstep(120.0, 350.0, distance(vWlPos.xz, cameraPosition.xz)));// (seen from far, e.g. from a hill, the lamps' pools on walls are faint: houses stay dark)
             #endif
-            #ifdef WL_FAR
+            #if defined(WL_FAR) || defined(WL_DISTWIN)
             {
               // Rows of windows on the far buildings' walls (issue #228): 3.2 m bays, 3 m storeys, the glass a little darker by day and
               // a share of them lit at night; where a bay is smaller than a pixel the pattern fades to its average (no shimmer).
+              // WL_DISTWIN (the near pass's city buildings, issue #237): the same rows by day from 200 m out, where the facade pictures
+              // blur to one colour (the blocks below Grefsenkollen), seen from above; at night the facades' own lit windows do it.
+              #ifdef WL_FAR
+                float wlFade = 1.0;
+              #else
+                float wlFade = smoothstep(200.0, 320.0, distance(vWlPos, cameraPosition)) * smoothstep(40.0, 120.0, cameraPosition.y - vWlPos.y);// (seen from above only)
+              #endif
               float wall = 1.0 - smoothstep(.25, .5, abs(wlNw.y));
               vec2 wt = normalize(vec2(-wlNw.z, wlNw.x) + vec2(1e-4, 0.0)), wq = vec2(dot(vWlPos.xz, wt) / 3.2, vWlPos.y / 3.0), wf = fract(wq), wc = floor(wq), dw = fwidth(wq);
               float win = mix(.33, step(.2, wf.x) * step(wf.x, .8) * step(.3, wf.y) * step(wf.y, .85), 1.0 - smoothstep(.3, .7, max(dw.x, dw.y)));
-              diffuseColor.rgb *= 1.0 - .4 * win * wall;
+              diffuseColor.rgb *= 1.0 - .4 * win * wall * wlFade;
+              #ifdef WL_FAR
               if (uWlNight > .002) {
-                float wh = wlHash(wc * vec2(1.0, 7.13) + floor(vWlPos.xz / 61.0) * 3.71);
-                totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, .24) * win * wall * uWlNight * .5;
+                // (issue #237: far away fewer lit and dimmer, and whole 61 m squares dark, so the far city is not an even carpet)
+                float wh = wlHash(wc * vec2(1.0, 7.13) + floor(vWlPos.xz / 61.0) * 3.71), wlD = distance(vWlPos, cameraPosition);
+                float wlShare = .24 * (1.0 - .55 * smoothstep(1200.0, 5000.0, wlD)) * step(.35 * smoothstep(700.0, 2500.0, wlD), wlHash(floor(vWlPos.xz / 61.0) + vec2(5.3, 1.7)));
+                totalEmissiveRadiance += mix(vec3(1.0, .66, .34), vec3(.95, .9, .8), step(.8, fract(wh * 17.0))) * step(wh, wlShare) * win * wall * uWlNight * .5 * (1.0 - .45 * smoothstep(1500.0, 6000.0, wlD));
               }
+              #endif
             }
             #endif
             // At night what is far from you goes dark (only its lit windows and the lamps' light stay): walls, roofs and snow 20 m off
