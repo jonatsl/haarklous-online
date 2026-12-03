@@ -60,7 +60,7 @@ def chunks(x0, s0, x1, s1, size):
 
 def overpass(query, tries=30):
     mail = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'   # (the one that answered best in Dec 2026)
-    urls = (mail, 'https://overpass-api.de/api/interpreter', mail, 'https://overpass.kumi.systems/api/interpreter')
+    urls = (mail, 'https://overpass-api.de/api/interpreter')   # (kumi.systems mostly timed out after 5 minutes)
     for attempt in range(tries):                         # busy servers (504 / 429): wait longer each time, next mirror
         url = urls[attempt % len(urls)]
         try:
