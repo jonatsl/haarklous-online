@@ -6010,7 +6010,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       // Bridge decks (issue #219): the decks whose middle is in this tile are drawn and walked on here (road-bridges.js).
       A.deckFloors = null;
       if (K.RoadBridges && A.R.decks.length) {
-        const mine = A.R.decks.filter(q => {const n = q.p.length / 2, i = Math.floor(n / 2) - (n % 2 ? 0 : 1), mx = (q.p[i * 2] + q.p[Math.min(n - 1, i + 1) * 2]) / 2, ms = (q.p[i * 2 + 1] + q.p[Math.min(n - 1, i + 1) * 2 + 1]) / 2;return ix.at(mx, ms) === A.k;});
+        // (the point halfway along: the same whichever way the next tile's surface runs the deck)
+        const half = q => {const h = q.L / 2;let k = 0;while (k + 2 < q.cum.length && q.cum[k + 1] < h) k++;const f = (h - q.cum[k]) / ((q.cum[k + 1] - q.cum[k]) || 1);return [q.p[k * 2] + (q.p[k * 2 + 2] - q.p[k * 2]) * f, q.p[k * 2 + 1] + (q.p[k * 2 + 3] - q.p[k * 2 + 1]) * f];};
+        const mine = A.R.decks.filter(q => {const [mx, ms] = half(q);return ix.at(mx, ms) === A.k;});
         if (mine.length) {
           const RB = K.RoadBridges.create({T, streets: {...A.R, decks: mine}, ground, toWorld: K.toWorld, toLocal: K.toLocal});
           for (const m of RB.meshes) {m.name = 'Bridges (west)';group.add(m);if (!own.materials.includes(m.material)) own.materials.push(m.material);}
