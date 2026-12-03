@@ -522,6 +522,7 @@
       if (!PoliceCar) PoliceCar = class extends VH.Car {
         constructor(x, z, yaw, k) {
           super(x, z, yaw, 3);this.name = 'police car';this.police = true;this.blue = 0;this.phase = (k * .37) % 1;
+          if (typeof window !== 'undefined' && window.GameDrift) this.drift = window.GameDrift.PROFILES.police;// strong: slides under power (issue #196)
           for (const geo of L.sides) {const m = new T.Mesh(geo, L.mat);this.group.add(m);}
           const base = new T.Mesh(L.base, L.baseMat);base.position.set(0, 1.5, .28);base.castShadow = true;this.group.add(base);
           this.lampA = new T.MeshStandardMaterial({color: 0x1d3fbf, emissive: 0x2a55ff, emissiveIntensity: 0, roughness: .3, metalness: .1});this.lampB = this.lampA.clone();

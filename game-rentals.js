@@ -298,7 +298,7 @@
       for (const d of docks) {const dd = Math.hypot(l.x - d.x, l.s - d.s) - (d.slots - 1) / 2 * SLOT;if (dd < bd) {bd = dd;best = d;}}
       return best;
     }
-    function bikesNear(d) {return ctx.vehicles.filter(v => v.kind === 'bicycle' && Math.abs(v.x - d.centre.x) < 12 && Math.abs(v.z - d.centre.z) < 12);}
+    function bikesNear(d) {return ctx.vehicles.filter(v => v.rental && v.kind === 'bicycle' && Math.abs(v.x - d.centre.x) < 12 && Math.abs(v.z - d.centre.z) < 12);}
     function recount(d) {
       const list = bikesNear(d).map(v => {const l = localOf(v);return {x: l.x, s: l.s, electric: v.electric, inUse: v.active || ctx.inUse(v)};});
       d.count = dockCount(d, list, SLOT);return d.count;

@@ -241,6 +241,11 @@
         case 'hit': burst(500, 1, .4, .002, .15, 'lowpass');break;
         case 'cheer': for (let i = 0; i < 6; i++) tone(rand(300, 700), rand(400, 900), .04, .05, .4, 'sawtooth', t + i * .05);break;
         case 'starter': tone(220, 320, .08, .02, .5, 'square');break;
+        // The pennyboard (issue #195): a push (shoe on the road), the pop of an ollie, landing, a fall.
+        case 'boardPush': burst(700, .8, .18, .02, .16, 'lowpass');burst(2400, .7, .05, .01, .1);break;
+        case 'boardPop': tone(900, 500, .12, .001, .05, 'triangle');burst(1800, 3, .25, .001, .04);burst(220, 1, .25, .002, .08, 'lowpass');break;
+        case 'boardLand': burst(300, .9, .35, .002, .14, 'lowpass');burst(2200, 2, .12, .001, .05);break;
+        case 'boardFall': burst(400, .7, .45, .003, .3, 'lowpass');burst(1500, .8, .2, .01, .35);tone(160, 70, .2, .003, .25);break;
         case 'coin': tone(1320, 1320, .12, .004, .12, 'triangle');tone(1760, 1760, .12, .004, .3, 'triangle', t + .09);break;
         case 'register': tone(2400, 2400, .08, .003, .08, 'square');tone(2400, 2400, .08, .003, .08, 'square', t + .14);burst(260, .8, .4, .004, .2, 'lowpass', t + .35);break;
         case 'alarm': for (let i = 0; i < 6; i++) tone(i % 2 ? 1500 : 1900, i % 2 ? 1500 : 1900, .12, .004, .16, 'square', t + i * .18);break;
@@ -315,7 +320,9 @@
       if (kind === 'heli') return heliEngine();
       if (kind === 'drone') return droneMotors();
       if (kind === 'emotor') return eMotor();
-      const spec = {bike: {cyl: 4, idle: 1300, max: 11500, tone: 1, gain: .22}, car: {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16}, excavator: {cyl: 4, idle: 900, max: 2100, tone: .45, gain: .2}, plane: {cyl: 4, idle: 700, max: 2750, tone: .85, gain: .22}, diesel: {cyl: 6, idle: 650, max: 2200, tone: .4, gain: .22}}[kind] || {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16};
+      if (kind === 'squeal') return squeal();
+      if (kind === 'board') return boardRoll();
+      const spec = {moped: {cyl: 1, idle: 1800, max: 8500, tone: .95, gain: .13}, bike: {cyl: 4, idle: 1300, max: 11500, tone: 1, gain: .22}, car: {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16}, excavator: {cyl: 4, idle: 900, max: 2100, tone: .45, gain: .2}, plane: {cyl: 4, idle: 700, max: 2750, tone: .85, gain: .22}, diesel: {cyl: 6, idle: 650, max: 2200, tone: .4, gain: .22}}[kind] || {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16};
       const t = now(), saw = ctx.createOscillator(), sq = ctx.createOscillator(), sub = ctx.createOscillator();saw.type = 'sawtooth';sq.type = 'square';sub.type = 'sine';
       const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);for (let i = 0; i < 1024; i++) {const x = i / 512 - 1;curve[i] = Math.tanh(x * 3);}shaper.curve = curve;
       const lp = ctx.createBiquadFilter();lp.type = 'lowpass';const g = ctx.createGain();g.gain.value = 0;
@@ -362,6 +369,29 @@
           glide(tG.gain, .012 * rpm, tt, b);glide(tailG.gain, .025 * rpm, tt, a);
         },
         stop() {const tt = now();[slapG, rG, tG, tailG].forEach(g => glide(g.gain, 0, tt, .4));setTimeout(() => {[lfo, tur, tur2, tail, n, rumble].forEach(o => {try {o.stop();} catch {}});[slapG, rG, tG, tailG].forEach(g => {try {g.disconnect();} catch {}});}, 2500);}
+      };
+    }
+    // Tyre squeal (issue #196): narrow-band noise and a wavering tone that follow how hard the tyres slide. set(level 0..1, speed m/s)
+    function squeal() {
+      const t = now(), n = noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), of = ctx.createBiquadFilter(), og = ctx.createGain();
+      bp.type = 'bandpass';bp.frequency.value = 1500;bp.Q.value = 7;g.gain.value = 0;n.connect(bp).connect(g);
+      o.type = 'sawtooth';o.frequency.value = 780;lfo.frequency.value = 6.5;depth.gain.value = 35;lfo.connect(depth).connect(o.frequency);of.type = 'bandpass';of.frequency.value = 1600;of.Q.value = 2;og.gain.value = .35;o.connect(of).connect(og).connect(g);
+      out(g);n.start(t);o.start(t);lfo.start(t);const pace = pacer();
+      return {
+        set(level, speed = 0) {const tt = now(), k = Math.max(.05, pace()), l = Math.max(0, Math.min(1, fin(level)));glide(g.gain, .085 * l * Math.min(1, .4 + l), tt, k);glide(bp.frequency, 1150 + Math.min(900, fin(speed) * 35), tt, k);glide(o.frequency, 700 + Math.min(300, fin(speed) * 12), tt, k);},
+        stop() {const tt = now();glide(g.gain, 0, tt, .08);setTimeout(() => {try {n.stop();o.stop();lfo.stop();} catch {}try {g.disconnect();} catch {}}, 700);}
+      };
+    }
+    // Pennyboard wheels (issue #195): a rumble that rises with the speed and gets rougher on gravel and grass, and the
+    // shoe's scrape while you foot-brake. set(speed m/s, rough 0..1, brake 0..1)
+    function boardRoll() {
+      const t = now(), n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lp.type = 'lowpass';lp.frequency.value = 300;lp.Q.value = .8;g.gain.value = 0;am.gain.value = .7;lfo.type = 'square';lfo.frequency.value = 3;depth.gain.value = .25;lfo.connect(depth).connect(am.gain);n.connect(lp).connect(am).connect(g);out(g);
+      const s = noise(), hp = ctx.createBiquadFilter(), sg = ctx.createGain();hp.type = 'bandpass';hp.frequency.value = 2200;hp.Q.value = .6;sg.gain.value = 0;s.connect(hp).connect(sg);out(sg);
+      n.start(t);s.start(t);lfo.start(t);const pace = pacer();
+      return {
+        set(speed, rough = 0, brake = 0) {const tt = now(), k = Math.max(.05, pace()), v = Math.max(0, fin(speed)), r = Math.max(0, Math.min(1, fin(rough)));glide(lp.frequency, 180 + v * 45 + r * 900, tt, k);glide(g.gain, Math.min(.16, v * .018) * (1 + r * 1.4), tt, k);glide(lfo.frequency, 1 + v * 1.6, tt, k);glide(sg.gain, Math.min(1, fin(brake)) * Math.min(1, v / 2) * .07, tt, k);},
+        stop() {const tt = now();glide(g.gain, 0, tt, .1);glide(sg.gain, 0, tt, .1);setTimeout(() => {try {n.stop();s.stop();lfo.stop();} catch {}try {g.disconnect();sg.disconnect();} catch {}}, 700);}
       };
     }
     // FPV quad: four slightly detuned motors (whine) plus propeller wash. set(thrust 0..1, level 0..1 = distance from the pilot)
