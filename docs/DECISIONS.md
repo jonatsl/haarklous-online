@@ -145,7 +145,11 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - No blood: a hit rat goes in a puff with a squeak; a shovel hit knocks it out with stars.
 - **Where:** `oddjobs.js`, `oddjobs-data.js`, `tools/make-oddjobs.cjs`, `game-oddjobs.js`, `game-oddjobs-more.js`, `game-main.js` (small hooks), `game-weapons.js` (`buildGun` takes an own weapon object), `game-audio.js` (new small sounds), `controls-data.js`, `game-progress.js`, `game-badges.js`, `style.css`, `index.html`, `tests/oddjobs.test.cjs`, `tests/badges.test.cjs`; docs.
 - **Controls:** no new keys. New uses (situation "Odd jobs"): □ board / sign / pick up / hold to scrub / reload, ✕ take the job, ○ close, R2 the tool (shoot, swing, hold to shovel or sweep), L2 aim the air rifle, L3 run with a tool, R reload, D-pad ← → ↓ and ✕ ○ □ △ at the hot dog stand and for the street musician. "Odd jobs" in How to play.
-- **Checked:** CHECKED
+- **Checked:**
+  - The whole suite once after merging `main` (529 tests pass; 14 new in `tests/oddjobs.test.cjs`, also that every board and job place is inside the map and not in a building). Load check: the game starts, vehicles 12,598, the file 15.0 MB.
+  - In headless Chrome with a faked DualShock 4: the home poster and its prompt; □ opened the board list, ↓ moved, ○ closed it; the Torshov screen; ✕ on the Akerselva board set the waypoint; □ at the sign started the rat hunt; 3 rats shot with R2 and paid (75 kr).
+  - Shovel: 2 rats knocked out with R2, □ put them in the sack, □ at the cargo bike delivered them, 80 kr paid. Leaves cleared to 98 % (200 kr). Graffiti: 6 boxes scrubbed by holding □ (270 kr). Street musician: 85 notes (519 kr). Hot dog stand: one order made with ← and □, served with ✕ (30 kr).
+  - Not tried in the browser: bottles, dog, papers, warden, flyers, Christmas trees, river, removal, cat.
 - **Status:** STATUS
 
 ### 2026-12-03 · No invisible walls across streets (issue #226)

@@ -323,6 +323,11 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
 .ar-mb dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0;font-size:14px}.ar-mb dt{opacity:.65}.ar-mb dd{margin:0}
 .ar-mb .bars{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:13px}.ar-mb .bars i{display:block;height:8px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden}.ar-mb .bars u{display:block;height:100%;background:#f2c23a}
 .ar-mb .sw{display:flex;gap:4px;margin:8px 0}.ar-mb .sw b{width:44px;height:28px;border-radius:5px;border:1px solid rgba(255,255,255,.25)}
+/* Odd jobs (issue #225): the job board's list (the arsenal menu's look), the job's HUD, the street musician's and the hot dog stand's panels. */
+#ojMenu{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,10,13,.55);color:#fff;font-family:system-ui,Segoe UI,Arial,sans-serif;z-index:6}#ojMenu[hidden],#ojHud[hidden],#ojPanel[hidden]{display:none}#ojMenu small.leave{color:#ffd36a}
+#ojHud{position:absolute;left:18px;top:90px;width:min(380px,calc(100% - 36px));display:grid;gap:3px;padding:10px 14px;border-radius:10px;background:var(--card);pointer-events:none;font-size:14px}#ojHud b{font-size:15px;color:#fff}#ojHud small{opacity:.75}
+#ojPanel{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);color:#fff;font-family:system-ui,Segoe UI,Arial,sans-serif;pointer-events:none}#ojPanel canvas{display:block;border-radius:12px}
+#ojPanel.oj-hotdog .ar-m{width:min(560px,92vw)}#ojPanel .oj-p{padding:10px 18px;font-size:15px}#ojPanel .oj-p p{margin:6px 0}#ojPanel .oj-p small{opacity:.75}#ojPanel .oj-p footer{border:0;padding:6px 0 0;font-size:13px;opacity:.8}
 /* Controls in the start screen and the pause menu (issue #198): "I play with", the controls picture, the collapsed "How to play" lists, the cursor. */
 #start .panel,#pause .panel{width:min(780px,calc(100% - 32px))}
 .panel .start-btn{display:block;margin:4px 0 12px}
@@ -1121,12 +1126,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', transit: 'Tram, bus, metro', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
       ['camera', 'In the gallery: press twice to delete the photo'],
       ['vehicle', 'Car: hold for the handbrake – steer and the back slides out (drift)'],
@@ -1147,6 +1153,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
       ['foot', 'Tap: crouch · hold: lie prone'],
       ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
       ['skydive', 'Back to your seat · freefall: back loop'],
@@ -1159,6 +1166,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
       ['board', 'Step off · hold: step off and pick it up'],
       ['camera', 'Open the gallery'],
@@ -1180,6 +1188,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
       ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
       ['camera', 'Put it away'],
       ['air', 'Jumper in the Caravan: the game\'s pilot flies you up'],
@@ -1209,6 +1218,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['look', 'The next section'],
       ['menu', 'Pause menu: badges, the photo hunt and best scores']]},
     {id: 'l2', glyph: 'L2', name: 'L2', uses: [
+      ['oddjobs', 'Air rifle (rat hunt): aim'],
       ['camera', 'Raise the camera or binoculars to your eyes'],
       ['vehicle', 'Brake, reverse'],
       ['board', 'Foot brake'],
@@ -1223,6 +1233,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['foot', 'Hangboard: hold L2 + R2 to hang'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
       ['foot', 'Hold to run · by the fire: have a beer'],
       ['camera', 'Take a photo'],
       ['vehicle', 'Throttle, pedal'],
@@ -1236,6 +1247,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
       ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
+      ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
       ['foot', 'Run on / off (until you stop)'],
       ['kayak', 'Hold: sprint'],
       ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
@@ -1266,15 +1278,15 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     {id: 'down', glyph: 'D-pad ↓', name: 'D-pad down', uses: [
       ['foot', 'Your bag'], ['camera', 'Zoom out (raised)'],
       ['paintball', 'Choose your team'], ['prophunt', 'Admin: fewer rounds'],
-      ['look', 'The next item'], ['menu', 'Move down']]},
+      ['look', 'The next item'], ['oddjobs', 'Hot dog stand: start the hot dog again'], ['menu', 'Move down']]},
     {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
       ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
-      ['look', 'The colour before'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
+      ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
     {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
       ['foot', 'Phone: jobs, the nearest e-scooter and city bike dock, licences'], ['vehicle', 'Phone (taxi job)'], ['camera', 'Gallery: the next photo'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
-      ['look', 'The next colour'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
+      ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
       ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
       ['vehicle', 'Steer'],
@@ -1309,7 +1321,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
     KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive'], ['skijump', 'In the air: lean forward']]},
     KeyE: {label: 'E', pad: 'square'},
-    KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
+    KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['oddjobs', 'Air rifle: reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
     KeyT: {label: 'T', uses: [['foot', 'Write a chat message']]},
     KeyY: {label: 'Y', pad: 'share'},
     KeyO: {label: 'O', uses: [['foot', 'The feed (opens the pause menu)'], ['menu', 'Pause menu: the feed']]},
@@ -1423,6 +1435,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     {id: 'magic', title: 'Magic (Sopp-Sigvald)', items: [
       ['Magic', 'The mushroom wizard on the corner by Kniwi Storgata (🍄) teaches four powers, one for each mushroom hunt once enough of Storgata trusts you · R1 casts the chosen power, D-pad ← chooses[[|, keyboard 1–4 casts one directly]] · Svev (levitation): hold to float up to 3 m, let go to sink slowly · Glimt (blink): up to 8 m the way you look · Vindkast (gust): pushes a parked car, motorcycle or e-scooter and scares pigeons · Lyskule (light orb): on / off, lights the dark (the catacombs too) · the bar is your mana; powers work on foot, not in the mission, at paintball, in the timed run or in a vehicle']]},
     {id: 'money', title: 'Jobs, shops and money', items: [
+      ['Odd jobs', 'Job boards round the city (posters, poster columns, park boards and screens; 📋 on the map) · □ at a board opens its list, ✕ takes a job and sets a waypoint to its sign, □ at the sign starts it · fifteen jobs: rat hunt with an air rifle (R2 shoot, L2 aim, □ reload) or a shovel (R2 swing, □ put the rat in the sack, bring it to the cargo bike), bottles, dog walking, papers, parking tickets, graffiti, flyers, Christmas trees, snow or leaves (hold R2), river rubbish by kayak, removal boxes, a lost cat, street music (✕ ○ □ △ in time), hot dogs (← lompe, → bread, □ ketchup, ○ mustard, △ onions, ✕ serve) · with a tool in your hands L3 runs · you are paid when the job ends'],
       ['Jobs', 'Phone (D-pad → / P) or the JOBB signs by Joker and Kiwi · Delivery: □ picks up the order at the café or shop, □ hands it over at the street door (the waypoint shows the way; faster = more money, late = much less) · Taxi: in a car as the driver, turn on taxi, stop beside the waiting passenger, drive them to their address – smooth and fast earns a tip; crashes, harsh braking, wrong turns and drinking cost it · a friend riding along gets half'],
       ['Shops', 'Joker and Kiwi at their real places: □ takes an item, pay at the till, □ at the machine returns empty bottles (2 kr each) · D-pad ↓ opens your bag · money: missions, jobs, disc golf, petanque, bottle deposit, new badges'],
       ['Flats', 'Flats are for sale in the eight stairwells round Haarklous plass and in 50 real buildings round the city, most of them in central Oslo (the green TIL SALGS signs beside the doors; the green ⌂ on the map – point at it or put the cross on it for the price) · □ on a stairwell flat’s door opens it for a look · a city flat: go in at its street door, then □ on the lift or the stair door takes you up (and back down) · □ on the sign: buy it with the money you have earned (you need an account, pause menu → Account) · a bought flat is yours alone: your name is on the door, only you unlock it, and it is on your map · one flat each; □ on your sign sells it again for 80 % · □ on a sign → All flats for sale: pick one for a waypoint'],
@@ -8259,6 +8272,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         case 'harmonica': for (let i = 0; i < 6; i++) {const f = [392, 440, 494, 440, 392, 523][i];tone(f, f, .06, .03, .22, 'sawtooth', t + i * .2);tone(f * 2, f * 2, .03, .03, .2, 'square', t + i * .2);}break;
         case 'bark': for (let i = 0; i < 2; i++) {tone(520, 260, .16, .005, .09, 'sawtooth', t + i * .22);burst(900, 2, .12, .002, .06, 'bandpass', t + i * .22);}break;
         case 'flap': for (let i = 0; i < 10; i++) burst(rand(700, 1600), 1.2, .09, .004, .05, 'bandpass', t + i * rand(.03, .07));break;
+        // The odd jobs (issue #225): a rat's squeak, a cat's meow, the air rifle, a shovel's bonk and swish, a puff, a thrown paper, scrubbing.
+        case 'squeak': for (let i = 0; i < 2; i++) tone(rand(2600, 3400), rand(3600, 4400), .05, .004, .07, 'triangle', t + i * rand(.08, .12));break;
+        case 'meow': tone(520, 760, .07, .08, .25, 'sawtooth');tone(760, 430, .06, .02, .35, 'sawtooth', t + .3);burst(1400, 2, .03, .05, .5, 'bandpass');break;
+        case 'airgun': burst(2600, .8, .3, .001, .06, 'highpass');burst(700, 1.2, .18, .002, .05);tone(900, 300, .06, .001, .04, 'triangle');break;
+        case 'bonk': tone(420, 160, .3, .002, .16, 'triangle');burst(900, 1.5, .25, .002, .08, 'lowpass');tone(1900, 1500, .05, .002, .2, 'sine', t + .02);break;
+        case 'swish': burst(1500, .7, .16, .03, .16, 'bandpass');break;
+        case 'puff': burst(900, .6, .2, .01, .3, 'lowpass');burst(3000, .8, .06, .02, .2, 'highpass');break;
+        case 'paper': burst(2200, .8, .14, .01, .12, 'bandpass');burst(400, 1, .1, .003, .06, 'lowpass', t + .5);break;
+        case 'scrub': for (let i = 0; i < 3; i++) burst(rand(2500, 4200), 1.5, .07, .01, .06, 'bandpass', t + i * .07);break;
+        case 'pluck': {const f = opts.freq || 330;tone(f, f * .995, .14, .003, .7, 'triangle');tone(f * 2, f * 1.99, .04, .003, .35, 'sine');}break;
         case 'mushroom': tone(1320, 1980, .07, .005, .25, 'sine');tone(1760, 2640, .05, .005, .3, 'sine', t + .08);break;
         case 'learn': for (let i = 0; i < 8; i++) tone(440 * Math.pow(2, i / 4), 440 * Math.pow(2, i / 4) * 1.02, .06, .02, .6, 'sine', t + i * .07);burst(5000, 1, .08, .3, .8, 'highpass', t + .2);break;
         case 'levitate': tone(300, 620, .07, .2, .7, 'sine');burst(2200, .6, .06, .25, .6, 'bandpass');break;
@@ -10523,8 +10546,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   // haarklous-look-v1 (issue #197): your look (hair, beard, clothes …) and the clothes you have bought (game-look.js).
   // haarklous-skijump-v1 (issue #193): your ski jumps in Holmenkollbakken (the longest, the top 10, how many, today's longest).
   // haarklous-slalom-v1 (issue #194): your slalom and giant slalom runs in Grefsenkleiva (the best, the top 10, how many, today's best).
+  // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -10549,6 +10573,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
+      if (k === 'haarklous-oddjobs-v1') {if (Object.keys(plain(obj(t).done)).length) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
       if (k === 'haarklous-licences-v1') {const l = obj(t);if (Object.keys(plain(l.have)).length || Object.keys(plain(l.theory)).length) return true;continue;}
@@ -10612,6 +10637,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     'haarklous-slalom-v1': (a, b) => {
       const SS = (typeof window === 'undefined' ? globalThis : window).SkiSlope, x = obj(a), y = obj(b);
       return JSON.stringify(SS ? SS.merge(x, y) : num(y.runs) > num(x.runs) ? y : x);
+    },
+    // Odd jobs (oddjobs.js merge): the better best of each job, the larger counts.
+    'haarklous-oddjobs-v1': (a, b) => {
+      const OJ = (typeof window === 'undefined' ? globalThis : window).OddJobs, x = obj(a), y = obj(b);
+      return JSON.stringify(OJ ? OJ.merge(x, y) : num(y.kr) > num(x.kr) ? y : x);
     },
     // The tunnels: what either has seen, every hatch opened, every duck found.
     'haarklous-underground-v1': (a, b) => {
@@ -20046,7 +20076,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   // The weapon stands along -z (the muzzle), +y up, the origin at the pistol grip. A few boxes and tubes in its real size.
   const GUN_MATS = new Map();
   function buildGun(T, id) {
-    const w = weapon(id), g = new T.Group();g.name = w.name;
+    const w = typeof id === 'object' && id ? id : weapon(id), g = new T.Group();g.name = w.name;// (an own weapon object too: the odd jobs' air rifle, issue #225)
     // One material per colour for all the weapons (so a wall of them merges into a few meshes).
     const M = (color, rough = .5, metal = .4) => {const k = `${color}/${rough}/${metal}`;if (!GUN_MATS.has(k)) GUN_MATS.set(k, new T.MeshStandardMaterial({color, roughness: rough, metalness: metal}));return GUN_MATS.get(k);};
     const steel = M(0x1b1d20, .42, .6), poly = M(w.tan ? 0x8a7650 : 0x222427, .7, .1), wood = M(0x6b4423, .6, 0), light = M(0x9aa0a6, .3, .8);
@@ -22423,6 +22453,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {id: 'places-10', icon: '🛍️', name: 'Out and about', how: 'Walk into 10 different shops, cafés, pubs or public buildings.', kr: 100, test: f => !!f.records.marks?.['places-10']},
     {id: 'places-30', icon: '🏙️', name: 'Knows the town', how: 'Walk into 30 different shops, cafés, pubs or public buildings.', kr: 250, test: f => !!f.records.marks?.['places-30']},
     {id: 'places-all', icon: '🗝️', name: 'Been everywhere', how: 'Walk into every shop, café, pub and public building you can enter.', kr: 1000, test: f => !!f.records.marks?.['places-all']},
+    {id: 'oddjob-first', icon: '📋', name: 'Odd-job man', how: 'Finish a job from a job board (posters and screens round the city).', kr: 50, test: f => !!f.records.marks?.['oddjob-first']},
+    {id: 'oddjob-five', icon: '🧰', name: 'Jack of all trades', how: 'Do five different odd jobs from the job boards.', kr: 200, test: f => !!f.records.marks?.['oddjob-five']},
+    {id: 'oddjob-all', icon: '🏅', name: 'Did every job in town', how: 'Do all fifteen odd jobs from the job boards (the Christmas trees only in December).', kr: 1000, test: f => !!f.records.marks?.['oddjob-all']},
+    {id: 'oddjob-rats', icon: '🐀', name: 'Pied Piper of Akerselva', how: 'Catch 50 rats by Akerselva, with the air rifle or the shovel.', kr: 300, test: f => !!f.records.marks?.['oddjob-rats']},
     {id: 'inner', icon: '🎾', name: 'The inner game', how: 'Open The Inner Game of Tennis at Deichman Grünerløkka.', kr: 150, hidden: true, test: f => !!f.records.marks?.inner}
   ];
   const shown = (got = {}) => BADGES.filter(b => !b.hidden || got[b.id]);
@@ -38267,6 +38301,1446 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   }
   return {create, deliveryTerms, deliveryPay, taxiFare, expectedTaxiS, Mood, WrongWay, orderFor, ORDERS, ROAD};
 });
+</script><script>/* Generated by tools/make-oddjobs.cjs (issue #225). The job boards and where the odd jobs happen, from the game's own map data
+ * (OpenStreetMap contributors, ODbL; Kartverket). Local metres: x east, s south of Haarklous plass; yaw 0 faces south (+s).
+ * boards: [id, kind (poster | column | board | screen), x, s, yaw]. jobs: see OddJobs.JOBS in oddjobs.js. */
+(function (root) {const data = {"boards":[["home","poster",12.7,8,2.5],["torshov","screen",-671.5,175,1.14],["torshovparken","board",-392.6,330.1,0.21],["sandaker","column",-423.4,-300.5,-2.27],["akerselva","board",-1308.1,1361.3,1.59],["birkelunden","column",-954,1124,-1.56],["olafryes","screen",-977.3,1516.5,1.6],["schous","poster",-949.7,1765.1,1.58],["sofienberg","column",-691,1506,2.68],["carlberner","screen",9.6,1096.4,-1.95],["youngstorget","poster",-1495.3,2416.5,-2.31],["jernbanetorget","screen",-1448.2,2732.9,-2.01],["storo","screen",106,-905,1.81],["nydalen","column",-576.9,-1450.8,1.9],["majorstuen","screen",-3385,794.7,0.66],["bekkestua","screen",-10404.5,2123,-0.89]],"jobs":{"rat-rifle":{"start":[-1323.3,1197.5],"t":[2560,3000]},"rat-shovel":{"start":[-1242.4,1707.4],"yaw":3.08,"t":[3180,3700]},"pant":{"start":[-700,1470],"spots":[[-642.1,1508.4],[-755.4,1501.1],[-644.7,1519.8],[-739.6,1455.4],[-630.5,1484.4],[-749.8,1531.8],[-687.7,1451.9],[-646.9,1532.6],[-668.7,1502],[-715.6,1572],[-713.5,1564.4],[-659.2,1553.8],[-727.2,1497.8],[-663.9,1563.5],[-711.9,1472.7],[-714.5,1440.3],[-627,1532],[-718,1510.3],[-671.8,1493.4],[-746.3,1541.8],[-662.1,1508.4],[-627,1524.5],[-663.4,1451.2],[-641.7,1489.4]]},"dog":{"door":345,"spots":[[-377.7,331.6],[-456.8,322.3],[-323.3,368.8],[-485.9,347.1]]},"paper":{"start":[-639.9,166.5]},"warden":{"start":[-1000,1300]},"graffiti":{"start":[-925,1712.5],"spots":[[-946.5,1636.5,1.59],[-839.2,1706.2,1.6],[-989.4,1642,2.53],[-903.3,1663.2,3.13],[-987.9,1737.4,-1.06],[-842.1,1770.4,0.52]]},"flyers":{"start":[-1525,2405],"spots":[[-1526,2400],[-1531.8,2406.9],[-1523.5,2387],[-1526.6,2424.3],[-1522.4,2412.1],[-1529,2387.5],[-1518.4,2381.5],[-1534.6,2424.3],[-1548.4,2401.1],[-1527.7,2404.3],[-1514.6,2394.9],[-1504,2396.2]]},"xmas":{"start":[-960.2,1132],"yaw":-1.56},"clear":{"start":[25.8,27.4],"strip":[31.65,22.97,-0.57,0.82,-0.82,-0.57,14,2.5],"from":4.16},"river":{"rack":1,"t":[2300,4300]},"removal":{"start":[-477.5,-235.8]},"cat":{"door":27,"spots":[[-196.1,68.9],[-192.2,101],[-216.5,63.6],[-171.9,61.3],[-171.7,106.5],[-187.7,40.2]]},"music":{"start":[-1010,1500]},"hotdog":{"start":[-3389.2,792.1],"yaw":0.66}}};if (typeof module === 'object' && module.exports) module.exports = data;else root.ODDJOBS = data;})(typeof window === 'undefined' ? globalThis : window);
+</script><script>/* Odd jobs (issue #225): fifteen small jobs at real places, offered on job boards round the city (paper posters on walls,
+ * poster columns, notice boards in parks and digital screens at stops). This file is the pure part (Node-tested): the job
+ * list, which board shows which jobs, the pay of each job, the shared shift (offer → start → progress → finish → pay, a time
+ * limit, the best shift), what is saved, and the small games' rules (the rats, the rhythm of the street musician, hot dog
+ * orders, the snow / leaves grid, the dog's lead).
+ * The game part is game-oddjobs.js (GameOddJobs); the places come from oddjobs-data.js (tools/make-oddjobs.cjs).
+ * OddJobs.{JOBS, BOARDS, job(id), boardJobs(id), PAY, Shift, record(save, result), merge(a, b), marks(save), RatPack, song,
+ *   judge, Order, Grid, lead, KEY}
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.OddJobs = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const KEY = 'haarklous-oddjobs-v1';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // ---------- The jobs ----------
+  // time: the shift's time limit (s). no: the Norwegian title on the poster. pay: what the poster says.
+  const JOBS = [
+    {id: 'rat-rifle', icon: '🐀', name: 'Rat hunt with an air rifle', no: 'ROTTEJAKT', where: 'Akerselva by Nedre Foss', pay: '25 kr a rat', time: 120,
+      text: 'Grünerløkka has more rats than people. You get an air rifle: shoot as many as you can along the river in two minutes. Rats only, please – not the ducks.'},
+    {id: 'rat-shovel', icon: '🪣', name: 'Rat catcher with a shovel', no: 'ROTTEFANGER', where: 'Akerselva by Vulkan', pay: '40 kr a rat delivered', time: 240,
+      text: 'Old school. Find them (listen for the squeaks), bonk them with the shovel, put them in the sack and bring it to Rotte-Ragnar\'s cargo bike. They are only knocked out. Probably.'},
+    {id: 'pant', icon: '🍾', name: 'Bottle collector', no: 'PANT', where: 'Sofienbergparken', pay: '2 kr a can, 3 kr a big bottle', time: 180,
+      text: 'After a sunny day the park is full of empties. Pick them up and feed them to the bottle machine by the park before the park keeper beats you to it.'},
+    {id: 'dog', icon: '🐕', name: 'Dog walker', no: 'HUNDELUFTER', where: 'Torshovparken', pay: '150 kr + a tip', time: 300,
+      text: 'Bamse needs a walk round the park: four smelly spots he must sniff. He pulls. He sees squirrels. Pick up what he leaves behind.'},
+    {id: 'paper', icon: '🗞️', name: 'Paper round', no: 'AVISBUD', where: 'Torshov', pay: '15 kr a paper, 10 kr more on the doorstep', time: 240,
+      text: 'Ten papers, ten doors, four minutes. Take a bike or a scooter: ride past the door and the paper flies (on foot: □). Closer is better.'},
+    {id: 'warden', icon: '🅿️', name: 'Parking warden', no: 'PARKERINGSVAKT', where: 'Thorvald Meyers gate, Grünerløkka', pay: '60 kr a ticket', time: 240,
+      text: 'Six cars round here have parked too long. Find them and write a ticket (□ at the car). The device beeps faster when you are close. Wrong car? Awkward.'},
+    {id: 'graffiti', icon: '🧽', name: 'Graffiti cleaner', no: 'TAGG-VASK', where: 'Schous plass', pay: '45 kr a box', time: 240,
+      text: 'The grey utility boxes round Schous plass are covered in tags again. Hold □ and scrub them clean.'},
+    {id: 'flyers', icon: '📣', name: 'Flyer hand-out', no: 'FLYGEBLADER', where: 'Youngstorget', pay: '12 kr a flyer taken', time: 120,
+      text: 'A new kebab place opens. Give flyers to people on the square (□ close to someone). Most say "nei takk".'},
+    {id: 'xmas', icon: '🎄', name: 'Christmas tree seller', no: 'JULETRESALG', where: 'Birkelunden', pay: 'a share of each tree', time: 240, season: 'dec',
+      text: 'December in Birkelunden. Customers want a small, a medium or a big tree: take the right one from the rack (□) and hand it over (□).'},
+    {id: 'clear', icon: '❄️', name: 'Snow shoveller / leaf sweeper', no: 'MÅKING', where: 'By Haarklous plass', pay: 'up to 200 kr', time: 120,
+      text: 'The housing co-op wants the pavement clear: snow when there is snow, leaves when there is not. Hold R2 and walk over it.'},
+    {id: 'river', icon: '🛶', name: 'River clean-up by kayak', no: 'RYDD AKERSELVA', where: 'Akerselva from Sagene', pay: '30 kr a piece', time: 600,
+      text: 'Take a kayak at the Sagene rack and fish out the rubbish on the way down: bottles, bags, a traffic cone and of course an e-scooter. Paddle into a piece to take it.'},
+    {id: 'removal', icon: '📦', name: 'Removal helper', no: 'FLYTTEHJELP', where: 'Sandaker', pay: '35 kr a box', time: 300,
+      text: 'The van driver went home. Eight boxes on the pavement, the new flat is round the corner. Do not run with the one that says GLASS.'},
+    {id: 'cat', icon: '🐈', name: 'Find the lost cat', no: 'SAVNET: PUSUR', where: 'Torshov', pay: '300 kr reward', time: 300,
+      text: 'Pusur ran off. He hides under bushes and meows when you are near. He is fast the first time. Bring him home.'},
+    {id: 'music', icon: '🎸', name: 'Street musician', no: 'GATEMUSIKANT', where: 'Olaf Ryes plass', pay: 'what people throw in the case', time: 60,
+      text: 'One minute, one song. Press the buttons in time (✕ ○ □ △) and people throw coins in your guitar case. Play badly and they throw nothing.'},
+    {id: 'hotdog', icon: '🌭', name: 'Hot dog stand', no: 'PØLSEBOD', where: 'Majorstuen', pay: '20 kr a hot dog + tips', time: 180,
+      text: 'Majorstuen is hungry. Bread or lompe, ketchup, mustard, onions – make it the way they ask, fast.'}
+  ];
+  const BY_ID = Object.fromEntries(JOBS.map(j => [j.id, j]));
+  const job = id => BY_ID[id] || null;
+  // The two older jobs (issue #56) can be taken from the boards too.
+  const OLD = {delivery: {id: 'delivery', icon: '🛵', name: 'Food delivery', where: 'Cafés and shops round Torshov', pay: '35 kr + 7 kr per 100 m', text: 'Pick up orders and bring them to street doors before the time runs out.'},
+    taxi: {id: 'taxi', icon: '🚕', name: 'Taxi driver', where: 'Any car (class B)', pay: 'the fare + tips', text: 'Turn on taxi in a car and drive people where they want to go. Smooth driving earns tips.'}};
+  // ---------- The boards (places in oddjobs-data.js) ----------
+  // jobs: what the board offers ('all' = every job). Some jobs are only on some boards, so it pays to look around.
+  const BOARDS = {
+    home: {name: 'Haarklous plass', jobs: ['clear', 'cat', 'dog', 'paper', 'rat-rifle', 'delivery', 'taxi']},
+    torshov: {name: 'Torshov (tram stop)', jobs: ['paper', 'dog', 'cat', 'removal', 'rat-shovel', 'delivery']},
+    torshovparken: {name: 'Torshovparken', jobs: ['dog', 'cat', 'clear', 'pant']},
+    sandaker: {name: 'Sandaker senter', jobs: ['removal', 'paper', 'warden', 'river']},
+    akerselva: {name: 'Akerselva – turvei', jobs: ['rat-rifle', 'rat-shovel', 'river', 'pant']},
+    birkelunden: {name: 'Birkelunden', jobs: ['xmas', 'warden', 'music', 'rat-shovel']},
+    olafryes: {name: 'Olaf Ryes plass (tram stop)', jobs: ['music', 'warden', 'graffiti', 'rat-rifle', 'xmas']},
+    schous: {name: 'Schous plass', jobs: ['graffiti', 'music', 'flyers', 'rat-shovel']},
+    sofienberg: {name: 'Sofienbergparken', jobs: ['pant', 'graffiti', 'dog', 'xmas']},
+    carlberner: {name: 'Carl Berners plass', jobs: ['removal', 'pant', 'warden', 'delivery', 'taxi']},
+    youngstorget: {name: 'Youngstorget', jobs: ['flyers', 'music', 'graffiti', 'hotdog']},
+    jernbanetorget: {name: 'Jernbanetorget (big screen)', jobs: 'all'},
+    storo: {name: 'Storo', jobs: ['removal', 'river', 'hotdog', 'taxi']},
+    nydalen: {name: 'Nydalen', jobs: ['river', 'rat-rifle', 'paper', 'music']},
+    majorstuen: {name: 'Majorstuen', jobs: ['hotdog', 'flyers', 'music', 'taxi']},
+    bekkestua: {name: 'Bekkestua', jobs: ['hotdog', 'rat-rifle', 'xmas', 'taxi']}
+  };
+  const boardJobs = id => {const b = BOARDS[id];if (!b) return [];return b.jobs === 'all' ? [...JOBS.map(j => j.id), 'delivery', 'taxi'] : b.jobs.slice();};
+  // Christmas trees are sold from the 1st to the 24th of December.
+  const inSeason = (j, date = new Date()) => !j.season || (date.getMonth() === 11 && date.getDate() <= 24);
+
+  // ---------- Pay ----------
+  const TREES = {small: {name: 'small', h: 1.2, price: 299}, medium: {name: 'medium', h: 1.8, price: 449}, big: {name: 'big', h: 2.4, price: 699}};
+  const PAY = {
+    ratRifle: n => n * 25 + (n >= 10 ? 50 : 0),
+    ratShovel: n => n * 40,
+    pant: (cans, bottles) => cans * 2 + bottles * 3,
+    // 150 kr, a tip from the dog's mood (0–100) up to 100 kr; poo left on the grass costs 40 kr of it each.
+    dog: (mood, pooLeft = 0, late = false) => late ? 75 : 150 + Math.max(0, Math.round(clamp(mood, 0, 100) - 40 * pooLeft)),
+    paper: (n, steps) => n * 15 + steps * 10,
+    warden: n => n * 60,
+    graffiti: n => n * 45,
+    flyers: n => n * 12,
+    xmas: size => Math.round(TREES[size].price * .2),
+    clear: frac => frac >= .98 ? 200 : Math.round(clamp(frac, 0, 1) * 180 / 5) * 5,
+    river: (n, all = false) => n * 30 + (all ? 100 : 0),
+    removal: (ok, broken = 0) => Math.max(0, ok * 35 - broken * 50),
+    cat: late => late ? 150 : 300,
+    hotdog: (seconds) => 20 + Math.max(0, Math.round(10 - seconds / 2))
+  };
+
+  // ---------- A shift: the same for every job ----------
+  class Shift {
+    constructor(j, opts = {}) {
+      this.job = typeof j === 'string' ? job(j) : j;this.id = this.job.id;this.t = 0;this.limit = opts.limit ?? this.job.time;this.n = 0;this.kr = 0;this.extra = 0;this.over = false;this.timeUp = false;this.why = '';
+    }
+    get left() {return Math.max(0, this.limit - this.t);}
+    // One more done (n), and what it pays (kr).
+    add(n = 1, kr = 0) {if (this.over) return 0;this.n += n;this.kr += kr;return kr;}
+    // -> true once, when the time runs out.
+    tick(dt) {if (this.over) return false;this.t += dt;if (!this.timeUp && this.t >= this.limit) {this.timeUp = true;return true;}return false;}
+    finish(why = 'done') {if (this.over) return null;this.over = true;this.why = why;return {id: this.id, n: this.n, kr: Math.round(this.kr), t: Math.round(this.t), why};}
+  }
+  // ---------- What is saved: the best shift (kr) of each job, shifts done, things done, the total earned ----------
+  const plain = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const num = v => Number.isFinite(+v) ? +v : 0;
+  const fresh = () => ({v: 1, best: {}, done: {}, items: {}, kr: 0});
+  function load(text) {let o = null;try {o = JSON.parse(text);} catch {}o = plain(o);return {v: 1, best: {...plain(o.best)}, done: {...plain(o.done)}, items: {...plain(o.items)}, kr: num(o.kr)};}
+  // result from Shift.finish -> {best: true when it beat the old best (a shift that earned nothing never does)}
+  function record(save, r) {
+    if (!r) return {best: false};
+    const old = num(save.best[r.id]), best = r.kr > 0 && r.kr > old;
+    if (best) save.best[r.id] = r.kr;
+    if (r.kr > 0 || r.n > 0) save.done[r.id] = num(save.done[r.id]) + 1;
+    save.items[r.id] = num(save.items[r.id]) + r.n;save.kr = num(save.kr) + r.kr;
+    return {best, old};
+  }
+  // Two copies (another PC, or a browser's progress moving into an account): the better best, the larger counts.
+  function merge(a, b) {
+    const x = load(typeof a === 'string' ? a : JSON.stringify(a || {})), y = load(typeof b === 'string' ? b : JSON.stringify(b || {})), max = (p, q) => {const o = {...q, ...p};for (const k of Object.keys(q)) if (k in p) o[k] = Math.max(num(p[k]), num(q[k]));return o;};
+    return {v: 1, best: max(x.best, y.best), done: max(x.done, y.done), items: max(x.items, y.items), kr: Math.max(x.kr, y.kr)};
+  }
+  // Badges (game-badges.js reads records.marks): the first job, five different jobs, every job, 50 rats.
+  function marks(save) {
+    const kinds = JOBS.filter(j => num(save.done[j.id]) > 0).length, rats = num(save.items['rat-rifle']) + num(save.items['rat-shovel']), out = [];
+    if (kinds >= 1) out.push('oddjob-first');if (kinds >= 5) out.push('oddjob-five');if (kinds >= JOBS.length) out.push('oddjob-all');if (rats >= 50) out.push('oddjob-rats');
+    return out;
+  }
+
+  // ---------- Rats: hide in holes and bushes along the bank, come out, sniff about, run from you ----------
+  // holes [{x, s}] (local metres, on the bank); hunters [{x, s}]; rnd() 0..1. A rat: {x, s, mode: 'hide' | 'out' | 'flee' |
+  // 'stunned' | 'gone', hole, to: {x, s}, t (seconds left in this mode), yaw, speed}. Events: {kind: 'out' | 'hide' | 'squeak' | 'wake', i}.
+  class RatPack {
+    constructor({holes, n = 8, rnd = Math.random, run = 3.6, walk = .9, fear = 7, maxOut = 5, links = 22}) {
+      this.holes = holes;this.rnd = rnd;this.run = run;this.walk = walk;this.fear = fear;this.maxOut = maxOut;this.links = links;
+      this.rats = [];for (let i = 0; i < n; i++) {const h = Math.floor(rnd() * holes.length);this.rats.push({x: holes[h].x, s: holes[h].s, mode: 'hide', hole: h, to: null, t: .5 + rnd() * 4, yaw: rnd() * 6.28, speed: 0});}
+    }
+    get out() {return this.rats.filter(r => r.mode === 'out' || r.mode === 'flee').length;}
+    near(h, r) {const H = this.holes[h];return this.holes.map((q, i) => i).filter(i => i !== h && Math.hypot(this.holes[i].x - H.x, this.holes[i].s - H.s) < r);}
+    step(dt, hunters = []) {
+      const ev = [], R = this.rnd;
+      this.rats.forEach((r, i) => {
+        if (r.mode === 'gone') return;
+        let th = null, td = Infinity;for (const h of hunters) {const d = Math.hypot(h.x - r.x, h.s - r.s);if (d < td) {td = d;th = h;}}
+        r.t -= dt;
+        if (r.mode === 'stunned') {if (r.t <= 0) {r.mode = 'flee';r.to = this.away(r, th);ev.push({kind: 'wake', i});}r.speed = 0;return;}
+        if (r.mode === 'hide') {
+          r.speed = 0;
+          // Out again when it is time, nobody is close to the hole, and not too many are out; maybe through another hole.
+          if (r.t <= 0) {
+            const nb = this.near(r.hole, this.links), h = nb.length && R() < .5 ? nb[Math.floor(R() * nb.length)] : r.hole, H = this.holes[h];
+            const close = hunters.some(q => Math.hypot(q.x - H.x, q.s - H.s) < this.fear * .8);
+            if (close || this.out >= this.maxOut) r.t = 1 + R() * 2;
+            else {r.hole = h;r.x = H.x;r.s = H.s;r.mode = 'out';r.t = 4 + R() * 6;r.to = this.wander(r);ev.push({kind: 'out', i});}
+          }
+          return;
+        }
+        // Out: scared by a hunter close by → flee to a hole away from them.
+        if (r.mode === 'out' && td < this.fear) {r.mode = 'flee';r.to = this.away(r, th);ev.push({kind: 'squeak', i});}
+        const speed = r.mode === 'flee' ? this.run : this.walk;
+        if (r.mode === 'out' && r.t <= 0) {
+          // Time to go: to another hole (and in), or wander on.
+          if (R() < .45) {const nb = this.near(r.hole, this.links);if (nb.length) {r.mode = 'flee';const h = nb[Math.floor(R() * nb.length)];r.to = {x: this.holes[h].x, s: this.holes[h].s, hole: h};}} else r.to = this.wander(r);
+          r.t = 3 + R() * 5;
+        }
+        const dx = r.to.x - r.x, ds = r.to.s - r.s, d = Math.hypot(dx, ds);
+        if (d < .15) {
+          if (r.to.hole !== undefined) {r.hole = r.to.hole;r.x = r.to.x;r.s = r.to.s;r.mode = 'hide';r.t = 3 + R() * 6;r.speed = 0;ev.push({kind: 'hide', i});return;}
+          r.to = this.wander(r);r.speed = 0;
+          return;
+        }
+        const k = Math.min(d, speed * dt);r.x += dx / d * k;r.s += ds / d * k;r.yaw = Math.atan2(dx, ds);r.speed = speed;
+      });
+      return ev;
+    }
+    // A spot within 3 m of its hole to sniff at (along the bank: between the hole and its neighbours).
+    wander(r) {
+      const H = this.holes[r.hole], nb = this.near(r.hole, this.links), o = nb.length ? this.holes[nb[Math.floor(this.rnd() * nb.length)]] : H, k = this.rnd() * .3;
+      return {x: H.x + (o.x - H.x) * k + (this.rnd() - .5) * .8, s: H.s + (o.s - H.s) * k + (this.rnd() - .5) * .8};
+    }
+    // The hole that is furthest from the hunter among the ones within 18 m (its own when nothing better).
+    away(r, h) {
+      let best = r.hole, bv = -Infinity;
+      for (let i = 0; i < this.holes.length; i++) {
+        const q = this.holes[i], d = Math.hypot(q.x - r.x, q.s - r.s);if (d > 18) continue;
+        const v = h ? Math.hypot(q.x - h.x, q.s - h.s) - d * .6 - (Math.hypot(q.x - h.x, q.s - h.s) < Math.hypot(r.x - h.x, r.s - h.s) - 1 ? 30 : 0) : -d;
+        if (v > bv) {bv = v;best = i;}
+      }
+      return {x: this.holes[best].x, s: this.holes[best].s, hole: best};
+    }
+    // A hit: the rifle takes it out of the game (a puff), the shovel knocks it out for a while.
+    hit(i, how = 'rifle') {const r = this.rats[i];if (!r || r.mode === 'gone' || r.mode === 'hide') return false;if (how === 'shovel') {r.mode = 'stunned';r.t = 9;r.speed = 0;} else r.mode = 'gone';return true;}
+    take(i) {const r = this.rats[i];if (!r || r.mode !== 'stunned') return false;r.mode = 'gone';return true;}
+    // A new rat in a random hole (the river has plenty).
+    spawn() {const h = Math.floor(this.rnd() * this.holes.length);this.rats.push({x: this.holes[h].x, s: this.holes[h].s, mode: 'hide', hole: h, to: null, t: 1 + this.rnd() * 3, yaw: 0, speed: 0});return this.rats.length - 1;}
+    visible(i) {const m = this.rats[i].mode;return m === 'out' || m === 'flee' || m === 'stunned';}
+  }
+
+  // ---------- The street musician: a song of button presses ----------
+  const BTN = ['cross', 'circle', 'square', 'triangle'];
+  // A seeded song: notes on the beat (sometimes the half beat) for `seconds`, starting after 2 s.
+  function song(seed = 1, seconds = 56, bpm = 100) {
+    let a = seed >>> 0 || 1;const R = () => {a = (a * 1664525 + 1013904223) >>> 0;return a / 4294967296;};
+    const beat = 60 / bpm, out = [];let t = 2, last = 0;
+    while (t < seconds + 2) {
+      const b = R() < .7 ? last : Math.floor(R() * 4);last = b;out.push({t: Math.round(t * 1000) / 1000, b: BTN[b]});
+      t += beat * (R() < .25 ? .5 : R() < .2 ? 2 : 1);
+    }
+    return out;
+  }
+  // How well a press fits a note: off = seconds early (−) or late (+).
+  const judge = off => Math.abs(off) <= .09 ? 'perfect' : Math.abs(off) <= .18 ? 'good' : 'miss';
+  // Coins for a press: a perfect one more with a long run of hits (the crowd warms up).
+  const coins = (grade, combo) => grade === 'perfect' ? 3 + Math.min(4, Math.floor(combo / 8)) : grade === 'good' ? 1 + Math.min(2, Math.floor(combo / 12)) : 0;
+
+  // ---------- Hot dogs: an order and what you made ----------
+  const TOPS = ['ketchup', 'mustard', 'onions'];
+  class Order {
+    constructor(rnd = Math.random) {this.bread = rnd() < .5 ? 'lompe' : 'bread';this.tops = TOPS.filter(() => rnd() < .5);if (!this.tops.length && rnd() < .6) this.tops = [TOPS[Math.floor(rnd() * 3)]];}
+    text() {return `${this.bread === 'lompe' ? 'Pølse i lompe' : 'Pølse i brød'}${this.tops.length ? ' med ' + this.tops.map(t => ({ketchup: 'ketchup', mustard: 'sennep', onions: 'løk'})[t]).join(' og ') : ', uten noe'}`;}
+    english() {return `${this.bread === 'lompe' ? 'in a lompe' : 'in bread'}${this.tops.length ? ' with ' + this.tops.join(' and ') : ', nothing on it'}`;}
+    // made = {bread, tops: Set}
+    fits(made) {if (!made || made.bread !== this.bread) return false;const m = [...(made.tops || [])];return m.length === this.tops.length && this.tops.every(t => m.includes(t));}
+  }
+
+  // ---------- Snow or leaves on a strip of pavement (cells of 0.5 m) ----------
+  // strip: [ax, as, ux, us, nx, ns, length, width] (a on the wall line, u along, n out from the wall).
+  class Grid {
+    constructor(strip, cell = .5, from = .8) {
+      const [ax, as, ux, us, nx, ns, L, Wd] = strip;Object.assign(this, {ax, as, ux, us, nx, ns, L, W: Wd, cell, from});
+      this.nu = Math.round(L / cell);this.nv = Math.round(Wd / cell);this.left = new Uint8Array(this.nu * this.nv).fill(1);this.count = this.nu * this.nv;
+    }
+    centre(i) {const u = (i % this.nu + .5) * this.cell, v = this.from + (Math.floor(i / this.nu) + .5) * this.cell;return {x: this.ax + this.ux * u + this.nx * v, s: this.as + this.us * u + this.ns * v};}
+    // Clears every cell within r of (x, s) -> how many.
+    clear(x, s, r = .6) {
+      let n = 0;
+      for (let i = 0; i < this.left.length; i++) {if (!this.left[i]) continue;const c = this.centre(i);if (Math.hypot(c.x - x, c.s - s) <= r) {this.left[i] = 0;this.count--;n++;}}
+      return n;
+    }
+    get done() {return 1 - this.count / this.left.length;}
+  }
+
+  // ---------- The dog's lead: when it is tight, the dog pulls you (and you it) ----------
+  // -> {tight: 0..1, px, ps}: how far you are pulled toward the dog this second (m/s), at most `max`.
+  function lead(you, dog, L = 3, max = 1.6) {
+    const dx = dog.x - you.x, ds = dog.s - you.s, d = Math.hypot(dx, ds);if (d <= L || d < 1e-6) return {tight: 0, px: 0, ps: 0, d};
+    const over = d - L, k = Math.min(max, over * 2.2);return {tight: Math.min(1, over / .8), px: dx / d * k, ps: ds / d * k, d};
+  }
+
+  return {KEY, JOBS, OLD, BOARDS, TREES, PAY, job, boardJobs, inSeason, Shift, fresh, load, record, merge, marks, RatPack, song, judge, coins, BTN, Order, TOPS, Grid, lead};
+});
+</script><script>/* Odd jobs in the game (issue #225): the job boards round the city and the fifteen jobs (the rules are in oddjobs.js, the
+ * places in oddjobs-data.js, the other thirteen jobs in game-oddjobs-more.js).
+ * Boards: paper posters on walls, poster columns, notice boards in parks and digital screens at stops, built when you come
+ *   near (110 m) and dropped again further away. □ at a board opens its list: ↑↓ choose, ✕ take the job (a waypoint to where it
+ *   starts; at the start sign □ starts it), ○ close. The Jernbanetorget screen lists every job; the others only some.
+ * A job: one shift (OddJobs.Shift) with a time limit; the pay is added up and paid at the end (earn), the best shift and the
+ *   count are saved in localStorage 'haarklous-oddjobs-v1' (part of the account's progress). The HUD shows the job.
+ * Tools: the air rifle (GameWeapons' Gun and model; R2 fire, L2 aim, □ / R reload), the shovel (R2 swing), the snow shovel /
+ *   broom (hold R2), a box, a Christmas tree, Pusur the cat. Holding a tool, R2 is the tool, so run with L3 / Shift.
+ * Online: others see your tool and your sack (st.oj = {k: job, g: tool, n: rats in the sack}); every player has their own rats.
+ * GameOddJobs.create({T, lib, scene, overlay, view, data, audio, W, store}) -> {group, ctx (filled in by game-main), poi(),
+ *   prompt(player), input(dt, input), update(dt, input, env), localState(), holdsGun(id), stop(why), armed, zoom, slow,
+ *   viewVisible, busy, menu, cur, debug}
+ */
+(function (root) {
+  'use strict';
+  const OJ = root.OddJobs, RT = {};// RT[id]: each job's runtime (rats here, the rest in game-oddjobs-more.js)
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+  const esc = s => String(s).replace(/[<>&"]/g, c => ({'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'})[c]);
+  // The air rifle: GameWeapons' Gun runs it (magazine, rate, recoil, aiming), buildGun draws it (a wooden stock, no scope).
+  const AIR = {id: 'air', name: 'Air rifle', cls: 'sniper', cal: '4.5 mm pellet', mag: 10, mags: 99, rpm: 90, auto: false, dmg: 100, r0: 30, r1: 60, min: 50, v0: 175,
+    hip: 1.6, ads: .12, kick: .45, reload: 1.4, zoom: 1.8, pellets: 1, move: 1, loud: 12, len: .98, wood: true};
+
+  function create({T, lib, scene, overlay, view, data, audio, W, store}) {
+    const group = new T.Group();group.name = 'Odd jobs';scene.add(group);
+    const ctx = {};
+    const DATA = data || {boards: [], jobs: {}};
+    const sfx = (n, o) => audio && audio.sfx(n, o);
+    // ---------- Frames: local (x east, s south) and world ----------
+    const toW = (x, s) => ctx.toWorld(x, s), toL = (x, z) => ctx.toLocal(x, z), yAt = (x, z) => ctx.groundAt(x, z);
+    const dirW = f => {const a = toW(Math.sin(f), Math.cos(f)), o = toW(0, 0);return {x: a.x - o.x, z: a.z - o.z};};
+    const rotY = f => {const d = dirW(f);return Math.atan2(d.x, d.z);};// an object built facing +z, turned to face local yaw f
+    const P = () => ctx.player;
+    const here = () => toL(P().x, P().z);
+    const distL = (a, b) => Math.hypot(a.x - b.x, a.s - b.s);
+    const tex = (w, h, draw) => {const c = document.createElement('canvas');c.width = w;c.height = h;const g = c.getContext('2d');draw(g, w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;t.userData = {canvas: c, g};return t;};
+    const mesh = (geo, mat, x = 0, y = 0, z = 0, parent) => {const m = new T.Mesh(geo, mat);m.position.set(x, y, z);m.castShadow = true;if (parent) parent.add(m);return m;};
+    const M = {
+      metal: lib.metal(0x2d3238, .45), steel: lib.metal(0x8a9096, .35), green: lib.paint(0x2e4a35, .6), wood: lib.paint(0x7a5634, .75), dark: lib.paint(0x1b1e22, .6),
+      paper: new T.MeshStandardMaterial({color: 0xf2eee4, roughness: .9}), cork: lib.paint(0xa77b4f, .95), grey: lib.paint(0x8d9196, .7), card: lib.paint(0xb8895a, .9),
+      red: lib.paint(0xb3261e, .5), orange: lib.paint(0xd9822b, .6), white: lib.paint(0xf0f0ea, .6), yellow: lib.paint(0xf2c230, .5), fur: lib.paint(0x4a4038, .95), pink: lib.paint(0xd99a9a, .8)
+    };
+    // ---------- Poster pictures (canvas) ----------
+    const jobsOf = id => OJ.boardJobs(id).map(j => OJ.job(j) || OJ.OLD[j]).filter(Boolean);
+    function wrap(g, text, x, y, maxW, lh) {const words = String(text).split(' ');let line = '';for (const w of words) {const t = line ? line + ' ' + w : w;if (g.measureText(t).width > maxW && line) {g.fillText(line, x, y);y += lh;line = w;} else line = t;}if (line) g.fillText(line, x, y);return y + lh;}
+    // A paper poster: a yellow head, the jobs, tear-off strips at the bottom.
+    function paperPoster(g, w, h, b, list) {
+      g.fillStyle = '#f4efe2';g.fillRect(0, 0, w, h);g.fillStyle = '#f2c230';g.fillRect(0, 0, w, h * .17);
+      g.fillStyle = '#1b1e22';g.textAlign = 'center';g.font = `900 ${w * .12}px Arial Black, Arial, sans-serif`;g.fillText('LEDIG JOBB!', w / 2, h * .09);
+      g.font = `700 ${w * .045}px Arial, sans-serif`;g.fillText('Odd jobs · pay the same day', w / 2, h * .145);
+      g.textAlign = 'left';let y = h * .23;
+      for (const j of list.slice(0, 5)) {
+        g.font = `${w * .075}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;g.fillText(j.icon, w * .05, y + w * .02);
+        g.fillStyle = '#1b1e22';g.font = `800 ${w * .052}px Arial, sans-serif`;g.fillText(j.no || j.name.toUpperCase(), w * .19, y);
+        g.fillStyle = '#5b4a2e';g.font = `600 ${w * .036}px Arial, sans-serif`;g.fillText(`${j.where} · ${j.pay}`.slice(0, 44), w * .19, y + w * .05);g.fillStyle = '#1b1e22';
+        y += h * .115;
+      }
+      g.fillStyle = '#8a7a5a';g.font = `600 ${w * .034}px Arial, sans-serif`;g.textAlign = 'center';g.fillText(`Småjobbsentralen · ${b.name}`, w / 2, h * .83);
+      // Tear-off strips with a phone number (some already taken).
+      const n = 8, sw = w / n;g.strokeStyle = '#b9ad94';g.setLineDash([6, 5]);g.beginPath();g.moveTo(0, h * .86);g.lineTo(w, h * .86);g.stroke();g.setLineDash([]);
+      for (let i = 0; i < n; i++) {if (i === 2 || i === 5) {g.fillStyle = '#2b2b2b33';g.fillRect(i * sw + 3, h * .86, sw - 6, h * .14);continue;}g.save();g.translate(i * sw + sw / 2, h * .93);g.rotate(-Math.PI / 2);g.fillStyle = '#1b1e22';g.font = `600 ${w * .028}px Arial`;g.fillText('415 00 225', 0, 4);g.restore();g.strokeStyle = '#b9ad94';g.beginPath();g.moveTo(i * sw, h * .86);g.lineTo(i * sw, h);g.stroke();}
+    }
+    // A digital screen: dark blue, the list, one job lit up with its text (it changes every few seconds).
+    function screenPage(g, w, h, b, list, k) {
+      const grd = g.createLinearGradient(0, 0, 0, h);grd.addColorStop(0, '#0d2a4a');grd.addColorStop(1, '#071526');g.fillStyle = grd;g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffd166';g.textAlign = 'left';g.font = `800 ${w * .075}px Arial, sans-serif`;g.fillText('LEDIGE JOBBER', w * .06, h * .075);
+      g.fillStyle = '#9fc3e6';g.font = `600 ${w * .038}px Arial, sans-serif`;g.fillText(`Jobs near ${b.name}`, w * .06, h * .115);
+      const rows = list.slice(0, 17), rh = Math.min(h * .07, h * .6 / Math.max(1, rows.length));let y = h * .16;
+      rows.forEach((j, i) => {
+        if (i === k % rows.length) {g.fillStyle = '#ffd16633';g.fillRect(w * .03, y - rh * .75, w * .94, rh);}
+        g.fillStyle = '#fff';g.font = `${rh * .62}px Segoe UI Emoji, sans-serif`;g.fillText(j.icon, w * .05, y);
+        g.font = `700 ${rh * .45}px Arial, sans-serif`;g.fillText(j.name.slice(0, 30), w * .16, y - rh * .12);g.fillStyle = '#9fc3e6';g.font = `${rh * .32}px Arial, sans-serif`;g.fillText(`${j.where} · ${j.pay}`.slice(0, 48), w * .16, y + rh * .18);
+        y += rh;
+      });
+      const j = rows[k % rows.length];if (!j) return;
+      g.fillStyle = '#ffffff14';g.fillRect(0, h * .78, w, h * .22);g.fillStyle = '#ffd166';g.font = `800 ${w * .05}px Arial, sans-serif`;g.fillText(`${j.icon} ${j.name}`, w * .05, h * .82);
+      g.fillStyle = '#e8f1fb';g.font = `${w * .045}px Arial, sans-serif`;wrap(g, signText(j.text), w * .05, h * .87, w * .9, w * .052);
+    }
+    // One poster of a column / notice board: one job, big.
+    function onePoster(g, x, y, w, h, j, tint) {
+      g.fillStyle = tint;g.fillRect(x, y, w, h);g.fillStyle = '#1b1e22';g.textAlign = 'center';
+      g.font = `${w * .3}px Segoe UI Emoji, sans-serif`;g.fillText(j.icon, x + w / 2, y + h * .3);
+      g.font = `900 ${w * .1}px Arial Black, Arial, sans-serif`;g.fillText((j.no || j.name).slice(0, 16), x + w / 2, y + h * .48);
+      g.font = `700 ${w * .062}px Arial, sans-serif`;wrap(g, j.where, x + w / 2, y + h * .58, w * .9, w * .075);
+      g.fillStyle = '#b3261e';g.font = `800 ${w * .07}px Arial, sans-serif`;wrap(g, j.pay, x + w / 2, y + h * .78, w * .9, w * .08);
+    }
+    // In-world signs never name a button: the text's first sentences that do not.
+    const signText = t => (String(t).match(/[^.!?]+[.!?]+/g) || [t]).filter(x => !/[✕○□△]|R2|L2/.test(x)).slice(0, 2).join('').trim();
+    const TINTS = ['#f4efe2', '#e7f0f7', '#fbe3d6', '#e6f2df', '#f6e8f2'];
+    // ---------- Boards: built near, dropped far ----------
+    const boards = DATA.boards.map(([id, kind, x, s, yaw]) => ({id, kind, x, s, yaw, meta: OJ.BOARDS[id] || {name: id}, built: null, solids: null}));
+    function buildBoard(b) {
+      const w = toW(b.x, b.s), y = yAt(w.x, w.z), g = new T.Group(), list = jobsOf(b.id);g.position.set(w.x, y, w.z);g.rotation.y = rotY(b.yaw);
+      let solid = null, page = null;
+      if (b.kind === 'poster') {
+        const t = tex(512, 720, (c, W2, H2) => paperPoster(c, W2, H2, b.meta, list)), face = new T.MeshStandardMaterial({map: t, roughness: .95});
+        mesh(new T.BoxGeometry(.86, 1.2, .012), [M.paper, M.paper, M.paper, M.paper, face, M.paper], 0, 1.62, 0, g).castShadow = false;
+        // two older posters half torn beside it
+        const old = tex(128, 180, c => {c.fillStyle = '#d9d2bf';c.fillRect(0, 0, 128, 180);c.fillStyle = '#7a3b2e';c.font = '900 21px Arial Black, Arial';c.fillText('KONSERT', 6, 40);c.fillStyle = '#555';c.font = '14px Arial';c.fillText('Blå · fredag', 10, 70);c.fillStyle = '#f4efe2';c.beginPath();c.moveTo(80, 180);c.lineTo(128, 120);c.lineTo(128, 180);c.fill();});
+        mesh(new T.BoxGeometry(.44, .62, .01), [M.paper, M.paper, M.paper, M.paper, new T.MeshStandardMaterial({map: old, roughness: .95}), M.paper], .72, 1.45, -.004, g).castShadow = false;
+      } else if (b.kind === 'column') {
+        // A poster column (plakatsøyle): dark green base and cap, three job posters round it.
+        const t = tex(1536, 512, (c, W2, H2) => {c.fillStyle = '#d9d2bf';c.fillRect(0, 0, W2, H2);list.slice(0, 6).forEach((j, i) => onePoster(c, i * 256 + 8, 10, 240, 492, j, TINTS[i % TINTS.length]));});
+        t.wrapS = T.RepeatWrapping;
+        mesh(new T.CylinderGeometry(.56, .62, .5, 28), M.green, 0, .25, 0, g);
+        mesh(new T.CylinderGeometry(.55, .55, 1.9, 36, 1, true), new T.MeshStandardMaterial({map: t, roughness: .9}), 0, 1.45, 0, g);
+        mesh(new T.CylinderGeometry(.5, .5, 1.95, 20), M.green, 0, 1.45, 0, g).castShadow = false;// the core (no face meets the paper)
+        mesh(new T.CylinderGeometry(.66, .6, .14, 28), M.green, 0, 2.47, 0, g);mesh(new T.ConeGeometry(.62, .4, 28), M.green, 0, 2.74, 0, g);mesh(new T.SphereGeometry(.07, 10, 8), M.yellow, 0, 2.98, 0, g);
+        solid = {r: .65, h: 3};
+      } else if (b.kind === 'board') {
+        // A park notice board: two posts, a small roof, cork with pinned posters (both sides).
+        const t = tex(1024, 512, (c, W2, H2) => {c.fillStyle = '#a77b4f';c.fillRect(0, 0, W2, H2);for (let i = 0; i < 900; i++) {c.fillStyle = `rgba(60,35,15,${Math.random() * .25})`;c.fillRect(Math.random() * W2, Math.random() * H2, 3, 3);}
+          list.slice(0, 3).forEach((j, i) => {c.save();c.translate(30 + i * 330, 30 + (i % 2) * 14);c.rotate((i - 1) * .03);onePoster(c, 0, 0, 300, 440, j, TINTS[i]);c.fillStyle = '#c0392b';c.beginPath();c.arc(150, 14, 9, 0, 7);c.fill();c.restore();});});
+        const face = new T.MeshStandardMaterial({map: t, roughness: .9});
+        for (const x of [-.95, .95]) mesh(new T.BoxGeometry(.1, 2.3, .1), M.wood, x, 1.15, 0, g);
+        mesh(new T.BoxGeometry(1.8, .95, .06), [M.wood, M.wood, M.wood, M.wood, face, face], 0, 1.5, 0, g);
+        mesh(new T.BoxGeometry(2.1, .06, .5), M.wood, 0, 2.06, 0, g).rotation.x = 0;
+        solid = {w: 2.1, d: .3, h: 2.3};
+      } else {
+        // A screen: a dark totem with a lit screen on both sides (Jernbanetorget: a big one).
+        const big = b.id === 'jernbanetorget', sw = big ? 1.5 : .9, sh = big ? 2.4 : 1.55;
+        const t = tex(512, Math.round(512 * sh / sw), (c, W2, H2) => screenPage(c, W2, H2, b.meta, list, 0)), face = new T.MeshBasicMaterial({map: t});
+        page = {t, k: 0, list, at: 0};
+        mesh(new T.BoxGeometry(sw + .14, sh + .5, .26), M.metal, 0, (sh + .5) / 2 + .05, 0, g);
+        for (const z of [.131, -.131]) {const s = mesh(new T.PlaneGeometry(sw, sh), face, 0, .45 + sh / 2, z, g);s.castShadow = false;if (z < 0) s.rotation.y = Math.PI;}
+        mesh(new T.BoxGeometry(sw + .3, .08, .4), M.dark, 0, .04, 0, g);
+        solid = {w: sw + .2, d: .3, h: sh + .6};
+      }
+      group.add(g);g.updateMatrixWorld(true);b.built = {g, page};
+      if (solid && ctx.solids) {
+        const pts = solid.r ? Array.from({length: 10}, (_, i) => {const a = i / 10 * Math.PI * 2;return {x: w.x + Math.cos(a) * solid.r, z: w.z + Math.sin(a) * solid.r};})
+          : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => new T.Vector3(a * solid.w / 2, 0, c * solid.d / 2).applyMatrix4(g.matrixWorld)).map(v => ({x: v.x, z: v.z}));
+        b.solids = [{points: pts, minY: y - .3, maxY: y + solid.h, kind: 'job board'}];ctx.solids.add(b.solids);
+      }
+    }
+    function dropBoard(b) {
+      if (!b.built) return;group.remove(b.built.g);b.built.g.traverse(o => {if (o.geometry) o.geometry.dispose();if (o.material) [].concat(o.material).forEach(m => {if (m.map && m.map.userData && m.map.userData.canvas) m.map.dispose();});});
+      b.built = null;if (b.solids && ctx.solids) ctx.solids.remove(b.solids);b.solids = null;
+    }
+    // The screens change their page every 4 s while you are near.
+    function boardsTick(dt, cam) {
+      for (const b of boards) {
+        const w = toW(b.x, b.s), d = Math.hypot(cam.x - w.x, cam.z - w.z);
+        if (!b.built && d < 110) buildBoard(b);else if (b.built && d > 150) dropBoard(b);
+        const pg = b.built && b.built.page;if (pg && d < 40 && (pg.at += dt) > 4) {pg.at = 0;pg.k++;const c = pg.t.userData.canvas;screenPage(pg.t.userData.g, c.width, c.height, b.meta, pg.list, pg.k);pg.t.needsUpdate = true;}
+      }
+    }
+    const boardAt = (pl, r = 2.4) => {const L = toL(pl.x, pl.z);let best = null, bd = r;for (const b of boards) {const d = Math.hypot(b.x - L.x, b.s - L.s);if (d < bd) {bd = d;best = b;}}return best;};
+
+    // ---------- Job start signs (an A-frame sign with the job's poster) ----------
+    const sites = {};// id -> {x, s} local start (from the runtimes)
+    const signs = new Map();
+    function siteOf(id) {if (!(id in sites)) {const rt = RT[id];sites[id] = rt && rt.site ? rt.site(K) : null;}return sites[id];}
+    function buildSign(id) {
+      const st = siteOf(id), j = OJ.job(id);if (!st) return;
+      const w = toW(st.x + (st.sx || 0), st.s + (st.ss || 0)), y = yAt(w.x, w.z), g = new T.Group();g.position.set(w.x, y, w.z);g.rotation.y = rotY(st.yaw || 0);
+      const t = tex(256, 360, (c, W2, H2) => onePoster(c, 0, 0, W2, H2, j, '#f4efe2')), face = new T.MeshStandardMaterial({map: t, roughness: .9});
+      for (const k of [-1, 1]) {const p = mesh(new T.BoxGeometry(.62, .86, .03), [M.metal, M.metal, M.metal, M.metal, face, face], 0, .5, k * .14, g);p.rotation.x = k * .2;}
+      const dress = RT[id] && RT[id].dress ? RT[id].dress(K, g, st) : null;
+      group.add(g);g.updateMatrixWorld(true);signs.set(id, {g, dress});
+    }
+    function dropSign(id) {const s = signs.get(id);if (!s) return;if (s.dress && s.dress.drop) s.dress.drop();group.remove(s.g);signs.delete(id);}
+    function signsTick(cam) {
+      for (const j of OJ.JOBS) {
+        const st = siteOf(j.id);if (!st) continue;const w = toW(st.x, st.s), d = Math.hypot(cam.x - w.x, cam.z - w.z);
+        if (!signs.has(j.id) && d < 90) buildSign(j.id);else if (signs.has(j.id) && d > 130) dropSign(j.id);
+      }
+    }
+
+    // ---------- The job you are on ----------
+    let cur = null, pending = null, wp = null;
+    const save = OJ.load(store ? store.getItem(OJ.KEY) : null);
+    const writeSave = () => {try {store && store.setItem(OJ.KEY, JSON.stringify(save));} catch {}};
+    function waypoint(x, s) {if (x === null || x === undefined) {if (wp && ctx.map.waypoint === wp) ctx.map.waypoint = null;wp = null;return;}wp = ctx.map.waypoint = {x, s};}
+    // A waypoint the job keeps: it comes back when you have left it behind (the map removes it within 7 m).
+    function keepWaypoint(x, s) {const L = here();if (!ctx.map.waypoint && Math.hypot(L.x - x, L.s - s) > 25) waypoint(x, s);}
+    function start(id) {
+      const j = OJ.job(id), rt = RT[id];if (!j || !rt) return false;
+      if (!OJ.inSeason(j)) {ctx.notice(`${j.icon} ${j.name}: only from the 1st to the 24th of December.`, 4);return false;}
+      if (cur) stop('switch');if (ctx.stopOld) ctx.stopOld();
+      const c = {id, job: j, shift: new OJ.Shift(j), st: {}, objs: new T.Group(), gear: null, sack: 0};group.add(c.objs);
+      cur = c;pending = null;waypoint(null);
+      if (rt.begin(K, c) === false) {group.remove(c.objs);cur = null;return false;}
+      sfx('quest');ctx.notice(`${j.icon} ${j.name} – ${c.st.hello || j.text}`, 7);
+      return true;
+    }
+    function stop(why = 'stop') {
+      const c = cur;if (!c) return null;cur = null;
+      const rt = RT[c.id];if (rt.end) try {rt.end(K, c, why);} catch (e) {console.error(e);}
+      group.remove(c.objs);c.objs.traverse(o => {if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();});
+      waypoint(null);gearSet(null);
+      const r = c.shift.finish(why);if (!r) return null;
+      if (rt.payEnd) r.kr = Math.round(rt.payEnd(K, c, r) ?? r.kr);
+      const rec = OJ.record(save, r);writeSave();for (const m of OJ.marks(save)) ctx.mark && ctx.mark(m);
+      const what = rt.summary ? rt.summary(K, c, r) : `${r.n} done`;
+      if (r.kr > 0) {ctx.earn(r.kr, `${c.job.icon} ${c.job.name}: ${what}${rec.best ? ' – your best' : ''}`);}
+      else ctx.notice(`${c.job.icon} ${c.job.name} is over: ${what}.${why === 'switch' ? '' : ' No pay this time.'}`, 5);
+      return r;
+    }
+    // Pay on top while the shift runs (added up, paid at the end).
+    const add = (n, kr) => cur && cur.shift.add(n, kr);
+
+    // ---------- Tools: what you hold (first person in the overlay) ----------
+    const vm = new T.Group();vm.visible = false;overlay.add(vm);
+    const models = {};let gearNow = null, swing = 0, bob = 0, speed = 0, lastPos = null, gun = null, flashT = 0, kickBack = 0;
+    const flash = new T.Mesh(new T.ConeGeometry(.02, .07, 8, 1, true), new T.MeshBasicMaterial({color: 0xfff3c4, transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide}));flash.rotation.x = -Math.PI / 2;flash.visible = false;
+    function tool(kind) {
+      if (models[kind]) return models[kind];const g = new T.Group();
+      if (kind === 'r') {const m = W.buildGun(T, AIR);g.add(m);flash.position.set(0, .045, m.userData.muzzle - .02);g.add(flash);}
+      else if (kind === 's' || kind === 'm' || kind === 'k') {
+        // shovel (s), snow shovel (m), broom (k): a shaft along -z with the head at its end
+        mesh(new T.CylinderGeometry(.016, .016, 1.1, 8), M.wood, 0, 0, -.45, g).rotation.x = Math.PI / 2;
+        mesh(new T.BoxGeometry(.1, .03, .03), M.dark, 0, 0, .12, g);
+        if (kind === 's') {const b = mesh(new T.BoxGeometry(.22, .015, .28), M.steel, 0, -.02, -1.1, g);b.rotation.x = .2;}
+        else if (kind === 'm') mesh(new T.BoxGeometry(.5, .3, .02), lib.paint(0x2f6fb3, .5), 0, -.1, -1.02, g);
+        else {mesh(new T.BoxGeometry(.4, .06, .08), M.wood, 0, -.03, -1.02, g);mesh(new T.BoxGeometry(.38, .12, .06), M.orange, 0, -.11, -1.02, g);}
+      } else if (kind === 'b') {const box = mesh(new T.BoxGeometry(.5, .36, .38), M.card, 0, 0, 0, g);box.userData.box = true;mesh(new T.BoxGeometry(.51, .05, .385), lib.paint(0xc7a46a, .9), 0, .16, 0, g);}
+      else if (kind === 't') {mesh(new T.CylinderGeometry(.03, .03, .4, 6), M.wood, 0, -.2, 0, g);for (let i = 0; i < 4; i++) mesh(new T.ConeGeometry(.42 - i * .09, .5, 9), lib.paint(0x1f5a32, .9), 0, .1 + i * .3, 0, g);}
+      else if (kind === 'c') {mesh(new T.SphereGeometry(.16, 12, 9), M.orange, 0, 0, 0, g).scale.set(1, .8, 1.5);mesh(new T.SphereGeometry(.1, 10, 8), M.orange, 0, .1, -.22, g);for (const x of [-.05, .05]) mesh(new T.ConeGeometry(.03, .06, 4), M.orange, x, .19, -.22, g);}
+      else if (kind === 'f') {mesh(new T.BoxGeometry(.21, .03, .3), M.white, 0, 0, 0, g);mesh(new T.BoxGeometry(.19, .002, .26), M.yellow, 0, .017, 0, g);}
+      else if (kind === 'd') {mesh(new T.BoxGeometry(.08, .15, .03), M.dark, 0, 0, 0, g);mesh(new T.PlaneGeometry(.06, .07), new T.MeshBasicMaterial({color: 0x7CFC9A}), 0, .03, .016, g);}
+      else if (kind === 'p') {mesh(new T.BoxGeometry(.32, .3, .14), lib.paint(0x23374f, .8), 0, 0, 0, g);mesh(new T.BoxGeometry(.24, .1, .12), M.white, 0, .17, 0, g);}
+      g.traverse(o => {o.castShadow = false;});models[kind] = g;return g;
+    }
+    function gearSet(kind) {
+      if (gearNow === kind) return;if (gearNow && models[gearNow]) vm.remove(models[gearNow]);gearNow = kind;if (cur) cur.gear = kind;
+      if (kind) vm.add(tool(kind));
+      gun = kind === 'r' ? (gun || new W.Gun(AIR)) : gun;if (kind === 'r') gun.refill();
+    }
+    const HELD = {r: 1, s: 1, m: 1, k: 1};// tools that use R2 (and stop R2 from running)
+    function viewmodel(dt, foot) {
+      vm.visible = !!gearNow && foot && !menu.open;if (!vm.visible) return;
+      bob += dt * (4 + speed * 2.2);const bx = Math.sin(bob) * .006 * Math.min(3, speed), by = -Math.abs(Math.cos(bob)) * .006 * Math.min(3, speed);
+      const m = models[gearNow];
+      if (gearNow === 'r') {
+        const a = gun.aimT, rl = gun.reloadT > 0 ? Math.sin(Math.PI * (1 - gun.reloadT / (AIR.reload + .25))) : 0, k = Math.min(1, gun.kick);
+        vm.position.set(.17 * (1 - a) + bx * (1 - a), -.19 + (-.118 + .19) * a + by * (1 - a) - rl * .1, -.62 + .06 * a + k * .03);vm.rotation.set(k * .05 - rl * .5, .09 * (1 - a), rl * .4);
+        flash.visible = flashT > 0;
+      } else if (gearNow === 's' || gearNow === 'm' || gearNow === 'k') {
+        // Shovel: held down to the right; a swing comes over from the right and down in front.
+        // (rotation.x > 0 lifts the blade.) A swing: up over the first third, then down hard to the ground in front.
+        const k = 1 - clamp(swing, 0, 1), lift = swing > 0 ? (k < .35 ? .8 * k / .35 : .8 - 1.4 * (k - .35) / .65) : 0, push = gearNow !== 's' ? (st.pushing ? Math.sin(performance.now() / 120) * .05 : 0) : 0;
+        vm.position.set(.2 + bx - lift * .08, -.3 + by, -.32 + push);vm.rotation.set((gearNow === 's' ? -.1 : -.35) + lift + push, .3 - Math.abs(lift) * .25, -.1);
+      } else if (gearNow === 'b') {vm.position.set(bx, -.42 + by, -.55);vm.rotation.set(.05, 0, 0);}
+      else if (gearNow === 't') {vm.position.set(.32 + bx, -.85 + by, -.6);vm.rotation.set(-.15, 0, -.2);}
+      else if (gearNow === 'c') {vm.position.set(.05 + bx, -.38 + by, -.45);vm.rotation.set(.1, Math.sin(performance.now() / 500) * .1, 0);}
+      else {vm.position.set(-.2 + bx, -.3 + by, -.45);vm.rotation.set(.4, .3, 0);}
+      if (m) m.visible = true;
+    }
+    const st = {pushing: false};
+
+    // ---------- Shooting the air rifle (rat hunt) ----------
+    const tA = new T.Vector3(), tB = new T.Vector3();
+    function fireRifle(dt, input, live) {
+      const out = gun.update(dt, live ? {r2: input.r2, l2: input.l2, reload: input.pressed.has('reload') || (input.pressed.has('square') && live.promptFree)} : {}, !!live);
+      if (out.started) sfx('click', {gain: .4});if (out.empty) sfx('pistolClick');
+      if (!out.shots) return;
+      sfx('airgun');flashT = .05;kickBack += .012;
+      const cam = ctx.camera, o = cam.getWorldPosition(tA), f = cam.getWorldDirection(tB), sp = W.spreadOf(AIR, {aim: gun.aimT, moving: Math.min(1, speed / 5), stance: P().stance});
+      const d = W.inCone({x: f.x, y: f.y, z: f.z}, sp, Math.random(), Math.random()), max = Math.min(70, ctx.blockDist({x: o.x, y: o.y, z: o.z}, d, 70));
+      const hit = RT[cur.id].shoot ? RT[cur.id].shoot(K, cur, {x: o.x, y: o.y, z: o.z}, d, max) : false;
+      if (!hit && max < 70) puff({x: o.x + d.x * max, y: o.y + d.y * max, z: o.z + d.z * max}, .35, 0xb59a74);
+    }
+    // ---------- Puffs (a pooled little cloud: smoke for a hit rat, dust for a miss, snow …) ----------
+    const puffs = [];
+    function puff(p, size = .6, color = 0xffffff) {
+      let q = puffs.find(x => x.t <= 0);if (!q && puffs.length < 12) {q = {m: new T.Mesh(new T.IcosahedronGeometry(.5, 1), new T.MeshBasicMaterial({transparent: true, depthWrite: false})), t: 0};group.add(q.m);puffs.push(q);}if (!q) return;
+      q.m.position.set(p.x, p.y, p.z);q.m.material.color.setHex(color);q.t = .5;q.size = size;q.m.visible = true;
+    }
+    function puffsTick(dt) {for (const q of puffs) if (q.t > 0) {q.t -= dt;const k = 1 - q.t / .5;q.m.scale.setScalar(q.size * (.3 + k));q.m.material.opacity = Math.max(0, .85 * (1 - k));q.m.position.y += dt * .4;if (q.t <= 0) q.m.visible = false;}}
+
+    // ---------- The board's list (□ at a board) ----------
+    const menuEl = document.createElement('div');menuEl.id = 'ojMenu';menuEl.hidden = true;view.append(menuEl);
+    const hudEl = document.createElement('div');hudEl.id = 'ojHud';hudEl.hidden = true;view.append(hudEl);
+    const panelEl = document.createElement('div');panelEl.id = 'ojPanel';panelEl.hidden = true;view.append(panelEl);
+    const menu = {open: false, sel: 0, stick: false, board: null, items: [],
+      show(b) {this.board = b;this.items = [...(cur ? [{stop: true}] : []), ...jobsOf(b.id)];this.sel = cur ? 1 : 0;this.open = true;menuEl.hidden = false;this.render();sfx('click', {gain: .4});},
+      close() {this.open = false;menuEl.hidden = true;},
+      render() {
+        const it = this.items[this.sel] || {}, L = here();let list = '', card = '';
+        this.items.forEach((j, i) => {list += `<li class="${i === this.sel ? 'sel' : ''}">${j.stop ? `<small class="leave">STOP</small> ${esc(cur.job.name)}` : `${j.icon} ${esc(j.name)}${OJ.job(j.id) && !OJ.inSeason(j) ? ' <em>December</em>' : save.best[j.id] ? ` <em>best ${save.best[j.id]} kr</em>` : ''}`}</li>`;});
+        if (it.stop) card = `<h3>Stop: ${esc(cur.job.name)}</h3><p>You get what you have earned so far (${Math.round(cur.shift.kr)} kr).</p>`;
+        else if (it.id) {
+          const s = siteOf(it.id), far = s ? Math.round(Math.hypot(s.x - L.x, s.s - L.s)) : null, j = OJ.job(it.id);
+          card = `<h3>${it.icon} ${esc(it.name)}</h3><p><b>${esc(it.where)}</b>${far !== null ? ` · ${far < 1000 ? far + ' m' : (far / 1000).toFixed(1) + ' km'} from here` : ''}</p><p>${esc(it.text)}</p><p>Pay: ${esc(it.pay)}${j ? ` · time: ${clock(j.time)}` : ''}</p>`
+            + (j ? `<p class="dim">${!OJ.inSeason(j) ? 'Christmas trees are sold from the 1st to the 24th of December.' : `✕ sets a waypoint to the job sign; □ there starts the job.${save.done[it.id] ? ` You have done it ${save.done[it.id]} time${save.done[it.id] === 1 ? '' : 's'}; your best shift: ${save.best[it.id] || 0} kr.` : ''}`}</p>` : `<p class="dim">${it.id === 'taxi' ? '✕ opens the phone: sit in a car as the driver and turn on taxi.' : '✕ starts the delivery shift now.'}</p>`);
+        }
+        menuEl.innerHTML = `<div class="ar-m"><header>JOBB · ${esc(this.board.meta.name.toUpperCase())}</header><div class="ar-mb"><ul>${list}</ul><section>${card}</section></div><footer>↑↓ choose · ✕ / Space ${it.stop ? 'stop' : 'take the job'} · ○ / C close</footer></div>`;
+        const s = menuEl.querySelector('li.sel');if (s && s.scrollIntoView) s.scrollIntoView({block: 'nearest'});
+      },
+      pick() {
+        const it = this.items[this.sel];if (!it) return;this.close();
+        if (it.stop) {stop('stop');return;}
+        if (it.id === 'delivery') {if (ctx.jobs) ctx.jobs.startDelivery(P());return;}
+        if (it.id === 'taxi') {if (ctx.openPhone) ctx.openPhone();return;}
+        const j = OJ.job(it.id);if (!OJ.inSeason(j)) {ctx.notice('Christmas trees are sold from the 1st to the 24th of December.', 4);return;}
+        const s = siteOf(it.id);if (!s) return;pending = it.id;waypoint(s.x, s.s);
+        ctx.notice(`${j.icon} ${j.name}: the waypoint shows the way to the job sign (${j.where}). □ there starts the job.`, 6);sfx('beep');
+      },
+      input(input) {
+        const p = input.pressed, y = input.move.y, n = this.items.length;let step = 0;
+        if (p.has('up') || (y < -.5 && !this.stick)) step = -1;if (p.has('down') || (y > .5 && !this.stick)) step = 1;this.stick = Math.abs(y) > .5;if (input.mouse && input.mouse.wheel) step = Math.sign(input.mouse.wheel);
+        if (step) {this.sel = (this.sel + step + n) % n;this.render();sfx('click', {gain: .2});}
+        if (p.has('cross') || p.has('enter')) this.pick();else if (p.has('circle') || p.has('options') || p.has('square')) this.close();
+        input.move.x = input.move.y = 0;input.look.x = input.look.y = 0;if (input.mouse) input.mouse.dx = input.mouse.dy = 0;input.r2 = input.l2 = 0;
+        for (const k of ['cross', 'square', 'circle', 'triangle', 'up', 'down', 'left', 'right', 'reload', 'options', 'l3', 'touchpad', 'phone']) p.delete(k);
+      }};
+    // ---------- HUD ----------
+    let hudKey = '';
+    function drawHud() {
+      let html = '';
+      if (cur) {const rt = RT[cur.id], s = cur.shift, line = rt.hud ? rt.hud(K, cur) : '';html = `<b>${cur.job.icon} ${esc(cur.job.name)}</b>${line ? `<span>${line}</span>` : ''}<small>${s.n} · ${Math.round(s.kr)} kr · ${s.timeUp ? 'time is up' : clock(s.left) + ' left'}${cur.gear === 'r' && gun ? ` · ${gun.reloading ? 'reloading' : `${gun.mag} / 10 pellets`}` : ''}</small>`;}
+      else if (pending) {const j = OJ.job(pending);html = `<b>${j.icon} ${esc(j.name)}</b><small>Go to the job sign (${esc(j.where)}): □ there starts the job</small>`;}
+      if (html !== hudKey) {hudKey = html;hudEl.innerHTML = html;hudEl.hidden = !html;}
+    }
+
+    // ---------- Others: their tools and sacks ----------
+    const remoteGear = new Map();
+    const hang = (parent, obj, pos, rot) => {obj.position.set(...pos);obj.rotation.set(...rot);parent.add(obj);return obj;};
+    function remoteModel(g) {
+      const m = g === 'r' ? W.buildGun(T, AIR) : tool(g).clone();m.traverse(o => {o.castShadow = true;});return m;
+    }
+    function remotesTick(remotes) {
+      const seen = new Set();
+      for (const r of remotes || []) {
+        const o = r.st && r.st.oj;if (!o || !r.av || !r.av.joints) continue;seen.add(r.id);
+        let e = remoteGear.get(r.id);const key = `${o.g || ''}:${Math.min(10, o.n | 0)}`;
+        if (e && e.av === r.av && e.key === key) continue;
+        if (e) e.parts.forEach(p => p.parent && p.parent.remove(p));
+        const J = r.av.joints, parts = [];
+        if (o.g === 'r') parts.push(hang(J.R.el, remoteModel('r'), [0, -.28, -.02], [-Math.PI / 2, 0, 0]));
+        else if (o.g === 's' || o.g === 'm' || o.g === 'k') parts.push(hang(J.R.el, remoteModel(o.g), [0, -.3, 0], [-.3, 0, 0]));
+        else if (o.g) parts.push(hang(J.R.el, remoteModel(o.g), [0, -.32, -.12], [0, 0, 0]));
+        if (o.n > 0) {const sack = new T.Mesh(new T.SphereGeometry(.12 + Math.min(10, o.n) * .012, 10, 8), lib.paint(0x8a7a52, .95));sack.scale.y = 1.25;parts.push(hang(J.L.el, sack, [0, -.42, 0], [0, 0, 0]));}
+        remoteGear.set(r.id, {av: r.av, key, parts});
+      }
+      for (const [id, e] of remoteGear) if (!seen.has(id)) {e.parts.forEach(p => p.parent && p.parent.remove(p));remoteGear.delete(id);}
+    }
+
+    // ---------- The kit every job's runtime gets ----------
+    const K = {T, lib, M, ctx, OJ, AIR, W, group, mesh, tex, toW, toL, yAt, rotY, dirW, here, distL, sfx, puff, add, waypoint, keepWaypoint, gearSet, clock, esc, panelEl, onePoster,
+      get gun() {return gun;}, get speed() {return speed;}, get gearNow() {return gearNow;}, get swing() {return swing;}, set swing(v) {swing = v;}, st, data: DATA.jobs, stop, save, finishSoon: why => {if (cur) cur.endWhy = why;},
+      // A sound from a place: quieter further away (nothing beyond max).
+      sfxAt: (name, w, max = 40, gain = 1) => {const c = ctx.camera.position, d = Math.hypot(w.x - c.x, w.z - c.z);if (d < max) sfx(name, {gain: gain * Math.max(.08, 1 - d / max)});},
+      avatars: () => ctx.avatars,
+      // A walking person from GameAvatars (an NPC for the jobs: customers, people on the square).
+      npc(seed, name, shirt) {const av = ctx.avatars.avatar(seed % 12, name, shirt);group.add(av.group);return av;},
+      dropNpc(av) {if (!av) return;group.remove(av.group);av.dispose();}};
+    for (const id of Object.keys(RT)) if (RT[id].init) RT[id].init(K);
+
+    // ---------- □ prompts: the board, the job's start, what the job asks for ----------
+    function prompt(pl) {
+      if (pl.mode !== 'foot' && !(cur && RT[cur.id].anyMode)) return null;
+      if (cur) {const p = RT[cur.id].prompt ? RT[cur.id].prompt(K, cur, pl) : null;if (p) return p;}
+      if (pl.mode !== 'foot') return null;
+      const b = boardAt(pl);if (b) return {text: `□ Job board: ${b.meta.name}`, act: () => menu.show(b)};
+      const L = toL(pl.x, pl.z);
+      for (const j of OJ.JOBS) {
+        const s = siteOf(j.id);if (!s || (cur && cur.id === j.id) || Math.hypot(s.x - L.x, s.s - L.s) > (s.r || 2.6)) continue;
+        if (!OJ.inSeason(j)) return {text: `${j.icon} ${j.name}: back in December`, act: () => ctx.notice('Christmas trees are sold from the 1st to the 24th of December.', 3)};
+        return {text: `□ ${cur ? 'Switch to' : 'Start'}: ${j.icon} ${j.name} (${j.pay})`, act: () => start(j.id)};
+      }
+      return null;
+    }
+    // ---------- Buttons that a job's panel owns (the musician, the hot dog stand), and the board's list ----------
+    function input(dt, inp) {
+      if (menu.open) {menu.input(inp);return true;}
+      if (cur && RT[cur.id].input) return RT[cur.id].input(K, cur, dt, inp);
+      return false;
+    }
+    // ---------- Every frame ----------
+    let hudT = 0, boardT = 0;
+    function update(dt, inp, env = {}) {
+      const pl = P(), foot = pl.mode === 'foot', cam = ctx.camera.position;
+      {const x = pl.x, z = pl.z;if (lastPos && dt > 0) speed += (Math.min(12, Math.hypot(x - lastPos.x, z - lastPos.z) / dt) - speed) * Math.min(1, dt * 8);lastPos = {x, z};}
+      if ((boardT -= dt) <= 0) {boardT = .5;boardsTick(.5, cam);signsTick(cam);}
+      if (cur) {
+        const rt = RT[cur.id], live = foot && !menu.open && !env.blocked ? env : null;
+        if (cur.shift.tick(dt)) {if (rt.timeUp) rt.timeUp(K, cur);else cur.endWhy = 'time';}
+        if (cur.gear === 'r' && foot) fireRifle(dt, inp, live);
+        else if (HELD[cur.gear] && foot) {swing = Math.max(0, swing - dt * 2.4);if (live && inp.r2 > .55 && cur.gear === 's' && swing <= 0) {swing = 1;sfx('swish', {gain: .6});cur.st.swingAt = .2;}}
+        st.pushing = !!(live && inp.r2 > .4 && (cur.gear === 'm' || cur.gear === 'k'));
+        if (cur.st.swingAt !== undefined) {cur.st.swingAt -= dt;if (cur.st.swingAt <= 0) {delete cur.st.swingAt;if (rt.swing) rt.swing(K, cur);}}
+        rt.tick(K, cur, dt, inp, live);
+        if (cur && cur.endWhy) {const why = cur.endWhy;stop(why);}
+      } else if (pending) {const s = siteOf(pending);if (s) keepWaypoint(s.x, s.s);}
+      if (kickBack > 0 && ctx.kick) {const r = Math.min(kickBack, dt * (.5 + kickBack * 9));kickBack -= r;ctx.kick(r, 0);}
+      flashT = Math.max(0, flashT - dt);puffsTick(dt);
+      for (const id of Object.keys(RT)) if (RT[id].always) RT[id].always(K, dt);
+      viewmodel(dt, foot);
+      remotesTick(env.remotes);
+      if ((hudT -= dt) <= 0) {hudT = .2;drawHud();}
+    }
+    const poi = () => {
+      legend();
+      return [...boards.map(b => ({x: b.x, s: b.s, color: '#c99a1a', label: `Job board: ${b.meta.name}`, glyph: b.kind === 'screen' ? '📺' : '📋', zoomLabel: 1.5})),
+        ...(cur || pending ? [(id => {const s = siteOf(id), j = OJ.job(id);return s ? {x: s.x, s: s.s, color: '#c99a1a', label: `${j.name} (job)`, glyph: j.icon} : null;})(cur ? cur.id : pending)].filter(Boolean) : [])];
+    };
+    function legend() {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.oddjobs-legend')) return;
+      const s = document.createElement('span');s.className = 'oddjobs-legend';s.innerHTML = '<i class="lg" style="background:#c99a1a"></i>Job boards: posters and screens with odd jobs (□ there)';box.insertBefore(s, box.querySelector('small'));
+    }
+    function localState() {if (!cur) return null;return {oj: {k: cur.id, g: cur.gear || '', n: cur.sack || 0}};}
+    return {group, ctx, poi, prompt, input, update, localState, stop, start, menu, boards, save,
+      holdsGun: id => {const e = remoteGear.get(id);return !!e && e.key[0] === 'r';},
+      get cur() {return cur;}, get pending() {return pending;},
+      get armed() {return !!cur && !!HELD[cur.gear] && P().mode === 'foot';},
+      get zoom() {return cur && cur.gear === 'r' && gun ? 1 + (AIR.zoom - 1) * gun.aimT : 1;},
+      get slow() {return cur && cur.gear === 'b' ? .8 : 1;},
+      get viewVisible() {return vm.visible;},
+      get busy() {return menu.open || !!(cur && RT[cur.id].busy && RT[cur.id].busy(K, cur));},
+      debug: {K, RT, siteOf, buildBoard, boardAt, get gun() {return gun;}}};
+  }
+
+  // =====================================================================================================================
+  // The two rat jobs by Akerselva: holes and bushes along both banks, rats from OddJobs.RatPack, drawn as instances.
+  // =====================================================================================================================
+  const RAT = {
+    // The holes along a stretch of the river (both banks, every ~6 m, 1.2–3.2 m from the water, on dry ground you can stand on).
+    holes(K, t0, t1, seed) {
+      const R = K.ctx.kayak.riverModel, G = root.SURROUNDINGS ? root.SURROUNDINGS.ground : 0, out = [];let a = seed;const rnd = () => {a = (a * 1664525 + 1013904223) >>> 0;return a / 4294967296;};
+      const RP = root.RIVER_PATH, path = [];if (RP) for (let i = 0; i + 1 < RP.pts.length; i += 2) path.push([RP.pts[i], RP.pts[i + 1]]);
+      const c0 = R.at(t0), c1 = R.at(t1), near = path.filter(p => Math.hypot(p[0] - c0.x, p[1] - c0.s) + Math.hypot(p[0] - c1.x, p[1] - c1.s) < (t1 - t0) * 1.6 + 60);
+      for (let t = t0; t <= t1; t += 6) for (const side of [-1, 1]) {
+        const c = R.at(t + rnd() * 4), half = side < 0 ? c.wl : c.wr, d = half + 1.2 + rnd() * 2, x = c.x - c.ds * side * d, s = c.s + c.dx * side * d;
+        if (near.some(p => Math.hypot(p[0] - x, p[1] - s) < 2.2)) continue;
+        const w = K.toW(x, s), y = K.yAt(w.x, w.z), water = G + c.level;
+        if (y < water + .25 || y > water + 4) continue;
+        if (K.ctx.clear && !K.ctx.clear(w.x, w.z)) continue;
+        out.push({x, s, w, y, bush: rnd() < .3, k: rnd()});
+      }
+      return out;
+    },
+    // The rat model: a body, a head with a pointed nose, ears and a long tail (grey-brown and pink), as two instanced meshes.
+    geos(T) {
+      if (RAT._g) return RAT._g;
+      const merge = list => {
+        const pos = [], nor = [], idx = [];let base = 0;
+        for (const [geo, mat] of list) {const g = geo.toNonIndexed ? geo.clone() : geo;g.applyMatrix4(mat);const p = g.attributes.position, n = g.attributes.normal, ix = g.index;for (let i = 0; i < p.count; i++) {pos.push(p.getX(i), p.getY(i), p.getZ(i));nor.push(n.getX(i), n.getY(i), n.getZ(i));}if (ix) for (let i = 0; i < ix.count; i++) idx.push(base + ix.getX(i));else for (let i = 0; i < p.count; i++) idx.push(base + i);base += p.count;}
+        const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setIndex(idx);g.userData.keep = true;return g;
+      };
+      const m4 = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+      // The rat faces +z (its nose), origin on the ground under its belly.
+      const body = merge([[new T.SphereGeometry(.07, 10, 8), m4(0, .065, 0, 1, .85, 1.7)], [new T.SphereGeometry(.045, 9, 7), m4(0, .075, .12, 1, .9, 1.25)], [new T.ConeGeometry(.026, .06, 7), m4(0, .07, .18, 1, 1, 1, Math.PI / 2)]]);
+      const pink = merge([[new T.CylinderGeometry(.008, .003, .2, 5), m4(0, .05, -.2, 1, 1, 1, -1.25)], [new T.SphereGeometry(.018, 7, 5), m4(-.03, .115, .1, 1, 1, .4)], [new T.SphereGeometry(.018, 7, 5), m4(.03, .115, .1, 1, 1, .4)],
+        [new T.SphereGeometry(.006, 5, 4), m4(0, .07, .21)]]);
+      RAT._g = {body, pink};return RAT._g;
+    },
+    // Build the holes, bushes and the rats' instanced meshes for a pack.
+    scene(K, c, holes, maxRats = 24) {
+      const {T, M, lib} = K, G = c.objs, g = RAT.geos(T);
+      const mound = new T.InstancedMesh(new T.CylinderGeometry(.13, .36, .12, 12), lib.paint(0x5a4632, .95), holes.length), hole = new T.InstancedMesh(new T.CircleGeometry(.11, 12), new T.MeshBasicMaterial({color: 0x120d08}), holes.length);
+      const bushes = holes.filter(h => h.bush), bush = new T.InstancedMesh(new T.IcosahedronGeometry(.55, 2), lib.paint(0x3d5e2c, .95), Math.max(1, bushes.length * 2));
+      const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+      holes.forEach((h, i) => {
+        m.compose(v.set(h.w.x, h.y + .04, h.w.z), q.identity(), sc.set(1, 1, 1));mound.setMatrixAt(i, m);
+        m.compose(v.set(h.w.x, h.y + .102, h.w.z), q.setFromEuler(e.set(-Math.PI / 2, 0, 0)), sc.set(1, 1, 1));hole.setMatrixAt(i, m);
+      });
+      let k = 0;for (const h of bushes) for (let j = 0; j < 2; j++) {m.compose(v.set(h.w.x + (j ? .4 : -.35), h.y + .25 + j * .08, h.w.z + (j ? -.3 : .25)), q.setFromEuler(e.set(h.k * 3, j, 0)), sc.set(1 + h.k * .4, .75, 1.1));bush.setMatrixAt(k++, m);}
+      bush.count = k;for (const o of [mound, hole, bush]) {o.instanceMatrix.needsUpdate = true;o.castShadow = o !== hole;o.receiveShadow = true;G.add(o);}
+      const body = new T.InstancedMesh(g.body, M.fur, maxRats), pink = new T.InstancedMesh(g.pink, M.pink, maxRats), stars = new T.InstancedMesh(new T.OctahedronGeometry(.035), new T.MeshBasicMaterial({color: 0xffe14d}), maxRats * 3);
+      for (const o of [body, pink, stars]) {o.count = 0;o.frustumCulled = false;G.add(o);}body.castShadow = true;
+      return {body, pink, stars, m, q, e, v, sc};
+    },
+    // Place the visible rats (run: a little hop; stunned: on its back with stars).
+    draw(K, c, pack, S) {
+      const {m, q, e, v, sc} = S, now = performance.now() / 1000;let n = 0, ns = 0;
+      pack.rats.forEach((r, i) => {
+        if (!pack.visible(i)) return;
+        const w = K.toW(r.x, r.s), y = K.yAt(w.x, w.z), hop = r.speed > 1 ? Math.abs(Math.sin(now * 18 + i)) * .03 : 0, yaw = K.rotY(r.yaw);
+        if (r.mode === 'stunned') {
+          m.compose(v.set(w.x, y + .02, w.z), q.setFromEuler(e.set(0, yaw, 2.6)), sc.set(1, 1, 1));
+          for (let j = 0; j < 3; j++) {const a = now * 4 + j * 2.1;const ms = new K.T.Matrix4().compose(new K.T.Vector3(w.x + Math.cos(a) * .12, y + .25, w.z + Math.sin(a) * .12), q.clone().setFromEuler(new K.T.Euler(a, a, 0)), sc.clone().set(1, 1, 1));S.stars.setMatrixAt(ns++, ms);}
+        } else m.compose(v.set(w.x, y + hop, w.z), q.setFromEuler(e.set(r.speed > 1 ? -.08 : 0, yaw, 0)), sc.set(1, 1, 1));
+        S.body.setMatrixAt(n, m);S.pink.setMatrixAt(n, m);n++;
+      });
+      S.body.count = S.pink.count = n;S.stars.count = ns;S.body.instanceMatrix.needsUpdate = S.pink.instanceMatrix.needsUpdate = S.stars.instanceMatrix.needsUpdate = true;
+    },
+    worldOf(K, r) {const w = K.toW(r.x, r.s);return {x: w.x, y: K.yAt(w.x, w.z) + .07, z: w.z};},
+    // Squeaks and the like, from where the rat is.
+    events(K, c, pack, ev) {for (const x of ev) {const r = pack.rats[x.i];if (x.kind === 'squeak' || x.kind === 'wake' || (x.kind === 'out' && Math.random() < .35)) K.sfxAt('squeak', K.toW(r.x, r.s), 30, x.kind === 'out' ? .5 : 1);}}
+  };
+  const startOf = (K, key) => {const d = K.data[key];return d ? {x: d.start[0], s: d.start[1], yaw: d.yaw || 0} : null;};
+  RT['rat-rifle'] = {
+    site: K => startOf(K, 'rat-rifle'),
+    begin(K, c) {
+      const d = K.data['rat-rifle'], home = startOf(K, 'rat-rifle'), holes = RAT.holes(K, d.t[0], d.t[1], 225).filter(h => K.distL(h, home) < 95);// within reach of the startif (holes.length < 8) {K.ctx.notice('The river bank is not ready here yet – try again in a moment.', 3);return false;}
+      c.st.holes = holes;c.st.pack = new K.OJ.RatPack({holes, n: 11, maxOut: 6, fear: 6});c.st.S = RAT.scene(K, c, holes);c.st.home = startOf(K, 'rat-rifle');
+      K.gearSet('r');c.st.hello = 'You got an air rifle. Rats come out of their holes and bushes on both banks: R2 shoots, L2 aims, □ / R reloads. Two minutes!';
+    },
+    shoot(K, c, o, d, max) {
+      const pack = c.st.pack;let best = -1, bt = max + .3;
+      pack.rats.forEach((r, i) => {
+        if (!pack.visible(i) || r.mode === 'stunned') return;const p = RAT.worldOf(K, r), mx = p.x - o.x, my = p.y - o.y, mz = p.z - o.z, t = mx * d.x + my * d.y + mz * d.z;if (t < 0 || t > bt) return;
+        const qx = mx - d.x * t, qy = my - d.y * t, qz = mz - d.z * t;if (qx * qx + qy * qy + qz * qz < .17 * .17) {bt = t;best = i;}
+      });
+      if (best < 0) return false;
+      const p = RAT.worldOf(K, pack.rats[best]);pack.hit(best, 'rifle');K.puff(p, .45, 0xf4f4f4);K.sfxAt('squeak', p, 60, 1);K.sfx('puff', {gain: .6});K.add(1, 25);c.st.hits = (c.st.hits || 0) + 1;
+      setTimeout(() => {if (c.st.pack === pack) pack.spawn();}, 2500 + Math.random() * 3000);
+      return true;
+    },
+    tick(K, c, dt) {
+      const L = K.here(), pack = c.st.pack;RAT.events(K, c, pack, pack.step(dt, [L]));RAT.draw(K, c, pack, c.st.S);
+      if (K.distL(L, c.st.home) > 140) {K.ctx.notice('You left the river: the rat hunt is over.', 4);c.endWhy = 'left';}
+    },
+    timeUp(K, c) {c.endWhy = 'time';},
+    payEnd: (K, c, r) => K.OJ.PAY.ratRifle(r.n),
+    summary: (K, c, r) => `${r.n} rat${r.n === 1 ? '' : 's'}${r.n >= 10 ? ' (+50 kr for ten or more)' : ''}`,
+    hud: (K, c) => `${c.st.pack.out} rat${c.st.pack.out === 1 ? '' : 's'} out now · shoot along both banks`
+  };
+  RT['rat-shovel'] = {
+    site: K => startOf(K, 'rat-shovel'),
+    // Rotte-Ragnar's cargo bike with a big box: the sack goes in here.
+    dress(K, g) {
+      const {T, M, lib, mesh} = K, bike = new T.Group();bike.position.set(1.4, 0, .4);g.add(bike);
+      mesh(new T.BoxGeometry(.85, .7, 1.0), lib.paint(0x1e5f8a, .5), 0, .75, .35, bike);
+      const t = K.tex(256, 128, c2 => {c2.fillStyle = '#1e5f8a';c2.fillRect(0, 0, 256, 128);c2.fillStyle = '#fff';c2.font = '900 34px Arial Black, Arial';c2.textAlign = 'center';c2.fillText('ROTTE-', 128, 48);c2.fillText('RAGNAR', 128, 88);c2.font = '16px Arial';c2.fillText('skadedyrkontroll', 128, 116);});
+      for (const x of [-.427, .427]) {const s = mesh(new T.PlaneGeometry(.95, .6), new T.MeshStandardMaterial({map: t, roughness: .6}), x, .75, .35, bike);s.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2;}
+      for (const z of [.6, .1]) for (const x of [-.38, .38]) {const w = mesh(new T.TorusGeometry(.2, .035, 6, 16), M.dark, x, .2, z, bike);w.rotation.y = Math.PI / 2;}
+      mesh(new T.CylinderGeometry(.02, .02, .9, 6), M.metal, 0, .6, -.5, bike).rotation.x = .5;const wb = mesh(new T.TorusGeometry(.28, .035, 6, 18), M.dark, 0, .28, -.85, bike);wb.rotation.y = Math.PI / 2;
+      mesh(new T.BoxGeometry(.25, .06, .1), M.dark, 0, .95, -.25, bike);mesh(new T.BoxGeometry(.5, .04, .04), M.metal, 0, 1.05, -.75, bike);
+      return {bike};
+    },
+    begin(K, c) {
+      const d = K.data['rat-shovel'], home = startOf(K, 'rat-shovel'), holes = RAT.holes(K, d.t[0], d.t[1], 77).filter(h => K.distL(h, home) < 110);// a short walk from the cargo bikeif (holes.length < 8) {K.ctx.notice('The river bank is not ready here yet – try again in a moment.', 3);return false;}
+      c.st.pack = new K.OJ.RatPack({holes, n: 12, maxOut: 6, fear: 3.5, run: 2.8});c.st.S = RAT.scene(K, c, holes);c.st.home = startOf(K, 'rat-shovel');c.sack = 0;c.st.delivered = 0;
+      K.gearSet('s');c.st.hello = 'Find the rats (listen for squeaks) and sneak up (crouch: ○), R2 swings the shovel – they are fast (run: L3 / Shift). □ puts a knocked-out rat in the sack; bring it back to the cargo bike.';
+    },
+    swing(K, c) {
+      const pl = K.ctx.player, L = K.here(), f = K.ctx.camera.getWorldDirection(new K.T.Vector3()), fl = K.toL(pl.x + f.x, pl.z + f.z), fx = fl.x - L.x, fs = fl.s - L.s, fn = Math.hypot(fx, fs) || 1;
+      const pack = c.st.pack;let hit = false;
+      pack.rats.forEach((r, i) => {
+        if (!pack.visible(i) || r.mode === 'stunned') return;const dx = r.x - L.x, ds = r.s - L.s, d = Math.hypot(dx, ds);if (d > 2.2 || d < .05) return;
+        if ((dx * fx + ds * fs) / (d * fn) < .45) return;pack.hit(i, 'shovel');hit = true;K.sfxAt('squeak', K.toW(r.x, r.s), 20, 1);
+      });
+      if (hit) K.sfx('bonk');
+    },
+    prompt(K, c, pl) {
+      const L = K.toL(pl.x, pl.z), pack = c.st.pack;
+      if (K.distL(L, c.st.home) < 3 && c.sack > 0) return {text: `□ Put the sack in Rotte-Ragnar's box (${c.sack} rat${c.sack === 1 ? '' : 's'}: ${K.OJ.PAY.ratShovel(c.sack)} kr)`, act: () => {K.add(c.sack, K.OJ.PAY.ratShovel(c.sack));c.st.delivered += c.sack;c.sack = 0;K.sfx('dump');K.ctx.notice('The rats go in the box. Ragnar nods: "Fler!" (More!)', 3);}};
+      let best = -1, bd = 1.8;pack.rats.forEach((r, i) => {if (r.mode !== 'stunned') return;const d = Math.hypot(r.x - L.x, r.s - L.s);if (d < bd) {bd = d;best = i;}});
+      if (best >= 0) return c.sack >= 10 ? {text: 'The sack is full (10) – take it to the cargo bike', act: () => {}} : {text: `□ Put the rat in the sack (${c.sack + 1} / 10)`, act: () => {if (pack.take(best)) {c.sack++;K.sfx('scrape', {gain: .5});setTimeout(() => {if (c.st.pack === pack) pack.spawn();}, 3000);}}};
+      return null;
+    },
+    tick(K, c, dt) {
+      // They hear you late when you sneak (crouch: ○): 3.5 m standing, 2 m crouching.
+      const L = K.here(), pack = c.st.pack;pack.fear = K.ctx.player.stance === 'stand' ? 3.5 : 2;RAT.events(K, c, pack, pack.step(dt, [L]));RAT.draw(K, c, pack, c.st.S);
+      if (c.sack > 0 || c.shift.n) K.keepWaypoint(c.st.home.x, c.st.home.s);
+      if (K.distL(L, c.st.home) > 160) {K.ctx.notice('You left the river: the rat catching is over.', 4);c.endWhy = 'left';}
+    },
+    timeUp(K, c) {c.endWhy = 'time';},
+    summary: (K, c, r) => `${r.n} rat${r.n === 1 ? '' : 's'} delivered${c.sack ? ` (${c.sack} still in the sack: Ragnar does not pay for those)` : ''}`,
+    hud: (K, c) => c.sack >= 10 ? 'The sack is full: bring it to the cargo bike' : c.sack ? `${c.sack} in the sack – bring them to the cargo bike (□)` : 'Find the rats, R2 swings the shovel'
+  };
+  root.GameOddJobs = {create, RT, RAT, AIR, startOf};
+})(typeof window === 'undefined' ? globalThis : window);
+</script><script>/* The other thirteen odd jobs (issue #225), each its own small rule. They plug into game-oddjobs.js (GameOddJobs.RT):
+ *   site(K) -> {x, s, yaw} the start (the job's sign), dress(K, group) things by the sign, begin(K, c) (false: cannot start),
+ *   tick(K, c, dt, input, live), prompt(K, c, player) -> {text, act}, input(K, c, dt, input) (buttons a job's panel owns),
+ *   hud(K, c), timeUp(K, c), end(K, c, why), payEnd(K, c, result) -> kr, summary(K, c, result).
+ * K is the kit (game-oddjobs.js), c the job you are on ({id, job, shift, st, objs, gear, sack}). Positions are local metres (x east,
+ * s south) unless they end in W (world). Everything a job makes goes in c.objs (removed when the job ends).
+ */
+(function (root) {
+  'use strict';
+  const G = root.GameOddJobs;if (!G) return;
+  const RT = G.RT, startOf = G.startOf;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // An object (built facing +z) at a local place, turned to local yaw.
+  const put = (K, o, x, s, yaw = 0, dy = 0) => {const w = K.toW(x, s);o.position.set(w.x, K.yAt(w.x, w.z) + dy, w.z);o.rotation.y = K.rotY(yaw);return o;};
+  // f metres forward and r metres to the side (the sign's +x) of a site.
+  const off = (st, f, r = 0) => {const a = st.yaw || 0;return {x: st.x + Math.sin(a) * f + Math.cos(a) * r, s: st.s + Math.cos(a) * f - Math.sin(a) * r};};
+  const NAMES = ['Kari', 'Ole', 'Ingrid', 'Ahmed', 'Sofie', 'Lars', 'Maja', 'Jonas', 'Nora', 'Emil', 'Aisha', 'Henrik', 'Leah', 'Tobias', 'Fatima', 'Sindre'];
+  const SHIRTS = [0x6d4c41, 0x37474f, 0x8e2430, 0x2e5d4b, 0x4a5a8c, 0xa0703a, 0x5b3e7a, 0x2b2b2b, 0xc2185b, 0x00796b];
+  const rint = n => Math.floor(Math.random() * n);
+  // A person (GameAvatars) at a local place; walk(K, p, to, speed, dt) walks it there (true when there).
+  function person(K, c, x, s, seed = rint(1e6)) {
+    const name = NAMES[seed % NAMES.length], av = K.npc(seed, name, SHIRTS[seed % SHIRTS.length]);put(K, av.group, x, s);
+    const p = {av, name, x, s, seed};(c.st.people || (c.st.people = [])).push(p);return p;
+  }
+  function walk(K, p, to, speed, dt) {
+    const dx = to.x - p.x, ds = to.s - p.s, d = Math.hypot(dx, ds);
+    if (d < .15) {p.av.pose({stance: 'stand', speed: 0, dt});return true;}
+    const k = Math.min(d, speed * dt);p.x += dx / d * k;p.s += ds / d * k;
+    const w = K.toW(p.x, p.s);p.av.group.position.set(w.x, K.yAt(w.x, w.z), w.z);p.av.group.rotation.y = K.rotY(Math.atan2(dx, ds)) + Math.PI;
+    p.av.pose({stance: 'stand', speed, dt});return false;
+  }
+  const faceTo = (K, p, q) => {p.av.group.rotation.y = K.rotY(Math.atan2(q.x - p.x, q.s - p.s)) + Math.PI;};
+  const dropPerson = (K, c, p) => {K.dropNpc(p.av);c.st.people = (c.st.people || []).filter(q => q !== p);};
+  const peopleTick = (K, c, dt) => {for (const p of c.st.people || []) p.av.update(dt, K.ctx.camera, true);};
+  const dropPeople = (K, c) => {for (const p of (c.st.people || []).slice()) dropPerson(K, c, p);};
+  // A floating yellow marker (where to go).
+  const marker = (K, c, x, s, h = 2.2) => {const m = new K.T.Mesh(new K.T.OctahedronGeometry(.2), new K.T.MeshBasicMaterial({color: 0xffc21a}));m.scale.y = 1.6;put(K, m, x, s, 0, h);c.objs.add(m);return m;};
+  const spin = (m, dt) => {if (m) m.rotation.y += dt * 2.5;};
+  const doorAt = i => {const d = root.JOBS && root.JOBS.doors[i];return d ? {x: d.x, s: d.s, yaw: d.f, a: d.a} : null;};
+  const here = K => K.here();
+  const near = (a, b, r) => Math.hypot(a.x - b.x, a.s - b.s) < r;
+  // Where you look, flat (local x, s), one metre long.
+  function lookDir(K) {const f = K.ctx.camera.getWorldDirection(new K.T.Vector3()), P = K.ctx.player, a = K.toL(P.x, P.z), b = K.toL(P.x + f.x, P.z + f.z), n = Math.hypot(b.x - a.x, b.s - a.s) || 1;return {x: (b.x - a.x) / n, s: (b.s - a.s) / n};}
+  const late = (K, c, extra = 180) => {if (c.shift.t > c.shift.limit + extra) c.endWhy = 'time';};
+
+  // ================================================== Bottle collector (Sofienbergparken) ==================================================
+  RT.pant = {
+    site: K => startOf(K, 'pant'),
+    // The bottle machine by the park: a green cabinet with a round hole and a sign.
+    dress(K, g) {
+      const {T, M, lib, mesh} = K, m = new T.Group();m.position.set(1.6, 0, 0);g.add(m);
+      mesh(new T.BoxGeometry(.9, 1.8, .7), lib.paint(0x2c6e49, .5), 0, .9, 0, m);
+      const t = K.tex(256, 128, x => {x.fillStyle = '#2c6e49';x.fillRect(0, 0, 256, 128);x.fillStyle = '#fff';x.font = '900 64px Arial Black, Arial';x.textAlign = 'center';x.fillText('PANT', 128, 80);x.font = '18px Arial';x.fillText('bokser og flasker', 128, 112);});
+      mesh(new T.PlaneGeometry(.8, .4), new T.MeshStandardMaterial({map: t, roughness: .6}), 0, 1.5, .352, m).castShadow = false;
+      const hole = mesh(new T.CylinderGeometry(.1, .1, .04, 16), M.dark, 0, 1.05, .35, m);hole.rotation.x = Math.PI / 2;
+      return {};
+    },
+    begin(K, c) {
+      const d = K.data.pant, {T} = K, n = 18, st = c.st;st.home = startOf(K, 'pant');st.machine = off(st.home, 0, 1.6);
+      st.items = [];for (let i = 0; i < n; i++) {const q = d.spots[i % d.spots.length];st.items.push({x: q[0] + (Math.random() - .5) * 2.4, s: q[1] + (Math.random() - .5) * 2.4, big: Math.random() < .35, left: true});}
+      st.cans = new T.InstancedMesh(new T.CylinderGeometry(.033, .033, .12, 10), K.lib.metal(0xb7c0c7, .3), n);st.bottles = new T.InstancedMesh(new T.CylinderGeometry(.045, .045, .3, 10), new T.MeshStandardMaterial({color: 0x2f6b3a, roughness: .2, transparent: true, opacity: .85}), n);
+      for (const o of [st.cans, st.bottles]) {o.frustumCulled = false;o.castShadow = true;c.objs.add(o);}
+      st.bag = {cans: 0, bottles: 0};st.keeper = null;st.keeperGot = 0;st.at = 0;this.draw(K, c);
+      K.gearSet('p');st.hello = 'Walk over the empty cans and bottles to pick them up (15 fit in the bag), then □ at the bottle machine by the park. The park keeper starts in 20 s.';
+    },
+    draw(K, c) {
+      const st = c.st, m = new K.T.Matrix4(), q = new K.T.Quaternion(), e = new K.T.Euler(), v = new K.T.Vector3(), one = new K.T.Vector3(1, 1, 1);let a = 0, b = 0;
+      st.items.forEach((it, i) => {if (!it.left) return;const w = K.toW(it.x, it.s);m.compose(v.set(w.x, K.yAt(w.x, w.z) + (it.big ? .045 : .033), w.z), q.setFromEuler(e.set(Math.PI / 2, i * 1.7, 0)), one);(it.big ? st.bottles : st.cans).setMatrixAt(it.big ? b++ : a++, m);});
+      st.cans.count = a;st.bottles.count = b;st.cans.instanceMatrix.needsUpdate = st.bottles.instanceMatrix.needsUpdate = true;
+    },
+    tick(K, c, dt, inp, live) {
+      const st = c.st, L = here(K), full = st.bag.cans + st.bag.bottles >= 15;let changed = false;
+      if (live && !full) for (const it of st.items) if (it.left && near(it, L, 1.3)) {it.left = false;st.bag[it.big ? 'bottles' : 'cans']++;changed = true;K.sfx('bottleOpen', {gain: .3});if (st.bag.cans + st.bag.bottles >= 15) {K.ctx.notice('The bag is full (15): take it to the bottle machine.', 3);break;}}
+      // The park keeper (after 20 s) walks to the nearest empty and takes it.
+      st.at += dt;
+      if (!st.keeper && st.at > 20) {const p = person(K, c, st.home.x - 30, st.home.s + 20, 7);p.av.setName && p.av.setName('Park keeper');st.keeper = p;p.av.say('Hei! De flaskene er mine!');}
+      if (st.keeper) {
+        const p = st.keeper;let best = null, bd = 1e9;for (const it of st.items) if (it.left) {const d = Math.hypot(it.x - p.x, it.s - p.s);if (d < bd) {bd = d;best = it;}}
+        if (best && walk(K, p, best, 1.15, dt)) {best.left = false;st.keeperGot++;changed = true;}
+        if (!best) walk(K, p, {x: p.x, s: p.s}, 0, dt);
+      }
+      peopleTick(K, c, dt);if (changed) this.draw(K, c);
+      if (st.bag.cans + st.bag.bottles > 0 || !st.items.some(i => i.left)) K.keepWaypoint(st.machine.x, st.machine.s);
+      if (!st.items.some(i => i.left) && !st.bag.cans && !st.bag.bottles) c.endWhy = 'done';
+      if (K.distL(L, st.home) > 220) {K.ctx.notice('You left the park: the bottle collecting is over.', 4);c.endWhy = 'left';}
+    },
+    prompt(K, c, pl) {
+      const st = c.st, n = st.bag.cans + st.bag.bottles;if (!n || !near(K.toL(pl.x, pl.z), st.machine, 2.4)) return null;
+      const kr = K.OJ.PAY.pant(st.bag.cans, st.bag.bottles);
+      return {text: `□ Feed the bottle machine (${st.bag.cans} cans, ${st.bag.bottles} bottles: ${kr} kr)`, act: () => {K.add(n, kr);st.bag = {cans: 0, bottles: 0};K.sfx('pant');K.sfx('register', {gain: .5});}};
+    },
+    timeUp(K, c) {const n = c.st.bag.cans + c.st.bag.bottles;if (n && K.ctx.addPant) {K.ctx.addPant(n);K.ctx.notice(`Time is up. The ${n} empties in your bag go with you (pant them at a shop).`, 4);}c.st.bag = {cans: 0, bottles: 0};c.endWhy = 'time';},
+    end: (K, c) => dropPeople(K, c),
+    summary: (K, c, r) => `${r.n} empties in the machine${c.st.keeperGot ? ` (the park keeper got ${c.st.keeperGot})` : ''}`,
+    hud: (K, c) => {const st = c.st, n = st.bag.cans + st.bag.bottles, left = st.items.filter(i => i.left).length;return `${n} / 15 in the bag · ${left} empties in the park${st.keeper ? ` · the park keeper has ${st.keeperGot}` : ''}`;}
+  };
+
+  // ================================================== Dog walker (Bamse, Torshovparken) ==================================================
+  function dogModel(K) {
+    const {T, mesh, lib} = K, g = new T.Group(), fur = lib.paint(0xb07a3a, .95), dark = lib.paint(0x3a2614, .9), legs = [];
+    mesh(new T.CapsuleGeometry(.15, .45, 6, 12), fur, 0, .45, 0, g).rotation.x = Math.PI / 2;
+    const head = new T.Group();head.position.set(0, .62, .36);g.add(head);mesh(new T.SphereGeometry(.13, 12, 10), fur, 0, 0, 0, head);mesh(new T.BoxGeometry(.1, .09, .14), fur, 0, -.03, .13, head);mesh(new T.SphereGeometry(.025, 8, 6), dark, 0, 0, .2, head);
+    for (const x of [-.09, .09]) {const e = mesh(new T.BoxGeometry(.05, .12, .08), dark, x, .02, -.03, head);e.position.y = -.02;e.rotation.z = x > 0 ? -.3 : .3;e.position.x = x * 1.25;}
+    mesh(new T.TorusGeometry(.1, .018, 6, 14), lib.paint(0xc0392b, .5), 0, .53, .27, g).rotation.x = Math.PI / 2.4;
+    for (const [x, z] of [[-.09, .22], [.09, .22], [-.09, -.22], [.09, -.22]]) {const p = new T.Group();p.position.set(x, .4, z);g.add(p);const l = mesh(new T.CylinderGeometry(.035, .03, .38, 7), fur, 0, -.19, 0, p);l.castShadow = true;legs.push(p);}
+    const tail = new T.Group();tail.position.set(0, .52, -.34);g.add(tail);mesh(new T.CylinderGeometry(.025, .015, .3, 6), fur, 0, .13, 0, tail);tail.rotation.x = -.7;
+    return {g, legs, tail, head};
+  }
+  RT.dog = {
+    site: K => {const d = doorAt(K.data.dog.door);return d ? {x: d.x, s: d.s, yaw: d.yaw, sx: 1.2 * Math.cos(d.yaw), ss: -1.2 * Math.sin(d.yaw), r: 3} : null;},
+    begin(K, c) {
+      const st = c.st, home = RT.dog.site(K);st.home = home;st.spots = K.data.dog.spots.map(q => ({x: q[0], s: q[1], done: false}));st.k = 0;st.mood = 60;st.mode = 'walk';st.t = 0;st.poo = null;st.pooed = false;st.squirrel = null;st.squirrelAt = 25 + Math.random() * 40;
+      const L = here(K);st.dog = {x: L.x + .8, s: L.s + .8, yaw: 0, speed: 0};st.m = dogModel(K);c.objs.add(st.m.g);
+      st.markers = st.spots.map(q => marker(K, c, q.x, q.s, 1.4));
+      const geo = new K.T.BufferGeometry();geo.setAttribute('position', new K.T.Float32BufferAttribute(new Float32Array(6), 3));st.lead = new K.T.Line(geo, new K.T.LineBasicMaterial({color: 0xc0392b}));st.lead.frustumCulled = false;c.objs.add(st.lead);
+      K.sfx('bark');st.hello = 'This is Bamse. Walk him to the four smelly spots in Torshovparken (the yellow marks) and back to this door. He pulls. □ picks up what he leaves behind.';
+    },
+    tick(K, c, dt, inp, live) {
+      const st = c.st, P = K.ctx.player, L = here(K), dog = st.dog;st.t += dt;
+      if (P.mode !== 'foot') {K.ctx.notice('Bamse does not ride along: the walk is over.', 4);c.endWhy = 'left';return;}
+      const spot = st.spots[st.k], goal = spot || st.home;
+      // What Bamse wants: the next spot, a squirrel, or to stand and sniff / do his business.
+      if (!st.squirrel && st.t > st.squirrelAt && st.mode === 'walk') {
+        const a = Math.random() * 6.28, sq = {x: dog.x + Math.sin(a) * 9, s: dog.s + Math.cos(a) * 9, t: 3.2};st.squirrel = sq;st.mode = 'squirrel';
+        sq.m = new K.T.Group();K.mesh(new K.T.SphereGeometry(.08, 8, 6), K.lib.paint(0x8a4b22, .9), 0, .1, 0, sq.m).scale.set(1, 1, 1.4);K.mesh(new K.T.SphereGeometry(.07, 8, 6), K.lib.paint(0xa0582a, .9), 0, .2, -.12, sq.m).scale.set(.8, 1.6, .8);put(K, sq.m, sq.x, sq.s);c.objs.add(sq.m);
+        K.sfx('bark');K.sfx('bark', {gain: .8});K.ctx.notice('🐿️ A squirrel! Bamse wants it. Hold on!', 3);st.mood += 5;
+      }
+      let to = goal, speed = 1.5;
+      if (st.mode === 'squirrel') {const sq = st.squirrel;to = sq;speed = 4.2;sq.t -= dt;sq.x += (sq.x - dog.x) * dt * .3;sq.s += (sq.s - dog.s) * dt * .3;put(K, sq.m, sq.x, sq.s);if (sq.t <= 0) {c.objs.remove(sq.m);st.mode = 'walk';st.squirrelAt = st.t + 9999;K.ctx.notice('The squirrel is up a tree. Bamse sulks for a second.', 3);}}
+      else if (st.mode === 'sniff' || st.mode === 'poo') {to = dog;speed = 0;if ((st.wait -= dt) <= 0) {
+        if (st.mode === 'sniff') {spot.done = true;if (st.markers[st.k]) {c.objs.remove(st.markers[st.k]);st.markers[st.k] = null;}st.k++;st.mood += 8;K.add(1, 0);K.ctx.notice(`Bamse sniffed spot ${st.k} of 4.${st.k === 4 ? ' Now back to the door.' : ''}`, 3);
+          if (st.k === 2 && !st.pooed) {st.mode = 'poo';st.wait = 2.5;st.pooed = true;return;}}
+        else {st.poo = {x: dog.x - Math.sin(dog.yaw) * .4, s: dog.s - Math.cos(dog.yaw) * .4};st.poo.m = new K.T.Mesh(new K.T.SphereGeometry(.07, 8, 6), K.lib.paint(0x4a3218, .6));st.poo.m.scale.y = .6;put(K, st.poo.m, st.poo.x, st.poo.s, 0, .03);c.objs.add(st.poo.m);K.ctx.notice('Bamse did his business. □ picks it up (a bag is in your pocket).', 4);}
+        st.mode = 'walk';}}
+      else if (spot && near(dog, spot, 1.2)) {st.mode = 'sniff';st.wait = 3.5;K.sfx('sniff');}
+      else if (!spot && near(dog, st.home, 2) && near(L, st.home, 4)) {c.st.homeOk = true;K.add(1, 0);c.endWhy = 'done';return;}
+      // Move Bamse; the lead (3 m) pulls you toward him when tight, and him toward you when you walk away.
+      if (speed > 0) {const dx = to.x - dog.x, ds = to.s - dog.s, d = Math.hypot(dx, ds);if (d > .3) {const k = Math.min(d, speed * dt);dog.x += dx / d * k;dog.s += ds / d * k;dog.yaw = Math.atan2(dx, ds);}dog.speed = speed;} else dog.speed = 0;
+      const pull = K.OJ.lead(L, dog, 3, st.mode === 'squirrel' ? 3.5 : 1.4);
+      if (pull.tight > 0) {
+        const a = K.toW(L.x, L.s), b = K.toW(L.x + pull.px * dt, L.s + pull.ps * dt);if (K.ctx.moveActor) K.ctx.moveActor(P, b.x - a.x, b.z - a.z);
+        // You hold him back: he cannot get further than 3.6 m.
+        const d = Math.hypot(dog.x - L.x, dog.s - L.s);if (d > 3.6) {dog.x = L.x + (dog.x - L.x) / d * 3.6;dog.s = L.s + (dog.s - L.s) / d * 3.6;}
+        st.mood -= dt * (st.mode === 'squirrel' ? 0 : 1.5);
+      }
+      st.mood = clamp(st.mood, 0, 100);
+      const w = K.toW(dog.x, dog.s), y = K.yAt(w.x, w.z), m = st.m, ph = st.t * 9 * Math.min(1.6, dog.speed / 1.5);
+      m.g.position.set(w.x, y, w.z);m.g.rotation.y = K.rotY(dog.yaw);m.legs.forEach((l, i) => {l.rotation.x = dog.speed ? Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * .5 : 0;});
+      m.tail.rotation.z = Math.sin(st.t * (st.mood > 50 ? 14 : 4)) * .5;m.head.rotation.x = st.mode === 'sniff' ? .5 : 0;
+      // The lead: from your hand to his collar.
+      const pa = st.lead.geometry.attributes.position, cam = K.ctx.camera.position, f = K.ctx.camera.getWorldDirection(new K.T.Vector3());
+      pa.setXYZ(0, cam.x + f.x * .35 + f.z * .2, cam.y - .65, cam.z + f.z * .35 - f.x * .2);const cw = K.toW(dog.x + Math.sin(dog.yaw) * .28, dog.s + Math.cos(dog.yaw) * .28);pa.setXYZ(1, cw.x, y + .52, cw.z);pa.needsUpdate = true;
+      st.markers.forEach(mk => spin(mk, dt));
+      const next = st.spots[st.k];if (next) K.keepWaypoint(next.x, next.s);else K.keepWaypoint(st.home.x, st.home.s);
+      if (Math.random() < dt * .05) K.sfxAt('bark', w, 40, .6);
+      late(K, c);
+    },
+    prompt(K, c, pl) {
+      const st = c.st;if (!st.poo || !near(K.toL(pl.x, pl.z), st.poo, 1.6)) return null;
+      return {text: '□ Pick up after Bamse', act: () => {c.objs.remove(st.poo.m);st.poo = null;st.mood += 6;K.sfx('scrape', {gain: .3});K.ctx.notice('Good citizen. Bamse does not care, but the neighbours do.', 3);}};
+    },
+    timeUp(K, c) {K.ctx.notice('Time is up – Bamse\'s owner is waiting. Get him home (half pay now).', 4);},
+    payEnd: (K, c) => c.st.homeOk ? K.OJ.PAY.dog(c.st.mood, c.st.poo ? 1 : 0, c.shift.timeUp) : 0,
+    summary: (K, c) => c.st.homeOk ? `Bamse is home (mood ${Math.round(c.st.mood)} / 100${c.st.poo ? ', and you left the poo' : ''})` : 'Bamse did not get home with you',
+    hud: (K, c) => {const st = c.st;return `${st.k} / 4 spots · Bamse's mood ${Math.round(st.mood)} ${st.mood > 70 ? '😀' : st.mood > 40 ? '🙂' : '😒'}${st.poo ? ' · □ pick up the poo' : ''}`;}
+  };
+
+  // ================================================== Paper round (Torshov) ==================================================
+  RT.paper = {
+    site: K => startOf(K, 'paper'), anyMode: true,
+    begin(K, c) {
+      const st = c.st, home = startOf(K, 'paper'), all = (root.JOBS ? root.JOBS.doors : []).filter(d => {const r = Math.hypot(d.x - home.x, d.s - home.s);return r > 30 && r < 260;});
+      const pick = [];for (const d of all.sort(() => Math.random() - .5)) {if (pick.length >= 10) break;if (pick.every(q => Math.hypot(q.x - d.x, q.s - d.s) > 22)) pick.push(d);}
+      if (pick.length < 6) {K.ctx.notice('No doors here for a paper round.', 3);return false;}
+      st.home = home;st.doors = pick.map(d => ({x: d.x, s: d.s, a: d.a, done: false, m: null}));st.doors.forEach(d => {d.m = marker(K, c, d.x, d.s, 2.6);});st.flying = [];st.steps = 0;
+      K.gearSet('f');st.hello = `${st.doors.length} papers for the yellow marks. Ride a bike or a scooter past the door and the paper flies, or □ on foot. Closer is better.`;
+    },
+    throwTo(K, c, d) {
+      const st = c.st, L = here(K), dist = Math.hypot(d.x - L.x, d.s - L.s), err = (.25 + K.speed * .12 + dist * .07) * Math.random(), a = Math.random() * 6.28;
+      const land = {x: d.x + Math.sin(a) * err, s: d.s + Math.cos(a) * err}, step = err <= 1.2;
+      d.done = true;c.objs.remove(d.m);
+      const p = new K.T.Mesh(new K.T.CylinderGeometry(.04, .04, .3, 8), K.M.paper);p.rotation.z = Math.PI / 2;c.objs.add(p);
+      const from = K.ctx.camera.position.clone();from.y -= .4;st.flying.push({p, from, land, t: 0});
+      K.add(1, K.OJ.PAY.paper(1, step ? 1 : 0));if (step) st.steps++;K.sfx('throw', {gain: .5});
+      K.ctx.notice(step ? `On the doorstep of ${d.a}! +25 kr` : `Near ${d.a}'s door (${err.toFixed(1)} m off). +15 kr`, 2.5);
+    },
+    tick(K, c, dt) {
+      const st = c.st, P = K.ctx.player, L = here(K);
+      if (P.mode !== 'foot' && K.speed > 1.5) for (const d of st.doors) if (!d.done && near(d, L, 7)) this.throwTo(K, c, d);
+      for (const f of st.flying) if (f.t < 1) {f.t = Math.min(1, f.t + dt / .7);const w = K.toW(f.land.x, f.land.s), y = K.yAt(w.x, w.z) + .05, k = f.t;f.p.position.set(f.from.x + (w.x - f.from.x) * k, f.from.y + (y - f.from.y) * k + Math.sin(k * Math.PI) * 1.4, f.from.z + (w.z - f.from.z) * k);f.p.rotation.y += dt * 12;if (f.t >= 1) K.sfxAt('thud', w, 25, .4);}
+      for (const d of st.doors) spin(d.m, dt);
+      const left = st.doors.filter(d => !d.done);
+      if (!left.length) {c.endWhy = 'done';return;}
+      let best = left[0], bd = 1e9;for (const d of left) {const r = Math.hypot(d.x - L.x, d.s - L.s);if (r < bd) {bd = r;best = d;}}K.keepWaypoint(best.x, best.s);
+      if (K.distL(L, st.home) > 500) {K.ctx.notice('You left Torshov: the paper round is over.', 4);c.endWhy = 'left';}
+    },
+    prompt(K, c, pl) {
+      if (pl.mode !== 'foot') return null;const L = K.toL(pl.x, pl.z);
+      for (const d of c.st.doors) if (!d.done && near(d, L, 6)) return {text: `□ Throw the paper to ${d.a}`, act: () => RT.paper.throwTo(K, c, d)};
+      return null;
+    },
+    summary: (K, c, r) => `${r.n} papers, ${c.st.steps} on the doorstep`,
+    hud: (K, c) => `${c.st.doors.filter(d => !d.done).length} papers left · ${c.st.steps} on the doorstep`
+  };
+
+  // ================================================== Parking warden (Thorvald Meyers gate) ==================================================
+  RT.warden = {
+    site: K => startOf(K, 'warden'),
+    begin(K, c) {
+      const st = c.st, home = startOf(K, 'warden'), w = K.toW(home.x, home.s);
+      const cars = (K.ctx.cars ? K.ctx.cars() : []).filter(v => v.kind === 'car' && !v.void && !v.active && Math.abs(v.speed || 0) < .05 && !v.police).filter(v => {const d = Math.hypot(v.x - w.x, v.z - w.z);return d > 15 && d < 170;});
+      if (cars.length < 4) {K.ctx.notice('No parked cars round here right now.', 3);return false;}
+      cars.sort(() => Math.random() - .5);st.home = home;st.targets = cars.slice(0, 6).map(v => ({v, done: false, x: v.x, z: v.z}));st.checked = new Set();st.wrong = 0;st.beep = 0;
+      K.gearSet('d');st.hello = `${st.targets.length} cars round here have parked too long. The device beeps faster when you are close to one: □ at the car writes the ticket.`;
+    },
+    nearest(K, c) {const P = K.ctx.player;let best = null, bd = 1e9;for (const t of c.st.targets) if (!t.done) {const d = Math.hypot(t.v.x - P.x, t.v.z - P.z);if (d < bd) {bd = d;best = t;}}return {t: best, d: bd};},
+    tick(K, c, dt) {
+      const st = c.st, L = here(K);
+      for (const t of st.targets) if (!t.done && (t.v.active || Math.hypot(t.v.x - t.x, t.v.z - t.z) > 2)) {t.done = true;t.gone = true;K.ctx.notice('One of the cars drove off before you got there.', 3);}
+      const {t, d} = this.nearest(K, c);st.d = d;
+      if (!t) {c.endWhy = 'done';return;}
+      if ((st.beep -= dt) <= 0) {st.beep = clamp(d / 30, .14, 2.4);K.sfx('beep', {gain: .18 + .25 * (1 - Math.min(1, d / 120))});}
+      if (K.distL(L, st.home) > 420) {K.ctx.notice('You left the street: the warden shift is over.', 4);c.endWhy = 'left';}
+    },
+    prompt(K, c, pl) {
+      if (pl.mode !== 'foot') return null;const st = c.st;let car = null, cd = 1e9;
+      for (const v of K.ctx.cars ? K.ctx.cars(pl, 8) : []) {if (v.kind !== 'car' || v.void) continue;const d = Math.hypot(v.x - pl.x, v.z - pl.z);if (d < v.length / 2 + 1.4 && d < cd) {cd = d;car = v;}}
+      if (!car || st.checked.has(car)) return null;
+      return {text: '□ Check this car\'s parking', act: () => {
+        st.checked.add(car);const t = st.targets.find(q => q.v === car && !q.done);
+        if (t) {
+          t.done = true;K.add(1, 60);K.sfx('paper');K.ctx.notice('Parked too long – ticket on the windscreen. +60 kr', 3);
+          const f = {x: -Math.sin(car.yaw), z: -Math.cos(car.yaw)}, m = new K.T.Mesh(new K.T.BoxGeometry(.18, .01, .25), K.lib.paint(0xf2c230, .7));m.position.set(car.x + f.x * car.length * .12, (car.y || K.yAt(car.x, car.z)) + 1.0, car.z + f.z * car.length * .12);m.rotation.y = car.yaw;m.rotation.x = -.5;c.objs.add(m);
+        } else {st.wrong++;K.sfx('pistolClick');K.ctx.notice(['This one has paid. The owner is watching you. Awkward.', 'A valid ticket. Oops.', 'Paid until 18:00. Move along.'][st.wrong % 3], 3);}
+      }};
+    },
+    summary: (K, c, r) => `${r.n} tickets${c.st.wrong ? `, ${c.st.wrong} wrong cars checked` : ''}`,
+    hud: (K, c) => {const d = c.st.d || 999, bars = d < 15 ? 5 : d < 35 ? 4 : d < 70 ? 3 : d < 120 ? 2 : 1;return `${c.st.targets.filter(t => !t.done).length} cars left · signal ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}`;}
+  };
+
+  // ================================================== Graffiti cleaner (Schous plass) ==================================================
+  function tags(g, w, h, clean) {
+    g.fillStyle = '#8d9196';g.fillRect(0, 0, w, h);for (let i = 0; i < 300; i++) {g.fillStyle = `rgba(0,0,0,${Math.random() * .06})`;g.fillRect(Math.random() * w, Math.random() * h, 4, 4);}
+    g.globalAlpha = 1 - clean;let a = 7;const R = () => {a = (a * 16807) % 2147483647;return a / 2147483647;};
+    for (let i = 0; i < 5; i++) {g.save();g.translate(w * (.15 + R() * .7), h * (.2 + R() * .6));g.rotate((R() - .5) * .5);g.fillStyle = ['#d81b60', '#1e88e5', '#111', '#43a047', '#fdd835'][i];g.font = `900 ${40 + R() * 40}px Arial Black, Impact, sans-serif`;g.textAlign = 'center';g.fillText(['ZEKE', 'OSLO', 'RAT', 'KRZ', '0559'][i], 0, 0);g.restore();}
+    g.strokeStyle = '#111';g.lineWidth = 6;g.beginPath();for (let i = 0; i < 8; i++) g.lineTo(R() * w, R() * h);g.stroke();g.globalAlpha = 1;
+  }
+  RT.graffiti = {
+    site: K => startOf(K, 'graffiti'),
+    begin(K, c) {
+      const st = c.st, {T} = K;st.home = startOf(K, 'graffiti');st.sound = 0;
+      st.boxes = K.data.graffiti.spots.map(([x, s, yaw]) => {
+        const t = K.tex(256, 256, (g, w, h) => tags(g, w, h, 0)), mat = new T.MeshStandardMaterial({map: t, roughness: .8}), m = new T.Mesh(new T.BoxGeometry(.9, 1.25, .45), [mat, mat, K.M.grey, K.M.grey, mat, mat]);
+        const b = {x, s, yaw, t, clean: 0, done: false, drawn: 0, m};put(K, m, x, s, yaw, .625);m.castShadow = true;c.objs.add(m);
+        const w = K.toW(x, s), y = K.yAt(w.x, w.z);m.updateMatrixWorld(true);
+        b.solid = [{points: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, q]) => new T.Vector3(a * .45, 0, q * .225).applyMatrix4(m.matrixWorld)).map(v => ({x: v.x, z: v.z})), minY: y - .2, maxY: y + 1.25, kind: 'utility box'}];
+        if (K.ctx.solids) K.ctx.solids.add(b.solid);b.mk = marker(K, c, x, s, 1.9);return b;
+      });
+      K.gearSet(null);st.hello = 'Six grey boxes round Schous plass are full of tags (the yellow marks). Stand by one and hold □ to scrub it clean.';
+    },
+    nearBox: (K, c, L) => {let best = null, bd = 1.9;for (const b of c.st.boxes) if (!b.done) {const d = Math.hypot(b.x - L.x, b.s - L.s);if (d < bd) {bd = d;best = b;}}return best;},
+    tick(K, c, dt, inp, live) {
+      const st = c.st, L = here(K), b = this.nearBox(K, c, L);st.scrub = null;
+      if (b && live && inp.held && inp.held.square) {
+        st.scrub = b;b.clean = Math.min(1, b.clean + dt / 4);if ((st.sound -= dt) <= 0) {st.sound = .42;K.sfx('scrub', {gain: .5});}
+        if (b.clean - b.drawn > .08 || b.clean >= 1) {b.drawn = b.clean;const cv = b.t.userData.canvas;tags(b.t.userData.g, cv.width, cv.height, b.clean);b.t.needsUpdate = true;}
+        if (b.clean >= 1) {b.done = true;c.objs.remove(b.mk);K.add(1, 45);K.sfx('ding');K.puff(K.toW(b.x, b.s), .8, 0xe8f4ff);}
+      }
+      for (const q of st.boxes) spin(q.mk, dt);
+      const left = st.boxes.filter(q => !q.done);if (!left.length) {c.endWhy = 'done';return;}
+      let n = left[0], nd = 1e9;for (const q of left) {const d = Math.hypot(q.x - L.x, q.s - L.s);if (d < nd) {nd = d;n = q;}}K.keepWaypoint(n.x, n.s);
+      if (K.distL(L, st.home) > 260) {K.ctx.notice('You left Schous plass: the cleaning is over.', 4);c.endWhy = 'left';}
+    },
+    prompt(K, c, pl) {const b = this.nearBox(K, c, K.toL(pl.x, pl.z));return b ? {text: `Hold □ to scrub the tags (${Math.round(b.clean * 100)} %)`, act: () => {}} : null;},
+    end: (K, c) => {for (const b of c.st.boxes || []) if (b.solid && K.ctx.solids) K.ctx.solids.remove(b.solid);},
+    summary: (K, c, r) => `${r.n} boxes clean`,
+    hud: (K, c) => `${c.st.boxes.filter(b => !b.done).length} boxes with tags left${c.st.scrub ? ` · scrubbing ${Math.round(c.st.scrub.clean * 100)} %` : ''}`
+  };
+
+  // ================================================== Flyer hand-out (Youngstorget) ==================================================
+  const NO_THANKS = ['Nei takk.', 'Nei takk!', 'Har ikke tid.', 'Jeg er vegetarianer.', 'Nei.', 'Har allerede en.'];
+  RT.flyers = {
+    site: K => startOf(K, 'flyers'),
+    begin(K, c) {
+      const st = c.st, sp = K.data.flyers.spots;st.home = startOf(K, 'flyers');st.stack = 30;st.walkers = [];
+      for (let i = 0; i < 8; i++) {const q = sp[i % sp.length], p = person(K, c, q[0] + Math.random() * 2, q[1] + Math.random() * 2, 100 + i * 37 + rint(1000));p.to = this.spot(K);p.wait = Math.random() * 3;st.walkers.push(p);}
+      K.gearSet('f');st.hello = '30 flyers for the new kebab place. Go up to people on the square and □ gives them one. Most say "nei takk".';
+    },
+    spot(K) {const sp = K.data.flyers.spots, q = sp[rint(sp.length)];return {x: q[0] + (Math.random() - .5) * 4, s: q[1] + (Math.random() - .5) * 4};},
+    tick(K, c, dt) {
+      const st = c.st, L = here(K);
+      for (const p of st.walkers.slice()) {
+        if (p.leave !== undefined) {p.leave -= dt;walk(K, p, p.to, 1.4, dt);if (p.leave <= 0) {const i = st.walkers.indexOf(p);dropPerson(K, c, p);const q = this.spot(K), n = person(K, c, q.x, q.s, rint(1e6));n.to = this.spot(K);n.wait = 1;st.walkers[i] = n;}continue;}
+        if (p.wait > 0) {p.wait -= dt;if (near(p, L, 3)) faceTo(K, p, L);p.av.pose({stance: 'stand', speed: 0, dt});continue;}
+        if (walk(K, p, p.to, 1.2, dt)) {p.wait = 1 + Math.random() * 4;p.to = this.spot(K);}
+      }
+      peopleTick(K, c, dt);
+      if (st.stack <= 0) c.endWhy = 'done';
+      if (K.distL(L, st.home) > 120) {K.ctx.notice('You left Youngstorget: the hand-out is over.', 4);c.endWhy = 'left';}
+    },
+    prompt(K, c, pl) {
+      const st = c.st, L = K.toL(pl.x, pl.z);let p = null, bd = 2.3;for (const q of st.walkers) if (q.leave === undefined) {const d = Math.hypot(q.x - L.x, q.s - L.s);if (d < bd) {bd = d;p = q;}}
+      if (!p || st.stack <= 0) return null;
+      return {text: `□ Give ${p.name} a flyer`, act: () => {
+        st.stack--;faceTo(K, p, L);K.sfx('paper', {gain: .5});
+        if (Math.random() < .45) {K.add(1, 12);p.av.say(['Takk!', 'Kebab? Kult.', 'Åpner den i dag?', 'Ok, takk.'][rint(4)]);}
+        else p.av.say(NO_THANKS[rint(NO_THANKS.length)]);
+        p.leave = 6;p.to = {x: p.x + (p.x - L.x) * 6, s: p.s + (p.s - L.s) * 6};
+      }};
+    },
+    end: (K, c) => dropPeople(K, c),
+    summary: (K, c, r) => `${r.n} flyers taken, ${30 - c.st.stack - r.n} "nei takk"`,
+    hud: (K, c) => `${c.st.stack} flyers left · go up to people`
+  };
+
+  // ================================================== Christmas tree seller (Birkelunden) ==================================================
+  const SIZES = ['small', 'medium', 'big'], NO_SIZE = {small: 'lite', medium: 'middels stort', big: 'stort'};
+  function tree(K, h) {const g = new K.T.Group();K.mesh(new K.T.CylinderGeometry(.04, .05, .3, 6), K.M.wood, 0, .15, 0, g);for (let i = 0; i < 4; i++) K.mesh(new K.T.ConeGeometry(h * (.32 - i * .06), h * .38, 9), K.lib.paint(0x1f5a32, .9), 0, .3 + h * (.12 + i * .2), 0, g);return g;}
+  RT.xmas = {
+    site: K => startOf(K, 'xmas'),
+    // The stand: three racks (small, medium, big trees) behind the sign, a string of lights, a sign on top.
+    dress(K, g) {
+      const {T, M, mesh} = K;
+      SIZES.forEach((sz, i) => {
+        const r = new T.Group(), h = K.OJ.TREES[sz].h;r.position.set((i - 1) * 2.4, 0, -2);g.add(r);
+        mesh(new T.BoxGeometry(2, .08, .08), M.wood, 0, h * .7, -.4, r);for (const x of [-.95, .95]) mesh(new T.BoxGeometry(.08, h * .75, .08), M.wood, x, h * .37, -.4, r);
+        for (let k = 0; k < 3; k++) {const t = tree(K, h);t.position.set(-.6 + k * .6, 0, -.1);t.rotation.x = -.18;r.add(t);}
+        const lab = K.tex(128, 64, x => {x.fillStyle = '#f4efe2';x.fillRect(0, 0, 128, 64);x.fillStyle = '#b3261e';x.font = '800 22px Arial';x.textAlign = 'center';x.fillText(['LITEN', 'MIDDELS', 'STOR'][i], 64, 28);x.fillStyle = '#1b1e22';x.fillText(`${K.OJ.TREES[sz].price},-`, 64, 54);});
+        mesh(new T.PlaneGeometry(.5, .25), new T.MeshStandardMaterial({map: lab}), 0, .5, .3, r).castShadow = false;
+      });
+      return {};
+    },
+    begin(K, c) {
+      const st = c.st;st.home = startOf(K, 'xmas');st.racks = SIZES.map((sz, i) => ({sz, ...off(st.home, -1.6, (i - 1) * 2.4)}));st.counter = off(st.home, 1.8, 0);st.carry = null;st.cust = null;st.next = 1.5;st.wrong = 0;
+      K.gearSet(null);st.hello = 'Customers come to the sign. Listen to the size they want, take that tree from its rack (□) and hand it over (□).';
+    },
+    tick(K, c, dt) {
+      const st = c.st, L = here(K), cu = st.cust;
+      if (!cu && (st.next -= dt) <= 0 && !c.shift.timeUp) {
+        const a = Math.random() * 6.28, p = person(K, c, st.counter.x + Math.sin(a) * 14, st.counter.s + Math.cos(a) * 14);p.want = SIZES[rint(3)];p.stage = 'come';p.t = 0;st.cust = p;
+      }
+      if (cu) {
+        cu.t += dt;
+        if (cu.stage === 'come' && walk(K, cu, st.counter, 1.3, dt)) {cu.stage = 'wait';cu.t = 0;const no = `Et ${NO_SIZE[cu.want]} juletre, takk!`;cu.av.say(no);K.ctx.notice(`${cu.name}: "${no}" (A ${cu.want} Christmas tree, please.)`, 5);}
+        if (cu.stage === 'wait') {faceTo(K, cu, L);cu.av.pose({stance: 'stand', speed: 0, dt});if (cu.t > 40) {cu.av.say('Glem det.');cu.stage = 'go';cu.to = {x: cu.x + 20, s: cu.s + 10};}}
+        if (cu.stage === 'go' && walk(K, cu, cu.to, 1.4, dt)) {dropPerson(K, c, cu);st.cust = null;st.next = 3;}
+      }
+      peopleTick(K, c, dt);
+      if (c.shift.timeUp && !st.cust) c.endWhy = 'time';
+      if (K.distL(L, st.home) > 80) {K.ctx.notice('You left the stand: the tree selling is over.', 4);c.endWhy = 'left';}
+    },
+    timeUp(K, c) {K.ctx.notice('Closing time – serve the last customer.', 3);if (!c.st.cust || c.st.cust.stage !== 'wait') c.endWhy = 'time';},
+    prompt(K, c, pl) {
+      const st = c.st, L = K.toL(pl.x, pl.z), cu = st.cust;
+      if (st.carry && cu && cu.stage === 'wait' && near(cu, L, 2.6)) return {text: `□ Give the ${st.carry} tree to ${cu.name}`, act: () => {
+        if (st.carry === cu.want) {K.add(1, K.OJ.PAY.xmas(st.carry));cu.av.say('Takk! God jul!');K.sfx('register');cu.stage = 'go';cu.to = {x: cu.x - 18, s: cu.s + 12};st.carry = null;K.gearSet(null);if (c.shift.timeUp) c.endWhy = 'time';}
+        else {st.wrong++;cu.av.say(`Nei, et ${NO_SIZE[cu.want]} tre!`);K.sfx('pistolClick');}
+      }};
+      for (const r of st.racks) if (near(r, L, 1.7)) return st.carry ? {text: `□ Put the ${st.carry} tree back`, act: () => {st.carry = null;K.gearSet(null);}} : {text: `□ Take a ${r.sz} tree (${K.OJ.TREES[r.sz].price} kr)`, act: () => {st.carry = r.sz;K.gearSet('t');K.sfx('scrape', {gain: .4});}};
+      return null;
+    },
+    end: (K, c) => dropPeople(K, c),
+    summary: (K, c, r) => `${r.n} trees sold${c.st.wrong ? ` (${c.st.wrong} wrong sizes offered)` : ''}`,
+    hud: (K, c) => {const st = c.st, cu = st.cust;return `${cu && cu.stage === 'wait' ? `${cu.name} wants a ${cu.want} tree` : 'waiting for a customer'}${st.carry ? ` · you carry a ${st.carry} tree` : ''}`;}
+  };
+
+  // ================================================== Snow shoveller / leaf sweeper (by Haarklous plass) ==================================================
+  RT.clear = {
+    site: K => startOf(K, 'clear'),
+    begin(K, c) {
+      const st = c.st, {T} = K;st.home = startOf(K, 'clear');st.grid = new K.OJ.Grid(K.data.clear.strip, .5, K.data.clear.from || .8);st.snow = !!(K.ctx.snowy && K.ctx.snowy());
+      const n = st.grid.left.length, geo = new T.IcosahedronGeometry(st.snow ? .34 : .2, 1);
+      // Leaves: brown-orange, each heap a little lighter or darker (the instance colour multiplies the material's).
+      st.mesh = new T.InstancedMesh(geo, st.snow ? new T.MeshStandardMaterial({color: 0xf4f7fb, roughness: .9}) : new T.MeshStandardMaterial({color: 0x8f4a1e, roughness: .95}), n);
+      const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), col = new T.Color();
+      for (let i = 0; i < n; i++) {
+        const p = st.grid.centre(i), j = {x: p.x + (Math.random() - .5) * .2, s: p.s + (Math.random() - .5) * .2}, w = K.toW(j.x, j.s);
+        m.compose(v.set(w.x, K.yAt(w.x, w.z) + (st.snow ? .02 : .015), w.z), q.setFromEuler(e.set(0, Math.random() * 6, 0)), st.snow ? sc.set(1, .32 + Math.random() * .12, 1) : sc.set(1.2, .16, 1.2));st.mesh.setMatrixAt(i, m);
+        if (!st.snow) st.mesh.setColorAt(i, col.setRGB(.75 + Math.random() * .25, .7 + Math.random() * .3, .55 + Math.random() * .3));
+      }
+      st.mesh.castShadow = false;st.mesh.receiveShadow = true;c.objs.add(st.mesh);st.sound = 0;
+      K.gearSet(st.snow ? 'm' : 'k');st.hello = st.snow ? 'Snow on the pavement by the co-op. Hold R2 and walk over it with the snow shovel.' : 'Leaves all over the pavement by the co-op. Hold R2 and walk over them with the broom.';
+    },
+    tick(K, c, dt, inp, live) {
+      const st = c.st, L = here(K);
+      if (K.st.pushing) {
+        const f = lookDir(K), p = {x: L.x + f.x * .9, s: L.s + f.s * .9}, before = st.grid.count, n = st.grid.clear(p.x, p.s, .6);
+        if (n) {
+          const z = new K.T.Matrix4().makeScale(0, 0, 0);st.grid.left.forEach((v, i) => {if (!v) st.mesh.setMatrixAt(i, z);});st.mesh.instanceMatrix.needsUpdate = true;K.add(before - st.grid.count, 0);
+          if ((st.sound -= dt) <= 0) {st.sound = .35;K.sfx(st.snow ? 'scrape' : 'swish', {gain: .35});if (Math.random() < .5) K.puff({...K.toW(p.x, p.s), y: K.yAt(K.toW(p.x, p.s).x, K.toW(p.x, p.s).z) + .2}, .4, st.snow ? 0xffffff : 0xb98a4a);}
+        }
+      }
+      if (st.grid.done >= .98) c.endWhy = 'done';
+      if (K.distL(L, st.home) > 70) {K.ctx.notice('You left the pavement: the job is over.', 4);c.endWhy = 'left';}
+    },
+    payEnd: (K, c) => K.OJ.PAY.clear(c.st.grid.done),
+    summary: (K, c) => `${Math.round(c.st.grid.done * 100)} % of the pavement clear`,
+    hud: (K, c) => `${Math.round(c.st.grid.done * 100)} % clear · hold R2 and walk over the ${c.st.snow ? 'snow' : 'leaves'}`
+  };
+
+  // ================================================== River clean-up by kayak (Akerselva from Sagene) ==================================================
+  const JUNK = ['bottle', 'bag', 'cone', 'bottle', 'bag', 'tyre', 'bottle', 'crate', 'bag', 'scooter'], JUNK_NAME = {bottle: 'a bottle', bag: 'a plastic bag', cone: 'a traffic cone', tyre: 'a bike tyre', crate: 'a beer crate', scooter: 'an e-scooter!'};
+  function junk(K, kind) {
+    const {T, mesh, lib} = K, g = new T.Group();
+    if (kind === 'bottle') mesh(new T.CylinderGeometry(.05, .05, .3, 8), lib.paint(0x2f6b3a, .3), 0, 0, 0, g).rotation.z = Math.PI / 2;
+    else if (kind === 'bag') mesh(new T.SphereGeometry(.22, 9, 7), lib.paint(0xeeeeee, .6), 0, 0, 0, g).scale.y = .4;
+    else if (kind === 'cone') {const c = mesh(new T.ConeGeometry(.18, .5, 10), lib.paint(0xff6d00, .6), 0, 0, 0, g);c.rotation.z = 1.3;}
+    else if (kind === 'tyre') mesh(new T.TorusGeometry(.3, .04, 6, 16), K.M.dark, 0, 0, 0, g).rotation.x = Math.PI / 2;
+    else if (kind === 'crate') mesh(new T.BoxGeometry(.4, .28, .3), lib.paint(0x1565c0, .6), 0, 0, 0, g);
+    else {mesh(new T.BoxGeometry(.16, .06, .9), K.M.dark, 0, 0, 0, g);const s = mesh(new T.CylinderGeometry(.02, .02, .9, 6), K.M.steel, 0, .4, -.42, g);s.rotation.x = .3;for (const z of [-.42, .42]) mesh(new T.TorusGeometry(.1, .03, 6, 12), K.M.dark, 0, -.02, z, g).rotation.y = Math.PI / 2;g.rotation.z = 1.2;}
+    return g;
+  }
+  RT.river = {
+    site: K => {const r = K.ctx.kayak && K.ctx.kayak.racks[K.data.river.rack];if (!r) return null;const L = K.toL(r.x, r.z);return {x: L.x, s: L.s, yaw: 0, sx: 2.5, r: 3.4};},
+    anyMode: true,
+    begin(K, c) {
+      const st = c.st, R = K.ctx.kayak.riverModel, [t0, t1] = K.data.river.t, Gr = root.SURROUNDINGS ? root.SURROUNDINGS.ground : 0;st.home = RT.river.site(K);
+      st.items = JUNK.map((kind, i) => {const t = t0 + (t1 - t0) * (i + .2 + Math.random() * .6) / JUNK.length, q = R.at(t), n = (Math.random() * 2 - 1) * Math.min(q.wl, q.wr) * .5, x = q.x - q.ds * n, s = q.s + q.dx * n, m = junk(K, kind), w = K.toW(x, s);m.position.set(w.x, Gr + q.level, w.z);c.objs.add(m);return {kind, x, s, t, y: Gr + q.level, m, got: false, ph: Math.random() * 6};});
+      st.items.sort((a, b) => a.t - b.t);
+      K.gearSet(null);st.hello = 'Take a kayak at this rack (□ at the rack) and paddle down Akerselva: paddle into the rubbish to fish it out. 10 pieces, 10 minutes.';
+    },
+    tick(K, c, dt) {
+      const st = c.st, P = K.ctx.player, kb = K.ctx.kayak && K.ctx.kayak.active ? K.ctx.kayak.boat : null, now = performance.now() / 1000;
+      for (const it of st.items) if (!it.got) {
+        it.m.position.y = it.y + Math.sin(now * 1.6 + it.ph) * .04;it.m.rotation.y += dt * .2;
+        if (kb && Math.hypot(kb.x - it.x, kb.s - it.s) < 1.8) {it.got = true;c.objs.remove(it.m);K.add(1, 30);K.sfx('splash', {gain: .5});K.ctx.notice(`Fished out ${JUNK_NAME[it.kind]} +30 kr`, 2.5);}
+      }
+      const left = st.items.filter(i => !i.got);if (!left.length) {c.endWhy = 'done';return;}
+      const L = here(K);if (P.mode === 'kayak' && kb) {const n = left.find(i => i.t > kb.t - 10) || left[left.length - 1];K.keepWaypoint(n.x, n.s);}
+      if (P.mode !== 'kayak' && K.distL(L, st.home) > 2500) {K.ctx.notice('You are far from the river: the clean-up is over.', 4);c.endWhy = 'left';}
+    },
+    payEnd: (K, c, r) => K.OJ.PAY.river(r.n, r.n >= JUNK.length),
+    summary: (K, c, r) => `${r.n} of ${JUNK.length} pieces fished out${r.n >= JUNK.length ? ' (+100 kr: the river is clean)' : ''}`,
+    hud: (K, c) => `${c.st.items.filter(i => !i.got).length} pieces of rubbish left${K.ctx.player.mode === 'kayak' ? ' · paddle into them' : ' · take a kayak at the Sagene rack'}`
+  };
+
+  // ================================================== Removal helper (Sandaker) ==================================================
+  RT.removal = {
+    site: K => startOf(K, 'removal'),
+    begin(K, c) {
+      const st = c.st, {T} = K, home = startOf(K, 'removal'), doors = (root.JOBS ? root.JOBS.doors : []).filter(d => {const r = Math.hypot(d.x - home.x, d.s - home.s);return r > 50 && r < 140;});
+      if (!doors.length) {K.ctx.notice('No door for the boxes round here.', 3);return false;}
+      const d = doors[rint(doors.length)];st.home = home;st.dest = {x: d.x, s: d.s, a: d.a};st.pile = off(home, 1.3, 1.6);st.glass = rint(8);st.next = 0;st.ok = 0;st.broken = 0;st.carry = null;
+      const glassTex = K.tex(128, 128, x => {x.fillStyle = '#b8895a';x.fillRect(0, 0, 128, 128);x.fillStyle = '#c62828';x.font = '900 30px Arial Black, Arial';x.textAlign = 'center';x.fillText('GLASS', 64, 56);x.font = '800 20px Arial';x.fillText('FORSIKTIG!', 64, 90);});
+      const glassMat = new T.MeshStandardMaterial({map: glassTex, roughness: .9});
+      st.boxes = Array.from({length: 8}, (_, i) => {const m = new T.Mesh(new T.BoxGeometry(.5, .36, .38), i === st.glass ? [glassMat, glassMat, K.M.card, K.M.card, glassMat, glassMat] : K.M.card), a = off(st.pile, (i % 2) * .42 - .21, (Math.floor(i / 2) % 2) * .55 - .27), lvl = Math.floor(i / 4);put(K, m, a.x, a.s, 0, .18 + lvl * .37);m.castShadow = true;c.objs.add(m);return m;});
+      st.boxes.reverse();st.glassAt = 7 - st.glass;// taken from the top of the pile
+      st.mk = marker(K, c, st.dest.x, st.dest.s, 2.6);
+      K.gearSet(null);st.hello = `Eight boxes to ${d.a} (the yellow mark). □ at the pile takes one. Do not run or jump with the one that says GLASS.`;
+    },
+    tick(K, c, dt) {
+      const st = c.st, P = K.ctx.player, L = here(K);spin(st.mk, dt);
+      if (st.carry && st.carry.glass && !st.carry.broken && (P.running || P.jumpY > .15)) {st.carry.broken = true;K.sfx('crash', {gain: .5});K.ctx.notice('Klirr. That was the GLASS box. (−50 kr)', 4);}
+      if (st.carry) K.keepWaypoint(st.dest.x, st.dest.s);else if (st.next < 8) K.keepWaypoint(st.pile.x, st.pile.s);
+      if (st.ok + st.broken >= 8) c.endWhy = 'done';
+      if (K.distL(L, st.home) > 300) {K.ctx.notice('You walked off with the boxes: the removal job is over.', 4);c.endWhy = 'left';}
+    },
+    prompt(K, c, pl) {
+      const st = c.st, L = K.toL(pl.x, pl.z);if (pl.mode !== 'foot') return null;
+      if (!st.carry && st.next < 8 && near(L, st.pile, 2.2)) {const glass = st.next === st.glassAt;return {text: `□ Take a box${glass ? ' (GLASS!)' : ''} (${8 - st.next} left)`, act: () => {const m = st.boxes[st.next];c.objs.remove(m);st.carry = {glass};st.next++;K.gearSet('b');K.sfx('scrape', {gain: .4});if (glass) K.ctx.notice('This one says GLASS. Walk – no running, no jumping.', 4);}};}
+      if (st.carry && near(L, st.dest, 2.6)) return {text: `□ Put the box inside ${st.dest.a}`, act: () => {if (st.carry.broken) {st.broken++;K.add(1, 0);} else {st.ok++;K.add(1, 35);}st.carry = null;K.gearSet(null);K.sfx('thud', {gain: .5});}};
+      return null;
+    },
+    payEnd: (K, c) => K.OJ.PAY.removal(c.st.ok, c.st.broken),
+    summary: (K, c) => `${c.st.ok} boxes carried in${c.st.broken ? `, the glass box broke (−50 kr)` : ''}`,
+    hud: (K, c) => `${8 - c.st.ok - c.st.broken} boxes left${c.st.carry ? ` · carry it to ${c.st.dest.a}${c.st.carry.glass ? ' (GLASS: walk!)' : ''}` : ' · □ at the pile'}`,
+  };
+
+  // ================================================== Find the lost cat (Pusur, Torshov) ==================================================
+  function catModel(K) {
+    const {T, mesh, lib} = K, g = new T.Group(), f = lib.paint(0xd9822b, .95), w = lib.paint(0xf5f0e6, .9);
+    mesh(new T.SphereGeometry(.14, 12, 9), f, 0, .16, 0, g).scale.set(.9, .9, 1.5);mesh(new T.SphereGeometry(.1, 10, 8), f, 0, .28, .2, g);mesh(new T.SphereGeometry(.05, 8, 6), w, 0, .25, .28, g);
+    for (const x of [-.05, .05]) mesh(new T.ConeGeometry(.035, .07, 4), f, x, .38, .2, g);
+    const tail = mesh(new T.CylinderGeometry(.02, .015, .3, 6), f, 0, .3, -.24, g);tail.rotation.x = -.6;
+    return g;
+  }
+  RT.cat = {
+    site: K => {const d = doorAt(K.data.cat.door);return d ? {x: d.x, s: d.s, yaw: d.yaw, sx: 1.2 * Math.cos(d.yaw), ss: -1.2 * Math.sin(d.yaw), r: 3} : null;},
+    begin(K, c) {
+      const st = c.st, sp = K.data.cat.spots;st.home = RT.cat.site(K);st.spots = sp.map(q => ({x: q[0], s: q[1]}));const h = st.spots[rint(st.spots.length)];
+      st.cat = {x: h.x, s: h.s, mode: 'hide', fled: false, yaw: 0};st.m = catModel(K);c.objs.add(st.m);st.meow = 2;st.carry = false;
+      K.gearSet(null);st.hello = 'Pusur is hiding somewhere round here, under a bush. Listen for the meows – louder means closer. He runs the first time; then □ picks him up. Bring him to this door.';
+    },
+    tick(K, c, dt) {
+      const st = c.st, cat = st.cat, L = here(K), t = performance.now() / 1000;
+      if (!st.carry) {
+        const d = Math.hypot(cat.x - L.x, cat.s - L.s);
+        if (cat.mode === 'hide' && !cat.fled && d < 4.5) {let best = null, bv = -1;for (const q of st.spots) {const v = Math.hypot(q.x - L.x, q.s - L.s);if (v > bv && Math.hypot(q.x - cat.x, q.s - cat.s) < 120) {bv = v;best = q;}}cat.mode = 'run';cat.to = best;K.sfx('meow');K.ctx.notice('Pusur shoots out from under the bush and runs off!', 3);}
+        if (cat.mode === 'run') {const dx = cat.to.x - cat.x, ds = cat.to.s - cat.s, r = Math.hypot(dx, ds);if (r < .3) {cat.mode = 'hide';cat.fled = true;} else {const k = Math.min(r, 5.5 * dt);cat.x += dx / r * k;cat.s += ds / r * k;cat.yaw = Math.atan2(dx, ds);}}
+        put(K, st.m, cat.x, cat.s, cat.yaw, cat.mode === 'run' ? Math.abs(Math.sin(t * 14)) * .08 : 0);st.m.scale.setScalar(cat.mode === 'hide' ? .9 : 1);
+        if ((st.meow -= dt) <= 0) {st.meow = 3 + Math.random() * 3;K.sfxAt('meow', K.toW(cat.x, cat.s), 60, 1);}
+      } else K.keepWaypoint(st.home.x, st.home.s);
+      if (K.distL(L, st.home) > 320) {K.ctx.notice('You went too far: Pusur\'s owner gives up on you.', 4);c.endWhy = 'left';}
+      late(K, c);
+    },
+    prompt(K, c, pl) {
+      const st = c.st, L = K.toL(pl.x, pl.z);if (pl.mode !== 'foot') return null;
+      if (!st.carry && st.cat.mode === 'hide' && st.cat.fled && near(L, st.cat, 1.8)) return {text: '□ Pick up Pusur', act: () => {st.carry = true;st.m.visible = false;K.gearSet('c');K.sfx('meow');K.ctx.notice('Got him! Pusur purrs (and scratches a little). Bring him home.', 4);}};
+      if (st.carry && near(L, st.home, 3)) return {text: '□ Give Pusur back', act: () => {st.home.ok = true;K.add(1, 0);K.gearSet(null);c.endWhy = 'done';K.ctx.notice('"Pusur! Tusen takk!" (Thank you so much!)', 4);}};
+      return null;
+    },
+    timeUp(K, c) {K.ctx.notice('Time is up, but the owner still wants Pusur back (half the reward).', 4);},
+    payEnd: (K, c) => c.st.home.ok ? K.OJ.PAY.cat(c.shift.timeUp) : 0,
+    summary: (K, c) => c.st.home.ok ? 'Pusur is home' : 'Pusur is still out there',
+    hud: (K, c) => c.st.carry ? 'You have Pusur: bring him to his door' : c.st.cat.fled ? 'Pusur is hiding again – listen' : 'Listen for the meows'
+  };
+
+  // ================================================== Street musician (Olaf Ryes plass) ==================================================
+  const K4 = ['cross', 'circle', 'square', 'triangle'];
+  const LANE = {cross: ['✕', '#6fa8dc'], circle: ['○', '#e06666'], square: ['□', '#c27ba0'], triangle: ['△', '#6aa84f']}, FREQ = {cross: 196, circle: 247, square: 294, triangle: 392};
+  RT.music = {
+    site: K => startOf(K, 'music'),
+    dress(K, g) {const {T, mesh, lib} = K, cs = new T.Group();cs.position.set(1.1, 0, .7);g.add(cs);mesh(new T.BoxGeometry(.4, .08, 1.05), lib.paint(0x3a2416, .8), 0, .04, 0, cs);mesh(new T.BoxGeometry(.34, .02, .95), lib.paint(0x8e2430, .95), 0, .085, 0, cs);return {};},
+    begin(K, c) {
+      const st = c.st;st.home = startOf(K, 'music');st.song = K.OJ.song(Date.now() % 997 + 1, 52, 96);st.t = -1;st.combo = 0;st.best = 0;st.grade = '';st.gradeT = 0;st.hits = 0;st.coinsN = 0;
+      st.crowd = [0, 1, 2].map(i => {const a = off(st.home, 3.2, (i - 1) * 1.4), p = person(K, c, a.x, a.s);faceTo(K, p, st.home);return p;});
+      const cv = document.createElement('canvas');cv.width = 420;cv.height = 230;K.panelEl.innerHTML = '';K.panelEl.append(cv);K.panelEl.hidden = false;K.panelEl.className = 'oj-music';st.cv = cv;
+      K.gearSet(null);st.hello = 'Play! Press ✕ ○ □ △ when the notes reach the line. One minute.';
+    },
+    input(K, c, dt, inp) {
+      const st = c.st;
+      for (const b of K.OJ.BTN) if (inp.pressed.has(b)) {
+        inp.pressed.delete(b);let best = null, bo = .3;for (const n of st.song) if (!n.done && n.b === b && Math.abs(n.t - st.t) < bo) {bo = Math.abs(n.t - st.t);best = n;}
+        if (!best) {st.combo = 0;st.grade = 'miss';st.gradeT = .5;K.sfx('pluck', {freq: FREQ[b] * .94, gain: .3});continue;}
+        const g = K.OJ.judge(st.t - best.t);best.done = true;
+        if (g === 'miss') {st.combo = 0;} else {st.combo++;st.best = Math.max(st.best, st.combo);st.hits++;const k = K.OJ.coins(g, st.combo);st.coinsN += k;K.add(1, k);K.sfx('pluck', {freq: FREQ[b]});if (st.combo % 16 === 0) {const p = st.crowd[rint(3)];p.av.say(['Bra!', 'Bravo!', 'Én til!'][rint(3)]);K.sfx('coin', {gain: .4});}}
+        st.grade = g;st.gradeT = .5;
+      }
+      for (const k of ['l3']) inp.pressed.delete(k);
+      return false;
+    },
+    tick(K, c, dt) {
+      const st = c.st, L = here(K);st.t += dt;st.gradeT -= dt;
+      for (const n of st.song) if (!n.done && st.t - n.t > .2) {n.done = true;st.combo = 0;}
+      peopleTick(K, c, dt);this.draw(st);
+      if (st.t > st.song[st.song.length - 1].t + 1.2) {c.endWhy = 'done';st.crowd.forEach(p => p.av.say('👏'));K.sfx('cheer', {gain: .4});}
+      if (K.distL(L, st.home) > 5) {K.ctx.notice('You walked away from your guitar case: the show is over.', 4);c.endWhy = 'left';}
+    },
+    draw(st) {
+      const g = st.cv.getContext('2d'), W = st.cv.width, H = st.cv.height, hitY = H - 40, ahead = 2, KN = root.GameKeyNames;
+      // The lane's name for the device you play with (✕ or Space …): the key-name helper, as the other texts.
+      const label = b => KN && KN.device ? KN.translate(LANE[b][0], KN.device) : LANE[b][0];
+      g.clearRect(0, 0, W, H);g.fillStyle = 'rgba(10,14,22,.82)';g.fillRect(0, 0, W, H);
+      K4.forEach((b, i) => {const x = 60 + i * 90;g.fillStyle = 'rgba(255,255,255,.07)';g.fillRect(x - 30, 0, 60, H);g.fillStyle = LANE[b][1];g.font = '700 22px Segoe UI Symbol, Arial';g.textAlign = 'center';g.fillText(label(b), x, H - 8);});
+      g.fillStyle = '#fff';g.fillRect(20, hitY, W - 40, 3);
+      for (const n of st.song) {if (n.done) continue;const dtn = n.t - st.t;if (dtn > ahead || dtn < -.25) continue;const i = K4.indexOf(n.b), x = 60 + i * 90, y = hitY - dtn / ahead * (hitY - 10);g.fillStyle = LANE[n.b][1];g.beginPath();g.arc(x, y, 17, 0, 7);g.fill();g.fillStyle = '#fff';g.font = `700 ${label(n.b).length > 2 ? 11 : 18}px Segoe UI Symbol, Arial`;g.textAlign = 'center';g.fillText(label(n.b), x, y + 6);}
+      g.textAlign = 'left';g.fillStyle = '#ffd166';g.font = '700 16px Arial';g.fillText(`🎸 ${st.coinsN} kr in the case · combo ${st.combo}`, 12, 22);
+      if (st.gradeT > 0) {g.textAlign = 'right';g.fillStyle = st.grade === 'perfect' ? '#7CFC9A' : st.grade === 'good' ? '#ffd166' : '#ff6b6b';g.fillText(st.grade.toUpperCase(), W - 12, 22);}
+      if (st.t < 0) {g.textAlign = 'center';g.fillStyle = '#fff';g.font = '800 30px Arial';g.fillText('Ready…', W / 2, H / 2);}
+    },
+    busy: () => true,
+    end: (K, c) => {K.panelEl.hidden = true;K.panelEl.innerHTML = '';K.panelEl.className = '';dropPeople(K, c);},
+    summary: (K, c) => `${c.st.hits} good notes, best run ${c.st.best}`,
+    hud: (K, c) => `Press ✕ ○ □ △ in time · combo ${c.st.combo}`
+  };
+
+  // ================================================== Hot dog stand (Majorstuen) ==================================================
+  RT.hotdog = {
+    site: K => startOf(K, 'hotdog'),
+    // The cart (red and white, an umbrella) in front of the sign; you stand behind it.
+    dress(K, g) {
+      const {T, mesh, lib} = K, cart = new T.Group();cart.position.set(2.2, 0, 0);g.add(cart);
+      mesh(new T.BoxGeometry(1.6, .85, .8), lib.paint(0xc62828, .5), 0, .55, 0, cart);mesh(new T.BoxGeometry(1.62, .06, .82), K.M.steel, 0, 1.0, 0, cart);
+      const t = K.tex(256, 96, x => {x.fillStyle = '#fff';x.fillRect(0, 0, 256, 96);x.fillStyle = '#c62828';x.font = '900 48px Arial Black, Arial';x.textAlign = 'center';x.fillText('PØLSER', 128, 62);});
+      mesh(new T.PlaneGeometry(1.2, .45), new T.MeshStandardMaterial({map: t}), 0, .58, .402, cart).castShadow = false;
+      for (const x of [-.6, .6]) {const w = mesh(new T.TorusGeometry(.14, .04, 6, 14), K.M.dark, x, .14, .42, cart);}
+      mesh(new T.CylinderGeometry(.025, .025, 1.6, 6), K.M.steel, .7, 1.8, .3, cart);// (the front corner: you stand behind the cart)
+      const um = mesh(new T.ConeGeometry(1.1, .4, 12, 1, true), lib.paint(0xf2c230, .7), .7, 2.6, .3, cart);um.material.side = T.DoubleSide;
+      return {};
+    },
+    begin(K, c) {
+      const st = c.st;st.home = startOf(K, 'hotdog');st.cart = off(st.home, 0, 2.2);st.stand = off(st.home, -1.1, 2.2);st.front = off(st.home, 1.3, 2.2);st.queue = [];st.made = {bread: null, tops: new Set()};st.next = 1;st.wrong = 0;
+      K.panelEl.hidden = false;K.panelEl.className = 'oj-hotdog';
+      K.gearSet(null);st.hello = 'Stand behind the cart. ← lompe, → bread, □ ketchup, ○ mustard, △ onions, ✕ serve, ↓ start over.';
+    },
+    input(K, c, dt, inp) {
+      const st = c.st, p = inp.pressed, L = here(K);if (!near(L, st.cart, 3.2)) return false;
+      const m = st.made, top = t => {if (!m.bread) {K.ctx.notice('Bread or lompe first (← / →).', 2);return;}m.tops.has(t) ? m.tops.delete(t) : m.tops.add(t);K.sfx('click', {gain: .4});};
+      if (p.has('left')) {m.bread = 'lompe';K.sfx('click', {gain: .4});}
+      if (p.has('right')) {m.bread = 'bread';K.sfx('click', {gain: .4});}
+      if (p.has('square')) top('ketchup');if (p.has('circle')) top('mustard');if (p.has('triangle')) top('onions');
+      if (p.has('down')) {st.made = {bread: null, tops: new Set()};K.sfx('dump', {gain: .3});}
+      if (p.has('cross')) this.serve(K, c);
+      for (const k of ['left', 'right', 'square', 'circle', 'triangle', 'down', 'cross', 'up']) p.delete(k);
+      return false;
+    },
+    serve(K, c) {
+      const st = c.st, cu = st.queue[0];if (!cu || cu.stage !== 'wait') {K.ctx.notice('Nobody is at the counter yet.', 2);return;}
+      if (!st.made.bread) {K.ctx.notice('Make the hot dog first.', 2);return;}
+      if (cu.order.fits(st.made)) {const kr = K.OJ.PAY.hotdog(cu.t);K.add(1, kr);cu.av.say(kr > 25 ? 'Perfekt! Behold vekslepengene.' : 'Takk!');K.sfx('register');}
+      else {st.wrong++;cu.av.say(`Feil! ${cu.order.text()}!`);K.sfx('pistolClick');}
+      cu.stage = 'go';cu.to = off(st.home, 10, 10 + rint(8));st.queue.shift();st.made = {bread: null, tops: new Set()};
+    },
+    tick(K, c, dt) {
+      const st = c.st, L = here(K);
+      if ((st.next -= dt) <= 0 && st.queue.length < 3 && !c.shift.timeUp) {const a = off(st.home, 12, -8 + rint(16)), p = person(K, c, a.x, a.s);p.order = new K.OJ.Order();p.stage = 'come';p.t = 0;st.queue.push(p);st.next = 9 + Math.random() * 8;}
+      st.queue.forEach((p, i) => {
+        const spot = off(st.home, 1.3 + i * 1.1, 2.2);p.t += dt;
+        if (p.stage === 'come' && walk(K, p, spot, 1.4, dt)) {p.stage = i === 0 ? 'wait' : 'queue';if (i === 0) {p.t = 0;p.av.say(p.order.text());}}
+        else if (p.stage === 'queue') {if (i === 0) {if (walk(K, p, spot, 1.2, dt)) {p.stage = 'wait';p.t = 0;p.av.say(p.order.text());}} else faceTo(K, p, st.cart);}
+        else if (p.stage === 'wait') {faceTo(K, p, st.cart);p.av.pose({stance: 'stand', speed: 0, dt});if (p.t > 35) {p.av.say('For treigt!');p.stage = 'go';p.to = off(st.home, 10, -12);st.queue.splice(i, 1);}}
+      });
+      for (const p of (c.st.people || []).slice()) if (p.stage === 'go' && walk(K, p, p.to, 1.4, dt)) dropPerson(K, c, p);
+      peopleTick(K, c, dt);this.draw(K, c);
+      if (c.shift.timeUp && !st.queue.length) c.endWhy = 'time';
+      if (!near(L, st.cart, 12)) {K.ctx.notice('You left the stand: the hot dog shift is over.', 4);c.endWhy = 'left';}
+    },
+    timeUp(K, c) {K.ctx.notice('Closing time – serve the ones in the queue.', 3);if (!c.st.queue.length) c.endWhy = 'time';},
+    draw(K, c) {
+      const st = c.st, cu = st.queue[0], m = st.made, key = `${cu ? cu.stage + cu.seed : ''}|${m.bread}|${[...m.tops].join()}|${st.queue.length}`;if (key === st.drawn) return;st.drawn = key;
+      const want = cu && cu.stage === 'wait' ? `<b>${K.esc(cu.name)}:</b> "${K.esc(cu.order.text())}"<br><small>(${K.esc(cu.order.english())})</small>` : '<i>Waiting for a customer…</i>';
+      const made = m.bread ? `🌭 ${m.bread === 'lompe' ? 'in a lompe' : 'in bread'}${m.tops.size ? ' with ' + [...m.tops].join(', ') : ''}` : '–';
+      K.panelEl.innerHTML = `<div class="ar-m"><header>PØLSEBOD · ${st.queue.length} in the queue</header><div class="oj-p"><p>${want}</p><p>You made: ${made}</p><footer>←  lompe · → bread · □ ketchup · ○ mustard · △ onions · ✕ serve · ↓ start over</footer></div></div>`;
+    },
+    end: (K, c) => {K.panelEl.hidden = true;K.panelEl.innerHTML = '';K.panelEl.className = '';dropPeople(K, c);},
+    summary: (K, c, r) => `${r.n} hot dogs served${c.st.wrong ? `, ${c.st.wrong} wrong` : ''}`,
+    hud: (K, c) => `${c.st.queue.length} in the queue · make it the way they ask`
+  };
+})(typeof window === 'undefined' ? globalThis : window);
 </script><script>/* Licences (issue #59): Norwegian-style licences for the game's vehicles, each won by a test.
  * The user: "Require tests, similar to driving test etc, that gives you licenses for each of the vehicles in the game."
  *
@@ -40648,7 +42122,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
-  let rentals = null, jobs = null;// the e-scooter / city bike trips and the jobs (made below, once the wallet exists)
+  let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
     {...world.toLocal(4.8, 14.2), color: '#b71c1c', label: 'Hostage rescue', glyph: '◎'},
@@ -40683,6 +42157,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     ...(homes && homeReg.mine && homes.byId.has(homeReg.mine) && homes.doorWorld(homeReg.mine) ? [(p => ({...world.toLocal(p.x, p.z), color: '#c9a227', label: 'Your flat', glyph: '🏠', info: [`Your flat: ${GH.address(homes.byId.get(homeReg.mine))}`, GH.label(homes.byId.get(homeReg.mine))]}))(homes.doorWorld(homeReg.mine))] : []),
     ...(homes ? homeSalePoi() : []),
     ...(rentals ? rentals.poi() : []),
+    ...(oddJobs ? oddJobs.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
     ...westPoi,
   ]});
@@ -40778,6 +42253,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
     // Jobs (issue #56): the order's pickup and the street door, and the job signs.
+    {const op = oddJobs ? oddJobs.prompt(player) : null;if (op) return op;}// the odd jobs' boards, start signs and what a job asks for (issue #225)
     {const jp = player.mode === 'foot' ? jobs.prompt(player, lookTarget()) : null;if (jp) return jp;}
     const cp = gymPrompt();if (cp) return cp;
     {const rp = route && route.prompt(player);if (rp) return rp;}
@@ -40976,6 +42452,18 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // ---------- Jobs: food delivery and taxi (issue #56), from the phone (D-pad → / P) or the job signs ----------
   jobs = window.GameJobs.create({T, lib, scene, data: window.JOBS || {doors: [], pickups: []}, toWorld, toLocal: world.toLocal, heightAt, avatars: window.GameAvatars.create({T, lib}), audio, notice, earn, map, root: view});
   scene.add(jobs.group);for (const j of JOB_SIGNS) {jobs.addSign(j.x, j.z, j.yaw);jobs.addPickup(j.pickup);}interactables.push(...jobs.hitboxes);
+  // ---------- Odd jobs (issue #225, game-oddjobs.js): job boards round the city and fifteen small jobs ----------
+  if (window.GameOddJobs && window.OddJobs && window.GameWeapons) {
+    oddJobs = window.GameOddJobs.create({T, lib, scene, overlay: overlayScene, view, data: window.ODDJOBS, audio, W: window.GameWeapons, store: window.localStorage});
+    Object.assign(oddJobs.ctx, {get player() {return player;}, camera, groundAt, toWorld, toLocal: world.toLocal, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why), map, mark: id => markBadge(id),
+      cars: () => vehicles, avatars: window.GameAvatars.create({T, lib}), kayak, jobs, openPhone: () => openPhone(), addPant: n => wallet.addPant(n), snowy: () => (light ? light.snow : 0) > .2,
+      stopOld: () => {if (jobs.shift) jobs.stop('quit');}, kick: (pitch, yaw) => {player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch + pitch));player.yaw += yaw;},
+      solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)},
+      clear: (x, z) => collision.canStand(walkWorld, {x, z}, 1.6, groundAt(x, z)),
+      // The dog's lead pulls you (a step through the walk world, so not through walls).
+      moveActor: (p, dx, dz) => {const r = collision.move(walkWorld, {x: p.x, z: p.z}, {x: dx, z: dz}, 1.6, p.feet);p.x = r.x;p.z = r.z;},
+      blockDist: (o, d, max) => {const mv = walkWorld.moving;walkWorld.moving = null;try {for (let t = .3; t < max; t += .3) {const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;if (collision.hitsSolid(walkWorld, {x, z}, y - .02, y + .02) || y < terrainAt(x, z) - .05) return t;}return Infinity;} finally {walkWorld.moving = mv;}}});
+  }
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const wpTo = w => {const l = world.toLocal(w.x, w.z);map.waypoint = {x: l.x, s: l.s};notice('Waypoint set – the purple pin and the minimap show the way.', 3);};
   // ---------- Licences (issue #59): tests at the driving school, the airstrip and the site office; the drone test on the phone ----------
@@ -41683,6 +43171,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (liftMenu) liftMenuInput(input);
     if (lic.menu.open) lic.menu.input(input);
     if (arsenal && arsenal.menu.open) arsenal.menu.input(input);
+    if (oddJobs && player.mode !== 'minigame') oddJobs.input(dt, input);
     if (transit && transit.panel.open) transit.panel.input(input);
     if (storgata && storgata.talking) storgata.input(input, storgataCtx(), storgataResult);
     // The jobs phone (issue #56): D-pad → / P on foot or in a vehicle (not on the site machines, where → is the arm on a keyboard).
@@ -41792,7 +43281,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     let doorsChanged = false;
     for (const d of doors) if (d.anim) {d.anim.t = Math.min(1, d.anim.t + dt * 2.2);const e = d.anim.t < .5 ? 2 * d.anim.t * d.anim.t : 1 - Math.pow(-2 * d.anim.t + 2, 2) / 2;setDoor(d, d.anim.from + (d.anim.to - d.anim.from) * e);if (d.anim.t >= 1) {d.open = d.anim.to === 1;d.anim = null;doorsChanged = true;}}
     if (doorsChanged || caseGame?.active) updateDynamic();
-    promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || jobs.phone.open || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
+    if (oddJobs) oddJobs.update(dt, input, {remotes: [...mp.remotes.values()], promptFree: !promptAction, blocked: !!(caseGame?.active || photo.active || gear?.open || bag || gymMenu || lic.menu.open || jobs.phone.open || quick || (arsenal && arsenal.armed) || pbBusy())});
+    promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || jobs.phone.open || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
     weather.update(dt, camera, {indoor: weatherIndoor, windWorld: weatherWind});
     lightTick(dt, t);
     ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(musicTrack());}
@@ -41831,7 +43321,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     let wantJump = false;
     // Look.
     // Looking slows down with the camera's or binoculars' zoom (1 / zoom, so the picture moves as fast at any zoom), for the mouse too.
-    const zoomLook = photo.active && photo.raised > .5 ? 1 / photo.zoom : arsenal && arsenal.armed ? 1 / arsenal.zoom : 1, mouseScale = .0024 * sensitivity.mouse * zoomLook, padScale = sensitivity.pad * zoomLook * (caseGame?.active ? caseGame.lookScale() : 1), curve = v => Math.sign(v) * v * v;
+    const zoomLook = photo.active && photo.raised > .5 ? 1 / photo.zoom : arsenal && arsenal.armed ? 1 / arsenal.zoom : oddJobs && oddJobs.zoom > 1 ? 1 / oddJobs.zoom : 1, mouseScale = .0024 * sensitivity.mouse * zoomLook, padScale = sensitivity.pad * zoomLook * (caseGame?.active ? caseGame.lookScale() : 1), curve = v => Math.sign(v) * v * v;
     player.yaw -= input.mouse.dx * mouseScale + curve(input.look.x) * 2.8 * padScale * dt;
     player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch - input.mouse.dy * mouseScale - curve(input.look.y) * 1.9 * padScale * dt));
     // Buttons: ✕ jump, ○ tap crouch / hold prone, □ interact, L3 run toggle.
@@ -41851,10 +43341,10 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const mag = Math.min(1, Math.hypot(mx, my)), wish = {x: 0, z: 0};// wish: where the stick takes you, m/s
     player.running = false;
     if (canMove && mag > .05) {
-      const running = !propSpeed && player.stance === 'stand' && !(hushed > 0) && (player.run || (!caseGame?.active && !(photo.active && photo.kind === 'camera') && !pbArmed() && !(arsenal && arsenal.armed) && input.r2 > .3) || input.held.l3);player.running = running;
+      const running = !propSpeed && player.stance === 'stand' && !(hushed > 0) && (player.run || (!caseGame?.active && !(photo.active && photo.kind === 'camera') && !pbArmed() && !(arsenal && arsenal.armed) && !(oddJobs && oddJobs.armed) && input.r2 > .3) || input.held.l3);player.running = running;
       // Standing: walk 2.5 m/s, run 6.0 m/s (issue #88, 5 Nov 2026); crouching and prone keep 1.45 x .55 and x .28.
       const base = propSpeed || (player.stance === 'stand' ? WALK_SPEED : 1.45 * stanceSpeed());
-      const speed = (running ? RUN_SPEED : base) * (caseGame?.active ? caseGame.moveScale() : 1) * (1 - dl * .25) * (boostIs('speed') ? 3 : 1) * (arsenal ? arsenal.slow : 1), fwd = -my, right = mx;
+      const speed = (running ? RUN_SPEED : base) * (caseGame?.active ? caseGame.moveScale() : 1) * (1 - dl * .25) * (boostIs('speed') ? 3 : 1) * (arsenal ? arsenal.slow : 1) * (oddJobs ? oddJobs.slow : 1), fwd = -my, right = mx;
       const dx = (-Math.sin(player.yaw) * fwd + Math.cos(player.yaw) * right) * speed * dt, dz = (-Math.cos(player.yaw) * fwd - Math.sin(player.yaw) * right) * speed * dt;
       wish.x = dx / dt;wish.z = dz / dt;
       if (!player.air) {
@@ -41882,7 +43372,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     let dip = 0;if (player.dipT !== undefined) {player.dipT += dt;const k = player.dipT / .3;if (k >= 1) player.dipT = undefined;else dip = player.dipAmp * Math.sin(Math.PI * k);}// the landing dip
     camera.position.set(player.x, player.feet + player.eyeNow + player.jumpY - dip, player.z);
     camera.rotation.set(0, 0, 0, 'YXZ');camera.rotation.order = 'YXZ';camera.rotation.y = player.yaw + sway.y;camera.rotation.x = player.pitch + sway.p;camera.rotation.z = sway.r;
-    const fov = photo.active && photo.raised > .5 ? 70 / photo.zoom : caseGame?.active ? camera.fov : pbArmed() ? 70 / (1 + .45 * (prophunt && prophunt.armed ? prophunt.aim : paintball.aim)) : arsenal && arsenal.armed ? 70 / arsenal.zoom : boostIs('speed') ? 82 : 70 + magicKick * 16;if (Math.abs(camera.fov - fov) > .01 && !caseGame?.active) {camera.fov = fov;camera.updateProjectionMatrix();}
+    const fov = photo.active && photo.raised > .5 ? 70 / photo.zoom : caseGame?.active ? camera.fov : pbArmed() ? 70 / (1 + .45 * (prophunt && prophunt.armed ? prophunt.aim : paintball.aim)) : arsenal && arsenal.armed ? 70 / arsenal.zoom : oddJobs && oddJobs.zoom > 1 ? 70 / oddJobs.zoom : boostIs('speed') ? 82 : 70 + magicKick * 16;if (Math.abs(camera.fov - fov) > .01 && !caseGame?.active) {camera.fov = fov;camera.updateProjectionMatrix();}
   }
   // ---------- Jumping (issue #144): a real jump with gravity; the maths is in walk-collision.js (stepAir) ----------
   // player.air = the jump's state {x, z, y (feet), vx, vz, vy, t, hold, takeoff, mantle}; while it lasts player.feet is the ground
@@ -42407,6 +43897,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // A city bike you have locked outside a dock (issue #57); your job, the taxi light and passenger (issue #56).
     if (rentals) {const lb = rentals.locked();if (lb >= 0) s.cb = lb;}
     {const js = jobs.localState();if (js) Object.assign(s, js);}
+    {const os = oddJobs && oddJobs.localState();if (os) Object.assign(s, os);}// your odd job's tool and sack (issue #225)
     return s;
   }
   // ---------- Chat ----------
@@ -42684,7 +44175,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     applyObj: (id, v) => {if (/^skydoor[01]$/.test(id)) applySkyDoor(id, v);else if (living) living.apply(id, v, true);},
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
-    onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)),
+    onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)) || (!!oddJobs && oddJobs.holdsGun(id)),
     afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
@@ -42792,7 +44283,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
-      else {const showWatch = watch.update(dt), showPhoto = photo.active && !photo.gallery && photo.raised < .5;photo.model.visible = showPhoto;if (showPhoto || showWatch || paintball?.marker.visible || prophunt?.marker?.visible || arsenal?.viewVisible) {renderer.clearDepth();renderer.render(overlayScene, overlayCamera);}}
+      else {const showWatch = watch.update(dt), showPhoto = photo.active && !photo.gallery && photo.raised < .5;photo.model.visible = showPhoto;if (showPhoto || showWatch || paintball?.marker.visible || prophunt?.marker?.visible || arsenal?.viewVisible || oddJobs?.viewVisible) {renderer.clearDepth();renderer.render(overlayScene, overlayCamera);}}
     }
     renderer.autoClear = true;
     if (wardrobe && !forPhoto) wardrobe.render(renderer);// the preview of your figure in a clothes shop or the wardrobe (issue #197)
@@ -43072,6 +44563,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     badges.check();
   }
   window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
   Object.assign(window.haarklousGame, {library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
