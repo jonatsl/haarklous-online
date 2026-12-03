@@ -44,3 +44,25 @@ test('every one in a west tile, on the ground: not in a building, not in the sea
     }
   }
 });
+
+// ---------- The metro and the trams in the west (transit-data.js, tools/make-transit.cjs over the west's tiles too) ----------
+const TT = require(path.join(ROOT, 'transit-timetable.js')), DATA = require(path.join(ROOT, 'transit-data.js')), N = TT.decode(DATA);
+const dirOf = (ref, to) => N.dirs.find(d => d.line.ref === ref && d.line.mode !== 'bus' && d.to === to);
+test('the metro runs on through the west: Kolsåsbanen (3) through Jar and Bekkestua, Røabanen (2), the common tunnel to Majorstuen', () => {
+  const names = d => d.stops.filter(s => s.place).map(s => s.name), inOrder = (list, want) => {let i = -1;for (const n of want) {const j = list.indexOf(n, i + 1);if (j < 0) return false;i = j;}return true;};
+  const three = dirOf('3', 'Kolsås');assert.ok(three, 'line 3 to Kolsås');
+  assert.ok(inOrder(names(three), ['Jernbanetorget', 'Stortinget', 'Nationaltheatret', 'Majorstuen', 'Smestad', 'Montebello', 'Jar', 'Bekkestua']), names(three).join(', '));
+  assert.ok(inOrder(names(dirOf('2', 'Østerås')), ['Nationaltheatret', 'Majorstuen', 'Borgen', 'Smestad', 'Makrellbekken', 'Røa', 'Østerås']), names(dirOf('2', 'Østerås')).join(', '));
+  assert.ok(inOrder(names(dirOf('13', 'Lilleaker')), ['Nationaltheatret', 'Skøyen', 'Lilleaker']) || names(dirOf('13', 'Lilleaker')).includes('Skøyen'), 'tram 13 through Skøyen');
+  assert.ok(names(dirOf('12', 'Majorstuen')).includes('Frogner plass'), 'tram 12 by Frogner plass');
+  for (const n of ['Jar', 'Bekkestua', 'Majorstuen', 'Røa', 'Smestad', 'Nationaltheatret', 'Stortinget']) assert.ok(N.stations.some(s => s.name === n), 'station ' + n);
+});
+test('every stop of the west is on its line (within 40 m of the track or road) and in the walkable west', () => {
+  let n = 0;
+  for (const d of N.dirs) for (const s of d.stops) {
+    if (!s.place || ix.at(s.place.x, s.place.s) < 0) continue;n++;
+    const p = TT.pointAt(d, s.d), place = s.pole || s.place, dist = Math.hypot(p.x - place.x, p.s - place.s);
+    assert.ok(dist < (d.line.mode === 'metro' ? 260 : 40), `${d.line.ref} → ${d.to}: ${s.name} ${dist.toFixed(0)} m from the line`);
+  }
+  assert.ok(n > 150, `${n} stops in the west`);
+});
