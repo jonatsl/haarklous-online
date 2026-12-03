@@ -1,7 +1,9 @@
 /* Other players: a jointed humanoid (jacket colour per player slot) with walk, crouch, prone, sit, drive and ride poses,
  * a beer bottle when drinking, a name tag and a chat bubble; plus a small FPV quad for players flying their drone.
  * GameAvatars.create({T, lib}) -> {avatar(slot, name, color) -> Avatar, drone() -> Group, SLOT_COLORS, looks}
- * Avatar: {group, setName(n), say(text), pose({stance, speed, dt, beer, seat, jump}), update(dt, camera, showTag = true), wear(material), look(arr), dispose()}
+ * Avatar: {group, joints, setName(n), say(text), pose({stance, speed, dt, beer, seat, jump}), update(dt, camera, showTag = true), wear(material, {clothes}), look(arr), dispose()}
+ * joints: {head, L, R (arms: sh, el), hips, torso, neck, legs {L, R} (hip, kn)}: ski-kit.js poses a skier with them (issue #193).
+ * wear(material, {clothes: true}) (issue #193): a ski jumper's suit: only the clothes take it (the face and hair stay, hats and glasses hide).
  * wear(material) (issue #182): a whole-body suit (camouflage): the clothes, hands (gloves), neck and head (a balaclava over the
  * hair and face, with an opening round the eyes) all take the material; shoes and eyes stay. wear(null) gives the own clothes back.
  * look(arr) (issue #197): a look from GameLook (hair style and colour, beard, moustache, skin, top, bottom, shoes, hat, glasses);
@@ -293,7 +295,7 @@
         const d = camera.position.distanceTo(g.getWorldPosition(tmp));tag.s.visible = showTag && !!nameNow && d < 90;const k = Math.max(1, d / 14);tag.s.scale.set(1.3 * k, .26 * k, 1);bubble.s.scale.set(2.4 * Math.max(1, d / 18), .7 * Math.max(1, d / 18), 1);
       }
       // ---- The look (issue #197) ----
-      let lookKey = '', worn = null, eyes = null;
+      let lookKey = '', worn = null, eyes = null, wornClothes = false;
       const cover = [];g.traverse(o => {if (o.isMesh && o.userData.role) cover.push(o);});
       // A changeable part: its shared geometry (null = not there) and its own material; hats and glasses remember whether the
       // look shows them (a suit hides them for a while).
@@ -330,20 +332,20 @@
         for (const o of cover) {
           if (o.userData.own === undefined) o.userData.own = o.material;
           if (o.userData.role === 'acc') {o.material = o.userData.own;o.visible = !!o.userData.on && !worn;continue;}
-          o.material = worn || o.userData.own;
+          o.material = worn && (!wornClothes || o.userData.role === 'cloth') ? worn : o.userData.own;
         }
-        if (eyes) eyes.visible = !!worn;
+        if (eyes) eyes.visible = !!worn && !wornClothes;
       }
       // A whole-body suit (issue #182): every mesh in the clothes, the skin or the hair takes the suit's material.
-      function wear(mat) {
-        mat = mat || null;if (mat === worn) return;worn = mat;
+      function wear(mat, {clothes = false} = {}) {
+        mat = mat || null;if (mat === worn && clothes === wornClothes) return;worn = mat;wornClothes = !!clothes;
         // The balaclava's eye opening: a flat band of skin round the eyes, just in front of the face.
         if (worn && !eyes) {eyes = m(head, G.eyeBand, P.head.userData.own || skin, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
         if (eyes) eyes.material = P.head.userData.own || skin;
         paint();
       }
       setName(name);pose({});look(null);
-      return {group: g, joints: {head, L: Lf.arm, R: R.arm}, parts: P, setName, say, pose, update, wear, look, get lookKey() {return lookKey;},
+      return {group: g, joints: {head, L: Lf.arm, R: R.arm, hips, torso, neck, legs: {L: Lf.leg, R: R.leg}}, parts: P, setName, say, pose, update, wear, look, get lookKey() {return lookKey;},
         dispose() {g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();}};
     }
     const tmp = new T.Vector3();

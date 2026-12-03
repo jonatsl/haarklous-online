@@ -31,8 +31,9 @@
   // haarklous-places-v1 (issue #200): the shops, cafés, pubs and public buildings you have walked into.
   // haarklous-pennyboard-v1 (issue #195): whether you have the pink pennyboard, where you left it, how far you have ridden it.
   // haarklous-look-v1 (issue #197): your look (hair, beard, clothes …) and the clothes you have bought (game-look.js).
+  // haarklous-skijump-v1 (issue #193): your ski jumps in Holmenkollbakken (the longest, the top 10, how many, today's longest).
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -55,6 +56,7 @@
       if (k === 'haarklous-catacomb-map-v1') {if (bitsSet(t)) return true;continue;}
       if (k === 'haarklous-underground-v1') {const u = obj(t);if ((u.map && bitsSet(u.map)) || (u.hatches || []).length || (u.ducks || []).length) return true;continue;}
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
+      if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
       if (k === 'haarklous-licences-v1') {const l = obj(t);if (Object.keys(plain(l.have)).length || Object.keys(plain(l.theory)).length) return true;continue;}
@@ -106,6 +108,13 @@
     'haarklous-look-v1': (a, b) => {
       const x = obj(a), y = obj(b), union = (p, q) => [...new Set([...(Array.isArray(p) ? p : []), ...(Array.isArray(q) ? q : [])])];
       return JSON.stringify({v: 1, look: x.start || !y.start ? x.look : y.look, own: union(x.own, y.own), start: !!(x.start || y.start)});
+    },
+    // Ski jumping: the longer best jump, the best 10 of both lists, the most jumps, the later day's longest.
+    'haarklous-skijump-v1': (a, b) => {
+      const x = obj(a), y = obj(b), best = [x.best, y.best].filter(j => j && Number.isFinite(+j.dist)).sort((p, q) => q.dist - p.dist)[0] || null;
+      const seen = new Set(), top = [...(Array.isArray(x.top) ? x.top : []), ...(Array.isArray(y.top) ? y.top : [])].filter(e => e && Number.isFinite(+e.total) && !seen.has(e.at + '|' + e.dist) && seen.add(e.at + '|' + e.dist)).sort((p, q) => q.total - p.total || q.dist - p.dist).slice(0, 10);
+      const tx = plain(x.today), ty = plain(y.today), today = !tx.date ? (ty.date ? ty : null) : !ty.date ? tx : tx.date === ty.date ? {date: tx.date, best: Math.max(num(tx.best), num(ty.best))} : tx.date > ty.date ? tx : ty;
+      return JSON.stringify({v: 1, best, top, jumps: Math.max(num(x.jumps), num(y.jumps)), today});
     },
     // The tunnels: what either has seen, every hatch opened, every duck found.
     'haarklous-underground-v1': (a, b) => {
