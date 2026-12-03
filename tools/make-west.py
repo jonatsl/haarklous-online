@@ -224,19 +224,19 @@ for kind, label, rx, opts in LANDMARK_NAMES:
     landmarks.append({'kind': kind, 'name': label, 'ring': [round(v, 1) for p in poly.exterior.coords[:-1] for v in p], 'c': [round(c.x, 1), round(c.y, 1)], **opts})
     landmark_ids.add(e['id'])
     print('landmark', label, e['type'], e['id'], round(c.x), round(c.y), round(poly.area))
-# The Monolith on its plateau in Frognerparken (Vigelandsanlegget): a point landmark.
+# The Monolith on its plateau in Frognerparken (Vigelandsanlegget): a point landmark. OpenStreetMap has it as an artwork node
+# named exactly "Monolitten" (the extract may not hold it: then its known place, 59.92700 N, 10.70030 E, is used; not the pitch
+# "Monolitten kunstgressbane" or the kiosk).
+mono = None
 for e in osm:
     t = tag(e)
-    if re.match(r'^Monolitten', t.get('name', '')):
-        if e['type'] == 'node':
-            x, s_ = local(e)
-        elif e.get('geometry'):
-            pts = [local(p) for p in e['geometry']]; x, s_ = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
-        else:
-            continue
-        landmarks.append({'kind': 'monolith', 'name': 'Monolitten', 'c': [round(x, 1), round(s_, 1)], 'top': 17.3})
-        print('landmark Monolitten', round(x), round(s_))
+    if t.get('name') == 'Monolitten' and e['type'] == 'node':
+        mono = local(e)
         break
+if mono is None:
+    mono = local({'lat': 59.92700, 'lon': 10.70030})
+landmarks.append({'kind': 'monolith', 'name': 'Monolitten', 'c': [round(mono[0], 1), round(mono[1], 1)], 'top': 17.3})
+print('landmark Monolitten', round(mono[0]), round(mono[1]))
 
 # ---------------- Buildings ----------------
 old_polys = [Polygon([(b['r']['o'][i], b['r']['o'][i + 1]) for i in range(0, len(b['r']['o']), 2)]).buffer(0) for b in D['buildings']]
