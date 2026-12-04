@@ -152,7 +152,7 @@
 
     // ---------------- Sites (built near you) ----------------
     const sites = {lake: {id: 'lake', c: LK.centre, built: null}, frogner: {id: 'frogner', c: centreOf(frArea), built: null}, toyen: {id: 'toyen', c: [(hx0 + hx1) / 2, (hs0 + hs1) / 2], built: null}};
-    let frStatus = F.frognerOpen(null);
+    let frStatus = F.frognerOpen(null), frForce = null;
 
     function buildLake() {
       const g = new T.Group();g.name = 'Water: Sognsvann';root.add(g);
@@ -231,7 +231,7 @@
         const nx = -(bs - as) / (L || 1) * .1, ns = (bx - ax) / (L || 1) * .1;
         solids.push({points: worldPts([[ax - nx, as - ns], [bx - nx, bs - ns], [bx + nx, bs + ns], [ax + nx, as + ns]]), minY: Math.min(fy(ax, as), fy(bx, bs)) - 1, maxY: Math.max(fy(ax, as), fy(bx, bs)) + 2.2, kind: 'fence'});
       }
-      const [gx, gs] = FR.gate, q = nearestOn(frArea, gx, gs), inward = inRing(frArea, gx + (q.x - gx) * 0 + 1, gs) ? 1 : 1;void inward;
+      const [gx, gs] = FR.gate;
       const gn = gateNormal(), gy = ground(gx, gs), kiosk = new T.Group();kiosk.position.set(gx - gn[0] * 2.2, gy, gs - gn[1] * 2.2);kiosk.rotation.y = -Math.atan2(gn[0], -gn[1]);g.add(kiosk);
       box(kiosk, mk({color: 0x2e6e8e, roughness: .7}), 2.4, 2.6, 1.8, 2.2, 0, 0);box(kiosk, darkMat, 2.6, .15, 2.0, 2.2, 2.6, 0);box(kiosk, steelMat, .1, 1.0, 1.2, -.3, 0, 0);
       const st = signTex(['FROGNERBADET', frStatus.open ? 'Åpent · open' : 'Stengt · closed'], frStatus.open ? '#0d4f8b' : '#8e1c1c', 512, 128);
@@ -247,7 +247,7 @@
     }
     function freeFrogner(B) {if (o.onSolids) o.onSolids('water-frogner', B.solids, false);root.remove(B.g);dispose(B.g);for (const b of frBodies) b.y = null;}
     function frognerStatus() {
-      const st = F.frognerOpen(o.cond ? o.cond() : null, new Date()), B = sites.frogner.built, changed = st.open !== frStatus.open;frStatus = st;
+      const st = frForce || F.frognerOpen(o.cond ? o.cond() : null, new Date()), B = sites.frogner.built, changed = st.open !== frStatus.open;frStatus = st;
       if (B && changed) {B.waters.traverse(m => {if (m.isMesh) m.material = st.open ? poolMat : coverMat;});const c = B.sign.material.map.image, g = c.getContext('2d');g.fillStyle = st.open ? '#0d4f8b' : '#8e1c1c';g.fillRect(0, 64, c.width, 64);g.fillStyle = '#fff';g.font = '38px Arial';g.textAlign = 'center';g.fillText(st.open ? 'Åpent · open' : 'Stengt · closed', c.width / 2, 108);B.sign.material.map.needsUpdate = true;}
     }
 
@@ -677,8 +677,10 @@
     }
 
     // ---------------- The ride ----------------
+    const fake = {press: new Set(), r2: false};// the test handle presses buttons (browser tests)
     function rideTick(dt, input, camera) {
       if (!ride) return {done: true, at: null};
+      if (fake.press.size) {for (const b of fake.press) input.pressed.add(b);fake.press.clear();}if (fake.r2) input.r2 = 1;
       const p = input.pressed;if ((p.has('r3') || p.has('view')) && ride.kind !== 'slide') {cam1 = !cam1;camInit = false;notice(`Camera: ${cam1 ? 'first person' : 'chase'}`, 1.5);}
       lookYaw = clamp(lookYaw - (input.look ? input.look.x : 0) * 2 * dt - (input.mouse ? input.mouse.dx * .0024 : 0), -2.6, 2.6);lookPitch = clamp(lookPitch - (input.look ? input.look.y : 0) * 1.2 * dt - (input.mouse ? input.mouse.dy * .0024 : 0), -.8, .6);
       if (!(input.look && (input.look.x || input.look.y)) && !(input.mouse && (input.mouse.dx || input.mouse.dy))) {lookYaw *= Math.max(0, 1 - dt * 1.5);lookPitch *= Math.max(0, 1 - dt * 1.5);}
@@ -866,7 +868,9 @@
         slide: () => {if (!tySlide) return null;startSlide();return ride;},
         fish: id => {const S = SPOTS.find(q => q.id === id);if (!S) return null;startFish(S);return ride;},
         grill: (i, player) => {const G = GR[i];mine = {spot: i, litAt: nowS() - 60, sz: [new F.Sausage(), new F.Sausage(), new F.Sausage()], guest: false};mine.sz[0].side = [1, .9];mine.sz[1].side = [.5, 0];startGrill(G, player);return ride;},
-        enter: () => special('swim', {id: TY.place}), setStatus(open) {frStatus = {open, why: open ? 'test' : 'test closed'};}, prompt}};
+        enter: () => special('swim', {id: TY.place}), toW, yaw: worldYaw, ground, press: b => fake.press.add(b), hold: on => {fake.r2 = !!on;},
+        catchFish: f => {if (ride && ride.kind === 'fish') {ride.Fi.state = 'caught';ride.Fi.t = 0;caught(f);}},
+        reel: () => {if (!ride || ride.kind !== 'fish') return;const S = ride.S, Fi = ride.Fi, d = 14, w = waterAt(S.kind, S.x + Math.sin(S.h) * d, S.s - Math.cos(S.h) * d);ride.bob = {x0: S.x, s0: S.s, y0: w.y + 2, x: w.x, s: w.s, y: w.y, t: 9, T: 1};Fi.fish = {id: 'abbor', kg: .6};Fi.state = 'reel';Fi.line = d;Fi.tension = .62;Fi.energy = 20;Fi.surge = 9;}, setStatus(open) {frForce = open === null ? null : {open, why: open ? 'open (test)' : 'closed (test)'};frognerStatus();}, prompt}};
   }
   return {create};
 });
