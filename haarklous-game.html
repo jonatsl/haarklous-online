@@ -1418,11 +1418,12 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['street', 'Busking: play the ✕ note · dancing: the next dance'],
       ['water', 'Dive tower: climb up · start the run-up, then ✕ again in the green to jump · fishing: strike when the float goes under · grill: turn the chosen sausage'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['lobbygames', 'Sign menu: start or join · lookout: warn "Police!" · the safe: set the number'],
@@ -1452,6 +1453,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
       ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
       ['foot', 'Tap: crouch · hold: lie prone'],
@@ -1471,6 +1473,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
       ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
@@ -1504,6 +1507,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['street', 'Graffiti: the nozzle (thin, medium, fat, a roller in the grey of the wall to paint over a piece) · busking: play the △ note'],
       ['cityplaces', 'At the easel: undo'],
       ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
       ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
@@ -1524,6 +1528,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['phone', 'Camera: selfie on / off · on-screen keyboard: done'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
+      ['street', 'Graffiti: the colour before'],
       ['winter', 'Cross-country: a left stride (as L2)'],
       ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
       ['pets', 'Tap: your dog sits (off the lead: stays) / comes · hold and let go: throw the ball or stick (off the lead, the longer the farther)'],
@@ -1537,6 +1542,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['street', 'Graffiti: the next colour'],
       ['winter', 'Cross-country: a right stride (as R2)'],
       ['magic', 'Cast the chosen power (hold for levitation)'],
       ['prophunt', 'Hider: lock or free your thing\'s turning'],
@@ -1569,6 +1575,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['street', 'Graffiti: hold to spray'],
       ['water', 'Swimming: hold to crawl · fishing: hold to wind up, let go to cast; hold to reel in · in the air off a board: hold to tuck · grill: put on a pack of sausages'],
       ['cityplaces', 'Penalty: hold, then let go in the green · at the easel: paint'],
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
@@ -1649,6 +1656,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
+      ['street', 'Graffiti: move the can · dancing: turn round'],
       ['water', 'Swim (↑ forward, ←→ turn) · fishing: ←→ aim the cast · dive tower and grill: ←→ choose'],
       ['cityplaces', 'Penalty: aim · in goal: the side to dive to · at the easel: move the brush'],
       ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
@@ -1672,6 +1680,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['street', 'Graffiti: move the can (the mouse too)'],
       ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
@@ -1846,6 +1855,12 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Capture the flag', 'Red against blue in Torshovdalen or Grünerløkka (Birkelunden against Olaf Ryes plass) · walk into the other flag to take it, bring it to your ring while your flag is at home · touch a flag carrier to send their flag home · first to 3 · alone: take the blue flag home while Vakt-Viggo chases you'],
       ['Scavenger hunt', 'Six real places within 1 km of the sign, the same for everyone (on the right and on the big map, 🔎) · walk, run, ride or drive there · first to visit all six wins · alone: against the clock'],
       ['The Golden Cat heist', 'Roles in the order you join: safe-cracker, lookout, driver · lookout: □ at the yellow ring, look round, ✕ / R2 when the police car comes · safe-cracker: □ at the safe, right stick / mouse turns the dial (left stick slowly), a click is the number, ✕ / R2 sets it (right, left, right); stop turning when the lookout warns · driver: a car to the blue ring, then everyone to Birkelunden before the time runs out, round the two police checks · alone you do the roles one after another']]},
+    {id: 'street', title: 'Street life: graffiti, busking, 17 May and house parties', items: [
+      ['Graffiti', 'The legal wall in Brenneriveien by Blå (🎨 on the map): □ in front of it · left stick or right stick moves the can, hold R2 to spray, L1 / R1 the colour, △ the nozzle (the last is a roller in the grey of the wall: paint over a piece you do not like), ○ stop · logged in, your painting stays on the wall for everyone for 14 days'],
+      ['Busking', 'Egertorget on Karl Johan (🪗 on the map and on some job boards): □ at the chalk sign, choose an instrument and a tune · press ✕ ○ □ △ when a note reaches the line · people stop, listen and throw coins in your case · hold ○ to stop'],
+      ['17 May', 'With Real conditions on 17 May (9:00–19:00), or any day with "17 May" in My own conditions: flags, the parade of children and school bands up Karl Johan to the palace (🇳🇴 on the map) · □ at the stands: ice cream, a hot dog, a flag to wave'],
+      ['House parties', 'In the living room at Haarklous plass 17A or in the flat you own: □ throws a party (□ again: the music, the guest list, invite friends, end it) · your guests get a 🎉 on the map · □ on the dance floor dances (✕ the next dance, left stick turns, ○ stops) · nothing in the flat changes: the party things go away after']
+    ]},
     {id: 'cityplaces', title: 'Oslo S trains, Ullevaal, MUNCH, the Botanical garden, Akershus', items: [
       ['Trains (fast travel)', 'Walk into Oslo S (🚆 on the map) · □ at a ticket machine: choose a train (Vy local trains with your Ruter ticket, or Flytoget, fast with few stops) · □ at the gates under the board: ride · □ at a station sign in the city: ride back or on · ○ skips the ride · Flytoget to the airport: ✕ takes you back'],
       ['Penalty shoot-out', 'Ullevaal stadion (⚽): □ at the penalty spot · aim with the left stick or the mouse, hold R2 / the left button and let go in the green · then you are in goal: push the left stick to a side and press ✕ at the kick · the keeper learns your favourite corner · weekends: match day'],
@@ -8579,15 +8594,15 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   const clamp01 = v => Math.max(0, Math.min(1, v));
   const ramp = (a, b, x) => clamp01((x - a) / (b - a));
   const KEY = 'haarklous-conditions-v1';
-  const SEASONS = ['spring', 'summer', 'autumn', 'winter', 'christmas'];
-  const SEASON_NAMES = {spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', christmas: 'Christmas (December)'};
+  const SEASONS = ['spring', 'summer', 'autumn', 'winter', 'christmas', 'may17'];// may17: the national day (issue #258: the children's parade on Karl Johan)
+  const SEASON_NAMES = {spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', christmas: 'Christmas (December)', may17: '17 May (national day)'};
   const WEATHERS = ['real', 'clear', 'partly', 'cloudy', 'rain', 'snow', 'fog'];
   const WEATHER_NAMES = {real: 'The real weather now', clear: 'Clear sky', partly: 'Partly cloudy', cloudy: 'Cloudy', rain: 'Rain', snow: 'Snow', fog: 'Fog'};
   // 'day' = always day (the fixed sun the game had before Real light), 'clock' = the Oslo clock now, or an hour.
   const TIMES = ['day', 'clock', '6', '9', '12', '16', '19', '22', '1'];
   const TIME_NAMES = {day: 'Always day (classic)', clock: 'The clock in Oslo now', 6: '06:00 morning', 9: '09:00', 12: '12:00 midday', 16: '16:00 afternoon', 19: '19:00 evening', 22: '22:00 late evening', 1: '01:00 night'};
   // The day each season shows in My choice (month, day): its daylight, its leaves and its grass.
-  const DATES = {spring: [5, 14], summer: [7, 10], autumn: [10, 14], winter: [1, 22], christmas: [12, 14]};
+  const DATES = {spring: [5, 14], summer: [7, 10], autumn: [10, 14], winter: [1, 22], christmas: [12, 14], may17: [5, 17]};
   const defaults = () => ({v: 1, mode: 'mine', season: 'summer', weather: 'real', time: 'day', aurora: false});
   function clean(c) {
     const d = defaults();if (!c || typeof c !== 'object') return d;
@@ -8641,7 +8656,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   const dateOf = (season) => {const [month, day] = DATES[season] || DATES.summer;return {month, day};};
   // My choice's fixed weather (a state like GameWeather.parse's; `mine` marks it).
   function preset(kind, season = 'summer') {
-    const temp0 = {spring: 11, summer: 21, autumn: 8, winter: -6, christmas: -4}[season] ?? 12;
+    const temp0 = {spring: 11, summer: 21, autumn: 8, winter: -6, christmas: -4, may17: 14}[season] ?? 12;
     const W = {clear: {clouds: 0, kind: 'clear', symbol: 'clearsky'}, partly: {clouds: .45, kind: 'partly', symbol: 'partlycloudy'}, cloudy: {clouds: .95, kind: 'cloudy', symbol: 'cloudy'},
       rain: {clouds: 1, kind: 'rain', symbol: 'rain', precip: 1.6, intensity: .6}, snow: {clouds: 1, kind: 'snow', symbol: 'snow', precip: 1.2, intensity: .6}, fog: {clouds: .9, kind: 'fog', symbol: 'fog', fog: .9}}[kind];
     if (!W) return null;
@@ -8704,7 +8719,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
         if (!testHour) {if (c.time === 'day') {if (light.real || force) light.setReal(false);setTime(null);} else {if (!light.real || force) light.setReal(true);setTime(seasonTime(c, now));}}
         weather.setOverride(c.weather === 'real' ? null : preset(c.weather, c.season));
         const winter = c.season === 'winter' || c.season === 'christmas';light.setCondition({fixed: winter ? 1 : null});
-        const {month, day} = dateOf(c.season);lookNow = look(month, day);xmas = {lights: c.season === 'christmas', market: c.season === 'christmas'};
+        const {month, day} = dateOf(c.season);lookNow = look(month, day);xmas = {lights: c.season === 'christmas', market: c.season === 'christmas'};// (17 May: game-parade.js reads cond itself)
         aur = {key: -1, on: c.aurora, strength: c.aurora ? 1 : 0};
         label = `My choice · ${SEASON_NAMES[c.season]} · ${WEATHER_NAMES[c.weather].toLowerCase()} · ${TIME_NAMES[c.time].toLowerCase()}`;
       }
@@ -13808,9 +13823,10 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   // haarklous-lobbygames-v1 (issue #257): tag, capture the flag, scavenger hunt and heist records (best times alone, best heist stars).
   // haarklous-fitness-v1, haarklous-pets-v1 (issue #260): your strength and stamina from the gyms (fitness.js); your dog (pets.js).
   // haarklous-winter-v1 (issue #251): winter sports in the north (best times for Korketrekkeren, the ski rounds, the biathlon; runs; day cards).
+  // haarklous-busking-v1, haarklous-party-v1 (issue #258): busking on Karl Johan (best case, kr in all, songs); house parties thrown, dances.
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1',
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-busking-v1', 'haarklous-party-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1',
     'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-cityplaces-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
@@ -13844,6 +13860,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (k === 'haarklous-courts-v1') {const c = obj(t);if (num(plain(c.f).games) + num(plain(c.b).games) + num(plain(c.f).wins) + num(plain(c.b).wins) > 0) return true;continue;}// issue #256
       if (k === 'haarklous-pubgames-v1') {if (num(obj(t).played) > 0) return true;continue;}
       if (k === 'haarklous-lobbygames-v1') {if (num(obj(t).played) > 0) return true;continue;}// issue #257
+      if (k === 'haarklous-busking-v1') {if (num(obj(t).n) > 0) return true;continue;}if (k === 'haarklous-party-v1') {const o = obj(t);if (num(o.hosted) + num(o.danced) > 0) return true;continue;}// issue #258
       if (k === 'haarklous-races-v1') {if (Object.keys(plain(obj(t).best)).length) return true;continue;}// street races (issue #249)
       if (k === 'haarklous-skate-v1') {if (Object.keys(plain(obj(t).best)).length || num(obj(t).combos) > 0) return true;continue;}
       if (k === 'haarklous-tuning-v1') {if (num(obj(t).car) >= 0 && Array.isArray(obj(t).tune) && obj(t).tune.some(n => num(n) > 0)) return true;continue;}
@@ -13928,6 +13945,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     'haarklous-badminton-v1': (a, b) => {const BD = (typeof window === 'undefined' ? globalThis : window).Badminton;return JSON.stringify(BD ? BD.merge(obj(a), obj(b)) : num(obj(b).games) > num(obj(a).games) ? obj(b) : obj(a));},
     // Ball courts and pub games (issue #256): ball-games.js and pub-games.js merge them (the better of each record).
     'haarklous-courts-v1': (a, b) => {const BG = (typeof window === 'undefined' ? globalThis : window).BallGames;return JSON.stringify(BG ? BG.merge(obj(a), obj(b)) : obj(b));},
+    // Busking and house parties (issue #258): the bigger of each number.
+    'haarklous-busking-v1': (a, b) => {const x = obj(a), y = obj(b);return JSON.stringify({v: 1, best: Math.max(num(x.best), num(y.best)), kr: Math.max(num(x.kr), num(y.kr)), n: Math.max(num(x.n), num(y.n))});},
+    'haarklous-party-v1': (a, b) => {const x = obj(a), y = obj(b);return JSON.stringify({v: 1, hosted: Math.max(num(x.hosted), num(y.hosted)), danced: Math.max(num(x.danced), num(y.danced))});},
     'haarklous-pubgames-v1': (a, b) => {const PG = (typeof window === 'undefined' ? globalThis : window).PubGames;return JSON.stringify(PG ? PG.merge(obj(a), obj(b)) : num(obj(b).played) > num(obj(a).played) ? obj(b) : obj(a));},
     // Street races, skate tricks, car tuning (issue #249): each module joins its own two copies.
     'haarklous-races-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).StreetRaces;return M ? M.merge(a, b) : b || a;},
@@ -27307,6 +27327,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // Seasons and the northern lights (issue #262).
     {id: 'aurora', icon: '🌌', name: 'Northern lights', how: 'See the northern lights: on a rare clear, dark night (more often in winter), or tick them in My choice in Conditions and look north at night.', kr: 150, test: f => !!f.records.marks?.aurora},
     {id: 'julemarked', icon: '🎄', name: 'Jul i Vinterland', how: 'Buy gløgg, a waffle, burnt almonds or gingerbread at the Christmas market at Spikersuppa (late November and December, or My choice: Christmas).', kr: 50, test: f => !!f.records.marks?.julemarked},
+    // Street life (issue #258).
+    {id: 'graffiti', icon: '🎨', name: 'Writer', how: 'Spray 30 strokes on the legal graffiti wall in Brenneriveien, by Blå.', kr: 100, test: f => !!f.records.marks?.graffiti},
+    {id: 'busker', icon: '🪗', name: 'Busker', how: 'Get 100 kr or more in your case in one song, busking at Egertorget on Karl Johan.', kr: 100, test: f => !!f.records.marks?.busker},
+    {id: '17mai', icon: '🇳🇴', name: 'Hurra for 17. mai!', how: 'Wave a flag from the flag stand by the parade of children on Karl Johan for a minute (17 May, or My own conditions: 17 May).', kr: 100, test: f => !!f.records.marks?.['17mai']},
+    {id: 'party', icon: '🎉', name: 'Host', how: 'Throw a house party in your living room (Haarklous plass 17A or the flat you own).', kr: 50, test: f => !!f.records.marks?.party},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
@@ -40894,6 +40919,1293 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
   }
   root.GameLobbyGames = {create};
 })(typeof window === 'undefined' ? globalThis : window);
+</script><script>/* Generated by tools/make-street-life.cjs (issue #258): graffiti walls in Brenneriveien, the 17 May parade route on Karl Johans gate,
+ * its flags, watchers and stands, the busking spot at Egertorget. Map data © OpenStreetMap contributors (ODbL), Kartverket.
+ * Local metres: x east, s south of Haarklous plass; yaw 0 faces south (+s). See the tool for the fields. */
+(function (root) {const data = {"graffiti":[["Brenneriveien – the long wall",-1360.14,1790.82,-0.55,9,3.2],["Brenneriveien – by Blå",-1333.46,1795.24,0.99,9,3.2],["Brenneriveien – the corner",-1366.43,1805.73,-2.2,9,3.2]],"route":[-1527.1,2800.2,-1556.3,2787.1,-1586.2,2773.4,-1624,2755.7,-1662.6,2737.8,-1683.9,2728,-1701.9,2719.8,-1725.9,2709,-1749.4,2698.7,-1779.8,2685.7,-1822.5,2667,-1872.8,2644.8,-1915.9,2625.5,-1942.2,2612.6,-1959.9,2602.6,-1972.6,2595.3,-1996.3,2581.3,-2046.5,2552.2,-2095.2,2524.2,-2148.8,2493,-2220.7,2450.8,-2287.5,2411.8,-2354.2,2373,-2400.7,2346,-2417.4,2336.1,-2429.2,2329,-2443.4,2320.7,-2480,2299.4,-2532.5,2268.8,-2559.3,2253.2,-2568,2248.3,-2576.6,2243.3,-2585.3,2238.3,-2594,2233.3,-2602.7,2228.4,-2611.3,2223.4,-2620,2218.4,-2628.7,2213.4,-2637.4,2208.5,-2646,2203.5,-2654.7,2198.5,-2663.4,2193.5,-2672.1,2188.6,-2680.7,2183.6,-2689.4,2178.6,-2698.1,2173.7,-2706.8,2168.7,-2715.4,2163.7],"hw":[9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,6,6,6,6,6,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9],"flags":[78,7.9,102,-7.9,126,-7.9,174,-7.9,198,-7.9,222,-7.9,270,-7.9,294,-7.9,318,7.9,318,-7.9,342,-7.9,438,7.9,438,-7.9,462,7.9,462,-7.9,486,7.9,486,-7.9,510,7.9,510,-7.9,534,5.4,534,-5.4,558,5.4,558,-5.4,582,5.4,582,-5.4,606,5.4,606,-5.4,630,5.4,630,-5.4,654,5.4,654,-5.4,678,5.4,678,-5.4,702,5.4,702,-5.4,726,5.4,726,-5.4,750,5.4,750,-5.4,774,5.4,774,-5.4,798,5.4,798,-5.4,822,5.4,822,-5.4,846,5.4,846,-5.4,870,5.4,870,-5.4,894,5.4,894,-5.4,918,5.4,918,-5.4,942,5.4,942,-5.4,966,5.4,966,-5.4,990,5.4,990,-5.4,1014,5.4,1014,-5.4,1038,7.9,1038,-7.9,1062,7.9,1062,-7.9,1086,7.9,1086,-7.9,1110,7.9,1110,-7.9,1134,7.9,1134,-7.9,1158,7.9,1158,-7.9,1182,8.4,1182,-8.4,1206,8.4,1206,-8.4,1230,8.4,1230,-8.4,1254,8.4,1254,-8.4,1278,8.4,1278,-8.4,1302,8.4,1302,-8.4,1326,8.4,1326,-8.4],"crowd":[4,4.6,4,-5.2,7.2,4.6,10.4,4.6,10.4,-5.2,13.6,4.6,13.6,-5.2,16.8,-5.2,20,-5.2,23.2,4.6,23.2,-5.2,26.4,4.6,26.4,-5.2,29.6,-5.2,32.8,-5.2,77.6,6.2,80.8,4.6,84,4.6,84,-5.2,87.2,4.6,87.2,-5.2,90.4,4.6,90.4,-5.2,93.6,4.6,93.6,-5.2,96.8,4.6,96.8,-5.2,100,4.6,100,-5.2,103.2,5.2,103.2,-5.2,106.4,5.2,106.4,-5.2,109.6,5.2,109.6,-5.2,112.8,5.2,112.8,-5.2,116,5.2,116,-5.2,119.2,5.2,119.2,-5.2,122.4,5.2,125.6,5.2,125.6,-5.2,128.8,5.2,128.8,-5.2,132,5.2,132,-5.2,135.2,5.2,135.2,-5.2,138.4,5.2,138.4,-5.2,141.6,5.2,141.6,-5.2,144.8,5.2,144.8,-5.2,148,5.2,148,-5.2,151.2,5.2,151.2,-5.2,154.4,5.2,154.4,-5.2,157.6,5.2,157.6,-5.2,160.8,5.2,160.8,-5.2,164,5.2,164,-5.2,167.2,5.2,167.2,-5.2,170.4,5.2,170.4,-5.2,173.6,5.2,173.6,-5.2,176.8,5.2,176.8,-5.2,180,5.2,180,-5.2,183.2,5.2,183.2,-5.2,186.4,5.2,186.4,-5.2,189.6,5.2,189.6,-5.2,192.8,5.2,192.8,-5.2,196,5.2,196,-5.2,199.2,5.2,199.2,-5.2,202.4,5.2,202.4,-5.2,205.6,5.2,205.6,-5.2,208.8,5.2,208.8,-5.2,212,5.2,212,-5.2,215.2,5.2,215.2,-5.2,218.4,5.2,218.4,-5.2,221.6,5.2,221.6,-5.2,224.8,5.2,224.8,-5.2,228,5.2,228,-5.2,231.2,5.2,231.2,-5.2,234.4,5.2,234.4,-5.2,237.6,5.2,237.6,-5.2,240.8,5.2,240.8,-5.2,244,4.6,244,-5.2,247.2,4.6,247.2,-5.2,250.4,4.6,250.4,-5.2,253.6,4.6,253.6,-5.2,256.8,4.6,256.8,-5.2,260,4.6,260,-5.2,263.2,4.6,263.2,-5.2,266.4,4.6,266.4,-5.2,269.6,4.6,269.6,-5.2,272.8,-5.2,276,-5.2,279.2,-5.2,282.4,-5.2,285.6,-5.2,288.8,-5.2,292,-5.2,295.2,-5.2,298.4,-5.2,301.6,-5.2,304.8,-5.2,308,-5.2,311.2,5.2,311.2,-5.2,314.4,5.2,314.4,-5.2,317.6,5.2,317.6,-5.2,320.8,5.2,320.8,-5.2,324,5.2,324,-5.2,327.2,-5.2,330.4,-5.2,333.6,-5.2,336.8,-5.2,340,-5.2,343.2,-5.2,346.4,-5.2,349.6,-5.2,352.8,-5.2,356,-5.2,359.2,-5.2,362.4,-5.2,365.6,-5.2,368.8,-5.2,372,-5.2,375.2,5.2,375.2,-5.2,378.4,5.2,378.4,-5.2,381.6,5.2,381.6,-5.2,384.8,5.2,384.8,-5.2,388,4.6,388,-5.2,391.2,-5.2,394.4,-5.2,397.6,-5.2,400.8,-5.2,404,-5.2,407.2,-5.2,410.4,-5.2,413.6,-5.2,416.8,-5.2,420,-5.2,423.2,-5.2,426.4,-5.2,429.6,5.2,429.6,-5.2,432.8,5.2,432.8,-5.2,436,5.2,436,-5.2,439.2,5.2,439.2,-5.2,442.4,5.2,442.4,-5.2,445.6,5.2,445.6,-5.2,448.8,5.2,448.8,-5.2,452,5.2,452,-5.2,455.2,5.2,455.2,-5.2,458.4,5.2,458.4,-5.2,461.6,5.2,461.6,-5.2,464.8,5.2,464.8,-5.2,468,5.2,468,-5.2,471.2,5.2,471.2,-4.6,474.4,5.2,474.4,-5.2,477.6,5.2,477.6,-5.2,480.8,5.2,480.8,-5.2,484,5.2,484,-5.2,487.2,5.2,487.2,-5.2,490.4,5.2,490.4,-5.2,493.6,5.2,493.6,-5.2,496.8,5.2,496.8,-5.2,500,5.2,500,-5.2,503.2,5.2,503.2,-5.2,506.4,5.2,506.4,-5.2,509.6,5.2,509.6,-5.2,512.8,5.2,512.8,-5.2,516,5.2,516,-5.2,519.2,7,519.2,-7,522.4,7,522.4,-7,525.6,7,525.6,-7,528.8,7,528.8,-7,532,7,532,-7,535.2,7,535.2,-7,538.4,7,538.4,-7,541.6,7,541.6,-7,544.8,7,544.8,-7,548,7,548,-7,551.2,7,551.2,-7,554.4,7,554.4,-7,557.6,7,557.6,-7,560.8,7,560.8,-7,564,7,564,-7,567.2,7,567.2,-7,570.4,7,570.4,-7,573.6,7,573.6,-7,576.8,7,576.8,-7,580,7,580,-7,583.2,7,583.2,-7,586.4,7,586.4,-7,589.6,7,589.6,-7,592.8,7,592.8,-7,596,7,596,-7,599.2,7,599.2,-7,602.4,7,602.4,-7,605.6,7,605.6,-7,608.8,7,608.8,-7,612,7,612,-7,615.2,7,615.2,-7,618.4,7,618.4,-7,621.6,7,621.6,-7,624.8,7,624.8,-7,628,7,628,-7,631.2,7,631.2,-7,634.4,7,634.4,-7,637.6,7,637.6,-7,640.8,7,640.8,-7,644,7,644,-7,647.2,7,647.2,-7,650.4,7,650.4,-7,653.6,7,653.6,-7,656.8,7,656.8,-7,660,7,660,-7,663.2,7,663.2,-7,666.4,7,666.4,-7,669.6,7,669.6,-7,672.8,7,672.8,-7,676,7,676,-7,679.2,7,679.2,-7,682.4,7,682.4,-7,685.6,7,685.6,-7,688.8,7,688.8,-7,692,7,692,-7,695.2,7,695.2,-7,698.4,7,698.4,-7,701.6,7,701.6,-7,704.8,7,704.8,-7,708,7,708,-7,711.2,7,711.2,-7,714.4,7,714.4,-7,717.6,7,717.6,-7,720.8,7,720.8,-7,724,7,724,-7,727.2,7,727.2,-7,730.4,7,730.4,-7,733.6,7,733.6,-7,736.8,7,736.8,-7,740,7,740,-7,743.2,7,743.2,-7,746.4,7,746.4,-7,749.6,7,749.6,-7,752.8,7,752.8,-7,756,7,756,-7,759.2,7,759.2,-7,762.4,7,762.4,-7,765.6,7,765.6,-7,768.8,7,768.8,-7,772,7,772,-7,775.2,7,775.2,-7,778.4,7,778.4,-7,781.6,7,781.6,-7,784.8,7,784.8,-7,788,7,788,-7,791.2,7,791.2,-7,794.4,7,794.4,-7,797.6,7,797.6,-7,800.8,7,800.8,-7,804,7,804,-7,807.2,7,807.2,-7,810.4,7,810.4,-7,813.6,7,813.6,-7,816.8,7,816.8,-7,820,7,820,-7,823.2,7,823.2,-7,826.4,7,826.4,-7,829.6,7,829.6,-7,832.8,7,832.8,-7,836,7,836,-7,839.2,7,839.2,-7,842.4,7,842.4,-7,845.6,7,845.6,-7,848.8,7,848.8,-7,852,7,852,-7,855.2,7,855.2,-7,858.4,7,858.4,-7,861.6,7,861.6,-7,864.8,7,864.8,-7,868,7,868,-7,871.2,7,871.2,-7,874.4,7,874.4,-7,877.6,7,877.6,-7,880.8,7,880.8,-7,884,7,884,-7,887.2,7,887.2,-7,890.4,7,890.4,-7,893.6,7,893.6,-7,896.8,7,896.8,-7,900,7,900,-7,903.2,7,903.2,-7,906.4,7,906.4,-7,909.6,7,909.6,-7,912.8,7,912.8,-7,916,7,916,-7,919.2,7,919.2,-7,922.4,7,922.4,-7,925.6,7,925.6,-7,928.8,7,928.8,-7,932,7,932,-7,935.2,7,935.2,-7,938.4,7,938.4,-7,941.6,7,941.6,-7,944.8,7,944.8,-7,948,7,948,-7,951.2,7,951.2,-7,954.4,7,954.4,-7,957.6,7,957.6,-7,960.8,7,960.8,-7,964,7,964,-7,967.2,7,967.2,-7,970.4,7,970.4,-7,973.6,7,973.6,-7,976.8,7,976.8,-7,980,7,980,-7,983.2,7,983.2,-7,986.4,7,986.4,-7,989.6,7,989.6,-7,992.8,7,992.8,-7,996,7,996,-7,999.2,7,999.2,-7,1002.4,7,1002.4,-7,1005.6,7,1005.6,-7,1008.8,7,1008.8,-7,1012,7,1012,-7,1015.2,7,1015.2,-7,1018.4,7,1018.4,-7,1021.6,5.2,1021.6,-5.2,1024.8,5.2,1024.8,-5.2,1028,5.2,1028,-5.2,1031.2,5.2,1031.2,-5.2,1034.4,5.2,1034.4,-5.2,1037.6,5.2,1037.6,-5.2,1040.8,5.2,1040.8,-5.2,1044,5.2,1044,-5.2,1047.2,5.2,1047.2,-5.2,1050.4,5.2,1050.4,-5.2,1053.6,5.2,1053.6,-5.2,1056.8,5.2,1056.8,-5.2,1060,5.2,1060,-5.2,1063.2,5.2,1063.2,-5.2,1066.4,5.2,1066.4,-5.2,1069.6,5.2,1069.6,-5.2,1072.8,5.2,1072.8,-5.2,1076,5.2,1076,-5.2,1079.2,5.2,1079.2,-5.2,1082.4,5.2,1082.4,-5.2,1085.6,5.2,1085.6,-5.2,1088.8,5.2,1088.8,-5.2,1092,5.2,1092,-5.2,1095.2,5.2,1095.2,-5.2,1098.4,5.2,1098.4,-5.2,1101.6,5.2,1101.6,-5.2,1104.8,5.2,1104.8,-5.2,1108,5.2,1108,-5.2,1111.2,5.2,1111.2,-5.2,1114.4,5.2,1114.4,-5.2,1117.6,5.2,1117.6,-5.2,1120.8,5.2,1120.8,-5.2,1124,5.2,1124,-5.2,1127.2,5.2,1127.2,-5.2,1130.4,5.2,1130.4,-5.2,1133.6,5.2,1133.6,-5.2,1136.8,5.2,1136.8,-5.2,1140,5.2,1140,-5.2,1143.2,5.2,1143.2,-5.2,1146.4,5.2,1146.4,-5.2,1149.6,5.2,1149.6,-5.2,1152.8,5.2,1152.8,-5.2,1156,5.2,1156,-5.2,1159.2,5.2,1159.2,-5.2,1162.4,5.2,1162.4,-5.2,1165.6,5.2,1165.6,-5.2,1168.8,5.2,1168.8,-5.2,1172,5.2,1172,-5.2,1175.2,5.2,1175.2,-5.2,1178.4,5.2,1178.4,-5.2,1181.6,5.2,1181.6,-5.2,1184.8,5.2,1184.8,-5.2,1188,5.2,1188,-5.2,1191.2,5.2,1191.2,-5.2,1194.4,5.2,1194.4,-5.2,1197.6,5.2,1197.6,-5.2,1200.8,5.2,1200.8,-5.2,1204,5.2,1204,-5.2,1207.2,5.2,1207.2,-5.2,1210.4,5.2,1210.4,-5.2,1213.6,5.2,1213.6,-5.2,1216.8,5.2,1216.8,-5.2,1220,5.2,1220,-5.2,1223.2,5.2,1223.2,-5.2,1226.4,5.2,1226.4,-5.2,1229.6,5.2,1229.6,-5.2,1232.8,5.2,1232.8,-5.2,1236,5.2,1236,-5.2,1239.2,5.2,1239.2,-5.2,1242.4,5.2,1242.4,-5.2,1245.6,5.2,1245.6,-5.2,1248.8,5.2,1248.8,-5.2,1252,5.2,1252,-5.2,1255.2,5.2,1255.2,-5.2,1258.4,5.2,1258.4,-5.2,1261.6,5.2,1261.6,-5.2,1264.8,5.2,1264.8,-5.2,1268,5.2,1268,-5.2,1271.2,5.2,1271.2,-5.2,1274.4,5.2,1274.4,-5.2,1277.6,5.2,1277.6,-5.2,1280.8,5.2,1280.8,-5.2,1284,5.2,1284,-5.2,1287.2,5.2,1287.2,-5.2,1290.4,5.2,1290.4,-5.2,1293.6,5.2,1293.6,-5.2,1296.8,5.2,1296.8,-5.2,1300,5.2,1300,-5.2,1303.2,5.2,1303.2,-5.2,1306.4,5.2,1306.4,-5.2,1309.6,5.2,1309.6,-5.2,1312.8,5.2,1312.8,-5.2,1316,5.2,1316,-5.2,1319.2,5.2,1319.2,-5.2,1322.4,5.2,1322.4,-5.2,1325.6,5.2,1325.6,-5.2,1328.8,5.2,1328.8,-5.2,1332,5.2,1332,-5.2,1335.2,5.2,1335.2,-5.2,1338.4,5.2,1338.4,-5.2,1341.6,5.2,1341.6,-5.2],"stands":[["is",-1601.3,2772.9,2.91],["polse",-1936,2608,-0.46],["flagg",-1903.8,2633.5,1.68],["is",-2102.6,2509.5,-0.53],["polse",-2263.6,2436.2,2.61]],"busk":[-1920,2616.3,-0.46],"palace":[-2748.5,2144.8],"length":1350,"eger":[-1923.9,2622.5]};if (typeof module === 'object' && module.exports) module.exports = data;else root.STREET_LIFE = data;})(typeof window === 'undefined' ? globalThis : window);
+</script><script>/* Street life (issue #258): the pure parts of the graffiti walls, busking on Karl Johan, the 17 May parade and house parties.
+ * Node-tested in tests/street-life.test.cjs. The game parts are game-graffiti.js, game-busking.js, game-parade.js and game-party.js;
+ * the places come from street-life-data.js (tools/make-street-life.cjs).
+ *
+ * Graffiti (strokes only: no pictures, no text tool):
+ *   PALETTE (12 spray colours), WIDTHS (3 nozzle sizes, metres), MAX_PTS (points in one stroke; a long drag makes several)
+ *   packStroke({c, w, p: [u, v, u, v, ...]}) -> 'cw' + 3 characters a point (u 0..1023 across the wall, v 0..255 up)
+ *   unpackStroke(text) -> {c, w, p} | null (anything malformed is null: the server uses the same rules, cloud/src/graffiti-rules.js)
+ *   addPoint(p, u, v, step) -> true when the point was far enough from the last one to be added
+ * Busking (built on the street musician odd job: OddJobs.judge / OddJobs.coins are its timing and coin rules):
+ *   TUNES (three old songs everyone knows), INSTRUMENTS, buskSong(tune, bpm) -> [{t, b, f, d, i}] (seconds, button, Hz, length)
+ *   Passer: a person walking by who stops and listens; listen(grade, combo) -> kr they throw in the case (0 = not yet)
+ * 17 May:
+ *   isMay17(month, day), paradeOn(cond, oslo {month, day, hour}) -> bool (Real conditions: 17 May 09-19; My choice: '17 May')
+ *   Route(points, hw) -> {length, at(d) -> {x, s, ux, us, nx, ns, hw}}
+ *   GROUPS, paradeAt(seconds, length) -> [{g, kind, name, d}] (where each band / school is on the route: the same for everyone)
+ *   groupLayout(kind) -> [{row, col, role}]   MARCH: the brass band's tune (bars of [melody, bass] notes); marchBar(i)
+ * House parties:
+ *   PARTY_TRACKS, DANCES, dancePose(kind, phase) / playPose(instrument, k) / sprayPose(u, v) / flagPose(t) -> joint angles
+ *   freeRect(room, blocks, {min}) -> the biggest free rectangle of a room for the dance floor
+ *   partyNet(p) / partyRead(a), guestOk(party, id)
+ */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.StreetLife = api;
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // looked up when first used: oddjobs.js may load after this file in the page
+  let oj = null;const OJ_ = () => oj || (oj = root.OddJobs || (typeof require === 'function' ? (() => {try {return require('./oddjobs.js');} catch {return null;}})() : null));
+
+  // ================================================== Graffiti ==================================================
+  const PALETTE = ['#151515', '#f4f4f0', '#e53935', '#ff8f00', '#fdd835', '#76c043', '#00a383', '#1e88e5', '#3d3fb8', '#8e24aa', '#ec407a', '#7b4a2d', '#8f8b84'];// the last: the wall's own grey, to cover a piece
+  const COLOUR_NAMES = ['black', 'white', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'indigo', 'purple', 'pink', 'brown', 'wall grey'];
+  const WIDTHS = [.04, .09, .18, .5], WIDTH_NAMES = ['thin', 'medium', 'fat', 'roller'];// the roller: paint over a piece
+  const ROLLER = 3, GREY = 12;
+  const MAX_PTS = 64, U = 1024, V = 256;
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const IDX = {};for (let i = 0; i < 64; i++) IDX[B64[i]] = i;
+  function packStroke({c, w, p}) {
+    let s = B64[c | 0] + B64[w | 0];
+    for (let i = 0; i + 1 < p.length && i < MAX_PTS * 2; i += 2) {const n = clamp(Math.round(p[i]), 0, U - 1) * V + clamp(Math.round(p[i + 1]), 0, V - 1);s += B64[n >> 12] + B64[(n >> 6) & 63] + B64[n & 63];}
+    return s;
+  }
+  function unpackStroke(s) {
+    if (typeof s !== 'string' || s.length < 5 || s.length > 2 + MAX_PTS * 3 || (s.length - 2) % 3) return null;
+    const c = IDX[s[0]], w = IDX[s[1]];if (c === undefined || w === undefined || c >= PALETTE.length || w >= WIDTHS.length) return null;
+    const p = [];
+    for (let i = 2; i < s.length; i += 3) {const a = IDX[s[i]], b = IDX[s[i + 1]], d = IDX[s[i + 2]];if (a === undefined || b === undefined || d === undefined) return null;const n = (a << 12) | (b << 6) | d;p.push(Math.floor(n / V), n % V);}
+    return {c, w, p};
+  }
+  // A new point only when the nozzle moved at least `step` (grid units) since the last one; a full stroke takes no more.
+  function addPoint(p, u, v, step = 6) {
+    if (p.length >= MAX_PTS * 2) return false;
+    const n = p.length;if (n && Math.hypot(u - p[n - 2], (v - p[n - 1]) * 2) < step) return false;
+    p.push(clamp(Math.round(u), 0, U - 1), clamp(Math.round(v), 0, V - 1));return true;
+  }
+
+  // ================================================== Busking ==================================================
+  // Old songs (no one owns them): Bæ, bæ, lille lam (Twinkle), Fader Jakob (Frère Jacques), Ode to Joy (Beethoven). [midi, beats]
+  const TUNES = {
+    bae: {name: 'Bæ, bæ, lille lam', bpm: 100, notes: [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2], [65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2],
+      [67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2], [67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2],
+      [60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2], [65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]]},
+    jakob: {name: 'Fader Jakob', bpm: 104, notes: [[60, 1], [62, 1], [64, 1], [60, 1], [60, 1], [62, 1], [64, 1], [60, 1], [64, 1], [65, 1], [67, 2], [64, 1], [65, 1], [67, 2],
+      [67, .5], [69, .5], [67, .5], [65, .5], [64, 1], [60, 1], [67, .5], [69, .5], [67, .5], [65, .5], [64, 1], [60, 1], [60, 1], [55, 1], [60, 2], [60, 1], [55, 1], [60, 2]]},
+    ode: {name: 'Ode to Joy', bpm: 108, notes: [[64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [64, 1.5], [62, .5], [62, 2],
+      [64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [62, 1.5], [60, .5], [60, 2]]}
+  };
+  const TUNE_IDS = Object.keys(TUNES);
+  const INSTRUMENTS = [{id: 'guitar', name: 'Guitar', icon: '🎸'}, {id: 'accordion', name: 'Accordion', icon: '🪗'}, {id: 'steelpan', name: 'Steel pan', icon: '🥁'}];
+  const BTN = ['cross', 'circle', 'square', 'triangle'];
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  // The notes of a tune as button presses: low notes on ✕, higher ones on ○, □, △ (the pitch's rank among the tune's notes).
+  function buskSong(id, {lead = 2, bpm, times = 1} = {}) {
+    const T = TUNES[id] || TUNES.bae, beat = 60 / (bpm || T.bpm), pitches = [...new Set(T.notes.map(n => n[0]))].sort((a, b) => a - b);
+    const btnOf = m => BTN[Math.min(3, Math.floor(pitches.indexOf(m) * 4 / pitches.length))];
+    const out = [];let t = lead;
+    for (let k = 0; k < times; k++) {T.notes.forEach(([m, b], i) => {out.push({t: Math.round(t * 1000) / 1000, b: btnOf(m), f: Math.round(hz(m) * 100) / 100, d: b * beat, i});t += b * beat;});t += beat;}
+    return out;
+  }
+  const judge = off => OJ_() ? OJ_().judge(off) : Math.abs(off) <= .09 ? 'perfect' : Math.abs(off) <= .18 ? 'good' : 'miss';
+  // Someone walking by on Karl Johan: they slow down when it sounds good, listen, and throw a coin (or a note) in the case.
+  // listen(grade, combo) -> kr thrown now (0: not yet). A miss makes them lose interest; a long run of good notes makes them generous.
+  class Passer {
+    constructor(rnd = Math.random) {this.need = 4 + Math.floor(rnd() * 5);this.heard = 0;this.bored = 0;this.done = false;this.rnd = rnd;}
+    listen(grade, combo) {
+      if (this.done) return 0;
+      if (grade === 'miss') {this.bored++;if (this.bored >= 4) this.done = true;return 0;}
+      this.heard += grade === 'perfect' ? 1 : .6;if (this.heard < this.need) return 0;
+      this.done = true;const r = this.rnd();
+      return combo >= 24 ? (r < .3 ? 50 : 20) : combo >= 12 ? (r < .4 ? 20 : 10) : r < .5 ? 10 : 5;
+    }
+    get interest() {return this.done ? 0 : clamp(this.heard / this.need, 0, 1);}
+  }
+
+  // ================================================== 17 May ==================================================
+  const isMay17 = (month, day) => month === 5 && day === 17;
+  // cond: the Conditions (game-seasons.js); oslo: today's date and hour in Oslo.
+  function paradeOn(cond, oslo) {
+    if (!cond) return false;
+    if (cond.mode === 'real') return !!oslo && isMay17(oslo.month, oslo.day) && oslo.hour >= 9 && oslo.hour < 19;
+    return cond.season === 'may17';
+  }
+  // A walking way: points [x, s, ...] and the half widths; at(d) -> the point d metres along it with its direction and left normal.
+  function Route(pts, hw = []) {
+    const n = pts.length / 2, cum = new Float64Array(n);
+    for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]);
+    const length = cum[n - 1];
+    function at(d) {
+      d = clamp(d, 0, length);let lo = 1, hi = n - 1;while (lo < hi) {const m = (lo + hi) >> 1;if (cum[m] < d) lo = m + 1;else hi = m;}
+      const i = lo, L = cum[i] - cum[i - 1] || 1, t = (d - cum[i - 1]) / L, ux = (pts[2 * i] - pts[2 * i - 2]) / L, us = (pts[2 * i + 1] - pts[2 * i - 1]) / L;
+      return {x: pts[2 * i - 2] + (pts[2 * i] - pts[2 * i - 2]) * t, s: pts[2 * i - 1] + (pts[2 * i + 1] - pts[2 * i - 1]) * t, ux, us, nx: us, ns: -ux, hw: hw[i - 1] ?? 6};
+    }
+    return {length, at, cum};
+  }
+  // The parade: school bands and schools in turn (real Oslo schools near the route and round Torshov); each group is a block of rows.
+  const GROUPS = [
+    {kind: 'band', name: 'Oslo Sentrum skolekorps'}, {kind: 'school', name: 'Lakkegata skole'}, {kind: 'school', name: 'Sagene skole'},
+    {kind: 'band', name: 'Torshov skolekorps'}, {kind: 'school', name: 'Torshov skole'}, {kind: 'school', name: 'Grünerløkka skole'},
+    {kind: 'band', name: 'Uranienborg skolekorps'}, {kind: 'school', name: 'Uranienborg skole'}, {kind: 'school', name: 'Majorstuen skole'},
+    {kind: 'band', name: 'Lilleborg skolekorps'}, {kind: 'school', name: 'Lilleborg skole'}, {kind: 'school', name: 'Kampen skole'}
+  ];
+  const SPEED = .95, ROW = 1.15, GAP = 9;// m/s; metres between rows and between groups
+  // The rows of each kind: a band = a drum major, 4 rows of 4 musicians, a big drum row; a school = the banner, 6 rows of 4 children.
+  function groupLayout(kind) {
+    const out = [];
+    if (kind === 'band') {
+      out.push({row: 0, col: 0, role: 'major'});
+      for (let r = 1; r <= 4; r++) for (let c = 0; c < 4; c++) out.push({row: r, col: c - 1.5, role: r <= 2 ? 'trumpet' : 'tuba'});
+      for (let c = 0; c < 4; c++) out.push({row: 5, col: c - 1.5, role: c === 1 ? 'bigdrum' : 'drum'});
+    } else {
+      out.push({row: 0, col: -1.6, role: 'banner'}, {row: 0, col: 1.6, role: 'banner'});
+      for (let r = 1; r <= 6; r++) for (let c = 0; c < 4; c++) out.push({row: r + .4, col: c - 1.5, role: 'child'});
+    }
+    return out;
+  }
+  const groupLen = kind => (kind === 'band' ? 5 : 6.4) * ROW;
+  // Where each group is at time t (seconds on the lobby clock): the parade comes up the route without end, group after group.
+  function paradeAt(t, length) {
+    let total = 0;const offs = GROUPS.map(g => {const o = total;total += groupLen(g.kind) + GAP;return o;});
+    const cycle = length + total + 30, head = ((t * SPEED) % cycle + cycle) % cycle, out = [];
+    // head: how far the first group's front has come; the whole train repeats behind it every `cycle` metres.
+    for (let k = -1; k <= 1; k++) GROUPS.forEach((g, i) => {const d = head - offs[i] + k * cycle;if (d > -groupLen(g.kind) && d < length + 1) out.push({g: i, kind: g.kind, name: g.name, d});});
+    return out;
+  }
+  // The brass band's march: an own tune in C, 2/4, 16 bars; each bar = melody [midi, eighths] and the tuba's two beats.
+  const MARCH = {bpm: 116, melody: [
+    [[67, 1], [72, 1], [72, 1], [76, 1]], [[79, 2], [76, 1], [72, 1]], [[74, 1], [76, 1], [77, 1], [74, 1]], [[76, 2], [72, 2]],
+    [[67, 1], [72, 1], [72, 1], [76, 1]], [[79, 2], [81, 1], [79, 1]], [[77, 1], [76, 1], [74, 1], [71, 1]], [[72, 3], [67, 1]],
+    [[69, 1], [69, 1], [72, 1], [69, 1]], [[67, 2], [64, 1], [67, 1]], [[65, 1], [69, 1], [74, 1], [72, 1]], [[71, 2], [67, 2]],
+    [[67, 1], [72, 1], [72, 1], [76, 1]], [[79, 2], [81, 1], [77, 1]], [[76, 1], [74, 1], [67, 1], [71, 1]], [[72, 4]]],
+  bass: [[36, 43], [36, 43], [43, 38], [36, 43], [36, 43], [41, 36], [43, 38], [36, 43], [41, 36], [36, 43], [38, 45], [43, 38], [36, 43], [41, 36], [43, 38], [36, 36]]};
+  // One bar of the march: notes [{t (beats from the bar's start), m, d (beats), v: 'tp' | 'hn' | 'tb' | 'sn' | 'bd'}].
+  function marchBar(i) {
+    const b = ((i % 16) + 16) % 16, out = [];let t = 0;
+    for (const [m, e] of MARCH.melody[b]) {out.push({t, m, d: e / 2, v: 'tp'});out.push({t, m: m - (m % 12 === 0 || m % 12 === 7 ? 4 : 3), d: e / 2, v: 'hn'});t += e / 2;}
+    MARCH.bass[b].forEach((m, k) => out.push({t: k, m, d: .9, v: 'tb'}));
+    out.push({t: 0, v: 'bd', d: .2}, {t: 1, v: 'bd', d: .2}, {t: .5, v: 'sn', d: .1}, {t: 1.5, v: 'sn', d: .1});if (b % 4 === 3) out.push({t: 1.75, v: 'sn', d: .1});
+    return out;
+  }
+
+  // ================================================== Poses ==================================================
+  // Joint angles for game-avatars.js figures: arm = [sh.x, sh.y, sh.z, el.x] (L and R), legs [hip.x, kn.x], torso [x, y, z], drop (hips down, m).
+  const DANCES = [{id: 'bounce', name: 'Bounce'}, {id: 'hands', name: 'Hands up'}, {id: 'twist', name: 'Twist'}, {id: 'robot', name: 'Robot'}];
+  function dancePose(kind, ph) {
+    const s = Math.sin(ph * Math.PI * 2), c = Math.cos(ph * Math.PI * 2), b = Math.abs(Math.sin(ph * Math.PI * 2));
+    switch (kind) {
+      case 'hands': return {L: [2.9 + .2 * s, 0, .35 + .2 * c, .25], R: [2.9 - .2 * s, 0, -.35 + .2 * c, .25], legL: [.15 * b, -.3 * b], legR: [.15 * b, -.3 * b], torso: [0, 0, .12 * s], drop: .05 * b, head: [.1 * b, 0]};
+      case 'twist': return {L: [.9, 0, .5, 1.6], R: [.9, 0, -.5, 1.6], legL: [.25 * b, -.5 * b], legR: [.25 * b, -.5 * b], torso: [.1, .55 * s, 0], drop: .12 * b, hips: .45 * -s, head: [0, -.3 * s]};
+      case 'robot': {const q = Math.round(s * 2) / 2;return {L: [1.55, 0, .05, 1.55 * (q > 0 ? 1 : .2)], R: [1.55, 0, -.05, 1.55 * (q < 0 ? 1 : .2)], legL: [0, 0], legR: [0, 0], torso: [0, .25 * q, 0], drop: 0, head: [0, -.6 * q]};}
+      default: return {L: [.6 + .5 * s, 0, .15, 1.9], R: [.6 - .5 * s, 0, -.15, 1.9], legL: [.35 * b, -.7 * b], legR: [.35 * b, -.7 * b], torso: [-.1 * b, 0, 0], drop: .1 * b, head: [.15 * b, 0]};
+    }
+  }
+  // Playing: the guitar (left hand on the neck, right hand strums), the accordion (both hands, the bellows in and out), the steel pan (sticks).
+  function playPose(instrument, k) {
+    const s = Math.sin(k * Math.PI * 2);
+    if (instrument === 'accordion') return {L: [.75, 0, .35 + .18 * s, 1.75], R: [.75, 0, -.35 - .18 * s, 1.75], torso: [0, 0, 0]};
+    if (instrument === 'steelpan') return {L: [.75 + .25 * Math.max(0, s), 0, .2, 1.3], R: [.75 + .25 * Math.max(0, -s), 0, -.2, 1.3], torso: [-.15, 0, 0]};
+    return {L: [1.0, -.5, .45, 1.65], R: [.55 + .14 * s, .3, -.15, 1.55], torso: [0, .1, 0]};
+  }
+  // Spraying: the right arm up toward the nozzle's spot (u 0..1 across, v 0..1 up, seen from the painter standing 1.4 m back).
+  const sprayPose = (u, v) => ({R: [1.1 + 1.2 * clamp(v, 0, 1), 0, -.55 * (u - .5) - .1, .15], L: [.25, 0, .15, .5], torso: [0, -.4 * (u - .5), 0]});
+  // A flag held up and waved.
+  const flagPose = t => ({R: [2.35 + .1 * Math.sin(t * 5), 0, -.25 + .2 * Math.sin(t * 2.5), .5]});
+
+  // ================================================== House parties ==================================================
+  const PARTY_TRACKS = [{id: 'lp3', name: 'Disco and soul'}, {id: 'lp2', name: 'Bossa nova'}, {id: 'lp1', name: 'Jazz'}, {id: 'lp4', name: 'Folk waltz'}, {id: 'main', name: 'Lo-fi (the game\'s own)'}];
+  // The biggest free rectangle in a room [x0, z0, x1, z1] that keeps `gap` from every block [x0, z0, x1, z1] (furniture).
+  // A 10 cm grid; -> [x0, z0, x1, z1] | null (null: no room of at least min × min).
+  function freeRect(room, blocks, {min = .9, gap = .15, step = .1} = {}) {
+    const [X0, Z0, X1, Z1] = room, nx = Math.max(0, Math.floor((X1 - X0) / step)), nz = Math.max(0, Math.floor((Z1 - Z0) / step));
+    if (!nx || !nz) return null;
+    const free = new Uint8Array(nx * nz);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const x = X0 + (i + .5) * step, z = Z0 + (j + .5) * step;let ok = x > X0 + gap && x < X1 - gap && z > Z0 + gap && z < Z1 - gap;
+      if (ok) for (const b of blocks) if (x > b[0] - gap && x < b[2] + gap && z > b[1] - gap && z < b[3] + gap) {ok = false;break;}
+      free[i * nz + j] = ok ? 1 : 0;
+    }
+    // the largest rectangle of ones (histogram method over columns), area first, then the squarer one
+    const h = new Int32Array(nz);let best = null, bestA = 0;
+    for (let i = 0; i < nx; i++) {
+      for (let j = 0; j < nz; j++) h[j] = free[i * nz + j] ? h[j] + 1 : 0;
+      for (let j0 = 0; j0 < nz; j0++) {let w = Infinity;for (let j1 = j0; j1 < nz; j1++) {w = Math.min(w, h[j1]);if (!w) break;const a = w * (j1 - j0 + 1), sq = Math.min(w, j1 - j0 + 1);if (a > bestA + 1e-9 || (a === bestA && best && sq > best.sq)) {bestA = a;best = {i0: i - w + 1, i1: i, j0, j1, sq};}}}
+    }
+    if (!best) return null;
+    const r = [X0 + best.i0 * step, Z0 + best.j0 * step, X0 + (best.i1 + 1) * step, Z0 + (best.j1 + 1) * step];
+    return r[2] - r[0] >= min - 1e-9 && r[3] - r[1] >= min - 1e-9 ? r.map(v => Math.round(v * 100) / 100) : null;
+  }
+  // The party in the player state: [place ('17a' or a flat id), started (ms, lobby clock), track index, open (1: everyone in the lobby), ...guest ids]
+  const partyNet = p => p ? [p.place, Math.round(p.t0), p.track | 0, p.open ? 1 : 0, ...(p.guests || []).slice(0, 11)] : null;
+  function partyRead(a) {
+    if (!Array.isArray(a) || typeof a[0] !== 'string' || a[0].length > 12 || !Number.isFinite(a[1])) return null;
+    return {place: a[0], t0: a[1], track: clamp(a[2] | 0, 0, PARTY_TRACKS.length - 1), open: a[3] === 1, guests: a.slice(4, 15).filter(Number.isFinite)};
+  }
+  const guestOk = (p, id) => !!p && (p.open || p.guests.includes(id));
+
+  return {PALETTE, COLOUR_NAMES, WIDTHS, WIDTH_NAMES, ROLLER, GREY, MAX_PTS, U, V, packStroke, unpackStroke, addPoint,
+    TUNES, TUNE_IDS, INSTRUMENTS, BTN, hz, buskSong, judge, Passer,
+    isMay17, paradeOn, Route, GROUPS, SPEED, ROW, GAP, groupLayout, groupLen, paradeAt, MARCH, marchBar,
+    DANCES, dancePose, playPose, sprayPose, flagPose, PARTY_TRACKS, freeRect, partyNet, partyRead, guestOk};
+});
+</script><script>/* The street's own little synthesiser (issue #258): no sound files. Busking instruments (guitar, accordion, steel pan), the
+ * 17 May brass band (trumpets, horns, tubas, snare and big drums) and coins in a case. Every note is put on the audio clock
+ * (start time in AudioContext seconds), never timed from the frame loop.
+ * StreetSynth.create(audioContext, destination) -> {source(), note(src, kind, t, freq, dur, gain), coin(src, t), ctx}
+ *   source() -> {gain (GainNode: the distance volume), pan (StereoPannerNode), set(level, pan), close()}: one per thing that sounds
+ *   (your busker, another player's busker, the nearest band); its level is set from the frame loop with a short glide.
+ */
+(function (root, factory) {
+  root.StreetSynth = factory();
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  function create(A, dest) {
+    let noise = null;
+    const noiseBuf = () => {if (!noise) {noise = A.createBuffer(1, A.sampleRate, A.sampleRate);const d = noise.getChannelData(0);for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;}return noise;};
+    function source() {
+      const gain = A.createGain(), pan = A.createStereoPanner ? A.createStereoPanner() : null;gain.gain.value = 0;
+      if (pan) {gain.connect(pan);pan.connect(dest);} else gain.connect(dest);
+      let level = 0;
+      return {gain, pan, get level() {return level;},
+        set(l, p = 0) {l = Number.isFinite(l) ? Math.max(0, Math.min(1.5, l)) : 0;if (Math.abs(l - level) > .005) {gain.gain.setTargetAtTime(l, A.currentTime, .08);level = l;}if (pan && Number.isFinite(p)) pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, p)), A.currentTime, .08);},
+        close() {try {gain.disconnect();if (pan) pan.disconnect();} catch {}}};
+    }
+    const fin = (v, d) => Number.isFinite(v) ? v : d;
+    function env(g, t, a, peak, d, rel) {g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(peak, t + a);g.gain.setTargetAtTime(peak * .0001, t + a + d, rel);}
+    function osc(type, f, t, end, out, detune = 0) {const o = A.createOscillator();o.type = type;o.frequency.setValueAtTime(f, t);o.detune.value = detune;o.connect(out);o.start(t);o.stop(end);return o;}
+    // kind: guitar | accordion | steelpan | trumpet | horn | tuba | snare | bigdrum | bassdrum
+    function note(src, kind, t, f, dur = .4, gain = 1) {
+      if (!src) return;t = Math.max(A.currentTime + .005, fin(t, A.currentTime));f = fin(f, 220);dur = Math.max(.05, fin(dur, .3));
+      const g = A.createGain();g.gain.value = 0;g.connect(src.gain);const v = gain;let end = t + dur + .6;
+      if (kind === 'guitar') {
+        const lp = A.createBiquadFilter();lp.type = 'lowpass';lp.frequency.setValueAtTime(f * 7, t);lp.frequency.exponentialRampToValueAtTime(f * 1.6, t + .35);lp.connect(g);
+        osc('sawtooth', f, t, t + 1.4, lp);osc('triangle', f * 2, t, t + 1.4, lp, 3);g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.32 * v, t + .004);g.gain.setTargetAtTime(0, t + .01, .38);end = t + 1.4;
+      } else if (kind === 'accordion') {
+        const lp = A.createBiquadFilter();lp.type = 'lowpass';lp.frequency.value = 2600;lp.connect(g);
+        osc('sawtooth', f, t, t + dur + .2, lp, -6);osc('sawtooth', f, t, t + dur + .2, lp, 7);osc('square', f / 2, t, t + dur + .2, lp);
+        g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.12 * v, t + .04);g.gain.setValueAtTime(.12 * v, t + dur);g.gain.linearRampToValueAtTime(0, t + dur + .15);end = t + dur + .2;
+      } else if (kind === 'steelpan') {
+        osc('sine', f, t, t + 1.6, g);const g2 = A.createGain();g2.gain.value = .35;g2.connect(g);osc('sine', f * 2.01, t, t + 1.6, g2);const g3 = A.createGain();g3.gain.value = .12;g3.connect(g);osc('sine', f * 3.97, t, t + 1.6, g3);
+        g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.34 * v, t + .006);g.gain.setTargetAtTime(0, t + .02, .45);end = t + 1.6;
+      } else if (kind === 'trumpet' || kind === 'horn') {
+        const lp = A.createBiquadFilter();lp.type = 'lowpass';const top = kind === 'trumpet' ? f * 6 : f * 3;lp.frequency.setValueAtTime(f * 1.2, t);lp.frequency.linearRampToValueAtTime(top, t + .05);lp.frequency.setTargetAtTime(top * .7, t + .08, .2);lp.connect(g);
+        osc('sawtooth', f, t, t + dur + .15, lp);if (kind === 'horn') osc('triangle', f, t, t + dur + .15, lp, 4);
+        const pk = (kind === 'trumpet' ? .11 : .07) * v;g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(pk, t + .03);g.gain.setValueAtTime(pk * .8, t + Math.max(.04, dur - .04));g.gain.linearRampToValueAtTime(0, t + dur + .08);end = t + dur + .15;
+      } else if (kind === 'tuba') {
+        const lp = A.createBiquadFilter();lp.type = 'lowpass';lp.frequency.value = 520;lp.connect(g);osc('sawtooth', f, t, t + dur + .15, lp);osc('sine', f, t, t + dur + .15, g);
+        g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.2 * v, t + .03);g.gain.linearRampToValueAtTime(0, t + dur + .05);end = t + dur + .15;
+      } else if (kind === 'snare') {
+        const n = A.createBufferSource();n.buffer = noiseBuf();const hp = A.createBiquadFilter();hp.type = 'highpass';hp.frequency.value = 1500;n.connect(hp).connect(g);n.start(t, Math.random() * .5);n.stop(t + .2);
+        osc('triangle', 190, t, t + .1, g);g.gain.setValueAtTime(.24 * v, t);g.gain.exponentialRampToValueAtTime(.001, t + .16);end = t + .22;
+      } else if (kind === 'bassdrum' || kind === 'bigdrum') {
+        const o = A.createOscillator();o.type = 'sine';o.frequency.setValueAtTime(kind === 'bigdrum' ? 95 : 120, t);o.frequency.exponentialRampToValueAtTime(42, t + .25);o.connect(g);o.start(t);o.stop(t + .45);
+        g.gain.setValueAtTime(.5 * v, t);g.gain.exponentialRampToValueAtTime(.001, t + .42);end = t + .45;
+      }
+      setTimeout(() => {try {g.disconnect();} catch {}}, Math.max(0, (end - A.currentTime + .3) * 1000));
+    }
+    // A coin dropping into a case: two short metal pings.
+    function coin(src, t = A.currentTime) {
+      if (!src) return;const g = A.createGain();g.connect(src.gain);
+      for (const [dt, f] of [[0, 2900], [.07, 3700]]) {const o = A.createOscillator();o.type = 'sine';o.frequency.value = f;const e = A.createGain();e.gain.setValueAtTime(0, t + dt);e.gain.linearRampToValueAtTime(.12, t + dt + .003);e.gain.exponentialRampToValueAtTime(.001, t + dt + .25);o.connect(e).connect(g);o.start(t + dt);o.stop(t + dt + .3);}
+      setTimeout(() => {try {g.disconnect();} catch {}}, 800);
+    }
+    return {source, note, coin, ctx: A};
+  }
+  return {create};
+});
+</script><script>/* Graffiti walls (issue #258, idea 21): the legal-wall style walls in Brenneriveien by Blå, where you paint with a spray can
+ * and everybody sees it. Strokes only (no pictures, no text tool): a colour, a nozzle size, a line of points (street-life.js).
+ *   - Painting is a small minigame: □ at a wall; the left stick (or the mouse) moves the nozzle, R2 sprays, L1 / R1 the colour,
+ *     △ the nozzle size, ○ stops. The camera stands behind you; your figure holds the can up to the nozzle.
+ *   - Others in the lobby see each stroke while it is sprayed: `st.sl.g = [wall, stroke number, the stroke so far]`.
+ *   - A finished stroke of a logged-in player is kept on the server (cloud/src/graffiti-rules.js, POST /api/graffiti), so the
+ *     painting stays on the wall for everybody; the wall keeps its newest 900 strokes (new paint goes over old, as on a real wall).
+ *     Walls are read with GET /api/graffiti?wall=&after= when you come near (no login needed).
+ * Built near: each wall (one plane with a 1024 × 512 canvas, a sign) within BUILD m, freed beyond FREE m (the canvas too).
+ * GameGraffiti.create(ctx) -> {prompt(player), update(dt, camera), localState(), afterPose(r, st, g, dt), onDrop(id), poi(), test}
+ *   ctx: {T, world, audio, notice, markBadge, player (getter), camera, startMinigame, loggedIn(), online(), peers(), data (STREET_LIFE)}
+ */
+(function (root, factory) {
+  root.GameGraffiti = factory(root);
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const BUILD = 120, FREE = 180, CW = 1024, CH = 512;
+  function create(ctx) {
+    const SL = root.StreetLife, data = ctx.data;if (!SL || !data || !data.graffiti || !data.graffiti.length) return null;
+    const {T, world} = ctx, geo = world.geoNear;
+    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    const walls = data.graffiti.map(([name, x, s, yaw, w, h], i) => ({i, name, x, s, yaw, w, h, ux: Math.cos(yaw), us: -Math.sin(yaw), nx: Math.sin(yaw), ns: Math.cos(yaw), built: null,
+      cache: [], seen: new Set(), last: 0, fetchT: 0, busy: false}));
+    // ---------- Drawing a stroke on a wall's canvas ----------
+    const px = (W, u) => u / (SL.U - 1) * CW, py = (W, v) => (1 - v / (SL.V - 1)) * CH;
+    function drawStroke(W, st, from = 0) {
+      const B = W.built;if (!B || !st || st.p.length < 2) return;
+      const g = B.g2, col = SL.PALETTE[st.c], lw = SL.WIDTHS[st.w] / W.w * CW, p = st.p;
+      g.lineCap = 'round';g.lineJoin = 'round';g.strokeStyle = col;
+      const path = () => {g.beginPath();const k0 = Math.max(0, from - 1) * 2;g.moveTo(px(W, p[k0]), py(W, p[k0 + 1]));if (p.length === 2) g.lineTo(px(W, p[0]) + .1, py(W, p[1]));for (let k = k0 + 2; k < p.length; k += 2) g.lineTo(px(W, p[k]), py(W, p[k + 1]));g.stroke();};
+      if (st.w === SL.ROLLER) {g.globalAlpha = 1;g.lineWidth = lw;path();}// the roller: solid, no overspray (covers a piece)
+      else {g.globalAlpha = .16;g.lineWidth = lw * 2.1;path();g.globalAlpha = .95;g.lineWidth = lw;path();}// the soft overspray, then the core
+      g.globalAlpha = 1;
+      B.tex.needsUpdate = true;
+    }
+    // The wall as it was before anybody in the game painted it: concrete, old pieces faded under a grey roller coat.
+    function baseCanvas(W) {
+      const c = document.createElement('canvas');c.width = CW;c.height = CH;const g = c.getContext('2d');
+      g.fillStyle = '#8f8b84';g.fillRect(0, 0, CW, CH);
+      let a = (W.i + 1) * 9301;const R = () => {a = (a * 1664525 + 1013904223) >>> 0;return a / 4294967296;};
+      for (let k = 0; k < 900; k++) {g.fillStyle = `rgba(${R() < .5 ? '255,255,255' : '0,0,0'},${.03 + R() * .05})`;g.fillRect(R() * CW, R() * CH, 2 + R() * 14, 2 + R() * 14);}
+      // old pieces: thick wavy colour lines, then a thin grey coat over them (the city buffs the wall now and then)
+      for (let k = 0; k < 26; k++) {
+        g.strokeStyle = SL.PALETTE[Math.floor(R() * SL.PALETTE.length)];g.lineWidth = 6 + R() * 26;g.lineCap = 'round';g.globalAlpha = .9;g.beginPath();
+        let x = R() * CW, y = CH * (.2 + R() * .6);g.moveTo(x, y);for (let j = 0; j < 5; j++) {x += (R() - .5) * 160;y += (R() - .5) * 120;g.quadraticCurveTo(x + (R() - .5) * 80, y + (R() - .5) * 80, x, y);}g.stroke();
+      }
+      g.globalAlpha = .55;g.fillStyle = '#8f8b84';g.fillRect(0, 0, CW, CH);g.globalAlpha = 1;
+      // the foot of the wall: a dark band of dirt and splashes
+      const gr = g.createLinearGradient(0, CH, 0, CH - 50);gr.addColorStop(0, 'rgba(40,36,30,.55)');gr.addColorStop(1, 'rgba(40,36,30,0)');g.fillStyle = gr;g.fillRect(0, CH - 50, CW, 50);
+      return c;
+    }
+    function signTexture() {
+      const c = document.createElement('canvas');c.width = 256;c.height = 128;const g = c.getContext('2d');
+      g.fillStyle = '#1f2a33';g.fillRect(0, 0, 256, 128);g.strokeStyle = '#f2c230';g.lineWidth = 6;g.strokeRect(6, 6, 244, 116);
+      g.fillStyle = '#f2c230';g.font = '900 34px Arial Black, Arial';g.textAlign = 'center';g.fillText('LOVLIG VEGG', 128, 54);
+      g.fillStyle = '#fff';g.font = '20px Arial';g.fillText('legal wall · paint here', 128, 86);g.font = '16px Arial';g.fillText('Brenneriveien', 128, 110);
+      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;return t;
+    }
+    let signTex = null, signN = 0;
+    function build(W) {
+      const c = baseCanvas(W), g2 = c.getContext('2d'), tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
+      const y0 = Math.min(ground(W.x - W.ux * W.w / 2, W.s - W.us * W.w / 2), ground(W.x + W.ux * W.w / 2, W.s + W.us * W.w / 2), ground(W.x, W.s));
+      const grp = new T.Group();grp.name = `Graffiti wall (${W.name})`;grp.position.set(W.x, y0, W.s);grp.rotation.y = W.yaw;geo.add(grp);
+      const mat = new T.MeshStandardMaterial({map: tex, roughness: .92});mat.userData.noSnow = true;
+      const m = new T.Mesh(new T.PlaneGeometry(W.w, W.h), mat);m.position.y = W.h / 2 + .02;m.receiveShadow = true;grp.add(m);
+      if (!signTex) signTex = signTexture();signN++;
+      const sm = new T.Mesh(new T.PlaneGeometry(.6, .3), new T.MeshStandardMaterial({map: signTex, roughness: .6}));sm.position.set(-W.w / 2 - .45, 1.55, .02);grp.add(sm);
+      // the nozzle's ring while somebody paints here (yours only)
+      W.built = {grp, tex, g2, mat, y0, sign: sm};
+      for (const s of W.cache) drawStroke(W, SL.unpackStroke(s));
+      W.fetchT = 0;
+    }
+    function drop(W) {
+      const B = W.built;if (!B) return;B.grp.removeFromParent();B.grp.traverse(o => {if (o.geometry) o.geometry.dispose();if (o.material && o.material !== B.sign.material) o.material.dispose();});
+      B.sign.material.dispose();B.tex.dispose();W.built = null;if (--signN <= 0 && signTex) {signTex.dispose();signTex = null;signN = 0;}
+    }
+    // ---------- The server ----------
+    const canNet = () => typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && typeof fetch === 'function';
+    function remember(W, s) {if (W.seen.has(s)) return false;W.seen.add(s);W.cache.push(s);if (W.cache.length > 1000) {const old = W.cache.shift();W.seen.delete(old);}return true;}
+    async function pull(W) {
+      if (W.busy || !canNet()) return;W.busy = true;
+      try {
+        for (let k = 0; k < 4; k++) {
+          const r = await fetch(`/api/graffiti?wall=${W.i}&after=${W.last}`, {credentials: 'same-origin'});if (!r.ok) break;const b = await r.json();if (!b || !b.ok) break;
+          for (const [id, s] of b.strokes) {W.last = Math.max(W.last, id);if (remember(W, s)) drawStroke(W, SL.unpackStroke(s));}
+          if (b.strokes.length < 400) break;
+        }
+      } catch {} finally {W.busy = false;}
+    }
+    let toldLogin = false;
+    async function push(W, s) {
+      if (!canNet() || !ctx.online()) return;
+      if (!ctx.loggedIn()) {if (!toldLogin) {toldLogin = true;ctx.notice('The lobby sees your painting now. Log in to keep it on the wall for good.', 5);}return;}
+      try {const r = await fetch('/api/graffiti', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({wall: W.i, s})});const b = await r.json().catch(() => null);
+        if (b && b.ok) W.last = Math.max(W.last, b.id - 1);else if (b && b.why && !push.told) {push.told = true;ctx.notice(b.why, 3);}} catch {}
+    }
+
+    // ---------- Painting (a minigame) ----------
+    const S = {wall: null, u: .5, v: .5, c: 2, w: 1, seq: 0, cur: null, spraying: false, last: null, camU: .5, strokes: 0, hiss: null, ring: null};
+    let spraySound = null;
+    function hiss(on) {
+      const A = ctx.audio && ctx.audio.context;if (!A) return;
+      if (on && !spraySound) {
+        const n = A.createBufferSource(), len = A.sampleRate;const buf = A.createBuffer(1, len, A.sampleRate), d = buf.getChannelData(0);for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        n.buffer = buf;n.loop = true;const f = A.createBiquadFilter();f.type = 'bandpass';f.frequency.value = 5200;f.Q.value = .7;const gn = A.createGain();gn.gain.value = 0;gn.gain.setTargetAtTime(.16, A.currentTime, .02);
+        n.connect(f).connect(gn).connect(ctx.audio.output || A.destination);n.start();spraySound = {n, gn};
+      } else if (!on && spraySound) {const s = spraySound;spraySound = null;s.gn.gain.setTargetAtTime(0, A.currentTime, .03);setTimeout(() => {try {s.n.stop();s.n.disconnect();s.gn.disconnect();} catch {}}, 300);}
+    }
+    const wallPoint = (W, u, h, out = 0) => ({x: W.x + W.ux * (u - .5) * W.w + W.nx * out, s: W.s + W.us * (u - .5) * W.w + W.ns * out, y: W.built.y0 + h});
+    function endStroke() {
+      const W = S.wall, st = S.cur;S.cur = null;if (!W || !st || st.p.length < 2) return;
+      const s = SL.packStroke(st);remember(W, s);S.last = s;S.strokes++;push(W, s);
+      if (S.strokes === 30 && ctx.markBadge) ctx.markBadge('graffiti');
+    }
+    const game = {
+      name: 'graffiti', walk: null, music: null,
+      start() {
+        const W = S.wall;S.u = clamp01(S.u);S.v = .45;S.camU = S.u;S.spraying = false;S.cur = null;
+        const ring = new T.Mesh(new T.RingGeometry(.03, .05, 24), new T.MeshBasicMaterial({color: 0xffffff, depthTest: false, transparent: true}));ring.renderOrder = 10;W.built.grp.add(ring);S.ring = ring;
+        panel(true);
+        const p = wallPoint(W, S.u - .05, 0, .8), w = world.toWorld(p.x, p.s);return {x: w.x, z: w.z, yaw: faceYaw(W, p), y: W.built.y0};
+      },
+      update(dt, a, camera) {
+        const W = S.wall;if (!W || !W.built) {stop();return {done: 'You left the wall.'};}
+        const raw = a.raw || {}, P = raw.pressed || new Set(), mv = raw.move || {x: 0, y: 0}, lk = raw.look || {x: 0, y: 0}, ms = raw.mouse || {dx: 0, dy: 0};
+        if (P.has('circle')) {stop();return {done: S.strokes ? 'Nice piece! Others see it on the wall.' : 'You put the can away.'};}
+        if (P.has('r1')) {S.c = (S.c + 1) % SL.PALETTE.length;panel(true);}if (P.has('l1')) {S.c = (S.c + SL.PALETTE.length - 1) % SL.PALETTE.length;panel(true);}
+        if (P.has('triangle')) {S.w = (S.w + 1) % SL.WIDTHS.length;if (S.w === SL.ROLLER) {S.cBefore = S.c;S.c = SL.GREY;} else if (S.c === SL.GREY && S.cBefore !== undefined) S.c = S.cBefore;panel(true);}// the roller takes the wall's grey
+        for (const b of ['circle', 'r1', 'l1', 'triangle', 'cross', 'square']) P.delete(b);
+        // the nozzle: 1.4 m/s with the stick, the mouse 1 px = 3 mm
+        const sx = mv.x + lk.x * .8, sy = -mv.y - lk.y * .8, sp = 1.4 * dt;
+        S.u = clamp01(S.u + (sx * sp + (ms.dx || 0) * .003) / W.w);S.v = Math.max(.02, Math.min(.98, S.v + (sy * sp - (ms.dy || 0) * .003) / W.h));
+        const spray = (raw.r2 || 0) > .4 || !!(raw.mouse && raw.mouse.left);
+        if (spray && !S.spraying) {S.seq++;S.cur = {c: S.c, w: S.w, p: []};}
+        if (!spray && S.spraying) endStroke();
+        S.spraying = spray;hiss(spray);
+        if (spray && S.cur) {
+          const u = S.u * (SL.U - 1), v = S.v * (SL.V - 1);
+          if (SL.addPoint(S.cur.p, u, v, 5)) drawStroke(W, S.cur, S.cur.p.length / 2 - 1);
+          if (S.cur.p.length >= SL.MAX_PTS * 2) {const lastU = S.cur.p[S.cur.p.length - 2], lastV = S.cur.p[S.cur.p.length - 1];endStroke();S.seq++;S.cur = {c: S.c, w: S.w, p: [lastU, lastV]};}
+        }
+        // the ring: on the wall at the nozzle
+        S.ring.position.set((S.u - .5) * W.w, S.v * W.h + .02, .02);S.ring.material.color.set(SL.PALETTE[S.c]);const r = SL.WIDTHS[S.w] / .08;S.ring.scale.set(r, r, 1);
+        // you stand a little left of the nozzle; the camera follows it along the wall, behind you
+        S.camU += (S.u - S.camU) * Math.min(1, dt * 2.5);
+        const me = wallPoint(W, S.u - .32 / W.w, 0, .75), cam = wallPoint(W, S.camU, 1.75, 3.6), look = wallPoint(W, S.camU, Math.max(.9, S.v * W.h), 0);
+        const mw = world.toWorld(me.x, me.s), cw = world.toWorld(cam.x, cam.s), lw = world.toWorld(look.x, look.s);
+        S.pose = {x: mw.x, y: W.built.y0, z: mw.z, yaw: faceYaw(W, me)};
+        return {stand: {x: mw.x, z: mw.z, y: W.built.y0}, camera: {x: cw.x, y: cam.y, z: cw.z, lookAt: new T.Vector3(lw.x, look.y, lw.z)}};
+      },
+      poseOwn() {return S.pose ? {...S.pose, stance: 'stand', speed: 0} : null;},
+      poseJoints(av) {applyArms(av, SL.sprayPose(S.u, S.v));can(av, true);}
+    };
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    // The yaw (camera and figure: 0 looks along -z) that faces the wall from a local point.
+    function faceYaw(W, p) {const a = world.toWorld(p.x, p.s), b = world.toWorld(p.x - W.nx, p.s - W.ns);return Math.atan2(-(b.x - a.x), -(b.z - a.z));}
+    function stop() {
+      if (S.cur) endStroke();hiss(false);S.spraying = false;panel(false);
+      if (S.ring) {S.ring.removeFromParent();S.ring.geometry.dispose();S.ring.material.dispose();S.ring = null;}
+      if (ctx.ownAvatar) can(ctx.ownAvatar(), false);S.pose = null;
+    }
+    // ---------- The panel ----------
+    let panelEl = null;
+    function panel(on) {
+      if (!on) {if (panelEl) panelEl.hidden = true;return;}
+      if (!panelEl) {panelEl = document.createElement('div');panelEl.id = 'gfPanel';panelEl.style.cssText = 'position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(12,16,22,.86);color:#fff;padding:8px 12px;border-radius:10px;font:14px system-ui,Arial;z-index:30;text-align:center;pointer-events:none';(ctx.root || document.body).append(panelEl);}
+      panelEl.hidden = false;
+      const sw = SL.PALETTE.map((c, i) => `<span style="display:inline-block;width:${i === S.c ? 24 : 16}px;height:${i === S.c ? 24 : 16}px;margin:0 2px;vertical-align:middle;border-radius:50%;background:${c};border:${i === S.c ? '3px solid #fff' : '1px solid #0006'}"></span>`).join('');
+      const KN = root.GameKeyNames, tr = t => KN && KN.device ? KN.translate(t, KN.device) : t;
+      panelEl.innerHTML = `<div style="margin-bottom:5px">${sw}</div><b>${SL.COLOUR_NAMES[S.c]}</b> · ${SL.WIDTH_NAMES[S.w]} nozzle<br><small>${tr('Left stick move the can · hold R2 spray · L1 / R1 colour · △ nozzle (the last: a roller to paint over) · ○ stop')}</small>`;
+    }
+    // ---------- Arms and the can ----------
+    function applyArms(av, P) {
+      const J = av.joints;if (!J) return;
+      const set = (arm, a) => {if (!a) return;arm.sh.rotation.set(a[0], a[1], a[2]);arm.el.rotation.set(a[3], 0, 0);};
+      set(J.R, P.R);set(J.L, P.L);if (P.torso) J.torso.rotation.set(P.torso[0], P.torso[1], P.torso[2]);
+    }
+    let canGeo = null;
+    function can(av, on) {
+      const J = av && av.joints;if (!J) return;let m = J.R.el.userData.sprayCan;
+      if (on && !m) {
+        if (!canGeo) {canGeo = new T.CylinderGeometry(.033, .033, .19, 12);canGeo.userData.shared = true;}
+        m = new T.Mesh(canGeo, new T.MeshStandardMaterial({color: 0xd0d0d0, metalness: .6, roughness: .35}));m.position.set(0, -.3, -.02);m.rotation.x = Math.PI / 2;J.R.el.add(m);J.R.el.userData.sprayCan = m;
+      }
+      if (m) {m.visible = !!on;if (on) m.material.color.set(SL.PALETTE[on === true ? S.c : on]);}
+    }
+
+    // ---------- Each frame ----------
+    let checkT = 0;const remote = new Map();// id -> {seq, n (points drawn), s}
+    function update(dt, camera) {
+      if ((checkT -= dt) <= 0) {
+        checkT = .5;const l = world.toLocal(camera.position.x, camera.position.z);
+        for (const W of walls) {const d = Math.hypot(W.x - l.x, W.s - l.s);if (d < BUILD && !W.built) build(W);else if (W.built && d > FREE && S.wall !== W) drop(W);
+          if (W.built && d < 70 && (W.fetchT -= .5) <= 0) {W.fetchT = 15;pull(W);}}
+      }
+      // the others' strokes as they spray them
+      for (const r of ctx.peers()) {
+        const g = r.st && r.st.sl && r.st.sl.g;if (!Array.isArray(g)) continue;
+        const W = walls[g[0] | 0];if (!W || typeof g[2] !== 'string') continue;
+        let R = remote.get(r.id);if (!R || R.seq !== g[1]) {if (R && R.s && W.built) remember(W, R.s);R = {seq: g[1], n: 0, s: ''};remote.set(r.id, R);}
+        if (g[2] === R.s) continue;
+        if (W.seen.has(g[2])) {R.s = g[2];continue;}
+        const st = SL.unpackStroke(g[2]);if (!st) continue;
+        if (W.built) drawStroke(W, st, Math.max(0, R.n - 1));R.n = st.p.length / 2;R.s = g[2];
+      }
+    }
+    function localState() {
+      if (!S.wall || player().mode !== 'minigame' || player().minigame !== game) return null;
+      const s = S.cur && S.cur.p.length >= 2 ? SL.packStroke(S.cur) : S.last;return s ? {g: [S.wall.i, S.seq, s], gc: S.c} : {gc: S.c};
+    }
+    const player = () => ctx.player;
+    // Others: the arm up with the can while they paint.
+    function afterPose(r, st, g) {
+      const sl = st && st.sl, on = !!(sl && sl.gc !== undefined);
+      if (on) {applyArms(r.av, SL.sprayPose(.5, .55));can(r.av, sl.gc);} else if (r.av.joints && r.av.joints.R.el.userData.sprayCan) can(r.av, false);
+    }
+    function onDrop(id) {remote.delete(id);}
+    function prompt(p) {
+      if (p.mode !== 'foot') return null;
+      const l = world.toLocal(p.x, p.z);
+      for (const W of walls) {
+        if (!W.built) continue;const dx = l.x - W.x, ds = l.s - W.s, out = dx * W.nx + ds * W.ns, along = dx * W.ux + ds * W.us;
+        if (out > .2 && out < 3.2 && Math.abs(along) < W.w / 2 + .3 && Math.abs(p.feet - W.built.y0) < 1.5) return {text: `□ Paint the wall (${W.name}) – a legal wall`, act: () => {S.wall = W;S.u = .5 + along / W.w;ctx.startMinigame(game);}};
+      }
+      return null;
+    }
+    function poi() {
+      legend();const W = walls[0];
+      return [{x: W.x, s: W.s, color: '#e53935', label: 'Graffiti wall (Brenneriveien)', glyph: '🎨', info: ['Legal walls in Brenneriveien by Blå', '□ at a wall to paint: L1 / R1 colour, R2 spray. Others see it; log in to keep it on the wall.']}];
+    }
+    function legend() {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.gf-legend')) return;
+      const s = document.createElement('span');s.className = 'gf-legend';s.innerHTML = '<i class="lg" style="background:#e53935"></i>Graffiti walls (🎨): paint in Brenneriveien by Blå';box.insertBefore(s, box.querySelector('small'));
+    }
+    const test = {walls, S, game, start: i => {const W = walls[i || 0];if (!W.built) build(W);S.wall = W;S.u = .5;ctx.startMinigame(game);}, draw: (i, s) => {const W = walls[i];if (remember(W, s) && W.built) drawStroke(W, SL.unpackStroke(s));}, stats: () => ({built: walls.filter(W => W.built).length, strokes: walls.map(W => W.cache.length)})};
+    return {prompt, update, localState, afterPose, onDrop, poi, test, game, stop};
+  }
+  return {create};
+});
+</script><script>/* Busking on Karl Johan (issue #258, idea 22), built on the street musician odd job (Olaf Ryes plass, game-oddjobs-more.js):
+ * the same rhythm rules (OddJobs.judge: perfect / good / miss) and the same falling-notes panel, but here you choose an
+ * instrument (guitar, accordion, steel pan) and a real tune, every note sounds (street-synth.js: the game's own synth), and the
+ * people walking along Karl Johans gate stop, listen and throw coins in your case when you play well.
+ *   - The spot: Egertorget, where Øvre Slottsgate crosses Karl Johans gate (street-life-data.js `busk`); a chalk sign marks it.
+ *     □ there: choose the instrument and the tune (the menu), then ✕ ○ □ △ in time; ○ (held 1 s) stops.
+ *   - Others see you play (your figure holds the instrument, the open case in front of you with its coins) and hear each note
+ *     you hit: `st.sl.b = [instrument, tune, notes hit, last note, kr in the case]`.
+ *   - It is on the job boards too (OddJobs.OLD.busk: ✕ sets a waypoint to Egertorget).
+ * Built near: the sign within 160 m; the passers-by only while you play (at most 5, GameAvatars), dropped when you stop.
+ * GameBusking.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, test}
+ *   ctx: {T, world, audio, notice, earn, markBadge, menu, avatars, player, camera, startMinigame, peers(), store, root, ownAvatar(), waypoint}
+ * GameBusking.props(T) -> {guitar(), accordion(), steelpan(), case()}: the instrument meshes (shared geometries).
+ */
+(function (root, factory) {
+  root.GameBusking = factory(root);
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const KEY = 'haarklous-busking-v1', BUILD = 160, FREE = 230, HEAR = 45;
+  const LANE = {cross: ['✕', '#6fa8dc'], circle: ['○', '#e06666'], square: ['□', '#c27ba0'], triangle: ['△', '#6aa84f']};
+  // ---------- The instruments (simple meshes, geometries shared and never disposed by a figure) ----------
+  const PROPS = new WeakMap();
+  function props(T) {
+    if (PROPS.has(T)) return PROPS.get(T);
+    const sh = g => {g.userData.shared = true;return g;}, mat = (c, r = .6, m = 0) => new T.MeshStandardMaterial({color: c, roughness: r, metalness: m});
+    const M = {wood: mat(0xb06a2c, .45), dark: mat(0x2a1a10, .5), neck: mat(0x4a2c18, .6), metal: mat(0xc9ccd0, .3, .8), red: mat(0x9e1b20, .5), key: mat(0xf2efe6, .4), bellow: mat(0x1c1c22, .7), case: mat(0x1d1612, .7), plush: mat(0x7a1020, .95), gold: mat(0xd9b04a, .3, .8)};
+    const G = {
+      body1: sh(new T.CylinderGeometry(.17, .17, .09, 18)), body2: sh(new T.CylinderGeometry(.13, .13, .09, 18)), hole: sh(new T.CylinderGeometry(.045, .045, .092, 14)), neck: sh(new T.BoxGeometry(.05, .42, .025)), head: sh(new T.BoxGeometry(.07, .12, .02)),
+      acc: sh(new T.BoxGeometry(.36, .32, .1)), bel: sh(new T.BoxGeometry(.34, .3, .12)), keys: sh(new T.BoxGeometry(.05, .26, .03)),
+      pan: sh(new T.CylinderGeometry(.3, .26, .12, 24, 1, true)), panTop: sh(new T.CircleGeometry(.3, 24)), leg: sh(new T.CylinderGeometry(.012, .012, .8, 6)),
+      caseB: sh(new T.BoxGeometry(.38, .07, .95)), caseIn: sh(new T.BoxGeometry(.32, .02, .88)), lid: sh(new T.BoxGeometry(.03, .36, .95)), coin: sh(new T.CylinderGeometry(.013, .013, .004, 10))
+    };
+    const mk = (g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {const o = new T.Mesh(g, m);o.position.set(x, y, z);o.rotation.set(rx, ry, rz);o.castShadow = false;return o;};
+    const P = {
+      // on the chest (torso frame: front = -z), the neck toward the figure's +x shoulder
+      guitar() {const g = new T.Group();g.add(mk(G.body1, M.wood, 0, -.06, 0, Math.PI / 2), mk(G.body2, M.wood, .02, .16, 0, Math.PI / 2), mk(G.hole, M.dark, .01, .05, 0, Math.PI / 2), mk(G.neck, M.neck, .02, .48, 0), mk(G.head, M.dark, .02, .73, 0));g.rotation.set(0, 0, -1.05);g.position.set(-.03, -.12, -.2);return g;},
+      accordion() {const g = new T.Group();g.add(mk(G.acc, M.red, 0, 0, 0), mk(G.bel, M.bellow, 0, 0, -.1), mk(G.keys, M.key, -.19, 0, 0));g.position.set(0, -.1, -.24);return g;},
+      // on the figure's group (feet frame): a pan on three legs in front
+      steelpan() {const g = new T.Group();g.add(mk(G.pan, M.metal, 0, .86, 0), mk(G.panTop, M.metal, 0, .9, 0, -Math.PI / 2));for (let i = 0; i < 3; i++) {const a = i * 2.09;g.add(mk(G.leg, M.dark, Math.cos(a) * .2, .4, Math.sin(a) * .2, Math.sin(a) * .2, 0, -Math.cos(a) * .2));}g.position.set(0, 0, -.5);return g;},
+      // the open case on the ground with up to 24 coins
+      case() {
+        const g = new T.Group();g.add(mk(G.caseB, M.case, 0, .035, 0), mk(G.caseIn, M.plush, 0, .072, 0), mk(G.lid, M.case, .25, .17, 0, 0, 0, -.35));
+        const coins = new T.InstancedMesh(G.coin, M.gold, 24);coins.count = 0;const m4 = new T.Matrix4();
+        for (let i = 0; i < 24; i++) {const a = i * 2.4, r = .05 + (i % 6) * .02;m4.makeTranslation(Math.cos(a) * r * .8, .085 + (i % 3) * .003, Math.sin(a) * r * 3);coins.setMatrixAt(i, m4);}
+        g.add(coins);g.userData.coins = coins;return g;
+      }
+    };
+    PROPS.set(T, P);return P;
+  }
+  const setCoins = (c, kr) => {const m = c && c.userData.coins;if (m) m.count = Math.min(24, Math.ceil(kr / 6));};
+  // The arms for an instrument (after the figure's own pose).
+  function arms(av, P) {
+    const J = av.joints;if (!J || !P) return;
+    const set = (arm, a) => {if (!a) return;arm.sh.rotation.set(a[0], a[1], a[2]);arm.el.rotation.set(a[3], 0, 0);};set(J.L, P.L);set(J.R, P.R);if (P.torso) J.torso.rotation.set(P.torso[0], P.torso[1], P.torso[2]);
+  }
+  // Put an instrument on a figure (or take it off: kind null).
+  function hold(T, av, kind) {
+    const J = av && av.joints;if (!J) return;const u = av.group.userData;
+    if (u.buskKind === kind) return;
+    if (u.buskProp) {u.buskProp.removeFromParent();u.buskProp = null;}
+    u.buskKind = kind;if (!kind) return;
+    const P = props(T), p = P[kind]();(kind === 'steelpan' ? av.group : J.torso).add(p);u.buskProp = p;
+  }
+
+  function create(ctx) {
+    const SL = root.StreetLife, OJ = root.OddJobs, data = ctx.data;if (!SL || !data || !data.busk) return null;
+    const {T, world} = ctx, geo = world.geoNear, [BX, BS, BYAW] = data.busk;
+    const route = SL.Route(data.route, data.hw);
+    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    const store = ctx.store || (typeof localStorage !== 'undefined' ? localStorage : null);
+    let save = {v: 1, best: 0, kr: 0, n: 0};try {const o = JSON.parse(store.getItem(KEY) || 'null');if (o && o.v === 1) save = {...save, ...o};} catch {}
+    const persist = () => {try {store.setItem(KEY, JSON.stringify(save));} catch {}};
+    // the walking way's direction at the spot
+    let dBusk = 0;{let bd = 1e9;for (let d = 0; d < route.length; d += 2) {const P = route.at(d), q = Math.hypot(P.x - BX, P.s - BS);if (q < bd) {bd = q;dBusk = d;}}}
+    // ---------- On the job boards ----------
+    {if (OJ && OJ.OLD && OJ.BOARDS && !OJ.OLD.busk) {
+      OJ.OLD.busk = {id: 'busk', icon: '🪗', name: 'Busking on Karl Johan', where: 'Egertorget, Karl Johans gate', pay: 'what people throw in the case', hint: '✕ sets a waypoint to Egertorget; □ there starts playing.',
+        text: 'The street musician job, on the busiest street in Norway: choose a guitar, an accordion or a steel pan and a tune everyone knows. Play well and the people walking by stop and throw coins in your case.',
+        go: () => {if (ctx.waypoint) ctx.waypoint(BX, BS);ctx.notice('🪗 Busking: the waypoint shows Egertorget on Karl Johans gate. □ at the chalk sign starts playing.', 5);}};
+      for (const b of ['olafryes', 'youngstorget', 'jernbanetorget', 'majorstuen', 'schous']) {const B = OJ.BOARDS[b];if (B && Array.isArray(B.jobs) && !B.jobs.includes('busk')) B.jobs.push('busk');}
+    }}
+    // ---------- The spot: a chalk board sign ----------
+    let spot = null;
+    function buildSpot() {
+      const c = document.createElement('canvas');c.width = 256;c.height = 320;const g = c.getContext('2d');
+      g.fillStyle = '#23272b';g.fillRect(0, 0, 256, 320);g.strokeStyle = '#8a6a3a';g.lineWidth = 14;g.strokeRect(7, 7, 242, 306);
+      g.fillStyle = '#fff';g.textAlign = 'center';g.font = 'bold 40px Comic Sans MS, Arial';g.fillText('GATE-', 128, 70);g.fillText('MUSIKK', 128, 116);
+      g.font = '26px Comic Sans MS, Arial';g.fillStyle = '#ffd166';g.fillText('spill her!', 128, 160);g.fillStyle = '#9fd3ff';g.font = '60px Arial';g.fillText('♪ ♫', 128, 240);g.fillStyle = '#fff';g.font = '20px Arial';g.fillText('busk here', 128, 290);
+      const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;
+      const grp = new T.Group();grp.name = 'Busking spot (Egertorget)';const y = ground(BX, BS);
+      const side = -1.3, sx = BX + Math.cos(BYAW) * side, ss = BS - Math.sin(BYAW) * side;grp.position.set(sx, ground(sx, ss), ss);grp.rotation.y = BYAW;geo.add(grp);
+      const board = new T.MeshStandardMaterial({map: tex, roughness: .8}), wood = new T.MeshStandardMaterial({color: 0x6b4a2a, roughness: .8});
+      for (const [z, r] of [[.12, -.18], [-.12, .18]]) {const p = new T.Mesh(new T.PlaneGeometry(.5, .66), z > 0 ? board : wood);p.position.set(0, .4, z);p.rotation.x = r;p.material.side = T.DoubleSide;grp.add(p);}
+      spot = {grp, tex, y};
+    }
+    function dropSpot() {if (!spot) return;spot.grp.removeFromParent();spot.grp.traverse(o => {if (o.geometry) o.geometry.dispose();if (o.material) o.material.dispose();});spot.tex.dispose();spot = null;}
+
+    // ---------- Sound ----------
+    let synth = null;const synthOn = () => {if (!synth && ctx.audio && ctx.audio.context && root.StreetSynth) synth = root.StreetSynth.create(ctx.audio.context, ctx.audio.output || ctx.audio.context.destination);return synth;};
+
+    // ---------- Playing ----------
+    const S = {on: false, inst: 0, tune: 'bae', song: null, t: -1, combo: 0, best: 0, hits: 0, kr: 0, grade: '', gradeT: 0, last: -1, holdO: 0, walkers: [], spawnT: 0, case: null, src: null, cv: null, panel: null, pose: null, k: 0};
+    const instId = () => SL.INSTRUMENTS[S.inst].id;
+    function choose() {
+      const items = () => SL.INSTRUMENTS.map((I, i) => ({label: `${I.icon} ${I.name}`, sub: i === 0 ? 'Bright plucked strings' : i === 1 ? 'Bellows and reeds – a Karl Johan classic' : 'Bright metal notes from the Caribbean', act: () => {S.inst = i;chooseTune();}}));
+      ctx.menu.show({title: () => '🎵 Busking at Egertorget – your instrument', note: () => save.n ? `Best case so far: ${save.best} kr · ${save.kr} kr in all` : 'People walking by stop and listen. Play well and they throw coins in your case.', items});
+    }
+    function chooseTune() {
+      const items = () => SL.TUNE_IDS.map(id => ({label: SL.TUNES[id].name, sub: `${SL.TUNES[id].notes.length} notes · ${SL.TUNES[id].bpm} bpm`, act: () => {S.tune = id;ctx.startMinigame(game);}}));
+      ctx.menu.show({title: () => `${SL.INSTRUMENTS[S.inst].icon} Which tune?`, items});
+    }
+    const P0 = () => {const w = world.toWorld(BX, BS);return {x: w.x, z: w.z, y: ground(BX, BS)};};
+    function yawToward(x, s) {const a = world.toWorld(BX, BS), b = world.toWorld(x, s);return Math.atan2(-(b.x - a.x), -(b.z - a.z));}
+    const game = {
+      name: 'busking', walk: null, music: null,
+      start() {
+        Object.assign(S, {on: true, song: SL.buskSong(S.tune, {times: 2}), t: -1, combo: 0, best: 0, hits: 0, kr: 0, grade: '', gradeT: 0, last: -1, holdO: 0, spawnT: 0, k: 0});
+        synthOn();if (synth) S.src = synth.source();if (S.src) S.src.set(1);
+        // the case in front of you, toward the street
+        const fx = Math.sin(BYAW), fs = Math.cos(BYAW);S.case = props(T).case();S.case.position.set(BX + fx * .9, ground(BX + fx * .9, BS + fs * .9) + .005, BS + fs * .9);S.case.rotation.y = BYAW + Math.PI / 2;geo.add(S.case);
+        panelOn();const p = P0();return {x: p.x, z: p.z, yaw: yawToward(BX + fx, BS + fs), y: p.y};
+      },
+      update(dt, a) {
+        const raw = a.raw || {}, P = raw.pressed || new Set(), held = raw.held || {};
+        S.t += dt;S.gradeT -= dt;S.k += dt * (SL.TUNES[S.tune].bpm / 60);
+        if (held.circle) S.holdO += dt;else S.holdO = 0;
+        if (S.holdO > 1) return finish('stopped');
+        for (const b of SL.BTN) if (P.has(b)) {
+          P.delete(b);let best = null, bo = .3;for (const n of S.song) if (!n.done && n.b === b && Math.abs(n.t - S.t) < bo) {bo = Math.abs(n.t - S.t);best = n;}
+          if (!best) {S.combo = 0;S.grade = 'miss';S.gradeT = .5;sound(S.song[Math.max(0, S.last)].f * .94, .2);listen('miss');continue;}
+          const g = SL.judge(S.t - best.t);best.done = true;
+          if (g === 'miss') {S.combo = 0;sound(best.f * 1.06, .25);} else {S.combo++;S.best = Math.max(S.best, S.combo);S.hits++;S.last = best.i;sound(best.f, best.d);}
+          S.grade = g;S.gradeT = .5;listen(g);
+        }
+        for (const k of ['l3', 'square', 'cross', 'triangle']) P.delete(k);
+        for (const n of S.song) if (!n.done && S.t - n.t > .2) {n.done = true;S.combo = 0;listen('miss');}
+        walkersTick(dt);draw();
+        if (S.t > S.song[S.song.length - 1].t + 2.5) return finish('done');
+        // the camera: in front of you, a little to the side, so you see yourself, the case and the street behind
+        const fx = Math.sin(BYAW), fs = Math.cos(BYAW), cx = BX + fx * 3.4 - fs * 1.3, cs = BS + fs * 3.4 + fx * 1.3, cw = world.toWorld(cx, cs), lw = world.toWorld(BX + fx * .4, BS + fs * .4), y = ground(BX, BS);
+        const me = P0();S.pose = {x: me.x, y: me.y, z: me.z, yaw: yawToward(BX + fx, BS + fs)};
+        return {stand: {x: me.x, z: me.z, y: me.y}, camera: {x: cw.x, y: y + 1.9, z: cw.z, lookAt: new T.Vector3(lw.x, y + 1.1, lw.z)}};
+      },
+      poseOwn() {return S.pose ? {...S.pose, stance: 'stand', speed: 0} : null;},
+      poseJoints(av) {hold(T, av, instId());arms(av, SL.playPose(instId(), S.k));}
+    };
+    function sound(f, d) {if (synth && S.src) synth.note(S.src, instId(), synth.ctx.currentTime + .01, f, Math.min(1.2, d || .4), 1);}
+    function finish(why) {
+      const kr = Math.round(S.kr);S.on = false;panelOff();
+      if (ctx.ownAvatar) hold(T, ctx.ownAvatar(), null);
+      for (const w of S.walkers) dropWalker(w);S.walkers = [];
+      if (S.case) {const c = S.case;S.case = null;setTimeout(() => {c.removeFromParent();c.traverse(o => {if (o.isInstancedMesh) o.dispose();});}, 1500);}
+      if (S.src) {const s = S.src;S.src = null;s.set(0);setTimeout(() => s.close(), 1500);}
+      save.n++;save.kr += kr;const best = kr > save.best;if (best) save.best = kr;persist();
+      if (kr > 0 && ctx.earn) ctx.earn(kr, 'Busking on Karl Johan');
+      if (kr >= 100 && ctx.markBadge) ctx.markBadge('busker');
+      return {done: `${why === 'done' ? '👏 The song is over' : 'You stopped playing'}: ${kr} kr in the case · ${S.hits} good notes, best run ${S.best}${best && kr > 0 ? ' · a new best!' : ''}`};
+    }
+    // ---------- The people walking by ----------
+    const NAMES = ['Kari', 'Ole', 'Ingrid', 'Ahmed', 'Sofie', 'Lars', 'Maja', 'Jonas', 'Nora', 'Emil', 'Aisha', 'Henrik', 'Leah', 'Tobias', 'Fatima', 'Sindre'];
+    const SHIRTS = [0x6d4c41, 0x37474f, 0x8e2430, 0x2e5d4b, 0x4a5a8c, 0xa0703a, 0x5b3e7a, 0x2b2b2b, 0xc2185b, 0x00796b];
+    function spawnWalker() {
+      const dir = Math.random() < .5 ? 1 : -1, off = (Math.random() < .5 ? -1 : 1) * (2.2 + Math.random() * 3.5), d0 = dBusk - dir * (12 + Math.random() * 12);
+      const seed = Math.floor(Math.random() * 1e6), av = ctx.avatars.avatar(seed % 12, NAMES[seed % NAMES.length], SHIRTS[seed % SHIRTS.length]);
+      const w = {av, d: d0, dir, off, speed: 1.15 + Math.random() * .4, p: new SL.Passer(), state: 'walk', t: 0, stopT: 0};geo.add(av.group);S.walkers.push(w);
+    }
+    function dropWalker(w) {w.av.group.removeFromParent();w.av.dispose();}
+    function listen(g) {
+      for (const w of S.walkers) {
+        if (w.state === 'gone') continue;const P = route.at(w.d), x = P.x + P.nx * w.off, s = P.s + P.ns * w.off;if (Math.hypot(x - BX, s - BS) > 11) continue;
+        const kr = w.p.listen(g, S.combo);if (w.p.interest > .3 && w.state === 'walk') {w.state = 'listen';w.stopT = 5 + Math.random() * 4;}
+        if (kr > 0) {w.state = 'tip';w.t = 0;w.kr = kr;w.av.say(['Bra!', 'Nydelig!', '👏', 'Takk for musikken!'][Math.floor(Math.random() * 4)]);}
+      }
+    }
+    function walkersTick(dt) {
+      if ((S.spawnT -= dt) <= 0 && S.walkers.length < 7) {spawnWalker();S.spawnT = 1.2 + Math.random() * 1.6;}
+      for (const w of S.walkers.slice()) {
+        let P = route.at(w.d), x = P.x + P.nx * w.off, s = P.s + P.ns * w.off, yaw = Math.atan2(-P.ux * w.dir, -P.us * w.dir), speed = 0;
+        if (w.state === 'walk' || w.state === 'gone') {w.d += w.dir * w.speed * dt;speed = w.speed;}
+        else if (w.state === 'listen') {yaw = Math.atan2(-(BX - x), -(BS - s));if ((w.stopT -= dt) <= 0) w.state = 'gone';}
+        else if (w.state === 'tip') {
+          // step to the case, throw, step back and walk on
+          w.t += dt;const cx = BX + Math.sin(BYAW) * 1.5, cs = BS + Math.cos(BYAW) * 1.5, k = Math.min(1, w.t / 1.4), k2 = Math.max(0, (w.t - 2) / 1.4);
+          const f = k - k2;x += (cx - x) * f;s += (cs - s) * f;yaw = Math.atan2(-(BX - x), -(BS - s));speed = w.t < 1.4 || (w.t > 2 && w.t < 3.4) ? 1.2 : 0;
+          if (w.t > 1.5 && !w.thrown) {w.thrown = true;S.kr += w.kr;setCoins(S.case, S.kr);if (synth && S.src) synth.coin(S.src);}
+          if (w.t > 3.4) w.state = 'gone';
+        }
+        const W = {x, s};w.av.group.position.set(W.x, ground(W.x, W.s), W.s);w.av.group.rotation.y = yaw;w.av.pose({stance: 'stand', speed, dt});w.av.update(dt, ctx.camera, false);
+        if (w.state === 'gone' && Math.abs(w.d - dBusk) > 32) {dropWalker(w);S.walkers.splice(S.walkers.indexOf(w), 1);}
+      }
+    }
+    // ---------- The panel (the odd job's falling notes) ----------
+    function panelOn() {
+      if (!S.panel) {S.panel = document.createElement('div');S.panel.id = 'buskPanel';S.panel.style.cssText = 'position:absolute;right:18px;bottom:18px;z-index:30;border-radius:10px;overflow:hidden;pointer-events:none';S.cv = document.createElement('canvas');S.cv.width = 420;S.cv.height = 250;S.panel.append(S.cv);(ctx.root || document.body).append(S.panel);}
+      S.panel.hidden = false;
+    }
+    function panelOff() {if (S.panel) S.panel.hidden = true;}
+    function draw() {
+      const g = S.cv.getContext('2d'), W = S.cv.width, H = S.cv.height, hitY = H - 40, ahead = 2, KN = root.GameKeyNames;
+      const label = b => KN && KN.device ? KN.translate(LANE[b][0], KN.device) : LANE[b][0];
+      g.clearRect(0, 0, W, H);g.fillStyle = 'rgba(10,14,22,.84)';g.fillRect(0, 0, W, H);
+      SL.BTN.forEach((b, i) => {const x = 60 + i * 90;g.fillStyle = 'rgba(255,255,255,.07)';g.fillRect(x - 30, 30, 60, H);g.fillStyle = LANE[b][1];g.font = '700 22px Segoe UI Symbol, Arial';g.textAlign = 'center';g.fillText(label(b), x, H - 8);});
+      g.fillStyle = '#fff';g.fillRect(20, hitY, W - 40, 3);
+      for (const n of S.song) {if (n.done) continue;const dtn = n.t - S.t;if (dtn > ahead || dtn < -.25) continue;const i = SL.BTN.indexOf(n.b), x = 60 + i * 90, y = hitY - dtn / ahead * (hitY - 40), r = 14 + Math.min(8, n.d * 4);
+        g.fillStyle = LANE[n.b][1];g.beginPath();g.arc(x, y, r, 0, 7);g.fill();g.fillStyle = '#fff';g.font = `700 ${label(n.b).length > 2 ? 11 : 18}px Segoe UI Symbol, Arial`;g.textAlign = 'center';g.fillText(label(n.b), x, y + 6);}
+      g.textAlign = 'left';g.fillStyle = '#ffd166';g.font = '700 16px Arial';g.fillText(`${SL.INSTRUMENTS[S.inst].icon} ${SL.TUNES[S.tune].name} · ${Math.round(S.kr)} kr in the case · combo ${S.combo}`, 12, 22);
+      if (S.gradeT > 0) {g.textAlign = 'right';g.fillStyle = S.grade === 'perfect' ? '#7CFC9A' : S.grade === 'good' ? '#ffd166' : '#ff6b6b';g.fillText(S.grade.toUpperCase(), W - 12, 46);}
+      g.textAlign = 'left';g.fillStyle = '#aab';g.font = '12px Arial';g.fillText(KN && KN.device ? KN.translate('Hold ○ to stop', KN.device) : 'Hold ○ to stop', 12, 44);
+      if (S.t < 0) {g.textAlign = 'center';g.fillStyle = '#fff';g.font = '800 30px Arial';g.fillText('Ready…', W / 2, H / 2);}
+    }
+
+    // ---------- Others: their instrument, their case, their notes ----------
+    const others = new Map();// id -> {last, case, n}
+    function afterPose(r, st) {
+      const b = st && st.sl && st.sl.b;
+      if (!Array.isArray(b)) {if (r.av.group.userData.buskKind) hold(T, r.av, null);const O = others.get(r.id);if (O) {dropOther(O);others.delete(r.id);}return;}
+      const kind = (SL.INSTRUMENTS[b[0] | 0] || SL.INSTRUMENTS[0]).id;hold(T, r.av, kind);
+      let O = others.get(r.id);if (!O) {O = {last: b[3], kr: -1, case: props(T).case(), k: 0};r.av.group.add(O.case);O.case.position.set(0, 0, -.9);O.case.rotation.y = Math.PI / 2;others.set(r.id, O);}
+      if (O.kr !== b[4]) {setCoins(O.case, b[4] | 0);O.kr = b[4];}
+      O.k += 1 / 60;arms(r.av, SL.playPose(kind, O.k * 1.7));
+      if (b[3] !== O.last && b[3] >= 0) {
+        O.last = b[3];const tune = SL.TUNES[SL.TUNE_IDS[b[1] | 0]] || SL.TUNES.bae, n = tune.notes[b[3]];
+        const L = ctx.player, d = Math.hypot(r.pos.x - L.x, r.pos.z - L.z);
+        if (n && d < HEAR && synthOn()) {if (!O.src) O.src = synth.source();O.src.set(Math.max(0, 1 - d / HEAR) ** 1.5);synth.note(O.src, kind, synth.ctx.currentTime + .01, SL.hz(n[0]), n[1] * .55, 1);}
+      }
+    }
+    function dropOther(O) {O.case.removeFromParent();O.case.traverse(o => {if (o.isInstancedMesh) o.dispose();});if (O.src) O.src.close();}
+    function onDrop(id) {const O = others.get(id);if (O) {dropOther(O);others.delete(id);}}
+    function localState() {return S.on ? {b: [S.inst, SL.TUNE_IDS.indexOf(S.tune), S.hits, S.last, Math.round(S.kr)]} : null;}
+    let checkT = 0;
+    function update(dt, camera) {
+      if ((checkT -= dt) > 0) return;checkT = .6;
+      const l = world.toLocal(camera.position.x, camera.position.z), d = Math.hypot(l.x - BX, l.s - BS);
+      if (d < BUILD && !spot) buildSpot();else if (spot && d > FREE) dropSpot();
+    }
+    function prompt(p) {
+      if (p.mode !== 'foot' || !spot) return null;const l = world.toLocal(p.x, p.z);
+      if (Math.hypot(l.x - BX, l.s - BS) > 3.2) return null;
+      return {text: '□ Busk here: play for coins on Karl Johan', act: choose};
+    }
+    function poi() {
+      legend();return [{x: BX, s: BS, color: '#f0a830', label: 'Busking spot (Egertorget)', glyph: '🪗', info: ['Busking on Karl Johan, at Egertorget', '□ at the chalk sign: choose an instrument and a tune, play ✕ ○ □ △ in time; people throw coins in your case.']}];
+    }
+    function legend() {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.busk-legend')) return;
+      const s = document.createElement('span');s.className = 'busk-legend';s.innerHTML = '<i class="lg" style="background:#f0a830"></i>Busking (🪗): play for coins at Egertorget, Karl Johan';box.insertBefore(s, box.querySelector('small'));
+    }
+    const test = {S, game, save, choose, play: (inst = 0, tune = 'bae') => {S.inst = inst;S.tune = tune;ctx.startMinigame(game);}, hit: () => {const n = S.song.find(n => !n.done && n.t >= S.t - .05);if (n) {S.t = n.t;const P = new Set([n.b]);game.update(0, {raw: {pressed: P, held: {}}});}}, spot: () => spot};
+    return {prompt, update, localState, afterPose, onDrop, poi, test, game};
+  }
+  return {create, props, hold, arms};
+});
+</script><script>/* The 17 May children's parade (issue #258, idea 31): school bands and schools walking up Karl Johans gate from Jernbanetorget
+ * to Slottsplassen in front of the palace, flags along the street, people watching and waving flags, ice cream, sausages and
+ * flags for sale. With Real conditions it runs on 17 May (09–19 Oslo time); with My choice the season "17 May (national day)"
+ * turns it on any day (game-seasons.js).
+ *   - Everyone in a lobby sees the same parade: where each group is comes from the lobby clock (StreetLife.paradeAt), so
+ *     nothing is sent. The brass band plays the game's own march (street-synth.js, on the audio clock, in step with the lobby).
+ *   - Buy a flag at the flag stand and you carry it: others see it (`st.sl.f`); walk a minute with a school and you get a badge.
+ * Light: all walkers, watchers, poles and flags are InstancedMeshes (one draw call each kind); everything is built only within
+ * BUILD m of the route and freed beyond FREE m; walkers are only moved when their group is within 260 m.
+ * GameParade.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, on, test}
+ *   ctx: {T, world, audio, notice, markBadge, pay, kr, eat, now() (lobby clock ms), cond() (the Conditions), player, data, camera, ownAvatar()}
+ */
+(function (root, factory) {
+  root.GameParade = factory(root);
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const BUILD = 380, FREE = 520, MOVE = 260, HEAR = 150;
+  const STANDS = {is: {name: 'Ice cream', sign: 'IS', price: 35, what: 'A soft ice cream with sprinkles. Hipp hipp hurra!', sober: 5, color: '#e91e63'},
+    polse: {name: 'Hot dog', sign: 'PØLSER', price: 45, what: 'A hot dog in a lompe with ketchup and mustard – the 17 May classic.', sober: 20, color: '#c62828'},
+    flagg: {name: 'Flag', sign: 'FLAGG', price: 20, what: 'A Norwegian flag on a stick. Wave it! (Others see it.)', sober: 0, color: '#1e3a8a'}};
+  function flagCanvas(w = 66, h = 48) {
+    const c = document.createElement('canvas');c.width = w;c.height = h;const g = c.getContext('2d'), u = w / 22, v = h / 16;
+    g.fillStyle = '#ba0c2f';g.fillRect(0, 0, w, h);g.fillStyle = '#fff';g.fillRect(6 * u, 0, 4 * u, h);g.fillRect(0, 6 * v, w, 4 * v);
+    g.fillStyle = '#00205b';g.fillRect(7 * u, 0, 2 * u, h);g.fillRect(0, 7 * v, w, 2 * v);return c;
+  }
+  // Flags wave: the cloth's far edge moves most (onBeforeCompile; the time is a shared uniform).
+  function waving(T, mat, time, amp = .06) {
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uFlagT = time;
+      sh.vertexShader = 'uniform float uFlagT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float fph = 0.0;
+        #ifdef USE_INSTANCING
+          fph = instanceMatrix[3].x * .37 + instanceMatrix[3].z * .23;
+        #endif
+        transformed.z += sin(position.x * 9.0 - uFlagT * 7.0 + fph) * ${amp.toFixed(3)} * clamp(position.x * 2.5, 0.0, 1.0);`);
+    };
+    mat.customProgramCacheKey = () => 'flagwave' + amp;
+    return mat;
+  }
+  function create(ctx) {
+    const SL = root.StreetLife, data = ctx.data;if (!SL || !data || !data.route) return null;
+    const {T, world} = ctx, geo = world.geoNear, route = SL.Route(data.route, data.hw);
+    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    let box = [Infinity, Infinity, -Infinity, -Infinity];for (let i = 0; i < data.route.length; i += 2) {box = [Math.min(box[0], data.route[i]), Math.min(box[1], data.route[i + 1]), Math.max(box[2], data.route[i]), Math.max(box[3], data.route[i + 1])];}
+    const boxDist = (x, s) => Math.hypot(Math.max(box[0] - x, 0, x - box[2]), Math.max(box[1] - s, 0, s - box[3]));
+    const time = {value: 0};
+    let on = false, B = null, checkT = 0, carry = false, withT = 0, cheerT = 4;
+    const flagsAt = [];for (let i = 0; i < data.flags.length; i += 2) flagsAt.push([data.flags[i], data.flags[i + 1]]);
+    const crowdAt = [];for (let i = 0; i < data.crowd.length; i += 2) crowdAt.push([data.crowd[i], data.crowd[i + 1]]);
+    const stands = data.stands.map(([kind, x, s, yaw]) => ({kind, x, s, yaw}));
+    // ---------- Building ----------
+    const rnd = (() => {let a = 1705;return () => {a = (a * 1664525 + 1013904223) >>> 0;return a / 4294967296;};})();
+    function build() {
+      const g = new T.Group();g.name = '17 May parade (Karl Johans gate)';geo.add(g);
+      const flagTex = new T.CanvasTexture(flagCanvas());flagTex.colorSpace = T.SRGBColorSpace;
+      const flagMat = waving(T, new T.MeshStandardMaterial({map: flagTex, side: T.DoubleSide, roughness: .8}), time);flagMat.userData.noSnow = true;
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), v3 = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+      const put = (mesh, i, x, y, s, yaw = 0, k = 1, ky = k) => {q.setFromAxisAngle(up, yaw);m4.compose(v3.set(x, y, s), q, sc.set(k, ky, k));mesh.setMatrixAt(i, m4);};
+      // --- the flag poles along the street (white poles, big flags) ---
+      const poleGeo = new T.CylinderGeometry(.04, .05, 6, 6);poleGeo.translate(0, 3, 0);
+      const bigFlag = new T.PlaneGeometry(1.6, 1.16, 8, 1);bigFlag.translate(.8, 5.3, 0);
+      const poles = new T.InstancedMesh(poleGeo, new T.MeshStandardMaterial({color: 0xf2f2f0, roughness: .5}), flagsAt.length), flags = new T.InstancedMesh(bigFlag, flagMat, flagsAt.length);
+      flagsAt.forEach(([d, off], i) => {const P = route.at(d), x = P.x + P.nx * off, s = P.s + P.ns * off, y = ground(x, s), yaw = Math.atan2(P.ux, P.us) + (off > 0 ? 0 : Math.PI) + .3;put(poles, i, x, y, s);put(flags, i, x, y, s, yaw + Math.PI / 2);});
+      g.add(poles, flags);
+      // --- people watching: a body, a head, half of them a small flag ---
+      const bodyGeo = new T.CylinderGeometry(.17, .21, 1.38, 7);bodyGeo.translate(0, .69, 0);const headGeo = new T.SphereGeometry(.12, 7, 5);headGeo.translate(0, 1.5, 0);
+      const handFlag = new T.PlaneGeometry(.36, .26, 4, 1);handFlag.translate(.18, 2.0, 0);const stickGeo = new T.CylinderGeometry(.008, .008, .7, 4);stickGeo.translate(0, 1.75, 0);
+      const N = crowdAt.length, bodies = new T.InstancedMesh(bodyGeo, new T.MeshStandardMaterial({roughness: .8}), N), heads = new T.InstancedMesh(headGeo, new T.MeshStandardMaterial({roughness: .7}), N);
+      const nF = Math.ceil(N / 2), cflags = new T.InstancedMesh(handFlag, flagMat, nF), sticks = new T.InstancedMesh(stickGeo, new T.MeshStandardMaterial({color: 0x8a6a3a}), nF);
+      const SHIRT = [0xba0c2f, 0x00205b, 0xf2f2f0, 0x2e5d4b, 0x3b3b44, 0x8e2430, 0x4a5a8c, 0xd9a441, 0x6d4c41, 0x1e5aa8], SKIN = [0xf1c7a5, 0xe0ac86, 0xc68a62, 0x8d5a3b, 0xf6d5bd];
+      const col = new T.Color();let fi = 0;
+      crowdAt.forEach(([d, off], i) => {
+        const P = route.at(d), x = P.x + P.nx * off + (rnd() - .5) * .5, s = P.s + P.ns * off + (rnd() - .5) * .5, y = ground(x, s), k = rnd() < .25 ? .72 : .95 + rnd() * .12, yaw = Math.atan2(-(P.x - x), -(P.s - s));
+        put(bodies, i, x, y, s, yaw, k);put(heads, i, x, y, s, yaw, k);bodies.setColorAt(i, col.setHex(SHIRT[Math.floor(rnd() * SHIRT.length)]));heads.setColorAt(i, col.setHex(SKIN[Math.floor(rnd() * SKIN.length)]));
+        if (i % 2 === 0 && fi < nF) {put(cflags, fi, x + .15, y, s, yaw + 1.2, k);put(sticks, fi, x + .15, y, s, 0, k);fi++;}
+      });
+      g.add(bodies, heads, cflags, sticks);
+      // --- the stands ---
+      const standG = new T.Group();g.add(standG);
+      for (const S of stands) {const m = standMesh(S, flagTex);S.grp = m;standG.add(m);}
+      // the kiosks: one mesh per material for all five (the waving flags stay apart)
+      if (ctx.lib && ctx.lib.mergeStatic) ctx.lib.mergeStatic(standG, o => !!o.userData.keep, {share: true});
+      // --- the parade's walkers (filled each frame for the groups near you) ---
+      const MAXW = 400, legGeo = new T.CylinderGeometry(.06, .05, .72, 5);legGeo.translate(0, -.36, 0);
+      const W = {
+        body: new T.InstancedMesh(bodyGeo, new T.MeshStandardMaterial({roughness: .75}), MAXW), head: new T.InstancedMesh(headGeo, new T.MeshStandardMaterial({roughness: .7}), MAXW),
+        leg: new T.InstancedMesh(legGeo, new T.MeshStandardMaterial({color: 0xffffff, roughness: .8}), MAXW * 2), cap: new T.InstancedMesh(new T.CylinderGeometry(.13, .13, .12, 8), new T.MeshStandardMaterial({color: 0x1a1a1a, roughness: .6}), 160),
+        horn: new T.InstancedMesh(new T.CylinderGeometry(.05, .14, .42, 8), new T.MeshStandardMaterial({color: 0xd9b04a, metalness: .85, roughness: .25}), 160),
+        drum: new T.InstancedMesh(new T.CylinderGeometry(.2, .2, .22, 12), new T.MeshStandardMaterial({color: 0xf2f2f0, roughness: .5}), 80),
+        flag: new T.InstancedMesh(handFlag, flagMat, MAXW), stick: new T.InstancedMesh(stickGeo, sticks.material, MAXW)
+      };
+      for (const m of Object.values(W)) {m.count = 0;m.frustumCulled = false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);g.add(m);}
+      W.body.setColorAt(0, col.setHex(0xffffff));W.head.setColorAt(0, col.setHex(0xf1c7a5));W.leg.setColorAt(0, col.setHex(0x333333));
+      // the school banners: one canvas with every school's name, a plane per visible group
+      const names = SL.GROUPS.filter(G => G.kind === 'school').map(G => G.name), bc = document.createElement('canvas');bc.width = 512;bc.height = 64 * names.length;const bg = bc.getContext('2d');
+      names.forEach((n, i) => {bg.fillStyle = i % 2 ? '#0d3b66' : '#7a1020';bg.fillRect(0, i * 64, 512, 64);bg.strokeStyle = '#e8c66a';bg.lineWidth = 4;bg.strokeRect(4, i * 64 + 4, 504, 56);bg.fillStyle = '#fff';bg.font = 'bold 36px Georgia, serif';bg.textAlign = 'center';bg.textBaseline = 'middle';bg.fillText(n.toUpperCase(), 256, i * 64 + 34);});
+      const bannerTex = new T.CanvasTexture(bc);bannerTex.colorSpace = T.SRGBColorSpace;
+      const banners = [];
+      for (let k = 0; k < 4; k++) {const geoB = new T.PlaneGeometry(3.3, .55);const m = new T.Mesh(geoB, new T.MeshStandardMaterial({map: bannerTex, side: T.DoubleSide, roughness: .8}));m.visible = false;g.add(m);banners.push(m);}
+      B = {g, flagTex, bannerTex, W, banners, names, cheer: 0};
+      return B;
+    }
+    function standMesh(S, flagTex) {
+      const K = STANDS[S.kind], grp = new T.Group();grp.position.set(S.x, ground(S.x, S.s), S.s);grp.rotation.y = S.yaw;
+      const c = document.createElement('canvas');c.width = 256;c.height = 80;const x = c.getContext('2d');x.fillStyle = '#fff';x.fillRect(0, 0, 256, 80);x.fillStyle = K.color;x.font = '900 52px Arial Black, Arial';x.textAlign = 'center';x.fillText(K.sign, 128, 60);
+      const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;const signM = new T.MeshStandardMaterial({map: tex, roughness: .6});
+      const body = new T.MeshStandardMaterial({color: S.kind === 'is' ? 0xf8bbd0 : S.kind === 'flagg' ? 0xf2f2f0 : 0xc62828, roughness: .6}), roof = new T.MeshStandardMaterial({color: 0xba0c2f, roughness: .7});
+      const add = (geo, m, px, py, pz) => {const o = new T.Mesh(geo, m);o.position.set(px, py, pz);o.castShadow = true;grp.add(o);return o;};
+      add(new T.BoxGeometry(1.9, 1.0, 1.1), body, 0, .5, 0);add(new T.BoxGeometry(2.0, .05, 1.25), new T.MeshStandardMaterial({color: 0xdddddd}), 0, 1.03, .05);
+      for (const px of [-.9, .9]) add(new T.CylinderGeometry(.03, .03, 1.2, 6), roof, px, 1.6, .5);
+      add(new T.BoxGeometry(2.2, .08, 1.5), roof, 0, 2.22, .1);add(new T.PlaneGeometry(1.4, .44), signM, 0, 2.55, .55);
+      const back = add(new T.PlaneGeometry(1.4, .44), signM, 0, 2.55, -.35);back.rotation.y = Math.PI;
+      if (S.kind === 'flagg') {const fm = waving(T, new T.MeshStandardMaterial({map: flagTex, side: T.DoubleSide}), time, .04);for (const px of [-.6, 0, .6]) {const f = new T.Mesh(new T.PlaneGeometry(.4, .29, 4, 1).translate(.2, 0, 0), fm);f.position.set(px, 1.35, .55);f.userData.keep = true;grp.add(f);}}
+      // a seller behind the counter
+      S.front = [S.x + Math.sin(S.yaw) * 1.4, S.s + Math.cos(S.yaw) * 1.4];S.y = grp.position.y;
+      return grp;
+    }
+    // A seller behind the counter of the stands near you only (a figure is many draw calls).
+    function sellers(cl) {
+      for (const S of stands) {
+        if (!S.grp) continue;const d = Math.hypot(S.x - cl.x, S.s - cl.s);
+        if (d < 35 && !S.seller && ctx.avatars) {const av = ctx.avatars.avatar(S.x | 0, '', 0xf2f2f0);av.group.position.set(0, 0, -.95);av.group.rotation.y = Math.PI;S.grp.add(av.group);av.pose({stance: 'stand', speed: 0, dt: 0});av.update(0, ctx.camera, false);S.seller = av;}
+        else if (d > 50 && S.seller) {S.seller.group.removeFromParent();S.seller.dispose();S.seller = null;}
+      }
+    }
+    function drop() {
+      for (const S of stands) {if (S.seller) {S.seller.group.removeFromParent();S.seller.dispose();S.seller = null;}S.grp = null;}
+      if (!B) return;B.g.removeFromParent();
+      B.g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();if (o.material) for (const m of [].concat(o.material)) {if (m.map && m.map !== B.flagTex && m.map !== B.bannerTex) m.map.dispose();m.dispose();}});
+      B.flagTex.dispose();B.bannerTex.dispose();B = null;stopBand();
+    }
+    // ---------- The walkers, each frame ----------
+    const LAYOUT = {band: SL.groupLayout('band'), school: SL.groupLayout('school')};
+    const UNIFORM = [0x7a1020, 0x0d3b66, 0x1b5e20, 0x4a148c], KID = [0xba0c2f, 0x00205b, 0xf2f2f0, 0x2e7d32, 0xf9a825, 0x6a1b9a, 0x00838f, 0xd84315];
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), q2 = new T.Quaternion(), v3 = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), ax = new T.Vector3(1, 0, 0), col = new T.Color();
+    let groupsNow = [];
+    function walkers(tSec, camL) {
+      const W = B.W, at = SL.paradeAt(tSec, route.length);groupsNow = at;let n = 0, nl = 0, nh = 0, nd = 0, nc = 0, nf = 0, nb = 0;
+      const step = tSec * 2 * 1.9;// steps a second
+      for (const G of at) {
+        const mid = route.at(Math.max(0, G.d - 3));if (Math.hypot(mid.x - camL.x, mid.s - camL.s) > MOVE) continue;
+        const L = LAYOUT[G.kind], uni = UNIFORM[G.g % UNIFORM.length];
+        let rowY = new Map();
+        for (const p of L) {
+          const d = G.d - p.row * SL.ROW;if (d < 0 || d > route.length) continue;
+          const P = route.at(d), x = P.x + P.nx * p.col * .95, s = P.s + P.ns * p.col * .95;
+          let y = rowY.get(p.row);if (y === undefined) {y = ground(P.x, P.s);rowY.set(p.row, y);}
+          const yaw = Math.atan2(-P.ux, -P.us), child = G.kind === 'school' && p.role === 'child', k = child ? .66 + ((p.col * 7 + p.row * 3) % 5) * .035 : .97;
+          const ph = step + p.row * .9 + p.col * .3, bob = Math.abs(Math.sin(ph)) * .04 * k;
+          if (n >= 400) break;
+          q.setFromAxisAngle(up, yaw);
+          // body (from the hips up: lift it by the legs' length), head
+          m4.compose(v3.set(x, y + bob + .7 * k, s), q, sc.set(k, k * .62, k));W.body.setMatrixAt(n, m4);
+          W.body.setColorAt(n, col.setHex(child ? KID[(p.row * 4 + p.col * 3 + G.g) % KID.length] : uni));
+          m4.compose(v3.set(x, y + bob + .17 * k, s), q, sc.set(k, k, k));W.head.setMatrixAt(n, m4);W.head.setColorAt(n, col.setHex([0xf1c7a5, 0xe0ac86, 0xc68a62, 0x8d5a3b][(p.row + p.col * 2 + G.g) & 3]));
+          // legs swinging
+          for (const side of [-1, 1]) {
+            const sw = Math.sin(ph + (side > 0 ? Math.PI : 0)) * .45;q2.setFromAxisAngle(ax, sw);const qq = q.clone().multiply(q2);
+            m4.compose(v3.set(x + P.nx * side * .09 * k, y + bob + .72 * k, s + P.ns * side * .09 * k), qq, sc.set(k, k, k));W.leg.setMatrixAt(nl, m4);W.leg.setColorAt(nl, col.setHex(child ? 0x2b2b33 : 0xf2f2f0));nl++;
+          }
+          if (G.kind === 'band') {
+            if (nc < 160) {m4.compose(v3.set(x, y + bob + 1.62, s), q, sc.set(1, p.role === 'major' ? 2.2 : 1, 1));W.cap.setMatrixAt(nc++, m4);}
+            if ((p.role === 'trumpet' || p.role === 'tuba') && nh < 160) {
+              const big = p.role === 'tuba';q2.setFromAxisAngle(ax, big ? 0 : -1.35);const qq = q.clone().multiply(q2);
+              m4.compose(v3.set(x + P.ux * (big ? .05 : .35), y + bob + (big ? 1.25 : 1.4), s + P.us * (big ? .05 : .35)), qq, sc.set(big ? 2 : 1, big ? 1.6 : 1, big ? 2 : 1));W.horn.setMatrixAt(nh++, m4);
+            }
+            if ((p.role === 'drum' || p.role === 'bigdrum') && nd < 80) {
+              const big = p.role === 'bigdrum';q2.setFromAxisAngle(big ? new T.Vector3(0, 0, 1) : ax, big ? Math.PI / 2 : 0);const qq = q.clone().multiply(q2);
+              m4.compose(v3.set(x + P.ux * .3, y + bob + (big ? 1.05 : .95), s + P.us * .3), qq, sc.set(big ? 2 : 1, big ? 1.4 : .9, big ? 2 : 1));W.drum.setMatrixAt(nd++, m4);
+            }
+          } else if (child && nf < 400) {
+            const wave = Math.sin(tSec * 3 + p.col + p.row) * .3;q2.setFromAxisAngle(ax, wave * .3);
+            m4.compose(v3.set(x + P.nx * .2 * k, y + bob, s + P.ns * .2 * k), q.clone().multiply(q2), sc.set(k, k, k));W.stick.setMatrixAt(nf, m4);
+            m4.compose(v3.set(x + P.nx * .2 * k, y + bob, s + P.ns * .2 * k), q.clone().multiply(new T.Quaternion().setFromAxisAngle(up, Math.PI / 2 + wave)), sc.set(k, k, k));W.flag.setMatrixAt(nf, m4);nf++;
+          }
+          if (p.role === 'banner' && p.col > 0 && nb < B.banners.length) {
+            const m = B.banners[nb++], i = B.names.indexOf(G.name);m.visible = i >= 0;
+            const geoB = m.geometry, uv = geoB.attributes.uv, v0 = 1 - (i + 1) / B.names.length, v1 = 1 - i / B.names.length;
+            if (m.userData.i !== i) {for (let k2 = 0; k2 < uv.count; k2++) uv.setY(k2, k2 < 2 ? v1 : v0);uv.needsUpdate = true;m.userData.i = i;}
+            m.position.set(P.x, y + 2.05, P.s);m.rotation.set(0, Math.atan2(P.ux, P.us) + Math.PI / 2, 0);
+          }
+          n++;
+        }
+      }
+      for (let k2 = nb; k2 < B.banners.length; k2++) B.banners[k2].visible = false;
+      W.body.count = W.head.count = n;W.leg.count = nl;W.cap.count = nc;W.horn.count = nh;W.drum.count = nd;W.flag.count = W.stick.count = nf;
+      for (const m of Object.values(W)) {m.instanceMatrix.needsUpdate = true;if (m.instanceColor) m.instanceColor.needsUpdate = true;}
+    }
+    // ---------- The band's march (the nearest band, on the audio clock, in step with the lobby clock) ----------
+    let synth = null, src = null, nextBar = -1;
+    function stopBand() {if (src) {const s = src;src = null;s.set(0);setTimeout(() => s.close(), 1200);}nextBar = -1;}
+    function band(tSec, camL) {
+      let best = null, bd = HEAR;
+      for (const G of groupsNow) if (G.kind === 'band') {const P = route.at(Math.max(0, G.d - 3)), d = Math.hypot(P.x - camL.x, P.s - camL.s);if (d < bd) {bd = d;best = P;}}
+      if (!best) {if (src) src.set(0);return;}
+      const A = ctx.audio && ctx.audio.context;if (!A || !root.StreetSynth) return;
+      if (!synth) synth = root.StreetSynth.create(A, ctx.audio.output || A.destination);if (!src) src = synth.source();
+      src.set(.9 * Math.pow(1 - bd / HEAR, 1.6));
+      const beat = 60 / SL.MARCH.bpm, barLen = beat * 2, bar = Math.floor(tSec / barLen);if (nextBar < bar || nextBar > bar + 3) nextBar = bar;
+      while (nextBar * barLen < tSec + .9) {
+        const t0 = A.currentTime + (nextBar * barLen - tSec);
+        if (t0 > A.currentTime - .05) for (const N of SL.marchBar(nextBar)) {
+          const t = t0 + N.t * beat, kind = N.v === 'tp' ? 'trumpet' : N.v === 'hn' ? 'horn' : N.v === 'tb' ? 'tuba' : N.v === 'sn' ? 'snare' : 'bigdrum';
+          synth.note(src, kind, t, N.m ? SL.hz(N.m - (N.v === 'tb' ? 0 : 0)) : 100, N.d * beat, N.v === 'hn' ? .8 : 1);
+        }
+        nextBar++;
+      }
+    }
+    // ---------- Each frame ----------
+    function osloNow() {const GS = root.GameSeasons;return GS && GS.osloDate ? GS.osloDate(Date.now()) : null;}
+    function update(dt, camera) {
+      const cl = world.toLocal(camera.position.x, camera.position.z);
+      if ((checkT -= dt) <= 0) {
+        checkT = .6;const was = on;on = SL.paradeOn(ctx.cond(), osloNow());
+        if (on && !was && boxDist(cl.x, cl.s) < 3000 && ctx.notice) ctx.notice('🇳🇴 Gratulerer med dagen! The 17 May children\'s parade is on Karl Johans gate (🇳🇴 on the map).', 5);
+        const d = boxDist(cl.x, cl.s);if (on && d < BUILD && !B) build();else if (B && (!on || d > FREE)) drop();
+        if (!on && carry) {carry = false;}
+      }
+      if (!B) return;
+      time.value += dt;const tSec = ctx.now() / 1000;
+      walkers(tSec, cl);band(tSec, cl);sellers(cl);
+      // the crowd cheers when a group goes by you; walking with a school while you carry a flag counts for the badge
+      const P = ctx.player;
+      if (P.mode === 'foot') {
+        const pl = world.toLocal(P.x, P.z);let near = Infinity;for (const G of groupsNow) {const R = route.at(Math.max(0, G.d - 3)), d = Math.hypot(R.x - pl.x, R.s - pl.s);near = Math.min(near, d);}
+        if (near < 25 && (cheerT -= dt) <= 0) {cheerT = 6 + Math.random() * 6;if (ctx.audio) ctx.audio.sfx('cheer', {gain: .22});}
+        if (carry && near < 7) {withT += dt;if (withT > 60) {withT = -1e9;if (ctx.markBadge) ctx.markBadge('17mai');if (ctx.notice) ctx.notice('🇳🇴 You walked in the children\'s parade! Hipp hipp hurra!', 5);}}
+      }
+    }
+    function prompt(p) {
+      if (!B || p.mode !== 'foot') return null;const l = world.toLocal(p.x, p.z);
+      for (const S of stands) {if (!S.front) continue;if (Math.hypot(l.x - S.front[0], l.s - S.front[1]) < 2 && Math.abs(p.feet - S.y) < 2) {const K = STANDS[S.kind];
+        if (S.kind === 'flagg' && carry) return {text: '□ Put your flag away', act: () => {carry = false;}};
+        return {text: `□ ${K.name}, ${ctx.kr ? ctx.kr(K.price) : K.price + ' kr'}`, act: () => buy(S.kind)};}}
+      return null;
+    }
+    function buy(kind) {
+      const K = STANDS[kind];if (!ctx.pay || !ctx.pay(K.price)) {if (ctx.notice) ctx.notice(`Not enough money for ${K.name.toLowerCase()} (${K.price} kr).`, 3);return;}
+      if (kind === 'flagg') {carry = true;withT = 0;} else if (ctx.eat) ctx.eat(K.name, K.sober);
+      if (ctx.notice) ctx.notice(`${K.what} −${K.price} kr`, 4);if (ctx.audio) ctx.audio.sfx('coin', {gain: .4});
+    }
+    function localState() {return carry && on ? {f: 1} : null;}
+    // Others with a flag: their right arm up, a flag in the hand.
+    let flagGeo = null, flagMatR = null;
+    function handFlag(av, show) {
+      const J = av && av.joints;if (!J) return;let m = J.R.el.userData.flag17;
+      if (show && !m) {
+        if (!flagGeo) {flagGeo = new T.PlaneGeometry(.42, .3, 4, 1).translate(.21, .55, 0);flagGeo.userData.shared = true;const t = new T.CanvasTexture(flagCanvas());t.colorSpace = T.SRGBColorSpace;flagMatR = waving(T, new T.MeshStandardMaterial({map: t, side: T.DoubleSide}), time, .04);}
+        m = new T.Group();const f = new T.Mesh(flagGeo, flagMatR), st = new T.Mesh(new T.CylinderGeometry(.008, .008, .75, 4), new T.MeshStandardMaterial({color: 0x8a6a3a}));st.position.y = .35;m.add(st, f);m.position.set(0, -.3, 0);m.rotation.x = Math.PI;J.R.el.add(m);J.R.el.userData.flag17 = m;
+      }
+      if (m) m.visible = !!show;
+    }
+    function afterPose(r, st) {
+      const f = !!(st && st.sl && st.sl.f);handFlag(r.av, f);
+      if (f && r.av.joints) {const P = SL.flagPose(time.value + r.id);const a = P.R;r.av.joints.R.sh.rotation.set(a[0], a[1], a[2]);r.av.joints.R.el.rotation.set(a[3], 0, 0);}
+    }
+    function onDrop() {}
+    // Your own figure (third person, the phone's selfie): the flag in your hand while you carry one.
+    function poseSelf(av, onFoot) {
+      const show = carry && on && onFoot;handFlag(av, show);
+      if (show && av.joints) {const a = SL.flagPose(time.value).R;av.joints.R.sh.rotation.set(a[0], a[1], a[2]);av.joints.R.el.rotation.set(a[3], 0, 0);}
+    }
+    function poi() {
+      if (!on) return [];legend();const G = SL.paradeAt(ctx.now() / 1000, route.length), mid = G.length ? G[Math.floor(G.length / 2)].d : route.length * .45, P = route.at(Math.max(0, Math.min(route.length, mid)));
+      return [{x: P.x, s: P.s, color: '#ba0c2f', label: '17 May children\'s parade', glyph: '🇳🇴', info: ['The 17 May children\'s parade, Karl Johans gate', 'School bands and schools walk up to the palace. Ice cream, hot dogs and flags at the stands (□).']}];
+    }
+    function legend() {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.may17-legend')) return;
+      const s = document.createElement('span');s.className = 'may17-legend';s.innerHTML = '<i class="lg" style="background:#ba0c2f"></i>17 May parade (🇳🇴, on 17 May or the "17 May" season): Karl Johans gate';box.insertBefore(s, box.querySelector('small'));
+    }
+    const test = {route, stands, get B() {return B;}, get on() {return on;}, buy, get carry() {return carry;}, set carry(v) {carry = v;}, groups: () => groupsNow,
+      stats: () => B ? {walkers: B.W.body.count, legs: B.W.leg.count, horns: B.W.horn.count, flags: B.W.flag.count, crowd: crowdAt.length, poles: flagsAt.length, band: !!src && src.level} : null};
+    return {prompt, update, localState, afterPose, onDrop, poseSelf, poi, test, get on() {return on;}};
+  }
+  return {create, STANDS};
+});
+</script><script>/* House parties (issue #258, idea 32): throw a party in your home – the flat at Haarklous plass 17A, or the flat you bought
+ * (game-homes.js) – with a guest list, music, a dance floor and dancing.
+ *   HARD RULE: the home itself never changes. Everything of a party (the light-up dance floor, the disco ball, the light beams,
+ *   the speakers, balloons) is a temporary prop on top, made while a party runs near you and thrown away after: nothing is
+ *   saved about the room, nothing is merged into it, no wall or piece of furniture moves. The dance floor goes on the biggest
+ *   free floor of the living room (StreetLife.freeRect round the furniture), 3 cm above the floor.
+ *   - □ in your living room: throw a party (the menu: music, the guest list – everyone in the lobby or the ones you pick –, invite
+ *     online friends to your lobby, end it). Your guests get a notice and a 🎉 on the map; a bought flat's locked door opens for them.
+ *   - Music: the party's record (GameMusic: disco, bossa, jazz, folk or the game's own) plays for everyone in the room.
+ *   - □ on the dance floor: dance (✕ the next dance, ○ stops); others see your dance (`st.sl.d`). Alone, two neighbours come and dance.
+ *   - Online: the host's `st.sl.h = [place, started, track, open, ...guest ids]` (StreetLife.partyNet); a guest sees the party
+ *     only while it is in the host's state.
+ * GameParty.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, track(), letIn(flatId), test}
+ *   ctx: {T, scene, apt (GameApartment.build's result), homes, GH (GameHomes), myFlat() -> id | null, player, camera, notice, menu,
+ *         markBadge, avatars, now(), you(), peers(), nameOf(id), friends, startMinigame, ownAvatar(), music (GameMusic)}
+ */
+(function (root, factory) {
+  root.GameParty = factory(root);
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const KEY = 'haarklous-party-v1', NEAR = 70;
+  function create(ctx) {
+    const SL = root.StreetLife;if (!SL) return null;
+    const {T} = ctx;
+    const store = ctx.store || (typeof localStorage !== 'undefined' ? localStorage : null);
+    let save = {v: 1, hosted: 0, danced: 0};try {const o = JSON.parse(store.getItem(KEY) || 'null');if (o && o.v === 1) save = {...save, ...o};} catch {}
+    const persist = () => {try {store.setItem(KEY, JSON.stringify(save));} catch {}};
+    // ---------- The rooms ----------
+    const rooms = new Map();
+    // 17A's living room: its floor outline (world), the furniture standing in it (the walk world's obstacles), its ceiling.
+    function room17a() {
+      const A = ctx.apt;if (!A) return null;const f = A.floors.find(f => /living/i.test(f.name || ''));if (!f) return null;
+      const xs = f.points.map(p => p.x), zs = f.points.map(p => p.z), R = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+      const blocks = A.obstacles.filter(o => o.minY < 1.2).map(o => [Math.min(...o.points.map(p => p.x)), Math.min(...o.points.map(p => p.z)), Math.max(...o.points.map(p => p.x)), Math.max(...o.points.map(p => p.z))])
+        .filter(b => b[2] > R[0] && b[0] < R[2] && b[3] > R[1] && b[1] < R[3]);
+      const r = SL.freeRect(R, blocks, {min: 1}) || [R[0] + .8, R[3] - 1.3, R[2] - .5, R[3] - .2];
+      const floorY = A.floors.includes(f) ? 0 : 0, ceil = (A.heights && A.heights.living) || 2.48;
+      return {name: 'Haarklous plass 17A', cx: (r[0] + r[2]) / 2, cz: (r[1] + r[3]) / 2, ang: 0, w: r[2] - r[0], d: r[3] - r[1], y: floorY, ceil, area: R, mid: {x: (R[0] + R[2]) / 2, z: (R[1] + R[3]) / 2}, inArea: (x, z, feet) => x > R[0] && x < R[2] && z > R[1] && z < R[3] && feet > -.5 && feet < 2.2};
+    }
+    function roomFlat(id) {
+      const H = ctx.homes, GH = ctx.GH;if (!H || !GH) return null;const h = H.byId.get(id), F = h && H.frames && H.frames.get(id);if (!F) return null;
+      const P = H.plans ? H.plans.get(id) : GH.plan(h);const lr = P && P.rooms.find(r => r.id === 'living');if (!lr) return null;
+      const R = [lr.u0, lr.v0, lr.u1, lr.v1], blocks = P.furniture.filter(f => f.y0 < 1.2 && f.u1 > R[0] && f.u0 < R[2] && f.v1 > R[1] && f.v0 < R[3]).map(f => [f.u0, f.v0, f.u1, f.v1]);
+      const r = SL.freeRect(R, blocks, {min: 1.2});if (!r) return null;
+      const W = (u, v) => {const p = GH.toTower(h, u, v);const q = new T.Vector3(p.x, 0, p.z).applyMatrix4(F.matrix);return {x: q.x, z: q.z};};
+      const c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), e = W((r[0] + r[2]) / 2 + 1, (r[1] + r[3]) / 2), mid = W((R[0] + R[2]) / 2, (R[1] + R[3]) / 2);
+      return {name: GH.address(h), cx: c.x, cz: c.z, ang: Math.atan2(-(e.z - c.z), e.x - c.x), w: r[2] - r[0], d: r[3] - r[1], y: F.y, ceil: P.ceil || 2.6, mid,
+        inArea: (x, z, feet) => {const a = H.inside(x, z, feet);return !!a && a.home === h && a.room && a.room.id === 'living';}};
+    }
+    function roomOf(place) {if (!rooms.has(place)) rooms.set(place, place === '17a' ? room17a() : roomFlat(place));return rooms.get(place);}
+    // Where the player can throw a party now: 17A's living room, or the living room of the flat they own.
+    function hereRoom(p) {
+      const r17 = roomOf('17a');if (r17 && r17.inArea(p.x, p.z, p.feet)) return '17a';
+      const mine = ctx.myFlat && ctx.myFlat();if (mine && ctx.homes) {const a = ctx.homes.inside(p.x, p.z, p.feet);if (a && a.home && a.home.id === mine && a.room && a.room.id === 'living' && roomOf(mine)) return mine;}
+      return null;
+    }
+
+    // ---------- The props (made while a party runs near you, thrown away after) ----------
+    function buildProps(place) {
+      const R = roomOf(place);if (!R) return null;
+      const g = new T.Group();g.name = `House party (${R.name})`;g.position.set(R.cx, R.y, R.cz);g.rotation.y = R.ang;ctx.scene.add(g);
+      const c = document.createElement('canvas');c.width = 64;c.height = 64;const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;tex.magFilter = T.NearestFilter;tex.minFilter = T.NearestFilter;tex.generateMipmaps = false;
+      const nx = Math.max(2, Math.round(R.w / .45)), nz = Math.max(2, Math.round(R.d / .45));
+      const floorMat = new T.MeshStandardMaterial({map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .85, roughness: .35});floorMat.userData.noSnow = true;
+      const floor = new T.Mesh(new T.BoxGeometry(R.w - .04, .03, R.d - .04), floorMat);floor.position.y = .015;floor.receiveShadow = true;g.add(floor);
+      const edge = new T.Mesh(new T.BoxGeometry(R.w, .028, R.d), new T.MeshStandardMaterial({color: 0x202024, metalness: .6, roughness: .4}));edge.position.y = .013;g.add(edge);
+      // the disco ball on a string from the ceiling
+      const ballMat = new T.MeshStandardMaterial({color: 0xdfe6ee, metalness: 1, roughness: .15, flatShading: true, emissive: 0x334455, emissiveIntensity: .4});
+      const ball = new T.Mesh(new T.SphereGeometry(.14, 14, 9), ballMat);ball.position.y = R.ceil - .45;g.add(ball);
+      const string = new T.Mesh(new T.CylinderGeometry(.004, .004, .3, 4), new T.MeshBasicMaterial({color: 0x222222}));string.position.y = R.ceil - .16;g.add(string);
+      // light beams from the ceiling corners (see-through cones, no real lights)
+      const beams = [0xff2d7a, 0x2de1ff, 0xffe02d].map((col, i) => {
+        const m = new T.Mesh(new T.ConeGeometry(.42, R.ceil - .1, 16, 1, true), new T.MeshBasicMaterial({color: col, transparent: true, opacity: .14, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide}));
+        m.geometry.translate(0, -(R.ceil - .1) / 2, 0);const pivot = new T.Group();pivot.position.set((i - 1) * R.w * .4, R.ceil - .06, (i % 2 ? -1 : 1) * R.d * .35);pivot.add(m);g.add(pivot);return pivot;
+      });
+      // two speakers at the floor's ends
+      const box = new T.MeshStandardMaterial({color: 0x15151a, roughness: .6}), cone = new T.MeshStandardMaterial({color: 0x3a3a44, roughness: .4, metalness: .3});
+      const speakers = [-1, 1].map(sd => {const s = new T.Group();s.position.set(sd * (R.w / 2 - .2), .03, -R.d / 2 + .2);const b = new T.Mesh(new T.BoxGeometry(.3, .8, .3), box);b.position.y = .4;s.add(b);
+        for (const [y, r] of [[.58, .09], [.28, .055]]) {const k = new T.Mesh(new T.CylinderGeometry(r, r, .02, 16), cone);k.rotation.x = Math.PI / 2;k.position.set(0, y, .16);s.add(k);}g.add(s);return s;});
+      // balloons under the ceiling
+      const balloonGeo = new T.SphereGeometry(.13, 12, 9);balloonGeo.scale(1, 1.2, 1);const balloons = new T.InstancedMesh(balloonGeo, new T.MeshStandardMaterial({roughness: .3}), 7);
+      const m4 = new T.Matrix4(), col = new T.Color(), BAL = [0xe53935, 0x1e88e5, 0xfdd835, 0x8e24aa, 0x43a047, 0xff8f00, 0xec407a];
+      for (let i = 0; i < 7; i++) {const a = i / 7 * Math.PI * 2;m4.makeTranslation(Math.cos(a) * R.w * .42, R.ceil - .2 - (i % 2) * .08, Math.sin(a) * R.d * .42);balloons.setMatrixAt(i, m4);balloons.setColorAt(i, col.setHex(BAL[i]));}
+      g.add(balloons);
+      return {g, tex, c, nx, nz, ball, beams, speakers, R, beat: -1, npcs: []};
+    }
+    function dropProps(P) {
+      if (!P) return;for (const n of P.npcs) {n.av.group.removeFromParent();n.av.dispose();}
+      P.g.removeFromParent();P.g.traverse(o => {if (o.geometry) o.geometry.dispose();if (o.material) o.material.dispose();});P.tex.dispose();
+    }
+    function paintFloor(P, beat) {
+      const g = P.c.getContext('2d'), w = 64 / P.nx, h = 64 / P.nz, COLS = ['#ff2d7a', '#2de1ff', '#ffe02d', '#7cff4d', '#b04dff', '#ff8a2d'];
+      let a = (beat * 2654435761) >>> 0;const R = () => {a = (a * 1664525 + 1013904223) >>> 0;return a / 4294967296;};
+      for (let i = 0; i < P.nx; i++) for (let j = 0; j < P.nz; j++) {g.fillStyle = R() < .35 ? '#15151c' : COLS[Math.floor(R() * COLS.length)];g.fillRect(i * w, j * h, w, h);g.strokeStyle = '#000';g.lineWidth = 1;g.strokeRect(i * w + .5, j * h + .5, w - 1, h - 1);}
+      P.tex.needsUpdate = true;
+    }
+
+    // ---------- Hosting ----------
+    let mine = null;// your party: {place, t0, track, open, guests}
+    function start(place) {
+      mine = {place, t0: ctx.now(), track: 0, open: true, guests: []};save.hosted++;persist();
+      ctx.notice(`🎉 Party on at ${roomOf(place).name}! Everyone in your lobby is on the guest list (□ for the menu: music, guests). □ on the dance floor to dance.`, 6);
+      if (ctx.markBadge) ctx.markBadge('party');
+    }
+    function end() {if (!mine) return;mine = null;ctx.notice('The party is over. The flat is just as it was.', 4);}
+    function menu() {
+      const peers = ctx.peers().filter(r => r.seen !== false), fr = ctx.friends && ctx.friends.state ? (ctx.friends.state.friends || []).filter(f => f.online && !f.here) : [];
+      const items = () => {
+        const out = [{label: `🎵 Music: ${SL.PARTY_TRACKS[mine.track].name}`, sub: '✕ the next record', keep: true, act: () => {mine.track = (mine.track + 1) % SL.PARTY_TRACKS.length;}},
+          {label: mine.open ? '📋 Guest list: everyone in the lobby' : '📋 Guest list: only the ones I pick', sub: '✕ to change', keep: true, act: () => {mine.open = !mine.open;}}];
+        if (!mine.open) for (const r of peers) {const on = mine.guests.includes(r.id);out.push({label: `${on ? '✓' : '·'} ${esc(ctx.nameOf(r.id) || r.name || 'Player')}`, sub: on ? 'on the list (✕ takes them off)' : '✕ puts them on the list', keep: true, act: () => {mine.guests = on ? mine.guests.filter(i => i !== r.id) : [...mine.guests, r.id].slice(0, 11);}});}
+        for (const f of fr.slice(0, 6)) out.push({label: `✉ Invite ${esc(f.name)} to your lobby`, sub: 'a friend who is online (friends list)', act: () => {ctx.friends.send({t: 'invite', id: f.id});ctx.notice(`Invite sent to ${f.name}.`, 3);}});
+        out.push({label: '🛑 End the party', act: end});
+        return out;
+      };
+      ctx.menu.show({title: () => `🎉 Your party at ${roomOf(mine.place).name}`, note: () => `${peers.length ? peers.length + ' in the lobby' : 'Nobody else in the lobby yet – your neighbours came anyway'} · friends you invite join your lobby`, items});
+    }
+    const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+    // ---------- The parties you can see: yours, and the ones you are on the guest list of ----------
+    const shown = new Map();// key (host id or 'me') -> {party, props}
+    const told = new Set();
+    function parties() {
+      const out = [];if (mine) out.push({key: 'me', host: 0, name: 'your', p: mine});
+      const you = ctx.you();
+      for (const r of ctx.peers()) {const p = SL.partyRead(r.st && r.st.sl && r.st.sl.h);if (p && SL.guestOk(p, you)) out.push({key: 'h' + r.id, host: r.id, name: ctx.nameOf(r.id) || 'A player', p});}
+      return out;
+    }
+    let current = null;// the party whose room you are in (music)
+    function update(dt, camera) {
+      const P = ctx.player, list = parties(), keep = new Set();current = null;
+      for (const L of list) {
+        const R = roomOf(L.p.place);if (!R) continue;
+        if (L.host && !told.has(L.key + L.p.t0)) {told.add(L.key + L.p.t0);ctx.notice(`🎉 ${L.name} is throwing a party at ${R.name} – you are on the guest list! (🎉 on the map)`, 6);}
+        const d = Math.hypot(P.x - R.cx, P.z - R.cz);if (d > NEAR && !(shown.get(L.key) && d < NEAR + 20)) continue;
+        // two parties in one room (17A): the first one started wins
+        if ([...keep].some(k => shown.get(k) && shown.get(k).party.place === L.p.place)) continue;
+        let S = shown.get(L.key);if (!S || S.party.place !== L.p.place) {if (S) dropProps(S.props);S = {party: L.p, props: buildProps(L.p.place)};shown.set(L.key, S);}
+        S.party = L.p;keep.add(L.key);if (!S.props) continue;
+        animate(S, dt);if (R.inArea(P.x, P.z, P.feet)) current = S;
+      }
+      for (const [k, S] of shown) if (!keep.has(k)) {dropProps(S.props);shown.delete(k);}
+      // the host far away for long: the party ends by itself
+      if (mine) {const R = roomOf(mine.place), d = R ? Math.hypot(P.x - R.cx, P.z - R.cz) : 0;mine.away = d > 300 ? (mine.away || 0) + dt : 0;if (mine.away > 120) end();}
+    }
+    const bpmOf = id => {const M = root.GameMusic;return M && M.tracks && M.tracks[id] ? M.tracks[id].bpm : 110;};
+    function animate(S, dt) {
+      const P = S.props, id = SL.PARTY_TRACKS[S.party.track].id, beats = (ctx.now() - S.party.t0) / 1000 * bpmOf(id) / 60, beat = Math.floor(beats);
+      if (beat !== P.beat) {P.beat = beat;paintFloor(P, beat);}
+      P.ball.rotation.y += dt * .8;
+      P.beams.forEach((b, i) => {b.rotation.set(.45 * Math.sin(beats * .5 + i * 2.1), 0, .45 * Math.cos(beats * .37 + i * 1.3));});
+      P.speakers.forEach(s => {const k = 1 + .04 * Math.max(0, Math.cos((beats % 1) * Math.PI * 2));s.scale.set(k, 1, k);});
+      // alone at your own party: two neighbours dance (they leave when guests come)
+      const guestsIn = ctx.peers().filter(r => {const R = P.R;return Math.hypot(r.pos.x - R.cx, r.pos.z - R.cz) < 4;}).length;
+      const want = S.party === mine ? Math.max(0, 2 - guestsIn) : 0;
+      while (P.npcs.length > want) {const n = P.npcs.pop();n.av.group.removeFromParent();n.av.dispose();}
+      while (P.npcs.length < want && ctx.avatars) {const k = P.npcs.length, av = ctx.avatars.avatar(5 + k * 3, ['Kari', 'Ole'][k], [0xc2185b, 0x00796b][k]);P.g.add(av.group);av.group.position.set((k ? 1 : -1) * Math.min(.55, P.R.w / 2 - .3), .03, (k ? -1 : 1) * Math.min(.3, P.R.d / 2 - .3));av.group.rotation.y = k ? .8 : -2.3;P.npcs.push({av, kind: SL.DANCES[k * 2].id});}
+      for (const n of P.npcs) {n.av.pose({stance: 'stand', speed: 0, dt});applyDance(n.av, SL.dancePose(n.kind, beats / 2));n.av.update(dt, ctx.camera, false);}
+    }
+    function applyDance(av, D) {
+      const J = av.joints;if (!J) return;
+      const arm = (A, a) => {A.sh.rotation.set(a[0], a[1], a[2]);A.el.rotation.set(a[3], 0, 0);};arm(J.L, D.L);arm(J.R, D.R);
+      J.legs.L.hip.rotation.x = D.legL[0];J.legs.L.kn.rotation.x = D.legL[1];J.legs.R.hip.rotation.x = D.legR[0];J.legs.R.kn.rotation.x = D.legR[1];
+      J.torso.rotation.set(D.torso[0], D.torso[1], D.torso[2]);J.hips.position.y = .95 - (D.drop || 0);if (D.hips) J.hips.rotation.y = D.hips;if (D.head) {J.head.rotation.x = D.head[0];J.head.rotation.y = D.head[1];}
+    }
+    // The music of the party you are in (game-main's musicTrack asks first).
+    const track = () => current ? SL.PARTY_TRACKS[current.party.track].id : null;
+    // A bought flat's locked door opens for the guests of a party in it.
+    const letIn = flatId => parties().some(L => L.host && L.p.place === flatId);
+
+    // ---------- Dancing (a minigame) ----------
+    const D = {k: 0, S: null, pose: null, t: 0};
+    const dance = {
+      name: 'dance', walk: null, music: null,
+      start() {D.k = 0;D.t = 0;D.turn = 0;save.danced++;persist();return null;},
+      update(dt, a) {
+        const P = ctx.player, raw = a.raw || {}, Pr = raw.pressed || new Set(), S = D.S;
+        if (!S || !shown.has(S.key) || Pr.has('circle')) {Pr.delete('circle');return {done: 'You stop dancing.'};}
+        if (Pr.has('cross')) D.k = (D.k + 1) % SL.DANCES.length;for (const b of ['cross', 'square', 'triangle']) Pr.delete(b);
+        D.t += dt;D.turn = (D.turn || 0) - (raw.move ? raw.move.x : 0) * dt * 2.2;
+        // the camera stands toward the middle of the room (never out in the hall), looking at you; the left stick turns you
+        const R = S.props.R;let vx = R.mid.x - P.x, vz = R.mid.z - P.z, L = Math.hypot(vx, vz);
+        if (L < .6) {vx = -Math.sin(P.yaw);vz = -Math.cos(P.yaw);L = 1;}
+        const k = Math.min(2.1, Math.max(1.3, L + .4)) / L, cam = {x: P.x + vx * k, z: P.z + vz * k};
+        D.pose = {x: P.x, y: P.feet, z: P.z, yaw: Math.atan2(-(cam.x - P.x), -(cam.z - P.z)) + D.turn};
+        if (ctx.notice && D.t < .1) ctx.notice(`💃 ${SL.DANCES[D.k].name} · ✕ the next dance · left stick turn · ○ stop`, 4);
+        return {camera: {x: cam.x, y: P.feet + Math.min(1.85, R.ceil - .3), z: cam.z, lookAt: new T.Vector3(P.x, P.feet + 1.1, P.z)}};
+      },
+      poseOwn() {return D.pose ? {...D.pose, stance: 'stand', speed: 0} : null;},
+      poseJoints(av) {const S = D.S;if (!S) return;const id = SL.PARTY_TRACKS[S.party.track].id, beats = (ctx.now() - S.party.t0) / 1000 * bpmOf(id) / 60;applyDance(av, SL.dancePose(SL.DANCES[D.k].id, beats / 2));}
+    };
+    function onFloor(p) {
+      for (const [key, S] of shown) {const P = S.props;if (!P) continue;const v = P.g.worldToLocal(new T.Vector3(p.x, p.feet, p.z));if (Math.abs(v.x) < P.R.w / 2 && Math.abs(v.z) < P.R.d / 2 && Math.abs(v.y) < .6) return {key, ...S};}
+      return null;
+    }
+    function prompt(p) {
+      if (p.mode !== 'foot') return null;
+      const f = onFloor(p);if (f) return {text: f.party === mine ? '□ Dance (the party menu: □ off the dance floor)' : '□ Dance', act: () => {D.S = f;ctx.startMinigame(dance);}};
+      const place = hereRoom(p);
+      if (mine && place === mine.place) return {text: '□ Your party: music, guests, end it', act: menu};
+      if (place && !mine && ![...shown.values()].some(S => S.party.place === place)) return {text: '□ Throw a house party here', act: () => {start(place);}};
+      return null;
+    }
+    function localState() {
+      const o = {};if (mine) o.h = SL.partyNet(mine);
+      if (ctx.player.mode === 'minigame' && ctx.player.minigame === dance) o.d = D.k;
+      return o.h || o.d !== undefined ? o : null;
+    }
+    // Others dancing: the same dance on the beat of the party they are at (or 120 bpm).
+    function afterPose(r, st) {
+      const d = st && st.sl && st.sl.d;if (d === undefined || d === null || !r.av.joints) return;
+      const S = [...shown.values()][0], id = S ? SL.PARTY_TRACKS[S.party.track].id : 'lp3', t0 = S ? S.party.t0 : 0;
+      applyDance(r.av, SL.dancePose((SL.DANCES[d | 0] || SL.DANCES[0]).id, (ctx.now() - t0) / 1000 * bpmOf(id) / 120));
+    }
+    function onDrop() {}
+    function poi() {
+      const out = [];for (const L of parties()) {const R = roomOf(L.p.place);if (!R || !ctx.toLocal) continue;const l = ctx.toLocal(R.cx, R.cz);out.push({x: l.x, s: l.s, color: '#ec407a', label: L.host ? `${L.name}'s party` : 'Your party', glyph: '🎉', info: [`House party at ${R.name}`, L.host ? 'You are on the guest list.' : 'You are the host (□ in the living room for the menu).']});}
+      if (out.length) legend();return out;
+    }
+    function legend() {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.party-legend')) return;
+      const s = document.createElement('span');s.className = 'party-legend';s.innerHTML = '<i class="lg" style="background:#ec407a"></i>House parties (🎉): yours, and the ones you are on the guest list of';box.insertBefore(s, box.querySelector('small'));
+    }
+    const test = {start, end, menu, get mine() {return mine;}, shown, roomOf, hereRoom, dance, D, onFloor, save, parties};
+    return {prompt, update, localState, afterPose, onDrop, poi, track, letIn, test, game: dance};
+  }
+  return {create};
+});
 </script><script>/* The Ensjø -> Rathkes gate run (issue #38: "I also need to practice the most effective way from Ensjø to Rathkes!").
  * A green ring outside Ensjø T-bane starts the clock (□); it stops when you reach the chequered ring in Rathkes gate, on foot,
  * by bike, car or air: any way you like. Your best time is kept in this browser (localStorage haarklous-route-v1).
@@ -56484,6 +57796,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   let races = null, meet = null;// street races and the car meet (issue #249; made below, once the wallet and the fleet exist)
   let seasons = null, xmas = null, aurora = null, condUI = [], winter = null;// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
+  let street = [], party = null;// street life (issue #258): the graffiti wall, busking, the 17 May parade, house parties (made at the end)
   let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -56528,6 +57841,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     ...(skatepark ? skatepark.poi() : []), ...(races ? races.poi() : []), ...(meet ? meet.poi() : []),
     ...westPoi,
     ...(xmas ? xmas.poi() : []),
+    ...street.flatMap(m => m.poi ? m.poi() : []),
     ...(winter ? winter.poi() : []),// winter sports in the north (issue #251)// the Christmas market, in its season (issue #262)
   ]});
   if (transit) {map.overlay = transit.overlay;map.snap = transit.snap;transit.legend(view);}// the lines, stops and metro stations (issue #111); a waypoint on a station goes to its entrance (issue #143)
@@ -56617,7 +57931,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const wn = winter ? winter.prompt(player) : null;if (wn) return wn;}{const wa = water ? water.prompt(player) : null;if (wa) return wa;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const wn = winter ? winter.prompt(player) : null;if (wn) return wn;}{const wa = water ? water.prompt(player) : null;if (wa) return wa;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}for (const m of street) {const sp = m.prompt(player);if (sp) return sp;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -56763,6 +58077,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
     g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});
     if (selfie && ownAv.joints) {const R = ownAv.joints.R, A = window.GamePhone.SELFIE;R.sh.rotation.set(A.sh[0], A.sh[1], A.sh[2]);R.el.rotation.set(A.el, 0, 0);}
+    if (m === 'minigame' && player.minigame && player.minigame.poseJoints) player.minigame.poseJoints(ownAv, dt);// spraying, playing, dancing (issue #258)
+    for (const s of street) if (s.poseSelf) s.poseSelf(ownAv, m === 'foot');// a 17 May flag in your hand (issue #258)
     ownAv.update(dt, camera, false);
   }
   function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
@@ -57587,7 +58903,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const np = music.position();$('nowPlaying').textContent = np ? `${np.title} (${Math.floor(np.length / 60)}:${String(Math.round(np.length % 60)).padStart(2, '0')} loop)` : '–';
   }
   $('musicVol').oninput = e => {music.setVolume(+e.target.value);renderSettings();};
-  function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside || tunnels?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
+  function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside || tunnels?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (party && party.track()) return party.track();if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
   $('sensPad').oninput = e => {setSens('pad', +e.target.value);renderSettings();};$('sensMouse').oninput = e => {setSens('mouse', +e.target.value);renderSettings();};
   $('minimapOn').onchange = e => {map.minimap = e.target.checked;};
   $('snowGround').onchange = e => {light.setSnowMode(e.target.value);renderSettings();};
@@ -57718,7 +59034,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (city) city.update(dt, camera);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (city) city.update(dt, camera);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);for (const m of street) m.update(dt, camera);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -58389,6 +59705,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}
     if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (winter) Object.assign(s, winter.netState());if (ice) Object.assign(s, ice.netState());if (water) Object.assign(s, water.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
+    {let sl = null;for (const m of street) {const x = m.localState();if (x) sl = Object.assign(sl || {}, x);}if (sl) s.sl = sl;}// street life (issue #258): st.sl = {g, gc, b, f, h, d}
     if (races) {const x = races.localState();if (x) Object.assign(s, x);}if (meet) {const x = meet.localState();if (x) Object.assign(s, x);}// your best race times (rb) and your tuned car (tn), issue #249
     if (pets) {const pt = pets.netState();if (pt) s.pet = pt;}if (fitGym) {const gs = fitGym.netState();if (gs) Object.assign(s, gs);}// your dog (st.pet), on a gym machine (st.gm) (issue #260)
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
@@ -58568,7 +59885,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function homeDoorPrompt(d) {
     const h = homes.byId.get(d.home), st = GH.status(h.id, homeReg), at = homes.inside(player.x, player.z, player.feet), inIt = at && at.home === h;
     if (st === 'mine') return {text: `□ ${d.open ? 'Close' : 'Open'} your door`, act: () => toggleDoor(d)};
-    if (st === 'taken' && !d.open && !inIt) return {text: `🔒 ${homeReg.owners[h.id] || 'Somebody'} lives here · □ try the door`, act: () => {audio.sfx('locked');notice(`Locked. ${homeReg.owners[h.id] || 'Somebody'} owns this flat.`, 3);}};
+    if (st === 'taken' && !d.open && !inIt && !(party && party.letIn(h.id))) return {text: `🔒 ${homeReg.owners[h.id] || 'Somebody'} lives here · □ try the door`, act: () => {audio.sfx('locked');notice(`Locked. ${homeReg.owners[h.id] || 'Somebody'} owns this flat.`, 3);}};
     if (st === 'taken') return {text: `□ ${d.open ? 'Close' : 'Open'} the door`, act: () => toggleDoor(d)};
     return {text: d.open ? '□ Close the door' : `□ Open the door – this flat is for sale, have a look (${GH.money(h.price)}, buy at the sign)`, act: () => toggleDoor(d)};
   }
@@ -58577,7 +59894,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function homeLiftPrompt(L) {
     const h = homes.byId.get(L.id), st = GH.status(h.id, homeReg), how = h.hall.lift ? 'Take the lift' : 'Take the stairs';
     if (!L.up) return {text: `□ ${how} down to the street`, act: () => goFlat(h, false)};
-    if (st === 'taken') return {text: `🔒 ${homeReg.owners[h.id] || 'Somebody'} lives on the ${GH.floorName(h.n)} · □ try`, act: () => {audio.sfx('locked');notice(`Locked. ${homeReg.owners[h.id] || 'Somebody'} owns this flat.`, 3);}};
+    if (st === 'taken' && !(party && party.letIn(h.id))) return {text: `🔒 ${homeReg.owners[h.id] || 'Somebody'} lives on the ${GH.floorName(h.n)} · □ try`, act: () => {audio.sfx('locked');notice(`Locked. ${homeReg.owners[h.id] || 'Somebody'} owns this flat.`, 3);}};
     return {text: `□ ${how} up to the ${GH.floorName(h.n)}${st === 'mine' ? ' – your flat' : ` – for sale, have a look (${GH.money(h.price)})`}`, act: () => goFlat(h, true)};
   }
   function goFlat(h, up) {
@@ -58713,7 +60030,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
     onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)) || (!!oddJobs && oddJobs.holdsGun(id)),
-    afterPose: (r, st, g, dt) => {if (fitGym) fitGym.poseRemote(r.av, st, g, dt);if (pets) pets.remoteTick(r, st, dt);if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (ice) ice.poseRemote(r.av, st, g, dt, r.id);if (water) water.poseRemote(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (pets) pets.drop(id);if (penny) penny.drop(id);if (ice) ice.drop(id);if (water) water.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
+    afterPose: (r, st, g, dt) => {for (const m of street) m.afterPose(r, st, g, dt);if (fitGym) fitGym.poseRemote(r.av, st, g, dt);if (pets) pets.remoteTick(r, st, dt);if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (ice) ice.poseRemote(r.av, st, g, dt, r.id);if (water) water.poseRemote(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {for (const m of street) m.onDrop(id);if (pets) pets.drop(id);if (penny) penny.drop(id);if (ice) ice.drop(id);if (water) water.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
     showTag: id => (!paintball || !paintball.rules.inGame() || !paintball.rules.memberPlaying(id) || paintball.rules.teamOfMember(id) === paintball.rules.myTeam()) && (!arsenal || arsenal.showTag(id))});
@@ -58794,6 +60111,18 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, season: () => seasons ? seasons.cond : null, hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1),
     lobby: () => mp ? [...mp.remotes.values()] : [], myName: () => mp ? mp.net.name : 'You', waypoint: (x, s) => {map.waypoint = x === null ? null : {x, s};},
     onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'winter';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}});
+  // Street life (issue #258): the legal graffiti wall at Brenneriveien, busking on Karl Johan, the 17 May parade, house parties.
+  if (window.StreetLife && window.STREET_LIFE) {
+    const slAvatars = window.GameAvatars.create({T, lib});
+    const sl = {T, lib, world, scene, audio, music, camera, data: window.STREET_LIFE, root: view, store: window.localStorage, get player() {return player;},
+      notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why), pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, kr: v => KR(v), markBadge: id => markBadge(id),
+      eat: (name, s) => {audio.sfx('gulp');drunk = Math.max(0, drunk - (s || 0));void name;}, menu: lic.menu, avatars: slAvatars, now: gamesNow, peers: gamesPeers,
+      you: () => mp && mp.net.online ? mp.net.you : 0, nameOf: id => {const r = mp && mp.remotes.get(id);return r ? r.name : '';}, loggedIn: () => !!account.user, online: () => !!(mp && mp.net.online),
+      cond: () => seasons ? seasons.cond : null, startMinigame: g => startMinigame(g), waypoint: (x, s) => {map.waypoint = {x, s};}, ownAvatar: () => ownAvatar(), toLocal: (x, z) => world.toLocal(x, z),
+      apt, homes, GH, friends, myFlat: () => homeReg.mine};
+    for (const k of ['GameGraffiti', 'GameBusking', 'GameParade']) if (window[k]) {const m = window[k].create(sl);if (m) street.push(m);}
+    if (window.GameParty) {party = window.GameParty.create(sl);if (party) street.push(party);}
+  }
   function lightPatch() {
     const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
@@ -59124,7 +60453,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.assign(window.haarklousGame, {get city() {return city;}});// issue #254

@@ -12,7 +12,7 @@
 import {accountFeatures, handleAuth} from './auth.js';
 import {handleProgress, Profile} from './progress.js';
 import {handleHomes, Homes} from './homes.js';
-import {handleFriends, handleFeed, handleFace, handlePhone, Friends} from './friends.js';
+import {handleFriends, handleFeed, handleFace, handlePhone, handleGraffiti, Friends} from './friends.js';
 export {Profile, Homes, Friends};
 // A lobby holds 12 players (6 v 6 paintball; the user's decision for the Unreal version, 28 Oct 2026).
 // A vehicle's seats: the driver, the front passenger, and the back seats (a car seats five, the helicopter four).
@@ -48,6 +48,8 @@ export default {
     if (url.pathname === '/api/face' || url.pathname.startsWith('/api/face/')) return handleFace(request, env, ctx);
     // The phone (issue #247): the photo of the week and the lobby album, in the same object.
     if (url.pathname === '/api/week' || url.pathname.startsWith('/api/week/') || url.pathname === '/api/album' || url.pathname.startsWith('/api/album/')) return handlePhone(request, env, ctx);
+    // Graffiti walls (issue #258): the strokes on the legal walls in Brenneriveien, in the same object.
+    if (url.pathname === '/api/graffiti') return handleGraffiti(request, env, ctx);
     // Real weather (issue #23): one shared cache of MET Norway's forecast for Haarklous plass.
     if (url.pathname === '/weather') return env.WEATHER.get(env.WEATHER.idFromName('haarklous')).fetch(request);
     return env.ASSETS.fetch(request);
