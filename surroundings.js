@@ -351,6 +351,27 @@
     // Holmenkollen): the apron eases from the data's edge to it within FAR_BLEND, a coarse mesh covers the rest of its ±17–20 km box,
     // and its sea is water. Without far-land-data.js the apron eases to the flat BASE_Y as before.
     const FL = W.FarLand && W.FAR_LAND ? W.FarLand.decode(W.FAR_LAND) : null, FAR_BLEND = 1200;
+    // The water drawn in the far scene (the far land's sea, the far copies of the map's sea; fix/map-sea-and-legend): the far
+    // scene has no reflections of its own and a thinner haze, so its water was a dark band with a hard edge where the near water
+    // ends (the near camera's far plane). farWaterMat is the near water's material with the near scene's reflections (envMap,
+    // kept in step by the game: setFarWater) and, up to that far plane, the near scene's haze on top of its own.
+    const farWaterU = {uNearFog: {value: 0}, uNearFar: {value: 450}};
+    const farWaterMat = new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+    farWaterMat.userData.noSnow = true;farWaterMat.name = 'Sea (far scene)';
+    farWaterMat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, farWaterU);
+      sh.fragmentShader = 'uniform float uNearFog;uniform float uNearFar;\n' + sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+        float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+        float wNd = min(vFogDepth, uNearFar);
+        fogFactor = 1.0 - (1.0 - fogFactor) * exp(-uNearFog * uNearFog * wNd * wNd);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+      #endif`);
+    };
+    farWaterMat.customProgramCacheKey = () => 'farWater1';
+    function setFarWater(env, nearFog, nearFar) {
+      if (env && farWaterMat.envMap !== env) {if (!farWaterMat.envMap) farWaterMat.needsUpdate = true;farWaterMat.envMap = env;}
+      farWaterU.uNearFog.value = nearFog;farWaterU.uNearFar.value = nearFar;
+    }
     const landY = (x, z) => ground + W.FarLand.height(FL, x, z) - FL.door - .5;// (drawn .5 m low, like the far ground)
     function farTarget(x, z) {
       if (!FL) return BASE_Y;
@@ -455,8 +476,7 @@
       }
       if (wi.length) {
         const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(wp, 3));g.setIndex(wi);g.computeVertexNormals();
-        const mat = new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});mat.userData.noSnow = true;
-        const w = new T.Mesh(g, mat);w.name = 'Sea (far land)';w.receiveShadow = true;geoFar.add(w);
+        const w = new T.Mesh(g, farWaterMat);w.name = 'Sea (far land)';w.receiveShadow = true;geoFar.add(w);
       }
     }
 
@@ -993,7 +1013,7 @@
       // Sea: a water surface 25 cm above sea level where the terrain model is at sea level (Bjørvika).
       for (const flatRing of d.sea) {
         const shape = new T.Shape(pairs(flatRing).map(([x, s]) => new T.Vector2(x, -s))), geo = new T.ShapeGeometry(shape);geo.rotateX(-Math.PI / 2);
-        for (const [parent, nm] of [[geoNear, 'Sea (near)'], [geoFar, 'Sea (far)']]) {const m = new T.Mesh(geo, patchMats.water);m.position.y = ground + d.seaRel + .25;m.receiveShadow = parent === geoNear;m.name = nm;m.userData.noMerge = true;parent.add(m);}
+        for (const [parent, nm] of [[geoNear, 'Sea (near)'], [geoFar, 'Sea (far)']]) {const m = new T.Mesh(geo, parent === geoFar ? farWaterMat : patchMats.water);m.position.y = ground + d.seaRel + .25;m.receiveShadow = parent === geoNear;m.name = nm;m.userData.noMerge = true;parent.add(m);}
       }
       // Footsteps, traffic sound and greenery look-ups.
       P.traffic = new Map();
@@ -1012,7 +1032,7 @@
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
         geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, still, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
         plantTrees: (near, far, list, yAt, chunk) => plantTrees(near, far, list.map(t => treeRec(t, 'city', yAt)), chunk, 'Trees (west)'), treeField,
-        waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
+        waterMat: patchMats.water, farWaterMat, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
     }
     // Aerial imagery for a patch: tiles are drawn straight into its ground canvas (a mosaic of a whole patch would be too big).
@@ -1323,7 +1343,7 @@
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
       water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
       land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
-    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
+    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, farWaterMat, setFarWater, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
       // (issue #231) a point (world x, z) in a street's passage through a building or on a taken-away shed: no parked vehicle there
       passageAt: (x, z) => {const l = toLocal(x, z);return !!passFound.list && (passFound.list.some(P => P.quads.some(q => BP.inside(l.x, l.s, q))) || passFound.goneRings.some(r => BP.inside(l.x, l.s, r)));},
       passages: passFound,

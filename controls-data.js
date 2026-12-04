@@ -27,12 +27,13 @@
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', harbour: 'The fjord (sauna raft, boat taxi, ferry B1, kayak, rowing, sailing)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
       ['harbour', 'Boat taxi or ferry: hold to go faster · race board: race again'],
+      ['street', 'Busking: play the ✕ note · dancing: the next dance'],
       ['water', 'Dive tower: climb up · start the run-up, then ✕ again in the green to jump · fishing: strike when the float goes under · grill: turn the chosen sausage'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['lobbygames', 'Sign menu: start or join · lookout: warn "Police!" · the safe: set the number'],
@@ -63,6 +64,7 @@
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
       ['harbour', 'Sauna: stand up · boat taxi: cancel before it leaves · race: give up'],
+      ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
       ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
       ['foot', 'Tap: crouch · hold: lie prone'],
@@ -83,6 +85,7 @@
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
       ['harbour', 'At the fjord: the sauna bench, jump into the fjord from the raft · a jetty: call the boat taxi, board or leave the B1 ferry · hire a kayak, take a scull or a dinghy · get out of a boat (slow, at a quay or a beach)'],
+      ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
       ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
@@ -116,10 +119,11 @@
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['street', 'Graffiti: the nozzle (thin, medium, fat, a roller in the grey of the wall to paint over a piece) · busking: play the △ note'],
       ['cityplaces', 'At the easel: undo'],
       ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
       ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
-      ['camera', 'Put it away'],
+      ['camera', 'Put it away'], ['map', 'Show or hide the legend'],
       ['vehicle', 'Tram job: ring the bell · bus job: the horn · at the start arch of a street race: start the race (hold: give up) · in the tuning tent at the car meet: tune your car'],
       ['board', 'In the air: kickflip'],
       ['air', 'Jumper in the Caravan: the game\'s pilot flies you up'],
@@ -137,6 +141,7 @@
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
       ['harbour', 'Rowing: the left oar (with R1: a stroke)'],
+      ['street', 'Graffiti: the colour before'],
       ['winter', 'Cross-country: a left stride (as L2)'],
       ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
       ['pets', 'Tap: your dog sits (off the lead: stays) / comes · hold and let go: throw the ball or stick (off the lead, the longer the farther)'],
@@ -151,6 +156,7 @@
       ['menu', 'Pause menu: friends']]},
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
       ['harbour', 'Rowing: the right oar (with L1: a stroke)'],
+      ['street', 'Graffiti: the next colour'],
       ['winter', 'Cross-country: a right stride (as R2)'],
       ['magic', 'Cast the chosen power (hold for levitation)'],
       ['prophunt', 'Hider: lock or free your thing\'s turning'],
@@ -185,6 +191,7 @@
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
       ['harbour', 'Sauna: water on the stones (löyly) · kayak: sprint · rowing: the right oar (L2 + R2 together: a stroke) · sailing: sheet in'],
+      ['street', 'Graffiti: hold to spray'],
       ['water', 'Swimming: hold to crawl · fishing: hold to wind up, let go to cast; hold to reel in · in the air off a board: hold to tuck · grill: put on a pack of sausages'],
       ['cityplaces', 'Penalty: hold, then let go in the green · at the easel: paint'],
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
@@ -268,6 +275,7 @@
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
       ['harbour', 'Kayak: ↑ paddle, ←→ turn · rowing: ←→ steer, ↓ the left oar · sailing: ←→ steer, ↑ sheet in, ↓ ease out'],
+      ['street', 'Graffiti: move the can · dancing: turn round'],
       ['water', 'Swim (↑ forward, ←→ turn) · fishing: ←→ aim the cast · dive tower and grill: ←→ choose'],
       ['cityplaces', 'Penalty: aim · in goal: the side to dive to · at the easel: move the brush'],
       ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
@@ -292,6 +300,7 @@
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
       ['harbour', 'Look round (in the sauna, the boat taxi, the ferry, a boat) · rowing: ↓ the right oar'],
+      ['street', 'Graffiti: move the can (the mouse too)'],
       ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
@@ -354,7 +363,7 @@
       ['D-pad ↑', 'Check the time on your wristwatch'],
       ['D-pad ↓', 'Your bag: what you bought (↑↓ choose, ✕ use, ○ close)'],
       ['D-pad → / P', 'The phone (see “The phone”): map, messages, camera, photos, the lobby album, the photo of the week, jobs, taxi, rides, licences'],
-      ['Touchpad', 'Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it · [[left stick moves the map, right stick zooms|drag the map, the mouse wheel zooms]] · ○ closes'],
+      ['Touchpad', 'Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it · [[left stick moves the map, right stick zooms|drag the map, the mouse wheel zooms]] · △ / F shows or hides the legend · ○ closes'],
       ['[[Share|Enter or T]]', '[[Quick chat with the other players in your lobby|Write to the other players in your lobby (Y: quick chat)]]'],
       ['Options', 'Pause and settings · R1 / B there: badges, the photo hunt and your best scores · L1 / N: friends · R3 / O: the phone\'s Photos']]},
     {id: 'phone', title: 'The phone', items: [
@@ -477,6 +486,12 @@
       ['Capture the flag', 'Red against blue in Torshovdalen or Grünerløkka (Birkelunden against Olaf Ryes plass) · walk into the other flag to take it, bring it to your ring while your flag is at home · touch a flag carrier to send their flag home · first to 3 · alone: take the blue flag home while Vakt-Viggo chases you'],
       ['Scavenger hunt', 'Six real places within 1 km of the sign, the same for everyone (on the right and on the big map, 🔎) · walk, run, ride or drive there · first to visit all six wins · alone: against the clock'],
       ['The Golden Cat heist', 'Roles in the order you join: safe-cracker, lookout, driver · lookout: □ at the yellow ring, look round, ✕ / R2 when the police car comes · safe-cracker: □ at the safe, right stick / mouse turns the dial (left stick slowly), a click is the number, ✕ / R2 sets it (right, left, right); stop turning when the lookout warns · driver: a car to the blue ring, then everyone to Birkelunden before the time runs out, round the two police checks · alone you do the roles one after another']]},
+    {id: 'street', title: 'Street life: graffiti, busking, 17 May and house parties', items: [
+      ['Graffiti', 'The legal wall in Brenneriveien by Blå (🎨 on the map): □ in front of it · left stick or right stick moves the can, hold R2 to spray, L1 / R1 the colour, △ the nozzle (the last is a roller in the grey of the wall: paint over a piece you do not like), ○ stop · logged in, your painting stays on the wall for everyone for 14 days'],
+      ['Busking', 'Egertorget on Karl Johan (🪗 on the map and on some job boards): □ at the chalk sign, choose an instrument and a tune · press ✕ ○ □ △ when a note reaches the line · people stop, listen and throw coins in your case · hold ○ to stop'],
+      ['17 May', 'With Real conditions on 17 May (9:00–19:00), or any day with "17 May" in My own conditions: flags, the parade of children and school bands up Karl Johan to the palace (🇳🇴 on the map) · □ at the stands: ice cream, a hot dog, a flag to wave'],
+      ['House parties', 'In the living room at Haarklous plass 17A or in the flat you own: □ throws a party (□ again: the music, the guest list, invite friends, end it) · your guests get a 🎉 on the map · □ on the dance floor dances (✕ the next dance, left stick turns, ○ stops) · nothing in the flat changes: the party things go away after']
+    ]},
     {id: 'cityplaces', title: 'Oslo S trains, Ullevaal, MUNCH, the Botanical garden, Akershus', items: [
       ['Trains (fast travel)', 'Walk into Oslo S (🚆 on the map) · □ at a ticket machine: choose a train (Vy local trains with your Ruter ticket, or Flytoget, fast with few stops) · □ at the gates under the board: ride · □ at a station sign in the city: ride back or on · ○ skips the ride · Flytoget to the airport: ✕ takes you back'],
       ['Penalty shoot-out', 'Ullevaal stadion (⚽): □ at the penalty spot · aim with the left stick or the mouse, hold R2 / the left button and let go in the green · then you are in goal: push the left stick to a side and press ✕ at the kick · the keeper learns your favourite corner · weekends: match day'],

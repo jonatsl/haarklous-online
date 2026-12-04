@@ -81,3 +81,18 @@ test('no enemies on the map in shooting games and prop hunt; team mates and play
   // A game id of 0 is no game.
   assert.equal(H({g: 'ar', s: 0, t: -1}, {g: 'ar', s: 0, t: -1}), false);
 });
+
+test('the big map legend starts folded to a small chip that △ / F opens (issue #245)', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'game-map.js'), 'utf8');
+  assert.match(src, /class="map-legend folded"/);
+  assert.match(src, /class="lg-head"[^>]*>Legend <span class="lg-key">△ \/ F<\/span>/);
+  assert.match(src, /map\.toggleLegend = /);
+  const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+  assert.match(css, /\.map-legend\.folded>:not\(\.lg-head\):not\(\.attr\)\{display:none\}/);
+  // The chip and the controls table name the same button.
+  const K = require('../game-keynames.js'), C = require('../controls-data.js');
+  assert.equal(K.translate('Legend △ / F', 'keys'), 'Legend F');assert.equal(K.translate('Legend △ / F', 'pad'), 'Legend △');
+  const tri = C.BUTTONS.find(b => b.id === 'triangle');
+  assert.ok(tri.uses.some(u => u[0] === 'map' && /legend/i.test(u[1])), 'the controls table lists △ on the map');
+});

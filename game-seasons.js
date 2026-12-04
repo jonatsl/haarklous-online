@@ -26,15 +26,15 @@
   const clamp01 = v => Math.max(0, Math.min(1, v));
   const ramp = (a, b, x) => clamp01((x - a) / (b - a));
   const KEY = 'haarklous-conditions-v1';
-  const SEASONS = ['spring', 'summer', 'autumn', 'winter', 'christmas'];
-  const SEASON_NAMES = {spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', christmas: 'Christmas (December)'};
+  const SEASONS = ['spring', 'summer', 'autumn', 'winter', 'christmas', 'may17'];// may17: the national day (issue #258: the children's parade on Karl Johan)
+  const SEASON_NAMES = {spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', christmas: 'Christmas (December)', may17: '17 May (national day)'};
   const WEATHERS = ['real', 'clear', 'partly', 'cloudy', 'rain', 'snow', 'fog'];
   const WEATHER_NAMES = {real: 'The real weather now', clear: 'Clear sky', partly: 'Partly cloudy', cloudy: 'Cloudy', rain: 'Rain', snow: 'Snow', fog: 'Fog'};
   // 'day' = always day (the fixed sun the game had before Real light), 'clock' = the Oslo clock now, or an hour.
   const TIMES = ['day', 'clock', '6', '9', '12', '16', '19', '22', '1'];
   const TIME_NAMES = {day: 'Always day (classic)', clock: 'The clock in Oslo now', 6: '06:00 morning', 9: '09:00', 12: '12:00 midday', 16: '16:00 afternoon', 19: '19:00 evening', 22: '22:00 late evening', 1: '01:00 night'};
   // The day each season shows in My choice (month, day): its daylight, its leaves and its grass.
-  const DATES = {spring: [5, 14], summer: [7, 10], autumn: [10, 14], winter: [1, 22], christmas: [12, 14]};
+  const DATES = {spring: [5, 14], summer: [7, 10], autumn: [10, 14], winter: [1, 22], christmas: [12, 14], may17: [5, 17]};
   const defaults = () => ({v: 1, mode: 'mine', season: 'summer', weather: 'real', time: 'day', aurora: false});
   function clean(c) {
     const d = defaults();if (!c || typeof c !== 'object') return d;
@@ -88,7 +88,7 @@
   const dateOf = (season) => {const [month, day] = DATES[season] || DATES.summer;return {month, day};};
   // My choice's fixed weather (a state like GameWeather.parse's; `mine` marks it).
   function preset(kind, season = 'summer') {
-    const temp0 = {spring: 11, summer: 21, autumn: 8, winter: -6, christmas: -4}[season] ?? 12;
+    const temp0 = {spring: 11, summer: 21, autumn: 8, winter: -6, christmas: -4, may17: 14}[season] ?? 12;
     const W = {clear: {clouds: 0, kind: 'clear', symbol: 'clearsky'}, partly: {clouds: .45, kind: 'partly', symbol: 'partlycloudy'}, cloudy: {clouds: .95, kind: 'cloudy', symbol: 'cloudy'},
       rain: {clouds: 1, kind: 'rain', symbol: 'rain', precip: 1.6, intensity: .6}, snow: {clouds: 1, kind: 'snow', symbol: 'snow', precip: 1.2, intensity: .6}, fog: {clouds: .9, kind: 'fog', symbol: 'fog', fog: .9}}[kind];
     if (!W) return null;
@@ -151,7 +151,7 @@
         if (!testHour) {if (c.time === 'day') {if (light.real || force) light.setReal(false);setTime(null);} else {if (!light.real || force) light.setReal(true);setTime(seasonTime(c, now));}}
         weather.setOverride(c.weather === 'real' ? null : preset(c.weather, c.season));
         const winter = c.season === 'winter' || c.season === 'christmas';light.setCondition({fixed: winter ? 1 : null});
-        const {month, day} = dateOf(c.season);lookNow = look(month, day);xmas = {lights: c.season === 'christmas', market: c.season === 'christmas'};
+        const {month, day} = dateOf(c.season);lookNow = look(month, day);xmas = {lights: c.season === 'christmas', market: c.season === 'christmas'};// (17 May: game-parade.js reads cond itself)
         aur = {key: -1, on: c.aurora, strength: c.aurora ? 1 : 0};
         label = `My choice · ${SEASON_NAMES[c.season]} · ${WEATHER_NAMES[c.weather].toLowerCase()} · ${TIME_NAMES[c.time].toLowerCase()}`;
       }
