@@ -26,12 +26,13 @@
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2', fps: 'share'};
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['water', 'Dive tower: climb up · start the run-up, then ✕ again in the green to jump · fishing: strike when the float goes under · grill: turn the chosen sausage'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['lobbygames', 'Sign menu: start or join · lookout: warn "Police!" · the safe: set the number'],
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
@@ -59,6 +60,7 @@
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
       ['foot', 'Tap: crouch · hold: lie prone'],
       ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
@@ -77,6 +79,7 @@
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
       ['pets', 'Pat your dog (look at it) · in a pet shop at the counter: get a dog'],
@@ -172,6 +175,7 @@
       ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['water', 'Swimming: hold to crawl · fishing: hold to wind up, let go to cast; hold to reel in · in the air off a board: hold to tuck · grill: put on a pack of sausages'],
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
       ['foot', 'Hold to run · by the fire: have a beer'],
       ['gym', 'Treadmill: a step (L2 and R2 in turn) · squats: hold to go down, let go in the green · rowing: press when the marker is in the green'],
@@ -193,6 +197,7 @@
       ['phone', 'Camera: take a picture'],
       ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair, your face picture)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
+      ['water', 'Swimming: hold to crawl (fast, it tires you)'],
       ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
       ['foot', 'Run on / off (until you stop)'],
       ['kayak', 'Hold: sprint'],
@@ -202,6 +207,7 @@
       ['winter', 'Hold: tuck (downhill and cross-country) · toboggan: lie back (as R2)'],
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
+      ['water', 'Swimming, the slide, fishing: chase camera ↔ first person'],
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
       ['air', 'Chase camera, other views'],
@@ -232,16 +238,19 @@
       ['phone', 'Move · Camera: zoom out'],
       ['look', 'The next item'], ['oddjobs', 'Hot dog stand: start the hot dog again'], ['menu', 'Move down']]},
     {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
+      ['water', 'Dive tower: a lower board · grill: the sausage to the left'],
       ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'], ['pubgames', 'Quiz: the answer marked ←'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
       ['phone', 'Move · Camera: the filter before'],
       ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
     {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
+      ['water', 'Dive tower: a higher board · grill: the sausage to the right'],
       ['foot', 'Take out the phone: map, messages, camera, photos, album, the photo of the week, jobs, taxi, rides, licences'], ['vehicle', 'The phone (taxi and the other jobs)'], ['camera', 'Gallery: the next photo'], ['pubgames', 'Quiz: the answer marked →'],
       ['phone', 'Move · Camera: the next filter'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
+      ['water', 'Swim (↑ forward, ←→ turn) · fishing: ←→ aim the cast · dive tower and grill: ←→ choose'],
       ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
       ['vehicle', 'Steer'],
       ['site', 'Steer · excavator: swing and stick · cranes: slew, telescope / trolley'],
@@ -263,6 +272,7 @@
       ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
@@ -293,7 +303,7 @@
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
-    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['winter', 'Hold: tuck · toboggan: lie back'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['winter', 'Hold: tuck · toboggan: lie back'], ['skate', 'Hold: sprint'], ['water', 'Swimming: hold to crawl'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
     KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)'], ['winter', 'Cross-country: a right stride (as R1)'], ['board', 'In the air: hold to spin right (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
@@ -410,6 +420,13 @@
       ['Skating', '□ at the hut or the edge puts on skates (free) · left stick ↑ skate, ←→ turn · L3 sprint · L2 stop (fast: a hockey stop) · L1 backwards · ✕ jump · △ spin · hit the boards fast and you fall · ○ skates off · R3 camera'],
       ['Ice hockey', 'Frogner stadion, Voldsløkka and Jar have goals: □ by the rink takes a stick · skate onto the puck to carry it · hold R2, let go to shoot (full power lifts it) · □ a shoot-out: 5 pucks against the goalie · others with a stick on the same rink play with you (teams by lobby colour, first to 3)'],
       ['At night', 'The rinks are floodlit']]},
+    {id: 'water', title: 'Swimming, diving, fishing, grilling', items: [
+      ['Swimming', 'Walk into a lake or a pool and you swim: left stick ↑ forward, ←→ turn · hold L3 or R2: crawl (fast, it tires you) · ○ by the edge or a jetty: climb out · Sognsvann is cold outside summer: a short ice bath'],
+      ['Sognsvann rundt', 'The lap round the lake (🏃 on the map): start under the arch at the south end, on foot or by bike – the clock starts when you go; best times on foot and by bike are kept'],
+      ['Diving', 'Tøyenbadet (1, 3, 5 m) and Frognerbadet (1 to 10 m, summer only): □ at the tower · ←→ choose the height · ✕ climb up · ✕ start the run-up and ✕ again in the green · hold R2 (or ✕) to tuck and turn fast, let go to open up · enter straight: five judges give points'],
+      ['Tøyenbadet', 'Pay at the reception (Bading voksen) and you are in the pool hall: the 50 m pool, the diving boards, the water slide (□ at the stairs) · □ by the door: out again'],
+      ['Fishing', 'Buy a rod (Fiskestang) at Torshov Sportsfiske or a sports shop · □ at a fishing spot (🎣: Akerselva, the fjord, Sognsvann) · hold R2, let go to cast (←→ aim) · a little dip is a nibble: wait · ✕ strike when the float goes under · hold R2 to reel, let go when the fish pulls · your fish log: the phone (Fish log)'],
+      ['Grilling', 'Bring an Engangsgrill (disposable grill) and Grillpølser from a grocery shop to a grill place at Sognsvann (🔥) · □ lights it · R2 sausages on · ←→ choose · ✕ turn · □ take off and eat · friends can grill on your grill']]},
     {id: 'badminton', title: 'Badminton', items: [
       ['Halls', 'Grefsenhallen and Hovseterhallen (🏸 on the map): walk in, □ by a court takes a racket · against Ingrid (△ before the first point: Easy, Club player, Elite) or another player on the same court'],
       ['Play', 'R2 swing (timing!) and serve · when you hit: stick ↑ a clear, ↓ a drop, nothing a drive · L2 on a high shuttle: smash · ←→ aim · you run to the shuttle by yourself, the stick helps · first to 11 (two clear, 15 at most) · ○ quit']]},
