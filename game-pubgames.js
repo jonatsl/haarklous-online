@@ -234,7 +234,7 @@
       else if (inp.release && T0.mine && !S.D.done) {
         const hit = PG.throwDart(aim, inp.power, sw, Math.random, inp.drunk || 0);S.fly = {t: 0, i: S.mine.length, hit};sfx('throw', {gain: .4});
       }
-      if (S.D.done && inp.triangle) {S.D = new PG.Darts301();S.mine = [];dartsAt(b, []);S.msg = 'A new game of 301';}
+      if (S.D.done && inp.triangle) {S.D = new PG.Darts301();S.mine = [];dartsAt(b, []);S.msg = 'A new game of 301';S.total = '301';S.n = T0.ps.length ? Math.min(...T0.ps.map(p => p.n)) : 0;}
       // others' visits on this board
       if (!T0.mine || !S.mine.length) for (const p of T0.ps) replay(st, p);
       const v = S.D.visit, lines = `${S.D.left} left · dart ${S.D.darts % 3 + 1} of 3${v.length ? ' · this visit ' + v.join(' + ') : ''}`;
