@@ -2,8 +2,9 @@
  * Any key the game uses (haarklous-…, lower case, digits and dashes) is accepted, so new kinds of progress (e.g. the Storgata
  * quests and magic powers, haarklous-storgata-v1) need no server change; each value is a text of at most VALUE_CHARS.
  * saveParts(body) -> {set: [[key, text]], del: [key]}     checkSave(body) -> null (fine) or the error text for a 400 answer
+ * MAX_KEYS: 80 since issue #263 (the game had 41 progress keys; the game also sends at most 40 in one save, for older servers).
  */
-export const VALUE_CHARS = 200000, MAX_KEYS = 40, KEY = /^haarklous-[a-z0-9-]{1,60}$/;
+export const VALUE_CHARS = 200000, MAX_KEYS = 80, KEY = /^haarklous-[a-z0-9-]{1,60}$/;
 
 export function saveParts(body) {
   const set = body && typeof body.set === 'object' && body.set ? Object.entries(body.set) : [], del = Array.isArray(body && body.del) ? body.del : [];

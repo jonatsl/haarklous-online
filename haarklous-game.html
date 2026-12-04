@@ -1419,10 +1419,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
+    glide: 'Paragliding (Grefsenkollen to Storo)', caches: 'Geocaching',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['caches', 'In the log: sign it (some boxes hold a small prize) · Geocaching app: make a cache your target (the waypoint)'],
+      ['glide', 'Ready: run down the slope (the wing comes up) · in the air: hold just before the ground to flare (a soft landing)'],
       ['street', 'Busking: play the ✕ note · dancing: the next dance'],
       ['water', 'Dive tower: climb up · start the run-up, then ✕ again in the green to jump · fishing: strike when the float goes under · grill: turn the chosen sausage'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
@@ -1453,6 +1456,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['glide', 'Ready or running: stop and pack up the wing'],
       ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
       ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
@@ -1473,6 +1477,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['caches', 'At a geocache: open the box and read the log'],
+      ['glide', 'At the windsock by the Grefsenkollen viewpoint: lay out the wing'],
       ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
       ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
@@ -1542,6 +1548,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['glide', 'Hold: the speed bar (faster, sinks more)'],
       ['street', 'Graffiti: the next colour'],
       ['winter', 'Cross-country: a right stride (as R2)'],
       ['magic', 'Cast the chosen power (hold for levitation)'],
@@ -1554,6 +1561,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['look', 'The next section'],
       ['menu', 'Pause menu: badges, the photo hunt and best scores']]},
     {id: 'l2', glyph: 'L2', name: 'L2', uses: [
+      ['glide', 'Pull the left brake (turn left; both brakes: slower)'],
       ['oddjobs', 'Air rifle (rat hunt): aim'],
       ['camera', 'Raise the camera or binoculars to your eyes'],
       ['gym', 'Treadmill: a step (L2 and R2 in turn)'],
@@ -1575,6 +1583,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['glide', 'Pull the right brake (turn right)'],
       ['street', 'Graffiti: hold to spray'],
       ['water', 'Swimming: hold to crawl · fishing: hold to wind up, let go to cast; hold to reel in · in the air off a board: hold to tuck · grill: put on a pack of sausages'],
       ['cityplaces', 'Penalty: hold, then let go in the green · at the easel: paint'],
@@ -1609,6 +1618,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['winter', 'Hold: tuck (downhill and cross-country) · toboggan: lie back (as R2)'],
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
+      ['glide', 'First person or behind the wing'],
       ['water', 'Swimming, the slide, fishing: chase camera ↔ first person'],
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
@@ -1656,6 +1666,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
+      ['glide', 'Left / right: shift your weight (a gentle turn) · back: both brakes (slower; running: stop) · forward: the speed bar (ready: run)'],
       ['street', 'Graffiti: move the can · dancing: turn round'],
       ['water', 'Swim (↑ forward, ←→ turn) · fishing: ←→ aim the cast · dive tower and grill: ←→ choose'],
       ['cityplaces', 'Penalty: aim · in goal: the side to dive to · at the easel: move the brush'],
@@ -1680,6 +1691,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['glide', 'Look round'],
       ['street', 'Graffiti: move the can (the mouse too)'],
       ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
@@ -1860,6 +1872,16 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Busking', 'Egertorget on Karl Johan (🪗 on the map and on some job boards): □ at the chalk sign, choose an instrument and a tune · press ✕ ○ □ △ when a note reaches the line · people stop, listen and throw coins in your case · hold ○ to stop'],
       ['17 May', 'With Real conditions on 17 May (9:00–19:00), or any day with "17 May" in My own conditions: flags, the parade of children and school bands up Karl Johan to the palace (🇳🇴 on the map) · □ at the stands: ice cream, a hot dog, a flag to wave'],
       ['House parties', 'In the living room at Haarklous plass 17A or in the flat you own: □ throws a party (□ again: the music, the guest list, invite friends, end it) · your guests get a 🎉 on the map · □ on the dance floor dances (✕ the next dance, left stick turns, ○ stops) · nothing in the flat changes: the party things go away after']
+    ]},
+    {id: 'glide', title: 'Paragliding from Grefsenkollen', items: [
+      ['Take-off', 'The windsock and green mat by the Grefsenkollen viewpoint (🪂 on the map): □ lays out the wing · ✕ / Space (or the stick forward) runs down the slope and the wing comes up · ○ / C packs up'],
+      ['Flying', '[[Left stick|A / D]]: shift your weight (a gentle turn) · [[L2 / R2|the right / left mouse button]]: the brakes, a sharper turn · [[stick back|S]]: both brakes (slower) · [[stick forward or R1|W or X]]: the speed bar · R3 / V: the view · [[right stick|mouse]]: look round'],
+      ['Lift', 'Thermals rise over sun-warmed places: look for birds circling and a shimmer · the wind up the hill holds you on the windward side · weaker in winter, gone at night'],
+      ['Landing', 'Disenjordet by Storo (◎ on the map): the closer to the red cross, the more points · hold ✕ / Space just before the ground to flare · landing anywhere else is safe; a roof or the treetops is a soft crash and you walk on']
+    ]},
+    {id: 'caches', title: 'Geocaching and A day in Oslo', items: [
+      ['Geocaching', 'The phone’s Geocaching app: the nearest caches, their hint and difficulty · ✕ makes one your target (the waypoint goes to its search circle) · the meter goes from freezing to burning hot as you get near · □ at the box opens it, ✕ signs the log'],
+      ['A day in Oslo', 'Mia’s story chain: a short stop at a time round the best places (the line at the top shows the stop and the way) · start, pause, skip a stop or leave it in the pause menu (A day in Oslo) or the phone’s Story app']
     ]},
     {id: 'cityplaces', title: 'Oslo S trains, Ullevaal, MUNCH, the Botanical garden, Akershus', items: [
       ['Trains (fast travel)', 'Walk into Oslo S (🚆 on the map) · □ at a ticket machine: choose a train (Vy local trains with your Ruter ticket, or Flytoget, fast with few stops) · □ at the gates under the board: ride · □ at a station sign in the city: ride back or on · ○ skips the ride · Flytoget to the airport: ✕ takes you back'],
@@ -13223,7 +13245,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     {id: 'taxi', icon: '🚕', label: 'Taxi', bg: '#ffe04d,#c9a400'},
     {id: 'rides', icon: '🛴', label: 'Rides', bg: '#7ad3ff,#2e86b8'},
     {id: 'licences', icon: '🪪', label: 'Licences', bg: '#c3c9d3,#7b8494'},
-    {id: 'fish', icon: '🎣', label: 'Fish log', bg: '#4fb38a,#1f6e52'}
+    {id: 'fish', icon: '🎣', label: 'Fish log', bg: '#4fb38a,#1f6e52'},
+    {id: 'caches', icon: '📦', label: 'Geocaching', bg: '#a1887f,#5d4037'},
+    {id: 'story', icon: '📖', label: 'A day in Oslo', bg: '#ffb74d,#e65100'}
   ];
   const FILTERS = [
     {id: 'none', name: 'Normal', css: ''},
@@ -13567,7 +13591,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (ui.app === 'camera' && app !== 'camera') H.unlock();
       ui.app = app;ui.view = view;ui.sel = 0;ui.act = 0;ui.osk = null;ui.msg = '';ui.confirm = null;ui.sig = '';screen.scrollTop = 0;
       if (app === 'map') {H.openMap();close();return;}
-      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
+      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish' || app === 'caches' || app === 'story') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
       if (app === 'camera') {const why = H.canCamera();if (why) {ui.app = 'home';say(why);return;}camS.held = true;H.lock();}
       if (app === 'photos') {data.fresh = 0;loadFeed();loadWeek();}
       if (app === 'week') loadWeek();
@@ -13824,10 +13848,12 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   // haarklous-fitness-v1, haarklous-pets-v1 (issue #260): your strength and stamina from the gyms (fitness.js); your dog (pets.js).
   // haarklous-winter-v1 (issue #251): winter sports in the north (best times for Korketrekkeren, the ski rounds, the biathlon; runs; day cards).
   // haarklous-busking-v1, haarklous-party-v1 (issue #258): busking on Karl Johan (best case, kr in all, songs); house parties thrown, dances.
+  // haarklous-caches-v1, haarklous-glide-v1, haarklous-story-v1 (issue #263): geocaches found (day, prizes); paraglider flights and
+  // the best landing; the story chain "A day in Oslo" (where you are, the chapters done, whether it was offered).
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
     'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-busking-v1', 'haarklous-party-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1',
-    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-cityplaces-v1', ...SETTINGS];
+    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-cityplaces-v1', 'haarklous-caches-v1', 'haarklous-glide-v1', 'haarklous-story-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -13851,6 +13877,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (k === 'haarklous-underground-v1') {const u = obj(t);if ((u.map && bitsSet(u.map)) || (u.hatches || []).length || (u.ducks || []).length) return true;continue;}
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
       if (k === 'haarklous-cityplaces-v1') {const c = obj(t);if (num(plain(c.trains).trips) + num(plain(c.pens).played) + num(plain(c.ghost).walks) + num(plain(c.munch).paintings) + (plain(c.garden).trees || []).length > 0) return true;continue;}// issue #254
+      if (k === 'haarklous-caches-v1') {if (Object.keys(plain(obj(t).f)).length) return true;continue;}// issue #263
+      if (k === 'haarklous-glide-v1') {if (num(obj(t).flights) > 0) return true;continue;}
+      if (k === 'haarklous-story-v1') {if ((obj(t).done || []).length) return true;continue;}
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
       if (k === 'haarklous-winter-v1') {if (Object.values(plain(obj(t).n)).some(n => num(n) > 0)) return true;continue;}// issue #251
@@ -13946,6 +13975,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // Ball courts and pub games (issue #256): ball-games.js and pub-games.js merge them (the better of each record).
     'haarklous-courts-v1': (a, b) => {const BG = (typeof window === 'undefined' ? globalThis : window).BallGames;return JSON.stringify(BG ? BG.merge(obj(a), obj(b)) : obj(b));},
     // Busking and house parties (issue #258): the bigger of each number.
+    'haarklous-caches-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Geocache;return M ? JSON.stringify(M.merge(a, b)) : b || a;},// issue #263
+    'haarklous-glide-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Paraglide;return M ? JSON.stringify(M.merge(a, b)) : b || a;},
+    'haarklous-story-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Story;return M ? JSON.stringify(M.merge(a, b)) : b || a;},
     'haarklous-busking-v1': (a, b) => {const x = obj(a), y = obj(b);return JSON.stringify({v: 1, best: Math.max(num(x.best), num(y.best)), kr: Math.max(num(x.kr), num(y.kr)), n: Math.max(num(x.n), num(y.n))});},
     'haarklous-party-v1': (a, b) => {const x = obj(a), y = obj(b);return JSON.stringify({v: 1, hosted: Math.max(num(x.hosted), num(y.hosted)), danced: Math.max(num(x.danced), num(y.danced))});},
     'haarklous-pubgames-v1': (a, b) => {const PG = (typeof window === 'undefined' ? globalThis : window).PubGames;return JSON.stringify(PG ? PG.merge(obj(a), obj(b)) : num(obj(b).played) > num(obj(a).played) ? obj(b) : obj(a));},
@@ -13982,6 +14014,14 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     for (const k of Object.keys(synced)) if (!(k in data) && KEYS.includes(k)) del.push(k);
     return {set, del};
   }
+  // At most `max` keys in one save (the server takes 40, cloud/src/progress-check.js): the rest go in the next save, which
+  // follows straight after (the keys are more than 40 since issue #263; a first save into an account can have them all).
+  const SAVE_KEYS = 40;
+  function batch({set, del}, max = SAVE_KEYS) {
+    const ks = Object.keys(set);if (ks.length + del.length <= max) return {set, del, more: false};
+    const s = {};for (const k of ks.slice(0, max)) s[k] = set[k];
+    return {set: s, del: del.slice(0, Math.max(0, max - Math.min(max, ks.length))), more: true};
+  }
 
   // ---------- The account's album: photos on the server ----------
   function accountAlbum(call) {
@@ -14015,7 +14055,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     async function save({keepalive = false} = {}) {
       if (!user || !meta || meta.user !== user.id || stopped) return;
       if (saving) return saving;
-      const data = collect(store), {set, del} = diff(data, meta.h);
+      const data = collect(store), {set, del, more} = batch(diff(data, meta.h));
       if (!Object.keys(set).length && !del.length) return;
       const body = {set, del};keepalive = keepalive && JSON.stringify(body).length < KEEPALIVE_MAX;
       saving = (async () => {
@@ -14023,6 +14063,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
           const r = await call('PUT', '/api/progress', body, {keepalive});
           for (const [k, v] of Object.entries(set)) meta.h[k] = hash(v);for (const k of del) delete meta.h[k];
           meta.at = r.at;write(META, meta);setStatus(`Progress saved to your account at ${clock()}.`);
+          if (more) setTimeout(() => {save();}, 300);// the rest of the keys
         } catch (e) {
           if (e.status === 401) {stopped = true;setStatus('Your login ran out – log in again to keep saving to your account.');}
           else setStatus(`Could not save to your account (${e.message}) – trying again soon.`);
@@ -14105,7 +14146,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     }
     return sync;
   }
-  return {KEYS, SETTINGS, START_MONEY, collect, apply, hasProgress, describe, merge, hashes, diff, hash, create, RULES};
+  return {KEYS, SETTINGS, START_MONEY, collect, apply, hasProgress, describe, merge, hashes, diff, batch, hash, create, RULES};
 });
 </script><script>/* Lobby voice chat: peer-to-peer WebRTC audio between the players in the lobby.
  * Everybody in the lobby hears everybody at full volume, wherever they are on the map (no distance fall-off).
@@ -27332,6 +27373,14 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {id: 'busker', icon: '🪗', name: 'Busker', how: 'Get 100 kr or more in your case in one song, busking at Egertorget on Karl Johan.', kr: 100, test: f => !!f.records.marks?.busker},
     {id: '17mai', icon: '🇳🇴', name: 'Hurra for 17. mai!', how: 'Wave a flag from the flag stand by the parade of children on Karl Johan for a minute (17 May, or My own conditions: 17 May).', kr: 100, test: f => !!f.records.marks?.['17mai']},
     {id: 'party', icon: '🎉', name: 'Host', how: 'Throw a house party in your living room (Haarklous plass 17A or the flat you own).', kr: 50, test: f => !!f.records.marks?.party},
+    // Geocaching, paragliding and the story chain (issue #263).
+    {id: 'cache-1', icon: '📦', name: 'Cache hunter', how: 'Find a geocache and sign its log (the phone’s Geocaching app has the hints).', kr: 50, test: f => !!f.records.marks?.['cache-1']},
+    {id: 'cache-10', icon: '🧭', name: 'Ten caches', how: 'Find and sign 10 geocaches around Oslo.', kr: 150, test: f => !!f.records.marks?.['cache-10']},
+    {id: 'cache-all', icon: '🗝️', name: 'Every cache', how: 'Find and sign every geocache on the map, from Fornebu to Østensjøvannet.', kr: 600, test: f => !!f.records.marks?.['cache-all']},
+    {id: 'glide-first', icon: '🪂', name: 'First flight', how: 'Fly a paraglider from Grefsenkollen and land.', kr: 80, test: f => !!f.records.marks?.['glide-first']},
+    {id: 'glide-target', icon: '🎯', name: 'On target', how: 'Land a paraglider on Disenjordet by Storo with 70 points or more (near the cross).', kr: 150, test: f => !!f.records.marks?.['glide-target']},
+    {id: 'glide-long', icon: '☁️', name: 'Five minutes up', how: 'Stay in the air for 5 minutes in a paraglider (use the thermals and the wind on the hill).', kr: 150, test: f => !!f.records.marks?.['glide-long']},
+    {id: 'story-day', icon: '📖', name: 'A day in Oslo', how: 'Finish the story chain: every stop of Mia’s day in Oslo (the pause menu or the phone’s Story app starts it).', kr: 200, test: f => !!f.records.marks?.['story-day']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
@@ -42203,6 +42252,1009 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     }
     const test = {start, end, menu, get mine() {return mine;}, shown, roomOf, hereRoom, dance, D, onFloor, save, parties};
     return {prompt, update, localState, afterPose, onDrop, poi, track, letIn, test, game: dance};
+  }
+  return {create};
+});
+</script><script>/* Geocaching (issue #263, idea 20): the pure rules, Node-tested in tests/caches.test.cjs.
+ * The caches themselves are data (caches-data.js, window.CACHES, made by tools/make-caches.cjs from the map data).
+ *   Geocache.decode(data) -> [{i, id, name, hint, x, s, yaw, kind 0 tree | 1 wall | 2 stones, D 1-5, prize kr}]
+ *   Geocache.zone(c) -> {x, s, r}: the search circle the phone and the map show (the box is somewhere inside it; harder caches
+ *     have a bigger circle and the box is further from its middle)
+ *   Geocache.warmth(d) -> {level 0-5, word, colour}: the phone's warm / cold meter for a distance to the box (m)
+ *   Geocache.KEY, fresh(), load(text), merge(a, b), sign(save, cache, ms) -> {ok, kr, badges}, badges(save, total), count(save)
+ *   Geocache.day(ms) (Oslo date as a day number), dateText(day)
+ *   Geocache.netPack(save, list) / netRead(text, n): the found caches as a short hex string of bits (st.sl.cf), so other players in
+ *     the lobby can be shown in a cache's log ("also found by"); nothing is kept on the server.
+ *   Geocache.finders(i, peers) -> names of the lobby players whose st.sl.cf has cache i
+ *   Geocache.nearest(list, x, s, save, n) -> the n nearest caches not found yet, with their distance to the zone's middle
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Geocache = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const KEY = 'haarklous-caches-v1', KINDS = ['tree', 'wall', 'stones'];
+  const hash = s => {let h = 2166136261;for (let i = 0; i < s.length; i++) {h ^= s.charCodeAt(i);h = Math.imul(h, 16777619);}return h >>> 0;};
+  function decode(data) {
+    const out = [];if (!data || !Array.isArray(data.p)) return out;
+    for (let i = 0; i * 6 < data.p.length; i++) {
+      const p = data.p.slice(i * 6, i * 6 + 6);
+      out.push({i, id: data.ids[i], name: data.names[i], hint: data.hints[i], x: p[0], s: p[1], yaw: p[2], kind: p[3], D: p[4], prize: p[5]});
+    }
+    return out;
+  }
+  // The search circle: radius 6 + 5 × difficulty (11-31 m); the box sits up to 60 % of the radius from its middle.
+  function zone(c) {
+    const r = 6 + 5 * c.D, h = hash(c.id), a = (h % 3600) / 3600 * 2 * Math.PI, d = r * .6 * (((h >>> 12) % 1000) / 1000);
+    return {x: Math.round((c.x + Math.cos(a) * d) * 10) / 10, s: Math.round((c.s + Math.sin(a) * d) * 10) / 10, r};
+  }
+  const WORDS = [['Freezing', '#4fc3f7'], ['Cold', '#81d4fa'], ['Cool', '#b0bec5'], ['Warm', '#ffb74d'], ['Hot', '#ff7043'], ['Burning hot!', '#e53935']];
+  function warmth(d) {
+    const level = d > 150 ? 0 : d > 80 ? 1 : d > 40 ? 2 : d > 18 ? 3 : d > 6 ? 4 : 5;
+    return {level, word: WORDS[level][0], colour: WORDS[level][1], k: Math.max(0, Math.min(1, 1 - d / 150))};
+  }
+  // ---------- Saves ----------
+  const fresh = () => ({v: 1, f: {}, kr: 0});
+  const num = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0;
+  function load(text) {
+    let o = null;try {o = JSON.parse(text || 'null');} catch (e) {o = null;}
+    const s = fresh();if (!o || typeof o !== 'object') return s;
+    for (const [k, v] of Object.entries(o.f && typeof o.f === 'object' ? o.f : {})) if (/^[a-z0-9]{1,24}$/.test(k) && num(v)) s.f[k] = num(v);
+    s.kr = num(o.kr);return s;
+  }
+  // Two copies (two browsers, the account): every cache either has found, the earlier day; the larger prize total.
+  function merge(a, b) {
+    const x = typeof a === 'string' ? load(a) : load(JSON.stringify(a)), y = typeof b === 'string' ? load(b) : load(JSON.stringify(b)), out = fresh();
+    for (const k of new Set([...Object.keys(x.f), ...Object.keys(y.f)])) out.f[k] = Math.min(x.f[k] || Infinity, y.f[k] || Infinity);
+    out.kr = Math.max(x.kr, y.kr);return out;
+  }
+  const count = save => Object.keys(save.f).length;
+  // The Oslo date (UTC + 1, or + 2 in summer: near enough for a log book) as a day number.
+  const day = ms => {const d = new Date(ms), y = d.getUTCFullYear(), summer = d >= Date.UTC(y, 2, 31 - (new Date(Date.UTC(y, 2, 31)).getUTCDay()), 1) && d < Date.UTC(y, 9, 31 - (new Date(Date.UTC(y, 9, 31)).getUTCDay()), 1);return Math.floor((ms + (summer ? 2 : 1) * 3600e3) / 864e5);};
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dateText = n => {const d = new Date(n * 864e5);return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;};
+  function badges(save, total) {const n = count(save), out = [];if (n >= 1) out.push('cache-1');if (n >= 10) out.push('cache-10');if (total && n >= total) out.push('cache-all');return out;}
+  // Signing the log: the first time pays the prize (if the box has one).
+  function sign(save, c, ms) {
+    if (save.f[c.id]) return {ok: false, kr: 0, badges: []};
+    save.f[c.id] = day(ms);const kr = c.prize || 0;save.kr += kr;return {ok: true, kr, badges: null};
+  }
+  // ---------- Online ----------
+  function netPack(save, list) {
+    let out = '';for (let i = 0; i < list.length; i += 4) {let v = 0;for (let b = 0; b < 4; b++) if (list[i + b] && save.f[list[i + b].id]) v |= 1 << b;out += v.toString(16);}
+    return out.replace(/0+$/, '');
+  }
+  function netRead(text, n) {
+    const set = new Set();if (typeof text !== 'string' || !/^[0-9a-f]{0,64}$/.test(text)) return set;
+    for (let k = 0; k < text.length; k++) {const v = parseInt(text[k], 16);for (let b = 0; b < 4; b++) if (v & (1 << b) && k * 4 + b < n) set.add(k * 4 + b);}
+    return set;
+  }
+  function finders(i, peers, n = 1e9) {
+    const out = [];for (const r of peers || []) {const st = r && r.st, cf = st && st.sl && st.sl.cf;if (cf && netRead(cf, n).has(i)) out.push(r.name || 'a player');}
+    return out;
+  }
+  function nearest(list, x, s, save, n = 10) {
+    return list.filter(c => !save.f[c.id]).map(c => {const z = zone(c);return {c, z, d: Math.hypot(z.x - x, z.s - s)};}).sort((a, b) => a.d - b.d).slice(0, n);
+  }
+  return {KEY, KINDS, decode, zone, warmth, fresh, load, merge, count, day, dateText, badges, sign, netPack, netRead, finders, nearest, hash};
+});
+</script><script>/* Generated by tools/make-caches.cjs (issue #263): the geocaches. Map data (c) OpenStreetMap contributors, ODbL 1.0.
+ * Local metres: x east, s south of Haarklous plass. p: per cache [x, s, yaw (the way the box faces), kind (0 tree, 1 wall,
+ * 2 stones), difficulty 1-5, prize kr]; ids, names and hints in the same order. */
+(function (root) {const data = {"ids":["torshovdalen","muselunden","myralokka","hallen","iladalen","birkelunden","olafryes","sofienberg","schous","nedrefoss","botanisk","toyenparken","kampen","vaterland","middelalder","sorenga","jordal","valerenga","kvaerner","sinsen","frydenberg","disenjordet","nydalen","grefsenview","grefsenkafe","trollvann","linderudkollen","kjelsas","grefsenplata","sognsvann","sognsvann2","holmenkapell","holmendammen","tryvann","frognerseteren","hovseter","lorttjern","monolitten","vigelandsbroen","frognerparken","slottsparken","hanshaugen","oscarshall","bygdoysjobad","huk","nansenparken","pelvikodden","langodden","paradisbukta","ekebergparken","ekebergsletta","gradmaling","ostensjo","lunden","veitvet","groruddammen","ulsrudvannet"],"names":["Torshovdalen","Muselunden","Myraløkka","Hallénparken","Iladalen park","Birkelunden","Olaf Ryes plass","Sofienbergparken","Schous plass","Nedre Foss","Botanisk hage","Tøyenparken","Kampen park","Vaterlandsparken","Middelalderparken","Sørenga","Jordal park","Vålerenga park","Kværnerparken","Sinsenparken","Frydenbergparken","Disenjordet","Nydalen","Grefsenkollen viewpoint","Grefsenkollen restaurant","Trollvann","Linderudkollen","Frysja, Kjelsås","Sverre Enevolds plass","Sognsvann, the south end","Sognsvann, the far side","Holmenkollen kapell","Holmendammen","Tryvannstårnet","Frognerseteren","Hovseterdalen","Lorttjern","Vigelandsparken, the Monolith","Vigelandsparken, the bridge","Frognerparken","Slottsparken","St. Hanshaugen","Oscarshall","Bygdøy sjøbad","Huk","Nansenparken (the old runway)","Pelvikodden","Langodden","Paradisbukta","Ekebergparken","Ekebergsletta","The 1864 stone, Ekeberg","Østensjøvannet","Lunden","Veitvetparken","Groruddammen","Ulsrudvannet"],"hints":["In the green valley below Torshov. A tree on the grass slope keeps it.","The disc golf park. Look at the foot of a tree, away from the baskets.","A quiet green park by the river at Sagene. Under a tree.","A little park between the old blocks. Roots and shade.","The long park by Akerselva at Ila. One tree hides more than leaves.","The square park with the old trees and the Sunday market. Low down by a trunk.","The heart of Grünerløkka. By a tree, not by the fountain.","The big lawn by the old church. Lie in the grass and look at the trees.","Table tennis and benches. The cache leans on a wall by the square.","You hear the falls. A small pile of stones by the river park.","The Botanical garden at Tøyen. Among the named trees, one has a secret.","The wide slope above Tøyen. A tree near the top of the hill.","On the rocky hill at Kampen. Stones on stones.","Where the river goes under the city. Against a wall by the park.","Oslo began here, a thousand years ago. Among the old stones.","The new park by the sea pool. A few stones in the park.","By Jordal Amfi and the skate park. A tree on the edge of the lawn.","Old wooden houses all round. Look under a tree in the park.","Down in the valley by the old works. A tree near the brook.","A small park at Sinsen. The tree by the path.","The water mirror in the new blocks. Look along a wall.","The big open field by Storo, where the paragliders land. A tree at its edge.","Between the glass offices by the river. A tree in the little park.","Oslo at your feet. A few stones near the bare rock with the view.","Waffles and a view. Against the dark timber wall of the old restaurant.","A small lake in the forest behind Grefsenkollen. A pile of stones above the shore.","The old ski jump in the woods. Climb up and look at the trees round it.","Where Akerselva starts its run to the sea, by the old factory town. Stones near the river.","A green square up at Grefsen. Under a tree.","Everyone walks round the lake. Start at the south end: stones near a grill place.","The north end of the lake, where the forest starts. A pile of stones off the path.","The dark timber chapel by the ski jump. Against a timber wall.","A small pond with ducks below Holmenkollen. A tree on the bank.","The highest point of Oslo. Stones near the foot of the tall tower.","Apple cake and a dragon-head roof. Against a wall of the old restaurant.","A green valley in the west. A tree by the open field.","Deep in Nordmarka, north of Sognsvann: a small tarn in the forest. Stones near the water. Bring good shoes.","Over a hundred people carved in one stone. A tree near the plateau.","The bridge with the statues, Sinnataggen too. A tree near its west end.","Oslo’s biggest park. A tree near the car park by the gate.","The King’s park, open to all. A tree on the slope below the palace.","A hill park with a view and a tower. A tree on the slope.","A little royal summer castle on Bygdøy. Stones in the grass near the castle.","Rocks and a bathing beach on Bygdøy. A pile of stones above the water.","The beaches at the south tip of Bygdøy. A tree on the big lawn.","Planes landed here until 1998. Stones in the park on the old runway.","A small beach at Fornebu. Stones above the sand.","A long point of rock on Snarøya. Stones near the end.","A nature reserve on Snarøya. A pile of stones above the bay.","Sculptures in the forest above the city. A tree near the museum.","Football and cricket fields. A tree on the edge of the field.","Here Norway was measured in 1864. Near the old stone.","A lake full of birds. Stones near its north end, away from the reeds.","A green corner in the east of the city. Under a tree.","A long park at Veitvet. A few stones by the path.","A pond at the far end of Groruddalen. Stones on the bank.","A forest lake with a beach in the south-east. Stones above the shore."],"p":[53,161.6,1.57,0,1,20,440.1,-400.4,1.57,0,2,0,-1107.9,135.7,1.57,0,1,0,-739.9,581.9,1.57,0,2,0,-1365.6,473.4,1.57,0,2,30,-953.9,1138.8,1.57,0,1,0,-1028.3,1492,1.57,0,1,20,-688.5,1509.4,1.57,0,2,0,-916,1739.7,-0.01,1,2,0,-1298,1606,0,2,3,40,-358.1,2115,1.57,0,2,40,74.5,1820.3,1.57,0,1,0,220,2318,0,2,3,0,-1077,2592.4,1.05,1,2,0,-734,3550,0,2,3,50,-1206,3751,0,2,2,0,392.6,2963.1,1.57,0,1,0,587.7,3279.5,1.57,0,2,0,921.7,3762.4,1.57,0,3,30,522,317.5,1.57,0,1,0,727.1,860.8,-0.96,1,2,0,629.6,-1055.7,1.57,0,1,0,-626.8,-1399.3,1.57,0,2,0,1317,-2249,0,2,2,60,1513.3,-2513.4,2.17,1,2,0,1802,-2751.8,0.53,2,3,40,2083.8,-3877.8,1.57,0,4,80,-60,-3300,0,2,3,0,582.8,-2047.9,1.57,0,2,0,-2939,-3755,0,2,1,20,-2809,-4836,0,2,3,40,-5815.3,-3263.3,3,1,2,0,-5331.8,-1102.8,1.57,0,2,0,-5998.4,-5390.4,-2.57,2,3,50,-5533.9,-4601.9,-1.48,1,3,50,-7142.6,-1509.8,1.57,0,2,0,-3896.3,-6326.1,0.14,2,5,100,-4267,1060.2,1.57,0,2,30,-4143.4,1142.4,1.57,0,2,0,-3922.8,857,1.57,0,1,0,-2486,2075.4,1.57,0,2,30,-2023.4,1124,1.57,0,2,0,-4706.9,2913,0.91,2,3,50,-6153.8,2925.7,0.37,2,3,0,-5627,4481.2,1.57,0,2,30,-8929,4437,0,2,2,0,-7954,5363,0,2,3,0,-9666,5818,0,2,4,60,-10025.1,6865.4,0.86,2,4,80,-949.8,4224.6,1.57,0,2,30,368.2,4630.8,1.57,0,1,0,-385,4414,0,2,3,40,2923,4520.9,3.11,2,3,50,2581.2,2331.6,1.57,0,1,0,4009,-568,0,2,1,0,5504,-2408.4,3.01,2,3,40,4803,5383.9,-3.14,2,3,0]};if (typeof module === 'object' && module.exports) module.exports = data;else root.CACHES = data;})(typeof window === 'undefined' ? globalThis : window);
+</script><script>/* Geocaching (issue #263, idea 20): small boxes hidden all over the map (caches-data.js, rules in geocache.js).
+ *   - The phone's Geocaching app lists the nearest caches you have not found: name, difficulty, distance, the hint; ✕ on one sets it
+ *     as your target and the waypoint to its search circle. Near the target a warm / cold meter shows how close you are to the box
+ *     (a line at the top of the screen, and the first row of the app).
+ *   - The box (an olive ammo can, at the foot of a tree, against a wall or under a little pile of stones) is built only within
+ *     60 m of you and dropped beyond 90 m: one mesh of a shared geometry (one draw call).
+ *   - □ at the box opens it: the log book (your name and the date once you sign it, and who in your lobby has found it: their
+ *     st.sl.cf, nothing on the server); ✕ signs it, some boxes hold a small prize (kroner). Badges at 1, 10 and all caches.
+ *   - The big map shows each cache's search circle (📦, brown; green once found) with a legend line.
+ * Saved: haarklous-caches-v1 (Geocache.load / merge; in game-progress.js KEYS).
+ * GameCaches.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, phoneItems, phoneTitle, hud, test}
+ *   ctx: {T, world, audio, notice, earn, markBadge, menu, player, store, peers(), myName(), waypoint(x, s), root}
+ * GameCaches.bake(T, parts) -> one BufferGeometry with vertex colours from [{geo, color, m (Matrix4)}] (also used by the paraglider).
+ */
+(function (root, factory) {
+  root.GameCaches = factory(root);
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const BUILD = 60, FREE = 90, OPEN = 1.7, HUNT = 220;
+  // Several small geometries in one (non-indexed, positions + normals + colours); the inputs are disposed.
+  function bake(T, parts) {
+    let n = 0;const gs = parts.map(p => {const g = (p.geo.index ? p.geo.toNonIndexed() : p.geo.clone());if (p.m) g.applyMatrix4(p.m);p.geo.dispose();n += g.attributes.position.count;return {g, c: new T.Color(p.color)};});
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);let o = 0;
+    for (const {g, c} of gs) {
+      const P = g.attributes.position, N = g.attributes.normal;
+      for (let i = 0; i < P.count; i++, o++) {pos[o * 3] = P.getX(i);pos[o * 3 + 1] = P.getY(i);pos[o * 3 + 2] = P.getZ(i);if (N) {nor[o * 3] = N.getX(i);nor[o * 3 + 1] = N.getY(i);nor[o * 3 + 2] = N.getZ(i);}col[o * 3] = c.r;col[o * 3 + 1] = c.g;col[o * 3 + 2] = c.b;}
+      g.dispose();
+    }
+    const out = new T.BufferGeometry();out.setAttribute('position', new T.BufferAttribute(pos, 3));out.setAttribute('normal', new T.BufferAttribute(nor, 3));out.setAttribute('color', new T.BufferAttribute(col, 3));
+    out.computeBoundingSphere();return out;
+  }
+  function create(ctx) {
+    const G = root.Geocache, data = root.CACHES;if (!G || !data) return null;
+    const {T, world} = ctx, geo = world.geoNear, list = G.decode(data), zones = list.map(G.zone);
+    const store = ctx.store || (typeof localStorage !== 'undefined' ? localStorage : null);
+    let save = G.load(store && store.getItem(G.KEY));
+    const persist = () => {try {if (store) store.setItem(G.KEY, JSON.stringify(save));} catch (e) {/* private mode */}};
+    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    // ---------- The box: three shared geometries (by a tree / against a wall / under stones), one material ----------
+    let kit = null;
+    function boxKit() {
+      if (kit) return kit;
+      const M = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+      const can = (lean) => [
+        {geo: new T.BoxGeometry(.3, .17, .15), color: 0x556b2f, m: M(0, .085, 0, lean, 0, 0)},
+        {geo: new T.BoxGeometry(.31, .03, .16), color: 0x4a5d28, m: M(0, .18, 0, lean, 0, 0)},
+        {geo: new T.BoxGeometry(.1, .02, .03), color: 0x2b2b2b, m: M(0, .2, 0, lean, 0, 0)},
+        {geo: new T.PlaneGeometry(.12, .07), color: 0xf2ead2, m: M(0, .1, .0755, lean, 0, 0)}
+      ];
+      const stones = [];for (let i = 0; i < 6; i++) {const a = i * 1.2, r = .14 + (i % 3) * .05;stones.push({geo: new T.DodecahedronGeometry(.09 + (i % 2) * .04, 0), color: [0x8d8a83, 0x7a776f, 0x9b978e][i % 3], m: M(Math.cos(a) * r, .05 + (i % 2) * .09, Math.sin(a) * r * .7, i, i * .7, 0, 1, .7, 1)});}
+      kit = {mat: new T.MeshStandardMaterial({vertexColors: true, roughness: .85}), geos: [bake(T, can(0)), bake(T, can(-.12)), bake(T, [...can(0), ...stones])]};
+      return kit;
+    }
+    const built = new Map();// cache index -> mesh
+    function build(c) {
+      const K = boxKit(), m = new T.Mesh(K.geos[c.kind] || K.geos[0], K.mat);
+      // the box faces away from the tree / the wall; against a wall it stands 0.1 m out
+      m.position.set(c.x, ground(c.x, c.s) + .01, c.s);m.rotation.y = c.yaw;m.castShadow = false;m.receiveShadow = true;m.name = 'Geocache ' + c.id;
+      geo.add(m);m.updateMatrixWorld(true);built.set(c.i, m);
+    }
+    function drop(i) {const m = built.get(i);if (!m) return;m.removeFromParent();built.delete(i);}
+    // ---------- Where you are ----------
+    const here = () => {const p = ctx.player;return world.toLocal(p.x, p.z);};
+    let target = -1, checkT = 0, hudEl = null, hudSig = '';
+    function update(dt) {
+      if ((checkT -= dt) > 0) return;checkT = .5;
+      const l = here();
+      for (const c of list) {const d = Math.hypot(c.x - l.x, c.s - l.s);if (d < BUILD && !built.has(c.i)) build(c);else if (d > FREE && built.has(c.i)) drop(c.i);}
+      renderHud(l);
+    }
+    // The line at the top of the screen while you hunt a cache (within 220 m of its circle).
+    function renderHud(l) {
+      if (!hudEl && typeof document !== 'undefined' && ctx.root) {
+        hudEl = document.createElement('div');hudEl.id = 'cacheHud';hudEl.hidden = true;ctx.root.append(hudEl);
+        const css = document.createElement('style');css.textContent = '#cacheHud{position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:5px 12px;border-radius:9px;background:var(--card,rgba(18,22,28,.84));color:#fff;font:13px system-ui,Segoe UI,Arial,sans-serif;pointer-events:none;display:flex;gap:8px;align-items:center;z-index:3;white-space:nowrap}#cacheHud[hidden]{display:none}#cacheHud i{display:inline-block;width:90px;height:7px;border-radius:4px;background:#ffffff22;overflow:hidden}#cacheHud i u{display:block;height:100%}.hp-camera #cacheHud{visibility:hidden}';document.head.append(css);
+      }
+      if (!hudEl) return;
+      const h = hud(l), sig = h ? h.text + h.k + h.colour : '';if (sig === hudSig) return;hudSig = sig;
+      hudEl.hidden = !h;if (h) hudEl.innerHTML = `📦 ${esc(h.name)} <i><u style="width:${Math.round(h.k * 100)}%;background:${h.colour}"></u></i> <b style="color:${h.colour}">${h.word}</b> <small>${h.text}</small>`;
+    }
+    const esc = t => String(t).replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
+    function hud(l = here()) {
+      const c = list[target];if (!c || save.f[c.id]) return null;const z = zones[c.i], dz = Math.hypot(z.x - l.x, z.s - l.s);if (dz > HUNT + z.r) return null;
+      const w = G.warmth(Math.hypot(c.x - l.x, c.s - l.s));return {name: c.name, word: w.word, colour: w.colour, k: w.k, level: w.level, text: dz > z.r ? `${Math.round(dz - z.r)} m to the circle` : 'in the circle: look round'};
+    }
+    // ---------- Opening a box ----------
+    function nearBox() {
+      const p = ctx.player;if (p.mode !== 'foot') return null;const l = here();let best = null, bd = OPEN;
+      for (const i of built.keys()) {const c = list[i], d = Math.hypot(c.x - l.x, c.s - l.s);if (d < bd && Math.abs(ground(c.x, c.s) - p.feet) < 2.5) {bd = d;best = c;}}
+      return best;
+    }
+    function prompt() {const c = nearBox();if (!c) return null;return {text: `📦 A geocache! ${c.name} · □ Open it`, act: () => openLog(c)};}
+    function openLog(c) {
+      if (ctx.audio) ctx.audio.sfx('click');
+      const others = () => G.finders(c.i, ctx.peers ? ctx.peers() : [], list.length);
+      const note = () => {
+        const mine = save.f[c.id], o = others();
+        return `${['At the foot of a tree', 'Against a wall', 'Under a pile of stones'][c.kind]} · difficulty ${'★'.repeat(c.D)}${'☆'.repeat(5 - c.D)} · ${c.prize ? (mine ? 'the prize is taken' : `a small prize inside (${c.prize} kr)`) : 'no prize, just the log'}<br>`
+          + `📓 The log: ${mine ? `<b>${esc(ctx.myName ? ctx.myName() : 'You')}</b> · ${G.dateText(mine)}` : 'not signed by you yet'}${o.length ? `<br>Also found by (your lobby): ${o.map(esc).join(', ')}` : ''}`;
+      };
+      const items = () => save.f[c.id] ? [{label: '✔ Close the box and put it back', act: () => {}}] : [{label: '✍️ Sign the log', sub: 'Your name and today’s date', act: () => signIt(c)}, {label: 'Close the box', act: () => {}}];
+      ctx.menu.show({title: () => `📦 ${c.name}`, note, items});
+    }
+    function signIt(c) {
+      const r = G.sign(save, c, Date.now());if (!r.ok) return;persist();
+      const n = G.count(save);if (target === c.i) target = -1;
+      if (r.kr && ctx.earn) ctx.earn(r.kr, `A prize in the geocache at ${c.name}`);
+      if (ctx.audio) ctx.audio.sfx('coin');
+      ctx.notice(`📦 You signed the log at ${c.name}! ${n} of ${list.length} caches found.${r.kr ? ` Inside: ${r.kr} kr.` : ''}`, 6);
+      for (const b of G.badges(save, list.length)) if (ctx.markBadge) ctx.markBadge(b);
+    }
+    // ---------- The phone app ----------
+    function setTarget(c) {
+      target = c.i;const z = zones[c.i];if (ctx.waypoint) ctx.waypoint(z.x, z.s);
+      ctx.notice(`📦 Target: ${c.name} (difficulty ${c.D}). The waypoint shows its search circle; the box is somewhere inside it. Hint: ${c.hint}`, 8);
+    }
+    function phoneItems() {
+      const l = here(), items = [], h = hud(l), dist = d => d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`;
+      if (h) items.push({text: `<b style="color:${h.colour}">${h.word}</b> · ${esc(h.name)}`, sub: h.text, keep: true, act: () => {}});
+      else if (list[target] && !save.f[list[target].id]) {const c = list[target], z = zones[c.i];items.push({text: `🎯 ${esc(c.name)}`, sub: `${dist(Math.hypot(z.x - l.x, z.s - l.s))} · ✕ the waypoint again`, act: () => setTarget(c)});}
+      for (const e of G.nearest(list, l.x, l.s, save, 10)) items.push({text: `📦 ${esc(e.c.name)} · ${dist(e.d)}`, sub: `${'★'.repeat(e.c.D)}${e.c.prize ? ' · a prize inside' : ''} · ${esc(e.c.hint)}`, act: () => setTarget(e.c)});
+      if (!items.length) items.push({text: 'You have found every cache! 🏆', off: true, act: () => {}});
+      items.push({text: 'Close', act: () => {}});
+      return items;
+    }
+    const phoneTitle = () => `📦 Geocaching · ${G.count(save)} of ${list.length} found`;
+    // ---------- The map ----------
+    function poi() {
+      legend();
+      return list.map(c => {
+        const z = zones[c.i], got = !!save.f[c.id];
+        return {x: z.x, s: z.s, color: got ? '#43a047' : '#8d6e63', label: c.name, zoomLabel: 4, glyph: '📦', info: [`Geocache: ${c.name}${got ? ' · found ✔' : ''}`, `Difficulty ${c.D} of 5 · the box is within ${z.r} m of here`, c.hint]};
+      });
+    }
+    function legend() {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.cache-legend')) return;
+      const s = document.createElement('span');s.className = 'cache-legend';s.innerHTML = '<i class="lg" style="background:#8d6e63"></i>Geocaches (📦): a hidden box near each; the phone’s Geocaching app has the hints (green: found)';box.insertBefore(s, box.querySelector('small'));
+    }
+    // ---------- Online: what you have found (for the logs of the others) ----------
+    const localState = () => {const cf = G.netPack(save, list);return cf ? {cf} : null;};
+    return {prompt, update, localState, afterPose() {}, onDrop() {}, poi, phoneItems, phoneTitle, hud, get save() {return save;},
+      test: {list, zones, built, openLog, signIt, setTarget, get target() {return target;}, reset() {save = G.fresh();persist();}, nearBox}};
+  }
+  return {create, bake};
+});
+</script><script>/* Paragliding from Grefsenkollen (issue #263, idea 30): the pure flight model, Node-tested in tests/paraglide.test.cjs.
+ * A forgiving school wing: trim 38 km/h (10.5 m/s) with 1.1 m/s sink (a glide of about 9.5), the speed bar to 50 km/h (more
+ * sink), the brakes slow it to 26 km/h; one brake (or the weight shift) banks and turns it; both brakes all the way just before
+ * the ground is the flare (the speed becomes lift for about 1.5 s, then the wing stalls gently and sinks at 2.2 m/s, slow enough to land softly; it never spins).
+ * Lift: thermals (columns of warm rising air over sun-warmed places, leaning with the wind, weak at night and in winter) and
+ * ridge lift (wind blowing up a slope rises with it: the wind times the slope of the ground, fading with the height above it).
+ *   Paraglide.P                 the wing's numbers
+ *   Paraglide.LAUNCH, TARGET     the take-off at the Grefsenkollen viewpoint and the landing target on Disenjordet by Storo (local m)
+ *   Paraglide.THERMALS           [{name, x, s, r, w}]: the sun-warmed places between the hill and Storo (local m, m/s at full sun)
+ *   Paraglide.sunPower({season, day, overcast}) -> 0..1 (how strong the thermals are now)
+ *   Paraglide.thermalLift(T, x, s, agl, wind, power) -> m/s (wind {x, s} in local m/s; the column drifts downwind as it rises)
+ *   Paraglide.ridgeLift(wind, grad, agl) -> m/s (grad = the ground's slope {x, s}: metres up per metre)
+ *   Paraglide.Glider({x, y, z, yaw}) -> {state 'stand' | 'run' | 'fly' | 'landed' | 'crashed', pos, vel, yaw, V (air speed),
+ *     bank, inflate 0..1, agl, landing ('soft' | 'hard'), why ('building' | 'trees'), flareT, start(), update(dt, inp, env) -> event}
+ *     inp: {shift -1..1 (weight shift), bl, br 0..1 (left / right brake), bar 0..1 (speed bar), flare (both brakes, all the way),
+ *     abort}; env: {ground(x, z), wind {x, z} (world m/s), lift(x, y, z) m/s, blocked(x, y, z) -> bool, canopy(x, z) -> m (trees)}
+ *     events: 'run', 'inflate', 'takeoff', 'land', 'crash', 'abort'. World frame: yaw 0 faces -z (like the player's).
+ *   Paraglide.score(d) -> points for a landing d metres from the target (100 at the cross, 0 from 30 m)
+ *   Paraglide.netPack(g) / netRead(a): the wing for the others in the lobby (st.sl.pg = [yaw, bank, state, inflate])
+ *   Paraglide.KEY, load(text), merge(a, b): saved flights (haarklous-glide-v1)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Paraglide = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const G = 9.81;
+  const P = {trim: 10.5, sinkTrim: 1.1, bar: 14, sinkBar: 2.1, slow: 7.2, sinkSlow: 1.35, stallV: 6, sinkStall: 2.2, maxBank: .62, bankRate: 1.3,
+    accel: 1.8, runV: 7.6, runAccel: 3.4, inflateS: 1.1, takeoffV: 6.6, flareS: 1.5, softVy: 2.4, softGs: 9};
+  // Local metres: x east, s south of Haarklous plass. The viewpoint rock (game-grefsen.js VIEW: 1308.6, -2245.1, looking 248°).
+  const LAUNCH = {x: 1305.6, s: -2249.1, heading: 248, name: 'Grefsenkollen viewpoint'};
+  const TARGET = {x: 656, s: -1044, name: 'Disenjordet, by Storo', r: 30};
+  const THERMALS = [
+    {name: 'Grefsenkollen car park', x: 1514, s: -2320, r: 34, w: 2.6},
+    {name: 'Grefsen stadion', x: 450, s: -2654, r: 45, w: 2},
+    {name: 'Kjelsåsmyra pitches', x: 656, s: -3113, r: 40, w: 1.6},
+    {name: 'Storo senter', x: -60, s: -1077, r: 50, w: 2.4},
+    {name: 'Disenjordet', x: 700, s: -1100, r: 48, w: 1.5},
+    {name: 'Nydalen', x: -500, s: -1500, r: 50, w: 2.1},
+    {name: 'Grefsen platå', x: 700, s: -2000, r: 42, w: 1.8},
+    {name: 'Sinsenkrysset', x: 372, s: -300, r: 45, w: 1.9}
+  ];
+  const SEASON = {summer: 1, spring: .85, may17: .9, autumn: .55, winter: .22, christmas: .2};
+  function sunPower({season = 'summer', day = 1, overcast = 0} = {}) {
+    const s = SEASON[season] ?? .6;return Math.max(.06, Math.min(1, s * (.12 + .88 * Math.max(0, Math.min(1, day))) * (1 - .45 * Math.max(0, Math.min(1, overcast)))));
+  }
+  // A thermal: a column (Gaussian, radius r) that leans downwind as it rises (about wind / 2.5 metres sideways a metre up),
+  // full strength from 30 m to 500 m above the ground, then fading to nothing at 900 m; a ring of light sink round it.
+  function thermalLift(T, x, s, agl, wind, power) {
+    const up = Math.max(0, agl), lean = up / 2.5 / Math.max(1, T.w * power + .5);
+    const cx = T.x + (wind ? wind.x : 0) * lean, cs = T.s + (wind ? wind.s : 0) * lean, d = Math.hypot(x - cx, s - cs);
+    const h = up < 30 ? .4 + .6 * up / 30 : up < 500 ? 1 : up < 900 ? 1 - (up - 500) / 400 : 0;
+    const k = d / T.r;return T.w * power * h * (Math.exp(-k * k) - .18 * Math.exp(-(k - 1.8) * (k - 1.8)));
+  }
+  // Ridge lift: the air the wind pushes up the slope (wind · slope), strongest near the ground; sink on the lee side is gentler.
+  function ridgeLift(wind, grad, agl) {
+    const v = (wind.x * grad.x + wind.s * grad.s), fade = Math.exp(-Math.max(0, agl) / 140);
+    return Math.max(-1.2, Math.min(3.2, (v > 0 ? 1.1 * v : .5 * v) * fade));
+  }
+  // The sink at an air speed (the wing's polar: slow 7.2 → 1.35, trim 10.5 → 1.1, bar 14 → 2.1 m/s).
+  function sinkAt(V) {
+    if (V <= P.slow) return P.sinkSlow + (P.slow - V) * .9;
+    if (V <= P.trim) return P.sinkSlow + (P.sinkTrim - P.sinkSlow) * (V - P.slow) / (P.trim - P.slow);
+    return P.sinkTrim + (P.sinkBar - P.sinkTrim) * Math.pow((V - P.trim) / (P.bar - P.trim), 1.4);
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  class Glider {
+    constructor({x, y, z, yaw}) {
+      this.state = 'stand';this.pos = {x, y, z};this.vel = {x: 0, y: 0, z: 0};this.yaw = yaw;this.V = 0;this.bank = 0;this.inflate = 0;
+      this.run = 0;this.runT = 0;this.flareT = 0;this.agl = 0;this.landing = null;this.why = null;this.t = 0;this.maxAgl = 0;this.dist = 0;
+    }
+    start() {if (this.state !== 'stand') return false;this.state = 'run';this.runT = 0;return true;}
+    get fwd() {return {x: -Math.sin(this.yaw), z: -Math.cos(this.yaw)};}
+    update(dt, inp, env) {
+      if (this.state === 'landed' || this.state === 'crashed' || this.state === 'stand') return null;
+      const f = this.fwd, w = env.wind || {x: 0, z: 0};this.t += dt;
+      if (this.state === 'run') {
+        if (inp.abort && this.inflate < .9) {this.state = 'stand';this.run = 0;this.inflate = 0;return 'abort';}
+        this.runT += dt;const was = this.inflate;this.inflate = Math.min(1, this.inflate + dt / P.inflateS);
+        this.run = Math.min(P.runV, this.run + P.runAccel * dt);
+        // the turn on the run: a little, with the stick
+        this.yaw -= (inp.shift || 0) * .35 * dt;
+        this.pos.x += f.x * this.run * dt;this.pos.z += f.z * this.run * dt;
+        const g = env.ground(this.pos.x, this.pos.z), headwind = -(w.x * f.x + w.z * f.z), air = this.run + Math.max(0, headwind) * this.inflate;
+        this.pos.y = g;this.agl = 0;this.vel = {x: f.x * this.run, y: 0, z: f.z * this.run};
+        if (was < 1 && this.inflate >= 1) return 'inflate';
+        // airborne: fast enough through the air with the wing up, or (forgiving) after 3.5 s of running anyway
+        if ((this.inflate >= 1 && air >= P.takeoffV) || this.runT > 3.5) {this.state = 'fly';this.V = Math.max(P.slow + .8, air + 1.2);this.pos.y = g + .25;return 'takeoff';}
+        return null;
+      }
+      // ---- Flying ----
+      let bl = clamp(inp.bl || 0, 0, 1), br = clamp(inp.br || 0, 0, 1);if (inp.flare) bl = br = 1;
+      const b = (bl + br) / 2, bar = b > .05 ? 0 : clamp(inp.bar || 0, 0, 1);
+      let Vt = bar > 0 ? P.trim + (P.bar - P.trim) * bar : P.trim + (P.slow - P.trim) * Math.min(1, b / .8);
+      let flareLift = 0;
+      if (b > .85) {
+        this.flareT += dt;
+        if (this.flareT < P.flareS) flareLift = Math.min(sinkAt(this.V) + .2, Math.max(0, this.V - P.slow) * 1.15 + .6);// the speed turns into lift (the sink stops)
+        else Vt = P.stallV;
+      } else this.flareT = Math.max(0, this.flareT - dt * 2);
+      this.V += clamp(Vt - this.V, -P.accel * 1.6 * dt, P.accel * dt);
+      const want = clamp((inp.shift || 0) * .42 + (br - bl) * .62, -P.maxBank, P.maxBank);
+      this.bank += clamp(want - this.bank, -P.bankRate * dt, P.bankRate * dt);
+      this.yaw -= G * Math.tan(this.bank) / Math.max(4, this.V) * dt;
+      let sink = sinkAt(this.V) / Math.pow(Math.cos(this.bank), 1.5);
+      if (this.flareT >= P.flareS && b > .85) sink = P.sinkStall;
+      const lift = env.lift ? env.lift(this.pos.x, this.pos.y, this.pos.z) : 0;
+      const F = this.fwd;
+      this.vel = {x: F.x * this.V + w.x, y: -sink + lift + flareLift, z: F.z * this.V + w.z};
+      const ox = this.pos.x, oz = this.pos.z;
+      this.pos.x += this.vel.x * dt;this.pos.y += this.vel.y * dt;this.pos.z += this.vel.z * dt;this.dist += Math.hypot(this.pos.x - ox, this.pos.z - oz);
+      const g = env.ground(this.pos.x, this.pos.z);this.agl = this.pos.y - g;this.maxAgl = Math.max(this.maxAgl, this.agl);
+      // a building or the trees: a soft crash (you are put down beside it)
+      if (env.blocked && env.blocked(this.pos.x, this.pos.y, this.pos.z)) {this.state = 'crashed';this.why = 'building';return 'crash';}
+      const top = env.canopy ? env.canopy(this.pos.x, this.pos.z) : 0;
+      if (top > 0 && this.agl < top - 1) {this.state = 'crashed';this.why = 'trees';this.pos.y = g;return 'crash';}
+      if (this.agl <= 0) {
+        const gs = Math.hypot(this.vel.x, this.vel.z), down = -this.vel.y;
+        this.pos.y = g;this.agl = 0;this.state = 'landed';this.landing = down < P.softVy && gs < P.softGs ? 'soft' : 'hard';this.touch = {down, gs};
+        return 'land';
+      }
+      return null;
+    }
+  }
+  const score = d => d >= 30 ? 0 : Math.round(100 * (1 - d / 30) * (1 - d / 30));
+  const netPack = g => [Math.round(g.yaw * 100), Math.round(g.bank * 100), g.state === 'run' ? 1 : g.state === 'fly' ? 2 : 0, Math.round(g.inflate * 10)];
+  function netRead(a) {
+    if (!Array.isArray(a) || a.length < 4) return null;const n = a.map(Number);if (!n.every(Number.isFinite)) return null;
+    return {yaw: n[0] / 100, bank: clamp(n[1] / 100, -1, 1), state: n[2] === 1 ? 'run' : n[2] === 2 ? 'fly' : 'stand', inflate: clamp(n[3] / 10, 0, 1)};
+  }
+  // ---------- Saves: {v, flights, landings (on the field), best (points), longest (s in the air), high (m above the launch)} ----------
+  const KEY = 'haarklous-glide-v1', fresh = () => ({v: 1, flights: 0, landings: 0, best: 0, longest: 0, high: 0});
+  const num = v => Number.isFinite(+v) && +v > 0 ? +v : 0;
+  function load(text) {let o = null;try {o = JSON.parse(text || 'null');} catch (e) {o = null;}const s = fresh();if (o && typeof o === 'object') for (const k of Object.keys(s)) if (k !== 'v') s[k] = num(o[k]);return s;}
+  function merge(a, b) {const x = load(typeof a === 'string' ? a : JSON.stringify(a)), y = load(typeof b === 'string' ? b : JSON.stringify(b)), o = fresh();for (const k of Object.keys(o)) if (k !== 'v') o[k] = Math.max(x[k], y[k]);return o;}
+  return {P, LAUNCH, TARGET, THERMALS, sunPower, thermalLift, ridgeLift, sinkAt, Glider, score, netPack, netRead, KEY, fresh, load, merge};
+});
+</script><script>/* Paragliding from Grefsenkollen down to Storo (issue #263, idea 30). The flight model is paraglide.js (pure, Node-tested).
+ *   - The take-off: the Grefsenkollen viewpoint (the rock with the view, game-grefsen.js), a windsock and a green launch mat beside
+ *     it; □ there lays out the wing, ✕ (or the stick forward) runs, the wing comes up over your head and you lift off down the
+ *     slope. The tuning tent and the street-race finish at the car park are 200 m away and not in the way.
+ *   - Flying: the left stick left / right shifts your weight (a gentle turn), L2 / R2 pull the left / right brake (a sharper turn),
+ *     the stick back pulls both (slower), the stick forward or R1 is the speed bar (faster, more sink), hold ✕ near the ground to
+ *     flare. Thermals rise over sun-warmed places (birds circle in them and the air shimmers), the wind pushed up the hill gives
+ *     ridge lift; both come from the real wind (the game's weather and Conditions) and the season and the time of day.
+ *   - The landing field is Disenjordet, the big open park just east of Storo: a target with rings (points for landing near the
+ *     cross) and a windsock. Landing anywhere else is allowed and safe. Flying into a roof or the treetops is a soft crash: you
+ *     are put down on the ground beside it and walk away (the walk of shame); you never get stuck.
+ *   - Others see your wing above your figure (st.sl.pg); the wing is one mesh.
+ *   - Built near: the launch within 450 m, the landing field within 1.2 km (and all the flight), the thermals' birds and shimmer
+ *     (one InstancedMesh, one Points) within 3 km of the hill or while you fly. No lights: the wing glows a little at night.
+ * GameParaglide.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, game, test}
+ *   ctx: {T, world, scene, audio, notice, earn, markBadge, player, store, startMinigame, clip(near, far), wind() (world m/s),
+ *     cond() (seasons.cond), light() (light.state), groundAt(x, z), hits(x, z, y0, y1), safe(x, z) -> {x, z, y} | null,
+ *     greenery(x, z), slot(), sens() -> {pad, mouse}, root}
+ */
+(function (root, factory) {
+  root.GameParaglide = factory(root);
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const LAUNCH_BUILD = 450, LAUNCH_FREE = 600, FIELD_BUILD = 1200, FIELD_FREE = 1500, SKY_BUILD = 3000, SKY_FREE = 3800;
+  const COLORS = [0xe53935, 0x1e88e5, 0x43a047, 0xfb8c00, 0x8e24aa, 0x00897b, 0xd81b60, 0x546e7a, 0xfdd835, 0x263238, 0x6d4c41, 0xffffff];
+  // The wing (one mesh): 16 cells on an arc 11 m wide, the lines and the risers down to the harness (origin: the pilot's feet).
+  const wingGeos = new Map();
+  function wingGeo(T, slot) {
+    const key = ((slot % 12) + 12) % 12;if (wingGeos.has(key)) return wingGeos.get(key);
+    const bake = root.GameCaches.bake, parts = [], R = 5.8, H = 7.6, N = 16, half = .95, colour = COLORS[key], white = 0xf5f5f0;
+    const q = new T.Quaternion(), M = (p, rz, s) => new T.Matrix4().compose(p, q.setFromEuler(new T.Euler(0, 0, rz)), s || new T.Vector3(1, 1, 1));
+    for (let i = 0; i < N; i++) {
+      const th = -half + (i + .5) / N * 2 * half, w = 2 * half * R / N + .02, c = 2.6 * (1 - .32 * th * th), t = .3 * (1 - .4 * Math.abs(th));
+      const p = new T.Vector3(R * Math.sin(th), H - R * (1 - Math.cos(th)), .1);
+      parts.push({geo: new T.BoxGeometry(w, t, c), color: i % 2 ? colour : (i % 4 === 0 ? white : colour), m: M(p, -th)});
+      parts.push({geo: new T.BoxGeometry(w * 1.01, t * .9, .12), color: 0x202428, m: M(p.clone().add(new T.Vector3(0, 0, -c / 2)), -th)});// the open leading edge
+      if (i % 2 === 0) for (const dz of [-c * .3, c * .3]) {
+        const a = new T.Vector3(p.x - Math.sin(th) * t / 2, p.y - Math.cos(th) * t / 2, p.z + dz), b = new T.Vector3(Math.sign(p.x) * .22, 1.25, dz > 0 ? .08 : -.04);
+        const len = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(.5), dir = a.clone().sub(b).normalize();
+        parts.push({geo: new T.BoxGeometry(.014, len, .014), color: 0xdddddd, m: new T.Matrix4().compose(mid, new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir), new T.Vector3(1, 1, 1))});
+      }
+    }
+    for (const sx of [-.22, .22]) parts.push({geo: new T.BoxGeometry(.03, .5, .03), color: 0x333333, m: M(new T.Vector3(sx, 1.25, 0), 0)});
+    const g = bake(T, parts);wingGeos.set(key, g);return g;
+  }
+  let wingMat = null;
+  const wingMaterial = T => wingMat || (wingMat = new T.MeshStandardMaterial({vertexColors: true, roughness: .6, side: T.DoubleSide, emissive: 0x222222, emissiveIntensity: 1}));
+  function makeWing(T, slot) {const m = new T.Mesh(wingGeo(T, slot), wingMaterial(T));m.castShadow = false;m.name = 'Paraglider wing';m.rotation.order = 'YXZ';return m;}
+  function poseWing(m, x, y, z, yaw, bank, inflate, pitch = 0) {
+    m.position.set(x, y, z);const k = Math.max(0, Math.min(1, inflate));
+    m.rotation.set(pitch + (1 - k) * 1.45, yaw, -bank);m.scale.set(1, .35 + .65 * k, 1);
+  }
+
+  function create(ctx) {
+    const PG = root.Paraglide;if (!PG || !root.GameCaches) return null;
+    const {T, world, scene} = ctx, geo = world.geoNear;
+    const toW = (x, s) => world.toWorld(x, s), L = PG.LAUNCH, TG = PG.TARGET;
+    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    const store = ctx.store || (typeof localStorage !== 'undefined' ? localStorage : null);
+    let save = PG.load(store && store.getItem(PG.KEY));
+    const persist = () => {try {if (store) store.setItem(PG.KEY, JSON.stringify(save));} catch (e) {/* private mode */}};
+    // The launch's frame: yaw from the compass heading (local: x east, s south; world through toWorld).
+    const LW = toW(L.x, L.s), headTo = toW(L.x + Math.sin(L.heading * Math.PI / 180) * 10, L.s - Math.cos(L.heading * Math.PI / 180) * 10);
+    const launchYaw = Math.atan2(-(headTo.x - LW.x), -(headTo.z - LW.z)), TW = toW(TG.x, TG.s);
+    const here = () => {const p = ctx.player;return world.toLocal(p.x, p.z);};
+    // ---------- Windsocks (shared) ----------
+    const sockMat = new T.MeshStandardMaterial({color: 0xff6d00, roughness: .7, emissive: 0x331100});
+    const sockGeo = (() => {const g = new T.ConeGeometry(.28, 1.6, 10, 1, true);g.rotateX(Math.PI / 2);g.translate(0, 0, .8);return g;})();
+    function windsock(x, s) {const s0 = new T.Mesh(sockGeo, sockMat);s0.position.set(x, ground(x, s) + 4.6, s);s0.name = 'Windsock';return s0;}
+    function aimSock(s0, k) {
+      const w = ctx.wind ? ctx.wind() : {x: 0, z: 0}, sp = Math.hypot(w.x, w.z), wl = world.toLocal(LW.x + w.x, LW.z + w.z), ll = world.toLocal(LW.x, LW.z);
+      s0.rotation.set(-Math.max(0, .9 - sp * .15), Math.atan2(wl.x - ll.x, wl.s - ll.s), 0);s0.scale.setScalar(.8 + .2 * k);
+    }
+    const pole = (x, s, parts) => parts.push({geo: new T.CylinderGeometry(.04, .05, 4.8, 6), color: 0x9e9e9e, m: new T.Matrix4().makeTranslation(x, ground(x, s) + 2.4, s)});
+    // ---------- The launch: a green mat, a sign, a windsock ----------
+    let launch = null;
+    function buildLaunch() {
+      const parts = [], fx = Math.sin(L.heading * Math.PI / 180), fs = -Math.cos(L.heading * Math.PI / 180), side = {x: -fs, s: fx};
+      // the mat: 3 x 7 m strips draped on the ground behind the run (6 cm up, no coplanar faces)
+      for (let i = 0; i < 7; i++) {const x = L.x - fx * (i - 1), s = L.s - fs * (i - 1);const g = new T.BoxGeometry(3.2, .04, 1.02);g.rotateY(Math.atan2(fx, fs));parts.push({geo: g, color: i % 2 ? 0x2e7d32 : 0x388e3c, m: new T.Matrix4().makeTranslation(x, ground(x, s) + .06, s)});}
+      const sx = L.x + side.x * 3.4, ss = L.s + side.s * 3.4;pole(sx, ss, parts);
+      const bx = L.x - side.x * 3, bs = L.s - side.s * 3, by = ground(bx, bs);
+      for (const d of [-.6, .6]) parts.push({geo: new T.BoxGeometry(.07, 1.6, .07), color: 0x5d4037, m: new T.Matrix4().makeTranslation(bx + fx * d, by + .8, bs + fs * d)});
+      const mesh = new T.Mesh(root.GameCaches.bake(T, parts), new T.MeshStandardMaterial({vertexColors: true, roughness: .9}));mesh.name = 'Paragliding launch';mesh.receiveShadow = true;
+      // the sign: a canvas once, freed after upload
+      const c = document.createElement('canvas');c.width = 512;c.height = 256;const g = c.getContext('2d');
+      g.fillStyle = '#0d47a1';g.fillRect(0, 0, 512, 256);g.fillStyle = '#fff';g.font = 'bold 54px Arial';g.textAlign = 'center';g.fillText('PARAGLIDING', 256, 76);
+      g.font = '32px Arial';g.fillText('Grefsenkollen → Storo', 256, 130);g.font = '26px Arial';g.fillStyle = '#ffd166';g.fillText('□ lay out the wing · ✕ run!', 256, 186);g.fillStyle = '#bbdefb';g.font = '22px Arial';g.fillText('Land on Disenjordet for points', 256, 228);
+      const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;
+      const sign = new T.Mesh(new T.PlaneGeometry(1.5, .75), new T.MeshStandardMaterial({map: tex, roughness: .8, side: T.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .25}));
+      sign.position.set(bx, by + 1.65, bs);sign.rotation.y = Math.atan2(side.x, side.s);
+      const sock = windsock(sx, ss), grp = new T.Group();grp.name = 'Paragliding launch';grp.add(mesh, sign, sock);geo.add(grp);launch = {grp, sock, tex};
+    }
+    function dropLaunch() {if (!launch) return;launch.grp.removeFromParent();launch.grp.traverse(o => {if (o.geometry && o.geometry !== sockGeo) o.geometry.dispose();if (o.material && o.material !== sockMat) o.material.dispose();});launch.tex.dispose();launch = null;}
+    // ---------- The landing field on Disenjordet: a draped target with rings ----------
+    let field = null;
+    function buildField() {
+      const c = document.createElement('canvas');c.width = c.height = 256;const g = c.getContext('2d');g.clearRect(0, 0, 256, 256);
+      const ring = (r, col, w) => {g.strokeStyle = col;g.lineWidth = w;g.beginPath();g.arc(128, 128, r, 0, 2 * Math.PI);g.stroke();};
+      ring(124, '#ffffff', 5);ring(84, '#ffffff', 5);ring(42, '#ffd166', 6);g.fillStyle = '#e53935';g.fillRect(118, 78, 20, 100);g.fillRect(78, 118, 100, 20);
+      const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;
+      const size = 60, n = 16, pos = [], uv = [], idx = [];
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {const x = TG.x + (i / n - .5) * size, s = TG.s + (j / n - .5) * size;pos.push(x, ground(x, s) + .07, s);uv.push(i / n, 1 - j / n);}
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {const a = j * (n + 1) + i, b = a + 1, c2 = a + n + 1, d = c2 + 1;idx.push(a, c2, b, b, c2, d);}
+      const gg = new T.BufferGeometry();gg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));gg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));gg.setIndex(idx);gg.computeVertexNormals();
+      const mesh = new T.Mesh(gg, new T.MeshStandardMaterial({map: tex, transparent: true, roughness: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .35}));mesh.name = 'Paragliding target (Disenjordet)';mesh.renderOrder = 1;
+      const parts = [];pole(TG.x + 34, TG.s, parts);const poles = new T.Mesh(root.GameCaches.bake(T, parts), new T.MeshStandardMaterial({vertexColors: true}));
+      const sock = windsock(TG.x + 34, TG.s), grp = new T.Group();grp.name = 'Paragliding landing field';grp.add(mesh, poles, sock);geo.add(grp);field = {grp, sock, tex};
+    }
+    function dropField() {if (!field) return;field.grp.removeFromParent();field.grp.traverse(o => {if (o.geometry && o.geometry !== sockGeo) o.geometry.dispose();if (o.material && o.material !== sockMat) o.material.dispose();});field.tex.dispose();field = null;}
+    // ---------- Thermals: birds circling (one InstancedMesh) and a soft shimmer (one Points), only with some sun ----------
+    const TH = PG.THERMALS.map(t => {const w = toW(t.x, t.s);return {...t, wx: w.x, wz: w.z};});
+    let sky = null;const PER = 36;
+    function buildSky() {
+      const bird = new T.BufferGeometry();bird.setAttribute('position', new T.Float32BufferAttribute([0, 0, -.25, -.9, .18, .2, 0, .05, .1, 0, 0, -.25, 0, .05, .1, .9, .18, .2], 3));bird.computeVertexNormals();
+      const birds = new T.InstancedMesh(bird, new T.MeshBasicMaterial({color: 0x1b1b1b, side: T.DoubleSide}), TH.length * 3);birds.frustumCulled = false;birds.name = 'Thermal birds';
+      const pts = new Float32Array(TH.length * PER * 3), pg = new T.BufferGeometry();pg.setAttribute('position', new T.BufferAttribute(pts, 3));
+      const shimmer = new T.Points(pg, new T.PointsMaterial({color: 0xfff8e1, size: 2.4, sizeAttenuation: true, transparent: true, opacity: .12, depthWrite: false}));shimmer.frustumCulled = false;shimmer.name = 'Thermal shimmer';
+      const seeds = Array.from({length: TH.length * PER}, (_, i) => [((i * 7919) % 997) / 997, ((i * 104729) % 991) / 991, ((i * 1299709) % 983) / 983]);
+      scene.add(birds, shimmer);sky = {birds, shimmer, seeds, base: TH.map(t => ctx.groundAt(t.wx, t.wz)), m: new T.Matrix4(), q: new T.Quaternion(), e: new T.Euler(), t: 0};
+    }
+    function dropSky() {if (!sky) return;for (const o of [sky.birds, sky.shimmer]) {o.removeFromParent();o.geometry.dispose();o.material.dispose();}sky = null;}
+    function power() {
+      const c = ctx.cond ? ctx.cond() : null, li = ctx.light ? ctx.light() : null;let season = 'summer';
+      if (c) {if (c.mode === 'mine') season = c.season;else {const m = new Date().getMonth() + 1;season = m >= 6 && m <= 8 ? 'summer' : m >= 3 && m <= 5 ? 'spring' : m >= 9 && m <= 11 ? 'autumn' : 'winter';}}
+      return PG.sunPower({season, day: li && Number.isFinite(li.day) ? li.day : 1, overcast: li && Number.isFinite(li.overcast) ? li.overcast : 0});
+    }
+    let pw = 1, pwT = 0;
+    const windL = () => {const w = ctx.wind ? ctx.wind() : {x: 0, z: 0};return {x: w.x, s: w.z};};
+    function tickSky(dt) {
+      if (!sky) return;sky.t += dt;const w = windL(), on = pw > .15;sky.birds.visible = on;sky.shimmer.material.opacity = .05 + .12 * pw;
+      TH.forEach((t, k) => {
+        for (let b = 0; b < 3; b++) {
+          const up = 70 + b * 55, lean = up / 2.5 / Math.max(1, t.w * pw + .5), a = sky.t * (.32 + b * .05) + b * 2.1, r = t.r * (.45 + b * .12);
+          const x = t.wx + w.x * lean + Math.cos(a) * r, z = t.wz + w.s * lean + Math.sin(a) * r, y = sky.base[k] + up + Math.sin(sky.t * .7 + b) * 3;
+          sky.q.setFromEuler(sky.e.set(0, -a, -.35));sky.m.compose(new T.Vector3(x, y, z), sky.q, new T.Vector3(1.4, 1.4 + .3 * Math.sin(sky.t * 6 + b), 1.4));sky.birds.setMatrixAt(k * 3 + b, sky.m);
+        }
+      });
+      sky.birds.instanceMatrix.needsUpdate = true;
+      const P = sky.shimmer.geometry.attributes.position;
+      for (let i = 0; i < TH.length * PER; i++) {
+        const k = Math.floor(i / PER), t = TH[k], sd = sky.seeds[i], h = ((sd[0] + sky.t * (.012 + .02 * t.w * pw / 3)) % 1) * 170 + 4, lean = h / 2.5 / Math.max(1, t.w * pw + .5);
+        const a = sd[1] * 2 * Math.PI + sky.t * .2, r = t.r * .55 * Math.sqrt(sd[2]);
+        P.setXYZ(i, t.wx + w.x * lean + Math.cos(a) * r, sky.base[k] + h, t.wz + w.s * lean + Math.sin(a) * r);
+      }
+      P.needsUpdate = true;
+    }
+    // ---------- The flight ----------
+    const S = {g: null, wing: null, third: true, lookYaw: 0, lookPitch: 0, cam: null, last: null, lastT: 0, beepT: 0, canT: 0, canopy: 0, hud: null, launchY: 0, said: {}};
+    function liftAt(x, y, z) {
+      const g = ctx.groundAt(x, z), agl = y - g, w = windL();let v = 0;
+      for (const t of TH) v += PG.thermalLift({x: t.wx, s: t.wz, r: t.r, w: t.w}, x, z, agl, w, pw);
+      const e = 6, grad = {x: (ctx.groundAt(x + e, z) - ctx.groundAt(x - e, z)) / (2 * e), s: (ctx.groundAt(x, z + e) - ctx.groundAt(x, z - e)) / (2 * e)};
+      return v + PG.ridgeLift(w, grad, agl);
+    }
+    const env = {
+      ground: (x, z) => ctx.groundAt(x, z), get wind() {return ctx.wind ? ctx.wind() : {x: 0, z: 0};}, lift: liftAt,
+      blocked: (x, y, z) => !!(ctx.hits && ctx.hits(x, z, y + .2, y + 1.6)),
+      canopy: () => S.canopy
+    };
+    const game = {
+      name: 'paraglide', walk: null, music: 'main',
+      start() {
+        const y = ctx.groundAt(LW.x, LW.z);S.g = new PG.Glider({x: LW.x, y, z: LW.z, yaw: launchYaw});S.launchY = y;S.lookYaw = S.lookPitch = 0;S.cam = null;S.said = {};S.last = {x: LW.x, z: LW.z, y};
+        if (!S.wing) {S.wing = makeWing(T, ctx.slot ? ctx.slot() : 0);scene.add(S.wing);}S.wing.visible = true;
+        if (ctx.clip) ctx.clip(.12, 2200);
+        ctx.notice('🪂 The wing lies behind you. ✕ / Space (or the stick forward): run down the slope and the wing comes up · ○ / C pack up', 7);
+        return {x: LW.x, z: LW.z, yaw: launchYaw, y};
+      },
+      update(dt, inp) {
+        const g = S.g, raw = inp.raw || inp, held = raw.held || {}, pressed = raw.pressed || new Set();
+        if (!g) return {done: 'The wing is packed up.'};
+        pwT -= dt;if (pwT <= 0) {pwT = 2;pw = power();}
+        // the camera: R3 / V first or third person; the right stick / mouse looks round
+        if (pressed.has('r3') || pressed.has('view')) {S.third = !S.third;S.cam = null;}
+        const sens = ctx.sens ? ctx.sens() : {pad: 1, mouse: 1}, m = raw.mouse || {dx: 0, dy: 0}, lk = raw.look || {x: 0, y: 0};
+        S.lookYaw = Math.max(-2.6, Math.min(2.6, S.lookYaw - m.dx * .0024 * sens.mouse - lk.x * 2 * sens.pad * dt));
+        S.lookPitch = Math.max(-1.2, Math.min(.9, S.lookPitch - m.dy * .0024 * sens.mouse - lk.y * 1.4 * sens.pad * dt));
+        if (Math.abs(lk.x) < .1 && !m.dx) S.lookYaw *= Math.max(0, 1 - dt * .6);
+        const mv = raw.move || {x: 0, y: 0};
+        if (g.state === 'stand') {
+          if (pressed.has('circle')) return packUp('You pack up the wing.');
+          if (pressed.has('cross') || mv.y < -.6) {g.start();if (ctx.audio) ctx.audio.sfx('swish');ctx.notice('Run! The wing is coming up…', 2);}
+        }
+        if (g.state === 'run' || g.state === 'fly') {
+          // the canopy height under you, a few times a second (the treetops: dense green, low over it, away from the launch)
+          S.canT -= dt;if (S.canT <= 0) {S.canT = .4;const fromL = Math.hypot(g.pos.x - LW.x, g.pos.z - LW.z);S.canopy = g.state === 'fly' && fromL > 140 && g.agl < 14 && ctx.greenery && ctx.greenery(g.pos.x, g.pos.z) > .62 ? 7 : 0;}
+          const inpG = {shift: mv.x, bl: Math.max(raw.l2 || 0, Math.max(0, mv.y)), br: Math.max(raw.r2 || 0, Math.max(0, mv.y)), bar: Math.max(held.r1 ? 1 : 0, Math.max(0, -mv.y - .15) / .85), flare: !!held.cross && g.state === 'fly', abort: mv.y > .6 || pressed.has('circle')};
+          const ev = g.update(dt, inpG, env);
+          if (ev === 'abort') {ctx.notice('You stop and the wing falls back down. ✕ to run again · ○ pack up', 3);}
+          if (ev === 'inflate') {if (ctx.audio) ctx.audio.sfx('swish', {gain: .6});}
+          if (ev === 'takeoff') {if (ctx.audio) ctx.audio.sfx('swish');ctx.notice('You fly! ←→ / A D lean · [[L2 / R2|the right / left mouse button]] brakes · [[stick back|S]] both brakes · [[stick forward or R1|W or X]] speed bar · hold ✕ / Space to flare before you land · R3 / V the view', 9);}
+          if (ev === 'land') return landed();
+          if (ev === 'crash') return crashed();
+          if (g.state === 'fly') {
+            S.lastT -= dt;if (S.lastT <= 0 && !(env.blocked(g.pos.x, g.pos.y, g.pos.z))) {S.lastT = 1;S.last = {x: g.pos.x, z: g.pos.z, y: ctx.groundAt(g.pos.x, g.pos.z)};}
+            // the vario: beeps faster the faster you climb
+            S.beepT -= dt;if (g.vel.y > .3 && S.beepT <= 0 && ctx.audio) {S.beepT = Math.max(.18, .7 - g.vel.y * .15);ctx.audio.sfx('beep', {gain: .12});}
+            if (ctx.audio && ctx.audio.rush) ctx.audio.rush(Math.min(.5, g.V / 30));
+            const above = g.pos.y - S.launchY;if (above > 30 && !S.said.up) {S.said.up = true;ctx.notice('🌡️ Lift! You are above the launch. Thermals are where the birds circle; the wind up the hill holds you too.', 5);}
+            if (ctx.clip) ctx.clip(g.agl > 600 ? .4 : .12, Math.min(9000, Math.max(2200, g.agl * 2.5 + 1600)));
+          }
+        }
+        renderHud();
+        return {camera: camera(), stand: {x: g.pos.x, z: g.pos.z, y: g.pos.y}};
+      },
+      poseOwn() {const g = S.g;if (!g || !S.third) return null;return {x: g.pos.x, y: g.pos.y, z: g.pos.z, yaw: g.yaw, stance: g.state === 'fly' ? 'sit' : 'stand', speed: g.state === 'run' ? g.run : 0};},
+      poseJoints(av) {
+        const g = S.g;if (!g || !av.joints) return;
+        if (g.state === 'fly') {for (const side of [av.joints.L, av.joints.R]) {side.sh.rotation.set(-2.5, 0, 0);side.el.rotation.set(.3, 0, 0);}av.group.rotation.z = -g.bank * .7;}
+        else if (g.state === 'run' || g.state === 'stand') {for (const side of [av.joints.L, av.joints.R]) {side.sh.rotation.set(-.6 - g.inflate * 1.6, 0, 0);side.el.rotation.set(.2, 0, 0);}}
+      },
+      stop() {end();}
+    };
+    function camera() {
+      const g = S.g, head = {x: g.pos.x, y: g.pos.y + (g.state === 'fly' ? 1.25 : 1.65), z: g.pos.z}, yaw = g.yaw + S.lookYaw;
+      poseWing(S.wing, g.pos.x, g.pos.y, g.pos.z, g.yaw, g.bank, g.state === 'stand' ? 0 : g.inflate, g.state === 'fly' ? -Math.min(.25, (g.flareT > 0 ? .2 : 0)) : 0);
+      if (!S.third) {
+        const p = -.18 + S.lookPitch, f = {x: -Math.sin(yaw) * Math.cos(p), y: Math.sin(p), z: -Math.cos(yaw) * Math.cos(p)};
+        return {x: head.x, y: head.y, z: head.z, lookAt: new T.Vector3(head.x + f.x * 10, head.y + f.y * 10, head.z + f.z * 10)};
+      }
+      const back = 13, up = 5 + S.lookPitch * -6, want = new T.Vector3(g.pos.x + Math.sin(yaw) * back, g.pos.y + up, g.pos.z + Math.cos(yaw) * back);
+      const gy = ctx.groundAt(want.x, want.z) + 1.5;if (want.y < gy) want.y = gy;
+      S.cam = S.cam ? S.cam.lerp(want, .12) : want;
+      return {x: S.cam.x, y: S.cam.y, z: S.cam.z, lookAt: new T.Vector3(g.pos.x, g.pos.y + 3.2, g.pos.z)};
+    }
+    function renderHud() {
+      if (!S.hud && typeof document !== 'undefined' && ctx.root) {
+        S.hud = document.createElement('div');S.hud.id = 'glideHud';ctx.root.append(S.hud);
+        const css = document.createElement('style');css.textContent = '#glideHud{position:absolute;left:18px;bottom:120px;padding:8px 12px;border-radius:10px;background:var(--card,rgba(18,22,28,.84));color:#fff;font:13px system-ui,Segoe UI,Arial,sans-serif;pointer-events:none;display:grid;gap:2px;z-index:3;min-width:210px}#glideHud[hidden]{display:none}#glideHud b{font-size:15px}#glideHud .up{color:#7ee787}#glideHud .dn{color:#ff9e80}';document.head.append(css);
+      }
+      const g = S.g;if (!S.hud) return;S.hud.hidden = !g;if (!g) return;
+      const d = Math.hypot(g.pos.x - TW.x, g.pos.z - TW.z), vy = g.vel.y, w = env.wind, ws = Math.hypot(w.x, w.z);
+      const tl = world.toLocal(TW.x, TW.z), pl = world.toLocal(g.pos.x, g.pos.z), brg = (Math.atan2(tl.x - pl.x, -(tl.s - pl.s)) * 180 / Math.PI + 360) % 360;
+      const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'], rel = ((brg - ((-g.yaw * 180 / Math.PI) % 360)) + 720) % 360;
+      S.hud.innerHTML = g.state === 'fly' ? `<b>🪂 ${Math.round(g.agl)} m up · <span class="${vy >= 0 ? 'up' : 'dn'}">${vy >= 0 ? '↑' : '↓'} ${Math.abs(vy).toFixed(1)} m/s</span></b><span>${Math.round(g.V * 3.6)} km/h through the air · wind ${ws.toFixed(0)} m/s</span><span>Disenjordet ${arrows[Math.round(rel / 45) % 8]} ${d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'} · thermals ${pw > .6 ? 'strong' : pw > .3 ? 'fair' : 'weak'}</span>`
+        : g.state === 'run' ? `<b>🪂 Running… the wing ${Math.round(g.inflate * 100)} % up</b><span>[[Stick back|S]]: stop</span>` : `<b>🪂 Ready at Grefsenkollen</b><span>✕ / Space run · ○ / C pack up · wind ${ws.toFixed(0)} m/s</span>`;
+    }
+    function end() {
+      if (S.wing) S.wing.visible = false;if (S.hud) S.hud.hidden = true;S.g = null;if (ctx.audio && ctx.audio.rush) ctx.audio.rush(0);if (ctx.clip) ctx.clip(.05, 450);
+    }
+    function packUp(text) {const p = S.last;end();return {done: text, teleport: p ? {x: p.x, z: p.z, yaw: launchYaw, y: p.y} : undefined};}
+    function landed() {
+      const g = S.g, d = Math.hypot(g.pos.x - TW.x, g.pos.z - TW.z), pts = PG.score(d), air = g.t;
+      save.flights++;if (pts > 0) save.landings++;save.best = Math.max(save.best, pts);save.longest = Math.max(save.longest, Math.round(air));persist();
+      const kr = 40 + Math.round(pts / 2);if (ctx.earn) ctx.earn(kr, pts ? `A paraglider landing on Disenjordet: ${pts} points` : 'A paraglider flight from Grefsenkollen');
+      if (ctx.markBadge) {ctx.markBadge('glide-first');if (pts >= 70) ctx.markBadge('glide-target');if (air >= 300) ctx.markBadge('glide-long');}
+      if (ctx.audio) ctx.audio.sfx(g.landing === 'soft' ? 'thud' : 'hit', {gain: g.landing === 'soft' ? .3 : .6});
+      const how = g.landing === 'soft' ? 'A soft landing' : 'A hard landing (flare with ✕ just before the ground)';
+      const text = `${how}! ${Math.round(air / 60)} min ${Math.round(air % 60)} s in the air · ${d < 400 ? `${d.toFixed(1)} m from the cross: ${pts} points` : 'not on the field, but safe'} · +${kr} kr`;
+      const p = ctx.safe ? ctx.safe(g.pos.x, g.pos.z) : null;end();
+      return {done: text, teleport: {x: p ? p.x : g.pos.x, z: p ? p.z : g.pos.z, yaw: g.yaw, y: p ? p.y : g.pos.y}};
+    }
+    function crashed() {
+      const g = S.g, why = g.why === 'trees' ? 'the treetops' : 'a roof';save.flights++;persist();
+      if (ctx.audio) ctx.audio.sfx('crash', {gain: .4});
+      const back = S.last || {x: g.pos.x, z: g.pos.z};const p = (ctx.safe && ctx.safe(back.x, back.z)) || back;end();
+      return {done: `Oops – you flew into ${why}. Nobody is hurt: you climb down, pack the wing and walk on (the walk of shame). Try again from Grefsenkollen!`, teleport: {x: p.x, z: p.z, yaw: g.yaw, y: p.y ?? ctx.groundAt(p.x, p.z)}};
+    }
+    // ---------- In the open world ----------
+    function prompt() {
+      const p = ctx.player;if (p.mode !== 'foot') return null;
+      if (Math.hypot(p.x - LW.x, p.z - LW.z) > 4.5) return null;
+      return {text: '🪂 Paragliding to Storo · □ Lay out the wing (free from the club)', act: () => ctx.startMinigame(game)};
+    }
+    let checkT = 0;
+    function update(dt) {
+      if (launch) aimSock(launch.sock, 1);if (field) aimSock(field.sock, 1);
+      tickSky(dt);
+      if ((checkT -= dt) > 0) return;checkT = .6;
+      const l = here(), flying = !!S.g, dL = Math.hypot(l.x - L.x, l.s - L.s), dT = Math.hypot(l.x - TG.x, l.s - TG.s);
+      if (dL < LAUNCH_BUILD && !launch) buildLaunch();else if (dL > LAUNCH_FREE && launch) dropLaunch();
+      if ((dT < FIELD_BUILD || flying) && !field) buildField();else if (dT > FIELD_FREE && !flying && field) dropField();
+      const nearSky = flying || dL < SKY_BUILD;pwT -= .6;if (pwT <= 0) {pwT = 2;pw = power();}
+      if (nearSky && !sky) buildSky();else if (!nearSky && dL > SKY_FREE && sky) dropSky();
+    }
+    // ---------- Others: the wing above their figure ----------
+    const others = new Map();
+    function localState() {const g = S.g;return g ? {pg: PG.netPack(g)} : null;}
+    function afterPose(r, st, gr, dt) {
+      const w = PG.netRead(st && st.sl && st.sl.pg);let o = others.get(r.id);
+      if (!w) {if (o) o.visible = false;return;}
+      if (!o) {o = makeWing(T, r.slot || 0);scene.add(o);others.set(r.id, o);}
+      o.visible = true;poseWing(o, gr.position.x, gr.position.y, gr.position.z, w.yaw, w.bank, w.state === 'stand' ? 0 : w.inflate);
+      if (w.state === 'fly') {r.av.pose({stance: 'sit', speed: 0, dt});gr.rotation.z = -w.bank * .7;}
+    }
+    function onDrop(id) {const o = others.get(id);if (o) {o.removeFromParent();others.delete(id);}}
+    function poi() {
+      legend();const t = TG;
+      return [{x: L.x, s: L.s, color: '#1e88e5', label: 'Paragliding (Grefsenkollen)', glyph: '🪂', info: ['Paragliding: take off from the Grefsenkollen viewpoint', '□ at the windsock lays out the wing; fly down to Storo.']},
+        {x: t.x, s: t.s, color: '#1e88e5', label: 'Landing field (Disenjordet)', glyph: '◎', zoomLabel: 3, info: ['Paragliding landing field: Disenjordet by Storo', 'Land near the red cross for points (100 at the cross).']}];
+    }
+    function legend() {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.glide-legend')) return;
+      const s = document.createElement('span');s.className = 'glide-legend';s.innerHTML = '<i class="lg" style="background:#1e88e5"></i>Paragliding (🪂 take-off at Grefsenkollen, ◎ the landing field on Disenjordet by Storo)';box.insertBefore(s, box.querySelector('small'));
+    }
+    return {prompt, update, localState, afterPose, onDrop, poi, game, get save() {return save;}, get flying() {return !!S.g;},
+      test: {S, launch: () => ({...LW, yaw: launchYaw}), target: () => TW, start: () => ctx.startMinigame(game), liftAt, power: () => pw, setPower: v => {pw = v;pwT = 99;}, built: () => ({launch: !!launch, field: !!field, sky: !!sky}), third: v => {S.third = v;}}};
+  }
+  return {create, wingGeo};
+});
+</script><script>/* A day in Oslo (issue #263, idea 50): the rules of the story chain, Node-tested in tests/story.test.cjs. The chapters are data
+ * (story-data.js); game-story.js runs them in the game.
+ *   Story.KEY, fresh(), load(text), merge(a, b)       the save: {v, offered, state 'new' | 'on' | 'paused' | 'off' | 'done', at (the
+ *                                                     chapter id now), phase 'go' | 'do' | 'done', done [ids], sk [the
+ *                                                     ids of those skipped], kr, snap {...}, t0}
+ *   Story.seasonOf(cond, date)                       'spring' | 'summer' | 'autumn' | 'winter' from the Conditions (game-seasons.js)
+ *   Story.has(needs, isThere(name))                  are the chapter's modules in this build ('A|B': either)
+ *   Story.chapter(ch, {season, night, isThere})      the chapter with its alternative for the season / night / a module applied
+ *   Story.live(chapters, isThere)                    the chapters that can be played in this build (in order)
+ *   Story.nextAfter(chapters, id, save, isThere)     the next chapter not done yet after `id` (null: the end)
+ *   Story.value(obj, path)                           'a.b' / 'a.*' (sum) / 'a.#' (length) of a saved object
+ *   Story.snapshot(ch, read)                         the numbers the chapter's `grow` / `changed` / `mark` ways start from
+ *   Story.check(ch, snap, read, t)                   is the chapter done? t = {stay: seconds there, hooks: {name: seconds}}
+ *     read(key) -> the saved text of that localStorage key (null if none)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Story = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const KEY = 'haarklous-story-v1', STATES = ['new', 'on', 'paused', 'off', 'done'];
+  const fresh = () => ({v: 1, offered: 0, state: 'new', at: null, phase: 'go', done: [], sk: [], kr: 0, snap: {}, t0: 0});
+  const ids = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string').map(x => x.slice(0, 24)))] : [];
+  const J = t => {try {return JSON.parse(t);} catch (e) {return null;}};
+  function load(text) {
+    const o = typeof text === 'string' ? J(text) : text, s = fresh();if (!o || typeof o !== 'object') return s;
+    s.offered = o.offered ? 1 : 0;s.state = STATES.includes(o.state) ? o.state : 'new';s.at = typeof o.at === 'string' ? o.at.slice(0, 24) : null;
+    s.phase = o.phase === 'do' || o.phase === 'done' ? o.phase : 'go';s.done = ids(o.done);s.sk = ids(o.sk).filter(x => s.done.includes(x));
+    s.kr = Number.isFinite(+o.kr) && +o.kr > 0 ? Math.floor(+o.kr) : 0;s.snap = o.snap && typeof o.snap === 'object' && !Array.isArray(o.snap) ? o.snap : {};s.t0 = +o.t0 || 0;
+    return s;
+  }
+  // Two copies (two browsers, the account): every chapter either has done; the copy further along keeps its place and state.
+  function merge(a, b) {
+    const x = load(a), y = load(b), far = y.done.length > x.done.length || (y.done.length === x.done.length && y.t0 > x.t0) ? y : x;
+    const done = [...new Set([...x.done, ...y.done])], sk = [...new Set([...x.sk, ...y.sk])].filter(k => !(x.done.includes(k) && !x.sk.includes(k)) && !(y.done.includes(k) && !y.sk.includes(k)));
+    const out = {...far, offered: x.offered || y.offered ? 1 : 0, done, sk, kr: Math.max(x.kr, y.kr)};
+    if (far.at && out.done.includes(far.at)) {out.at = null;out.phase = 'go';out.snap = {};}
+    return out;
+  }
+  // The season of the Conditions: My choice's season, or the date's (Real conditions).
+  function seasonOf(cond, date = new Date()) {
+    if (cond && cond.mode === 'mine' && cond.season) return cond.season === 'christmas' ? 'winter' : cond.season === 'may17' ? 'spring' : cond.season;
+    const m = date.getMonth() + 1;return m >= 6 && m <= 8 ? 'summer' : m >= 3 && m <= 5 ? 'spring' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
+  }
+  const has = (needs, isThere) => !needs || needs.every(n => String(n).split('|').some(k => isThere(k)));
+  // The chapter as it is now: the season's alternative, then night / day, then a module's (when that module is in the build).
+  function chapter(ch, {season = 'summer', night = false, isThere = () => true} = {}) {
+    if (!ch) return null;let out = {...ch};const A = ch.alt || {};
+    if (A[season]) out = {...out, ...A[season]};
+    if (night && A.night) out = {...out, ...A.night};else if (!night && A.day) out = {...out, ...A.day};
+    for (const k of Object.keys(A)) if (k.startsWith('module:') && isThere(k.slice(7))) out = {...out, ...A[k]};
+    delete out.alt;return out;
+  }
+  const live = (chapters, isThere, opt = {}) => chapters.filter(ch => has(chapter(ch, {...opt, isThere}).needs, isThere));
+  function nextAfter(chapters, id, save, isThere, opt = {}) {
+    let i = id === null || id === undefined ? 0 : chapters.findIndex(c => c.id === id) + 1;if (i < 0) i = 0;
+    for (; i < chapters.length; i++) {const c = chapter(chapters[i], {...opt, isThere});if (has(c.needs, isThere) && !save.done.includes(c.id)) return c;}
+    // wrapped: anything left earlier (a chapter skipped while its module was missing, or done out of order)
+    for (let k = 0; k < chapters.length; k++) {const c = chapter(chapters[k], {...opt, isThere});if (has(c.needs, isThere) && !save.done.includes(c.id)) return c;}
+    return null;
+  }
+  function value(o, path) {
+    let v = o;for (const p of String(path).split('.')) {
+      if (v === null || v === undefined) return 0;
+      if (p === '*') {v = typeof v === 'object' ? Object.values(v).reduce((a, b) => a + (Number.isFinite(+b) ? +b : 0), 0) : 0;continue;}
+      if (p === '#') {v = Array.isArray(v) ? v.length : typeof v === 'object' ? Object.keys(v).length : 0;continue;}
+      v = typeof v === 'object' ? v[p] : undefined;
+    }
+    return Number.isFinite(+v) ? +v : 0;
+  }
+  const marksOf = read => {const r = J(read('haarklous-records-v1')) || {};return r.marks && typeof r.marks === 'object' ? r.marks : {};};
+  function snapshot(ch, read) {
+    const s = {};
+    for (const d of ch.done || []) {
+      if (d.grow) s['g:' + d.grow[0] + ':' + d.grow[1]] = value(J(read(d.grow[0])) || {}, d.grow[1]);
+      if (d.changed) s['c:' + d.changed] = read(d.changed) || '';
+      if (d.mark) s['m:' + d.mark] = marksOf(read)[d.mark] ? 1 : 0;
+    }
+    return s;
+  }
+  // Done? Any one way is enough. A mark set before the chapter started does not count (then its `stay` way is the way).
+  function check(ch, snap, read, t = {}) {
+    for (const d of ch.done || []) {
+      if (d.stay && (t.stay || 0) >= d.stay) return true;
+      if (d.hook && ((t.hooks || {})[d.hook] || 0) >= (d.s || 1)) return true;
+      if (d.grow) {const k = 'g:' + d.grow[0] + ':' + d.grow[1], now = value(J(read(d.grow[0])) || {}, d.grow[1]);if (now >= (snap[k] ?? now + 1) + (d.grow[2] || 1)) return true;}
+      if (d.changed) {const k = 'c:' + d.changed, now = read(d.changed) || '';if (k in snap && now !== snap[k]) return true;}
+      if (d.mark) {const k = 'm:' + d.mark;if (snap[k] === 0 && marksOf(read)[d.mark]) return true;}
+    }
+    return false;
+  }
+  return {KEY, STATES, fresh, load, merge, seasonOf, has, chapter, live, nextAfter, value, snapshot, check};
+});
+</script><script>/* A day in Oslo (issue #263, idea 50): the story chain for new players, as data. Read by story.js (the rules) and game-story.js.
+ * Each chapter sends you to a real place (at: [x, s] local metres, x east, s south of Haarklous plass; r: how near counts as
+ * "there") and has you try one thing there. Fields:
+ *   id, title, place (its name), at, r, pay (kr), needs (globals of the game modules it uses: 'A|B' = either; a chapter whose
+ *   module is not in this build is skipped), intro (the guide, when the chapter starts), task (the one line on screen),
+ *   arrive (the guide, when you get there), outro (the guide, when it is done),
+ *   done: a list of ways to finish it (any one is enough):
+ *     {stay: s}                 be there for s seconds
+ *     {grow: [key, path, n]}    a number in your saved progress (localStorage key, path: 'a.b', 'a.*' = the sum, 'a.#' = the
+ *                               length) has grown by n since the chapter started (the feature's own save: no hooks needed)
+ *     {mark: id}                that badge mark (haarklous-records-v1 marks) is newly set
+ *     {hook: name, s}           a state the game reports (story hooks in game-main) for s seconds: transit, minigame, vehicle,
+ *                               inside (a walk-in place), swim, glide
+ *     {changed: key}            that saved progress changed at all (for features whose save format may change)
+ *     {near: true}              (with `hook`) only while within r of `at`
+ *   alt: {season | 'night' | 'day' | 'module:<Global>': {fields that replace these}}: seasons are spring, summer, autumn, winter
+ *     (christmas counts as winter, 17 May as spring).
+ * How to add a chapter: docs/HANDOFF.md, "A day in Oslo".
+ */
+(function (root) {
+  const STORY = {
+    guide: 'Mia',
+    welcome: 'Hi, I am Mia. I have lived in Oslo all my life, and today I will show you my city, one short stop at a time.',
+    chapters: [
+      {id: 'coffee', title: 'Coffee first', place: 'Café Teater, Torshov', at: [-476, 427], r: 25, pay: 30, needs: ['GamePlaces'],
+        intro: 'We start like every Oslo morning: with coffee. Café Teater is just down the hill from your door, by Torshov tram stop.',
+        task: 'Walk into Café Teater (or any café) and look round', arrive: 'Here we are. Go in and order something at the counter.',
+        done: [{hook: 'inside', s: 8}, {stay: 60}], outro: 'Ahh. Now we can take the tram.'},
+      {id: 'tram', title: 'The tram', place: 'Torshov tram stop', at: [-675, 188], r: 30, pay: 40, needs: ['GameTransit'],
+        intro: 'The blue trams are the heart of the city. Trams 11 and 12 stop at Torshov.',
+        task: 'Get on a tram (or a bus or the metro) and ride at least one stop', arrive: 'Check the board for the next tram, then hop on. A ticket is 46 kr.',
+        done: [{hook: 'transit', s: 25}], outro: 'You can go anywhere this way. Next: the river.'},
+      {id: 'graffiti', title: 'Akerselva and the wall at Blå', place: 'Brenneriveien, by Blå', at: [-1347, 1793], r: 25, pay: 40, needs: ['GameGraffiti'],
+        intro: 'Akerselva runs right through the city. Follow it down to Blå: there is a legal graffiti wall in Brenneriveien.',
+        task: 'Paint something on the legal wall in Brenneriveien', arrive: 'Everyone may paint this wall. Grab a can and leave your mark.',
+        done: [{hook: 'minigame', s: 15, near: true}, {mark: 'graffiti'}], outro: 'Nice piece! Let us hear some music.'},
+      {id: 'busking', title: 'Music on Karl Johan', place: 'Egertorget, Karl Johans gate', at: [-1920, 2616], r: 25, pay: 50, needs: ['GameBusking'],
+        intro: 'Karl Johans gate is the main street, from the station up to the palace. At Egertorget people stop for street music.',
+        task: 'Play a tune at the chalk sign on Egertorget', arrive: 'Pick an instrument and a tune. People throw coins if you play well.',
+        done: [{grow: ['haarklous-busking-v1', 'n', 1]}, {hook: 'minigame', s: 25, near: true}], outro: 'Bravo! Now down to the fjord.'},
+      {id: 'opera', title: 'The Opera roof', place: 'Operahuset, Bjørvika', at: [-1301, 3233], r: 18, pay: 40,
+        intro: 'The Opera house looks like a glacier in the fjord, and you are allowed to walk on its roof. Go all the way up.',
+        task: 'Walk up to the top of the Opera roof', arrive: 'Look: the fjord, the islands, the new Bjørvika. My favourite view at sea level.',
+        done: [{stay: 6}], outro: 'Feeling warm? Time for a swim.',
+        alt: {'module:GameHarbour': {title: 'The Opera and a sauna on the fjord', place: 'KOK Oslo, by the Opera', at: [-1629, 3263], r: 30, pay: 60,
+          intro: 'The Opera house looks like a glacier in the fjord. Just beside it there are saunas that float: warm up, then jump into the fjord. Very Oslo.',
+          task: 'Take a sauna on the raft and jump in the fjord', arrive: 'Pay at the raft, sit in the heat, then jump!',
+          done: [{mark: 'sauna-dip'}, {changed: 'haarklous-harbour-v1'}, {stay: 120}], outro: 'Brr! Now you are a real Oslo person. Next: a swim of a different kind.'}}},
+      {id: 'swim', title: 'A swim', place: 'Frognerbadet', at: [-3797, 937], r: 30, pay: 50, needs: ['GameWater'],
+        intro: 'In summer all of Oslo goes to Frognerbadet: outdoor pools and a 10 m diving tower.',
+        task: 'Swim a length or jump from a board at Frognerbadet', arrive: 'Pay at the gate, change, and jump in.',
+        done: [{grow: ['haarklous-water-v1', 'swim.m', 25]}, {grow: ['haarklous-water-v1', 'dive.n', 1]}], outro: 'Refreshing! Next: the strangest park in the world.',
+        alt: {spring: {place: 'Tøyenbadet', at: [128, 1895], r: 40, intro: 'Frognerbadet only opens in summer, but Tøyenbadet has a big indoor pool hall, open all year.', task: 'Swim a length, dive or take the slide at Tøyenbadet', arrive: 'Pay at the reception and go in.', done: [{grow: ['haarklous-water-v1', 'swim.m', 25]}, {grow: ['haarklous-water-v1', 'dive.n', 1]}, {grow: ['haarklous-water-v1', 'slides', 1]}]},
+          autumn: {place: 'Tøyenbadet', at: [128, 1895], r: 40, intro: 'Frognerbadet only opens in summer, but Tøyenbadet has a big indoor pool hall, open all year.', task: 'Swim a length, dive or take the slide at Tøyenbadet', arrive: 'Pay at the reception and go in.', done: [{grow: ['haarklous-water-v1', 'swim.m', 25]}, {grow: ['haarklous-water-v1', 'dive.n', 1]}, {grow: ['haarklous-water-v1', 'slides', 1]}]},
+          winter: {place: 'Tøyenbadet', at: [128, 1895], r: 40, intro: 'It is far too cold outside, but Tøyenbadet has a warm indoor pool hall with a water slide.', task: 'Swim a length, dive or take the slide at Tøyenbadet', arrive: 'Pay at the reception and go in.', done: [{grow: ['haarklous-water-v1', 'swim.m', 25]}, {grow: ['haarklous-water-v1', 'dive.n', 1]}, {grow: ['haarklous-water-v1', 'slides', 1]}]}}},
+      {id: 'vigeland', title: 'Vigelandsparken', place: 'The Monolith, Vigelandsparken', at: [-4258, 1047], r: 28, pay: 40,
+        intro: 'Gustav Vigeland made over 200 sculptures for one park. Cross the bridge with the statues and walk up to the Monolith.',
+        task: 'Walk up to the Monolith and look at it', arrive: '121 people carved in one block of stone, climbing over each other. What do you think it means?',
+        done: [{stay: 10}], outro: 'Now let us get out of the city.',
+        alt: {'module:GameMuseums': {task: 'Strike a pose like one of the statues (or look round for a minute)', arrive: 'Find a statue and copy its pose. People do it all the time here.', done: [{mark: 'vigeland-1'}, {changed: 'haarklous-museums-v1'}, {stay: 60}]}}},
+      {id: 'museums', title: 'Bygdøy museums', place: 'Frammuseet, Bygdøy', at: [-4300, 3678], r: 50, pay: 60, needs: ['GameMuseums'],
+        intro: 'On Bygdøy the polar ship Fram and the Kon-Tiki raft sit in their own museums. Brave people, small boats.',
+        task: 'Get a stamp in one of the Bygdøy museums', arrive: 'Buy a ticket at the desk and find the stamps.',
+        done: [{changed: 'haarklous-museums-v1'}, {stay: 90}], outro: 'History done. Up into the hills!'},
+      {id: 'north', title: 'Holmenkollen', place: 'Holmenkollbakken', at: [-6110, -3060], r: 120, pay: 60, needs: ['GameSkiJump'],
+        intro: 'The ski jump on the hill is Oslo’s landmark. The lift goes up the tower; you can jump too, on mats in summer.',
+        task: 'Take a jump from Holmenkollbakken', arrive: 'Ride the lift up from the ski museum, sit on the bar and go!',
+        done: [{grow: ['haarklous-skijump-v1', 'jumps', 1]}], outro: 'What a jump. Next: something with wheels.',
+        alt: {winter: {title: 'Korketrekkeren', place: 'Frognerseteren', at: [-5578, -4755], r: 60, needs: ['GameWinter'], intro: 'In winter we take the metro up to Frognerseteren and sled down Korketrekkeren, two kilometres of bends.', task: 'Sled down Korketrekkeren (or ski at Tryvann)', arrive: 'Rent a sled at the hut and push off.', done: [{grow: ['haarklous-winter-v1', 'n.*', 1]}], outro: 'Faster than the metro! Next: something with wheels.'},
+          summer: {title: 'Sognsvann', place: 'Sognsvann', at: [-2380, -3421], r: 80, needs: ['GameWater'], intro: 'On a summer day half the city walks round Sognsvann, swims and grills sausages. Take the metro to the end.', task: 'Swim in Sognsvann, grill a sausage or walk round the lake', arrive: 'Jump in from a jetty or light a grill by the shore.', done: [{grow: ['haarklous-water-v1', 'swim.m', 25]}, {grow: ['haarklous-water-v1', 'grill.n', 1]}, {grow: ['haarklous-water-v1', 'lap.n', 1]}], outro: 'Lovely. Next: something with wheels.'}}},
+      {id: 'fornebu', title: 'Fornebu', place: 'The drag strip, Fornebu', at: [-9176, 4714], r: 80, pay: 60, needs: ['GameFornebu'],
+        intro: 'Planes landed at Fornebu until 1998. Now the old runway is a park, and there is a strip where you may race.',
+        task: 'Run the drag strip or take a lesson at the drift school', arrive: 'Bring a car to the start lights.',
+        done: [{mark: 'drag-strip'}, {mark: 'drift-diploma'}, {changed: 'haarklous-fornebu-v1'}], outro: 'Burning rubber! Let us slow down a bit.'},
+      {id: 'tricks', title: 'Speed or tricks', place: 'Jordal skatepark', at: [431, 3019], r: 40, pay: 50, needs: ['GameSkatepark|GameRaces'],
+        intro: 'Jordal has a real skate park. Your pink pennyboard is in your bag (or take one by the door at home). Or race a street race in a car.',
+        task: 'Land a trick combo in a skate park, or drive a street race', arrive: 'Kickers, rails, ledges: go for a combo.',
+        done: [{grow: ['haarklous-skate-v1', 'combos', 1]}, {grow: ['haarklous-races-v1', 'runs.*', 1]}], outro: 'Sick! Now: home for a moment.'},
+      {id: 'drive', title: 'Rush hour', place: 'Storo', at: [103, -987], r: 60, pay: 40, needs: ['GameTraffic'],
+        intro: 'Oslo has real traffic now. Take any car or bike and drive out to Storo with the rest of the city.',
+        task: 'Drive a car, bike or moped to Storo', arrive: 'Storo, the busy crossing in the north. Park nicely.',
+        done: [{hook: 'vehicle', s: 3, near: true}], outro: 'You made it through the traffic.'},
+      {id: 'flat', title: 'Make it home', place: 'Haarklous plass 17A', at: [10, 2], r: 40, pay: 50, needs: ['GameFurnish'],
+        intro: 'A home needs your own things. Buy something for your flat and put it where you like.',
+        task: 'Buy or move a piece of furniture at home', arrive: 'Up the stairs to your flat.',
+        done: [{changed: 'haarklous-furnish-v1'}], outro: 'Cosy. Tonight: the pub.'},
+      {id: 'quiz', title: 'Quiz night', place: 'Lincoln Sports Bar, Torshov', at: [-722, 322], r: 25, pay: 60, needs: ['GamePubGames'],
+        intro: 'Quiz night is a Norwegian tradition. Lincoln at Torshov has one every few minutes. Bring friends if you can.',
+        task: 'Join a pub quiz (or a game of darts) at Lincoln', arrive: 'Go in, find the quiz screen and join the next round.',
+        done: [{grow: ['haarklous-pubgames-v1', 'played', 1]}, {hook: 'minigame', s: 40, near: true}, {stay: 180}], outro: 'Smart! One more place, and it is the best one.'},
+      {id: 'ekeberg', title: 'Ekebergparken', place: 'Ekebergparken', at: [-949, 4208], r: 50, pay: 50, needs: ['GameMuseums'],
+        intro: 'Above the city on the east side there is a forest full of sculptures, and a famous view to the fjord.',
+        task: 'Walk the sculpture trail (or look round for a minute)', arrive: 'Follow the trail between the trees.',
+        done: [{mark: 'ekeberg-trail'}, {changed: 'haarklous-museums-v1'}, {stay: 60}], outro: 'Beautiful. One last view.'},
+      {id: 'grefsen', title: 'Oslo at your feet', place: 'Grefsenkollen viewpoint', at: [1309, -2245], r: 20, pay: 60, needs: ['GameGrefsen'],
+        intro: 'My favourite place: Grefsenkollen. Go up the hill (drive, cycle or walk Grefsenkollveien) to the rock with the view.',
+        task: 'Stand on the rock and look at the city', arrive: 'There it is: all of Oslo, from the hills to the fjord.',
+        done: [{stay: 15}], outro: 'Thank you for spending the day with me.',
+        alt: {night: {intro: 'My favourite place, at its best after dark: Grefsenkollen. Go up the hill to the rock with the view.', arrive: 'Look at the lights. All of Oslo, glittering, from the hills to the fjord.'}}},
+      {id: 'glide', title: 'Fly down', place: 'The launch at Grefsenkollen', at: [1306, -2249], r: 15, pay: 80, needs: ['GameParaglide'],
+        intro: 'One more thing. Right here by the rock is the paragliding launch. The fastest way down is through the air!',
+        task: 'Fly a paraglider from Grefsenkollen (land on Disenjordet for points)', arrive: 'Lay out the wing at the windsock and run down the slope.',
+        done: [{grow: ['haarklous-glide-v1', 'flights', 1]}], outro: 'You did it all: a whole day in Oslo. The city is yours now. See you around!'}
+    ]
+  };
+  if (typeof module === 'object' && module.exports) module.exports = STORY;else root.STORY = STORY;
+})(typeof window === 'undefined' ? globalThis : window);
+</script><script>/* A day in Oslo (issue #263, idea 50): the story chain in the game. Rules: story.js; chapters: story-data.js.
+ *   - A new player gets one friendly offer a few seconds after the first start (a menu: ✕ yes / not now). "Not now" is kept: it
+ *     never asks again by itself; the chain can be started later from the pause menu ("A day in Oslo") or the phone's Story app.
+ *   - While it runs: one small line at the top of the screen (the chapter, the task, the way and the distance) and the map's
+ *     waypoint on the chapter's place. The guide (Mia) speaks in short notices: when a chapter starts, when you get there and
+ *     when it is done (a little pay, then the next place).
+ *   - Each chapter is checked by reading the feature's own saved progress (or a few states game-main reports: on a tram, in a
+ *     game, in a vehicle, inside a walk-in place, swimming, gliding), so a chapter whose feature is not in this build is skipped.
+ *   - Pause it or leave it at any time (the Story app or the pause menu); it is saved (haarklous-story-v1, in the account
+ *     progress); in a lobby each player has their own chain; others see which chapter you are on (st.sl.ch) only as a small tag.
+ * GameStory.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, phoneItems, phoneTitle, open, test}
+ *   ctx: {world, notice, earn, waypoint(x, s) (null clears), menu, player, store, root, cond(), night(), hooks {name: () => bool},
+ *     started(), busy(), resume(), audio}
+ */
+(function (root, factory) {
+  root.GameStory = factory(root);
+})(typeof window === 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+  const OFFER_AFTER = 6;
+  function create(ctx) {
+    const S = root.Story, data = root.STORY;if (!S || !data) return null;
+    const chapters = data.chapters, guide = data.guide || 'Mia', world = ctx.world;
+    const store = ctx.store || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const read = k => {try {return store ? store.getItem(k) : null;} catch (e) {return null;}};
+    let save = S.load(read(S.KEY));
+    const persist = () => {try {if (store) store.setItem(S.KEY, JSON.stringify(save));} catch (e) {/* private mode */}};
+    const isThere = name => !!root[name];
+    const opt = () => ({season: S.seasonOf(ctx.cond ? ctx.cond() : null), night: !!(ctx.night && ctx.night()), isThere});
+    const liveList = () => S.live(chapters, isThere, opt());
+    const current = () => {if (!save.at) return null;const raw = chapters.find(c => c.id === save.at);return raw ? S.chapter(raw, opt()) : null;};
+    const here = () => {const p = ctx.player;return world.toLocal(p.x, p.z);};
+    const T = {stay: 0, hooks: {}, check: 0, offerT: 0, wait: 0, hud: null, sig: ''};
+    const say = (text, s = 7) => ctx.notice(`📖 ${guide}: ${text}`, s);
+    const dist = d => d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`;
+    // ---------- Starting, chapters ----------
+    function begin(ch) {
+      if (!ch) {finish();return;}
+      save.at = ch.id;save.phase = 'go';save.snap = S.snapshot(ch, read);save.t0 = Date.now();T.stay = 0;T.hooks = {};persist();
+      if (ctx.waypoint) ctx.waypoint(ch.at[0], ch.at[1]);
+      say(`${!save.done.length && data.welcome ? data.welcome + ' ' : ''}${ch.intro} (The waypoint shows ${ch.place}.)`, save.done.length ? 9 : 12);
+    }
+    function start() {
+      save.offered = 1;
+      if (save.state === 'done') {save.done = [];save.sk = [];save.kr = 0;}
+      save.state = 'on';const c = current();if (c && !save.done.includes(c.id) && S.has(c.needs, isThere)) {persist();if (ctx.waypoint) ctx.waypoint(c.at[0], c.at[1]);say(`Welcome back! We were going to ${c.place}: ${c.task}.`, 7);return;}
+      begin(S.nextAfter(chapters, save.at, save, isThere, opt()));
+    }
+    function pause() {save.state = 'paused';persist();if (ctx.waypoint) ctx.waypoint(null);ctx.notice('📖 The story is paused. Go on any time: the pause menu or the phone’s Story app.', 5);}
+    function leave() {save.state = 'off';save.offered = 1;persist();if (ctx.waypoint) ctx.waypoint(null);ctx.notice('📖 You left the story. You can start it again from the pause menu or the phone’s Story app.', 5);}
+    function finish() {save.state = 'done';save.at = null;persist();if (ctx.waypoint) ctx.waypoint(null);if (ctx.markBadge && !save.sk.length) ctx.markBadge('story-day');}
+    function complete(ch) {
+      save.done.push(ch.id);save.kr += ch.pay || 0;
+      if (ch.pay && ctx.earn) ctx.earn(ch.pay, `A day in Oslo: ${ch.title}`);
+      if (ctx.audio) ctx.audio.sfx('quest');
+      say(`${ch.outro} (+${ch.pay || 0} kr)`, 7);
+      save.phase = 'done';T.wait = 6.5;persist();// the next chapter after a moment (game time, so a reload goes straight on)
+    }
+    // ---------- The offer (once) ----------
+    function offer() {
+      save.offered = 1;persist();
+      ctx.menu.show({title: () => '📖 A day in Oslo', note: () => `Hi, I am ${guide}! Want me to show you the best of Oslo? About ${liveList().length} short stops: coffee, the tram, the river, music, a swim, the hills, a view… a little pay at each. You can pause or leave any time.`,
+        items: () => [{label: '✕ Yes, show me the city!', act: () => start()}, {label: 'Not now', sub: 'Start it later: the pause menu or the phone’s Story app', act: () => notNow()}],
+        onClose: () => {if (save.state === 'new') notNow();}});
+    }
+    function notNow() {if (save.state !== 'new') return;save.state = 'off';persist();ctx.notice('📖 OK! When you want a tour: the pause menu (A day in Oslo) or the phone’s Story app.', 6);}
+    // The story menu (pause menu button and phone app both lead here).
+    function open() {ctx.menu.show({title: () => `📖 A day in Oslo · ${save.done.length} of ${liveList().length}`, note: () => statusText(), items: menuItems});}
+    function statusText() {
+      const c = current();
+      if (save.state === 'on' && c) return `Now: <b>${esc(c.title)}</b> · ${esc(c.task)} (${esc(c.place)})`;
+      if (save.state === 'paused') return 'Paused. Go on when you like.';
+      if (save.state === 'done') return 'You have done the whole day. Do it again?';
+      return `${guide} shows you the best places in Oslo, one short stop at a time.`;
+    }
+    function menuItems() {
+      const items = [];
+      if (save.state === 'on') {const c = current();if (c) items.push({label: '📍 Show the way again', act: () => {if (ctx.waypoint) ctx.waypoint(c.at[0], c.at[1]);}});items.push({label: '⏸ Pause the story', act: pause});items.push({label: '⏭ Skip this stop', act: () => {const c2 = current();if (c2) {save.done.push(c2.id);save.sk.push(c2.id);persist();begin(S.nextAfter(chapters, c2.id, save, isThere, opt()));}}});items.push({label: '✖ Leave the story', act: leave});}
+      else items.push({label: save.state === 'paused' ? '▶ Go on with the story' : save.state === 'done' ? '↻ Start the day again' : '▶ Start the story', act: start});
+      const list = liveList();items.push({label: 'The stops', sub: list.map(c => `${save.done.includes(c.id) ? '✔' : '·'} ${esc(S.chapter(c, opt()).title)}`).join(' · '), act: () => {}, keep: true});
+      items.push({label: 'Close', act: () => {}});
+      return items;
+    }
+    const esc = t => String(t).replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
+    // ---------- Every frame ----------
+    function update(dt) {
+      if (save.state === 'new' && !save.offered && ctx.started && ctx.started()) {
+        T.offerT += dt;if (T.offerT > OFFER_AFTER && !(ctx.busy && ctx.busy()) && ctx.player.mode === 'foot') offer();
+      }
+      if (save.state !== 'on') {renderHud(null);return;}
+      const c = current();
+      if (!c) {begin(S.nextAfter(chapters, null, save, isThere, opt()));return;}
+      if (save.phase === 'done') {
+        if ((T.wait -= dt) <= 0) {const next = S.nextAfter(chapters, c.id, save, isThere, opt());if (next) begin(next);else {finish();say('That was the whole day! Thank you. You can find all these places again on the map.', 8);}}
+        renderHud(c);return;
+      }
+      if (!S.has(c.needs, isThere)) {begin(S.nextAfter(chapters, c.id, save, isThere, opt()));return;}
+      const l = here(), d = Math.hypot(l.x - c.at[0], l.s - c.at[1]), there = d <= c.r;
+      if (there) T.stay += dt;else T.stay = 0;
+      if (ctx.hooks) for (const [k, f] of Object.entries(ctx.hooks)) {
+        const need = (c.done || []).find(w => w.hook === k);if (!need) continue;
+        if ((!need.near || there) && f()) T.hooks[k] = (T.hooks[k] || 0) + dt;
+      }
+      if (save.phase === 'go' && there) {save.phase = 'do';persist();say(c.arrive, 7);if (ctx.audio) ctx.audio.sfx('ding', {gain: .5});}
+      if ((T.check -= dt) <= 0) {T.check = .5;if (S.check(c, save.snap, read, {stay: there ? T.stay : 0, hooks: T.hooks})) {complete(c);return;}}
+      renderHud(c, d);
+    }
+    function renderHud(c, d) {
+      if (!T.hud && typeof document !== 'undefined' && ctx.root) {
+        T.hud = document.createElement('div');T.hud.id = 'storyHud';T.hud.hidden = true;ctx.root.append(T.hud);
+        const css = document.createElement('style');css.textContent = '#storyHud{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(640px,80%);padding:4px 12px;border-radius:9px;background:var(--card,rgba(18,22,28,.84));color:#fff;font:13px system-ui,Segoe UI,Arial,sans-serif;pointer-events:none;z-index:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#storyHud[hidden]{display:none}#storyHud b{color:#ffd166}.hp-camera #storyHud{visibility:hidden}';document.head.append(css);
+      }
+      if (!T.hud) return;
+      const n = liveList(), i = c ? n.findIndex(x => x.id === c.id) + 1 : 0;
+      const html = c ? `📖 <b>${i || save.done.length + 1}/${n.length} · ${esc(c.title)}</b> · ${save.phase === 'done' ? 'done ✔' : esc(c.task)}${save.phase === 'go' && d !== undefined ? ` · ${dist(d)}` : ''}` : '';
+      if (html === T.sig) return;T.sig = html;T.hud.hidden = !html;if (html) T.hud.innerHTML = html;
+    }
+    // ---------- The pause menu's button ----------
+    function mountPause(onOpen) {
+      if (typeof document === 'undefined') return;const feed = document.getElementById('feedOpen'), p = feed && feed.closest('p');if (!p || document.getElementById('storyOpen')) return;
+      const q = document.createElement('p');q.innerHTML = '<button id="storyOpen" type="button">A day in Oslo</button> <span class="small">the story: a guided tour of the best places (start, pause or leave it)</span>';
+      p.after(q);q.querySelector('button').onclick = () => {if (onOpen) onOpen();open();};
+    }
+    const localState = () => save.state === 'on' && save.at ? {ch: save.at} : null;
+    const phoneItems = () => menuItems().map(it => ({text: it.label, sub: it.sub, keep: it.keep, act: it.act}));
+    const phoneTitle = () => `📖 A day in Oslo · ${save.done.length} of ${liveList().length}`;
+    return {prompt: () => null, update, localState, afterPose() {}, onDrop() {}, poi: () => [], open, mountPause, phoneItems, phoneTitle, get save() {return save;},
+      test: {start, pause, leave, offer, begin, current, liveList, complete, chapters, reset() {save = S.fresh();persist();T.offerT = 0;}, get T() {return T;}}};
   }
   return {create};
 });
@@ -57797,6 +58849,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   let seasons = null, xmas = null, aurora = null, condUI = [], winter = null;// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   let street = [], party = null;// street life (issue #258): the graffiti wall, busking, the 17 May parade, house parties (made at the end)
+  let caches = null, glide = null, story = null;// geocaching, paragliding, the story chain (issue #263; made at the end, run with the street life)
   let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -58381,6 +59434,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     else if (id === 'taxi') jobs.phone.show(taxiItems, () => `🚕 Taxi · ${KR(wallet.money)}`, back);
     else if (id === 'rides') jobs.phone.show(rideItems, () => '🛴 Rides', back);
     else if (id === 'fish' && water) jobs.phone.show(water.logItems, water.logTitle, back);// the fish log (issue #253)
+    else if (id === 'caches' && caches) jobs.phone.show(caches.phoneItems, caches.phoneTitle, back);// geocaching (issue #263)
+    else if (id === 'story' && story) jobs.phone.show(story.phoneItems, story.phoneTitle, back);// the story chain (issue #263)
     else jobs.phone.show(jobItems, () => `🛵 Jobs · ${KR(wallet.money)}`, back);
   }
   // Takes out the phone on its home screen, or straight into an app ('jobs', 'taxi', 'photos', …).
@@ -60123,6 +61178,27 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     for (const k of ['GameGraffiti', 'GameBusking', 'GameParade']) if (window[k]) {const m = window[k].create(sl);if (m) street.push(m);}
     if (window.GameParty) {party = window.GameParty.create(sl);if (party) street.push(party);}
   }
+  // Geocaching, paragliding from Grefsenkollen and the story chain "A day in Oslo" (issue #263): they run with the street life
+  // (prompt, update, what others see in st.sl, the map's markers).
+  {
+    const wp = (x, s) => {map.waypoint = x === null || x === undefined ? null : {x, s};};
+    const base = {T, lib, world, scene, audio, root: view, store: window.localStorage, get player() {return player;}, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why),
+      markBadge: id => markBadge(id), menu: lic.menu, waypoint: wp, cond: () => seasons ? seasons.cond : null};
+    if (window.GameCaches && window.Geocache && window.CACHES) {caches = window.GameCaches.create({...base, peers: gamesPeers, myName: () => mp ? mp.net.name : 'You'});if (caches) street.push(caches);}
+    if (window.GameParaglide && window.Paraglide) {
+      glide = window.GameParaglide.create({...base, startMinigame: g => startMinigame(g), clip: (n, f) => setClip(n, f), wind: () => weatherWind, light: () => light.state, groundAt: (x, z) => groundAt(x, z),
+        hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1), safe: (x, z) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: heightAt(x, z), maxDistance: 14}),
+        greenery: (x, z) => world.greenery ? world.greenery(x, z) : 0, slot: () => mySeat(), sens: () => sensitivity});
+      if (glide) street.push(glide);
+    }
+    if (window.GameStory && window.Story && window.STORY) {
+      story = window.GameStory.create({...base, night: () => !!(light.state && light.state.lights > .5), started: () => started && !paused,
+        busy: () => paused || map.open || lic.menu.open || phoneUp() || !!caseGame?.active || player.mode !== 'foot',
+        hooks: {transit: () => player.mode === 'transit', minigame: () => player.mode === 'minigame', vehicle: () => player.mode === 'vehicle' || player.mode === 'board',
+          inside: () => !!(places && places.placeName(player.x, player.z, player.feet))}});
+      if (story) {street.push(story);story.mountPause(() => setPaused(false));}
+    }
+  }
   function lightPatch() {
     const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
@@ -60453,7 +61529,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.assign(window.haarklousGame, {get city() {return city;}});// issue #254

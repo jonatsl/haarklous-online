@@ -137,6 +137,14 @@
     {id: 'busker', icon: '🪗', name: 'Busker', how: 'Get 100 kr or more in your case in one song, busking at Egertorget on Karl Johan.', kr: 100, test: f => !!f.records.marks?.busker},
     {id: '17mai', icon: '🇳🇴', name: 'Hurra for 17. mai!', how: 'Wave a flag from the flag stand by the parade of children on Karl Johan for a minute (17 May, or My own conditions: 17 May).', kr: 100, test: f => !!f.records.marks?.['17mai']},
     {id: 'party', icon: '🎉', name: 'Host', how: 'Throw a house party in your living room (Haarklous plass 17A or the flat you own).', kr: 50, test: f => !!f.records.marks?.party},
+    // Geocaching, paragliding and the story chain (issue #263).
+    {id: 'cache-1', icon: '📦', name: 'Cache hunter', how: 'Find a geocache and sign its log (the phone’s Geocaching app has the hints).', kr: 50, test: f => !!f.records.marks?.['cache-1']},
+    {id: 'cache-10', icon: '🧭', name: 'Ten caches', how: 'Find and sign 10 geocaches around Oslo.', kr: 150, test: f => !!f.records.marks?.['cache-10']},
+    {id: 'cache-all', icon: '🗝️', name: 'Every cache', how: 'Find and sign every geocache on the map, from Fornebu to Østensjøvannet.', kr: 600, test: f => !!f.records.marks?.['cache-all']},
+    {id: 'glide-first', icon: '🪂', name: 'First flight', how: 'Fly a paraglider from Grefsenkollen and land.', kr: 80, test: f => !!f.records.marks?.['glide-first']},
+    {id: 'glide-target', icon: '🎯', name: 'On target', how: 'Land a paraglider on Disenjordet by Storo with 70 points or more (near the cross).', kr: 150, test: f => !!f.records.marks?.['glide-target']},
+    {id: 'glide-long', icon: '☁️', name: 'Five minutes up', how: 'Stay in the air for 5 minutes in a paraglider (use the thermals and the wind on the hill).', kr: 150, test: f => !!f.records.marks?.['glide-long']},
+    {id: 'story-day', icon: '📖', name: 'A day in Oslo', how: 'Finish the story chain: every stop of Mia’s day in Oslo (the pause menu or the phone’s Story app starts it).', kr: 200, test: f => !!f.records.marks?.['story-day']},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,

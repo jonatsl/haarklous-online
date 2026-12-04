@@ -82,3 +82,10 @@ test('diff finds what changed since the last save', () => {
   assert.deepEqual(P.diff({'haarklous-records-v1': '{}'}, {}), {set: {'haarklous-records-v1': '{}'}, del: []});
   assert.notEqual(P.hash('ab'), P.hash('ba'));
 });
+
+test('a save sends at most 40 keys; the rest follow in the next save (issue #263)', () => {
+  const P = require('../game-progress.js'), set = {};for (let i = 0; i < 45; i++) set[`haarklous-k${i}-v1`] = String(i);
+  const b = P.batch({set, del: ['haarklous-old-v1']});assert.equal(Object.keys(b.set).length, 40);assert.deepEqual(b.del, []);assert.equal(b.more, true);
+  const small = P.batch({set: {'haarklous-a-v1': '1'}, del: ['haarklous-b-v1']});assert.deepEqual(small, {set: {'haarklous-a-v1': '1'}, del: ['haarklous-b-v1'], more: false});
+  assert.ok(P.KEYS.length > 40, 'more keys than one save of an older server takes');
+});

@@ -767,6 +767,7 @@
   let seasons = null, xmas = null, aurora = null, condUI = [], winter = null;// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   let street = [], party = null;// street life (issue #258): the graffiti wall, busking, the 17 May parade, house parties (made at the end)
+  let caches = null, glide = null, story = null;// geocaching, paragliding, the story chain (issue #263; made at the end, run with the street life)
   let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -1351,6 +1352,8 @@
     else if (id === 'taxi') jobs.phone.show(taxiItems, () => `🚕 Taxi · ${KR(wallet.money)}`, back);
     else if (id === 'rides') jobs.phone.show(rideItems, () => '🛴 Rides', back);
     else if (id === 'fish' && water) jobs.phone.show(water.logItems, water.logTitle, back);// the fish log (issue #253)
+    else if (id === 'caches' && caches) jobs.phone.show(caches.phoneItems, caches.phoneTitle, back);// geocaching (issue #263)
+    else if (id === 'story' && story) jobs.phone.show(story.phoneItems, story.phoneTitle, back);// the story chain (issue #263)
     else jobs.phone.show(jobItems, () => `🛵 Jobs · ${KR(wallet.money)}`, back);
   }
   // Takes out the phone on its home screen, or straight into an app ('jobs', 'taxi', 'photos', …).
@@ -3093,6 +3096,27 @@
     for (const k of ['GameGraffiti', 'GameBusking', 'GameParade']) if (window[k]) {const m = window[k].create(sl);if (m) street.push(m);}
     if (window.GameParty) {party = window.GameParty.create(sl);if (party) street.push(party);}
   }
+  // Geocaching, paragliding from Grefsenkollen and the story chain "A day in Oslo" (issue #263): they run with the street life
+  // (prompt, update, what others see in st.sl, the map's markers).
+  {
+    const wp = (x, s) => {map.waypoint = x === null || x === undefined ? null : {x, s};};
+    const base = {T, lib, world, scene, audio, root: view, store: window.localStorage, get player() {return player;}, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why),
+      markBadge: id => markBadge(id), menu: lic.menu, waypoint: wp, cond: () => seasons ? seasons.cond : null};
+    if (window.GameCaches && window.Geocache && window.CACHES) {caches = window.GameCaches.create({...base, peers: gamesPeers, myName: () => mp ? mp.net.name : 'You'});if (caches) street.push(caches);}
+    if (window.GameParaglide && window.Paraglide) {
+      glide = window.GameParaglide.create({...base, startMinigame: g => startMinigame(g), clip: (n, f) => setClip(n, f), wind: () => weatherWind, light: () => light.state, groundAt: (x, z) => groundAt(x, z),
+        hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1), safe: (x, z) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: heightAt(x, z), maxDistance: 14}),
+        greenery: (x, z) => world.greenery ? world.greenery(x, z) : 0, slot: () => mySeat(), sens: () => sensitivity});
+      if (glide) street.push(glide);
+    }
+    if (window.GameStory && window.Story && window.STORY) {
+      story = window.GameStory.create({...base, night: () => !!(light.state && light.state.lights > .5), started: () => started && !paused,
+        busy: () => paused || map.open || lic.menu.open || phoneUp() || !!caseGame?.active || player.mode !== 'foot',
+        hooks: {transit: () => player.mode === 'transit', minigame: () => player.mode === 'minigame', vehicle: () => player.mode === 'vehicle' || player.mode === 'board',
+          inside: () => !!(places && places.placeName(player.x, player.z, player.feet))}});
+      if (story) {street.push(story);story.mountPause(() => setPaused(false));}
+    }
+  }
   function lightPatch() {
     const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
@@ -3423,7 +3447,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.assign(window.haarklousGame, {get city() {return city;}});// issue #254
