@@ -64,6 +64,9 @@
     mesh(crate, new T.BoxGeometry(.42, .3, .3), crateM, 0, .15, 0);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {mesh(crate, new T.CylinderGeometry(.028, .03, .2, 10), bottleM, -.15 + i * .1, .36, -.09 + j * .09);mesh(crate, new T.CylinderGeometry(.014, .014, .02, 8), capM, -.15 + i * .1, .47, -.09 + j * .09);}
     obstacles.push(rect(cx, cz, ca, .5, .4, 0, .5));
+    // The stones, logs, benches, woodpile and crate never move: one mesh per material (issue #242: about 100 draw calls fewer).
+    // The flames, embers, smoke and the light stay as they are; the beer bottles keep their shadow.
+    if (lib.mergeStatic) {lib.mergeStatic(group, o => flames.includes(o));group.children.forEach(o => {if (o.userData.merged && o.material === bottleM) o.castShadow = true;});}
     // A log flying into the fire.
     const flying = [];
     function throwLog(from) {
