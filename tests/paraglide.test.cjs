@@ -79,6 +79,11 @@ test('the places: the launch at the Grefsenkollen viewpoint, the landing field o
     const p = [PG.TARGET.x + Math.cos(a / 16 * 2 * Math.PI) * r, PG.TARGET.s + Math.sin(a / 16 * 2 * Math.PI) * r];
     assert.equal(M.check(p, {building: 1, road: 1, water: 1}), '', `the field at ${p.map(v => v.toFixed(0))}`);
   }
+  // the way in from Grefsenkollen (north-north-east): no building within 110 m of the cross
+  const brg = Math.atan2(PG.LAUNCH.x - PG.TARGET.x, -(PG.LAUNCH.s - PG.TARGET.s));
+  for (let da = -.5; da <= .5; da += .1) for (let r = 20; r <= 110; r += 5) {
+    const p = [PG.TARGET.x + Math.sin(brg + da) * r, PG.TARGET.s - Math.cos(brg + da) * r];assert.equal(M.Wd.inBuilding(p, 4), false, `a building on the way in at ${p.map(v => v.toFixed(0))}`);
+  }
   const d = Math.hypot(PG.TARGET.x - PG.LAUNCH.x, PG.TARGET.s - PG.LAUNCH.s);
   assert.ok(d / 230 < PG.P.trim / PG.P.sinkTrim, `${d.toFixed(0)} m with about 230 m to lose: within the glide`);
   for (const t of PG.THERMALS) assert.ok(t.r >= 30 && t.w > 1 && t.w < 3 && t.name, t.name);

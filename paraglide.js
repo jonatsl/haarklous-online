@@ -30,7 +30,7 @@
     accel: 1.8, runV: 7.6, runAccel: 3.4, inflateS: 1.1, takeoffV: 6.6, flareS: 1.5, softVy: 2.4, softGs: 9};
   // Local metres: x east, s south of Haarklous plass. The viewpoint rock (game-grefsen.js VIEW: 1308.6, -2245.1, looking 248°).
   const LAUNCH = {x: 1305.6, s: -2249.1, heading: 248, name: 'Grefsenkollen viewpoint'};
-  const TARGET = {x: 656, s: -1044, name: 'Disenjordet, by Storo', r: 30};
+  const TARGET = {x: 612, s: -970, name: 'Disenjordet, by Storo', r: 30};// no building within 120 m on the way in from Grefsenkollen
   const THERMALS = [
     {name: 'Grefsenkollen car park', x: 1514, s: -2320, r: 34, w: 2.6},
     {name: 'Grefsen stadion', x: 450, s: -2654, r: 45, w: 2},
