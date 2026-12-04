@@ -746,6 +746,49 @@ for e in osm:
         stations.append({'name': t['name'], 'x': round(x, 1), 's': round(s_, 1), 'k': 'metro' if t.get('station') == 'subway' else 'tram' if t.get('station') == 'light_rail' else 'train'})
 
 
+# Named spots for later features (issue #245: the Bygdøy museums, the beaches at Huk, Fornebu's old runway and big car
+# parks): data only, not drawn. k museum / beach / runway / parking / stadium; a = area in m² (or l = length in m).
+def spot_kind(t):
+    if t.get('tourism') == 'museum' or t.get('building') == 'museum':
+        return 'museum'
+    if t.get('natural') == 'beach' or t.get('leisure') in ('bathing_place', 'beach_resort'):
+        return 'beach'
+    if t.get('aeroway') == 'runway' or t.get('historic') == 'runway' or re.search(r'rullebane|runway|landingsstripe', t.get('name', ''), re.I):
+        return 'runway'
+    if t.get('amenity') == 'parking':
+        return 'parking'
+    if t.get('leisure') == 'stadium':
+        return 'stadium'
+    return None
+
+
+spots = {}
+for e in osm:
+    t = tag(e)
+    k = t.get('name') and spot_kind(t)
+    if not k:
+        continue
+    item = {'name': t['name'], 'k': k}
+    if e['type'] == 'node':
+        x, s_ = local(e)
+    else:
+        polys = rings_of(e)
+        if polys:
+            g = unary_union(polys); c = g.representative_point(); x, s_ = c.x, c.y; item['a'] = round(g.area)
+        else:
+            pts = [local(p) for p in e.get('geometry', []) if p]
+            if len(pts) < 2:
+                continue
+            ln = LineString(pts); c = ln.interpolate(0.5, normalized=True); x, s_ = c.x, c.y; item['l'] = round(ln.length)
+    if tile_of(x, s_) < 0 or (k == 'parking' and item.get('a', 0) < 1500):   # (only the big car parks)
+        continue
+    item['x'], item['s'] = round(x), round(s_)
+    key = (item['name'], k)
+    if key not in spots or item.get('a', item.get('l', 0)) > spots[key].get('a', spots[key].get('l', 0)):
+        spots[key] = item
+spots = sorted(spots.values(), key=lambda p: (p['k'], p['name']))
+
+
 # ---------------- Encoding ----------------
 def varint(out, v):
     v = int(v); assert v >= 0, v
@@ -779,6 +822,34 @@ class Bits:
 
 
 b64 = lambda b: base64.b64encode(bytes(b)).decode('ascii')
+
+
+# The west's buildings keep their numbers (issue #245, the fjord fill): walk-in places and flats name a building by its tile
+# and its index there ('<tile>:<i>'), so when the west is made again (more OSM pieces), each tile lists the buildings it had
+# before first, in the same order, and the new ones after them.
+def split_records(s):
+    b, i, out = base64.b64decode(s), 0, []
+    def rv():
+        nonlocal i
+        v, m = 0, 1
+        while True:
+            c = b[i]; i += 1; v += (c & 127) * m; m *= 128
+            if not c & 128:
+                return v
+    while i < len(b):
+        i0 = i; n = rv()
+        for _ in range(2 * n + 2):
+            rv()
+        out.append(bytes(b[i0:i]))
+    return out
+
+
+OLD_B = {}
+if REGION['name'] == 'west' and os.path.exists(os.path.join(ROOT, REGION['out'])):
+    _src = open(os.path.join(ROOT, REGION['out']), encoding='utf-8').read()
+    for _t in json.loads(_src[_src.index('{'):_src.rindex('}') + 1])['tiles']:
+        OLD_B[(_t['x0'], _t['s0'], _t['x1'], _t['s1'])] = split_records(_t['b'])
+KEPT = {'tiles': 0, 'kept': 0, 'new': 0, 'lost': 0}
 land_polys_all = []
 tiles_out, sizes = [], {'h': 0, 'b': 0, 'r': 0, 'a': 0, 't': 0, 'sea': 0}
 for k, (x0, s0, x1, s1) in enumerate(rects):
@@ -806,9 +877,25 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
                 for kk in range(15, -1, -1):
                     bits.put((z >> kk) & 1)
     ox, os_ = x0 - PAD, s0 - PAD
-    bb = bytearray()
+    recs = []
     for ring, flags, hq in T[k]['b']:
-        varint(bb, len(ring)); varint(bb, flags); varint(bb, hq); put_line(bb, ring, ox, os_)
+        rec = bytearray(); varint(rec, len(ring)); varint(rec, flags); varint(rec, hq); put_line(rec, ring, ox, os_); recs.append(bytes(rec))
+    old = OLD_B.get((x0, s0, x1, s1))
+    if old is not None:   # (the buildings it had before first, in their order; see split_records)
+        at = {}
+        for i, rec in enumerate(recs):
+            at.setdefault(rec, []).append(i)
+        order = []
+        for rec in old:
+            if at.get(rec):
+                order.append(at[rec].pop(0))
+            else:
+                KEPT['lost'] += 1
+        taken = set(order)
+        KEPT['tiles'] += 1; KEPT['kept'] += len(order); KEPT['new'] += len(recs) - len(order)
+        order += [i for i in range(len(recs)) if i not in taken]
+        recs = [recs[i] for i in order]
+    bb = bytearray(b''.join(recs))
     rb = bytearray()
     for kind, nm, pts in T[k]['r']:
         varint(rb, kind); varint(rb, nm); varint(rb, len(pts)); put_line(rb, pts, ox, os_)
@@ -866,7 +953,7 @@ data = {
     'attribution': 'Map data © OpenStreetMap contributors (ODbL). Height data © Kartverket (CC BY 4.0).',
     'step': STEP, 'door': round(H_DOOR, 3), 'seaRel': SEA_REL, 'q': Q, 'pad': PAD,
     'names': names, 'roadKinds': ROAD_KINDS, 'roadWidth': ROAD_WIDTH, 'areaKinds': AREA_KINDS, 'kinds': KINDS,
-    'tiles': tiles_out, 'landmarks': landmarks, 'places': places, 'stations': stations,
+    'tiles': tiles_out, 'landmarks': landmarks, 'places': places, 'stations': stations, 'spots': spots,
 }
 if IS_WEST:
     out = (f'/* Generated by tools/make-west.py (issue #192: the west of Oslo, x {GX0}..{GX1}, s {GS0}..{GS1}, {len(tiles_out)} tiles). ' + data['attribution'] + ' */\n'
@@ -878,5 +965,7 @@ else:
            f'(typeof window === \'undefined\' ? globalThis : window).MAP_{REGION["var"]} = ' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + ';\n')
 with open(os.path.join(ROOT, REGION['out']), 'w', encoding='utf-8', newline='\n') as f:
     f.write(out)
-print(f'buildings {counts["kept"]} (hip roofs {counts["hip"]}, left to the old data {counts["old"]}), tiles {len(tiles_out)}, names {len(names)}, places {len(places)}, stations {len(stations)}, landmarks {[l["name"] for l in landmarks]}')
+print(f'buildings {counts["kept"]} (hip roofs {counts["hip"]}, left to the old data {counts["old"]}), tiles {len(tiles_out)}, names {len(names)}, places {len(places)}, spots {len(spots)}, stations {len(stations)}, landmarks {[l["name"] for l in landmarks]}')
 print(f'{len(out) // 1024} KB: ' + ', '.join(f'{k} {v // 1024}' for k, v in sizes.items()))
+if OLD_B:
+    print(f"buildings kept in their places: {KEPT['kept']} in {KEPT['tiles']} tiles, {KEPT['new']} new after them, {KEPT['lost']} no longer found (their numbers would move)")

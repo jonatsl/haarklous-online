@@ -1,6 +1,7 @@
 // The west of Oslo's traffic (issue #219): parked vehicles in the west (west-parking-data.js from tools/make-west-parking.cjs) and
 // its metro and tram lines in transit-data.js. Vehicle numbers: the game puts these after every older vehicle (game-main.js),
-// so the stored plan must be the one the map gives (else the numbers online would differ between versions of the map).
+// so the stored plan must be the one the tool gives (else the numbers online would differ between versions of the map). Since the
+// fjord fill (issue #245) the west's plan is frozen: the tool keeps it and only moves a vehicle a new building or water covers.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -11,7 +12,9 @@ const GP = require(path.join(ROOT, 'game-parking.js'));
 const STORED = require(path.join(ROOT, 'west-parking-data.js'));
 const made = MWP.make(), map = MWP.westMap(), W = window.WEST, WT = map.WT, ix = WT.index(W);
 
-test('west-parking-data.js holds the plan the west map gives today (else run node tools/make-west-parking.cjs)', () => {
+test('west-parking-data.js holds the frozen plan, with no vehicle on a new building or in water (else run node tools/make-west-parking.cjs)', () => {
+  assert.equal(made.moved, 0, 'a vehicle stands on a new building or in water: run node tools/make-west-parking.cjs');
+  assert.equal(GP.unpack(STORED.cars).length, 3038, 'the west keeps its 3,038 motor vehicles (numbers 9,233 and on)');assert.equal(GP.unpack(STORED.small).length, 327);
   assert.deepEqual(GP.unpack(STORED.cars), GP.unpack(GP.pack(made.plan.cars)), 'out of date: run node tools/make-west-parking.cjs');
   assert.deepEqual(GP.unpack(STORED.small), GP.unpack(GP.pack(made.plan.small)));
 });
