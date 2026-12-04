@@ -41,6 +41,7 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
 #game[data-case] #crosshair{display:none}
 #prompt{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:#0009;font-weight:600;white-space:nowrap;pointer-events:none}
 #notice{position:absolute;left:50%;top:14%;transform:translateX(-50%);max-width:min(720px,90%);padding:8px 16px;border-radius:8px;background:#000a;text-align:center;pointer-events:none}
+#fpsBox{position:absolute;right:8px;top:2px;padding:1px 5px;border-radius:4px;background:#0007;font:600 11px/1.2 ui-monospace,Consolas,monospace;color:#e8f0f4;pointer-events:none;z-index:5}
 #speedo{position:absolute;right:22px;bottom:18px;font:700 22px/1 ui-monospace,Consolas,monospace;text-shadow:0 1px 3px #000;pointer-events:none}
 #drunk{position:absolute;left:22px;top:18px;padding:5px 12px;border-radius:14px;background:#7a3b10cc;font-weight:700;pointer-events:none}
 .game-card{position:absolute;left:18px;bottom:18px;width:min(380px,calc(100% - 36px));display:grid;gap:3px;padding:12px 14px;border-radius:10px;background:var(--card);pointer-events:none;font-size:14px}
@@ -409,6 +410,7 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
     <div id="petanqueHud" class="game-card" hidden></div>
     <div id="gearMenu" hidden><div class="gm-item" data-i="0"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="27" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Camera</b><small>Take photos · gallery</small></div><div class="gm-item" data-i="1"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle cx="13" cy="32" r="8"/><circle cx="35" cy="32" r="8"/><path d="M6 29l4-17h7l3 17M42 29l-4-17h-7l-3 17M20 22h8"/></g></svg><b>Binoculars</b><small>Look far · zoom 4–12×</small></div><div class="gm-item" data-i="2"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="7"/><circle cx="37" cy="11" r="7"/><circle cx="11" cy="37" r="7"/><circle cx="37" cy="37" r="7"/><path d="M16 16l16 16M32 16L16 32"/></g><rect x="19" y="19" width="10" height="10" rx="2" fill="currentColor"/></svg><b>FPV drone</b><small>Fly it in first person</small></div><p>Keep holding △ · ←/→ (or ↑/↓) to choose · release to take it out</p></div>
     <div id="osd" hidden></div>
+    <div id="fpsBox" data-raw hidden></div>
     <div id="chat"><div id="chatLog" aria-live="polite" data-raw></div><input id="chatInput" maxlength="200" autocomplete="off" placeholder="Say something… (Enter sends, Esc cancels)" hidden></div>
     <div id="quickChat" hidden></div>
     <section id="start" class="overlay" hidden>
@@ -417,6 +419,7 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
         <h1>Haarklous online</h1>
         <button id="startButton" class="start-btn">Click or press ✕ to start</button>
         <p>Walk the neighbourhood, go home to your 4th-floor apartment (street door of 17A, up the stairs), go into the stairwells, ride the Honda CBF600, drive the parked cars or the excavator, work the machines on the construction site (each needs its licence: take the tests at Soria Moria Trafikkskole on Vogts gate, the site office or the airstrip), go skydiving from the jump plane, go bouldering and rope climbing at Klatreverket Torshov and the other real climbing gyms (Klatreverket Løkka and Løren, Vulkan klatresenter, Brak Buldring), play paintball, disc golf in Torshovdalen and at Muselunden (alone or together with the others in your lobby) and petanque in the park, minigolf at the real courses (Torshov, Grünerløkka, Jordal park and the bar Oslo Camping in Møllergata), take photos, earn money delivering food or driving a taxi (phone: D-pad → / P), ride e-scooters and Oslo city bikes from their real docks, and start the hostage-rescue mission at the red marker beside the entrance of number 17A. At Arsenalet beside Johan Svendsens gate (below Torshovparken, on the map) you choose weapons and camouflage and start missions as a robber or as the police: the bank on Sandakerveien, the money transport, dealing. Alone, or together: one of you starts a mission, the others in the lobby join it at the same board, and a friend who is shot can be helped up (□). In the fenced arena above it your weapons are live: shoot at the targets, or stand in the yellow ring to start a gun game, free for all or team deathmatch against bots and the others in your lobby. Further south the world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera's walkable roof – with a timed run from Ensjø T-bane to Rathkes gate (green ring, □). In Grünerløkka: paddle a kayak down Akerselva from Bjølsen, Sagene or Grünerløkka to Vaterland, play table tennis at Schous plass, browse Deichman Grünerløkka (walk – the librarian hears everything) and go through the gate of Rathkes gate 1 and its backyard up stair 1C to flat 501 on the 5th floor. Play together: up to twelve players per lobby – your lobby code is in the pause menu, and there you can also log in or create an account (optional, email and password).</p>
+        <label class="row"><input id="fpsOnStart" type="checkbox"> Show fps – frames per second and ms a frame, small in the top-right corner ([[Share in the pause menu|I key]])</label>
         <div id="startControls"></div>
       </div>
     </section>
@@ -454,6 +457,7 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
         <label>Snow on the ground <select id="snowGround"><option value="off">No snow on the ground</option><option value="auto">Snow lands when it snows</option><option value="always">Always snow on the ground</option></select></label>
         <p id="lightLine" class="small">[[L2 changes the snow setting.|]]</p>
         <p id="weatherLine" class="small">Weather: loading the real weather…</p>
+        <label class="row"><input id="fpsOn" type="checkbox"> Show fps – frames per second and ms a frame, small in the top-right corner ([[Share|I]] switches it)</label>
         <section class="mp acct">
           <h3>Account <small>(optional)</small></h3>
           <p id="acctStatus" class="small">You are not logged in – you can play without an account.</p>
@@ -526,6 +530,10 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
  * setMoving(world, list): a short list of solids that move every frame (trams, buses, metro trains), set every frame, not hashed.
  * canStand(world, point, eyeHeight, y, staticOnly): staticOnly leaves out the dynamic and parked solids.
  * Worlds snapshot geometry; recreate after walls or room heights change.
+ * The static solids are packed in typed arrays (issue #242): world.obstacles is a packed list, not an array of objects.
+ *   packSolids(list, like) -> packed list (like, an earlier packed list, is given back when list holds the same solids);
+ *   createWorld takes a packed list in place of obstacles and shares it (the vehicle worlds, case-game.js). A support on the
+ *   top of a packed solid gives its number as solid (an added or moving solid gives the object).
  * Jumping (issue #144): supportAt also gives the top of a solid you are on ({solid, top: true, y}; only from above, walking never
  *   steps up onto a solid). Solids with noJump: true (or kind 'water') are never passed over or stood on.
  * groundBelow(world, p, y) -> the highest floor or solid top at or under y; headroom(world, p, y) -> room over the feet
@@ -542,27 +550,114 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   const EPS = 1e-8;
   // Largest height change followed in one substep (a stair ramp rises ~3 cm per 4 cm substep),
   // and the tolerance for treating two touching floors as one continuous walking surface.
-  const STEP = .36, JOIN = .05, CELL = 16, EMPTY = {obstacles:[],boundary:[]};
+  const STEP = .36, JOIN = .05, CELL = 16;
   // Jumping (issue #144): gravity; the farthest drop the air lets you go over an edge to (higher roofs and balconies stay closed).
   const G = 9.81, MAX_DROP = 6;
-  const near = (world,p) => world.cells ? (world.cells.get(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL)) || EMPTY) : world;
+  const NONE = [];
+  // One number per CELL m cell (the Maps of floors, added solids and moving solids; unique while |cell z| < 2^19).
+  const ck = (i,j) => i*1048576+j;
+  const keyAt = p => ck(Math.floor(p.x/CELL),Math.floor(p.z/CELL));
+  // ---------- The static solids, packed (issue #242) ----------
+  // A world's static solids (~65,000 in the game: buildings, trees, lamps, walls) are kept in typed arrays, not as one object
+  // each: solid i has its corners xz[2*start[i] .. 2*start[i+1]), its box (minX, maxX, minZ, maxZ) at box[4*i], minY, maxY,
+  // its width for jumping (w: 2 x area / perimeter) and flags (1: noJump or water, 2: it has voids, kept in the Map voids).
+  // The packed list can be given to createWorld in place of a list of solids, so many worlds share one (the vehicle worlds).
+  // The numbers are the same doubles as the solids', and every test below does the same sums, so the answers are the same.
+  // packSolids(list, like): like (an earlier packed list) is given back when list holds exactly the same solids.
+  function packSolids(list,like) {
+    if (list && list.packed) return list;
+    if (like && like.packed && samePacked(like,list)) return like;
+    const n=list.length;let np=0;for (let i=0;i<n;i++) np+=list[i].points.length;
+    const start=new Int32Array(n+1),xz=new Float64Array(np*2),box=new Float64Array(n*4),minY=new Float64Array(n),maxY=new Float64Array(n),w=new Float64Array(n),flag=new Uint8Array(n),voids=new Map();
+    let k=0;
+    for (let i=0;i<n;i++) {
+      const o=list[i],pts=o.points;start[i]=k;
+      let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+      for (const p of pts) {xz[2*k]=p.x;xz[2*k+1]=p.z;k++;x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
+      box[4*i]=x0;box[4*i+1]=x1;box[4*i+2]=z0;box[4*i+3]=z1;minY[i]=o.minY ?? -Infinity;maxY[i]=o.maxY ?? Infinity;w[i]=polyWidth(pts);
+      flag[i]=(o.noJump || o.kind==='water' ? 1 : 0)|(o.voids && o.voids.length ? 2 : 0);
+      if (flag[i]&2) voids.set(i,o.voids.map(v=>({points:v.points.map(p=>({x:p.x,z:p.z})),bounds:bounds(v.points),minY:v.minY ?? -Infinity,maxY:v.maxY ?? Infinity})));
+    }
+    start[n]=k;
+    return {packed:true,length:n,start,xz,box,minY,maxY,w,flag,voids};
+  }
+  // Does packed list S hold exactly the solids of list (the same numbers, flags and voids)?
+  function samePacked(S,list) {
+    const n=list.length;if (S.length!==n) return false;
+    const same=(a,b)=>a.length===b.length && a.every((v,k)=>Object.is(v.minY ?? -Infinity,b[k].minY) && Object.is(v.maxY ?? Infinity,b[k].maxY) && v.points.length===b[k].points.length && v.points.every((p,q)=>Object.is(p.x,b[k].points[q].x) && Object.is(p.z,b[k].points[q].z)));
+    for (let i=0;i<n;i++) {
+      const o=list[i],pts=o.points,s=S.start[i];
+      if (S.start[i+1]-s!==pts.length || !Object.is(S.minY[i],o.minY ?? -Infinity) || !Object.is(S.maxY[i],o.maxY ?? Infinity)) return false;
+      if (S.flag[i]!==((o.noJump || o.kind==='water' ? 1 : 0)|(o.voids && o.voids.length ? 2 : 0))) return false;
+      for (let k=0;k<pts.length;k++) if (!Object.is(S.xz[2*(s+k)],pts[k].x) || !Object.is(S.xz[2*(s+k)+1],pts[k].z)) return false;
+      if ((S.flag[i]&2) && !same(o.voids,S.voids.get(i))) return false;
+    }
+    return true;
+  }
+  // The grid of a world: for each CELL m cell the packed solids and the boundary pieces within pad of it, in their order, as
+  // index lists in typed arrays (cell -> compact cell number cid -> sOff/sList, bOff/bList). A Map in place of cid when the
+  // area is huge.
+  function gridOf(S,pieces,pad) {
+    const n=S.length,nb=pieces.length,box=S.box,R=new Int32Array((n+nb)*4),ok=new Uint8Array(n+nb);
+    let i0=Infinity,i1=-Infinity,j0=Infinity,j1=-Infinity;
+    const range=(k,minX,maxX,minZ,maxZ)=>{
+      const a=Math.floor((minX-pad)/CELL),b=Math.floor((maxX+pad)/CELL),c=Math.floor((minZ-pad)/CELL),d=Math.floor((maxZ+pad)/CELL);
+      if (!(a<=b && c<=d) || !Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) || !Number.isFinite(d)) return;
+      R[4*k]=a;R[4*k+1]=b;R[4*k+2]=c;R[4*k+3]=d;ok[k]=1;if (a<i0) i0=a;if (b>i1) i1=b;if (c<j0) j0=c;if (d>j1) j1=d;
+    };
+    for (let i=0;i<n;i++) range(i,box[4*i],box[4*i+1],box[4*i+2],box[4*i+3]);
+    for (let t=0;t<nb;t++) {const p=pieces[t];range(n+t,Math.min(p.a.x,p.b.x),Math.max(p.a.x,p.b.x),Math.min(p.a.z,p.b.z),Math.max(p.a.z,p.b.z));}
+    if (i0>i1) return {i0:0,j0:0,nx:0,nz:0,cid:null,map:null,sOff:new Int32Array(1),sList:new Int32Array(0),bOff:new Int32Array(1),bList:new Int32Array(0)};
+    const nx=i1-i0+1,nz=j1-j0+1,dense=nx*nz<=(1<<23);
+    const cid=dense ? new Int32Array(nx*nz).fill(-1) : null,map=dense ? null : new Map(),sc=[],bc=[];let m=0;
+    const idOf=c=>{let id=dense ? cid[c] : (map.get(c) ?? -1);if (id<0) {id=m++;if (dense) cid[c]=id;else map.set(c,id);sc.push(0);bc.push(0);}return id;};
+    for (let k=0;k<n+nb;k++) if (ok[k]) for (let i=R[4*k];i<=R[4*k+1];i++) for (let j=R[4*k+2];j<=R[4*k+3];j++) {const id=idOf((i-i0)*nz+(j-j0));if (k<n) sc[id]++;else bc[id]++;}
+    const sOff=new Int32Array(m+1),bOff=new Int32Array(m+1);
+    for (let c=0;c<m;c++) {sOff[c+1]=sOff[c]+sc[c];bOff[c+1]=bOff[c]+bc[c];}
+    const sList=new Int32Array(sOff[m]),bList=new Int32Array(bOff[m]),fill=new Int32Array(m*2);
+    for (let k=0;k<n+nb;k++) if (ok[k]) for (let i=R[4*k];i<=R[4*k+1];i++) for (let j=R[4*k+2];j<=R[4*k+3];j++) {
+      const c=(i-i0)*nz+(j-j0),id=dense ? cid[c] : map.get(c);
+      if (k<n) sList[sOff[id]+fill[2*id]++]=k;else bList[bOff[id]+fill[2*id+1]++]=k-n;
+    }
+    return {i0,j0,nx,nz,cid,map,sOff,sList,bOff,bList};
+  }
+  // The compact number of p's cell in the world's grid (-1: no static solid or boundary piece there).
+  function cellAt(world,p) {
+    const g=world.grid,i=Math.floor(p.x/CELL)-g.i0,j=Math.floor(p.z/CELL)-g.j0;
+    if (!(i>=0 && i<g.nx && j>=0 && j<g.nz)) return -1;
+    const c=i*g.nz+j;return g.cid ? g.cid[c] : (g.map.get(c) ?? -1);
+  }
+  // The same tests as for a solid object (below), on packed solid i.
+  const nearBoxP = (S,i,p,r) => p.x>=S.box[4*i]-r && p.x<=S.box[4*i+1]+r && p.z>=S.box[4*i+2]-r && p.z<=S.box[4*i+3]+r;
+  const insideP = (S,i,p) => insideXZ(S.xz,S.start[i],S.start[i+1],p.x,p.z);
+  const distP = (S,i,p) => distanceXZ(S.xz,S.start[i],S.start[i+1],p.x,p.z);
+  const hollowP = (S,i,p,y) => (S.flag[i]&2)!==0 && S.voids.get(i).some(v=>y>v.minY && y<v.maxY && nearBounds(p,v.bounds) && inside(p,v.points));
+  const topOfP = (S,i) => S.flag[i]&1 ? Infinity : S.maxY[i];
+  const standableP = (S,i) => Number.isFinite(S.maxY[i]) && (S.flag[i]&1)===0 && S.w[i]>=.2;
+  // The edges of packed solid i, each given to fn(ax, az, bx, bz) in the order of the old edges(points).
+  function edgesP(S,i,fn) {const xz=S.xz,s=S.start[i],e=S.start[i+1];for (let k=s;k<e;k++) {const a=2*k,b=2*(k+1<e ? k+1 : s);fn(xz[a],xz[a+1],xz[b],xz[b+1]);}}
+  // The solid objects near p after the packed ones: the static ones added later (addStatic), then (unless staticOnly) the
+  // moving ones (dynamic, parked, moving), in that order.
+  function objectsNear(world,p,staticOnly=false) {
+    const hasDyn=!!world.dynamic && world.dynamic.length>0;
+    const key=world.extra.size || (!staticOnly && ((hasDyn && world.dynamicCells) || world.parkedCells)) ? keyAt(p) : 0;
+    const base=world.extra.size ? world.extra.get(key) || NONE : NONE;
+    if (staticOnly) return base;
+    const dyn=!hasDyn ? NONE : world.dynamicCells ? world.dynamicCells.get(key) || NONE : world.dynamicPrepared || (world.dynamicPrepared=prepared(world.dynamic));
+    const park=world.parkedCells ? world.parkedCells.get(key) || NONE : NONE, mov=world.moving || NONE;
+    if (!dyn.length && !park.length && !mov.length) return base;
+    if (!base.length && (dyn.length ? !park.length && !mov.length : !park.length || !mov.length)) return dyn.length ? dyn : park.length ? park : mov;
+    return base.concat(dyn,park,mov);
+  }
   // Moving solids (door leaves, vehicles, people) live in world.dynamic: set it any time without rebuilding.
   const prepared = list => list.map(o=>o.bounds?o:{...o,bounds:bounds(o.points),minY:o.minY ?? -Infinity,maxY:o.maxY ?? Infinity});
-  const hashed = (list,pad) => {const cells=new Map();for (const o of list) {const b=o.bounds;for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=i+','+j;let c=cells.get(key);if(!c){c=[];cells.set(key,c);}c.push(o);}}return cells;};
-  const NONE = [];
-  function solidsNear(world,p,staticOnly=false) {
-    const key=Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL), base=world.cells ? (world.cells.get(key) || EMPTY).obstacles : world.obstacles;
-    if (staticOnly) return base;
-    const dyn=!world.dynamic || !world.dynamic.length ? NONE : world.dynamicCells ? world.dynamicCells.get(key) || NONE : world.dynamicPrepared || (world.dynamicPrepared=prepared(world.dynamic));
-    const park=world.parkedCells ? world.parkedCells.get(key) || NONE : NONE, mov=world.moving || NONE;
-    return dyn.length || park.length || mov.length ? base.concat(dyn,park,mov) : base;
-  }
+  const hashed = (list,pad) => {const cells=new Map();for (const o of list) {const b=o.bounds;for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=ck(i,j);let c=cells.get(key);if(!c){c=[];cells.set(key,c);}c.push(o);}}return cells;};
   function setDynamic(world,list){world.dynamic=list;world.dynamicPrepared=prepared(list);world.dynamicCells=list.length>24 ? hashed(world.dynamicPrepared,world.radius+.8) : null;}
   // A short list of solids that move every frame (the trams, buses and metro trains near you, issue #111), not hashed.
   function setMoving(world,list){world.moving=list.length ? prepared(list) : NONE;}
   function parkedLayer(list){
     const set=new Set(prepared(list)),byPad=new Map();
-    const each=(o,pad,fn)=>{const b=o.bounds;for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++)fn(i+','+j);};
+    const each=(o,pad,fn)=>{const b=o.bounds;for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++)fn(ck(i,j));};
     return {set,byPad,
       cellsFor(pad){if (!byPad.has(pad)) byPad.set(pad,hashed([...set],pad));return byPad.get(pad);},
       // o must carry its bounds (it is kept as it is, so remove() finds it again).
@@ -571,19 +666,20 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   }
   // Static solids added and taken away after the world is made (issue #192: the west's tiles, built and dropped round the player).
   // The same objects must be given to removeStatic (they get their bounds the first time).
+  // (They stay objects, in the world's Map extra: cell -> list, after the packed solids of the cell.)
   function addStatic(world,list){const pad=world.radius+.8;for(const o of list){if(!o.bounds){o.bounds=bounds(o.points);if(o.minY===undefined)o.minY=-Infinity;if(o.maxY===undefined)o.maxY=Infinity;}if(o.voids)for(const v of o.voids)if(!v.bounds)v.bounds=bounds(v.points);const b=o.bounds;
-    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=i+','+j;let c=world.cells.get(key);if(!c){c={obstacles:[],boundary:[]};world.cells.set(key,c);}c.obstacles.push(o);}}}
+    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=ck(i,j);let c=world.extra.get(key);if(!c){c=[];world.extra.set(key,c);}c.push(o);}}}
   function removeStatic(world,list){const pad=world.radius+.8,gone=new Set(list);for(const o of list){const b=o.bounds;if(!b)continue;
-    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const c=world.cells.get(i+','+j);if(c&&c.obstacles.some(q=>gone.has(q)))c.obstacles=c.obstacles.filter(q=>!gone.has(q));}}}
+    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=ck(i,j),c=world.extra.get(key);if(c&&c.some(q=>gone.has(q))){const kept=c.filter(q=>!gone.has(q));if (kept.length) world.extra.set(key,kept);else world.extra.delete(key);}}}}
   // Floors added and taken away after the world is made (issue #219: the west's bridge decks, built and dropped with their tiles).
   // No boundary pieces: a deck's parapets are its sides, and its ends meet the ground. Returns the handles for removeFloors.
   function addFloors(world,list){const fp=world.radius+.05,out=[];
     for(const f of list){const copy={points:f.points.map(p=>({x:p.x,z:p.z})),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind};copy.surface=surfaceFunction(copy);
       copy.order=world.floorOrder=(world.floorOrder ?? world.floors.length)+1;world.floors.push(copy);out.push(copy);const b=copy.bounds;
-      for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=i+','+j;let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(copy);}}
+      for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=ck(i,j);let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(copy);}}
     return out;}
   function removeFloors(world,handles){const gone=new Set(handles),fp=world.radius+.05;world.floors=world.floors.filter(f=>!gone.has(f));
-    for(const f of handles){const b=f.bounds;for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const c=world.floorCells.get(i+','+j);if(c){const k=c.indexOf(f);if(k>=0)c.splice(k,1);}}}}
+    for(const f of handles){const b=f.bounds;for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const c=world.floorCells.get(ck(i,j));if(c){const k=c.indexOf(f);if(k>=0)c.splice(k,1);}}}}
   function setParked(world,layer){world.parkedCells=layer ? layer.cellsFor(Math.round((world.radius+.8)*100)/100) : null;}
   const subtract = (a, b) => ({x:a.x-b.x, z:a.z-b.z});
   const dot = (a, b) => a.x*b.x+a.z*b.z;
@@ -597,17 +693,42 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     const d=subtract(b,a), squared=dot(d,d);
     return lerp(a,b,squared ? Math.max(0,Math.min(1,dot(subtract(p,a),d)/squared)) : 0);
   }
-  const distanceToSegment = (p,a,b) => length(subtract(p,closestOnSegment(p,a,b)));
+  // The distance from (px, pz) to the segment a-b: the same sums as closestOnSegment and length, without making objects.
+  function segDist(px,pz,ax,az,bx,bz) {
+    const dx=bx-ax,dz=bz-az,sq=dx*dx+dz*dz,t=sq ? Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/sq)) : 0;
+    return Math.hypot(px-(ax+(bx-ax)*t),pz-(az+(bz-az)*t));
+  }
+  const distanceToSegment = (p,a,b) => segDist(p.x,p.z,a.x,a.z,b.x,b.z);
   function inside(p,points) {
-    let result=false;
-    for (const [a,b] of edges(points)) {
-      if (distanceToSegment(p,a,b)<EPS) return true;
-      if ((a.z>p.z)!==(b.z>p.z) && p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x) result=!result;
+    const n=points.length,px=p.x,pz=p.z;let result=false;
+    for (let i=0;i<n;i++) {
+      const a=points[i],b=points[(i+1)%n];
+      if (segDist(px,pz,a.x,a.z,b.x,b.z)<EPS) return true;
+      if ((a.z>pz)!==(b.z>pz) && px<(b.x-a.x)*(pz-a.z)/(b.z-a.z)+a.x) result=!result;
     }
     return result;
   }
   function distanceToPolygon(p,polygon) {
-    return inside(p,polygon) ? 0 : Math.min(...edges(polygon).map(([a,b])=>distanceToSegment(p,a,b)));
+    if (inside(p,polygon)) return 0;
+    const n=polygon.length;let best=Infinity;
+    for (let i=0;i<n;i++) {const a=polygon[i],b=polygon[(i+1)%n];best=Math.min(best,segDist(p.x,p.z,a.x,a.z,b.x,b.z));}
+    return best;
+  }
+  // The same two on corners s .. e-1 of a packed list xz (x, z, x, z, ...).
+  function insideXZ(xz,s,e,px,pz) {
+    let result=false;
+    for (let k=s;k<e;k++) {
+      const a=2*k,b=2*(k+1<e ? k+1 : s),ax=xz[a],az=xz[a+1],bx=xz[b],bz=xz[b+1];
+      if (segDist(px,pz,ax,az,bx,bz)<EPS) return true;
+      if ((az>pz)!==(bz>pz) && px<(bx-ax)*(pz-az)/(bz-az)+ax) result=!result;
+    }
+    return result;
+  }
+  function distanceXZ(xz,s,e,px,pz) {
+    if (insideXZ(xz,s,e,px,pz)) return 0;
+    let best=Infinity;
+    for (let k=s;k<e;k++) {const a=2*k,b=2*(k+1<e ? k+1 : s);best=Math.min(best,segDist(px,pz,xz[a],xz[a+1],xz[b],xz[b+1]));}
+    return best;
   }
   function surfaceFunction(f) {
     if (typeof f.height==='function') return f.height;
@@ -671,26 +792,25 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     const copyPoints=points=>points.map(p=>({x:p.x,z:p.z}));
     const world={
       floors:floors.map(f=>{const copy={points:copyPoints(f.points),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:f.slope?{x:f.slope.x||0,z:f.slope.z||0,origin:{...(f.slope.origin||{x:0,z:0})}}:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind,steppable:!!f.steppable};copy.surface=surfaceFunction(copy);return copy;}),
-      obstacles:obstacles.map(o=>({points:copyPoints(o.points),bounds:bounds(o.points),minY:o.minY ?? -Infinity,maxY:o.maxY ?? Infinity,kind:o.kind,noJump:!!o.noJump,voids:o.voids&&o.voids.length?o.voids.map(v=>({points:copyPoints(v.points),bounds:bounds(v.points),minY:v.minY ?? -Infinity,maxY:v.maxY ?? Infinity})):null})),
+      // (packed, issue #242; a packed list from packSolids or another world's obstacles is shared as it is)
+      obstacles:packSolids(obstacles),
       radius,clearance
     };
     world.boundary=exposedBoundary(world.floors);
     world.dynamic=[];
-    // Spatial hash (CELL m) so each query only tests nearby obstacles and boundary pieces.
-    world.cells=new Map();
-    const pad=world.radius+.8,addTo=(item,b,kind)=>{for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=i+','+j;let c=world.cells.get(key);if(!c){c={obstacles:[],boundary:[]};world.cells.set(key,c);}c[kind].push(item);}};
-    world.obstacles.forEach(o=>addTo(o,o.bounds,'obstacles'));
+    // Grid (CELL m) so each query only tests nearby solids and boundary pieces; solids added later go in the Map extra.
+    world.grid=gridOf(world.obstacles,world.boundary,world.radius+.8);
+    world.extra=new Map();
     // Floors too (issue #113: a query looked at every one of the ~1000 floors): big ones (terrain) in a short list, the rest by cell.
     world.floorCells=new Map();world.bigFloors=[];
     world.floors.forEach((f,i)=>{f.order=i;const b=f.bounds,fp=world.radius+.05;if (b.maxX-b.minX>256 || b.maxZ-b.minZ>256) {world.bigFloors.push(f);return;}
-      for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=i+','+j;let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(f);}});
-    world.boundary.forEach(piece=>addTo(piece,bounds([piece.a,piece.b]),'boundary'));
+      for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=ck(i,j);let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(f);}});
     return world;
   }
   // The floors that may hold or roof p, in their original order (so ties go the same way as before).
   function floorsNear(world,p) {
     if (!world.floorCells) return world.floors;
-    const c=world.floorCells.get(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL)), big=world.bigFloors;
+    const c=world.floorCells.get(keyAt(p)), big=world.bigFloors;
     if (!c) return big;if (!big.length) return c;
     const out=[];let i=0,j=0;while (i<big.length || j<c.length) {if (j>=c.length || (i<big.length && big[i].order<c[j].order)) out.push(big[i++]);else out.push(c[j++]);}
     return out;
@@ -706,7 +826,14 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     if (best && best.y>=y-.06) return best;// on a floor (the usual case): no need to look at the solids' tops
     // The top of a solid you stand on (a bench, a crate, a car roof; issue #144): only from above (you jumped or climbed onto it),
     // never stepped up onto by walking, so walking into a low solid still stops you as before.
-    for (const o of solidsNear(world,p)) {
+    // (solid: the solid object, or the number of a packed static solid)
+    const S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {
+      const i=g.sList[t],top=S.maxY[i];
+      if (top>y+.05 || top<y-STEP || top<=gap || !standableP(S,i) || !nearBoxP(S,i,p,0) || !insideP(S,i,p) || hollowP(S,i,p,top)) continue;
+      best={floor:null,solid:i,top:true,y:top};gap=top;
+    }
+    for (const o of objectsNear(world,p)) {
       if (o.maxY>y+.05 || o.maxY<y-STEP || o.maxY<=gap || !standable(o) || !nearBounds(p,o.bounds) || !inside(p,o.points) || hollow(o,p,o.maxY)) continue;
       best={floor:null,solid:o,top:true,y:o.maxY};gap=o.maxY;
     }
@@ -725,7 +852,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       if (!nearBounds(p,f.bounds,EPS) || !inside(p,f.points)) continue;
       const h=f.surface(p);if (h<=y+EPS && (!best || h>best.y)) best={floor:f,y:h};
     }
-    for (const o of solidsNear(world,p)) {
+    const S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {
+      const i=g.sList[t],top=S.maxY[i];
+      if (top>y+EPS || (best && top<=best.y) || !standableP(S,i) || !nearBoxP(S,i,p,0) || !insideP(S,i,p) || hollowP(S,i,p,top)) continue;
+      best={floor:null,solid:i,top:true,y:top};
+    }
+    for (const o of objectsNear(world,p)) {
       if (o.maxY>y+EPS || (best && o.maxY<=best.y) || !standable(o) || !nearBounds(p,o.bounds) || !inside(p,o.points) || hollow(o,p,o.maxY)) continue;
       best={floor:null,solid:o,top:true,y:o.maxY};
     }
@@ -748,9 +881,12 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   // but not off a high roof or balcony (nothing within maxDrop).
   function canPass(world,p,eyeHeight,y,maxDrop=MAX_DROP) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || !Number.isFinite(y)) return false;
-    for (const o of solidsNear(world,p)) if (topOf(o)>y+.04 && o.minY<y+eyeHeight+.10 && nearBounds(p,o.bounds,world.radius) && !hollow(o,p,y) && distanceToPolygon(p,o.points)<world.radius-EPS) return false;
-    for (const piece of near(world,p).boundary) {
-      if (distanceToSegment(p,piece.a,piece.b)>=world.radius-EPS) continue;
+    const r=world.radius,S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (topOfP(S,i)>y+.04 && S.minY[i]<y+eyeHeight+.10 && nearBoxP(S,i,p,r) && !hollowP(S,i,p,y) && distP(S,i,p)<r-EPS) return false;}
+    for (const o of objectsNear(world,p)) if (topOf(o)>y+.04 && o.minY<y+eyeHeight+.10 && nearBounds(p,o.bounds,r) && !hollow(o,p,y) && distanceToPolygon(p,o.points)<r-EPS) return false;
+    if (k>=0) for (let t=g.bOff[k],e=g.bOff[k+1];t<e;t++) {
+      const piece=world.boundary[g.bList[t]];
+      if (distanceToSegment(p,piece.a,piece.b)>=r-EPS) continue;
       const s=piece.floor.surface(closestOnSegment(p,piece.a,piece.b));if (y<s-STEP && y>s-STEP*1.7) return false;
     }
     if (headroom(world,p,y)<eyeHeight+Math.max(.10,world.clearance)) return false;
@@ -770,9 +906,11 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       let low=0,high=1;
       for (let j=0;j<10;j++) {const mid=(low+high)/2;if (ok(lerp(p,next,mid))) low=mid;else high=mid;}
       const contact=lerp(p,next,low), rest={x:step.x*(1-low),z:step.z*(1-low)}, cands=[{x:rest.x,z:0},{x:0,z:rest.z}], reach=world.radius+length(rest)+.001;
-      const along=(a,b)=>{if (distanceToSegment(contact,a,b)>reach) return;const e=subtract(b,a),sq=dot(e,e);if (sq<EPS) return;const t=dot(rest,e)/sq;cands.push({x:e.x*t,z:e.z*t});};
-      for (const o of solidsNear(world,contact)) if (topOf(o)>y+.04 && o.minY<y+eyeHeight+.10 && nearBounds(contact,o.bounds,reach)) for (const [a,b] of edges(o.points)) along(a,b);
-      for (const piece of near(world,contact).boundary) along(piece.a,piece.b);
+      const along=(ax,az,bx,bz)=>{if (segDist(contact.x,contact.z,ax,az,bx,bz)>reach) return;const ex=bx-ax,ez=bz-az,sq=ex*ex+ez*ez;if (sq<EPS) return;const t=(rest.x*ex+rest.z*ez)/sq;cands.push({x:ex*t,z:ez*t});};
+      const S=world.obstacles,g=world.grid,k=cellAt(world,contact);
+      if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (topOfP(S,i)>y+.04 && S.minY[i]<y+eyeHeight+.10 && nearBoxP(S,i,contact,reach)) edgesP(S,i,along);}
+      for (const o of objectsNear(world,contact)) if (topOf(o)>y+.04 && o.minY<y+eyeHeight+.10 && nearBounds(contact,o.bounds,reach)) {const P=o.points,n=P.length;for (let q=0;q<n;q++) {const a=P[q],b=P[(q+1)%n];along(a.x,a.z,b.x,b.z);}}
+      if (k>=0) for (let t=g.bOff[k],e=g.bOff[k+1];t<e;t++) {const piece=world.boundary[g.bList[t]];along(piece.a.x,piece.a.z,piece.b.x,piece.b.z);}
       let best=contact,score=0;
       for (const c of cands) {const q={x:contact.x+c.x,z:contact.z+c.z},progress=dot(c,rest);if (progress>score && ok(q)) {best=q;score=progress;}}
       p=best;
@@ -847,8 +985,10 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   const hollow = (o,p,y) => !!o.voids && o.voids.some(v=>y>v.minY && y<v.maxY && nearBounds(p,v.bounds) && inside(p,v.points));
   function clampEyeHeight(world,p,requested,minimum=.30,y=0) {
     let maximum=ceilingAt(world,p,y)-Math.max(.10,world.clearance);
-    for (const obstacle of solidsNear(world,p)) {
-      if (obstacle.minY>y+.04 && nearBounds(p,obstacle.bounds,world.radius) && distanceToPolygon(p,obstacle.points)<world.radius-EPS) maximum=Math.min(maximum,obstacle.minY-y-.10);
+    const r=world.radius,S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (S.minY[i]>y+.04 && nearBoxP(S,i,p,r) && distP(S,i,p)<r-EPS) maximum=Math.min(maximum,S.minY[i]-y-.10);}
+    for (const obstacle of objectsNear(world,p)) {
+      if (obstacle.minY>y+.04 && nearBounds(p,obstacle.bounds,r) && distanceToPolygon(p,obstacle.points)<r-EPS) maximum=Math.min(maximum,obstacle.minY-y-.10);
     }
     return maximum<minimum ? null : Math.min(maximum,Math.max(minimum,requested));
   }
@@ -860,15 +1000,22 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     const feet=support.y;
     if (eyeHeight>ceilingAt(world,p,feet)-Math.max(.10,world.clearance)+EPS) return false;
     if (support.top && eyeHeight>headroom(world,p,feet)-Math.max(.10,world.clearance)+EPS) return false;// on a table: the room's ceiling
-    const cell=near(world,p);
-    if (cell.boundary.some(piece=>distanceToSegment(p,piece.a,piece.b)<world.radius-EPS && barrierActive(piece,p,feet))) return false;
-    return !solidsNear(world,p,staticOnly).some(o=>overhead(o,feet,eyeHeight) && nearBounds(p,o.bounds,world.radius) && !hollow(o,p,feet) && distanceToPolygon(p,o.points)<world.radius-EPS);
+    const r=world.radius,S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) {
+      for (let t=g.bOff[k],e=g.bOff[k+1];t<e;t++) {const piece=world.boundary[g.bList[t]];if (distanceToSegment(p,piece.a,piece.b)<r-EPS && barrierActive(piece,p,feet)) return false;}
+      const lo=feet+.04,hi=feet+eyeHeight+.10;// (overhead)
+      for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (S.maxY[i]>lo && S.minY[i]<hi && nearBoxP(S,i,p,r) && !hollowP(S,i,p,feet) && distP(S,i,p)<r-EPS) return false;}
+    }
+    return !objectsNear(world,p,staticOnly).some(o=>overhead(o,feet,eyeHeight) && nearBounds(p,o.bounds,r) && !hollow(o,p,feet) && distanceToPolygon(p,o.points)<r-EPS);
   }
   // Flying objects: does any solid (building, tree, wall, vehicle) come within the world's radius of p between heights y0 and y1?
   // owner (optional): skip the solids marked with this owner (a vehicle's own parked footprint, issue #97).
   function hitsSolid(world,p,y0,y1,owner,staticOnly=false) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return true;
-    return solidsNear(world,p,staticOnly).some(o=>o.maxY>y0 && o.minY<y1 && (!owner || o.owner!==owner) && nearBounds(p,o.bounds,world.radius) && !hollow(o,p,y0) && (inside(p,o.points) || distanceToPolygon(p,o.points)<world.radius-EPS));
+    const r=world.radius,S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    // (the packed static solids have no owner)
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (S.maxY[i]>y0 && S.minY[i]<y1 && nearBoxP(S,i,p,r) && !hollowP(S,i,p,y0) && (insideP(S,i,p) || distP(S,i,p)<r-EPS)) return true;}
+    return objectsNear(world,p,staticOnly).some(o=>o.maxY>y0 && o.minY<y1 && (!owner || o.owner!==owner) && nearBounds(p,o.bounds,r) && !hollow(o,p,y0) && (inside(p,o.points) || distanceToPolygon(p,o.points)<r-EPS));
   }
   // How deep the circle of the world's radius round p is in the solids that move (vehicles, trams: the dynamic, parked and
   // moving lists, never the static ones) between heights y0 and y1, in metres (0 = not touching). The push-out direction,
@@ -894,7 +1041,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   }
   function overlapDepth(world,p,y0,y1,n,owner) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return 0;
-    const key=Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL), r=world.radius;
+    const key=keyAt(p), r=world.radius;
     const dyn=!world.dynamic || !world.dynamic.length ? NONE : world.dynamicCells ? world.dynamicCells.get(key) || NONE : world.dynamicPrepared || (world.dynamicPrepared=prepared(world.dynamic));
     const park=world.parkedCells ? world.parkedCells.get(key) || NONE : NONE, mov=world.moving || NONE;
     return depthIn(dyn,p,y0,y1,n,owner,r)+depthIn(park,p,y0,y1,n,owner,r)+depthIn(mov,p,y0,y1,n,owner,r);
@@ -909,7 +1056,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     // 2*radius wide, so an entire collision cannot be skipped in one substep.
     const count=Math.max(1,Math.ceil(distance/Math.min(.04,world.radius*.25)));
     const step={x:delta.x/count,z:delta.z/count};
-    const activeEdges=()=>near(world,p).boundary.filter(piece=>barrierActive(piece,p,feet)).map(piece=>[piece.a,piece.b]).concat(solidsNear(world,p).filter(o=>overhead(o,feet,eyeHeight) && !hollow(o,p,feet)).flatMap(o=>edges(o.points)));
+    // The edges that can stop you at p (the boundary pieces, then the solids' edges, in this order), each given to fn(ax, az, bx, bz).
+    const activeEdges=fn=>{
+      const S=world.obstacles,g=world.grid,k=cellAt(world,p);
+      if (k>=0) for (let t=g.bOff[k],e=g.bOff[k+1];t<e;t++) {const piece=world.boundary[g.bList[t]];if (barrierActive(piece,p,feet)) fn(piece.a.x,piece.a.z,piece.b.x,piece.b.z);}
+      if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (S.maxY[i]>feet+.04 && S.minY[i]<feet+eyeHeight+.10 && !hollowP(S,i,p,feet)) edgesP(S,i,fn);}
+      for (const o of objectsNear(world,p)) if (overhead(o,feet,eyeHeight) && !hollow(o,p,feet)) {const P=o.points,n=P.length;for (let q=0;q<n;q++) {const a=P[q],b=P[(q+1)%n];fn(a.x,a.z,b.x,b.z);}}
+    };
     const advance=q=>{p=q;feet=supportAt(world,q,feet).y;};
     for (let i=0;i<count;i++) {
       const next={x:p.x+step.x,z:p.z+step.z};
@@ -923,13 +1076,14 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       const contact=lerp(p,next,low);
       const rest={x:step.x*(1-low),z:step.z*(1-low)};
       const candidates=[{x:rest.x,z:0},{x:0,z:rest.z}];
-      for (const [a,b] of activeEdges()) {
-        if (distanceToSegment(contact,a,b)>world.radius+length(rest)+.001) continue;
-        const edge=subtract(b,a), squared=dot(edge,edge);
-        if (squared<EPS) continue;
-        const t=dot(rest,edge)/squared;
-        candidates.push({x:edge.x*t,z:edge.z*t});
-      }
+      const reach=world.radius+length(rest)+.001;
+      activeEdges((ax,az,bx,bz)=>{
+        if (segDist(contact.x,contact.z,ax,az,bx,bz)>reach) return;
+        const ex=bx-ax,ez=bz-az,squared=ex*ex+ez*ez;
+        if (squared<EPS) return;
+        const t=(rest.x*ex+rest.z*ez)/squared;
+        candidates.push({x:ex*t,z:ez*t});
+      });
       let best=contact,score=0;
       for (const candidate of candidates) {
         const q={x:contact.x+candidate.x,z:contact.z+candidate.z};
@@ -1044,7 +1198,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     if (s2) return canStand(world,a,eyeHeight,s2.y) ? {x:a.x,z:a.z,y:s2.y,fall:false} : {...r,fall:false};
     return {x:a.x,z:a.z,y,fall:true};
   }
-  return {createWorld,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
+  return {createWorld,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
     groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
 });
 </script><script>/* Pure gamepad reading for the first-person walkthrough (PS4 DualShock 4 and
@@ -1121,13 +1275,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   // The keyboard: code -> the name game-main's readInput() adds to input.pressed / input.held.
   const KEYMAP = {Space: 'cross', KeyC: 'circle', KeyE: 'square', KeyF: 'triangle', Escape: 'options', KeyM: 'touchpad', KeyG: 'gallery', KeyZ: 'prone', KeyR: 'reload',
     ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ShiftLeft: 'l3', KeyQ: 'l1', KeyV: 'view', KeyY: 'share', KeyP: 'phone', KeyB: 'badges',
-    KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren', KeyL: 'look'};
+    KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren', KeyL: 'look', KeyI: 'fps'};
   // A controller button's keyboard / mouse name (WASD and the mouse are read in readInput: left mouse = R2, right mouse = L2).
   const KEY_FOR = {cross: 'Space', circle: 'C', square: 'E', triangle: 'F', l1: 'Q', r1: 'X', l2: 'right mouse', r2: 'left mouse', l3: 'Shift', r3: 'V',
     options: 'Esc', share: 'Y', touchpad: 'M', up: '↑', down: '↓', left: '←', right: '→', leftStick: 'WASD', rightStick: 'mouse'};
   // Keyboard-only shortcuts: which controller button they stand for, and where.
   const ALIAS = {gallery: 'square', prone: 'circle', reload: 'square', view: 'r3', phone: 'right', badges: 'r1', friends: 'l1', feed: 'r3', delete: 'cross', cast: 'r1',
-    magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
+    magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2', fps: 'share'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
@@ -1284,7 +1438,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['menu', 'Close the pause menu, badges, friends or the feed · close a book'],
       ['map', 'Close the map'], ['start', 'Start']]},
     {id: 'share', glyph: 'Share', name: 'Share', uses: [
-      ['foot', 'Quick chat: short messages to the others in your lobby']]},
+      ['foot', 'Quick chat: short messages to the others in your lobby'],
+      ['menu', 'Pause menu: show fps on / off (frames per second, small in the top-right corner)']]},
     {id: 'touchpad', glyph: 'Touchpad', name: 'Touchpad (press it)', uses: [
       ['foot', 'Open the map'], ['map', 'Close the map'], ['weapons', 'Hostage rescue, paused: a new case']]},
     {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
@@ -1357,6 +1512,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     KeyV: {label: 'V', pad: 'r3'},
     KeyB: {label: 'B', uses: [['foot', 'Badges and best scores (opens the pause menu)'], ['menu', 'Pause menu: badges']]},
     KeyN: {label: 'N', uses: [['foot', 'Friends (opens the pause menu)'], ['menu', 'Pause menu: friends']]},
+    KeyI: {label: 'I', uses: [['foot', 'Show fps on / off (frames per second and ms a frame, top-right corner)'], ['menu', 'Show fps on / off (as Share in the pause menu)']]},
     KeyL: {label: 'L', uses: [['foot', 'My look (your clothes, skin tone, the first time your hair)'], ['menu', 'Pause menu: my look']]},
     KeyM: {label: 'M', pad: 'touchpad'},
     Space: {label: 'Space', pad: 'cross'},
@@ -1483,8 +1639,9 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
       ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
       ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
-    {id: 'settings', title: 'Real light and snow', items: [
-      ['Real light and snow', 'In the pause menu: Real light on / off – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always']]},
+    {id: 'settings', title: 'Real light, snow and the fps display', items: [
+      ['Real light and snow', 'In the pause menu: Real light on / off – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always'],
+      ['Show fps', 'Off at first · the box on the start screen or in the pause menu, [[Share in the pause menu|the I key]] switches it: a small “60 fps · 16.7 ms” in the top-right corner (frames per second, and the time of one frame) · remembered on this PC']]},
     {id: 'licences', title: 'Licences', items: [
       ['Licences', 'Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site\'s north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · bikes, e-scooters and the kayak need no licence'],
       ['The tests', '□ at the sign: five questions (↑↓ choose, ✕ answer, at most one wrong), then the practical test in the test vehicle: the rings in order (orange = next, green = stop or land there), keep the speed limit, do not crash, finish in time · a failed test says why; try again for the fee · phone (D-pad → / P) · Licences: the list, the way to each test place, stop a test']]},
@@ -1875,6 +2032,63 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   return {mount, nav, padSvg, keysSvg, infoHtml,
     pictureSelect(id, tab) {for (const B of blocks) {if (tab) B.tab = tab;select(B, id);}},
     guideOpen(id, on = true) {for (const B of blocks) for (const d of B.el.querySelectorAll(`details[data-sec="${id}"]`)) d.open = on;}};
+});
+</script><script>/* The fps display (issue #243): a small "60 fps · 16.7 ms" in the top-right corner, off by default, remembered on this PC.
+ * Switched with the "Show fps" box on the start screen and in the pause menu, the I key, or Share in the pause menu.
+ * It measures the real time between frames (performance.now), not game-main's fpsAvg (whose dt is capped at 50 ms),
+ * and writes the text 4 times a second. When it is off, tick() returns at once: no timing, no DOM work.
+ *   pure:    KEY, format(frames, seconds) -> text, read(value) -> bool
+ *   browser: create({el, boxes, storage, now}) -> {on, set(v), toggle(), tick(), text}
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameFps = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const KEY = 'haarklous-fps-v1';// 'on' | 'off' (this PC only, like the controller choice)
+  const EVERY = .25;// seconds between updates of the text
+  const read = v => v === 'on';
+  // frames drawn in `seconds` -> "58 fps · 17.2 ms" (ms = the average time from one frame to the next)
+  function format(frames, seconds) {
+    if (!(frames > 0) || !(seconds > 0)) return '– fps';
+    const fps = frames / seconds, ms = seconds / frames * 1000;
+    return `${Math.round(fps)} fps · ${ms < 100 ? ms.toFixed(1) : Math.round(ms)} ms`;
+  }
+  function create({el, boxes = [], storage, now = () => performance.now()} = {}) {
+    let on = false;
+    try {on = read(storage && storage.getItem(KEY));} catch {}
+    let start = null, frames = 0;
+    const api = {
+      get on() {return on;},
+      text: '',
+      set(v) {
+        on = !!v;
+        try {storage && storage.setItem(KEY, on ? 'on' : 'off');} catch {}
+        for (const b of boxes) if (b) b.checked = on;
+        if (el) {el.hidden = !on;if (on) el.textContent = api.text = '– fps';}
+        start = null;frames = 0;
+        return on;
+      },
+      toggle() {return api.set(!on);},
+      // once a frame, first thing: costs nothing when off
+      tick() {
+        if (!on) return;
+        const t = now();
+        if (start === null) {start = t;frames = 0;return;}
+        frames++;
+        if ((t - start) / 1000 >= EVERY) {
+          api.text = format(frames, (t - start) / 1000);
+          if (el) el.textContent = api.text;
+          start = t;frames = 0;
+        }
+      }
+    };
+    for (const b of boxes) if (b) {b.checked = on;b.addEventListener('change', e => api.set(e.target.checked));}
+    if (el) el.hidden = !on;
+    return api;
+  }
+  return {KEY, EVERY, format, read, create};
 });
 </script><script>/* Procedural physically based materials for the realistic first-person view.
  * Every texture is painted on a canvas at start-up, so the viewer stays offline and self-contained.
@@ -9334,7 +9548,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
  * Steady sound (issue #150): one context with a large output buffer ('playback'), one master limiter, at most MAX_VOICES
  * one-shot sounds at once (the oldest gives way), engines glide (smoother when the frame rate is low) and only write a value
  * that changed, nothing non-finite reaches an AudioParam, and the sound starts again by itself after the browser or a
- * device change paused it.
+ * device change paused it (issue #244: a device change no longer stops and starts the output).
  */
 (function (root, factory) {
   root.GameAudio = factory();
@@ -9371,20 +9585,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       try {const r = ctx.resume();if (r && r.catch) r.catch(() => {});} catch {}
     }
     function resume() {if (!init()) return;wake();}
-    // A sound device came or went (a PS4 controller on USB has its own speaker; a Bluetooth headset changes to its
-    // hands-free mode when a microphone opens): stop and start the output, so it opens again on the device Windows uses now.
+    // The output device failed ('error', newer browsers): stop and start the output, so it opens again on the device Windows
+    // uses now. (A device that only came or went is not a reason: the browser moves the sound to the new default device by
+    // itself, and stopping the output for it made a cut of 0.1-0.5 s at every 'devicechange', issue #244.)
     function restart() {
       if (!ctx || ctx.state !== 'running' || restarting) return;restarting = true;
-      ctx.suspend().then(() => ctx.resume()).catch(() => {}).then(() => {restarting = false;if (ctx.state !== 'running') wake(true);});
+      // A device that is gone can leave suspend() or resume() unanswered: after 3 s wake() may try again (it used to wait for ever).
+      const done = () => {if (!restarting) return;restarting = false;if (ctx.state !== 'running') wake(true);};setTimeout(done, 3000);
+      ctx.suspend().then(() => ctx.resume()).catch(() => {}).then(done);
     }
     function watch() {
       ctx.onstatechange = () => {if (ctx.state !== 'running') wake(true);};
-      if (ctx.addEventListener) ctx.addEventListener('error', restart);// the output device failed (newer browsers)
+      if (ctx.addEventListener) ctx.addEventListener('error', restart);
       document.addEventListener('visibilitychange', () => {if (!document.hidden) wake(true);});
       for (const e of ['focus', 'pageshow', 'gamepadconnected']) window.addEventListener(e, () => wake(true));
       for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
+      // A resume the browser turned down is tried again every second (before, only a click, key or focus tried again).
+      setInterval(() => {if (!document.hidden) wake();}, 1000);
       const md = navigator.mediaDevices;
-      if (md && md.addEventListener) md.addEventListener('devicechange', () => {clearTimeout(devTimer);devTimer = setTimeout(() => {restart();if (api.ondevicechange) try {api.ondevicechange();} catch {}}, 1200);});
+      if (md && md.addEventListener) md.addEventListener('devicechange', () => {clearTimeout(devTimer);devTimer = setTimeout(() => {wake(true);if (api.ondevicechange) try {api.ondevicechange();} catch {}}, 1200);});
     }
     const now = () => ctx.currentTime;
     function noise(loop = true) {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.loop = loop;s.loopStart = Math.random();return s;}
@@ -9396,7 +9615,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (!Number.isFinite(v)) return;const last = param._to;
       if (last !== undefined && Math.abs(v - last) <= 1e-4 + Math.abs(last) * 2e-3) return;
       param._to = v;param.setTargetAtTime(v, t, tau);
+      const b = param._bed;if (b) {if (v > 1e-6) {b.zeroT = -1;if (!b.on) {b.on = true;b.node.connect(dry);}} else if (b.zeroT < 0) b.zeroT = t;}
     }
+    // Sounds that glide all the time (engines, beds, the ambience) work out their values once per 128 samples ('k-rate')
+    // instead of for every sample: a filter whose cutoff glides worked out its coefficients 48,000 times a second, an
+    // oscillator whose pitch glides left its fast path. At 20 fps a glide is never shorter than a frame (0.05-0.3 s), so these
+    // were gliding nearly all the time (issue #244). Steps of 2.7 ms are not heard. Not for audio-rate modulation (am.gain).
+    function kr(...ps) {for (const p of ps) try {p.automationRate = 'k-rate';} catch {}}
+    // Beds: sounds that loop for ever (room tone, rain, a fire, the river, the jump plane's door, skis, a siren). A bed whose
+    // level has been 0 for 3 s is taken off the output, so the sound card's thread does no work for it while it is silent;
+    // it is put back the moment its level rises (issue #244: less work on that thread when the PC is busy).
+    const beds = [];
+    function bed(g, node = g) {kr(g.gain);const b = {node, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
+    function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(dry);} catch {}}}
     // One-shot sounds are voices with their own gain. When more than MAX_VOICES play at once, the oldest fades out in
     // 30 ms and its sources stop (a storm of paintballs or footsteps cannot overload the sound).
     const MAX_VOICES = 40, voices = [];
@@ -9427,10 +9658,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function startAmbience() {
       const wind = noise(), windF = ctx.createBiquadFilter(), windG = ctx.createGain();windF.type = 'lowpass';windF.frequency.value = 420;windG.gain.value = 0;wind.connect(windF).connect(windG);out(windG);wind.start();
       const traffic = noise(), trafF = ctx.createBiquadFilter(), trafG = ctx.createGain();trafF.type = 'lowpass';trafF.frequency.value = 260;trafG.gain.value = 0;traffic.connect(trafF).connect(trafG);out(trafG);traffic.start();
-      const room = noise(), roomF = ctx.createBiquadFilter(), roomG = ctx.createGain();roomF.type = 'lowpass';roomF.frequency.value = 140;roomG.gain.value = 0;room.connect(roomF).connect(roomG);out(roomG);room.start();
-      const hum = ctx.createOscillator(), humG = ctx.createGain();hum.frequency.value = 100;hum.type = 'sine';humG.gain.value = 0;hum.connect(humG);out(humG);hum.start();
+      const room = noise(), roomF = ctx.createBiquadFilter(), roomG = ctx.createGain();roomF.type = 'lowpass';roomF.frequency.value = 140;roomG.gain.value = 0;room.connect(roomF).connect(roomG);out(bed(roomG));room.start();
+      const hum = ctx.createOscillator(), humG = ctx.createGain();hum.frequency.value = 100;hum.type = 'sine';humG.gain.value = 0;hum.connect(humG);out(bed(humG));hum.start();
       // Rain (real weather, issue #23): a soft hiss, louder in heavier rain, muffled indoors.
-      const rain = noise(), rainF = ctx.createBiquadFilter(), rainG = ctx.createGain();rainF.type = 'bandpass';rainF.frequency.value = 2600;rainF.Q.value = .5;rainG.gain.value = 0;rain.connect(rainF).connect(rainG);out(rainG);rain.start();
+      const rain = noise(), rainF = ctx.createBiquadFilter(), rainG = ctx.createGain();rainF.type = 'bandpass';rainF.frequency.value = 2600;rainF.Q.value = .5;rainG.gain.value = 0;rain.connect(rainF).connect(rainG);out(bed(rainG));rain.start();
+      kr(windG.gain, windF.frequency, trafG.gain, rainF.frequency, reverbSend.gain);
       amb = {windG, windF, trafG, roomG, humG, rainG, rainF, state: {indoor: 0, green: .5, traffic: 0, height: 0, stair: false, kitchen: false, rain: 0, windSpeed: 4}, birdTimer: 0, carTimer: 3, last: now()};
       setInterval(tickAmbience, 120);// a timer, not the frame loop: the ambience goes on at any frame rate
     }
@@ -9445,7 +9677,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       amb.windF.frequency.setTargetAtTime(300 + 260 * (.5 + .5 * Math.sin(t * .23)) + 200 * Math.sin(t * .071), t, .8);
       const tr = Math.max(0, 1 - s.traffic / 70);set(amb.trafG.gain, (.012 + .05 * tr * tr) * (outdoors + .25 * s.indoor));
       set(amb.roomG.gain, .03 * s.indoor);set(amb.humG.gain, s.kitchen ? .006 : 0);
-      glide(reverbSend.gain, s.stair ? .6 : s.indoor * .12, t, .3);
+      glide(reverbSend.gain, s.stair ? .6 : s.indoor * .12, t, .3);tendBeds(t);
       // Birds: more frequent near trees and in the park, rare indoors.
       amb.birdTimer -= dt;
       // Indoors only an occasional faint, muffled call through the windows.
@@ -9474,7 +9706,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     let fireNode = null;const fireState = {level: 0, gain: 0};
     function fire(level, gain) {
       if (!ctx || ctx.state !== 'running') return;
-      if (!fireNode) {const n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain();lp.type = 'lowpass';lp.frequency.value = 500;g.gain.value = 0;n.connect(lp).connect(g);out(g);n.start();fireNode = {g, lp};}
+      if (!fireNode) {const n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain();lp.type = 'lowpass';lp.frequency.value = 500;g.gain.value = 0;n.connect(lp).connect(g);out(bed(g));n.start();kr(lp.frequency);fireNode = {g, lp};}
       level = fin(level);gain = fin(gain);fireState.level = level;fireState.gain = gain;const t = now();glide(fireNode.g.gain, .05 * gain * Math.min(1.4, level / 3), t, .3);glide(fireNode.lp.frequency, 320 + level * 110, t, .3);
     }
     function crackle(gain) {
@@ -9492,7 +9724,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     let waterNode = null;
     function water(level) {
       if (!ctx || ctx.state !== 'running') return;
-      if (!waterNode) {const n = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'highpass';bp.frequency.value = 300;lp.type = 'lowpass';lp.frequency.value = 1200;g.gain.value = 0;n.connect(bp).connect(lp).connect(g);out(g);n.start();waterNode = {g, lp};}
+      if (!waterNode) {const n = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'highpass';bp.frequency.value = 300;lp.type = 'lowpass';lp.frequency.value = 1200;g.gain.value = 0;n.connect(bp).connect(lp).connect(g);out(bed(g));n.start();kr(lp.frequency);waterNode = {g, lp};}
       level = fin(level);const t = now();glide(waterNode.g.gain, .07 * level, t, .3);glide(waterNode.lp.frequency, 900 + level * 2600, t, .3);
     }
 
@@ -9501,7 +9733,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function rush(level) {
       if (!ctx || ctx.state !== 'running') return;
       level = Math.max(0, Math.min(1, fin(level)));
-      if (!rushNode) {if (!(level > 0)) return;const n = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'highpass';bp.frequency.value = 90;lp.type = 'lowpass';lp.frequency.value = 700;g.gain.value = 0;n.connect(bp).connect(lp).connect(g);out(g);n.start();rushNode = {g, lp};}
+      if (!rushNode) {if (!(level > 0)) return;const n = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'highpass';bp.frequency.value = 90;lp.type = 'lowpass';lp.frequency.value = 700;g.gain.value = 0;n.connect(bp).connect(lp).connect(g);out(bed(g));n.start();kr(lp.frequency);rushNode = {g, lp};}
       const t = now(), gust = .85 + .15 * Math.sin(t * 1.7) * Math.sin(t * .63);glide(rushNode.g.gain, .16 * level * gust, t, .25);glide(rushNode.lp.frequency, 500 + 1500 * level * gust, t, .3);
     }
 
@@ -9510,7 +9742,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function skiHiss(level) {
       if (!ctx || ctx.state !== 'running') return;
       level = Math.max(0, Math.min(1, fin(level)));
-      if (!hissNode) {if (!(level > 0)) return;const n = noise(), hp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), g = ctx.createGain();hp.type = 'highpass';hp.frequency.value = 1800;bp.type = 'bandpass';bp.frequency.value = 4200;bp.Q.value = .6;g.gain.value = 0;n.connect(hp).connect(bp).connect(g);out(g);n.start();hissNode = {g, bp};}
+      if (!hissNode) {if (!(level > 0)) return;const n = noise(), hp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), g = ctx.createGain();hp.type = 'highpass';hp.frequency.value = 1800;bp.type = 'bandpass';bp.frequency.value = 4200;bp.Q.value = .6;g.gain.value = 0;n.connect(hp).connect(bp).connect(g);out(bed(g));n.start();kr(bp.frequency);hissNode = {g, bp};}
       const t = now();glide(hissNode.g.gain, .09 * level, t, .12);glide(hissNode.bp.frequency, 2600 + 3400 * level, t, .2);
     }
 
@@ -9523,7 +9755,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         if (!(level > 0)) return;
         const o = ctx.createOscillator(), o2 = ctx.createOscillator(), m2 = ctx.createGain(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), P = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         o.type = 'sawtooth';o2.type = 'square';m2.gain.value = .3;lp.type = 'lowpass';lp.frequency.value = 2400;g.gain.value = 0;
-        o.connect(lp);o2.connect(m2).connect(lp);lp.connect(g);if (P) {g.connect(P);out(P);} else out(g);o.start();o2.start();sirenNode = {o, o2, lp, g, P};
+        o.connect(lp);o2.connect(m2).connect(lp);lp.connect(g);if (P) {g.connect(P);out(P);bed(g, P);} else out(bed(g));o.start();o2.start();kr(o.frequency, o2.frequency, lp.frequency);if (P) kr(P.pan);sirenNode = {o, o2, lp, g, P};
       }
       const t = now(), l = Math.max(0, Math.min(1, fin(level))), f = Math.floor(t / .6) % 2 ? 622 : 466;
       glide(sirenNode.o.frequency, f, t, .012);glide(sirenNode.o2.frequency, f * 1.004, t, .012);
@@ -9690,7 +9922,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const n = noise(), nf = ctx.createBiquadFilter(), nG = ctx.createGain(), am = ctx.createGain();nf.type = 'bandpass';nf.frequency.value = 900;nf.Q.value = .7;nG.gain.value = .25;n.connect(nf).connect(am).connect(nG).connect(mix);
       const amOsc = ctx.createOscillator();amOsc.type = 'square';const amDepth = ctx.createGain();amDepth.gain.value = .5;amOsc.connect(amDepth).connect(am.gain);am.gain.value = .5;
       mix.connect(shaper).connect(lp).connect(g);out(g);
-      [saw, sq, sub, amOsc].forEach(o => o.start(t));n.start(t);
+      kr(saw.frequency, sq.frequency, sub.frequency, amOsc.frequency, lp.frequency, g.gain);[saw, sq, sub, amOsc].forEach(o => o.start(t));n.start(t);
       let hyd = null;const pace = pacer();
       const api = {
         set(rpm, throttle = 0) {
@@ -9700,7 +9932,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           glide(g.gain, spec.gain * (.35 + .65 * throttle) * (.7 + .3 * rpm / spec.max), tt, q);
         },
         hydraulics(flow) {
-          if (!hyd) {const o = ctx.createOscillator(), hg = ctx.createGain(), hn = noise(), hf = ctx.createBiquadFilter();o.type = 'sawtooth';hf.type = 'bandpass';hf.frequency.value = 1400;hf.Q.value = 2;hg.gain.value = 0;o.connect(hg);hn.connect(hf).connect(hg);out(hg);o.start();hn.start();hyd = {o, hn, hg};}
+          if (!hyd) {const o = ctx.createOscillator(), hg = ctx.createGain(), hn = noise(), hf = ctx.createBiquadFilter();o.type = 'sawtooth';hf.type = 'bandpass';hf.frequency.value = 1400;hf.Q.value = 2;hg.gain.value = 0;o.connect(hg);hn.connect(hf).connect(hg);out(hg);o.start();hn.start();kr(o.frequency, hg.gain);hyd = {o, hn, hg};}
           const tt = now();glide(hyd.o.frequency, 380 + 260 * flow, tt, .05);glide(hyd.hg.gain, .05 * flow, tt, .08);
         },
         // Stop: fade out, then stop every source (the hydraulics' noise too: it used to run on, silent, for ever) and let go.
@@ -9718,7 +9950,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const rumble = noise(), rlp = ctx.createBiquadFilter(), rG = ctx.createGain();rlp.type = 'lowpass';rlp.frequency.value = 110;rG.gain.value = 0;rumble.connect(rlp).connect(rG);out(rG);
       const tur = ctx.createOscillator(), tur2 = ctx.createOscillator(), tG = ctx.createGain();tur.type = 'sine';tur2.type = 'triangle';tG.gain.value = 0;tur.connect(tG);tur2.connect(tG);out(tG);
       const tail = ctx.createOscillator(), tlp = ctx.createBiquadFilter(), tailG = ctx.createGain();tail.type = 'sawtooth';tlp.type = 'lowpass';tlp.frequency.value = 420;tailG.gain.value = 0;tail.connect(tlp).connect(tailG);out(tailG);
-      [lfo, tur, tur2, tail].forEach(o => o.start(t));n.start(t);rumble.start(t);const pace = pacer();
+      kr(lfo.frequency, tail.frequency, tur.frequency, tur2.frequency, slapG.gain, rG.gain, tG.gain, tailG.gain);[lfo, tur, tur2, tail].forEach(o => o.start(t));n.start(t);rumble.start(t);const pace = pacer();
       return {
         set(rpm, load = 0) {
           const tt = now(), k = pace(), a = Math.max(.1, k), b = Math.max(.2, k), blade = 3 * 6.4 * rpm;
@@ -9735,7 +9967,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const t = now(), n = noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), of = ctx.createBiquadFilter(), og = ctx.createGain();
       bp.type = 'bandpass';bp.frequency.value = 1500;bp.Q.value = 7;g.gain.value = 0;n.connect(bp).connect(g);
       o.type = 'sawtooth';o.frequency.value = 780;lfo.frequency.value = 6.5;depth.gain.value = 35;lfo.connect(depth).connect(o.frequency);of.type = 'bandpass';of.frequency.value = 1600;of.Q.value = 2;og.gain.value = .35;o.connect(of).connect(og).connect(g);
-      out(g);n.start(t);o.start(t);lfo.start(t);const pace = pacer();
+      kr(g.gain, bp.frequency, o.frequency);out(g);n.start(t);o.start(t);lfo.start(t);const pace = pacer();
       return {
         set(level, speed = 0) {const tt = now(), k = Math.max(.05, pace()), l = Math.max(0, Math.min(1, fin(level)));glide(g.gain, .085 * l * Math.min(1, .4 + l), tt, k);glide(bp.frequency, 1150 + Math.min(900, fin(speed) * 35), tt, k);glide(o.frequency, 700 + Math.min(300, fin(speed) * 12), tt, k);},
         stop() {const tt = now();glide(g.gain, 0, tt, .08);setTimeout(() => {try {n.stop();o.stop();lfo.stop();} catch {}try {g.disconnect();} catch {}}, 700);}
@@ -9747,7 +9979,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const t = now(), n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
       lp.type = 'lowpass';lp.frequency.value = 300;lp.Q.value = .8;g.gain.value = 0;am.gain.value = .7;lfo.type = 'square';lfo.frequency.value = 3;depth.gain.value = .25;lfo.connect(depth).connect(am.gain);n.connect(lp).connect(am).connect(g);out(g);
       const s = noise(), hp = ctx.createBiquadFilter(), sg = ctx.createGain();hp.type = 'bandpass';hp.frequency.value = 2200;hp.Q.value = .6;sg.gain.value = 0;s.connect(hp).connect(sg);out(sg);
-      n.start(t);s.start(t);lfo.start(t);const pace = pacer();
+      kr(lp.frequency, g.gain, lfo.frequency, sg.gain);n.start(t);s.start(t);lfo.start(t);const pace = pacer();
       return {
         set(speed, rough = 0, brake = 0) {const tt = now(), k = Math.max(.05, pace()), v = Math.max(0, fin(speed)), r = Math.max(0, Math.min(1, fin(rough)));glide(lp.frequency, 180 + v * 45 + r * 900, tt, k);glide(g.gain, Math.min(.16, v * .018) * (1 + r * 1.4), tt, k);glide(lfo.frequency, 1 + v * 1.6, tt, k);glide(sg.gain, Math.min(1, fin(brake)) * Math.min(1, v / 2) * .07, tt, k);},
         stop() {const tt = now();glide(g.gain, 0, tt, .1);glide(sg.gain, 0, tt, .1);setTimeout(() => {try {n.stop();s.stop();lfo.stop();} catch {}try {g.disconnect();sg.disconnect();} catch {}}, 700);}
@@ -9758,7 +9990,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function eMotor() {
       const t = now(), o = ctx.createOscillator(), o2 = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();o.type = 'triangle';o2.type = 'sine';bp.type = 'bandpass';bp.frequency.value = 900;bp.Q.value = 1.2;g.gain.value = 0;
       o.connect(bp);o2.connect(bp);bp.connect(g);out(g);o.start(t);o2.start(t);
-      const hiss = noise(), hf = ctx.createBiquadFilter(), hG = ctx.createGain();hf.type = 'highpass';hf.frequency.value = 2500;hG.gain.value = 0;hiss.connect(hf).connect(hG);out(hG);hiss.start(t);
+      const hiss = noise(), hf = ctx.createBiquadFilter(), hG = ctx.createGain();hf.type = 'highpass';hf.frequency.value = 2500;hG.gain.value = 0;hiss.connect(hf).connect(hG);out(hG);hiss.start(t);kr(o.frequency, o2.frequency, bp.frequency, g.gain, hG.gain);
       const pace = pacer();
       return {
         set(level, power = 0) {const tt = now(), k = pace(), l = Math.max(0, Math.min(1.4, level));glide(o.frequency, 180 + 900 * l, tt, Math.max(.05, k));glide(o2.frequency, 360 + 1800 * l, tt, Math.max(.05, k));glide(bp.frequency, 500 + 1400 * l, tt, Math.max(.08, k));glide(g.gain, (.004 + .03 * power) * Math.min(1, l * 3 + .2), tt, Math.max(.06, k));glide(hG.gain, .012 * Math.min(1, l), tt, Math.max(.1, k));},
@@ -9768,7 +10000,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function droneMotors() {
       const t = now(), bp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'bandpass';bp.frequency.value = 1400;bp.Q.value = .5;g.gain.value = 0;bp.connect(g);out(g);
       const motors = [1, 1.013, .987, 1.021].map(k => {const o = ctx.createOscillator();o.type = 'sawtooth';o.connect(bp);o.start(t);return {o, k};});
-      const wash = noise(), wf = ctx.createBiquadFilter(), wG = ctx.createGain();wf.type = 'bandpass';wf.frequency.value = 2600;wf.Q.value = .6;wG.gain.value = 0;wash.connect(wf).connect(wG);out(wG);wash.start(t);
+      const wash = noise(), wf = ctx.createBiquadFilter(), wG = ctx.createGain();wf.type = 'bandpass';wf.frequency.value = 2600;wf.Q.value = .6;wG.gain.value = 0;wash.connect(wf).connect(wG);out(wG);wash.start(t);kr(g.gain, wG.gain, ...motors.map(m => m.o.frequency));
       const pace = pacer();
       return {
         set(thrust, level = 1) {const tt = now(), k = pace(), f = Math.max(.04, k), q = Math.max(.05, k);for (let i = 0; i < motors.length; i++) glide(motors[i].o.frequency, (150 + 560 * thrust) * motors[i].k, tt, f);glide(g.gain, (.02 + .07 * thrust) * level, tt, q);glide(wG.gain, .05 * thrust * level, tt, q);},
@@ -9787,7 +10019,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   return {create};
 });
 </script><script>/* Procedural soundtrack (Web Audio API, no sound files). Every track is composed here as notes and synthesised live,
- * scheduled bar by bar a little ahead of time, and loops seamlessly.
+ * scheduled bar by bar 8 s ahead on the audio clock (see `due`), and loops seamlessly.
  *   main      "Torshov Evening" – calm lo-fi / ambient (electric piano, pad, soft bass, brushed drums, bells), D major,
  *                                  72 bpm, 45 bars = exactly 150 s (2.5 minutes)
  *   discgolf  "Fairway Breeze"  – breezy acoustic guitar picking, shaker, claps, whistled tune, G major, 96 bpm, 32 bars = 80 s
@@ -9817,9 +10049,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   function makeKit(ctx) {
     const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;o.frequency.setValueAtTime(f, t);return o;};
+    // Pitches and filter cutoffs are worked out once per 128 samples ('k-rate'), not for every sample: the same sound for much
+    // less work on the sound card's thread (issue #244). Not the electric piano's carrier: its frequency is modulated at audio rate.
+    const kr = p => {try {p.automationRate = 'k-rate';} catch {}};
+    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;kr(o.frequency);o.frequency.setValueAtTime(f, t);return o;};
     const gain = v => {const g = ctx.createGain();g.gain.value = v;return g;};
-    const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
+    const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();kr(b.frequency);kr(b.Q);kr(b.gain);b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
     const noise = (t, dur) => {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.start(t, Math.random() * 1.5);s.stop(t + dur);return s;};
     // Every voice goes to the track's dry bus and, scaled, to its reverb bus.
     function send(node, bus, wet) {node.connect(bus.dry);if (wet) {const g = gain(wet);node.connect(g);g.connect(bus.wet);}}
@@ -9829,7 +10064,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       // Rhodes-like electric piano: two-operator FM with a decaying index plus a short tine.
       epiano(bus, t, m, dur, vel = .5) {
         const f = mtof(m), car = osc('sine', f, t), mod = osc('sine', f, t), mg = gain(0), amp = gain(0), tine = osc('sine', f * 4.02, t), tg = gain(0);
-        mg.gain.setValueAtTime(f * (.3 + 1.4 * vel), t);mg.gain.setTargetAtTime(f * .12, t, .35);mod.connect(mg).connect(car.frequency);
+        try {car.frequency.automationRate = 'a-rate';} catch {}mg.gain.setValueAtTime(f * (.3 + 1.4 * vel), t);mg.gain.setTargetAtTime(f * .12, t, .35);mod.connect(mg).connect(car.frequency);
         tg.gain.setValueAtTime(.16 * vel, t);tg.gain.setTargetAtTime(0, t, .05);tine.connect(tg).connect(amp);car.connect(amp);
         const p = amp.gain, pk = .1 * vel;p.setValueAtTime(0, t);p.linearRampToValueAtTime(pk, t + .005);p.setTargetAtTime(pk * .35, t + .005, .5);p.setTargetAtTime(0, t + dur, .12);
         send(amp, bus, .35);const end = t + dur + .9;[car, mod, tine].forEach(o => {o.start(t);o.stop(end);});
@@ -10207,11 +10442,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     return {master, reverb};
   }
 
+  // ---------- The music's clock (issue #244) ----------
+  // Bars are put on the audio clock (ctx.currentTime, which the sound card keeps) AHEAD seconds before they sound, by a timer.
+  // The page can stand still for a long moment (a big memory clean-up, a map piece being built, a very slow frame: up to
+  // 6 s measured); the sound card plays on what is already on the clock, so a stand-still shorter than AHEAD is not heard.
+  // It used to be 1.2 s, so every longer stand-still made a hole. After a still longer one the music goes on at once, never with a burst of late notes.
+  // s = {nextT, bar} (changed in place); keepGrid: skip the missed bars and stay on the bar lines (the record: in step with
+  // the lobby). -> {list: [[bar, t], ...] to render, lost: seconds of music that were not played (0 = no hole)}
+  const AHEAD = 8;
+  function due(s, now, barLen, bars, ahead = AHEAD, keepGrid = false) {
+    let lost = 0;
+    if (s.nextT < now) {
+      if (keepGrid) {const n = Math.ceil((now - s.nextT) / barLen);s.nextT += n * barLen;s.bar = (s.bar + n) % bars;lost = n * barLen;}
+      else {lost = now + .05 - s.nextT;s.nextT = now + .05;}
+    }
+    const list = [];
+    while (s.nextT < now + ahead) {list.push([s.bar, s.nextT]);s.nextT += barLen;s.bar = (s.bar + 1) % bars;}
+    return {list, lost};
+  }
+
   function create() {
     let ctx = null, kit = null, out = null, current = null, volume = .5, duckK = 1;
     const loadVolume = () => {try {const v = localStorage.getItem('haarklous-music-volume-v1');if (v !== null && v !== '') volume = Math.max(0, Math.min(1, +v));} catch {}};
     loadVolume();
     const lanes = {};
+    // Test handle: bars scheduled, times the look-ahead ran out (the music had a hole), seconds of music lost that way.
+    const stats = {bars: 0, skips: 0, lostS: 0};
     const level = () => volume * .8 * duckK;
     // The record player (issue #116): its own lane into `recOut` (not the soundtrack's master), which the game routes through
     // the room (volume by distance, pan, walls); a small room reverb of its own.
@@ -10221,7 +10477,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (ctx || !c) return;ctx = c;kit = makeKit(ctx);out = chain(ctx, level(), dest || ctx.destination);
       recOut = ctx.createGain();recVerb = ctx.createConvolver();
       {const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);for (let ch = 0; ch < 2; ch++) {const d = ir.getChannelData(ch);for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * (i < 300 ? i / 300 : 1);}recVerb.buffer = ir;const wet = ctx.createGain();wet.gain.value = .35;recVerb.connect(wet).connect(recOut);}
-      setInterval(tick, 60);const want = current;current = undefined;play(want);
+      // The timer only tops up what is on the audio clock; coming back to the tab or the sound starting again tops up at once.
+      setInterval(tick, 100);ctx.addEventListener('statechange', tick);
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {if (!document.hidden) tick();});
+      const want = current;current = undefined;play(want);
     }
     // Put a record on: `pos` = seconds into it (it loops); a negative pos = seconds until the music starts, with the needle's
     // thump and crackle from `needle` seconds before that. The music starts on a bar line, so every player is in step.
@@ -10233,7 +10492,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       let bar = 0, startT = now - pos;
       if (pos >= 0) {const p = pos % len;bar = Math.ceil(p / barLen - 1e-6);startT = now + bar * barLen - p;bar %= def.bars;}
       else {const rnd = mulberry32(7), from = Math.max(now, startT - needle);if (startT - needle >= now - .05) kit.kick(bus, from + .02, .18);for (let t = from; t < startT; t += .5) kit.crackle(bus, t, .5, rnd, 1.6);}
-      rec = {name, def, bus, bar, nextT: startT, barLen};return true;
+      rec = {name, def, bus, bar, nextT: startT, barLen};tick();return true;
     }
     function recordStop(fadeS = .35) {
       if (!rec || !ctx) {rec = null;return;}
@@ -10244,32 +10503,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     // The soundtrack steps back (0..1) while a record or the TV is heard.
     function duck(k) {k = Math.max(0, Math.min(1, k));if (Math.abs(k - duckK) < .01) return;duckK = k;if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .4);}
     function lane(name) {
-      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;dry.connect(out.master);wet.connect(out.reverb);lanes[name] = {name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0};}
+      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;lanes[name] = {name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0, on: false};}
       return lanes[name];
     }
+    // A lane that has faded out is taken off the output, so the bars it had already put on the clock cost nothing.
+    function wire(L, on) {if (L.on === on) return;L.on = on;try {if (on) {L.bus.dry.connect(out.master);L.bus.wet.connect(out.reverb);} else {L.bus.dry.disconnect();L.bus.wet.disconnect();}} catch {}}
     function fade(L, to, dur) {const now = ctx.currentTime;for (const g of [L.bus.dry.gain, L.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(to, now + dur);}}
-    // Crossfade to a track (null = silence). A track that comes back continues where it left off.
+    // Crossfade to a track (null = silence). A track that comes back continues where it left off (after the bars it had
+    // already put on the clock, so two bars never play over each other).
     function play(name) {
       if (name !== null && !TRACKS[name]) name = null;
       if (name === current) return;current = name;if (!ctx) return;
       for (const L of Object.values(lanes)) if (L.name !== name && L.active && !L.until) {fade(L, 0, 2.5);L.until = ctx.currentTime + 2.6;}
-      if (name) {const L = lane(name);if (!L.active) {L.active = true;L.nextT = ctx.currentTime + .12;}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
+      if (name) {const L = lane(name);wire(L, true);if (!L.active) {L.active = true;L.nextT = Math.max(L.nextT, ctx.currentTime + .12);}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
+      tick();
     }
     function tick() {
       if (!ctx || ctx.state !== 'running') return;
       const now = ctx.currentTime;
       for (const L of Object.values(lanes)) {
         if (!L.active) continue;
-        if (L.until && now > L.until) {L.active = false;L.until = 0;continue;}
-        const beat = 60 / L.def.bpm, barLen = beat * L.def.beats;
-        if (L.nextT < now) L.nextT = now + .05;
-        while (L.nextT < now + 1.2) {L.def.render(kit, L.bus, L.bar, L.nextT, beat, barSeed(L.name, L.bar));L.nextT += barLen;L.bar = (L.bar + 1) % L.def.bars;}
+        if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);continue;}
+        const beat = 60 / L.def.bpm, d = due(L, now, beat * L.def.beats, L.def.bars);
+        if (d.lost > 0) {stats.skips++;stats.lostS += d.lost;}
+        for (const [bar, t] of d.list) {stats.bars++;L.def.render(kit, L.bus, bar, t, beat, barSeed(L.name, bar));}
       }
-      // The record keeps its own clock: bars missed while the tab slept are skipped, not squeezed in.
-      if (rec) {
-        while (rec.nextT < now) {rec.nextT += rec.barLen;rec.bar = (rec.bar + 1) % rec.def.bars;}
-        while (rec.nextT < now + 1.2) {rec.def.render(kit, rec.bus, rec.bar, rec.nextT, 60 / rec.def.bpm, barSeed(rec.name, rec.bar));rec.nextT += rec.barLen;rec.bar = (rec.bar + 1) % rec.def.bars;}
-      }
+      // The record keeps its own clock (in step with the lobby): bars missed while the page stood still are skipped, not squeezed in.
+      if (rec) {const beat = 60 / rec.def.bpm, d = due(rec, now, rec.barLen, rec.def.bars, AHEAD, true);for (const [bar, t] of d.list) rec.def.render(kit, rec.bus, bar, t, beat, barSeed(rec.name, bar));}
     }
     function setVolume(v) {
       volume = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;try {localStorage.setItem('haarklous-music-volume-v1', String(volume));} catch {}
@@ -10279,7 +10539,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);});
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
     return {attach, play, setVolume, position, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
-      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}};
+      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats};
   }
 
   // Renders a track without the game (tests / previews): every bar is scheduled up front on an offline context.
@@ -10291,7 +10551,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     for (let t = .05, bar = startBar % def.bars; t < seconds; t += barLen, bar = (bar + 1) % def.bars) def.render(kit, bus, bar, t, beat, barSeed(name, bar));
     return c.startRendering();
   }
-  return {create, tracks: info, records: RECORDS, renderOffline};
+  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD};
 });
 </script><script>/* Car drifting (issue #196): an arcade slide model on top of the cars' old kinematic steering, and its smoke, skid marks,
  * score and controller rumble.
@@ -44545,10 +44805,14 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   if (world.west) for (const A of world.west.tiles) if (A.level === 2 && A.deckFloors) world.west.onFloors(A.k, A.deckFloors, true);// (tiles built before this)
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
+  let vehicleSolids = null;// the vehicle worlds' static solids, packed (walk-collision.js packSolids)
   function worldFor(r) {
     const key = r.toFixed(2);
     if (!vehicleWorlds.has(key)) {
-      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])], radius: r, clearance: .08});
+      // (the solids are packed once and shared by every vehicle world while they are the same, issue #242)
+      const list = [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])];
+      vehicleSolids = collision.packSolids(list, vehicleSolids);
+      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: vehicleSolids, radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       for (const list of westSolids.values()) collision.addStatic(w, list);
@@ -45942,6 +46206,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   $('startButton').onclick = begin;
   // The controls (issue #198): "I play with", the controls picture and the "How to play" lists, in both screens, with a cursor for the controller.
   const keyNames = window.GameKeyNames, ctlMenu = window.GameControlsMenu;
+  // The fps display (issue #243, game-fps.js): off by default, remembered on this PC; I / Share in the pause menu / the two boxes.
+  const fpsShow = window.GameFps.create({el: $('fpsBox'), boxes: [$('fpsOn'), $('fpsOnStart')], storage: (() => {try {return localStorage;} catch {return null;}})()});
   ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
   const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
   startNav.reset();
@@ -45981,6 +46247,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, input = readInput();
     fpsAvg += (1 / Math.max(dt, .001) - fpsAvg) * .05;
+    fpsShow.tick();if (input.pressed.has('fps')) fpsShow.toggle();
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
@@ -46013,6 +46280,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
         for (const b of pauseNav.input(input, dt)) input.pressed.delete(b);
         if (input.pressed.has('left') || input.pressed.has('right')) {music.setVolume(music.volume + (input.pressed.has('right') ? .1 : -.1));renderSettings();}
         if (input.pressed.has('triangle')) openCodePad();if (input.pressed.has('square') && mp.net.code !== mp.net.ownCode) {mp.net.home();notice('Back in your own lobby.', 3);}
+        if (input.pressed.has('share') && !input.pressed.has('fps')) fpsShow.toggle();// Share: the fps display (issue #243)
         if (input.pressed.has('l2')) {const M = window.GameLight.SNOW_MODES;light.setSnowMode(M[(M.indexOf(light.snowMode) + 1) % M.length]);renderSettings();}
       }
       if (progress.status !== $('acctProgress').textContent) $('acctProgress').textContent = progress.status;
@@ -47421,7 +47689,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
   Object.assign(window.haarklousGame, {badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
@@ -47466,7 +47734,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   lightPatch();
   Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
-  Object.assign(window.haarklousGame, {renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

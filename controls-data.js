@@ -17,13 +17,13 @@
   // The keyboard: code -> the name game-main's readInput() adds to input.pressed / input.held.
   const KEYMAP = {Space: 'cross', KeyC: 'circle', KeyE: 'square', KeyF: 'triangle', Escape: 'options', KeyM: 'touchpad', KeyG: 'gallery', KeyZ: 'prone', KeyR: 'reload',
     ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ShiftLeft: 'l3', KeyQ: 'l1', KeyV: 'view', KeyY: 'share', KeyP: 'phone', KeyB: 'badges',
-    KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren', KeyL: 'look'};
+    KeyN: 'friends', KeyO: 'feed', Delete: 'delete', KeyX: 'cast', Digit1: 'magic1', Digit2: 'magic2', Digit3: 'magic3', Digit4: 'magic4', KeyH: 'siren', KeyL: 'look', KeyI: 'fps'};
   // A controller button's keyboard / mouse name (WASD and the mouse are read in readInput: left mouse = R2, right mouse = L2).
   const KEY_FOR = {cross: 'Space', circle: 'C', square: 'E', triangle: 'F', l1: 'Q', r1: 'X', l2: 'right mouse', r2: 'left mouse', l3: 'Shift', r3: 'V',
     options: 'Esc', share: 'Y', touchpad: 'M', up: '↑', down: '↓', left: '←', right: '→', leftStick: 'WASD', rightStick: 'mouse'};
   // Keyboard-only shortcuts: which controller button they stand for, and where.
   const ALIAS = {gallery: 'square', prone: 'circle', reload: 'square', view: 'r3', phone: 'right', badges: 'r1', friends: 'l1', feed: 'r3', delete: 'cross', cast: 'r1',
-    magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2'};
+    magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2', fps: 'share'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
@@ -180,7 +180,8 @@
       ['menu', 'Close the pause menu, badges, friends or the feed · close a book'],
       ['map', 'Close the map'], ['start', 'Start']]},
     {id: 'share', glyph: 'Share', name: 'Share', uses: [
-      ['foot', 'Quick chat: short messages to the others in your lobby']]},
+      ['foot', 'Quick chat: short messages to the others in your lobby'],
+      ['menu', 'Pause menu: show fps on / off (frames per second, small in the top-right corner)']]},
     {id: 'touchpad', glyph: 'Touchpad', name: 'Touchpad (press it)', uses: [
       ['foot', 'Open the map'], ['map', 'Close the map'], ['weapons', 'Hostage rescue, paused: a new case']]},
     {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
@@ -253,6 +254,7 @@
     KeyV: {label: 'V', pad: 'r3'},
     KeyB: {label: 'B', uses: [['foot', 'Badges and best scores (opens the pause menu)'], ['menu', 'Pause menu: badges']]},
     KeyN: {label: 'N', uses: [['foot', 'Friends (opens the pause menu)'], ['menu', 'Pause menu: friends']]},
+    KeyI: {label: 'I', uses: [['foot', 'Show fps on / off (frames per second and ms a frame, top-right corner)'], ['menu', 'Show fps on / off (as Share in the pause menu)']]},
     KeyL: {label: 'L', uses: [['foot', 'My look (your clothes, skin tone, the first time your hair)'], ['menu', 'Pause menu: my look']]},
     KeyM: {label: 'M', pad: 'touchpad'},
     Space: {label: 'Space', pad: 'cross'},
@@ -379,8 +381,9 @@
       ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
       ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
       ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
-    {id: 'settings', title: 'Real light and snow', items: [
-      ['Real light and snow', 'In the pause menu: Real light on / off – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always']]},
+    {id: 'settings', title: 'Real light, snow and the fps display', items: [
+      ['Real light and snow', 'In the pause menu: Real light on / off – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always'],
+      ['Show fps', 'Off at first · the box on the start screen or in the pause menu, [[Share in the pause menu|the I key]] switches it: a small “60 fps · 16.7 ms” in the top-right corner (frames per second, and the time of one frame) · remembered on this PC']]},
     {id: 'licences', title: 'Licences', items: [
       ['Licences', 'Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site\'s north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · bikes, e-scooters and the kayak need no licence'],
       ['The tests', '□ at the sign: five questions (↑↓ choose, ✕ answer, at most one wrong), then the practical test in the test vehicle: the rings in order (orange = next, green = stop or land there), keep the speed limit, do not crash, finish in time · a failed test says why; try again for the fee · phone (D-pad → / P) · Licences: the list, the way to each test place, stop a test']]},
