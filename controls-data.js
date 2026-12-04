@@ -49,7 +49,7 @@
       ['prophunt', 'Admin: hold to start'],
       ['climbing', 'Jump for a far hold · belaying: hold to lower Siri'],
       ['flat', 'On the sofa or a chair: stand up'],
-      ['look', 'Buy, wear what is yours, get the haircut'],
+      ['look', 'Buy, wear what is yours, get the haircut · face picture: do the line (choosing a file needs a click or a tap) · face frame: save the picture'],
       ['menu', 'Choose, answer, take, send · open or close a list · start the game'],
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
@@ -64,7 +64,7 @@
       ['drone', 'Pack the drone away'],
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
-      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair'],
+      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair · face frame: cancel'],
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
@@ -140,6 +140,7 @@
       ['minigolf', 'Show the whole lane'], ['tabletennis', 'Smash'],
       ['climbing', 'Grip with the left hand · belaying: brake'],
       ['foot', 'Hangboard: hold L2 + R2 to hang'],
+      ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
@@ -156,7 +157,8 @@
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
-      ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair)']]},
+      ['look', 'Face frame: zoom in'],
+      ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair, your face picture)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
       ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
       ['foot', 'Run on / off (until you stop)'],
@@ -216,12 +218,13 @@
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
+      ['look', 'Face frame: move the picture'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -231,8 +234,8 @@
     Digit2: {label: '2', uses: [['magic', 'Cast Glimt (blink) directly']]},
     Digit3: {label: '3', uses: [['magic', 'Cast Vindkast (gust) directly']]},
     Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly']]},
-    Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)']]},
-    Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)']]},
+    Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)'], ['look', 'Face frame: zoom out']]},
+    Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)'], ['look', 'Face frame: zoom in']]},
     KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
     KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive'], ['skijump', 'In the air: lean forward']]},
     KeyE: {label: 'E', pad: 'square'},
@@ -261,9 +264,9 @@
     Enter: {label: 'Enter', uses: [['foot', 'Write a chat message (Enter sends, Esc cancels)'], ['weapons', 'Hostage rescue: begin, a new case']]},
     Delete: {label: 'Delete', uses: [['camera', 'Gallery: press twice to delete a photo'], ['map', 'Remove the waypoint'], ['menu', 'On-screen keyboard: delete']]},
     ArrowUp: {label: '↑', pad: 'up'}, ArrowDown: {label: '↓', pad: 'down'}, ArrowLeft: {label: '←', pad: 'left', uses: [['site', 'Arrow keys: the blade, bucket, body or boom (as the right stick)']]}, ArrowRight: {label: '→', pad: 'right'},
-    MouseLeft: {label: 'left mouse', pad: 'r2'},
+    MouseLeft: {label: 'left mouse', pad: 'r2', uses: [['look', 'Face picture: click a line (a file window opens only on a click) · face frame: drag the picture']]},
     MouseRight: {label: 'right mouse', pad: 'l2', uses: [['air', 'Hold: look around (not the brakes)']]},
-    Wheel: {label: 'mouse wheel', uses: [['camera', 'Zoom (raised)'], ['weapons', 'Next weapon'], ['map', 'Zoom']]},
+    Wheel: {label: 'mouse wheel', uses: [['camera', 'Zoom (raised)'], ['look', 'Face frame: zoom'], ['weapons', 'Next weapon'], ['map', 'Zoom']]},
     MouseMove: {label: 'mouse', pad: 'rightStick', uses: [['air', 'Pitch and roll (mouse up = nose down)'], ['drone', 'Tilt (mouse up = nose down)'], ['map', 'Drag the map, click sets a waypoint']]}
   };
   // The "How to play" lists: sections, each [term, text]. Terms and texts use controller names (see game-keynames.js).
@@ -370,6 +373,7 @@
     {id: 'places', title: 'Places to visit', items: [
       ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
       ['Clothes shops and barbers', 'Eight clothes shops (cheap chain, sports, second-hand, street, one dear designer shop) and six barbers · in a clothes shop □ at a rail or the counter: ↑↓ choose, ←→ colour, L1 / R1 section, what you choose shows on you at once, ✕ buys it (or wears what is yours), ○ leaves and what you did not buy goes back · at a barber □ sits you in a free chair: you see yourself in the mirror; haircut, hair colour, beard, moustache or just a trim, ✕ pays and the barber cuts · R2 / L in the pause menu (or □ at your wardrobe at home): my look – put on what you own, choose your skin tone (and the first time your hair); others see your look'],
+      ['Face picture', 'Logged in: My look (R2 / L in the pause menu) → Face picture (L1 / R1 to the section) · click or tap "Choose a picture" (or take a photo on a phone) · [[left stick moves the picture, right stick ↑↓ or L2 / R2 zooms|drag the picture, the mouse wheel or + − zooms]], your eyes on the line · ✕ saves (others in your lobby see it; up to 5 new pictures a day) · "Remove my face picture" takes it off · "Show other players\' face pictures" on / off · pause menu → Multiplayer: hide or report one player\'s picture'],
       ['Beds', '□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before'],
       ['Tunnels under Oslo', 'The open hatch with a railing on the pavement outside the 7-Eleven in Storgata (⊙ on the map) leads down a steel stair into the service tunnels under the streets of the centre · the map is blank down here and draws the tunnels you see (north is up; green ↑ = a way out, its HUD line says which street you are under and which way you face) · L1 head torch · □ at a ladder: climb up to that hatch – after that □ on the hatch in the street takes you down again · □ turns valves and the break room\'s radio · twelve rubber ducks are hidden down there'],
       ['Police (Grønland)', 'Oslo politihus, Grønlandsleiret 44 (🚔 on the map): walk in through the glass doors, □ talk to the officer at the desk or take a queue ticket · behind the steel door: the glattceller – □ opens a cell door, □ on the hatch opens or closes it · Oslo fengsel (Botsen, 🔒) is behind the police station: □ opens the gates in the outer and inner wall, cross the yard to cell wing A, □ talk to the prison officer, □ open the cells'],

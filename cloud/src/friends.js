@@ -17,6 +17,7 @@
 import {sessionUser} from './auth.js';
 import {CODE, ONLINE_MS, SCHEMA, createFriends} from './friends-rules.js';
 import {FEED, FEED_SCHEMA, createFeed} from './feed-rules.js';
+import {FACE, FACE_SCHEMA, createFaces} from './face-rules.js';
 
 export async function handleFriends(request, env, ctx) {
   if (!env.FRIENDS) return Response.json({error: 'Friends are not set up on this server'}, {status: 503});
@@ -46,14 +47,42 @@ export async function handleFeed(request, env, ctx) {
   return env.FRIENDS.get(env.FRIENDS.idFromName('world')).fetch(inner);
 }
 
+// Face pictures (issue #246), stored like the feed's pictures in this object's database (face-rules.js):
+//   GET /api/face                 your own: {key, ver, has, hidden, left, limits}            (logged in)
+//   POST /api/face                the new picture: the JPEG's bytes as the body               (logged in, the page's own origin)
+//   DELETE /api/face              no picture any more                                         (logged in, the page's own origin)
+//   POST /api/face/report         {key, why}: report another player's picture                (logged in, the page's own origin)
+//   GET /api/face/img/<key>?v=<n> the picture of whoever has that key (no login: the key only travels in the lobbies' player
+//                                 states); 404 when there is none or it was hidden after reports. ?v= only makes a new URL per version.
+export async function handleFace(request, env, ctx) {
+  const json = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
+  if (!env.FRIENDS) return json({error: 'Face pictures are not set up on this server'}, 503);
+  const url = new URL(request.url), origin = request.headers.get('Origin'), obj = () => env.FRIENDS.get(env.FRIENDS.idFromName('world'));
+  const img = url.pathname.match(/^\/api\/face\/img\/([a-z2-9]{12})$/);
+  if (img) {
+    if (request.method !== 'GET') return json({error: 'Not found'}, 404);
+    return obj().fetch(new Request('https://friends/face/img/' + img[1], {headers: {'X-Uid': '-'}}));
+  }
+  if (url.pathname !== '/api/face' && url.pathname !== '/api/face/report') return json({error: 'Not found'}, 404);
+  if (request.method !== 'GET' && origin && origin !== url.origin) return json({error: 'Wrong origin'}, 403);
+  let user = null;try {user = await sessionUser(request, env, ctx);} catch {return json({error: 'The account server did not answer'}, 503);}
+  if (!user) return json({ok: false, why: 'Log in to use a face picture.'}, 401);
+  const len = Number(request.headers.get('Content-Length') || 0);if (len > FACE.bytes + 2000) return json({ok: false, why: 'The picture is too large.'}, 413);
+  let body;
+  if (request.method === 'POST') {const buf = await request.arrayBuffer();if (buf.byteLength > FACE.bytes + 2000) return json({ok: false, why: 'The picture is too large.'}, 413);body = buf;}
+  const inner = new Request('https://friends' + url.pathname.replace(/^\/api/, ''), {method: request.method, headers: {'X-Uid': String(user.id), 'X-Name': encodeURIComponent(user.name || '')}, body});
+  return obj().fetch(inner);
+}
+
 const OPS = new Set(['add', 'accept', 'decline', 'cancel', 'remove', 'invite', 'join', 'reply', 'joinable', 'state', 'lobby']);
 
 export class Friends {
   constructor(ctx) {
     this.ctx = ctx;const sql = ctx.storage.sql;
-    for (const s of [...SCHEMA, ...FEED_SCHEMA]) sql.exec(s);
+    for (const s of [...SCHEMA, ...FEED_SCHEMA, ...FACE_SCHEMA]) sql.exec(s);
     this.core = createFriends({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}}, {presence: uid => this.presence(uid)});
     this.feed = createFeed({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}});
+    this.faces = createFaces({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}}, {rand: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32});
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.rate = new Map();
   }
@@ -80,6 +109,7 @@ export class Friends {
     const uid = request.headers.get('X-Uid');if (!uid) return new Response('Bad request', {status: 400});
     const name = decodeURIComponent(request.headers.get('X-Name') || ''), wasOnline = this.sockets(uid).length > 0;
     if (new URL(request.url).pathname.startsWith('/feed')) return this.feedFetch(request, uid, name);
+    if (new URL(request.url).pathname.startsWith('/face')) return this.faceFetch(request, uid, name);
     const [client, ws] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(ws, [uid]);
     ws.serializeAttachment({uid, at: Date.now(), lobby: null, n: 0, max: 12, la: 0});
@@ -110,6 +140,28 @@ export class Friends {
     if (m && m[1] && method === 'GET') {const bytes = F.image(uid, m[2]);return bytes ? new Response(bytes, {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400'}}) : new Response('Not found', {status: 404});}
     if (m && !m[1] && !m[3] && method === 'DELETE') {const r = F.remove(uid, m[2]);return json(r, r.ok ? 200 : 403);}
     if (m && m[3] && method === 'POST') {let b = {};try {b = JSON.parse(await request.text()) || {};} catch {}const r = F.like(uid, m[2], !!b.on);return json(r, r.ok ? 200 : 404);}
+    return json({error: 'Not found'}, 404);
+  }
+
+  // Face pictures (see handleFace).
+  async faceFetch(request, uid, name) {
+    const json = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
+    const path = new URL(request.url).pathname, method = request.method, F = this.faces;
+    const img = path.match(/^\/face\/img\/([a-z2-9]{12})$/);
+    if (img && method === 'GET') {
+      const r = F.image(img[1]);
+      return r ? new Response(r.bytes, {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff'}}) : new Response('Not found', {status: 404, headers: {'Cache-Control': 'no-store'}});
+    }
+    if (uid === '-') return json({error: 'Not found'}, 404);
+    if (!this.core.user(uid)) this.core.register(uid, name);
+    const limits = {bytes: FACE.bytes, side: FACE.side, perDay: FACE.perDay};
+    if (path === '/face' && method === 'GET') return json({...F.mine(uid), limits});
+    if (path === '/face' && method === 'POST') {const r = F.put(uid, new Uint8Array(await request.arrayBuffer()));return json({...r, limits}, r.ok ? 200 : 400);}
+    if (path === '/face' && method === 'DELETE') return json({...F.remove(uid), ...F.mine(uid)});
+    if (path === '/face/report' && method === 'POST') {
+      let b = null;try {b = JSON.parse(await request.text());} catch {}if (!b || typeof b !== 'object') return json({ok: false, why: 'Bad request'}, 400);
+      const r = F.report(uid, String(b.key || ''), b.why);return json(r, r.ok ? 200 : 400);
+    }
     return json({error: 'Not found'}, 404);
   }
 

@@ -964,6 +964,7 @@
     if (ownAv && ownAv.slot !== slot) {scene.remove(ownAv.group);ownAv.dispose();ownAv = null;}// online you got a new slot (jacket colour)
     if (!ownAv) {ownAv = window.GameAvatars.create({T, lib}).avatar(slot, '');ownAv.slot = slot;ownAv.group.visible = false;scene.add(ownAv.group);}
     if (wardrobe) ownAv.look(wardrobe.look);// your look (issue #197; the figure only changes when the look does)
+    if (face) ownAv.face(face.ownTexture());// your face picture (issue #246)
     return ownAv;
   }
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
@@ -1712,7 +1713,7 @@
   ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
   const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
   startNav.reset();
-  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
+  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && mp) renderMp();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
@@ -2303,6 +2304,7 @@
     if (!skyd.canopy) {const av = window.GameAvatars.create({T, lib});skyd.canopy = SKY.canopy(T, av.SLOT_COLORS[mySeat() % 12]);skyd.canopy.visible = false;scene.add(skyd.canopy);
       skyd.body = av.avatar(mySeat(), '');skyd.body.group.visible = false;scene.add(skyd.body.group);}// your own body, seen in the outside view
     if (skyd.body && wardrobe) skyd.body.look(wardrobe.look);// in your look (issue #197)
+    if (skyd.body && face && skyd.body.face) skyd.body.face(face.ownTexture());// and your face picture (issue #246)
     if (SKY.tooLow(agl)) {notice(`Too low (${Math.round(agl)} m): the parachute may not open in time – pull now: ✕ / Space!`, 4);return;}
     notice('Freefall! W / stick ↑ lean forward and track, S / ↓ lean back, A/D turn · tricks: □ / E front loop, ○ / C back loop, △ / F barrel roll · ✕ / Space pulls at about 1000 m · R3 / V outside view', 8);
   }
@@ -2498,6 +2500,7 @@
     const r = v => Math.round(v * 100) / 100, q = v => Math.round(v * 1000) / 1000;
     const s = {p: [r(player.x), r(player.feet + (player.jumpY || 0)), r(player.z)], y: r(player.yaw), st: player.stance, b: beerT > 0 ? 1 : 0};
     if (wardrobe) {s.lk = wardrobe.look;const ws = wardrobe.netState();if (ws) Object.assign(s, ws);}// your look; in the barber's chair (issue #197)
+    if (face) {const fc = face.stateTag();if (fc) s.fc = fc;}// your face picture: "key.version", others fetch it once (issue #246)
     if (player.air && player.mode === 'foot') s.j = 1;// in the air: others see the jump pose (issue #144)
     if (player.mode === 'transit' && transit && transit.ride) {Object.assign(s, transit.localState());s.st = transit.ride.standing ? 'stand' : 'sit';}// standing: walking through the vehicle (issue #142)
     if ((player.mode === 'vehicle' || player.mode === 'passenger') && player.vehicle) {s.v = vehicles.indexOf(player.vehicle);s.s = player.mode === 'vehicle' ? 'd' : player.seat || 'p';}
@@ -2555,14 +2558,18 @@
     input.move.x = input.move.y = 0;['cross', 'circle', 'up', 'down', 'square', 'triangle'].forEach(b => input.pressed.delete(b));void moved;
   }
   // ---------- Lobby (pause menu) ----------
-  let codePad = null;
+  let codePad = null, face = null;// face: face pictures (issue #246, game-face.js), made beside the feed
   function renderMp() {
     const n = mp.net, el = $('mpStatus');if (!el) return;
     el.textContent = n.online ? `Online · lobby ${n.code} · ${n.players.size}/${n.max} players` : n.status === 'connecting' ? `Connecting to lobby ${n.code || ''}…` : n.status === 'full' ? `That lobby is full (${n.max} players).` : 'Offline – single player (no connection to the lobby server).';
     $('mpOwnCode').textContent = n.ownCode;$('mpHome').hidden = !n.code || n.code === n.ownCode;
     $('mpWhere').textContent = n.code && n.code !== n.ownCode ? `You are in lobby ${n.code}.` : 'You are in your own lobby – friends join with your code.';
     $('mpLink').textContent = `${location.protocol === 'https:' ? location.origin : 'https://' + n.base.replace(/^wss?:\/\//, '')}/?lobby=${n.code || n.ownCode}`;
-    $('mpPlayers').innerHTML = [...n.players.values()].sort((a, b) => a.slot - b.slot).map(p => `<li><i style="background:${window.GameAvatars.slotCss(p.slot)}"></i>${p.name.replace(/[<>&]/g, '')}${p.id === n.you ? ' (you)' : ''}${p.mic ? ' 🎙' : ''}</li>`).join('');
+    // A player with a face picture (issue #246): hide it for yourself, or report it.
+    const faceBtns = p => {const t = face && p.id !== n.you && window.GameFace.parseTag((mp.remotes.get(p.id)?.st || {}).fc);if (!t) return '';const on = face.settings.hidden.includes(t.key);
+      return ` <button type="button" class="mp-face" data-fh="${t.key}">${on ? 'Show their face picture' : 'Hide their face picture'}</button><button type="button" class="mp-face" data-fr="${t.key}" data-name="${p.name.replace(/[<>&"]/g, '')}">Report the picture</button>`;};
+    const ph = [...n.players.values()].sort((a, b) => a.slot - b.slot).map(p => `<li><i style="background:${window.GameAvatars.slotCss(p.slot)}"></i>${p.name.replace(/[<>&]/g, '')}${p.id === n.you ? ' (you)' : ''}${p.mic ? ' 🎙' : ''}${faceBtns(p)}</li>`).join('');
+    if ($('mpPlayers').innerHTML !== ph) $('mpPlayers').innerHTML = ph;
     if (document.activeElement !== $('mpName')) $('mpName').value = n.name;$('mpMic').checked = mp.voice.mic;
     const pad = $('codePad');pad.hidden = !codePad;if (codePad) pad.innerHTML = '<b>Join lobby</b><div class="slots">' + codePad.chars.map((c, i) => `<span class="${i === codePad.pos ? 'sel' : ''}">${c}</span>`).join('') + '</div><small>←→ move · ↑↓ change · ✕ join · ○ cancel</small>';
   }
@@ -2598,6 +2605,17 @@
   // The feed (issue #184): posts with pictures for your friends (game-feed.js, cloud/src/feed-rules.js).
   const feed = window.GameFeed.create({root: $('game'), button: $('feedOpen'), account, notice, photos: () => photo.photos, keyboard: window.GameFriends, sound: () => audio.sfx('beep', {gain: .4})});
   $('feedOpen').onclick = () => feed.open();
+  // Face pictures (issue #246): your own (saved with the account, chosen in My look → Face picture) and the other players'.
+  if (window.GameFace) {
+    face = window.GameFace.create({T, root: $('game'), account, notice, sound: n => audio.sfx(n === 'ding' ? 'ding' : 'click', {gain: .5}), hooks: {
+      changed: () => {const tex = face.ownTexture();if (ownAv) ownAv.face(tex);if (skyd.body && skyd.body.face) skyd.body.face(tex);if (mp) renderMp();},
+      unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused) lockPointer();}}});
+    $('mpPlayers').addEventListener('click', async e => {
+      const b = e.target.closest && e.target.closest('button');if (!b || !face) return;
+      if (b.dataset.fh) {const on = !face.settings.hidden.includes(b.dataset.fh);face.hide(b.dataset.fh, on);notice(on ? 'That face picture is hidden for you (the drawn face shows).' : 'That face picture shows again.', 3);renderMp();}
+      if (b.dataset.fr && await ask(`Report ${b.dataset.name}'s face picture? It is hidden for you at once. After reports from several players it is hidden for everyone.`)) {await face.report(b.dataset.fr);renderMp();}
+    });
+  }
   // A yes / no question over everything (✕ / ○ on the controller, or the buttons).
   let asking = null;
   function ask(text) {
@@ -2746,7 +2764,7 @@
     } catch {notice('The server did not answer – try again in a moment.', 4);}
     homeReg.busy = false;return done;
   }
-  const acctDone = err => {$('acctError').textContent = err;if (err) setNote('');if (!err) {$('acctPassword').value = '';if (account.user) {mp.net.setName(account.user.name);renderMp();}progress.userChanged(account.user);}friends.userChanged();feed.userChanged();renderAccount();};
+  const acctDone = err => {$('acctError').textContent = err;if (err) setNote('');if (!err) {$('acctPassword').value = '';if (account.user) {mp.net.setName(account.user.name);renderMp();}progress.userChanged(account.user);}friends.userChanged();feed.userChanged();if (face) face.userChanged();renderAccount();};
   $('acctMode').onclick = () => {acctMode = acctMode === 'signup' ? 'login' : 'signup';if (!$('acctName').value) $('acctName').value = mp.net.name;$('acctError').textContent = '';setNote('');renderAccount();};
   $('acctForm').onsubmit = async e => {
     e.preventDefault();const email = $('acctEmail').value, pw = $('acctPassword').value, signup = acctMode === 'signup';
@@ -2796,6 +2814,7 @@
     const p = d.leaf.getWorldPosition(new T.Vector3()), dist = Math.hypot(p.x - player.x, p.z - player.z);if (dist < 25) audio.sfx(open ? 'doorOpen' : 'doorClose', {gain: Math.max(.1, 1 - dist / 25)});
   }
   mp = window.GameMultiplayer.create({T, lib, scene, camera, vehicles, fireDecayS: fire.DECAY_S, fireMax: fire.MAX, localState, notice, audioContext: () => audio.context,
+    faceFor: r => face ? face.forRemote(r.id, r.st && r.st.fc) : null, faceGone: id => {if (face) face.release(id);},// face pictures (issue #246)
     drivingIndex: () => player.mode === 'vehicle' && player.vehicle ? vehicles.indexOf(player.vehicle) : gp ? caravanIndex() : -1,
     listener: () => ({x: player.x, y: player.feet + 1.5, z: player.z}), applyDoor, onChat: chatLine, onStatus: () => {renderMp();onLobbyChange();friends.lobby(mp.net.online ? mp.net.code : null, mp.net.players.size, mp.net.max);},
     applyObj: (id, v) => {if (/^skydoor[01]$/.test(id)) applySkyDoor(id, v);else if (living) living.apply(id, v, true);},
@@ -3226,11 +3245,13 @@
   if (window.GameWardrobe && window.GameLook) {
     wardrobe = window.GameWardrobe.create({T, lib, scene, root: view, audio, avatars: window.GameAvatars.create({T, lib}), hooks: {
       pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, slot: mySeat, sitTaken: id => mp.sitTaken(id), player,
-      places: () => places ? places.places() : [], onLook: dressMe}});
+      places: () => places ? places.places() : [], onLook: dressMe, face,
+      unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused) lockPointer();}}});
     if (places) {for (const p of places.places()) if (p.kind === 'clothes' || p.kind === 'barber') p.prompt = wardrobe.placePrompt;placesHooks.dress = wardrobe.dress;}
     dressMe(wardrobe.look);
     Object.assign(window.haarklousGame, {wardrobe, lib, openLook});
   }
+  Object.assign(window.haarklousGame, {face});// face pictures (issue #246)
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});
   // Real light and snow (issues #190, #191): the outdoor materials get snow on what faces up, the lamp pools and the headlights'
