@@ -220,14 +220,18 @@ for _ in range(2):
     spikes = (raw > 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)
     print('terrain model: sea spikes cleared', int(spikes.sum()))
     raw[spikes] = 0.0
+# Low noise over the sea (cells a few cm to 3 m) cut notches into a tile's sea where it meets the tile's edge: green specks on
+# the water along the seam to the fjord region (issue #245, part 3). Only for the sea polygons (the ground keeps its heights).
+sea_raw = raw.copy(); sea_raw[(raw > .05) & (raw <= 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)] = 0.0
 
 
-def dtm_at(x, s_):
+def dtm_at(x, s_, grid=None):
+    g = raw if grid is None else grid
     ux, uy = to_utm33(LAT0 - s_ / 111320, LON0 + x / KX)
     c, r = (ux - DTM['x0']) / DTM['res'] - .5, (DTM['y1'] - uy) / DTM['res'] - .5
-    c = min(max(c, 0), raw.shape[1] - 1.001); r = min(max(r, 0), raw.shape[0] - 1.001)
+    c = min(max(c, 0), g.shape[1] - 1.001); r = min(max(r, 0), g.shape[0] - 1.001)
     c0, r0 = int(c), int(r); fc, fr = c - c0, r - r0
-    return raw[r0, c0] * (1 - fc) * (1 - fr) + raw[r0, c0 + 1] * fc * (1 - fr) + raw[r0 + 1, c0] * (1 - fc) * fr + raw[r0 + 1, c0 + 1] * fc * fr
+    return g[r0, c0] * (1 - fc) * (1 - fr) + g[r0, c0 + 1] * fc * (1 - fr) + g[r0 + 1, c0] * (1 - fc) * fr + g[r0 + 1, c0 + 1] * fc * fr
 
 
 # The stair-door reference: the median of (DTM - other data) just across the shared edges.
@@ -913,7 +917,7 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
         run = None; sc = s0 + jj * 4 + 2
         for ii in range(int((x1 - x0) / 4) + 1):
             xc = x0 + ii * 4 + 2
-            wet = xc < x1 and dtm_at(xc, sc) <= .05
+            wet = xc < x1 and dtm_at(xc, sc, sea_raw) <= .05
             if wet and run is None:
                 run = xc - 2
             elif not wet and run is not None:
@@ -927,7 +931,7 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
         sg = sg.buffer(-1).buffer(1).simplify(2.5)
         sea = [[round(v, 1) for p in poly.exterior.coords[:-1] for v in p] for poly in getattr(sg, 'geoms', [sg]) if poly.geom_type == 'Polygon' and poly.area > 4000]
     wet_share = sum(Polygon([(f[i], f[i + 1]) for i in range(0, len(f), 2)]).area for f in sea) / ((x1 - x0) * (s1 - s0))
-    if wet_share > .97 and not T[k]['b']:
+    if wet_share > .97 and not T[k]['b'] and not REGION.get('keep_sea'):
         print('tile', k, (x0, s0, x1, s1), 'is sea: left out')
         continue
     item = {'x0': x0, 's0': s0, 'x1': x1, 's1': s1, 'h': b64(bits.b), 'b': b64(bb), 'r': b64(rb), 'a': b64(ab), 't': b64(tb), 'sea': sea, 'nb': len(T[k]['b'])}

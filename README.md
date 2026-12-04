@@ -6,7 +6,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 
 - The game starts at your apartment in Haarklous plass 17A, Torshov, Oslo.
 - The streets, buildings and ground heights are real. They come from OpenStreetMap and Kartverket.
-- The map goes west from Torshov over Majorstuen and Frogner to Lysaker, Jar and Bekkestua, north to Sognsvann, Tryvann, Frognerseteren and Bogstad, and east to Linderud, Tveita, Manglerud and Ekeberg.
+- The map goes west from Torshov over Majorstuen and Frogner to Lysaker, Jar and Bekkestua, out to Fornebu, Snarøya and Bygdøy, north to Sognsvann, Tryvann, Frognerseteren and Bogstad, and east to Linderud, Tveita, Manglerud and Ekeberg.
 - The streets are smooth to drive on, with a granite kerb between the road and the pavement.
 - You can walk, drive, ride, paddle and fly. There are cars, motorcycles, bikes, mopeds, e-scooters, a pink pennyboard, a kayak, aircraft and a drone.
 - Thousands of parked cars, vans, taxis, lorries, motorcycles, mopeds and bicycles line the streets and fill the car parks, and you can drive or ride them.

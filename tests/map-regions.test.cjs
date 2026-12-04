@@ -115,6 +115,11 @@ if (REGIONS.includes('fjord')) test('fjord: Fornebu\'s old runway, Snarøya, Huk
   const houses = (x, s, r) => W.tiles.filter(t => x + r > t.x0 && x - r < t.x1 && s + r > t.s0 && s - r < t.s1)
     .flatMap(t => WT.decode(W, t).buildings).filter(b => b.ring.some(([bx, bs]) => Math.hypot(bx - x, bs - s) < r)).length;
   for (const [k, x, s, n] of [['Bygdøynes museums', -4308, 3707, 4], ['Folkemuseet', -5139, 3300, 20], ['Fornebu S', -8541, 4331, 10], ['Snarøya', -9294, 5834, 20]]) assert.ok(houses(x, s, 250) >= n, `${k}: ${houses(x, s, 250)} buildings`);
+  // the water meets across the seam with the west at s 4400 (no green specks: low noise of the terrain model cut notches there)
+  const inFlat = (x, s, o) => {let r = false;for (let i = 0, j = o.length - 2; i < o.length; j = i, i += 2) if ((o[i + 1] > s) !== (o[j + 1] > s) && x < (o[j] - o[i]) * (s - o[i + 1]) / (o[j + 1] - o[i + 1]) + o[i]) r = !r;return r;};
+  let dry = 0;for (let x = -7800; x < -7300; x += 8) for (const s of [4388, 4396, 4404, 4412]) {const t = W.tiles[ix.at(x, s)];if (!WT.decode(W, t).sea.some(o => inFlat(x, s, o))) dry++;}
+  assert.equal(dry, 0, `${dry} points of Lysakerfjorden by the seam are not sea`);
+  for (const [x, s] of [[-6800, 4800], [-7600, 6400]]) assert.equal(regionAt(x, s), 'fjord', 'open sea is kept as fjord tiles');
   const S = W.spots || [];
   for (const [re, k] of [[/Kon-Tiki/, 'museum'], [/Fram/, 'museum'], [/Vikingskip/, 'museum'], [/^Huk$/, 'beach'], [/Paradisbukta/, 'beach'], [/Norsk folkemuseum/i, 'parking'], [/Telenor Arena|Unity Arena/, 'parking'], [/touchdown|rullebane/i, 'runway']]) {
     const p = S.find(q => q.k === k && re.test(q.name));
