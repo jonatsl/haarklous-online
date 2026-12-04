@@ -284,7 +284,7 @@
         else if (it.id) {
           const s = siteOf(it.id), far = s ? Math.round(Math.hypot(s.x - L.x, s.s - L.s)) : null, j = OJ.job(it.id);
           card = `<h3>${it.icon} ${esc(it.name)}</h3><p><b>${esc(it.where)}</b>${far !== null ? ` · ${far < 1000 ? far + ' m' : (far / 1000).toFixed(1) + ' km'} from here` : ''}</p><p>${esc(it.text)}</p><p>Pay: ${esc(it.pay)}${j ? ` · time: ${clock(j.time)}` : ''}</p>`
-            + (j ? `<p class="dim">${!OJ.inSeason(j) ? 'Christmas trees are sold from the 1st to the 24th of December.' : `✕ sets a waypoint to the job sign; □ there starts the job.${save.done[it.id] ? ` You have done it ${save.done[it.id]} time${save.done[it.id] === 1 ? '' : 's'}; your best shift: ${save.best[it.id] || 0} kr.` : ''}`}</p>` : `<p class="dim">${it.id === 'taxi' ? '✕ sets a waypoint to the taxi rank at Oslo S (or use the phone in any car).' : it.id === 'bus' || it.id === 'tram' ? '✕ sets a waypoint to the nearest terminus; □ at the blue ring there starts it.' : it.id === 'courier' ? '✕ starts the courier shift now: take a bicycle or a moped.' : '✕ starts the delivery shift now.'}${save.best[it.id] ? ` Your best shift: ${save.best[it.id]} kr.` : ''}</p>`);
+            + (j ? `<p class="dim">${!OJ.inSeason(j) ? 'Christmas trees are sold from the 1st to the 24th of December.' : `✕ sets a waypoint to the job sign; □ there starts the job.${save.done[it.id] ? ` You have done it ${save.done[it.id]} time${save.done[it.id] === 1 ? '' : 's'}; your best shift: ${save.best[it.id] || 0} kr.` : ''}`}</p>` : `<p class="dim">${it.hint ? esc(it.hint) : it.id === 'taxi' ? '✕ sets a waypoint to the taxi rank at Oslo S (or use the phone in any car).' : it.id === 'bus' || it.id === 'tram' ? '✕ sets a waypoint to the nearest terminus; □ at the blue ring there starts it.' : it.id === 'courier' ? '✕ starts the courier shift now: take a bicycle or a moped.' : '✕ starts the delivery shift now.'}${save.best[it.id] ? ` Your best shift: ${save.best[it.id]} kr.` : ''}</p>`);
         }
         menuEl.innerHTML = `<div class="ar-m"><header>JOBB · ${esc(this.board.meta.name.toUpperCase())}</header><div class="ar-mb"><ul>${list}</ul><section>${card}</section></div><footer>↑↓ choose · ✕ / Space ${it.stop ? 'stop' : 'take the job'} · ○ / C close</footer></div>`;
         const s = menuEl.querySelector('li.sel');if (s && s.scrollIntoView) s.scrollIntoView({block: 'nearest'});
@@ -293,6 +293,7 @@
         const it = this.items[this.sel];if (!it) return;this.close();
         if (it.stop) {stop('stop');return;}
         if (it.id === 'delivery') {if (ctx.jobs) ctx.jobs.startDelivery(P());return;}
+        if (typeof it.go === 'function') {it.go();return;}// an entry another module put on the boards (the lobby games, issue #257)
         if (ctx.startDrive && (it.id === 'taxi' || OJ.DRIVE.includes(it.id))) {ctx.startDrive(it.id);return;}// the driver jobs (issue #248)
         if (it.id === 'taxi') {if (ctx.openPhone) ctx.openPhone();return;}
         const j = OJ.job(it.id);if (!OJ.inSeason(j)) {ctx.notice('Christmas trees are sold from the 1st to the 24th of December.', 4);return;}
