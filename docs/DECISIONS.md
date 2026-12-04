@@ -9,6 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Ball courts, pub games and quiz night (issue #256, branch `feat/courts-pub-games`): football on 5 real pitches and basketball on 4 real courts with a real ball (alone against the clock, or teams with the players on the same field); darts, bowling and shuffleboard in four real pubs with proper scoring and turns; quiz night every 4 minutes at two pubs with 145 Oslo questions, the same for everyone in the pub, and a small money prize.
 - Fix: the flat no longer goes black after a long walk (found after #267, PR #271, branch `fix/black-textures`): pictures that cannot be painted again keep their canvas.
 - Fewer draw calls (issue #242, part, PR #270, branch `perf/draw-calls`): shadows are drawn again only when something moves; still things are not worked out again every frame; still meshes merged. At home about 3,760 → 850–1,490 draw calls; nothing looks different.
 - Face pictures (issue #246, pull request #269): with an account, put your own picture on your player's face (My look → Face picture): choose a picture (or the camera on a phone), move and zoom it in a face frame, save; others in the lobby see it. A setting to show or hide other players' pictures; hide or report one player's picture in the pause menu; 5 new pictures a day.
@@ -126,6 +127,31 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Ball courts, pub games and quiz night (issue #256, ideas 33, 34 and 35)
+- **What was there already:** minigolf, disc golf, petanque, table tennis, badminton halls, ice hockey, paintball, prop hunt, climbing and about 130 walk-in places. Nothing for football, basketball, bowling, darts, shuffleboard or a quiz: the pitches were only painted green on the ground.
+- **What:**
+  - **Football and basketball** (`game-courts.js`, rules and the ball in `ball-games.js`, places in `courts-data.js` from `tools/make-courts.py`, OpenStreetMap):
+    - Football (5): Haarklous plass fotballbane, Muselunden minibane, Dælenenga kunstgressbane, Grünerhagen kunstgressbane, Caltexløkka. Basketball (4): by Mailundveien (Torshov), Grünerhagen, Jordal basketballbane, by Caltexløkka. Each is laid on its real outline and turned the real way (the smallest rectangle round the OSM shape).
+    - A court is built when you come within 170 m and freed beyond 250 m: one slab with the lines painted on (one texture), goals with nets or hoops with boards, rims and nets (merged), the ball, a walking floor and the posts as obstacles. No lights.
+    - □ on the field starts. Run onto the ball and it is yours (football: at your feet, basketball: you bounce it). Hold □, let go to shoot (football: the longer, the harder, a little help toward the goal you face, L2 held: a chip; basketball: a meter, let go in the green). ✕ passes. R2 runs. ○ quits.
+    - Alone: first to 5 before 3 minutes are up, your best time is kept (△ a new game). With players on the same field: two teams (red and blue), the newcomer joins the smaller one, first to 5 or the most after 3 minutes, a win pays 60 kr.
+    - The ball is real physics (gravity, drag, bounces, rolling, posts and bar, the net, the rim and the board) and is shared with players at the same court like the hockey puck: the newest touch wins and everyone moves the ball on from it; only the last toucher's game counts a goal.
+  - **Pub games** (`game-pubgames.js`, rules in `pub-games.js`, the rooms in `game-places.js`):
+    - Billy Bob's in Torggata (a real bar with a bowling alley in OSM) gets two lanes with gutters, the foul line, the pit and a ball return. Oche (a real darts bar) gets three boards. Lincoln Sports Bar (Vogts gate) and Den Glade Munk (Storgata) get a dart board, a shuffleboard table and a quiz screen. Billy Bob's and Oche were added as walk-in places for this.
+    - Darts: 301, three darts a turn, a bust counts nothing, exactly 0 wins. Aim with the right stick, the hand sways a little (more when drunk), hold R2 and let go in the green of the meter (too hard goes high, too soft drops).
+    - Bowling: ten frames with strikes, spares and the 10th frame's extra balls. Left stick: where you stand, right stick: aim, hold R2 for speed, L2 held as you let go: a hook. The pins fall by a small physics simulation. The lanes are 14.5 m (the real 18.3 m did not fit the room).
+    - Shuffleboard: four weights a round, zones 1, 2, 3 and 4 hanging over the edge, weights knock each other off, first to 15.
+    - Players at the same board, lane or table take turns (the one with the fewest turns goes; a player who does nothing for 45 s is passed over) and see each other's throws.
+    - Bests are kept (darts: fewest darts; bowling: highest game; shuffleboard: fewest weights to 15). Money: 40 kr for finishing 301, a bowling game pays its score / 4 (at most 80 kr), 30 kr for 15 at shuffleboard.
+  - **Quiz night** at Lincoln Sports Bar and Den Glade Munk: a round starts every 4 minutes. □ by the screen joins. Eight questions, 20 seconds each, then the answer for 5 seconds, then the scores. D-pad ↑ → ↓ ← (or keys 1–4) answers, the first answer counts. 145 questions (`quiz-data.js`, 17 KB) about Oslo's places, history, transport, food, sport and the game's own map; each has four different answers and one right one. Everyone in the same pub and lobby gets the same round (picked from the lobby code, the pub and the clock, no server change); others only see your answers after they are shown. 20 kr a right answer, 100 kr more for all eight.
+  - Map: ⚽ 🏀 markers and 🎯 🎳 ❓ markers with a legend line each. Controls: every button in `controls-data.js` (two new situations and "How to play" sections, and a line in "Places to visit") and the help line on the game card. Records in `haarklous-courts-v1` and `haarklous-pubgames-v1`, also in the account progress.
+- **Why:** issue #256 (the owner's ideas 33, 34 and 35: ball courts, pub games, quiz night).
+- **Speed and memory:** __DRAW__
+- **Not done:** no AI players on the courts (alone you play against the clock); others see your ball and your figure but not your shot meter; no bowling at Oslo Bar & Bowling (it is a basement, the places system has no rooms under the ground); the quiz has no voice or music.
+- **Where:** `ball-games.js`, `game-courts.js`, `courts-data.js`, `tools/make-courts.py`, `assets/osm/courts-osm-2026-12-04.json.gz`, `pub-games.js`, `game-pubgames.js`, `quiz-data.js`, `game-places.js`, `places-data.js`, `tools/make-places.cjs`, `game-main.js` (small hooks), `game-progress.js`, `controls-data.js`, `index.html`, `tests/ball-games.test.cjs`, `tests/pub-games.test.cjs`. No Worker change, no new library, no vehicle change.
+- **Checked:** __CHECKED__
+- **Status:** branch `feat/courts-pub-games`, PR to come.
 
 ### 2026-12-04 · Fix: the flat black after a long walk (found after #267, part of #242)
 - **What:** after a long walk (home → a district street → Majorstuen → Grefsenkollen → the flat) the flat's walls, ceiling and wood floor were black, with WebGL errors "texSubImage2D: Overload resolution failed" (on `main` and live). Now a picture is let go from memory only if it can be painted again; every other picture keeps its canvas.
