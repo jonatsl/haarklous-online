@@ -116,6 +116,7 @@ test('the real map: every place on the list is found in the game\'s data and a t
     stations: [...W.stations, ...districts.flatMap(d => d.stations || [])], places: [...W.places, ...districts.flatMap(d => d.places || [])], spots: W.spots, eger: SL.eger};
   const list = TC.resolve(sources);
   assert.deepEqual(list.map(p => p.id), TC.PLACES.map(p => p.id), 'every place is found');
+  let turns = 0;
   for (const P of list.slice(1)) {
     const r = handle({op: 'plan', id: 1, from: {x: 0, s: 0}, to: P, seed: 3});
     assert.ok(r.ok, `${P.id}: ${r.why}`);
@@ -126,7 +127,12 @@ test('the real map: every place on the list is found in the game\'s data and a t
     // the taxi comes a few hundred metres along the streets and ends where the ride starts
     assert.ok(r.come.L > 300 && r.come.L < 700, `${P.id}: comes ${Math.round(r.come.L)} m`);
     const n = r.come.pts.length;assert.ok(Math.hypot(r.come.pts[n - 2] - r.ride.pts[0], r.come.pts[n - 1] - r.ride.pts[1]) < .01);
+    // it comes from behind (it need not turn round to drive you), and it has a way to drive off from both ends
+    const cx = r.come.pts[n - 2] - r.come.pts[n - 4], cs = r.come.pts[n - 1] - r.come.pts[n - 3];
+    if (Math.hypot(r.ride.pts[2] - r.ride.pts[0], r.ride.pts[3] - r.ride.pts[1]) > 3) turns += cx * (r.ride.pts[2] - r.ride.pts[0]) + cs * (r.ride.pts[3] - r.ride.pts[1]) < 0;
+    for (const [w, at] of [[r.away0, r.pickup], [r.away1, r.drop]]) {assert.ok(w && w.L > 150, `${P.id}: a way away`);assert.ok(Math.hypot(w.pts[0] - at.x, w.pts[1] - at.s) < .01);}
   }
+  assert.ok(turns <= 2, `the taxi turned round at ${turns} pick-ups`);
   // nowhere near a street (the middle of Østensjøvannet is far off the map's streets? use a point far out in the sea)
   assert.equal(handle({op: 'plan', id: 2, from: {x: -3000, s: 9000}, to: list[1], seed: 1}).why, 'street');
   assert.equal(handle({op: 'plan', id: 3, from: {x: 0, s: 0}, to: {x: 10, s: 5}, seed: 1}).why, 'here');

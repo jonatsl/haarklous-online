@@ -247,13 +247,13 @@
   // Drops points closer than 0.5 m, sums the lengths.
   function finishRoute(p0, k0) {
     const pts = [p0[0], p0[1]], kind = [];
-    for (let i = 1; i < p0.length / 2; i++) {const x = p0[i * 2], s = p0[i * 2 + 1], n = pts.length;if (Math.hypot(x - pts[n - 2], s - pts[n - 1]) < .5) continue;pts.push(x, s);kind.push(k0[i - 1] ?? k0[k0.length - 1]);}
+    for (let i = 1; i < p0.length / 2; i++) {const x = p0[i * 2], s = p0[i * 2 + 1], n = pts.length;if (Math.hypot(x - pts[n - 2], s - pts[n - 1]) < .5) {if (i === p0.length / 2 - 1 && n > 2) {pts[n - 2] = x;pts[n - 1] = s;}continue;}pts.push(x, s);kind.push(k0[i - 1] ?? k0[k0.length - 1]);}
     if (pts.length < 4) {pts.push(pts[0] + .5, pts[1]);kind.push(k0[0] || 0);}
     const n = pts.length / 2, cum = new Float64Array(n);let time = 0;
     for (let i = 1; i < n; i++) {const l = Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);cum[i] = cum[i - 1] + l;time += l / SPEED[kind[i - 1]];}
     return {pts: new Float64Array(pts), kind: new Uint8Array(kind), cum, L: cum[n - 1], time};
   }
-  // Two routes in a row (the second starts where the first ended).
+  // The same route driven the other way.
   function reverse(R) {
     const n = R.pts.length / 2, pts = [], kind = [];
     for (let i = n - 1; i >= 0; i--) pts.push(R.pts[i * 2], R.pts[i * 2 + 1]);
@@ -261,10 +261,17 @@
     return finishRoute(pts, kind);
   }
   // Where the called taxi appears: a street point min..max metres from P along the streets (not on a motorway), and its route to P.
-  function spawnFor(G, P, {min = 380, max = 650, want = 480, seed = 1} = {}) {
+  // dir {x, s, sign}: start only on the side of P where sign * (node - P) . dir > 0 (sign -1: the taxi comes from behind the
+  // ride's way out, so it need not turn round; sign 1: it drives on the way it faces). Both sides if that finds nothing.
+  function spawnFor(G, P, {min = 380, max = 650, want = 480, seed = 1, dir = null} = {}) {
     if (!P) return null;
+    if (dir) {
+      const r = spawnFor(G, {...P, only: dir}, {min, max, want, seed});
+      if (r) return r;
+    }
     const N = G.N, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = new Int32Array(N).fill(-1), H = heap();
-    const start = (n, d) => {if (d < dist[n]) {dist[n] = d;prev[n] = -2;via[n] = P.e;H.push(d, n);}};
+    const o = P.only, side = n => !o || o.sign * ((G.x[n] - P.x) * o.x + (G.s[n] - P.s) * o.s) > 0;
+    const start = (n, d) => {if (side(n) && d < dist[n]) {dist[n] = d;prev[n] = -2;via[n] = P.e;H.push(d, n);}};
     start(G.a[P.e], P.t * G.len[P.e]);start(G.b[P.e], (1 - P.t) * G.len[P.e]);
     let best = -1, bestScore = Infinity, r = (seed * 2654435761 >>> 0) / 4294967296;
     while (H.size) {
@@ -427,8 +434,13 @@
     if (!B) return {ok: false, why: 'there'};
     if (Math.hypot(B.x - P.x, B.s - P.s) < 80) return {ok: false, why: 'here'};
     const ride = route(G, P, B);if (!ride) return {ok: false, why: 'route'};
-    const sp = spawnFor(G, P, {seed});if (!sp) return {ok: false, why: 'taxi'};
-    return {ok: true, pickup: {x: P.x, s: P.s, d: P.d}, drop: {x: B.x, s: B.s, d: B.d}, come: sp.route, ride, fare: fare(ride.L)};
+    // the taxi comes from behind the ride's first way (no turning round at the pick-up)
+    const dirOf = (R, end) => {const p = R.pts, n = p.length;return end ? {x: p[n - 2] - p[n - 4], s: p[n - 1] - p[n - 3]} : {x: p[2] - p[0], s: p[3] - p[1]};};
+    const sp = spawnFor(G, P, {seed, dir: {...dirOf(ride, false), sign: -1}});if (!sp) return {ok: false, why: 'taxi'};
+    // and where it drives off to: on from the drop-off the way it faces, or on from the pick-up (a cancelled call)
+    const away = (Q, d, k) => {const a = spawnFor(G, Q, {min: 200, max: 450, want: 260, seed: seed + k, dir: {...d, sign: 1}});return a ? reverse(a.route) : null;};
+    return {ok: true, pickup: {x: P.x, s: P.s, d: P.d}, drop: {x: B.x, s: B.s, d: B.d}, come: sp.route, ride, fare: fare(ride.L),
+      away0: away(P, dirOf(sp.route, true), 1), away1: away(B, dirOf(ride, true), 2)};
   }
   // service(): a message handler: {op: 'build', lists: [packWays…], tiles: [{r, x0, s0}], W: {q, pad, roadKinds}} -> {op: 'built'},
   // {op: 'plan', id, from, to, seed} -> {op: 'plan', id, …plan}.
