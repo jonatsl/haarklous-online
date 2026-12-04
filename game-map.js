@@ -1,6 +1,7 @@
 /* Map overlay (touchpad / M): the neighbourhood from OpenStreetMap with street names, your apartment, the
  * hostage-rescue start, the disc golf holes and the petanque court, and you (arrow). Vehicles are not shown.
- * Left stick / drag pans, right stick / wheel zooms, ○ / M / Esc closes.
+ * Left stick / drag pans, right stick / wheel zooms, ○ / M / Esc closes. △ / F (or a click on the chip) opens or folds the legend
+ * (map.toggleLegend(open?), map.legendOpen; it starts folded).
  * Waypoint (issue #41): ✕ / Space sets it at the cross in the middle of the map, a click sets it where you click; ✕ or a click
  * on it again, □ / E or Delete removes it. Out of the map a purple pin stays on it (at the screen edge with an arrow when it is
  * off screen) until you are within 7 m.
@@ -76,7 +77,7 @@
 
   function create({data, toLocal, toWorld, root, poi}) {
     const el = document.createElement('div');el.id = 'mapOverlay';el.hidden = true;
-    el.innerHTML = '<canvas></canvas><div class="map-legend"><b>Map</b><span><i class="lg home"></i>Your apartment (Haarklous plass 17A)</span><span><i class="lg flat"></i>Flat for sale (point at it or put the cross on it for the price)</span><span><i class="lg myflat"></i>The flat you bought</span><span><i class="lg case"></i>Hostage rescue</span><span><i class="lg disc"></i>Disc golf</span><span><i class="lg petanque"></i>Petanque</span><span><i class="lg you"></i>You</span><span><i class="lg others"></i>Other players in your lobby</span><span><i class="lg wp"></i>Your waypoint</span><span><i class="lg heli"></i>Helicopters (H): where each one is now</span><span><i class="lg bikes"></i>City bike dock (number = free bikes; zoom in for the name)</span><span><i class="lg turvei"></i>Akerselva – turvei (path for walking and cycling)</span><span><i class="lg rink"></i>Ice rink (⛸; 🏒 with hockey goals): made ice from November to March</span><span><i class="lg pond"></i>Pond for skating (❄): open when the weather has been cold</span><span><i class="lg badminton"></i>Badminton hall (🏸)</span><small>Left stick / drag: pan · Right stick / wheel: zoom</small><small>✕ / click: set or remove a waypoint · □ / Delete: remove it · ○ / M: close</small><small class="attr">© OpenStreetMap contributors</small></div>';
+    el.innerHTML = '<canvas></canvas><div class="map-legend folded"><b class="lg-head" role="button" tabindex="-1" title="Show or hide the legend">Legend <span class="lg-key">△ / F</span></b><span><i class="lg home"></i>Your apartment (Haarklous plass 17A)</span><span><i class="lg flat"></i>Flat for sale (point at it or put the cross on it for the price)</span><span><i class="lg myflat"></i>The flat you bought</span><span><i class="lg case"></i>Hostage rescue</span><span><i class="lg disc"></i>Disc golf</span><span><i class="lg petanque"></i>Petanque</span><span><i class="lg you"></i>You</span><span><i class="lg others"></i>Other players in your lobby</span><span><i class="lg wp"></i>Your waypoint</span><span><i class="lg heli"></i>Helicopters (H): where each one is now</span><span><i class="lg bikes"></i>City bike dock (number = free bikes; zoom in for the name)</span><span><i class="lg turvei"></i>Akerselva – turvei (path for walking and cycling)</span><span><i class="lg rink"></i>Ice rink (⛸; 🏒 with hockey goals): made ice from November to March</span><span><i class="lg pond"></i>Pond for skating (❄): open when the weather has been cold</span><span><i class="lg badminton"></i>Badminton hall (🏸)</span><small>Left stick / drag: pan · Right stick / wheel: zoom</small><small>✕ / click: set or remove a waypoint · □ / Delete: remove it · △ / F: legend · ○ / M: close</small><small class="attr">© OpenStreetMap contributors</small></div>';
     root.append(el);
     const canvas = el.querySelector('canvas'), ctx = canvas.getContext('2d');
     const map = {open: false, cx: 0, cs: 0, scale: 2.2, waypoint: null, layer: null, course: null};
@@ -239,6 +240,13 @@
     // map.snap(x, s, r) (optional) moves the point to what it is on: a metro station's entrance (issue #143).
     function markAt(x, s) {if (map.layer) return;const q = map.snap ? map.snap(x, s, 16 / map.scale) : null;if (q) {x = q.x;s = q.s;}const wp = map.waypoint;map.waypoint = wp && Math.hypot(wp.x - x, wp.s - s) * map.scale < 16 ? null : {x, s};draw();}
     map.markCentre = () => markAt(map.cx, map.cs);
+    // The legend starts folded to a small chip (fix/map-sea-and-legend: with every feature's line it covered half the map);
+    // △ / F or a click on the chip opens it: two columns that scroll. Other modules still add their lines into .map-legend.
+    const legend = el.querySelector('.map-legend');
+    map.legendOpen = false;
+    map.toggleLegend = open => {map.legendOpen = open === undefined ? !map.legendOpen : !!open;legend.classList.toggle('folded', !map.legendOpen);legend.scrollTop = 0;if (map.open) draw();};
+    legend.querySelector('.lg-head').addEventListener('click', e => {e.stopPropagation();map.toggleLegend();});
+    legend.addEventListener('pointerdown', e => e.stopPropagation());legend.addEventListener('wheel', e => e.stopPropagation());
     map.clearWaypoint = () => {map.waypoint = null;draw();};
     let drag = null;
     canvas.addEventListener('pointerdown', e => {drag = {x: e.clientX, y: e.clientY, moved: 0};canvas.setPointerCapture(e.pointerId);});
