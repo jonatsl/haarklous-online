@@ -41,10 +41,11 @@
   // The solid parts in the row's frame: [a0, a1, b0, b1, y0, y1] (y from the floor). Closed doors are solid; open ones are not.
   function solids(open = () => false) {
     const t = ROW.wall, L = F.L, D = F.D, w = boxW(), out = [];
-    out.push([0, L, -D, -D + t, 0, ROW.H], [0, t, -D, 0, 0, ROW.H], [L - t, L, -D, 0, 0, ROW.H]);// back wall, the two ends
-    for (let k = 1; k < ROW.n; k++) out.push([k * w - t / 2, k * w + t / 2, -D + t, 0, 0, ROW.H]);// the walls between the boxes
+    // (the parts only meet, never overlap: drawn as they are, overlapping boxes would flicker)
+    out.push([0, L, -D, -D + t, 0, ROW.H], [0, t, -D + t, -t, 0, ROW.H], [L - t, L, -D + t, -t, 0, ROW.H]);// back wall, the two ends
+    for (let k = 1; k < ROW.n; k++) out.push([k * w - t / 2, k * w + t / 2, -D + t, -t, 0, ROW.H]);// the walls between the boxes
     for (let k = 0; k < ROW.n; k++) {
-      const [a0, a1] = boxRect(k);out.push([a0, a0 + DOOR.side, -t, 0, 0, ROW.H], [a1 - DOOR.side, a1, -t, 0, 0, ROW.H], [a0, a1, -t, 0, DOOR.h, ROW.H]);
+      const [a0, a1] = boxRect(k);out.push([a0, a0 + DOOR.side, -t, 0, 0, DOOR.h], [a1 - DOOR.side, a1, -t, 0, 0, DOOR.h], [a0, a1, -t, 0, DOOR.h, ROW.H]);
       if (!open(k)) out.push([a0 + DOOR.side, a1 - DOOR.side, -.12, -.04, 0, DOOR.h]);
     }
     out.push([0, L, -D, .3, ROW.H, ROW.H + .2]);// the roof (it reaches a little over the doors)

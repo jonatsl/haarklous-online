@@ -14,7 +14,8 @@
  *     doorways and the way in kept free). plan = GameHomes.plan(home) (+ entry, balcony).
  *   pack(items) / unpack(text): 6 base-36 characters per item (piece·look·turn, u and v in 2 cm), for the save and st.fu.
  *   load / save / merge 'haarklous-furnish-v1' = {v: 1, flat, items: 'packed', boxes: [[piece, look]], spent}.
- *   boxes(arrays) — mesh(items, map) -> {pos, nor, col} Float32Arrays for ONE merged mesh (map: u, v -> x, z of the flat's frame).
+ *   mesh(items, map, extra) -> {pos, nor, col} Float32Arrays for ONE merged mesh (map: u, v -> x, z of the flat's frame); boxPile(n, u, v)
+ *     the moving boxes by the door (an extra), boxSpot(plan, items) where they stand; seats(items), itemAt(items, u, v).
  */
 (function (root, factory) {
   const api = factory();
@@ -201,7 +202,7 @@
       }
     };
     for (const it of [...items, ...extra]) {
-      const P = PIECES[it.p];if (!P) continue;
+      const P = it.parts ? it : PIECES[it.p];if (!P) continue;
       for (const q of P.parts) {
         const rgb = rgbOf(colourOf(Array.isArray(q) ? q[6] : q.k, it.look, P));
         if (Array.isArray(q)) {
@@ -211,6 +212,24 @@
       }
     }
     return {pos: new Float32Array(pos), nor: new Float32Array(nor), col: new Float32Array(col), count: pos.length / 3};
+  }
+  // The moving boxes by the door (what you bought and have not placed yet): up to six, in stacks of two. An extra for mesh().
+  const BOX_SIZE = .5;
+  function boxPile(n, u, v, r = 0) {
+    const parts = [], k = Math.min(6, Math.max(0, n)), tape = 0xd9c9a0, card = 0xb58a5a;
+    for (let i = 0; i < k; i++) {
+      const col = Math.floor(i / 2), up = i % 2, x = (col - 1) * .52, y0 = up ? .405 : 0, s = up ? .21 : .25;
+      parts.push(B(x - s, x + s, y0, y0 + .4, -s, s, card), B(x - .04, x + .04, y0 + .4, y0 + .403, -s - .003, s + .003, tape));
+    }
+    return {parts, u, v, r, look: 0};
+  }
+  // Where the boxes stand: the free spot nearest the way in (never in a doorway or on furniture).
+  function boxSpot(P, items) {
+    const e = P.entry ? [.8, (P.entry.v0 + P.entry.v1) / 2] : [P.floor.u0 + 1, P.floor.v0 + 1], probe = {p: INDEX.get('sideboard'), look: 0, r: 0, u: 0, v: 0}, list = [];
+    for (const q of roomRects(P)) for (let u = q[0] + .25; u <= q[1] - .25; u += .1) for (let v = q[2] + .25; v <= q[3] - .25; v += .1) list.push([Math.hypot(u - e[0], v - e[1]), u, v]);
+    list.sort((a, b) => a[0] - b[0]);
+    for (const [, u, v] of list) for (const r of [0, 1]) {const it = snap(P, {...probe, r, u, v});if (!fits(P, items, it)) return {u: it.u, v: it.v, r};}
+    return null;
   }
   // The seats of the placed items (flat frame): [{i (item), u, v, h, face (turns in the flat frame: 0 = toward −v)}].
   function seats(items) {
@@ -225,5 +244,5 @@
     return best;
   }
   return {KEY, MAX, MAX_BOXES, LOOKS, LOOK_ID, PIECES, INDEX, DELIVERY, price, sellBack, stock, dims, foot, toFlat, overlap, roomRects, keepFree, fits, snap, pack, unpack,
-    load, save, merge, moveFlat, mesh, seats, itemAt};
+    load, save, merge, moveFlat, mesh, seats, itemAt, boxPile, boxSpot};
 });

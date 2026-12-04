@@ -99,3 +99,12 @@ test('the progress keeps the furniture and the garage (account), with their merg
   assert.ok(P.hasProgress({[F.KEY]: F.save({flat: 'c01', items: [], boxes: [[1, 0]], spent: 999})}));
   assert.ok(!P.hasProgress({[F.KEY]: F.save({flat: '', items: [], boxes: [], spent: 0})}));
 });
+
+test('the moving boxes stand by the way in, never in a doorway; they are drawn in the same mesh', () => {
+  for (const h of [tower, towerR, city, studio]) {
+    const P = GH.plan(h), at = F.boxSpot(P, []);assert.ok(at, `${h.id}: a place for the boxes`);
+    assert.equal(F.fits(P, [], {p: F.INDEX.get('sideboard'), look: 0, r: at.r, u: at.u, v: at.v}), '');
+    const m = F.mesh([], (u, v) => [u, v], [F.boxPile(5, at.u, at.v, at.r)]);assert.equal(m.count, 5 * 2 * 36);
+  }
+  assert.equal(F.mesh([], (u, v) => [u, v], [F.boxPile(0, 1, 1)]).count, 0);
+});
