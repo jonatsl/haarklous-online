@@ -88,6 +88,10 @@
     {id: 'race-first', icon: '🏁', name: 'Street racer', how: 'Finish a street race.', kr: 50, test: f => !!f.records.marks?.['race-first']},
     {id: 'race-gold', icon: '🥇', name: 'Gold time', how: 'Finish a street race in gold time.', kr: 200, test: f => !!f.records.marks?.['race-gold']},
     {id: 'race-all', icon: '🗺️', name: 'Every course', how: 'Finish all three street races.', kr: 150, test: f => !!f.records.marks?.['race-all']},
+    // Fornebu, the old airport (issue #250): the drag strip, the drift school, the stunt ground.
+    {id: 'drag-strip', icon: '🚦', name: 'Quarter mile', how: 'Run the ¼ mile on the Fornebu drag strip without a red light (△ in a lane, stage, go on green).', kr: 50, test: f => !!f.records.marks?.['drag-strip']},
+    {id: 'drift-diploma', icon: '🎓', name: 'Drift diploma', how: 'Pass the final exam of the Fornebu drift school: silver or better, and 250 points in every lesson area.', kr: 250, test: f => !!f.records.marks?.['drift-diploma']},
+    {id: 'long-jump', icon: '🦘', name: 'Long jump', how: 'Jump a vehicle 30 m or more off the kicker on the Fornebu stunt ground.', kr: 150, test: f => !!f.records.marks?.['long-jump']},
     {id: 'car-meet', icon: '🔧', name: 'Show car', how: 'Show a tuned car with a score of 5 or more at the Grefsenkollen car meet.', kr: 100, test: f => !!f.records.marks?.['car-meet']},
     // Holmenkollbakken (issue #193): ski jumping.
     {id: 'skijump', icon: '⛷️', name: 'Off the big hill', how: 'Make a ski jump in Holmenkollbakken (the lift in the ski museum takes you up; □ in the start house sits you on the bar).', kr: 50, test: f => !!f.records.marks?.skijump},
