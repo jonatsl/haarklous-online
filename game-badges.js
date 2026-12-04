@@ -76,6 +76,7 @@
     {id: 'tunnel-ducks', icon: '🦆', name: 'Twelve rubber ducks', how: 'Find all twelve rubber ducks hidden in the tunnels under Oslo.', kr: 200, test: f => !!f.records.marks?.['tunnel-ducks']},
     {id: 'moby', icon: '📖', name: 'Call me Ishmael', how: 'Open Moby-Dick at Deichman Grünerløkka.', kr: 50, test: f => !!f.records.marks?.moby},
     {id: 'fire', icon: '🔥', name: 'Keeper of the fire', how: 'Throw a log on the firepit in the park.', kr: 50, test: f => !!f.records.marks?.fire},
+    {id: 'photo-week', icon: '🏆', name: 'Photo of the week', how: 'Win the photo of the week: enter a picture on the phone (Photo of the week) and get the most votes.', kr: 100, test: f => !!f.records.marks?.['photo-week']},
     {id: 'licence', icon: '🪪', name: 'Licensed', how: 'Pass a licence test: a driving licence, a machine or crane certificate, a pilot licence or the drone certificate.', kr: 100, test: f => keys(f.lic && f.lic.have).length > 0},
     {id: 'licences', icon: '🎓', name: 'Every licence', how: `Hold all ${LICENCE_COUNT} licences: classes B, A and C, the machine and crane certificates, PPL(A), PPL(H) and the drone certificate.`, kr: 300, test: f => keys(f.lic && f.lic.have).length >= LICENCE_COUNT},
     {id: 'airborne', icon: '🚁', name: 'Airborne', how: 'Fly the helicopter or the plane 50 m above the ground.', kr: 100, test: f => !!f.records.marks?.airborne},
@@ -103,6 +104,9 @@
     {id: 'badminton-elite', icon: '🥇', name: 'Elite smash', how: 'Beat Ingrid at badminton on her Elite level (△ before the first point).', kr: 200, test: f => !!f.records.marks?.['badminton-elite']},
     {id: 'badminton-love', icon: '🧹', name: 'Eleven–love', how: 'Win a badminton game against Ingrid without losing a point.', kr: 200, test: f => !!f.records.marks?.['badminton-love']},
     {id: 'badminton-versus', icon: '🤝', name: 'Over the net', how: 'Beat another player at badminton on the same court in your lobby.', kr: 100, test: f => !!f.records.marks?.['badminton-versus']},
+    // Seasons and the northern lights (issue #262).
+    {id: 'aurora', icon: '🌌', name: 'Northern lights', how: 'See the northern lights: on a rare clear, dark night (more often in winter), or tick them in My choice in Conditions and look north at night.', kr: 150, test: f => !!f.records.marks?.aurora},
+    {id: 'julemarked', icon: '🎄', name: 'Jul i Vinterland', how: 'Buy gløgg, a waffle, burnt almonds or gingerbread at the Christmas market at Spikersuppa (late November and December, or My choice: Christmas).', kr: 50, test: f => !!f.records.marks?.julemarked},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,

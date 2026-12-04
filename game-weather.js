@@ -62,7 +62,10 @@
   }
 
   function create({T, url, onChange = () => {}}) {
-    const api = {state: null, group: new T.Group(), error: null};api.group.name = 'Weather (precipitation)';
+    // state: the weather the game shows = the chosen one (setOverride, issue #262 "My choice") or else the real one (real).
+    let real = null, override = null;
+    const api = {get state() {return override || real;}, get real() {return real;}, group: new T.Group(), error: null};api.group.name = 'Weather (precipitation)';
+    api.setOverride = w => {const was = api.state;override = w || null;const now = api.state;if (now && (!was || now.time !== was.time || !!now.mine !== !!was.mine)) onChange(now);};
     // Precipitation: a 30 m box of drops that follows the camera. Rain = short streaks along the fall, snow / sleet = flakes.
     const N = 7000, BOX = 30, HALF = BOX / 2, pos = new Float32Array(N * 3), seg = new Float32Array(N * 6), rnd = () => Math.random();
     for (let i = 0; i < N; i++) {pos[i * 3] = (rnd() - .5) * BOX;pos[i * 3 + 1] = rnd() * BOX - 6;pos[i * 3 + 2] = (rnd() - .5) * BOX;}
@@ -76,14 +79,14 @@
     async function load() {
       try {
         const r = await fetch(url, {cache: 'no-store'});if (!r.ok) throw new Error('HTTP ' + r.status);
-        api.json = await r.json();api.state = parse(api.json);api.error = null;onChange(api.state);
+        api.json = await r.json();real = parse(api.json);api.error = null;if (api.state) onChange(api.state);
       } catch (e) {api.error = String(e.message || e);}
       clearTimeout(refreshT);refreshT = setTimeout(load, (60 + Math.random() * 10) * 60e3);// every hour, never on the dot
     }
     // The forecast steps on every hour by itself (the cached answer holds six hours).
     let hourCheck = 0;
     api.update = (dt, camera, {indoor = false, windWorld = {x: 0, z: 0}} = {}) => {
-      if (api.json && (hourCheck -= dt) <= 0) {hourCheck = 30;const s = parse(api.json);if (s && api.state && s.time !== api.state.time) {api.state = s;onChange(s);}}
+      if (api.json && (hourCheck -= dt) <= 0) {hourCheck = 30;const s = parse(api.json);if (s && real && s.time !== real.time) {real = s;if (!override) onChange(s);}}
       const w = api.state, kind = w && w.kind, wet = !indoor && w && ['rain', 'sleet', 'snow'].includes(kind) && w.intensity > 0;
       rain.visible = !!wet && kind !== 'snow';flakes.visible = !!wet && kind !== 'rain';if (!wet) return;
       const count = Math.round(N * (.15 + .85 * w.intensity)), c = camera.position;

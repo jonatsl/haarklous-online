@@ -6,7 +6,8 @@
  *   GameFriends.where(friend) -> 'Online · lobby ABCD · 3/12 players' …      GameFriends.badge(state) -> requests + invites
  *   GameFriends.rows(state, {inLobby}) -> the panel's rows [{key, kind, item, actions: [{op, label, danger?}]}]
  *   GameFriends.OSK, GameFriends.osk({r, c, text}, 'up'|'down'|'left'|'right'|'press'|'delete') -> the on-screen keyboard
- * GameFriends.create({root, button, account, notice, onGo(code, name), toAccount(), sound()}) -> {open(), close(), isOpen,
+ * GameFriends.create({root, button, account, notice, onGo(code, name), toAccount(), sound(), onPost(from), onOther(m) (the phone's
+ *   messages: 'dm', 'dms', 'dmu')}) -> {open(), close(), isOpen,
  *   input(input), lobby(code, n, max), userChanged(), hasInvite, state, status, send(m)}
  *   The panel (#friends, over the pause menu) and the toasts (#friendToast) are made here; so is their CSS.
  */
@@ -98,7 +99,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
   const mmss = ms => {const s = Math.max(0, Math.ceil(ms / 1000));return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;};
 
-  function create({root, button, account, notice = () => {}, onGo = () => {}, toAccount = () => {}, sound = () => {}, onPost = () => {}}) {
+  function create({root, button, account, notice = () => {}, onGo = () => {}, toAccount = () => {}, sound = () => {}, onPost = () => {}, onOther = () => {}}) {
     const style = document.createElement('style');style.textContent = CSS;document.head.append(style);
     const toasts = document.createElement('div');toasts.id = 'friendToast';root.append(toasts);
     const panel = document.createElement('section');panel.id = 'friends';panel.className = 'overlay';panel.hidden = true;root.append(panel);
@@ -138,6 +139,8 @@
       sentLobby = s;ws.send(JSON.stringify({t: 'lobby', ...lobbyNow}));
     }
     function handle(m) {
+      // Messages between friends (issue #247): the phone handles them (game-phone.js).
+      if (m.t === 'dm' || m.t === 'dms' || m.t === 'dmu' || (m.t === 'answer' && m.op === 'dm')) {onOther(m);return;}
       if (m.t === 'state') {st = m;stAt = performance.now();render();}
       else if (m.t === 'toast') toast(m);
       else if (m.t === 'answer') {
@@ -156,7 +159,7 @@
         accepted: [`🤝 ${n} accepted – you are friends now`, '', 6],
         invite: [`🎮 ${n} invites you to their lobby`, 'Options / Esc, then ✕ / Space to join', 20],
         no: [`${n} cannot come right now`, '', 5],
-        post: [`📝 ${n} posted in the feed`, 'Pause (Options / Esc) → Feed (R3 / O)', 6],
+        post: [`📝 ${n} posted a picture or a post`, 'Phone (D-pad → / P) → Photos', 6],
         online: [`<span style="color:#5be37d">●</span> ${n} is online`, '', 5]}[m.kind];
       if (!t) return;
       if (m.kind === 'post') onPost(f);

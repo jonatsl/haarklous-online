@@ -499,8 +499,8 @@
     const BARK_TINT = {spruce: ['#9a8775', '#9a8775', 0, 1], pine: ['#7a6656', '#e08a4e', .35, .62], birch: ['#4c4642', '#ffffff', .015, .11], broad: ['#8f857a', '#8f857a', 0, 1], bush: ['#8f857a', '#8f857a', 0, 1]};
 
     // ---------------- Shaders ----------------
-    const U = {uTrTime: {value: 0}, uTrWind: {value: .25}, uTrSnow: {value: 0}, uTrBare: {value: 0}, uTrAutumn: {value: 0}, uTrNearR: {value: NEAR_R}, uTrFade: {value: FADE}, uTrAtlas: {value: atlas}};
-    const COMMON = `uniform float uTrTime;uniform float uTrWind;uniform float uTrSnow;uniform float uTrBare;uniform float uTrAutumn;uniform float uTrNearR;uniform float uTrFade;
+    const U = {uTrTime: {value: 0}, uTrWind: {value: .25}, uTrSnow: {value: 0}, uTrBare: {value: 0}, uTrAutumn: {value: 0}, uTrSpring: {value: 0}, uTrBlossom: {value: 0}, uTrNearR: {value: NEAR_R}, uTrFade: {value: FADE}, uTrAtlas: {value: atlas}};
+    const COMMON = `uniform float uTrTime;uniform float uTrWind;uniform float uTrSnow;uniform float uTrBare;uniform float uTrAutumn;uniform float uTrSpring;uniform float uTrBlossom;uniform float uTrNearR;uniform float uTrFade;
       float trHash(vec2 p){return fract(sin(dot(p, vec2(41.37, 289.13))) * 43758.5453);}
       float trIGN(vec2 p){return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715))));}
       float trNoise(vec2 p){vec2 i = floor(p), f = fract(p);f = f * f * (3.0 - 2.0 * f);return mix(mix(trHash(i), trHash(i + vec2(1, 0)), f.x), mix(trHash(i + vec2(0, 1)), trHash(i + vec2(1, 1)), f.x), f.y);}\n`;
@@ -546,6 +546,12 @@
           vec3 au = mix(vec3(.86, .66, .16), vec3(.8, .3, .1), step(.62, vTrSeed) * (.4 + .6 * n));
           float l = dot(tex.rgb, vec3(.3, .55, .15));
           tex.rgb = mix(tex.rgb, au * (l * 2.4 + .04), k * (.55 + .45 * n));
+        }
+        // spring (issue #262): fresh light green leaves, and blossom (white, some pink) on some of the trees
+        if (isLeaf > .5 && bare < .5 && uTrSpring > .001) tex.rgb = mix(tex.rgb, tex.rgb * vec3(1.18, 1.38, .66) + vec3(.03, .05, 0.0), uTrSpring * (.6 + .4 * vTrSeed));
+        if (isLeaf > .5 && uTrBlossom > .001 && vTrSeed > .58) {
+          float bn = trHash(floor(uvT * 150.0) + vTrSeed * 17.0), bd = step(.7, bn) * uTrBlossom;
+          tex.rgb = mix(tex.rgb, mix(vec3(.97, .95, .93), vec3(.98, .74, .84), step(.8, vTrSeed)) * (.85 + .25 * bn), bd);
         }
         // snow on what faces up (the face you see: from below a branch stays dark), on limbs, frost on bare twigs
         if (uTrSnow > .002) {
@@ -781,14 +787,18 @@
 
     // ---------------- Season, wind and time ----------------
     let seasonKey = '', bakeT = 0, lastSeason = null;
-    function tick(dt, {far = 450, snow = 0, wind = 3, real = false, date = null} = {}) {
+    // look (issue #262, game-seasons.js): {bare, autumn, spring, blossom} of the season the game shows; without it the old rule
+    // (summer, or the real date with real light). Snow lying makes the broad-leaved trees bare whatever the season.
+    function tick(dt, {far = 450, snow = 0, wind = 3, real = false, date = null, look: L = null} = {}) {
       U.uTrTime.value += dt;U.uTrWind.value += (Math.min(1, .12 + wind / 14) - U.uTrWind.value) * Math.min(1, dt * .5);
       cuts.near.u.value.z = far;cuts.far.u.value.x = far * .97;
       for (const f of forests) f.setFar(far);
-      const d = date || new Date(), S = season({month: d.getMonth() + 1, day: d.getDate(), real, snow});
+      let S;
+      if (L) {const sb = season({snow});S = {bare: Math.max(L.bare, sb.bare), autumn: L.autumn, spring: L.spring || 0, blossom: L.blossom || 0, snow: sb.snow};}
+      else {const d = date || new Date();S = season({month: d.getMonth() + 1, day: d.getDate(), real, snow});S.spring = S.blossom = 0;}
       bakeT -= dt;
-      const key = `${Math.round(S.bare * 20)}|${Math.round(S.autumn * 20)}|${Math.round(S.snow * 20)}`;
-      if (key !== seasonKey && bakeT <= 0) {seasonKey = key;bakeT = .5;U.uTrBare.value = S.bare;U.uTrAutumn.value = S.autumn;U.uTrSnow.value = S.snow;lastSeason = S;bake();}
+      const key = `${Math.round(S.bare * 20)}|${Math.round(S.autumn * 20)}|${Math.round(S.snow * 20)}|${Math.round(S.spring * 20)}|${Math.round(S.blossom * 20)}`;
+      if (key !== seasonKey && bakeT <= 0) {seasonKey = key;bakeT = .5;U.uTrBare.value = S.bare;U.uTrAutumn.value = S.autumn;U.uTrSnow.value = S.snow;U.uTrSpring.value = S.spring;U.uTrBlossom.value = S.blossom;lastSeason = S;bake();}
     }
     const forests = [];
     const kit = {
