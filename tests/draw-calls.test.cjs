@@ -23,27 +23,58 @@ test('the shadow map is drawn when a caster moves, comes or goes, and not when n
   const box = () => {const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial());m.castShadow = true;scene.add(m);return m;};
   const a = box(), b = box();b.position.set(10, 0, 0);
   const dir = new T.Vector3(.4, .8, .45).normalize(), centre = new T.Vector3();
-  const C = SC.create({T, renderer, light: sun, every: 1e9});
+  const C = SC.create({T, renderer, light: sun, every: 1e9, hold: .5});
   assert.equal(renderer.shadowMap.autoUpdate, false);
-  const step = () => {renderer.shadowMap.needsUpdate = false;sun.target.position.copy(centre);sun.position.copy(centre).addScaledVector(dir, 110);scene.updateMatrixWorld();return C.frame(scene, camera, centre, dir, 40, 1 / 30);};
-  assert.equal(step(), true, 'the first frame draws');
+  const step = (dt = 1 / 30) => {renderer.shadowMap.needsUpdate = false;sun.target.position.copy(centre);sun.position.copy(centre).addScaledVector(dir, 110);scene.updateMatrixWorld();return C.frame(scene, camera, centre, dir, 40, dt);};
+  const settle = () => {for (let i = 0; i < 30; i++) step();};
+  assert.equal(step(), 'all', 'the first frame draws');
   assert.equal(renderer.shadowMap.needsUpdate, true);
-  assert.equal(step(), false, 'nothing changed');assert.equal(step(), false);
-  a.position.x += .01;assert.equal(step(), true, 'a caster moved');assert.equal(step(), false);
-  a.rotation.y = .3;assert.equal(step(), true, 'a caster turned');
-  b.visible = false;assert.equal(step(), true, 'a caster went');assert.equal(step(), false);
-  b.visible = true;assert.equal(step(), true, 'it came back');assert.equal(step(), false);
-  b.position.x = 500;assert.equal(step(), true, 'it left the box');assert.equal(step(), false);
-  b.position.x = 501;assert.equal(step(), false, 'moving outside the box changes nothing');
-  a.geometry.attributes.position.needsUpdate = true;assert.equal(step(), true, 'new vertices');
-  const c = box();c.castShadow = false;assert.equal(step(), false, 'a mesh that casts no shadow');
-  centre.set(2, 0, 0);assert.equal(step(), true, 'the box moved a step');assert.equal(step(), false);
-  dir.set(.41, .8, .45).normalize();assert.equal(step(), true, 'the sun moved');
-  C.force();assert.equal(step(), true, 'forced');
+  settle();assert.equal(step(), '', 'nothing changed');assert.equal(step(), '');
+  a.position.x += .01;assert.equal(step(), 'all', 'a still caster started to move: the still map is drawn without it');
+  a.position.x += .01;assert.equal(step(), 'moving', 'it moves on: only the moving map');
+  assert.equal(step(), '', 'it stopped: nothing to draw');
+  assert.equal(C.stats.moving, 1);assert.equal(C.stats.still, 1);
+  settle();assert.equal(C.stats.moving, 0, 'after the hold it is still again');assert.equal(step(), '');
+  a.rotation.y = .3;assert.equal(step(), 'all', 'a caster turned');
+  settle();b.visible = false;assert.equal(step(), 'all', 'a still caster went');assert.equal(step(), '');
+  b.visible = true;assert.ok(step(), 'it came back');settle();assert.equal(step(), '');
+  b.position.x = 500;assert.equal(step(), 'all', 'it left the box');settle();
+  b.position.x = 501;assert.equal(step(), '', 'moving outside the box changes nothing');
+  a.geometry.attributes.position.needsUpdate = true;assert.equal(step(), 'all', 'new vertices');settle();
+  const c = box();c.castShadow = false;assert.equal(step(), '', 'a mesh that casts no shadow');
+  centre.set(2, 0, 0);assert.equal(step(), 'all', 'the box moved a step');assert.equal(step(), '');
+  dir.set(.41, .8, .45).normalize();assert.equal(step(), 'all', 'the sun moved');
+  C.force();assert.equal(step(), 'all', 'forced');settle();
   const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial(), 4);im.castShadow = true;im.frustumCulled = false;scene.add(im);
-  assert.equal(step(), true);assert.equal(step(), false);
-  im.setMatrixAt(0, new T.Matrix4().makeTranslation(1, 0, 0));im.instanceMatrix.needsUpdate = true;assert.equal(step(), true, 'instances moved');
-  im.count = 2;assert.equal(step(), true, 'fewer instances');assert.equal(step(), false);
+  assert.ok(step());settle();assert.equal(step(), '');
+  im.setMatrixAt(0, new T.Matrix4().makeTranslation(1, 0, 0));im.instanceMatrix.needsUpdate = true;assert.equal(step(), 'all', 'instances moved');
+  settle();im.count = 2;assert.equal(step(), 'all', 'fewer instances');settle();assert.equal(step(), '');
+});
+
+test('drawing: still casters into one map, moving ones into another, joined into the light\'s map', () => {
+  const calls = [];let target = null;
+  const renderer = {shadowMap: {enabled: true, autoUpdate: true, needsUpdate: false}, getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+    setRenderTarget: rt => {target = rt;}, renderBufferDirect: (cam, sc, geo, mat) => calls.push({join: mat.isShaderMaterial, into: target})};
+  renderer.shadowMap.render = function (lights, scene) {if (!this.needsUpdate) return;const drawn = [];scene.traverse(o => {if (o.isMesh && o.castShadow) drawn.push(o.name);});calls.push({into: lights[0].shadow.map, drawn: drawn.sort().join(',')});this.needsUpdate = false;};
+  const sun = new T.DirectionalLight(0xffffff, 1);sun.castShadow = true;
+  Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 240});sun.shadow.camera.updateProjectionMatrix();
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera();scene.add(sun, sun.target);
+  const box = name => {const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial());m.name = name;m.castShadow = true;scene.add(m);return m;};
+  const house = box('house'), car = box('car');car.position.x = 5;
+  const C = SC.create({T, renderer, light: sun, every: 1e9, hold: .5}), dir = new T.Vector3(.4, .8, .45).normalize(), centre = new T.Vector3();
+  const frame = () => {renderer.shadowMap.needsUpdate = false;calls.length = 0;scene.updateMatrixWorld();const m = C.frame(scene, camera, centre, dir, 40, 1 / 30);renderer.shadowMap.render([sun], scene, camera);return m;};
+  // the first frame: three.js makes the map (here: a stand-in), then the cache takes over
+  frame();sun.shadow.map = {width: 64, height: 64, isReal: true};
+  for (let i = 0; i < 30; i++) frame();
+  car.position.x += .5;assert.equal(frame(), 'all');
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].drawn, 'house', 'the still map has only the still things');assert.notEqual(calls[0].into, sun.shadow.map);
+  assert.equal(calls[1].drawn, 'car', 'the moving map has only the car');assert.notEqual(calls[1].into, calls[0].into);
+  assert.ok(calls[2].join && calls[2].into === sun.shadow.map, 'the two are joined into the light\'s map');
+  assert.ok(house.castShadow && car.castShadow, 'everything casts again afterwards');
+  car.position.x += .5;assert.equal(frame(), 'moving');assert.equal(calls.length, 2);assert.equal(calls[0].drawn, 'car');assert.ok(calls[1].join);
+  assert.equal(frame(), '');assert.equal(calls.length, 0, 'the car stopped: nothing drawn');
+  assert.equal(target, null, 'the render target is given back');
 });
 
 test('mergeInto: towers alike become one mesh per material, in the right place', () => {
