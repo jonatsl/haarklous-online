@@ -141,6 +141,13 @@
     {id: 'places-10', icon: '🛍️', name: 'Out and about', how: 'Walk into 10 different shops, cafés, pubs or public buildings.', kr: 100, test: f => !!f.records.marks?.['places-10']},
     {id: 'places-30', icon: '🏙️', name: 'Knows the town', how: 'Walk into 30 different shops, cafés, pubs or public buildings.', kr: 250, test: f => !!f.records.marks?.['places-30']},
     {id: 'places-all', icon: '🗝️', name: 'Been everywhere', how: 'Walk into every shop, café, pub and public building you can enter.', kr: 1000, test: f => !!f.records.marks?.['places-all']},
+    // issue #254: Oslo S trains, Ullevaal, MUNCH, the Botanical garden, Akershus
+    {id: 'trains-5', icon: '🚆', name: 'All aboard', how: 'Take the train from Oslo S (or between stations) to five different stations in the city.', kr: 100, test: f => !!f.records.marks?.['trains-5']},
+    {id: 'flytoget', icon: '✈️', name: 'Airport express', how: 'Take Flytoget from Oslo S to the airport at Gardermoen.', kr: 50, test: f => !!f.records.marks?.flytoget},
+    {id: 'penalties', icon: '⚽', name: 'Ice in the veins', how: 'Win the penalty shoot-out at Ullevaal stadion.', kr: 150, test: f => !!f.records.marks?.penalties},
+    {id: 'munch', icon: '🎨', name: 'The painter', how: 'Paint your own picture at MUNCH and save it.', kr: 50, test: f => !!f.records.marks?.munch},
+    {id: 'botanist', icon: '🌳', name: 'Botanist', how: 'Find all eight named trees in the Botanical garden at Tøyen.', kr: 100, test: f => !!f.records.marks?.botanist},
+    {id: 'ghostwalk', icon: '🏮', name: 'Lantern bearer', how: 'Walk all seven stops of the walk round Akershus festning (at night: the ghost walk).', kr: 75, test: f => !!f.records.marks?.ghostwalk},
     {id: 'oddjob-first', icon: '📋', name: 'Odd-job man', how: 'Finish a job from a job board (posters and screens round the city).', kr: 50, test: f => !!f.records.marks?.['oddjob-first']},
     {id: 'oddjob-five', icon: '🧰', name: 'Jack of all trades', how: 'Do five different odd jobs from the job boards.', kr: 200, test: f => !!f.records.marks?.['oddjob-five']},
     {id: 'oddjob-all', icon: '🏅', name: 'Did every job in town', how: 'Do all fifteen odd jobs from the job boards (the Christmas trees only in December).', kr: 1000, test: f => !!f.records.marks?.['oddjob-all']},
