@@ -8,7 +8,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet): nothing right now.
+In pull requests (not merged yet): paragliding take-off and pennyboard tricks fixed (issue #302, branch `fix/glide-skate`): the wing no longer flies into young spruces on the launch slope; an ollie is a trick, spins and flips forgive a person's timing, the boards lie before a run-up and the trick buttons are on screen.
 
 On `main`:
 - Performance round 2 (issue #272, PR #299, merged and live 4 Dec 2026): no long stand-stills at the start, when you walk or drive off or reach the far west (the start went from 15–20 s still to a few seconds with an empty shader cache); less memory; the sea reflects the sky, and the white rectangle in the water is gone.
@@ -149,6 +149,21 @@ On `main`:
 Live site: runs `main` (commit 02f46a0, build hash 6ad481c277995162, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Paragliding take-off and pennyboard tricks work for a player (issue #302, ideas 30 and 25)
+- **What was wrong (found by the idea-by-idea check):**
+  - Paragliding: every take-off ended at once in "Oops – you flew into a roof". It was not a roof and not performance round 2 (PR #299 did not change the walking world): the young spruces that Grefsenkollen plants on the slope under the viewpoint rock (1.6–3.4 m, in the photo's view) stood 7–12 m out on the take-off line, and their trunks are solids near you. The wing leaves the ground 0.25 m up, so it flew into a 2.8 m spruce 7 m out, every time (the first builder flew only after moving the wing by hand). A boulder of the viewpoint also lay on the launch mat.
+  - Pennyboard tricks: the board at Jordal lay in a corner right behind the back wall of the bank, so the first push rolled you into the wall and back; a plain ollie was no trick (it counted only inside a running combo); a spin had to be let go within about 0.1 s to land; a flip pressed 0.1 s after the ollie bailed; and the ride's notice named only the ollie (the trick buttons were only in the pause menu's list).
+- **What is new:**
+  - Grefsenkollen has a cleared launch lane: from the launch mat 80 m down the slope, 6 m each side at the mat, widening 24° to the left (the way to Storo) and 12° to the right. No young spruce, forest tree or boulder stands in it (`game-grefsen.js` `LAUNCH_LANE`, `inLaunchLane`, `treeHeight`, `youngSpruces`, `boulders`). The tall spruces of the photo's left edge stay.
+  - A crash says what you hit: "the trees" for a trunk, "a roof" for a building (`paraglide.js`, `game-paraglide.js`, game-main's `hits`). The take-off notice says: fly straight out over the cleared slope first, then turn for Storo (a hard turn at once can still meet the forest beside the lane: the soft crash, as before).
+  - Tricks are forgiving enough for a person (`skate-tricks.js`): an ollie is a trick of its own (50); tap R1 / L1 for a 180 (the board finishes the half turn when you let go; hold for a 360); a flip that is 70 % round when you land counts (flip 0.36 s); a landing may be 40° off; a manual drifts more slowly and counts from 0.3 s; the next trick may come up to 1.5 s after a landing to join the combo.
+  - Each park's pennyboard lies on open ground facing a run-up: Jordal 8 m before the kicker in front of the funbox, Thorsovrampen 3.5 m before the funbox, the small spot between the ledge and the rail (`SkateTricks.boardSpot`; `game-skatepark.js` `boardSpots` faces the run-up).
+  - The trick buttons are on screen: a notice the first time you roll into a park ("✕ ollie · in the air: tap R1 / L1 for a 180 spin …"), and a line under the park's name in the combo meter; `controls-data.js` texts match (keyboard: Space, X / Q, F, C).
+- **Tests:** `tests/paraglide.test.cjs` "the take-off at Grefsenkollen is clear" (the real ground, forest, young spruces, boulders and houses of the patch; straight and on the speed bar in calm air and 2–4 m/s from 8 sides, gentle turns in calm air; it fails without the lane with "a 2.8 m spruce 7.2 m out", as in the game) and "a crash says what you hit"; `tests/skate-timing.test.cjs` (the board's physics and the trick rules with a person's timing: two ollies = a combo of 2, R1 taps early or late land a 180, flips up to 0.15 s late, a manual, the board spots' run-ups; all four fail on the old rules).
+- **Checked in the game (headless Chrome, a fake DualShock 4 and the keyboard):** see the PR. **Not checked:** a real DualShock 4 and a person's hands; the take-off in a strong real wind; the other two parks in the browser.
+- **Where:** `game-grefsen.js`, `paraglide.js`, `game-paraglide.js`, `game-main.js` (one line), `skate-tricks.js`, `game-skatepark.js`, `controls-data.js`, tests above.
+- **Status:** branch `fix/glide-skate`, PR (Closes #302), not merged.
 
 ### 2026-12-04 · Performance round 2: no long stand-stills at the start or on the way, less memory, the sea reflects the sky (issue #272)
 - **What the owner asked:** measure first (memory at home after a forced clean-up, draw calls, triangles, ms per frame, what each feature batch added); cut the stand-stills at the start, walking off, driving off and in the far west (target: no frame over 250 ms after the start screen); texture memory round 2; share one collision grid if safe; then remove the white rectangle in the water's reflection. Same look, before / after pictures from the same spots.
