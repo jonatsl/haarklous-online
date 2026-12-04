@@ -290,7 +290,7 @@
           return {title: '💬 Messages', note: note ? `<p class="hp-note">${note}</p>` : '', rows};
         }
         case 'roll': {
-          const pick = ui.view === 'pick', R = data.roll, cams = (H.cameraPhotos() || []).slice(-9).reverse(), rows = [];
+          const pick = ui.view === 'pick', R = data.roll, cams = (H.cameraPhotos() || []).slice(-6).reverse(), rows = [];
           if (!R) return {title: '🖼️ Pictures', note: '<p class="hp-note">Loading…</p>', rows: []};
           for (let i = 0; i < R.length; i += 3) rows.push({key: 'r' + i, actions: R.slice(i, i + 3).map(p => ({op: 'pick', arg: p.id, thumb: p.thumb}))});
           rows.push({key: 'more', actions: [{op: 'file', label: '📁 A picture from this device'}, {op: 'camera', label: '📷 Take a picture'}]});
@@ -497,6 +497,7 @@
     // ---------- input (from game-main's frame loop) ----------
     function input(inp, dt) {
       const p = inp.pressed;
+      ui.t = (ui.t || 0) + dt;if (ui.t > 1) {ui.t = 0;if (ui.app !== 'camera') render();}// the clock, friends coming online (drawn only when it changed)
       if (ui.app === 'camera') {
         // The sticks walk and look (aim); the buttons belong to the camera.
         const r2 = inp.r2 > .6;let out = null;
@@ -573,7 +574,7 @@
     // The friends WebSocket: messages ('dm', 'dms', 'dmu', the 'dm' answers).
     function friendMsg(m) {
       if (m.t === 'dmu') {data.unread = m.unread && typeof m.unread === 'object' ? m.unread : {};if (ui.open) render();return;}
-      if (m.t === 'dms') {if (m.with) data.dms[m.with] = {list: Array.isArray(m.list) ? m.list : [], more: !!m.more};if (ui.open) {ui.sig = '';render();}return;}
+      if (m.t === 'dms') {const w = m.with || (ui.app === 'messages' && ui.view);if (w) data.dms[w] = {list: Array.isArray(m.list) ? m.list : [], more: !!m.more};if (m.ok === false && m.why && ui.open) ui.msg = m.why;if (ui.open) {ui.sig = '';render();}return;}
       if (m.t === 'answer' && m.op === 'dm') {if (!m.ok && m.why) {if (ui.open) say(m.why);else notice(m.why, 4);}return;}
       if (m.t === 'dm' && m.msg) {
         const other = friendBy(m.msg.from) ? m.msg.from : m.msg.to;// you are not your own friend
