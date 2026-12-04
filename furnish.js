@@ -8,6 +8,8 @@
  *     or cloth, 'k' black, 'w' white, 'm' metal, 'g' leaves, 'l' lamp shade, 's' screen) or a number (0xrrggbb).
  *   LOOKS new (IKEA) / used (second-hand): the colours per slot (a piece can have its own); price(piece, look) the kroner;
  *   sellBack(item) what the second-hand shop pays back. stock(date) the second-hand shop's pieces of the day.
+ *   cost(piece, look, how) what you pay: + DELIVERY for an IKEA phone order ('deliver'), none when carried out of the store at
+ *   Furuset ('carry', issue #313) or second-hand; bought(state, piece, look, kr) the state with the piece in the boxes.
  *   foot(item) the rectangle an item takes in the flat [u0, u1, v0, v1] (u, v: game-homes.js's flat frame), turned in quarters.
  *   snap(plan, piece, rot, u, v) -> {u, v}: on a 5 cm grid, flush to a wall when within 25 cm of it.
  *   fits(plan, items, item, skip) -> '' or why not (inside the rooms, not through walls, built-in furniture or other pieces, the
@@ -84,6 +86,12 @@
   // What the second-hand shop pays for a piece you bring back: half of its second-hand price.
   const sellBack = it => Math.max(50, Math.round(price(it.p, 1) * .5 / 10) * 10);
   const DELIVERY = 199;// IKEA delivery to the door
+  // What a piece costs: second-hand (look 1) its second-hand price; new (look 0) the IKEA price, + DELIVERY when IKEA brings it to
+  // your door (the phone's order, how 'deliver'); bought in the store at Furuset (how 'carry', issue #313) you carry it home: no fee.
+  const cost = (p, look, how = 'deliver') => price(p, look) + (look === 1 || look === 'used' || how === 'carry' ? 0 : DELIVERY);
+  // A bought piece goes into the moving boxes by your door (the second-hand shop's van, or carried home from IKEA Furuset);
+  // an IKEA phone order waits on the way first (game-furnish.js) and joins the boxes the same way. -> the new state.
+  const bought = (s, p, look, kr) => ({...s, boxes: [...(s.boxes || []), [p, look ? 1 : 0]].slice(0, MAX_BOXES), spent: (s.spent || 0) + Math.max(0, kr || 0)});
   // The second-hand shop's pieces of the day (the same for everybody on a date): 8 of them, never the same piece twice.
   function stock(date) {
     const d = date instanceof Date ? date : new Date(date || Date.now());let k = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
@@ -243,6 +251,6 @@
     items.forEach((it, i) => {const f = foot(it), m = .25;if (u < f[0] - m || u > f[1] + m || v < f[2] - m || v > f[3] + m) return;const d = Math.hypot(u - it.u, v - it.v) + (PIECES[it.p].floor ? 5 : 0);if (d < bd) {bd = d;best = i;}});
     return best;
   }
-  return {KEY, MAX, MAX_BOXES, LOOKS, LOOK_ID, PIECES, INDEX, DELIVERY, price, sellBack, stock, dims, foot, toFlat, overlap, roomRects, keepFree, fits, snap, pack, unpack,
+  return {KEY, MAX, MAX_BOXES, LOOKS, LOOK_ID, PIECES, INDEX, DELIVERY, price, cost, bought, sellBack, stock, dims, foot, toFlat, overlap, roomRects, keepFree, fits, snap, pack, unpack,
     load, save, merge, moveFlat, mesh, seats, itemAt, boxPile, boxSpot};
 });
