@@ -40,9 +40,9 @@ test('the chapters: real places, short texts, ways to finish, a little pay', () 
   for (const c of all) assert.ok(M.Wd.walkable(c.at[0], c.at[1]), `${c.id}: ${c.at} is outside the map`);
 });
 
-test('12 to 16 chapters can be played in this build; the rest wait for their feature', () => {
+test('12 to 17 chapters can be played in this build; the rest wait for their feature', () => {
   const live = S.live(DATA.chapters, inBuild, {season: 'summer'});
-  assert.ok(live.length >= 12 && live.length <= 16, `${live.length} live: ${live.map(c => c.id)}`);
+  assert.ok(live.length >= 12 && live.length <= 17, `${live.length} live: ${live.map(c => c.id)}`);// 16 now, 17 with the Fornebu module
   assert.ok(DATA.chapters.length <= 18, `${DATA.chapters.length} chapters in all`);
   // every chapter needs only modules that exist or are named in the issue (other branches)
   const PLANNED = ['GameHarbour', 'GameMuseums', 'GameFornebu', 'GameFurnish', 'GameTraffic'];
