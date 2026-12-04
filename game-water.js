@@ -37,6 +37,8 @@
     };
   }
   const centreOf = P => {let x = 0, s = 0;for (const p of P) {x += p[0];s += p[1];}return [x / P.length, s / P.length];};
+  // OSM maps Frognerbadet's diving tower as a building: the west city must not draw it as a house (this module draws the tower).
+  {const G = typeof window === 'undefined' ? null : window;if (G && G.WEST && G.WATER && G.WATER.frogner) {const r = pairs(G.WATER.frogner.tower);(G.WEST.removed = G.WEST.removed || []).push({ring: r, why: 'Frognerbadet diving tower (game-water.js)'});}}
   const BUILD = {lake: 900, frogner: 450, toyen: 160, spot: 260}, FREE = {lake: 1300, frogner: 700, toyen: 260, spot: 400};
 
   function create(o) {
@@ -103,7 +105,7 @@
       const sg = area(P) > 0 ? 1 : -1, n = P.length, out = [];
       for (let i = 0; i < n; i++) {
         const [px, ps] = P[(i + n - 1) % n], [x, s] = P[i], [nx2, ns2] = P[(i + 1) % n];
-        const n1 = norm(x - px, s - ps), n2 = norm(nx2 - x, ns2 - s), a = [n1[1] * sg * -1, -n1[0] * sg * -1], b = [n2[1] * sg * -1, -n2[0] * sg * -1];
+        const n1 = norm(x - px, s - ps), n2 = norm(nx2 - x, ns2 - s), a = [n1[1] * sg, -n1[0] * sg], b = [n2[1] * sg, -n2[0] * sg];
         let mx = a[0] + b[0], ms = a[1] + b[1];const ml = Math.hypot(mx, ms) || 1;mx /= ml;ms /= ml;const k = 1 / Math.max(.35, mx * a[0] + ms * a[1]);
         out.push([x + mx * d * k, s + ms * d * k]);
       }
