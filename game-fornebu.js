@@ -135,8 +135,8 @@
       // the finish: a checkered band 1.5 m deep
       {const f0 = S.finish, rows = 4, cols = 16;for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {x.fillStyle = (i + j) % 2 ? '#111' : '#f4f4f4';const y0 = v(f0 + 1.5 * (j + 1) / rows), y1 = v(f0 + 1.5 * j / rows);x.fillRect(u(-5.5) + i * (u(5.5) - u(-5.5)) / cols, y0, (u(5.5) - u(-5.5)) / cols + .5, y1 - y0);}}
       // painted words, stretched along the strip (read from a car)
-      const word = (text, f, w, color = '#fff') => {x.save();x.translate(u(w), v(f));x.scale(1, 5);x.fillStyle = color;x.font = 'bold 14px Arial, sans-serif';x.textAlign = 'center';x.textBaseline = 'bottom';x.fillText(text, 0, 0);x.restore();};
-      for (const lw of S.lanes) {word('START', S.start - 4, lw);word('60 FT', S.start + F.D60 - 1, lw, '#ffd400');word('1/8', S.start + F.D8 - 1, lw, '#ffd400');word('1/4', S.finish - 3, lw);}
+      const word = (text, f, w, color = '#fff') => {x.save();x.translate(u(w), v(f));x.scale(1, 3);x.fillStyle = color;x.font = 'bold 14px Arial, sans-serif';x.textAlign = 'center';x.textBaseline = 'bottom';x.fillText(text, 0, 0);x.restore();};
+      for (const lw of S.lanes) {word('START', S.start - 9, lw);word('60 FT', S.start + F.D60 - 1, lw, '#ffd400');word('1/8', S.start + F.D8 - 1, lw, '#ffd400');word('1/4', S.finish - 3, lw);}
       const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 8;t.wrapS = t.wrapT = T.ClampToEdgeWrapping;return t;
     }
     function buildStrip() {
@@ -205,12 +205,12 @@
       x.fillStyle = '#05070a';x.fillRect(0, 0, 512, 256);x.fillStyle = '#ffd400';x.fillRect(0, 0, 512, 40);
       x.fillStyle = '#05070a';x.font = 'bold 26px system-ui, Arial, sans-serif';x.textAlign = 'center';x.textBaseline = 'middle';x.fillText('FORNEBU ¼ MILE', 256, 21);
       x.font = 'bold 15px Consolas, monospace';x.fillStyle = '#8fa3b8';x.textAlign = 'left';
-      const cols = [10, 118, 190, 262, 338, 430];['LANE', 'RT', "60'", '1/8', '1/4', 'km/h'].forEach((h, i) => x.fillText(h, cols[i], 58));
+      const cols = [10, 108, 178, 250, 345, 445];['LANE', 'RT', "60'", '1/8', '1/4', 'km/h'].forEach((h, i) => x.fillText(h, cols[i], 58));
       const win = F.winner(boardRows[0] && boardRows[0].res, boardRows[1] && boardRows[1].res);
       boardRows.forEach((r, lane) => {
         const y = 100 + lane * 70;x.fillStyle = win === lane ? '#2ecc40' : '#fff';x.font = 'bold 20px system-ui, Arial, sans-serif';x.fillText(`${lane ? 'RIGHT' : 'LEFT'}${win === lane ? ' WIN' : ''}`, cols[0], y);
         x.font = '14px system-ui, Arial, sans-serif';x.fillStyle = '#9fb3c8';x.fillText(r ? r.name.slice(0, 16) : '—', cols[0], y + 24);
-        if (!r || !r.res) return;const q = r.res;x.font = 'bold 22px Consolas, monospace';
+        if (!r || !r.res) return;const q = r.res;x.font = 'bold 20px Consolas, monospace';
         x.fillStyle = q.foul ? '#ff3b30' : '#ffd400';x.fillText(q.rt === null ? '–' : (q.rt < 0 ? '-' : '') + Math.abs(q.rt).toFixed(3).replace(/^0/, ''), cols[1] - 4, y);
         x.fillStyle = '#fff';[q.et60, q.et8, q.et4].forEach((v, i) => x.fillText(Number.isFinite(v) ? v.toFixed(i === 0 ? 2 : 3) : '–', cols[2 + i], y));
         x.fillText(Number.isFinite(q.kmh) ? Math.round(q.kmh) : '–', cols[5], y);if (q.foul) {x.fillStyle = '#ff3b30';x.font = 'bold 14px system-ui, Arial';x.fillText('RED LIGHT', cols[1] - 4, y + 24);}
@@ -308,16 +308,19 @@
             if (!opp) {const G = ghostStore().drag;drag.ghost = G ? F.unpackGhost(G) : null;if (drag.ghost && v.group) {hideGhost();ghostObj = ghostMesh(v.group);ghostObj.visible = false;scene.add(ghostObj);}}}
         }
       }
+      // The run's clock: the lobby clock up to green, then the game's own time (a PC under 20 fps runs the game slower than the
+      // wall clock, and its times would be slower than the car really is).
+      let tr = t;if (drag.locked && drag.green !== null && t >= drag.green) {drag.gt = drag.gt === undefined ? t - drag.green : drag.gt + dt;tr = drag.green + drag.gt;}
       if (drag.locked && !drag.finished) {
-        const ev = drag.run.update(t, q.f - S.start);
+        const ev = drag.run.update(tr, q.f - S.start);
         for (const e of ev) {if (e === 'go' && drag.run.foul) {audio.sfx('hit', {gain: .3});showBig('RED LIGHT', 1.5, '#ff3b30');} if (e === '60' || e === '8') audio.sfx('beep', {gain: .4});if (e === 'done') finishDrag(drag.run.result());}
-        if (t >= drag.green) {while (drag.recT <= t - drag.green + 1e-6) {drag.rec.push(Math.max(0, q.f - S.start));drag.recT += F.GSTEP;}}
+        if (t >= drag.green) {while (drag.recT <= tr - drag.green + 1e-6) {drag.rec.push(Math.max(0, q.f - S.start));drag.recT += F.GSTEP;}}
         if (!drag.finished && t - drag.green > 60) disarm('Drag strip: the run took too long.');
         if (drag && !drag.finished && q.f > S.start + 2 && Math.abs(q.w) > S.half + 6) {const r = drag.run.result();disarm(r.foul ? 'Red light, and off the strip.' : 'Drag strip: you left the strip.');return;}
       }
       // The ghost of your best in the other lane.
       if (drag && ghostObj && drag.ghost && drag.green !== null) {
-        const d = F.ghostD(drag.ghost, t - drag.green), lw = S.lanes[1 - drag.lane], f = S.start + d - (v.length || 4.2) / 2, [x, s] = F.at(S.F, f, lw), w = Wp(x, s);
+        const d = F.ghostD(drag.ghost, tr - drag.green), lw = S.lanes[1 - drag.lane], f = S.start + d - (v.length || 4.2) / 2, [x, s] = F.at(S.F, f, lw), w = Wp(x, s);
         ghostObj.position.set(w.x, stripSurface(f, w.x, w.z), w.z);ghostObj.rotation.set(0, yawAlong(S.F.d), 0);ghostObj.visible = t >= drag.green - 3 && f < S.len - 3;
       }
       if (drag && drag.finished && (t - drag.finished > 25 || q.f < S.start - 5)) {disarm();}
@@ -327,7 +330,7 @@
       const rolling = drag.locked && drag.run.moved !== null;let h = `🚦 Drag strip · ${L}` + (rolling ? '' : ` · pre-stage ${dot(drag.pre)} stage ${dot(drag.staged || (drag.locked && drag.run.moved === null))}`);
       if (opp) h += ` · ${esc(opp.r.name)}: ${opp.staged ? 'staged' : opp.pre ? 'pre-staged' : 'rolling in'}`;else if (drag.ghost && drag.locked) h += ' · 👻 your best';
       if (!drag.locked && !drag.staged) h += st.out ? ' · <b>too far: back up a little</b>' : ' · roll forward to the line';
-      else if (drag.locked && drag.run.moved !== null && !drag.finished) h += ` · <b>${drag.run.elapsed(t).toFixed(2)} s</b> · ${Math.round(Math.abs(v.speed) * 3.6)} km/h`;
+      else if (drag.locked && drag.run.moved !== null && !drag.finished) h += ` · <b>${drag.run.elapsed(tr).toFixed(2)} s</b> · ${Math.round(Math.abs(v.speed) * 3.6)} km/h`;
       else if (drag.finished) {const r = drag.run.result();h += ` · ${r.foul ? '<b style="color:#ff6b60">red light</b>' : `<b>${F.fmt(r.et4)} s</b>`} · RT ${r.rt === null ? '–' : r.rt.toFixed(3)} · 60' ${F.fmt(r.et60, 2)} · ⅛ ${F.fmt(r.et8)} · ${Math.round(r.kmh)} km/h`;}
       else if (opp && !opp.staged) h += ' · waiting for the other lane';
       hud.innerHTML = h;hud.hidden = false;
