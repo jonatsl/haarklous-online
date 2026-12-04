@@ -431,6 +431,7 @@
     function jettyNear(x, s) {if (!sites.lake.built) return null;for (const P of jetties) {const q = nearestOn(P, x, s);if (q.d < 1.3 || inRing(P, x, s)) return {P, q};}return null;}
     function climbOut(cold) {
       const R = ride, K = R.K, B = R.B, e = B.edge(K.x, K.s), j = B.id === 'lake' ? jettyNear(K.x, K.s) : null;
+      if (B.out) {const at = B.out(K.x, K.s, K.yaw, e);if (at) {audio.sfx('splash', {gain: .35});return finish({x: at.x, s: at.s, y: at.y, yaw: worldYaw(at.x, at.s, at.h)});}}// a body from another module (the fjord: game-harbour.js) says where you climb out
       let x, s, y;
       if (j) {const [cx, cs] = centreOf(j.P), d = norm(cx - j.q.x, cs - j.q.s);x = j.q.x + d[0] * .7;s = j.q.s + d[1] * .7;y = sites.lake.built.deckY;}
       else {x = e.px - e.nx * 1.0;s = e.ps - e.ns * 1.0;y = B.site === 'toyen' ? hallFloorY() : Math.max(ground(x, s), B.site === 'frogner' ? B.y + .12 : -Infinity);}
@@ -861,7 +862,10 @@
     }
     const logTitle = () => `🎣 Fish log · ${F.FISH.filter(f => save.fish.log[f.id]?.n).length} of ${F.FISH.length} kinds · ${save.fish.n} fish`;
     markAll();
-    return {update, prompt, ride: rideTick, poseOwn, netState, poseRemote, drop: dropRemote, end, poi, products, voids, special, logItems, logTitle, useItem, legend,
+    // Swimming in a body of water another module owns (the fjord, issue #252): B {id, name, y, kind, site, edge(x, s), out(x, s, h, e) -> {x, s, y, h}}.
+    const swimIn = (B, x, s, h, msg) => {startSwim(B, x, s, h, msg);return !!ride;};
+    const swimming = () => ride && ride.kind === 'swim' ? {id: ride.B.id, x: ride.K.x, s: ride.K.s, t: ride.inT} : null;
+    return {update, prompt, ride: rideTick, poseOwn, netState, poseRemote, drop: dropRemote, end, poi, products, voids, special, logItems, logTitle, useItem, legend, swimIn, swimming,
       get active() {return !!ride;}, get save() {return save;},
       test: {get ride() {return ride;}, get mine() {return mine;}, sites, bodies, lake, SPOTS, GR, lap, F, hallFloorY, tyTower: () => tyTower, frTower: () => frTowerInfo, tySlide: () => tySlide, frStatus: () => frStatus,
         build: id => {const S = sites[id];if (!S.built) S.built = id === 'lake' ? buildLake() : id === 'frogner' ? buildFrogner() : buildToyen();return S.built;},

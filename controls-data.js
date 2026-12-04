@@ -26,12 +26,13 @@
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2', fps: 'share'};
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', harbour: 'The fjord (sauna raft, boat taxi, ferry B1, kayak, rowing, sailing)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', home: 'Furniture in your flat, the garage', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines', museum: 'Museums, statues, the window table',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['harbour', 'Boat taxi or ferry: hold to go faster · race board: race again'],
       ['home', 'Placing furniture: put it down (green: it fits; red: it says why not)'],
       ['museum', 'At the window table in Ekebergrestauranten: order dinner'],
       ['street', 'Busking: play the ✕ note · dancing: the next dance'],
@@ -64,6 +65,7 @@
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['harbour', 'Sauna: stand up · boat taxi: cancel before it leaves · race: give up'],
       ['home', 'Placing furniture: cancel'],
       ['museum', 'Let go of the statue pose · stand up from the window table'],
       ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
@@ -86,6 +88,7 @@
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['harbour', 'At the fjord: the sauna bench, jump into the fjord from the raft · a jetty: call the boat taxi, board or leave the B1 ferry · hire a kayak, take a scull or a dinghy · get out of a boat (slow, at a quay or a beach)'],
       ['home', 'In your flat: the boxes by the door (take out a piece to place) · a placed piece: move it, sit on it, put it in the boxes · at the garage doors: take out your car, buy a box'],
       ['museum', 'Holding a statue pose: let go · at the window table: order dinner'],
       ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
@@ -144,6 +147,7 @@
       ['phone', 'Camera: selfie on / off · on-screen keyboard: done'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
+      ['harbour', 'Rowing: the left oar (with R1: a stroke)'],
       ['home', 'Placing furniture: turn it left'],
       ['street', 'Graffiti: the colour before'],
       ['winter', 'Cross-country: a left stride (as L2)'],
@@ -159,6 +163,7 @@
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['harbour', 'Rowing: the right oar (with L1: a stroke)'],
       ['home', 'Placing furniture: turn it right'],
       ['street', 'Graffiti: the next colour'],
       ['winter', 'Cross-country: a right stride (as R2)'],
@@ -172,6 +177,7 @@
       ['look', 'The next section'],
       ['menu', 'Pause menu: badges, the photo hunt and best scores']]},
     {id: 'l2', glyph: 'L2', name: 'L2', uses: [
+      ['harbour', 'Rowing: the left oar (L2 + R2 together: a stroke) · sailing: ease the sheet out'],
       ['oddjobs', 'Air rifle (rat hunt): aim'],
       ['camera', 'Raise the camera or binoculars to your eyes'],
       ['gym', 'Treadmill: a step (L2 and R2 in turn)'],
@@ -193,6 +199,7 @@
       ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['harbour', 'Sauna: water on the stones (löyly) · kayak: sprint · rowing: the right oar (L2 + R2 together: a stroke) · sailing: sheet in'],
       ['street', 'Graffiti: hold to spray'],
       ['water', 'Swimming: hold to crawl · fishing: hold to wind up, let go to cast; hold to reel in · in the air off a board: hold to tuck · grill: put on a pack of sausages'],
       ['cityplaces', 'Penalty: hold, then let go in the green · at the easel: paint'],
@@ -217,6 +224,7 @@
       ['phone', 'Camera: take a picture'],
       ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair, your face picture)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
+      ['harbour', 'Kayak: hold to sprint'],
       ['water', 'Swimming: hold to crawl (fast, it tires you)'],
       ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
       ['foot', 'Run on / off (until you stop)'],
@@ -227,6 +235,7 @@
       ['winter', 'Hold: tuck (downhill and cross-country) · toboggan: lie back (as R2)'],
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
+      ['harbour', 'Boats: first / third person'],
       ['water', 'Swimming, the slide, fishing: chase camera ↔ first person'],
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
@@ -274,6 +283,7 @@
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
+      ['harbour', 'Kayak: ↑ paddle, ←→ turn · rowing: ←→ steer, ↓ the left oar · sailing: ←→ steer, ↑ sheet in, ↓ ease out'],
       ['street', 'Graffiti: move the can · dancing: turn round'],
       ['water', 'Swim (↑ forward, ←→ turn) · fishing: ←→ aim the cast · dive tower and grill: ←→ choose'],
       ['cityplaces', 'Penalty: aim · in goal: the side to dive to · at the easel: move the brush'],
@@ -298,6 +308,7 @@
       ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['harbour', 'Look round (in the sauna, the boat taxi, the ferry, a boat) · rowing: ↓ the right oar'],
       ['museum', 'Statue pose: turn the camera round you · at the window table: look round'],
       ['street', 'Graffiti: move the can (the mouse too)'],
       ['water', 'Look round (it swings back)'],
@@ -420,6 +431,17 @@
       ['Korketrekkeren', 'The toboggan run from Frognerseteren down to Midtstuen, 2 km (🛷 on the map; line 1 goes to Frognerseteren) · □ at the hire: a toboggan for the day (80 kr) · ✕ push off: the clock starts · left stick lean into the bends: too fast and you slide out into the snow bank · L2 brake · R2 lie back (faster, less grip) · at the bottom: your time, your best and the best today in the lobby · ✕ line 1 back up, ○ get off'],
       ['Ski rounds', 'Lit ski tracks in Nordmarka (🎿 on the map): Frognerseteren – Tryvann (6 km) and the Holmenkollen lit track (2.3 km) · □ at the start: skis free, the clock starts with your first stroke · □ on a round\'s track: skis on for free skiing · L2 and R2 in turn (or L1 / R1): diagonal stride, best uphill · ✕: double poling, best on the flat · keep the rhythm: the bar at the top shows when the next stroke is best (green) · let go of the stick and the skis keep to the track · L3 tuck downhill · left stick ↓ snow-plough'],
       ['Biathlon', 'At Holmenkollen\'s ski stadium (🎯 on the map) · □ at the start: a sprint, 3 laps of 750 m with prone shooting after lap 1 and standing after lap 2 · at the range stop on a mat and press □: the sight · right stick (or left stick) aim, hold L2 to hold your breath (steadier, but not for long), R2 fire · your pulse from the skiing makes the rifle sway · each miss: 150 m of penalty loop, two rounds of the small oval beyond the targets (ski round the range to it) · □ on any mat: shooting practice (△ prone / standing, ○ stop)']]},
+    {id: 'harbour', title: 'The fjord: the sauna raft, the boat taxi, the islands and the regattas', items: [
+      ['Opera roof', 'Walk up the Opera\'s white roof from the plaza to the top · stand at the top while the sun sets for a badge (Conditions: Real, or choose an evening)'],
+      ['Sauna raft', 'At Langkaia beside the Opera (🧖 on the map): walk the gangway onto the raft · □ in the sauna: sit on a bench, R2 water on the stones (löyly), the heat meter fills · ○ stand up · □ at the deck\'s edge: jump into the fjord (hot sauna, cold fjord: a badge) · swim to the raft (the shared swimming: left stick, L3 / R2 crawl) and ○ by its edge to climb up'],
+      ['Swimming in the fjord', 'The game\'s swimming: jump in from the sauna raft, or walk into the sea from a beach on Hovedøya or Gressholmen · ○ by the raft, a jetty or a shore: climb out · the fjord is cold outside summer: you are sent out after a while'],
+      ['Boat taxi', 'Jetties at Aker Brygge, Rådhusbrygge 4, Tjuvholmen, the Opera (Langkaia), Vippetangen, Hovedøya and Gressholmen (🚤 on the map) · □ on a jetty: choose where to go and pay · the boat comes in and you sit in it while it sails: right stick look round, hold ✕ to go faster, R3 view · □ get off · others on the pier can ride along for free'],
+      ['Ferry B1', 'Ruter\'s island ferry: Rådhusbrygge 4 – Hovedøya – Gressholmen, every 30 minutes on the lobby\'s clock (⛴ on the map) · □ on the jetty when it is in: board (42 kr) · □ at a stop: get off'],
+      ['The islands', 'Hovedøya (the monastery ruin from 1147, beaches, paths, woods) and Gressholmen with Rambergøya and Heggholmen · a swim at each island gives a badge'],
+      ['Kayak', '□ at Akerselva Padleklubb in Bjørvika (🛶 on the map): a kayak for the fjord (100 kr) · left stick ↑ paddle, ←→ turn · R2 / Shift sprint · □ get out at a quay or a beach when slow'],
+      ['Rowing', 'Bestumkilen by Oslo Roklubb (🚣 on the map) · □ at the rack: a single scull and a 500 m race · a stroke is both oars together: L2 + R2 (or L1 + R1, or both sticks ↓) when the bar is full; too soon or too late gives less · one oar alone turns the boat · left stick ←→ steer'],
+      ['Sailing', 'Off KNS at Dronningen (⛵ on the map) · □ at the rack: a dinghy race round three marks laid by the wind (the real wind from the weather) · left stick ←→ steer · R2 / left stick ↑ sheet in · L2 / ↓ ease out · you cannot sail closer than about 40° to the wind: tack · heel too far and you capsize'],
+      ['Races', 'The start is shared: everyone who starts in the same 20 s starts together · a clock, your best time, the best today in your lobby, prize money · ✕ race again · ○ go on']]},
     {id: 'ski', title: 'Skiing and slalom in Grefsenkleiva', items: [
       ['Grefsenkleiva', 'The ski centre on Grefsenkollen (🚩 on the map) has its own snow all year · □ on the snow puts on skis (free) · □ at the bottom of a lift takes the T-bar up (hold ✕ faster, ○ let go) · ○ standing still takes the skis off'],
       ['Skiing', 'left stick ←→ carve turns (easy at once) · hold R2 or L3 to tuck (faster) · L2 or left stick ↓ brake: slow it is a snow-plough, fast a hockey stop · left stick ↑ skate · ✕ hop · trees, pylons and huts make you fall · R3 chase camera ↔ first person'],

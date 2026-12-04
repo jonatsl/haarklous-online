@@ -106,6 +106,16 @@
     {id: 'xc-round', icon: '🎿', name: 'On the lit track', how: 'Ski a whole marked round in Nordmarka (cross-country, or roller skis in summer).', kr: 50, test: f => !!f.records.marks?.['xc-round']},
     {id: 'biathlon', icon: '🎯', name: 'Biathlete', how: 'Finish a biathlon sprint at Holmenkollen (3 laps, prone and standing).', kr: 100, test: f => !!f.records.marks?.biathlon},
     {id: 'biathlon-clean', icon: '🥇', name: 'Clean shooting', how: 'Finish a biathlon sprint with all 10 targets hit.', kr: 250, test: f => !!f.records.marks?.['biathlon-clean']},
+    // The fjord: the Opera roof, the sauna raft, the boat taxi and ferry, the islands, the regattas (issue #252).
+    {id: 'opera-sunset', icon: '🌇', name: 'Sunset on the Opera', how: 'Stand at the top of the Opera roof while the sun sets.', kr: 100, test: f => !!f.records.marks?.['opera-sunset']},
+    {id: 'sauna-dip', icon: '🧖', name: 'Hot and cold', how: 'Warm up in the sauna on the raft at Langkaia, then jump into the fjord.', kr: 100, test: f => !!f.records.marks?.['sauna-dip']},
+    {id: 'boat-taxi', icon: '🚤', name: 'Boat taxi', how: 'Take the boat taxi from one jetty to another.', kr: 50, test: f => !!f.records.marks?.['boat-taxi']},
+    {id: 'ferry-b1', icon: '⛴️', name: 'Island ferry', how: 'Take ferry B1 from Rådhusbrygge 4 out to the islands and get off.', kr: 50, test: f => !!f.records.marks?.['ferry-b1']},
+    {id: 'hovedoya-swim', icon: '🏝️', name: 'A swim at Hovedøya', how: 'Swim in the fjord off Hovedøya (walk in from a beach, or swim out there).', kr: 100, test: f => !!f.records.marks?.['hovedoya-swim']},
+    {id: 'gressholmen-swim', icon: '🏖️', name: 'A swim at Gressholmen', how: 'Swim in the fjord off Gressholmen.', kr: 100, test: f => !!f.records.marks?.['gressholmen-swim']},
+    {id: 'regatta-row', icon: '🚣', name: 'Rower', how: 'Row the 500 m race in a single scull on Bestumkilen.', kr: 100, test: f => !!f.records.marks?.['regatta-row']},
+    {id: 'regatta-row-fast', icon: '🏁', name: 'Stroke rate 32', how: 'Row the 500 m on Bestumkilen in under 2:15.', kr: 250, test: f => !!f.records.marks?.['regatta-row-fast']},
+    {id: 'regatta-sail', icon: '⛵', name: 'Round the marks', how: 'Sail the dinghy race off KNS round all three marks.', kr: 150, test: f => !!f.records.marks?.['regatta-sail']},
     // Ice skating, ice hockey and badminton (issue #227).
     {id: 'skater', icon: '⛸️', name: 'On thin blades', how: 'Skate 1 km in all on the ice rinks and frozen ponds (□ at the hut by a rink puts on skates).', kr: 50, test: f => !!f.records.marks?.skater},
     {id: 'pond-skate', icon: '❄️', name: 'Pond skater', how: 'Skate on a frozen pond or dam (Frognerdammen, Trollvann …) when the weather allows it.', kr: 50, test: f => !!f.records.marks?.['pond-skate']},
