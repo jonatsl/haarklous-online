@@ -73,6 +73,7 @@
     // The bronze is solid: a 12-sided ring round the shoulder plate, up to the crown.
     const ring = [];for (let k = 0; k < 12; k++) {const a = k / 12 * Math.PI * 2, s = Math.sin(a);ring.push(toW(Math.cos(a) * (SHOULDER.rx + .05), SHOULDER.forward + s * (SHOULDER.rz + .05) * (s < 0 ? SHOULDER.back : 1)));}
     obstacles.push({points: ring, minY: base - .5, maxY: base + HEIGHT, kind: 'sculpture'});
+    if (lib.mergeStatic) lib.mergeStatic(group);// the head and the 28 steps never move: two draw calls (issue #242)
     group.updateMatrixWorld(true);
     return {group, obstacles, floors, at, yaw, base};
   }

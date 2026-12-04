@@ -770,23 +770,28 @@
       R.signQuad = [[W / 2 - sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc - sh / 2], [W / 2 + sw / 2, -.075, yc + sh / 2], [W / 2 - sw / 2, -.075, yc + sh / 2]];R.signAspect = sw / sh;
     }
     // ---------- The signs: one canvas for all (512 × 64 a slot), lit at night ----------
-    // (the canvas lives only in this block, so it is freed once the graphics card has it: issue #242)
-    let signTex;
-    {
-      const SW = 512, SH = 64, PER = 4, atlas = document.createElement('canvas');atlas.width = SW * PER;atlas.height = SH * Math.max(1, Math.ceil(signSlots.length / PER));
-      const c = atlas.getContext('2d');
+    // (issue #242: the canvas is let go once on the graphics card; paintSigns() paints it again if three.js needs it again)
+    const SW = 512, SH = 64, PER = 4, AW = SW * PER, AH = SH * Math.max(1, Math.ceil(signSlots.length / PER));
+    const signSlot = (R, k) => {const x = (k % PER) * SW, y = Math.floor(k / PER) * SH, w = Math.round(Math.min(SW, SH * R.signAspect));return {x0: x + (SW - w) / 2, y, w};};
+    function paintSigns() {
+      const atlas = document.createElement('canvas');atlas.width = AW;atlas.height = AH;const c = atlas.getContext('2d');
       signSlots.forEach((R, k) => {
-        const x = (k % PER) * SW, y = Math.floor(k / PER) * SH, {bg, fg} = brandOf(R.p.name, R.K), w = Math.round(Math.min(SW, SH * R.signAspect)), x0 = x + (SW - w) / 2;
+        const {x0, y, w} = signSlot(R, k), {bg, fg} = brandOf(R.p.name, R.K);
         c.fillStyle = bg;c.fillRect(x0, y, w, SH);c.fillStyle = fg;c.textAlign = 'center';c.textBaseline = 'middle';
         let fs = 40;c.font = `bold ${fs}px Arial, sans-serif`;while (c.measureText(R.p.name).width > w - 16 && fs > 12) {fs -= 2;c.font = `bold ${fs}px Arial, sans-serif`;}
         c.fillText(R.p.name, x0 + w / 2, y + SH / 2 + 2);
-        let u0 = x0 / atlas.width, u1 = (x0 + w) / atlas.width;const v1 = 1 - y / atlas.height, v0 = 1 - (y + SH) / atlas.height;
-        // Seen from the street (looking along +b), +a must run to the right: right = (−vb.z, vb.x) in the world's x, z.
-        if (R.F.ua[0] * -R.F.vb[1] + R.F.ua[1] * R.F.vb[0] < 0) [u0, u1] = [u1, u0];
-        signB.quad(R.signQuad.map(([a, b, yy]) => R.F.W3(a, b, yy)), 0xffffff, R.F.dir(0, -1), [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
       });
-      signTex = new T.CanvasTexture(atlas);signTex.colorSpace = T.SRGBColorSpace;signTex.anisotropy = 4;
+      return atlas;
     }
+    signSlots.forEach((R, k) => {
+      const {x0, y, w} = signSlot(R, k);
+      let u0 = x0 / AW, u1 = (x0 + w) / AW;const v1 = 1 - y / AH, v0 = 1 - (y + SH) / AH;
+      // Seen from the street (looking along +b), +a must run to the right: right = (−vb.z, vb.x) in the world's x, z.
+      if (R.F.ua[0] * -R.F.vb[1] + R.F.ua[1] * R.F.vb[0] < 0) [u0, u1] = [u1, u0];
+      signB.quad(R.signQuad.map(([a, b, yy]) => R.F.W3(a, b, yy)), 0xffffff, R.F.dir(0, -1), [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
+    });
+    const signTex = new T.CanvasTexture(paintSigns());signTex.colorSpace = T.SRGBColorSpace;signTex.anisotropy = 4;
+    if (typeof window !== 'undefined' && window.TexMemory) window.TexMemory.painter(signTex, paintSigns);
     M.sign = new T.MeshStandardMaterial({map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: .25, roughness: .5});
     const meshOf = (B, mat, name, shadow = false) => {const g = B.geometry();if (!g) return null;const m = new T.Mesh(g, mat);m.name = name;m.receiveShadow = true;m.castShadow = shadow;m.userData.noMerge = true;group.add(m);return m;};
     meshOf(outer, M.outer, 'Places (fronts)', true);meshOf(inner, M.inner, 'Places (rooms)');meshOf(lamps, M.lamp, 'Places (lamps)');

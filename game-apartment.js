@@ -248,7 +248,7 @@
       const points = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([x, z]) => {const v = mesh.localToWorld(new T.Vector3(x, 0, z));return {x: v.x, z: v.z};});
       const c = mesh.getWorldPosition(new T.Vector3());return {points, minY: c.y - h / 2, maxY: c.y + h / 2};
     }
-    lib.mergeStatic(group, m => m.userData.doorId || m.userData.keep);
+    lib.mergeStatic(group, m => m.userData.doorId || m.userData.keep, {share: true});// alike materials share a mesh (issue #242)
     const spawnAreas = [...data.rooms.map(r => ({name: r.name, points: pts(r.polygon), ceilingHeight: heights[r.id]})), {name: 'Balcony', points: pts([[578, balTop], [648, balTop], [648, 108], [578, 108]]), ceilingHeight: Infinity}];
     return {group, floors, obstacles, doors, drinks, lights, heights, spawnAreas, xy, meshObstacle, rooms: data.rooms};
   }

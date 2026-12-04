@@ -9,6 +9,10 @@
  * look(arr) (issue #197): a look from GameLook (hair style and colour, beard, moustache, skin, top, bottom, shoes, hat, glasses);
  * null = the default (the figure as it always was, the jacket in the avatar's colour). It only swaps shared geometries and
  * cached materials on the figure's meshes and shows or hides a few: nothing is built per frame.
+ * face(tex) (issue #246): a face picture (a texture from game-face.js, or null) painted on the front of the head by the head's
+ *   own material (FACE_BOX: a front projection that wraps round the cheeks, faded into the skin colour with a soft oval); the
+ *   drawn eyes and nose hide while it shows. Hair, beards, moustaches, hats and glasses stay on top. The material is the
+ *   figure's own (disposed with it); the texture belongs to the caller.
  * Geometries are shared by every figure (made once per three.js), materials are cached per colour (looks.material(...)).
  * The group's origin is between the feet and it faces -z (like the camera at yaw 0). For seated poses the origin is the hip.
  */
@@ -158,7 +162,27 @@
       eye: () => memo('eye', () => std({color: 0x222222})),
       glass: () => memo('bottle', () => std({color: 0x5a3a12, roughness: .15, metalness: .1, transparent: true, opacity: .85}))
     };
-    const S = {T, G, merge, hairGeo, hatHairGeo, beardGeo, tacheGeo, hatGeo, glassesGeo, topExtraGeo, topDetailGeo, hipGeo, shoeGeo, cuff, shortLeg, M};
+    // A face picture (issue #246): the head's material with the picture mapped from the front in the head sphere's own
+    // coordinates (r .112, the face looks along -z). FACE_BOX = the picture's box there: its width, height and centre height,
+    // the shape of game-face.js's frame (ASPECT .82 once the head's scale .92 × 1.08 is applied), the eyes 38 % down it
+    // (where the drawn eyes are). The figure's right (+x) is the picture's left, as when you look at a face. Outside a soft oval, and towards the back, the skin colour (the material's colour) shows.
+    const FACE_BOX = {w: .1925, h: .2, y: -.015};
+    function faceMaterial() {
+      const mat = new T.MeshStandardMaterial({color: 0xd9a988, roughness: .7}), u = {value: null};mat.userData.faceMap = u;
+      const f = v => v.toFixed(4);
+      mat.onBeforeCompile = sh => {
+        sh.uniforms.faceMap = u;
+        sh.vertexShader = 'varying vec3 vFaceP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFaceP = position;');
+        sh.fragmentShader = 'uniform sampler2D faceMap;\nvarying vec3 vFaceP;\n' + sh.fragmentShader.replace('#include <map_fragment>', ['#include <map_fragment>',
+          '{vec2 fuv = vec2(.5 - vFaceP.x / ' + f(FACE_BOX.w) + ', .5 - (vFaceP.y - (' + f(FACE_BOX.y) + ')) / ' + f(FACE_BOX.h) + ');',
+          'float a = (1. - smoothstep(.8, 1., length((fuv - .5) * 2.))) * smoothstep(.1, .4, -vFaceP.z / .112);',
+          'vec4 fc = texture2D(faceMap, clamp(fuv, 0., 1.));',
+          'diffuseColor.rgb = mix(diffuseColor.rgb, fc.rgb, a);}'].join('\n'));
+      };
+      mat.customProgramCacheKey = () => 'avatar-face-1';
+      return mat;
+    }
+    const S = {T, G, merge, faceMaterial, FACE_BOX, hairGeo, hatHairGeo, beardGeo, tacheGeo, hatGeo, glassesGeo, topExtraGeo, topDetailGeo, hipGeo, shoeGeo, cuff, shortLeg, M};
     SHARED.set(lib, S);return S;
   }
 
@@ -186,7 +210,7 @@
       P.head = m(head, G.head, skin, 0, .02, 0, 'skin');P.head.scale.set(.92, 1.08, 1);
       P.hair = m(head, S.hairGeo.short, hair, 0, 0, 0, 'hair');
       P.nose = m(head, G.nose, skin, 0, 0, -.11, 'skin');
-      for (const s of [-1, 1]) m(head, G.eye, M.eye(), s * .04, .03, -.1).castShadow = false;
+      P.eyes = [-1, 1].map(s => {const e = m(head, G.eye, M.eye(), s * .04, .03, -.1);e.castShadow = false;return e;});
       P.beard = m(head, G.nose, hair, 0, 0, 0, 'hair');P.beard.visible = false;P.tache = m(head, G.nose, hair, 0, 0, 0, 'hair');P.tache.visible = false;P.tache.castShadow = false;
       P.hat = m(head, G.nose, jacket, 0, 0, 0, 'acc');P.hat.visible = false;P.glasses = m(head, G.nose, M.plain(0x111111), 0, 0, 0, 'acc');P.glasses.visible = false;P.glasses.castShadow = false;
       P.topExtra = m(torso, G.nose, jacket, 0, 0, 0, 'cloth');P.topExtra.visible = false;P.topDetail = m(torso, G.nose, jacket, 0, 0, 0, 'cloth');P.topDetail.visible = false;P.topDetail.castShadow = false;
@@ -295,18 +319,18 @@
         const d = camera.position.distanceTo(g.getWorldPosition(tmp));tag.s.visible = showTag && !!nameNow && d < 90;const k = Math.max(1, d / 14);tag.s.scale.set(1.3 * k, .26 * k, 1);bubble.s.scale.set(2.4 * Math.max(1, d / 18), .7 * Math.max(1, d / 18), 1);
       }
       // ---- The look (issue #197) ----
-      let lookKey = '', worn = null, eyes = null, wornClothes = false;
+      let lookKey = '', worn = null, eyes = null, wornClothes = false, skinNow = skin, faceTex = null, faceMat = null;
       const cover = [];g.traverse(o => {if (o.isMesh && o.userData.role) cover.push(o);});
       // A changeable part: its shared geometry (null = not there) and its own material; hats and glasses remember whether the
       // look shows them (a suit hides them for a while).
       const setMesh = (o, geo, mat) => {if (geo) o.geometry = geo;o.visible = !!geo;o.userData.on = !!geo;o.userData.own = mat;};
       function look(arr) {
         const A = L ? L.decode(arr || null) : null, k = A ? A.join(',') : '';if (k === lookKey) return;lookKey = k;
-        if (!A) {paint();return;}
+        if (!A) {skinNow = skin;for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skin;faceOn();paint();return;}
         const F = L.F, hex = i => i ? L.CLOTH[i][1] : base, hairHex = L.HAIR_COLOURS[A[F.hairCol]][1], faceHex = A[F.faceCol] ? L.HAIR_COLOURS[A[F.faceCol] - 1][1] : hairHex;
         const top = L.TOPS[A[F.top]], bottom = L.BOTTOMS[A[F.bottom]], shoe = L.SHOES[A[F.shoes]], hat = L.HATS[A[F.hat]], gl = L.GLASSES[A[F.glasses]], hairId = L.HAIR[A[F.hair]].id;
         const skinM = M.skin(L.SKINS[A[F.skin]][1]), topM = M.cloth(hex(A[F.topCol]), top.print), botM = M.cloth(hex(A[F.bottomCol]), bottom.print), hairM = M.hair(hairHex), faceM = M.hair(faceHex);
-        for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skinM;
+        for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skinM;skinNow = skinM;faceOn();
         P.torso.userData.own = topM;P.upper.forEach(o => {o.userData.own = topM;});P.fore.forEach(o => {o.userData.own = top.short ? skinM : topM;});
         const puff = top.shape === 'puffer' ? 1.13 : top.shape === 'coat' || top.shape === 'jacket' ? 1.04 : 1;P.torso.scale.set(puff, 1 + (puff - 1) * .3, .72 * puff);P.upper.forEach(o => o.scale.setScalar(puff > 1 ? 1 + (puff - 1) * 1.1 : 1));
         setMesh(P.topExtra, S.topExtraGeo[top.shape], topM);setMesh(P.topDetail, S.topDetailGeo[top.shape], top.shape === 'hoodie' ? M.cloth(new T.Color(hex(A[F.topCol])).multiplyScalar(.75).getHex()) : top.shape === 'shirt' || top.shape === 'coat' ? M.plain(0xf1efe8, .5) : top.shape === 'bunad' ? M.plain(0xd8d8d8, .25, .9) : M.plain(0x9aa0a6, .35, .8));
@@ -334,19 +358,33 @@
           if (o.userData.role === 'acc') {o.material = o.userData.own;o.visible = !!o.userData.on && !worn;continue;}
           o.material = worn && (!wornClothes || o.userData.role === 'cloth') ? worn : o.userData.own;
         }
-        if (eyes) eyes.visible = !!worn && !wornClothes;
+        const masked = !!worn && !wornClothes;
+        if (eyes) eyes.visible = masked;
+        // A face picture has its own eyes and nose; under a balaclava the drawn ones show again.
+        for (const e of P.eyes) e.visible = !faceMat || masked;
+      }
+      // The face picture (issue #246): the head's own material becomes the face material, in the skin's colour.
+      function faceOn() {
+        if (faceMat) faceMat.color.copy(skinNow.color);
+        P.head.userData.own = faceMat || skinNow;P.nose.userData.own = skinNow;P.nose.visible = !faceMat;
+      }
+      function face(tex) {
+        tex = tex || null;if (tex === faceTex) return;faceTex = tex;
+        if (!tex && faceMat) {faceMat.dispose();faceMat = null;}
+        if (tex) {if (!faceMat) faceMat = S.faceMaterial();faceMat.userData.faceMap.value = tex;}
+        faceOn();paint();
       }
       // A whole-body suit (issue #182): every mesh in the clothes, the skin or the hair takes the suit's material.
       function wear(mat, {clothes = false} = {}) {
         mat = mat || null;if (mat === worn && clothes === wornClothes) return;worn = mat;wornClothes = !!clothes;
         // The balaclava's eye opening: a flat band of skin round the eyes, just in front of the face.
-        if (worn && !eyes) {eyes = m(head, G.eyeBand, P.head.userData.own || skin, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
-        if (eyes) eyes.material = P.head.userData.own || skin;
+        if (worn && !eyes) {eyes = m(head, G.eyeBand, skinNow, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
+        if (eyes) eyes.material = skinNow;
         paint();
       }
       setName(name);pose({});look(null);
-      return {group: g, joints: {head, L: Lf.arm, R: R.arm, hips, torso, neck, legs: {L: Lf.leg, R: R.leg}}, parts: P, setName, say, pose, update, wear, look, get lookKey() {return lookKey;},
-        dispose() {g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();}};
+      return {group: g, joints: {head, L: Lf.arm, R: R.arm, hips, torso, neck, legs: {L: Lf.leg, R: R.leg}}, parts: P, setName, say, pose, update, wear, look, face, get lookKey() {return lookKey;}, get faceTex() {return faceTex;},
+        dispose() {g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();if (faceMat) {faceMat.dispose();faceMat = null;}}};
     }
     const tmp = new T.Vector3();
     function drone() {

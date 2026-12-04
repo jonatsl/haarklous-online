@@ -278,27 +278,85 @@
     // ---------- Static geometry merging (performance) ----------
     // Bakes every static mesh below `group` into one mesh per material (draw calls drop from hundreds to tens).
     // Meshes for which keep(mesh) is true, or under an object with userData.noMerge, stay as they are.
-    function mergeStatic(group, keep = () => false) {
+    // opt.share: opaque materials that are exactly alike (same type, values, colours and textures) share one bucket, so a
+    // group whose parts each made their own material still becomes few meshes (issue #242: the flat had 148 materials).
+    // A mesh marked by freeAfterUpload (below) loses its numbers after its first upload: never merged or read (issue #242).
+    const freed = o => {const P = o.geometry && o.geometry.attributes.position;return !P || !P.array.length || P.onUploadCallback !== T.BufferAttribute.prototype.onUploadCallback;};
+    function mergeStatic(group, keep = () => false, opt = {}) {
       group.updateMatrixWorld(true);
       const inv = new T.Matrix4().copy(group.matrixWorld).invert(), buckets = new Map(), removed = [];
+      const alike = new Map(), canon = mat => {if (!opt.share || !mat || mat.transparent) return mat;const k = materialKey(mat);if (k === null) return mat;if (!alike.has(k)) alike.set(k, mat);return alike.get(k);};
       const skip = o => {for (let p = o; p && p !== group; p = p.parent) if (p.userData.noMerge || !p.visible) return true;return false;};
       group.traverse(o => {
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o)) return;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o) || freed(o)) return;
         const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
         const parts = Array.isArray(o.material) ? (g.groups.length ? g.groups : [{start: 0, count: g.attributes.position.count, materialIndex: 0}]).map(gr => [o.material[gr.materialIndex], gr.start, gr.count]) : [[o.material, 0, g.attributes.position.count]];
-        for (const [mat, start, count] of parts) {
+        for (const [mat0, start, count] of parts) {
+          const mat = canon(mat0);
           if (!mat) continue;
-          if (!buckets.has(mat)) buckets.set(mat, {pos: [], nor: [], uv: [], cast: o.castShadow});
-          const b = buckets.get(mat), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+          // shared materials: things that cast no shadow stay apart from those that do
+          const bk = opt.share ? idOf(mat) + (o.castShadow ? 'c' : 'n') : mat;
+          if (!buckets.has(bk)) buckets.set(bk, {mat, pos: [], nor: [], uv: [], cast: o.castShadow});
+          const b = buckets.get(bk), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
           for (let i = start; i < start + count; i++) {b.pos.push(P.getX(i), P.getY(i), P.getZ(i));if (N) b.nor.push(N.getX(i), N.getY(i), N.getZ(i));else b.nor.push(0, 1, 0);if (U) b.uv.push(U.getX(i), U.getY(i));else b.uv.push(0, 0);}
           b.cast = b.cast || o.castShadow;
         }
         g.dispose();removed.push(o);
       });
       removed.forEach(o => o.parent && o.parent.remove(o));
-      buckets.forEach((b, mat) => {
-        const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));g.computeBoundingSphere();
+      buckets.forEach(b => {
+        const mat = b.mat, g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));g.computeBoundingSphere();
         const m = new T.Mesh(g, mat);m.castShadow = b.cast && !mat.transparent;m.receiveShadow = true;m.userData.merged = true;group.add(m);
+      });
+      return buckets.size;
+    }
+    // A text that is the same for two materials only when they would draw the same: every own value of the material (numbers,
+    // colours, vectors, plain objects such as defines), with textures, functions and other objects compared by identity.
+    // null when a value cannot be read safely (then the material is not shared).
+    const keyIds = new WeakMap();let keyNext = 1;
+    const idOf = o => {if (!keyIds.has(o)) keyIds.set(o, keyNext++);return keyIds.get(o);};
+    function materialKey(m) {
+      const parts = [m.type];
+      for (const k of Object.keys(m).sort()) {
+        if (k === 'uuid' || k === 'id' || k === 'name' || k === 'version' || k === '_listeners') continue;
+        const v = m[k];
+        if (v === null || v === undefined || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') parts.push(k + '=' + v);
+        else if (v.isColor) parts.push(k + '=' + v.r + ',' + v.g + ',' + v.b);
+        else if (v.isVector2 || v.isVector3 || v.isVector4 || v.isEuler) parts.push(k + '=' + v.toArray().join(','));
+        else if (Array.isArray(v) && v.every(x => x === null || typeof x !== 'object' && typeof x !== 'function')) parts.push(k + '=[' + v.join(',') + ']');
+        else if (typeof v === 'object' && !v.isTexture && Object.getPrototypeOf(v) === Object.prototype) {try {parts.push(k + '=' + JSON.stringify(v));} catch (e) {return null;}}
+        else parts.push(k + '=#' + idOf(v));
+      }
+      return parts.join('|');
+    }
+    // Merge the already merged meshes (mergeStatic's userData.merged children) of several groups into `target`, one mesh per
+    // material (issue #242: the neighbours' stair towers, built alike, become one mesh per material instead of one per tower).
+    // The groups must not move afterwards; their other children (doors …) stay where they are. Returns the number of meshes made.
+    function mergeInto(target, groups) {
+      target.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(target.matrixWorld).invert(), buckets = new Map(), v = new T.Vector3(), nm = new T.Matrix3();
+      for (const grp of groups) {
+        grp.updateMatrixWorld(true);
+        for (const o of [...grp.children]) {
+          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible || freed(o)) continue;
+          if (!buckets.has(o.material)) buckets.set(o.material, {list: [], n: 0, cast: false});
+          const b = buckets.get(o.material);b.list.push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]);b.n += o.geometry.attributes.position.count;b.cast = b.cast || o.castShadow;
+          grp.remove(o);
+        }
+      }
+      buckets.forEach((b, mat) => {
+        const pos = new Float32Array(b.n * 3), nor = new Float32Array(b.n * 3), uv = new Float32Array(b.n * 2);let k = 0;
+        for (const [g, m] of b.list) {
+          nm.getNormalMatrix(m);const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+          for (let i = 0; i < P.count; i++, k++) {
+            v.fromBufferAttribute(P, i).applyMatrix4(m);pos[k * 3] = v.x;pos[k * 3 + 1] = v.y;pos[k * 3 + 2] = v.z;
+            if (N) {v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();nor[k * 3] = v.x;nor[k * 3 + 1] = v.y;nor[k * 3 + 2] = v.z;} else nor[k * 3 + 1] = 1;
+            if (U) {uv[k * 2] = U.getX(i);uv[k * 2 + 1] = U.getY(i);}
+          }
+          g.dispose();
+        }
+        const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('normal', new T.BufferAttribute(nor, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.computeBoundingSphere();
+        const mesh = new T.Mesh(g, mat);mesh.castShadow = b.cast;mesh.receiveShadow = true;mesh.userData.merged = true;target.add(mesh);
       });
       return buckets.size;
     }
@@ -374,7 +432,7 @@
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
   }
   return {create};
 });

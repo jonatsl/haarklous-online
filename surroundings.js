@@ -298,6 +298,10 @@
     // Walkable ground from ±300 m out to ±PLAY_HALF: same 4 m grid as the walking surface, so what you see is what you stand on.
     const outerTerrain = squareTerrain(geoNear, PLAY_HALF, outerPaint, 'Terrain (outer)', NEAR_EXT, holes.filter(h => h.cutGround));
     const farTerrain = terrainMesh(geoFar, FAR_EXT, 8, farPaint, 'Terrain (district)', .5, 0, [], false);
+    // (their painters: the canvas is let go once on the graphics card and painted again if three.js needs it again, texture-memory.js)
+    const TXP = W.TexMemory ? W.TexMemory.painter : () => {};
+    const squareMap = {near: () => paint(4096, NEAR_EXT), outer: () => paint(2048, PLAY_HALF)};
+    TXP(nearTerrain.tex, squareMap.near);TXP(outerTerrain.tex, squareMap.outer);TXP(farTerrain.tex, () => paint(2048, FAR_EXT));
     // Beyond the mapped district: a generic Oslo townscape tile (blocks of roofs, streets, gardens and parks), repeated about every
     // 1.5 km, so the land seen from the aircraft is not one flat colour. The inner Oslofjord lies about 3 km to the south.
     const horizonCanvas = document.createElement('canvas');horizonCanvas.width = horizonCanvas.height = 512;
@@ -694,6 +698,7 @@
       const target = paint(size, ext);
       if (tiles) {const base = copyOf(target);drawInto(target, ext, tiles, true);maskLean(target, base, ext);overlayStreets(target, data.roads, ...squareP(target, ext));fillShadows(target, base);}
       tex.image = target;tex.needsUpdate = true;
+      TXP(tex, tiles ? null : size === 4096 ? squareMap.near : squareMap.outer);// (the photo cannot be painted again: it is kept)
     }
     async function setImagery(on) {
       const token = ++imageryToken;
@@ -941,9 +946,10 @@
       const P = {d, farTrees: [], nearImagery: 'none'}, W = d.x1 - d.x0, H = d.s1 - d.s0;
       P.nearSize = Math.min(4096, 2 ** Math.ceil(Math.log2(Math.max(W, H) / .8)));P.farSize = Math.min(2048, P.nearSize / 2);
       P.lowSize = paintJobs ? TXM.halfSize(P.nearSize) : P.nearSize;P.sharpTex = null;P.want = false;P.job = null;P.photo = false;
+      P.lowPaint = () => paintPatch(d, P.lowSize, false, {grainScale: P.lowSize / P.nearSize});
       if (paintJobs) {
         const lowSize = P.lowSize, farSize = P.farSize;
-        P.near = groundLazy(lowSize, () => paintPatch(d, lowSize, false, {grainScale: lowSize / P.nearSize}));lib.skipRand(P.nearSize * P.nearSize);
+        P.near = groundLazy(lowSize, P.lowPaint);lib.skipRand(P.nearSize * P.nearSize);
         P.far = groundLazy(farSize, () => paintPatch(d, farSize, false, {wood: true}));lib.skipRand(farSize * farSize);
       } else {P.near = groundOf(paintPatch(d, P.nearSize));P.far = groundOf(paintPatch(d, P.farSize, false, {wood: true}));}
       P.low = P.near.tex;city.ground(P.near.mat);P.far.mat.userData.farGround = true;
@@ -1060,13 +1066,13 @@
       if (token !== imageryToken || r.loaded <= r.failed || P.near.tex !== tex) return false;
       const kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0);
       patchLean(P, img, base);overlayStreets(img, d.roads, (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks], kx);fillShadows(img, base);
-      tex.image = img;tex.needsUpdate = true;P.photo = true;return true;
+      tex.image = img;tex.needsUpdate = true;TXP(tex, null);P.photo = true;return true;// (a photo cannot be painted again: kept)
     }
     function patchesImagery(on, token) {
       for (const P of patches) {
         if (!on) {
           // (the photo goes: a full-size painting is given back, and painted again from the map by update; a half-size one now)
-          if (P.photo) {if (P.sharpTex) unsharpen(P);else {P.low.image = paintPatch(P.d, P.lowSize, false, {grainScale: P.lowSize / P.nearSize});P.low.needsUpdate = true;}P.photo = false;}
+          if (P.photo) {if (P.sharpTex) unsharpen(P);else {P.low.image = P.lowPaint();P.low.needsUpdate = true;TXP(P.low, P.lowPaint);}P.photo = false;}
           P.nearImagery = 'none';continue;
         }
         P.nearImagery = 'wanted';// (the far ground stays drawn, issue #228)
@@ -1087,7 +1093,7 @@
       const job = P.job = paintPatchSteps(P.d, P.nearSize);
       paintJobs.add(job, canvas => {
         if (P.job !== job) return;P.job = null;
-        const tex = groundTex(canvas);P.sharpTex = P.near.tex = P.near.mat.map = tex;if (renderer && renderer.initTexture) renderer.initTexture(tex);// (sent to the graphics card now, so the canvas can go)
+        const tex = groundTex(canvas), d = P.d, size = P.nearSize;TXP(tex, () => paintPatch(d, size));P.sharpTex = P.near.tex = P.near.mat.map = tex;if (renderer && renderer.initTexture) renderer.initTexture(tex);// (sent to the graphics card now, so the canvas can go)
         if (P.photo || imageryState === 'on') {P.photo = false;P.nearImagery = 'wanted';}// (the photo again, into the full-size painting)
       });
     }

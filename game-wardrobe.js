@@ -12,6 +12,10 @@
  *   'wardrobe' (at home or from the pause menu: what you own, free; skin tone; the first time also hair style and colour, free),
  *   'barber' (sitting in a barber's chair: the camera looks at you in the mirror; haircut, hair colour, beard, beard colour,
  *   moustache, just a trim; ✕ pays, the barber snips for a moment, then the new look is yours).
+ * Face picture (issue #246, hooks.face = a GameFace): a "Face picture" section in the wardrobe screen (choose a picture, the
+ *   camera on a phone, remove it, show other players' pictures); the preview looks at your head while it is open, and the
+ *   face frame (GameFace's editor) takes the controls while you move and zoom. The rows can be clicked or tapped (a file
+ *   window only opens on a click). hooks.unlock() / hooks.lock() free and catch the mouse pointer for that.
  */
 (function (root, factory) {
   root.GameWardrobe = factory();
@@ -32,7 +36,7 @@
     // ---------- The screen ----------
     const panel = document.createElement('div');panel.id = 'lookMenu';panel.hidden = true;root.append(panel);
     const frame = document.createElement('div');frame.id = 'lookPreview';frame.hidden = true;root.append(frame);
-    const ui = {open: false, kind: null, place: null, cats: [], cat: 0, row: 0, col: 0, base: null, preview: null, yaw: 0, spin: true, stick: {x: false, y: false}, snip: 0, chair: null, cut: null};
+    const ui = {faceCat: false, open: false, kind: null, place: null, cats: [], cat: 0, row: 0, col: 0, base: null, preview: null, yaw: 0, spin: true, stick: {x: false, y: false}, snip: 0, chair: null, cut: null};
     const swatch = hex => `<i class="sw" style="background:#${new T.Color(hex).getHexString()}"></i>`;
     const clothHex = (i, slotHex) => i === 0 ? slotHex : L.CLOTH[i][1];
     const slotHex = () => window.GameAvatars.slotColor(hooks.slot ? hooks.slot() : 0);
@@ -57,6 +61,7 @@
         out.push({label: 'Hair colour (free now)', rows: L.HAIR_COLOURS.map(([n, hex], i) => ({label: `${swatch(hex)} ${cap(n)}`, price: 0, colours: null, owned: () => true, apply: look => set(look, F.hairCol, i), act: () => wearIt(look => set(look, F.hairCol, i))}))});
       }
       out.push({label: 'Skin tone', rows: L.SKINS.map(([n, hex], i) => ({label: `${swatch(hex)} ${cap(n)}`, price: 0, colours: null, owned: () => true, apply: look => set(look, F.skin, i), act: () => wearIt(look => set(look, F.skin, i))}))});
+      if (hooks.face) {const fr = hooks.face.rows();out.push({label: 'Face picture', face: true, note: fr.note, rows: fr.rows.map(r => ({label: r.label, dim: r.dim, price: 0, colours: null, owned: () => true, apply: look => look, act: (c, click) => hooks.face.act(r.op, click)}))});}
       for (const slot of L.SLOT_IDS) {
         const S = L.SLOTS[slot], have = new Map();
         for (const k of state.own) {const [s, it, c] = k.split(':');if (s === slot) {if (!have.has(+it)) have.set(+it, []);have.get(+it).push(+c);}}
@@ -148,6 +153,8 @@
       if (!ui.open) return;
       if (ui.kind === 'wardrobe' && !state.start) {state.start = true;write();}
       if (ui.kind === 'barber') standUp();
+      if (hooks.face && hooks.face.editing) hooks.face.cancel();
+      if (ui.faceCat) {ui.faceCat = false;panel.classList.remove('clicky');if (hooks.lock) hooks.lock();}
       ui.open = false;panel.hidden = true;frame.hidden = true;
       if (hooks.player && hooks.player.mode === 'look') hooks.player.mode = 'foot';
       if (hooks.onLook) hooks.onLook(state.look);// what you tried on goes back: you wear what you own
@@ -159,7 +166,7 @@
       const av = selfAvatar(), p = ui.place, F3 = p.F, fd = [Math.sin(ch.c.face), Math.cos(ch.c.face)], d = F3.dir(fd[0], fd[1]);
       ui.chair = ch;ch.yaw = Math.atan2(-d[0], -d[2]);ch.dir = d;
       const [x, y, z] = F3.W3(ch.c.a, ch.c.b, ch.c.h + .05);ch.hip = {x, y, z};
-      av.group.position.set(x, y, z);av.group.rotation.set(0, ch.yaw, 0);av.group.visible = true;av.look(state.look);av.pose({stance: 'sit'});
+      av.group.position.set(x, y, z);av.group.rotation.set(0, ch.yaw, 0);av.group.visible = true;av.look(state.look);av.pose({stance: 'sit'});if (hooks.face) av.face(hooks.face.ownTexture());
       // The barber behind the chair, facing the mirror.
       p.staffAt(ch.c.a - fd[0] * .62, ch.c.b - fd[1] * .62, Math.atan2(-fd[0], -F3.sb * fd[1]));
       const m = p.mirrors[ch.k] || p.mirrors[0];ch.mirror = m;
@@ -179,6 +186,8 @@
       ui.preview = r.apply(ui.base, r.colours ? r.colours[ui.col] : 0);
       if (ui.cut) ui.preview = ui.cut.next;
       if (ui.kind === 'barber') {if (self) self.look(ui.preview);} else previewAvatar().look(ui.preview);
+      // The face picture's section: the mouse is free to click its lines (a file window opens only on a click).
+      const fc = !!cat.face;if (fc !== ui.faceCat) {ui.faceCat = fc;panel.classList.toggle('clicky', fc);if (fc && hooks.unlock) hooks.unlock();else if (!fc && hooks.lock) hooks.lock();}
       render();
     }
     function render() {
@@ -194,12 +203,13 @@
           const price = ui.kind === 'wardrobe' ? '' : r.price === 0 ? (ui.kind === 'barber' ? '<em>now</em>' : '<em>free</em>') : `<em>${KR(r.price)}</em>`;
           const cols = r.colours ? `<span class="cols">${r.colours.map((ci, j) => `<i class="sw${sel && j === ui.col ? ' on' : ''}${r.owned(ci) && ui.kind === 'shop' ? ' own' : ''}" style="background:#${new T.Color(clothHex(ci, sh)).getHexString()}"></i>`).join('')}</span>` : '';
           const sub = sel && r.colours ? `<small>${cap(colName(c))}${ui.kind === 'shop' && own ? ' · yours already' : ''}</small>` : '';
-          rows += `<div class="${sel ? 'sel' : ''}"><span class="row"><span>${r.label}</span>${price}</span>${cols}${sub}</div>`;
+          rows += `<div class="${sel ? 'sel' : ''}${r.dim ? ' dim' : ''}" data-i="${i}"><span class="row"><span>${r.label}</span>${price}</span>${cols}${sub}</div>`;
         });
+        if (cat.note) rows += cat.note;
         if (cat.rows.length > 9) rows += `<small class="more">${ui.row + 1} of ${cat.rows.length}</small>`;
       }
       const r = cat && cat.rows[ui.row], c = r && r.colours ? r.colours[ui.col] : 0;
-      const what = !r ? '' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
+      const what = !r ? '' : cat.face ? '✕ Do it (or click / tap the line)' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
       const help = ui.kind === 'barber' ? `${what} · ↑↓ choose · L1 / R1 section · right stick look · ○ stand up`
         : `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 section · right stick turn · ○ ${ui.kind === 'shop' ? 'leave (what you tried on goes back)' : 'done'}`;
       panel.innerHTML = `<b>${title}</b><small>${KR(money)}${ui.kind === 'shop' ? ' · What you try on shows on you at once' : ui.kind === 'barber' ? ' · You see the new look in the mirror before you pay' : ' · Free: everything here is yours'}</small>` +
@@ -207,12 +217,20 @@
       frame.innerHTML = ui.kind === 'shop' ? '<span>Mirror</span>' : '<span>You</span>';
     }
 
+    // A click or a tap on a line: choose it and do it (the face picture's lines need this: a file window opens only on a click).
+    panel.addEventListener('click', e => {
+      const el = e.target.closest && e.target.closest('[data-i]');if (!el || !ui.open || ui.cut) return;const cat = ui.cats[ui.cat];if (!cat) return;
+      ui.row = +el.dataset.i;const r = cat.rows[ui.row];if (!r) return;refresh();r.act(r.colours ? r.colours[ui.col] : 0, true);
+    });
+    if (hooks.face) hooks.face.onRows = () => {if (ui.open && ui.kind === 'wardrobe') {ui.cats = wardrobeCats();refresh();}};
     // ---------- Every frame while open (player.mode 'look') ----------
     const edge = (v, k) => {const on = Math.abs(v) > .55, e = on && !ui.stick[k] ? Math.sign(v) : 0;ui.stick[k] = on;return e;};
     function update(dt, input, camera) {
       if (!ui.open) return;
-      ui.cam = camera;const p = input.pressed, cat = ui.cats[ui.cat];
-      if (!ui.cut) {
+      ui.cam = camera;const p = input.pressed, cat = ui.cats[ui.cat], faceEd = !!(hooks.face && hooks.face.editing);
+      panel.hidden = faceEd;// the face frame (GameFace) stands where the list was, and takes the controls
+      if (faceEd) hooks.face.input(input, dt);
+      else if (!ui.cut) {
         let dr = edge(input.move.y, 'y'), dc = edge(input.move.x, 'x');
         if (p.has('up')) dr = -1;if (p.has('down')) dr = 1;if (p.has('left')) dc = -1;if (p.has('right')) dc = 1;
         let dcat = (p.has('r1') || p.has('cast') ? 1 : 0) - (p.has('l1') ? 1 : 0);
@@ -226,7 +244,15 @@
       const turn = (input.look.x || 0) * 2.4 * dt + (input.mouse ? input.mouse.dx : 0) * .006;
       if (Math.abs(turn) > 1e-4) ui.spin = false;ui.yaw += turn + (ui.spin ? dt * .5 : 0);
       if (ui.kind === 'barber') barberTick(dt, camera);
-      else if (pv.av) {pv.av.group.rotation.y = ui.yaw;pv.av.pose({stance: 'stand', dt});}
+      else if (pv.av) {
+        // Your face picture's section and frame: the camera close on your head; it turns from side to side by itself to show
+        // how the picture wraps round, until you turn it.
+        const faceView = faceEd || !!(cat && cat.face);ui.faceT = (ui.faceT || 0) + dt;
+        pv.av.group.rotation.y = faceView && ui.spin ? Math.PI + Math.sin(ui.faceT * .9) * 1.1 : faceView ? Math.PI + ui.yaw : ui.yaw;pv.av.pose({stance: 'stand', dt});
+        if (hooks.face) pv.av.face(hooks.face.ownTexture());
+        const k = 1 - Math.exp(-dt * 6);ui.camK = (ui.camK || 0) + ((faceView ? 1 : 0) - (ui.camK || 0)) * k;const c = ui.camK;
+        pv.cam.position.set(0, 1.02 + (1.71 - 1.02) * c, 4.4 + (1.2 - 4.4) * c);pv.cam.lookAt(0, .93 + (1.69 - .93) * c, 0);
+      }
     }
     function barberTick(dt, camera) {
       const ch = ui.chair, av = self;if (!ch || !av) return;
