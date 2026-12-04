@@ -76,6 +76,7 @@
     {id: 'tunnel-ducks', icon: '🦆', name: 'Twelve rubber ducks', how: 'Find all twelve rubber ducks hidden in the tunnels under Oslo.', kr: 200, test: f => !!f.records.marks?.['tunnel-ducks']},
     {id: 'moby', icon: '📖', name: 'Call me Ishmael', how: 'Open Moby-Dick at Deichman Grünerløkka.', kr: 50, test: f => !!f.records.marks?.moby},
     {id: 'fire', icon: '🔥', name: 'Keeper of the fire', how: 'Throw a log on the firepit in the park.', kr: 50, test: f => !!f.records.marks?.fire},
+    {id: 'photo-week', icon: '🏆', name: 'Photo of the week', how: 'Win the photo of the week: enter a picture on the phone (Photo of the week) and get the most votes.', kr: 100, test: f => !!f.records.marks?.['photo-week']},
     {id: 'licence', icon: '🪪', name: 'Licensed', how: 'Pass a licence test: a driving licence, a machine or crane certificate, a pilot licence or the drone certificate.', kr: 100, test: f => keys(f.lic && f.lic.have).length > 0},
     {id: 'licences', icon: '🎓', name: 'Every licence', how: `Hold all ${LICENCE_COUNT} licences: classes B, A and C, the machine and crane certificates, PPL(A), PPL(H) and the drone certificate.`, kr: 300, test: f => keys(f.lic && f.lic.have).length >= LICENCE_COUNT},
     {id: 'airborne', icon: '🚁', name: 'Airborne', how: 'Fly the helicopter or the plane 50 m above the ground.', kr: 100, test: f => !!f.records.marks?.airborne},
@@ -98,6 +99,13 @@
     {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
     {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 25 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
     {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
+    // Winter sports in the north (issue #251).
+    {id: 'tryvann', icon: '🚡', name: 'Tryvann', how: 'Ride a lift up at Tryvann winter park and ski down to a lift again (snow from November to March).', kr: 50, test: f => !!f.records.marks?.tryvann},
+    {id: 'korketrekkeren', icon: '🛷', name: 'Korketrekkeren', how: 'Ride a toboggan down Korketrekkeren from Frognerseteren to Midtstuen.', kr: 50, test: f => !!f.records.marks?.korketrekkeren},
+    {id: 'korketrekkeren-fast', icon: '💨', name: 'Corkscrew rocket', how: 'Ride Korketrekkeren in 4 minutes or less.', kr: 150, test: f => !!f.records.marks?.['korketrekkeren-fast']},
+    {id: 'xc-round', icon: '🎿', name: 'On the lit track', how: 'Ski a whole marked round in Nordmarka (cross-country, or roller skis in summer).', kr: 50, test: f => !!f.records.marks?.['xc-round']},
+    {id: 'biathlon', icon: '🎯', name: 'Biathlete', how: 'Finish a biathlon sprint at Holmenkollen (3 laps, prone and standing).', kr: 100, test: f => !!f.records.marks?.biathlon},
+    {id: 'biathlon-clean', icon: '🥇', name: 'Clean shooting', how: 'Finish a biathlon sprint with all 10 targets hit.', kr: 250, test: f => !!f.records.marks?.['biathlon-clean']},
     // Ice skating, ice hockey and badminton (issue #227).
     {id: 'skater', icon: '⛸️', name: 'On thin blades', how: 'Skate 1 km in all on the ice rinks and frozen ponds (□ at the hut by a rink puts on skates).', kr: 50, test: f => !!f.records.marks?.skater},
     {id: 'pond-skate', icon: '❄️', name: 'Pond skater', how: 'Skate on a frozen pond or dam (Frognerdammen, Trollvann …) when the weather allows it.', kr: 50, test: f => !!f.records.marks?.['pond-skate']},
