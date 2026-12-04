@@ -90,14 +90,6 @@ test('the sauna: the bench warms you, löyly more, the fjord cools you', () => {
   const S4 = {heat: .9};for (let i = 0; i < 10; i++) H.saunaStep(S4, 1, 'water', 20);assert.ok(S4.heat > S3.heat, 'warm water cools less');
 });
 
-test('swimming moves the way you look, and stops at the shore', () => {
-  const S = {x: 0, s: 0, h: 0, v: 0};
-  for (let i = 0; i < 60; i++) H.swimStep(S, 1 / 6, {f: 1, r: 0}, Math.PI / 2, false, () => true);
-  assert.ok(S.x > 5 && Math.abs(S.s) < .5, `east: ${S.x}, ${S.s}`);
-  const W = {x: 0, s: 0, h: 0, v: 0};for (let i = 0; i < 60; i++) H.swimStep(W, 1 / 6, {f: 1, r: 0}, 0, true, (x, s) => s > -2);
-  assert.ok(W.s > -2.1, 'the shore holds you');
-});
-
 test('the kayak: stick right turns right, it paddles forward and stops at land', () => {
   const B = {x: 0, s: 0, h: 0, v: 0, w: 0};for (let i = 0; i < 30; i++) H.paddleStep(B, 1 / 30, {fwd: 1, turn: 1}, () => true);
   assert.ok(B.h > .1, `turned right: ${B.h}`);
@@ -162,6 +154,9 @@ test('the game wiring: the scripts, the controls, the badges', () => {
   const C = require('../controls-data.js');assert.ok(C.SITUATIONS.harbour);assert.ok(C.GUIDE.some(g => g.id === 'harbour'));
   for (const b of ['square', 'circle', 'r2', 'l2', 'leftStick']) assert.ok(C.BUTTONS.find(x => x.id === b).uses.some(u => u[0] === 'harbour'), b);
   const GH = require('../game-harbour.js');assert.equal(typeof GH.create, 'function');
+  // swimming is the shared one (game-water.js): no second swim mode here
+  assert.ok(!/kind: 'swim'/.test(fs.readFileSync(path.join(root, 'game-harbour.js'), 'utf8')), 'no swim ride of our own');
+  const GW = fs.readFileSync(path.join(root, 'game-water.js'), 'utf8');assert.ok(GW.includes('swimIn') && GW.includes('B.out'), 'game-water.js takes the fjord as a body');
   const src = fs.readFileSync(path.join(root, 'game-harbour.js'), 'utf8');
   for (const id of ['opera-sunset', 'sauna-dip', 'boat-taxi', 'ferry-b1', 'regatta-row', 'regatta-sail']) assert.ok(src.includes(`'${id}'`), id);
   const B = fs.readFileSync(path.join(root, 'game-badges.js'), 'utf8');for (const id of ['opera-sunset', 'sauna-dip', 'hovedoya-swim', 'gressholmen-swim', 'regatta-row-fast']) assert.ok(B.includes(`id: '${id}'`), id);

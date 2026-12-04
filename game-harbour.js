@@ -16,10 +16,10 @@
  *   rhythm) and a dinghy race round three buoys off KNS at Dronningen with the weather's real wind (no sailing into the wind,
  *   sheet in and out, heel, capsize). A clock, best times, a shared start every 20 s so boats in the lobby start together.
  * Everything is built only near you and freed when you go away. Online: st.hb = [kind, x, z, yaw, a, b] (1 kayak, 2 scull,
- * 3 dinghy, 4 swimming, 5 taxi, 6 ferry, 7 sauna), st.hbt = the taxi trip [from, to, departure ms] (others draw the boat and can
+ * 3 dinghy, 5 taxi, 6 ferry, 7 sauna; swimming is game-water.js's, in a fjord body of ours), st.hbt = the taxi trip [from, to, departure ms] (others draw the boat and can
  * ride along), st.rr / st.sr your best rowing / sailing time today.
  * GameHarbour.create({T, lib, world, audio, store, notice, earn, pay, markBadge, now, lobby, myName, onStart, waypoint, menu,
- *   light, weather, patch}) -> null | {update(camera, dt, player), prompt(player), ride(dt, input, camera), poseOwn(av),
+ *   light, weather, patch, swim(body, x, s, h, msg), swimming()}) -> null | {update(camera, dt, player), prompt(player), ride(dt, input, camera), poseOwn(av),
  *   poseRemote(av, st, g, dt, id), drop(id), netState(), poi(), end(), active, stats(), test}
  */
 (function (root, factory) {
@@ -453,7 +453,41 @@
     const meter = (v, col) => `<span style="display:inline-block;width:130px;height:10px;background:rgba(255,255,255,.18);border-radius:5px;vertical-align:middle;margin:0 6px;overflow:hidden"><span style="display:block;height:100%;width:${Math.round(clamp01(v) * 100)}%;background:${col}"></span></span>`;
     const heatHtml = () => {const v = heat.heat, col = v > .9 ? '#ff3d00' : v > .6 ? '#ff9100' : v > .3 ? '#ffd54f' : '#4fc3f7';return `🔥 Heat ${meter(v, col)} ${v > .92 ? '<span style="color:#ff8a65">too hot: cool off in the fjord!</span>' : v > .7 ? 'warm through: a dip in the fjord?' : ''}`;};
 
-    // ---------------- The ride (sauna, swimming, taxi, ferry, kayak, rowing, sailing) ----------------
+    // ---------------- Swimming: the shared swimming (game-water.js, issue #253) in the fjord ----------------
+    // The fjord is a body of water for game-water.js: its edge comes from the sea mask (the raft counts as an edge), and where
+    // you climb out is ours: the raft's deck by the ladder, a jetty, an island's beach or the nearest shore.
+    const seaCache = new Map();
+    const seaQ = (x, s) => {const k = Math.round(x * 2) * 100003 + Math.round(s * 2);let v = seaCache.get(k);if (v === undefined) {if (seaCache.size > 60000) seaCache.clear();v = sea(x, s) && !(raftPart.built && raftHit(x, s));seaCache.set(k, v);}return v;};
+    const raftHit = (x, s) => {const l = frameL(RAFT.x, RAFT.s, RAFT.h, x, s);return Math.abs(l.a) < RB / 2 + .2 && Math.abs(l.b) < RL / 2 + .2;};
+    const RADII = [.5, 1, 1.5, 2.2, 3, 4.5, 6];
+    function fjordEdge(x, s) {
+      for (const r of RADII) {
+        let best = null;
+        for (let k = 0; k < 16; k++) {const t = k / 16 * 2 * Math.PI, px = x + Math.cos(t) * r, ps = s + Math.sin(t) * r;if (!seaQ(px, ps) && !best) best = {px, ps};}
+        if (best) {const dx = x - best.px, ds = s - best.ps, d = Math.hypot(dx, ds) || 1e-6, inside = seaQ(x, s);return inside ? {d, nx: dx / d, ns: ds / d, px: best.px, ps: best.ps} : {d: -d, nx: -dx / d, ns: -ds / d, px: best.px, ps: best.ps};}
+      }
+      return {d: 6.5, nx: 0, ns: 0, px: x, ps: s};
+    }
+    // where you come out: by the raft its deck; near a jetty its deck; on an island its beach; else the shore you are at; out in open
+    // water (sent out by the cold) the nearest of those
+    function fjordOut(x, s, h, e) {
+      const lr = frameL(RAFT.x, RAFT.s, RAFT.h, x, s);
+      if (raftPart.built && Math.abs(lr.a) < RB / 2 + 2.5 && Math.abs(lr.b) < RL / 2 + 2.5) {const q = RF(clamp(lr.a, -RB / 2 + .8, RB / 2 - .8), clamp(lr.b, -RL / 2 + .8, CAB.b0 - .5));return {x: q[0], s: q[1], y: DECK_Y + .03, h: RAFT.h + Math.PI / 2 * Math.sign(-lr.a || 1)};}
+      const J = H.JETTIES.find(j => j.deckY && j.mid && (() => {const f = frameL(j.mid[0], j.mid[1], j.out, x, s);return Math.abs(f.a) < 4 && f.b > -j.len / 2 - 2 && f.b < j.len / 2 + 4;})());
+      if (J) {const f = frameL(J.mid[0], J.mid[1], J.out, x, s), q = frameP(J.mid[0], J.mid[1], J.out, 0, clamp(f.b, -J.len / 2, J.len / 2));return {x: q[0], s: q[1], y: J.deckY + .03, h: J.out + Math.PI};}
+      if (e && e.d < 6) {const ox = e.px - e.nx * 1.2, os = e.ps - e.ns * 1.2;return {x: ox, s: os, y: groundL(ox, os) + .05, h: Math.atan2(-e.nx, e.ns)};}
+      const outs = [{p: RF(-1, -3), y: DECK_Y + .03}, ...H.JETTIES.filter(j => j.deckY).map(j => ({p: j.land, y: null})), ...islands.filter(I => I.beach).map(I => ({p: I.beach, y: null}))];
+      let best = null;for (const q of outs) {const d = Math.hypot(q.p[0] - x, q.p[1] - s);if (!best || d < best.d) best = {...q, d};}
+      return best ? {x: best.p[0], s: best.p[1], y: best.y ?? groundL(best.p[0], best.p[1]) + .05, h: h || 0} : null;
+    }
+    const FJORD = {id: 'fjord', name: 'The fjord', kind: 'fjord', site: 'fjord', y: WATER - .05, ring: [], holes: [], edge: fjordEdge, out: fjordOut};
+    let swimT = 0, swimArmed = false;
+    function startSwim(x, s, h, dive = false) {
+      if (!o.swim || !o.swim(FJORD, x, s, h, dive ? 'Splash! Into the fjord' : '')) {o.notice && o.notice('No swimming here', 2);return;}
+      if (dive) audio.sfx('splash', {gain: .9});dipArmed = dive && heat.heat > .55;swimT = 0;swimArmed = true;
+    }
+    const swimmingNow = () => {const w = o.swimming ? o.swimming() : null;return w && w.id === 'fjord' ? w : null;};
+    // ---------------- The ride (sauna, taxi, ferry, kayak, rowing, sailing) ----------------
     let ride = null, cam = 1, camInit = false, lookYaw = 0, lookPitch = 0;const camPos = new T.Vector3(), tmp = new T.Vector3();
     let ownBoat = null, ownKind = '', ownVisible = false, t = 0;
     const say = (msg, sec = 2.5) => {if (ride) {ride.msg = msg;ride.msgT = sec;}};
@@ -486,32 +520,6 @@
       const q = RF(R.seat.a, R.seat.b), y = DECK_Y + R.seat.y;
       showHud(`<div>The sauna · about ${Math.round(70 + heat.steam * 18)} °C</div>${heatHtml()}<div style="font-size:12px;opacity:.85">R2 water on the stones · ○ stand up${R.msgT > 0 ? ' · ' + esc(R.msg) : ''}</div>`);R.msgT -= dt;
       return frame(dt, camera, {x: q[0], s: q[1], h: RAFT.h + Math.PI, eye: y + .75, feet: y - .47});
-    }
-    // --- swimming (one small function of our own: Harbour.swimStep; the shared swim module can take its place) ---
-    function swimTick(dt, input, camera) {
-      const R = ride, S = R.S, p = input.pressed, mv = input.move || {x: 0, y: 0};look(dt, input);R.t += dt;
-      if (p.has('r3') || p.has('view')) {cam = cam ? 0 : 1;camInit = false;}
-      const water = (x, s) => sea(x, s) && (!islandAt(x, s) || H.heightOn(islandAt(x, s), x, s) < .9);
-      H.swimStep(S, dt, {f: -mv.y, r: mv.x}, S.look + lookYaw * (cam === 1 ? 1 : 0), (input.r2 || 0) > .5 || (input.held && input.held.l3), water);
-      if (Math.abs(mv.x) + Math.abs(mv.y) > .2 && cam === 1) {S.look = S.look + lookYaw;lookYaw = 0;}
-      if (S.v > .3 && Math.floor(R.t * 1.4) !== Math.floor((R.t - dt) * 1.4)) audio.sfx('paddle', {gain: .25});
-      const I = islandAt(S.x, S.s);
-      // out of the water: a beach on an island, or the raft's ladder
-      if (I) {const hh = H.heightOn(I, S.x, S.s);if (hh > -.45 && S.v > .05) {const ix = S.x + Math.sin(S.h) * 1.2, is = S.s - Math.cos(S.h) * 1.2;return done(atL(ix, is, S.h));}}
-      const lad = RF(LADDER.a + .5, LADDER.b), dl = Math.hypot(S.x - lad[0], S.s - lad[1]);
-      if (dl < 2.2 && (p.has('square') || p.has('cross'))) {const q = RF(LADDER.a - 1.2, LADDER.b);audio.sfx('splash', {gain: .3});return done(atL(q[0], q[1], RAFT.h + Math.PI / 2, DECK_Y));}
-      if (p.has('circle')) R.give = (R.give || 0) + 1;
-      if (R.give >= 2) {// swim to the nearest way out (the raft, a jetty, an island beach)
-        const outs = [{p: RF(LADDER.a - 1.2, LADDER.b), y: DECK_Y}, ...H.JETTIES.filter(J => J.deckY).map(J => ({p: J.land, y: null})), ...islands.map(I2 => ({p: I2.beach || null, y: null})).filter(e => e.p)];
-        let best = null;for (const e of outs) {const d = Math.hypot(e.p[0] - S.x, e.p[1] - S.s);if (!best || d < best.d) best = {...e, d};}
-        if (best && best.d < 2500) return done(atL(best.p[0], best.p[1], 0, best.y ?? undefined));R.give = 0;
-      }
-      // the swim badges: a swim at each island (in the water within 250 m of its shore)
-      for (const I2 of islands) if (I2.beach && Math.hypot(S.x - I2.beach[0], S.s - I2.beach[1]) < 260 && R.t > 8 && !(save.swims || {})[I2.key]) {save = {...save, swims: {...(save.swims || {}), [I2.key]: today()}};keep();mark(I2.key + '-swim');say(`A swim at ${I2.name}!`, 3);audio.sfx('ding');}
-      const c = (o.weather && o.weather()) || {};const tw = c.temp ?? 12;
-      showHud(`<div>Swimming in the fjord${tw < 8 ? ' · cold!' : ''}</div>${heat.heat > .02 ? heatHtml() : ''}<div style="font-size:12px;opacity:.85">left stick swim · R2 faster${dl < 6 ? ' · □ climb the ladder' : ''} · ○ ○ swim to the nearest way out${R.msgT > 0 ? '<br>' + esc(R.msg) : ''}</div>`);R.msgT -= dt;
-      const dive = R.dive ? Math.max(0, R.dive -= dt) : 0, dy = dive > 0 ? -Math.sin(dive / .9 * Math.PI) * .9 : 0;
-      return frame(dt, camera, {x: S.x, s: S.s, h: S.look, eye: WATER + .14 + bob(R.t, 1.4) + dy, feet: WATER - 1.45, back: 3.2, up: .9});
     }
     // --- boats you steer: kayak, scull, dinghy ---
     const WIND_MIN = 3;
@@ -672,7 +680,6 @@
         return {x: e.x, y: camera.position.y - 1.6, z: e.z, yaw: 0};
       }
       if (ride.kind === 'sauna') return saunaTick(dt, input, camera);
-      if (ride.kind === 'swim') return swimTick(dt, input, camera);
       if (ride.kind === 'taxi') return taxiTick(dt, input, camera);
       if (ride.kind === 'ferry') return ferryTick(dt, input, camera);
       return steerTick(dt, input, camera);
@@ -680,7 +687,6 @@
 
     // ---------------- Starting things ----------------
     function startSauna(seat) {begin({kind: 'sauna', seat: BENCH[seat], cam: 1});heatWhere = 'bench';audio.sfx('doorClose', {gain: .3});}
-    function startSwim(x, s, h, dive = false) {begin({kind: 'swim', S: {x, s, h, v: dive ? .8 : 0, look: h}, dive: dive ? .9 : 0, cam: 1});audio.sfx('splash', {gain: dive ? 1 : .5});if (dive && heat.heat > .55) dipArmed = true;}
     function startBoat(kind, x, s, h) {const B = {x, s, h, v: 0, w: 0, side: 0, boom: 45};begin({kind, B, Ro: {}, cam: 0, cyc: 1});return B;}
     function callTaxi(from, to, t0, rider = false, seat = 0) {
       const R = H.route(from.id, to.id), Tr = H.trip(R.pts);if (!rider) taxi = {from: from.id, to: to.id, t0, R, T: Tr};
@@ -731,14 +737,16 @@
       const L = o.light && o.light.state;night = L ? L.lights || 0 : 0;if (M) {M.glass.emissiveIntensity = .8 * night;}
       checkT -= dt;if (checkT <= 0 && !frozen) {checkT = .7;const l = toL(camera.position.x, camera.position.z);camL.x = l.x;camL.s = l.s;for (const P of parts) {const d = Math.hypot(P.x - l.x, P.s - l.s);if (!P.built && d < P.rIn) setOn(P, true);else if (P.built && d > P.rOut) setOn(P, false);}}
       // the heat: in the sauna it rises, in the fjord it falls
-      const where = ride && ride.kind === 'sauna' ? 'bench' : ride && ride.kind === 'swim' ? 'water' : 'deck', wx = (o.weather && o.weather()) || {};
+      const sw = swimmingNow(), where = ride && ride.kind === 'sauna' ? 'bench' : sw ? 'water' : 'deck', wx = (o.weather && o.weather()) || {};
       H.saunaStep(heat, dt, where, wx.temp ?? 10);
-      if (where === 'water' && dipArmed && ride && ride.t > 1.5) {dipArmed = false;mark('sauna-dip');say('Hot sauna, cold fjord: that is the way!', 3);audio.sfx('ding');}
+      if (sw) {swimT += dt;if (dipArmed && swimT > 1.5) {dipArmed = false;mark('sauna-dip');o.notice && o.notice('Hot sauna, cold fjord: that is the way!', 3);audio.sfx('ding');}
+        // a swim at each island: 8 s in the water within 260 m of its beach
+        for (const I2 of islands) if (I2.beach && swimT > 8 && Math.hypot(sw.x - I2.beach[0], sw.s - I2.beach[1]) < 260 && !(save.swims || {})[I2.key]) {save = {...save, swims: {...(save.swims || {}), [I2.key]: today()}};keep();mark(I2.key + '-swim');o.notice && o.notice(`A swim at ${I2.name}!`, 3);audio.sfx('ding');}} else if (swimArmed) {swimArmed = false;dipArmed = false;}
       if (heat.hot > 6 && ride && ride.kind === 'sauna') {say('Too hot! Go out and cool off', 2);}
       // walking into deep water on an island (or off its beach): swimming
       if (player && !ride && player.mode === 'foot') {
         const l = toL(player.x, player.z), I = islandAt(l.x, l.s);
-        if (I && H.heightOn(I, l.x, l.s) < -.75 && player.feet < WATER - .55) startSwim(l.x, l.s, localHeading(l.x, l.s, player.yaw));
+        if (I && H.heightOn(I, l.x, l.s) < -.75 && player.feet < WATER - .55 && !player.air) startSwim(l.x, l.s, localHeading(l.x, l.s, player.yaw));
         // the top of the Opera roof
         if (opera && Math.abs(l.x - opera.c[0]) < 200 && Math.abs(l.s - opera.c[1]) < 200) {
           sunT -= dt;if (sunT <= 0) {sunT = 1;
@@ -758,7 +766,7 @@
       if (taxi && taxi.done) {const st = taxiState(taxi.R, taxi.T, taxi.t0, nowMs());if (st.phase === 'gone') taxi = null;}
       // others' taxis
       for (const [id, rt] of remoteTaxis) {const st = taxiState(rt.R, rt.T, rt.t0, nowMs());if (st.phase === 'gone' || nowMs() - rt.seen > 5000) {disposeObj(rt.obj);remoteTaxis.delete(id);continue;}if (!rt.obj) {rt.obj = boat('taxi');root.add(rt.obj);}placeBoat(rt.obj, st.x, st.s, st.h, WATER + bob(t, .5));}
-      if (!ride) {if (heat.heat > .05 && raftPart.built && player && onRaft(toL(player.x, player.z).x, toL(player.x, player.z).s, player.feet)) showHud(heatHtml());else if (hud && !hud.hidden) showHud(null);}
+      if (!ride && !sw) {if (heat.heat > .05 && raftPart.built && player && onRaft(toL(player.x, player.z).x, toL(player.x, player.z).s, player.feet)) showHud(heatHtml());else if (hud && !hud.hidden) showHud(null);}
       if (steam && !(ride && ride.kind === 'sauna')) steam.material.opacity = Math.max(0, steam.material.opacity - dt * .5);
     }
 
@@ -767,8 +775,7 @@
       if (!ride || ride.kind === 'view') {return false;}
       const g = av.group;g.visible = ownVisible && cam !== 1;if (!g.visible) return true;
       let x, s, h, y, stance = 'sit';
-      if (ride.kind === 'swim') {const S = ride.S;x = S.x;s = S.s;h = S.look;y = WATER - 1.45 + bob(ride.t, 1.4);stance = 'stand';}
-      else if (ride.B) {const B = ride.B, sb = ride.kind === 'row' ? .2 : ride.kind === 'sail' ? .7 : .3;x = B.x - Math.sin(B.h) * sb;s = B.s + Math.cos(B.h) * sb;h = ride.kind === 'row' ? B.h + Math.PI : B.h;y = WATER + (ride.kind === 'kayak' ? .12 : ride.kind === 'row' ? .2 : .35);}
+      if (ride.B) {const B = ride.B, sb = ride.kind === 'row' ? .2 : ride.kind === 'sail' ? .7 : .3;x = B.x - Math.sin(B.h) * sb;s = B.s + Math.cos(B.h) * sb;h = ride.kind === 'row' ? B.h + Math.PI : B.h;y = WATER + (ride.kind === 'kayak' ? .12 : ride.kind === 'row' ? .2 : .35);}
       else return true;
       const w = toW(x, s);g.position.set(w.x, y, w.z);g.rotation.set(0, worldYaw(x, s, h), 0);av.pose({stance, speed: 0, dt: .016});
       if (ride.kind === 'row' && av.joints) {const ph = ride.cyc ?? 1, k = ph < .35 ? ph / .35 : 1 - (ph - .35) / .65;for (const sd of [av.joints.L, av.joints.R]) {sd.sh.rotation.x = .9 + .6 * (1 - k);sd.el.rotation.x = .2 + .9 * k;}if (av.joints.torso) av.joints.torso.rotation.x = -.35 + .7 * (1 - k);}
@@ -785,7 +792,6 @@
       if (want && !rb) {rb = {kind: want, obj: boat(want)};root.add(rb.obj);remoteBoats.set(id, rb);}
       if (rb) {const l = toL(hb[1], hb[2]), h = localHeading(l.x, l.s, hb[3]);placeBoat(rb.obj, l.x, l.s, h, WATER + bob(t + id.length, .6), want === 'dinghy' ? (hb[4] || 0) * RAD : 0);
         if (want === 'dinghy') {const boom = rb.obj.children.find(c => c.name === 'boom');if (boom) boom.rotation.y = (hb[5] || 0) * RAD;}}
-      if (hb && hb[0] === 4 && g) {g.position.y = WATER - 1.45;}
     }
     function drop(id0) {const id = String(id0), rb = remoteBoats.get(id);if (rb) {disposeObj(rb.obj);remoteBoats.delete(id);}const rt = remoteTaxis.get(id);if (rt) {disposeObj(rt.obj);remoteTaxis.delete(id);}}
     function netState() {
@@ -797,7 +803,7 @@
         const B = ride.B, kind = ride.kind === 'kayak' ? 1 : ride.kind === 'row' ? 2 : 3, w = toW(B.x, B.s), sb = ride.kind === 'row' ? .2 : ride.kind === 'sail' ? .7 : .3, sx = B.x - Math.sin(B.h) * sb, ss = B.s + Math.cos(B.h) * sb, sw = toW(sx, ss);
         out.hb = [kind, r(w.x), r(w.z), r(worldYaw(B.x, B.s, B.h)), kind === 3 ? Math.round(B.heel || 0) : 0, kind === 3 ? Math.round((B.twa > 0 ? -1 : 1) * (B.boom || 40)) : 0];
         out.st = 'sit';out.p = [r(sw.x), r(WATER + (kind === 1 ? .12 : kind === 2 ? .2 : .35)), r(sw.z)];out.y = r(worldYaw(sx, ss, ride.kind === 'row' ? B.h + Math.PI : B.h));
-      } else if (ride.kind === 'swim') {const S = ride.S, w = toW(S.x, S.s);out.hb = [4, r(w.x), r(w.z), r(worldYaw(S.x, S.s, S.look)), 0, 0];out.st = 'stand';out.p = [r(w.x), r(WATER - 1.45), r(w.z)];out.y = r(worldYaw(S.x, S.s, S.look));}
+      }
       else if (ride.kind === 'sauna') {const q = RF(ride.seat.a, ride.seat.b), w = toW(q[0], q[1]);out.hb = [7, r(w.x), r(w.z), 0, 0, 0];out.st = 'sit';out.p = [r(w.x), r(DECK_Y + ride.seat.y), r(w.z)];out.y = r(worldYaw(q[0], q[1], RAFT.h + Math.PI));}
       else if (ride.kind === 'taxi' || ride.kind === 'ferry') {const cp = o.camera ? o.camera.position : null;if (cp) {out.st = 'sit';out.p = [r(cp.x), r(cp.y - 1.25), r(cp.z)];out.hb = [ride.kind === 'taxi' ? 5 : 6, r(cp.x), r(cp.z), 0, 0, 0];}}
       return out;

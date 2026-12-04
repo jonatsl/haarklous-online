@@ -6,7 +6,7 @@
  *   Harbour.seaMask({islands, W, WT, districts, far, FarLand}) -> {sea(x, s), why(x, s)}: true where a boat floats
  *   Harbour.JETTIES, Harbour.TAXI (the boat taxi's routes), Harbour.FERRY (line B1), Harbour.trip(route, speed), Harbour.along(trip, d)
  *   Harbour.ferryAt(ms) -> where the B1 ferry is on its timetable
- *   Harbour.sauna (heat model), Harbour.swimStep, Harbour.paddleStep (kayak), Harbour.rowStroke / rowStep (rowing),
+ *   Harbour.sauna (heat model), Harbour.paddleStep (kayak), Harbour.rowStroke / rowStep (rowing),
  *   Harbour.sailStep (the sailing dinghy and its wind), Harbour.course (race gates), Harbour.nextStart(ms)
  *   Harbour.readSave / merge / record (best times), Harbour.STORE
  */
@@ -179,18 +179,6 @@
   }
   const loyly = S => {S.steam = Math.min(1, (S.steam || 0) + .45);return S;};
 
-  // ---------- Swimming (a small one of our own until the shared swim module is here) ----------
-  // S {x, s, h, v}; move {f, r} in -1..1 relative to the look heading `look`; returns the new S. water(x, s) -> true in water.
-  function swimStep(S, dt, move, look, fast, water) {
-    const want = (fast ? 1.6 : 1.05) * Math.min(1, Math.hypot(move.f, move.r));
-    const dir = look + Math.atan2(move.r, move.f);
-    if (want > .05) S.h = dir;
-    S.v += clamp(want - S.v, -dt * 2.5, dt * 1.5);
-    const nx = S.x + Math.sin(S.h) * S.v * dt, ns = S.s - Math.cos(S.h) * S.v * dt;
-    if (water(nx, ns)) {S.x = nx;S.s = ns;} else S.v *= .3;
-    S.t = (S.t || 0) + dt;return S;
-  }
-
   // ---------- A small boat on flat water ----------
   // B {x, s, h, v (forward m/s), w (turn rad/s), side (sideways m/s)}. Each kind sets the push (thrust m/s²) and the turn;
   // drag is linear + quadratic. A step into land stops the boat (a soft bump).
@@ -303,6 +291,6 @@
   const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
   return {RAD, wrap, clamp, inRing, inFlat, island, heightOn, covers, areaAt, KINDS, seaMask, JETTIES, LANES, HUB, NODES, EDGES, path, route, trip, along, tripTime, tripAt, FERRY, ferryAt, ferryNext,
-    saunaStep, loyly, swimStep, boatMove, KAYAK, paddleStep, ROW, rowStroke, rowSingle, rowStep, SAIL, polar, bestSheet, sailStep, nextStart, courseTick,
+    saunaStep, loyly, boatMove, KAYAK, paddleStep, ROW, rowStroke, rowSingle, rowStep, SAIL, polar, bestSheet, sailStep, nextStart, courseTick,
     STORE, readSave, record, merge, fmt};
 });
