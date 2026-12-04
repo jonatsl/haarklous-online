@@ -29,6 +29,42 @@ const els = [];{const seen = new Set();
     for (const e of d.elements) {const k = e.type + e.id;if (seen.has(k)) continue;seen.add(k);els.push(e);}
   }}
 
+// The ground a player stands on (surroundings.js's street surface: road-surface.js over the old square and the patches).
+let surface = null;
+function groundAt(x, s) {
+  if (!surface) {
+    const District = require(path.join(ROOT, 'district.js')), RS = require(path.join(ROOT, 'road-surface.js')), CT = require(path.join(ROOT, 'city-textures.js'));
+    for (const f of ['bridges-data.js', 'akerselva-data.js', 'holmenkollen-data.js']) require(path.join(ROOT, f));
+    const D = window.SURROUNDINGS, districts = window.DISTRICTS.map(d => District.decode(d));
+    const b = Buffer.from(D.terrain.dm, 'base64'), raw = new Int16Array(b.buffer, b.byteOffset, b.length / 2), h = new Float32Array(raw.length);for (let i = 0; i < raw.length; i++) h[i] = raw[i] / 10;
+    const W = RS.world({square: {h, n: D.terrain.n, half: D.terrain.half, step: D.terrain.step, roads: D.roads}, districts, DZ: District});
+    surface = RS.create({...W, bridges: RS.bridgesOf(window.BRIDGES, {kayak: window.AKERSELVA}), slabsAt: (x2, s2) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika'].includes(CT.zoneAt(x2, s2))});
+  }
+  return surface.height(x, s);
+}
+// Can a player stand at a graffiti wall and paint ([x, s] the middle of its foot, yaw the way it faces, width)? Its foot is
+// set (game-graffiti.js) at the lowest ground of its ends and middle: the ground along the foot and up to 2.4 m in front must
+// be within 0.6 m of that (the prompt needs the feet within 1.5 m), and the front free of buildings and the river.
+const STAND = {rise: .6, front: [.4, 1, 1.6, 2.4]};
+function wallStands(x, s, yaw, width, Wd) {
+  const ux = Math.cos(yaw), us = -Math.sin(yaw), nx = Math.sin(yaw), ns = Math.cos(yaw), g = (t, o) => groundAt(x + ux * t + nx * o, s + us * t + ns * o);
+  const y0 = Math.min(g(-width / 2, 0), g(width / 2, 0), g(0, 0));
+  for (let t = -width / 2; t <= width / 2 + 1e-6; t += width / 8) for (const o of [0, ...STAND.front]) {
+    if (Math.abs(g(t, o) - y0) > STAND.rise) return false;
+    if (o && Math.abs(t) < width / 2 - .5) {const p = [x + ux * t + nx * o, s + us * t + ns * o];if (Wd.inBuilding(p) || Wd.inWater(p, .3)) return false;}
+  }
+  for (let t = -width / 2 + .5; t <= width / 2 - .5 + 1e-6; t += 1) if (Wd.inBuilding([x + ux * t + nx * 2.9, s + us * t + ns * 2.9])) return false;// (room to step back)
+  return true;
+}
+// Where the paint prompt of a wall [name, x, s, yaw, width] shows (game-graffiti.js prompt): 0.2-3.2 m in front, along its width.
+function inFront(row, p) {const [, x, s, yaw, w] = row, dx = p[0] - x, ds = p[1] - s, out = dx * Math.sin(yaw) + ds * Math.cos(yaw), along = dx * Math.cos(yaw) - ds * Math.sin(yaw);return out > .2 && out < 3.2 && Math.abs(along) < w / 2 + .3;}
+// Two walls' prompt areas must not overlap (else the first wall in the list always wins there).
+function apart(a, b) {
+  for (const [r, q] of [[a, b], [b, a]]) {const [, x, s, yaw, w] = r, ux = Math.cos(yaw), us = -Math.sin(yaw), nx = Math.sin(yaw), ns = Math.cos(yaw);
+    for (let t = -w / 2 - .3; t <= w / 2 + .3; t += .5) for (let o = .2; o <= 3.2; o += .5) if (inFront(q, [x + ux * t + nx * o, s + us * t + ns * o])) return false;}
+  return true;
+}
+
 function plan() {
   const Wd = world();
   // ---------- The parade route: Karl Johans gate, east to west, then across Slottsplassen to the palace ----------
@@ -80,15 +116,22 @@ function plan() {
   // ---------- Graffiti: the walls along Brenneriveien by Blå (Brenneriveien 9C), the street-art street by Akerselva ----------
   const BLAA = [-1350, 1795], graffiti = [], used = [];
   const names = ['Brenneriveien – the long wall', 'Brenneriveien – by Blå', 'Brenneriveien – the corner'];
+  // The wall: as long as the building edge allows round the found point (at most 9 m), its middle where the room is.
+  const placeOf = w => {const width = Math.min(9, Math.max(5, Math.min(w.L - 1, 9))), k = Math.max(width / 2 + .4, Math.min(w.L - width / 2 - .4, w.k));
+    return {width, k, mid: [w.a[0] + w.u[0] * k + w.n[0] * .06, w.a[1] + w.u[1] * k + w.n[1] * .06], yaw: w.yaw};};
+  // A wall stays where it is when a player can stand at it (issue #303: the long wall stood on a 4 m slope, the corner where the
+  // ground in front rose 1 m a metre); the strokes on the server are kept per wall, in the wall's own coordinates.
+  const old = (() => {try {return require(OUT).graffiti || [];} catch {return [];}})();
   for (let i = 0; i < 3; i++) {
-    let w = null;for (const len of [12, 10, 8, 7]) {try {w = wall(Wd, BLAA, {r: 70, len, out: .06, avoid: used});break;} catch {w = null;}}
-    if (!w) break;
-    // The wall: as long as the building edge allows round the found point (at most 9 m), its middle where the room is.
-    const width = Math.min(9, Math.max(5, Math.min(w.L - 1, 9)));let k = Math.max(width / 2 + .4, Math.min(w.L - width / 2 - .4, w.k));
-    const mid = [w.a[0] + w.u[0] * k + w.n[0] * .06, w.a[1] + w.u[1] * k + w.n[1] * .06];
-    graffiti.push([names[i], r2(mid[0]), r2(mid[1]), r2(w.yaw), r1(width), 3.2]);
-    for (let e = -width / 2 - 2; e <= width / 2 + 2; e += 1) used.push([w.a[0] + w.u[0] * (k + e), w.a[1] + w.u[1] * (k + e)]);
+    const o = old[i];
+    if (o && o[0] === names[i] && wallStands(o[1], o[2], o[3], o[4], Wd) && graffiti.every(q => apart(q, o))) {graffiti.push(o);markUsed(o);continue;}
+    let w = null;for (const len of [12, 10, 8, 7]) {try {w = wall(Wd, BLAA, {r: 70, len, out: .06, avoid: [...used, ...old.slice(i + 1).filter(Boolean).flatMap(footOf)], ok: c => {const P = placeOf(c), row = ['', P.mid[0], P.mid[1], P.yaw, P.width];return [...graffiti, ...old.slice(i + 1).filter(Boolean)].every(q => apart(q, row)) && wallStands(P.mid[0], P.mid[1], P.yaw, P.width, Wd);}});break;} catch {w = null;}}
+    if (!w) throw new Error('no wall to paint on for ' + names[i]);
+    const P = placeOf(w), row = [names[i], r2(P.mid[0]), r2(P.mid[1]), r2(P.yaw), r1(P.width), 3.2];
+    graffiti.push(row);markUsed(row);
   }
+  function footOf([, x, s, yaw, width]) {const ux = Math.cos(yaw), us = -Math.sin(yaw), out = [];for (let e = -width / 2 - 2; e <= width / 2 + 2; e += 1) out.push([x + ux * e, s + us * e]);return out;}
+  function markUsed(row) {used.push(...footOf(row));}
   return {graffiti, route, hw, flags, crowd, stands, busk, palace: [r1(palace[0]), r1(palace[1])], length: Math.round(total), eger: [r1(eger[0]), r1(eger[1])]};
 }
 
@@ -103,4 +146,4 @@ if (require.main === module) {
   console.log(`route ${out.length} m (${out.route.length / 2} points), ${out.flags.length / 2} flags, ${out.crowd.length / 2} watchers, ${out.stands.length} stands, ${out.graffiti.length} walls, ${text.length} bytes, ${(Date.now() - t0) / 1000} s`);
   console.log('graffiti', JSON.stringify(out.graffiti));console.log('stands', JSON.stringify(out.stands));console.log('busk', out.busk, 'eger', out.eger, 'palace', out.palace);
 }
-module.exports = {plan};
+module.exports = {plan, groundAt, wallStands, apart, STAND};

@@ -113,7 +113,7 @@ function spread(Wd, c, n, {R = 60, gap = 6, seed = 1, test = () => true, ...opt}
 }
 // A wall for a poster: the nearest building edge (old square or a patch) at least len long, with free pavement in front
 // (1 m and 2 m out), not by a street door. -> [x, s, yaw] with the poster 8 cm out from the wall, facing out.
-function wall(Wd, [x, s], {r = 60, len = 4, out = .08, avoid = []} = {}) {
+function wall(Wd, [x, s], {r = 60, len = 4, out = .08, avoid = [], ok = null} = {}) {// (ok(candidate): an extra test, e.g. the ground in front)
   let best = null;
   for (const b of Wd.bldg) {
     if (b.box.x1 < x - r || b.box.x0 > x + r || b.box.s1 < s - r || b.box.s0 > s + r) continue;
@@ -129,7 +129,8 @@ function wall(Wd, [x, s], {r = 60, len = 4, out = .08, avoid = []} = {}) {
         if (Wd.roadEdge(o1).d < .3) continue;
         const bad = Wd.why(o1, {r: .2, building: -1});if (bad && bad !== 'building') continue;
         if (Wd.doors.some(q => Wd.dist(q, p) < 3.5) || Wd.placeDoors.some(q => Wd.dist(q, p) < 4.5) || avoid.some(q => Wd.dist(q, p) < 3)) continue;
-        best = {d, p: [p[0] + n[0] * out, p[1] + n[1] * out], yaw: Math.atan2(n[0], n[1]), u, n, L, k, a};
+        const cand = {d, p: [p[0] + n[0] * out, p[1] + n[1] * out], yaw: Math.atan2(n[0], n[1]), u, n, L, k, a};if (ok && !ok(cand)) continue;
+        best = cand;
       }
     }
   }
