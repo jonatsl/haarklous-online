@@ -92,6 +92,13 @@
     {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
     {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 25 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
     {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
+    // Winter sports in the north (issue #251).
+    {id: 'tryvann', icon: '🚡', name: 'Tryvann', how: 'Ride a lift up at Tryvann winter park and ski down to a lift again (snow from November to March).', kr: 50, test: f => !!f.records.marks?.tryvann},
+    {id: 'korketrekkeren', icon: '🛷', name: 'Korketrekkeren', how: 'Ride a toboggan down Korketrekkeren from Frognerseteren to Midtstuen.', kr: 50, test: f => !!f.records.marks?.korketrekkeren},
+    {id: 'korketrekkeren-fast', icon: '💨', name: 'Corkscrew rocket', how: 'Ride Korketrekkeren in 4 minutes or less.', kr: 150, test: f => !!f.records.marks?.['korketrekkeren-fast']},
+    {id: 'xc-round', icon: '🎿', name: 'On the lit track', how: 'Ski a whole marked round in Nordmarka (cross-country, or roller skis in summer).', kr: 50, test: f => !!f.records.marks?.['xc-round']},
+    {id: 'biathlon', icon: '🎯', name: 'Biathlete', how: 'Finish a biathlon sprint at Holmenkollen (3 laps, prone and standing).', kr: 100, test: f => !!f.records.marks?.biathlon},
+    {id: 'biathlon-clean', icon: '🥇', name: 'Clean shooting', how: 'Finish a biathlon sprint with all 10 targets hit.', kr: 250, test: f => !!f.records.marks?.['biathlon-clean']},
     // Ice skating, ice hockey and badminton (issue #227).
     {id: 'skater', icon: '⛸️', name: 'On thin blades', how: 'Skate 1 km in all on the ice rinks and frozen ponds (□ at the hut by a rink puts on skates).', kr: 50, test: f => !!f.records.marks?.skater},
     {id: 'pond-skate', icon: '❄️', name: 'Pond skater', how: 'Skate on a frozen pond or dam (Frognerdammen, Trollvann …) when the weather allows it.', kr: 50, test: f => !!f.records.marks?.['pond-skate']},
