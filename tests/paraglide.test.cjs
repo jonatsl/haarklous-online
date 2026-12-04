@@ -88,3 +88,67 @@ test('the places: the launch at the Grefsenkollen viewpoint, the landing field o
   assert.ok(d / 230 < PG.P.trim / PG.P.sinkTrim, `${d.toFixed(0)} m with about 230 m to lose: within the glide`);
   for (const t of PG.THERMALS) assert.ok(t.r >= 30 && t.w > 1 && t.w < 3 && t.name, t.name);
 });
+
+// Issue #302: every take-off ended in "you flew into a roof": the young spruces under the Grefsenkollen rock stood in the first
+// metres of the flight (and a boulder on the launch mat). The real ground, trees and houses of the Grefsenkollen patch: the run
+// and the first seconds in the air stay in the cleared lane and hit nothing: straight out or on the speed bar in calm air and
+// in a breeze up to 4 m/s from any side; a gentle turn (weight shift) at once in calm air. (A hard turn on the brakes at once,
+// or a turn into a breeze, can still meet the real forest beside the lane: the soft crash in the trees, as it should be.)
+// Nothing the game builds stands in the lane, and the young spruces of before (no lane) are hit.
+test('the take-off at Grefsenkollen is clear: the real ground, trees and houses (issue #302)', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  global.window = globalThis;if (!global.atob) global.atob = s => Buffer.from(s, 'base64').toString('binary');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const f of [...html.matchAll(/<script src="([^"]+-data\.js)"><\/script>/g)].map(m => m[1])) {const src = fs.readFileSync(path.join(root, f), 'utf8');if (/window\.(DISTRICTS|GREFSEN)\b/.test(src)) require(path.join(root, f));}
+  const District = require(path.join(root, 'district.js')), GG = require(path.join(root, 'game-grefsen.js'));
+  const g = window.DISTRICTS.map(District.decode).find(d => d.name === 'grefsen'), L = PG.LAUNCH, lane = GG.LAUNCH_LANE;
+  assert.deepEqual([lane.x, lane.s, lane.heading], [L.x, L.s, L.heading], 'the lane starts at the launch and points the same way');
+  // The flight in the local frame (x east, s south): the glider's z is s; yaw 0 faces -s (north), so the heading h is yaw -h.
+  const ground = (x, s) => District.height(g, x, s);
+  const young = GG.youngSpruces(), oldYoung = GG.youngSpruces(() => false, [], false), rocks = GG.boulders();
+  // The forest's spruces near the launch with the height the game gives them (cut down in the photo's view, none in the lane).
+  const F = GG.forest(window.GREFSEN.forest), V = GG.VIEW, eye = ground(V.x, V.s) + 2.8, forest = [];
+  for (let j = 0; j < F.ns; j++) for (let i = 0; i < F.nx; i++) for (const t of GG.cellTrees(F, i, j)) {
+    if (Math.hypot(t.x - L.x, t.s - L.s) > 160) continue;const h = GG.treeHeight(t, ground(t.x, t.s), eye);if (h) forest.push({x: t.x, s: t.s, h});
+  }
+  // (a trunk: r 0.25 m, from the ground to its top; the glider's band is 0.2–1.6 m over its feet, the world radius 0.18 m)
+  const hitTree = (list, x, s, y) => list.find(t => {const gy = ground(t.x, t.s);return Math.hypot(x - t.x, s - t.s) < .25 + .18 && y + .2 < gy + t.h && y + 1.6 > gy - .3;});
+  const houses = g.buildings.filter(b => b.ring.some(p => Math.hypot(p[0] - L.x, p[1] - L.s) < 250));
+  const inRing = (x, s, r) => {let c = false;for (let i = 0, j = r.length - 1; i < r.length; j = i++) {const a = r[i], b = r[j];if ((a[1] > s) !== (b[1] > s) && x < (b[0] - a[0]) * (s - a[1]) / (b[1] - a[1]) + a[0]) c = !c;}return c;};
+  function takeOff(wind, inp, list) {
+    const G = new PG.Glider({x: L.x, y: ground(L.x, L.s), z: L.s, yaw: -L.heading * Math.PI / 180});
+    const env = {ground: (x, z) => ground(x, z), wind, lift: () => 0, blocked: () => false, canopy: () => 0};
+    G.start();let t = 0, t0 = 0, hit = null, out = null, low = 0;
+    while (t < 20 && !hit) {
+      const ev = G.update(1 / 30, G.state === 'fly' && G.t - t0 < 2 ? inp : {}, env);t += 1 / 30;if (G.state !== 'fly') t0 = G.t;
+      if (ev === 'land' || ev === 'crash') {hit = `${ev} after ${t.toFixed(1)} s`;break;}
+      if (G.agl > 30) break;
+      low++;const x = G.pos.x, s = G.pos.z;
+      if (!out && G.agl < 6 && !GG.inLaunchLane(x, s, -1)) out = `left the lane at ${Math.hypot(x - L.x, s - L.s).toFixed(0)} m, ${G.agl.toFixed(1)} m up`;
+      const tr = hitTree(list, x, s, G.pos.y);if (tr) hit = `a ${tr.h.toFixed(1)} m spruce ${Math.hypot(x - L.x, s - L.s).toFixed(1)} m out`;
+      if (G.state === 'fly' && houses.some(b => inRing(x, s, b.ring) && G.pos.y < ground(x, s) + (b.h || 9) + 1)) hit = 'a house';
+    }
+    return {hit, out, low, state: G.state};
+  }
+  const winds = [{x: 0, z: 0}];for (let k = 0; k < 8; k++) {const a = k * Math.PI / 4;winds.push({x: Math.sin(a) * 4, z: Math.cos(a) * 4}, {x: Math.sin(a) * 2, z: Math.cos(a) * 2});}
+  // (a turn or the speed bar in the first 2 s in the air, then straight on)
+  const calm = winds[0], cases = [...winds.flatMap(w => [[w, {}], [w, {bar: 1}]]), [calm, {shift: 1}], [calm, {shift: -1}]];
+  for (const [wind, inp] of cases) {
+    const r = takeOff(wind, inp, [...young, ...forest, ...rocks.map(b => ({x: b.x, s: b.s, h: b.sz}))]);
+    const what = `wind ${JSON.stringify(wind)}, ${JSON.stringify(inp)}`;
+    assert.equal(r.hit, null, `${what}: ${r.hit}`);assert.equal(r.out, null, `${what}: ${r.out}`);assert.ok(r.low > 30, `${what}: the run and the take-off were looked at`);
+  }
+  // Nothing the game builds stands in the lane (the young spruces, the boulders; forest trees: keep() leaves the lane out).
+  assert.ok(forest.length > 100, `${forest.length} spruces near the launch`);
+  assert.ok(young.length > 80 && !young.some(t => GG.inLaunchLane(t.x, t.s, .5)), 'no young spruce in the lane');
+  assert.ok(!rocks.some(b => GG.inLaunchLane(b.x, b.s, b.sz)), 'no boulder in the lane');
+  // Before the fix (no lane), a straight take-off in calm air ran into a young spruce.
+  assert.match(takeOff({x: 0, z: 0}, {}, oldYoung).hit || '', /spruce/, 'the old trees stood in the way');
+});
+
+test('a crash says what you hit: a roof, or the trees (issue #302)', () => {
+  for (const [said, why] of [[true, 'building'], ['building', 'building'], ['trees', 'trees']]) {
+    const g = airborne(30), r = fly(g, {...flat(), blocked: () => said}, {}, 2);
+    assert.equal(r.ev, 'crash');assert.equal(g.why, why);
+  }
+});

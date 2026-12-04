@@ -180,7 +180,7 @@
         else if (c.link > 0) html += `<div style="margin:4px auto;width:200px;height:4px;background:rgba(255,255,255,.25)"><i style="display:block;height:4px;width:${(1 - c.link) * 100}%;background:#ff4fa3"></i></div>`;
       }
       if (pop && pop.t > 0) html += `<div style="font-size:${pop.big ? 30 : 22}px;color:${pop.bad ? '#ff7070' : '#7CFC8A'}">${pop.text}</div>`;
-      if (inPark && !c) html += `<div style="font-size:12px;opacity:.85">${inPark.name} · best here ${fmtN(saved.best[inPark.id] || 0)}</div>`;
+      if (inPark && !c) html += `<div style="font-size:12px;opacity:.85">${inPark.name} · best here ${fmtN(saved.best[inPark.id] || 0)}</div><div style="font-size:12px;opacity:.75;font-weight:400">${HINT}</div>`;
       if (html !== hudKey) {hudKey = html;hud.innerHTML = html;}
       hud.hidden = !html;
     }
@@ -190,12 +190,17 @@
       pop = {t: 2, text: `+${fmtN(r.banked)}${r.banked > old && old ? ' · new best here!' : ''}`, big: r.banked >= 2000};audio.sfx(r.banked >= 2000 ? 'cheer' : 'ding', {gain: .6});
       if (ctx.markBadge) {if (r.banked >= 2000) ctx.markBadge('skate-combo');if (r.banked >= 10000) ctx.markBadge('skate-big');if (parks.every(p => saved.best[p.id])) ctx.markBadge('skate-parks');}
     }
-    let lastFell = false;
+    // The trick buttons (issue #302: the ride's notice named only the ollie): a line under the park's name, and a notice the
+    // first time you roll into a park on a ride. Controller names; the page shows key names to a keyboard player.
+    const HINT = '✕ ollie · in the air: tap or hold R1 / L1 spin, △ kickflip, ○ heelflip · rolling: hold ○ manual · land on a rail or ledge: grind';
+    let lastFell = false, toldPark = null;
     function tick(dt, camera, riding) {
       const cx = camera.position.x, cz = camera.position.z;
       for (const p of parks) {const d = Math.hypot(cx - p.w.x, cz - p.w.z);if (!p.built && d < NEAR) build(p);else if (p.built && d > FAR) drop(p);}
       if (!riding) {if (S.combo || G) {SK.bail(S);G = null;}inPark = null;hud.hidden = true;hudKey = '';return;}
       const b = riding;inPark = parkAt(b.x, b.z);
+      if (inPark && inPark !== toldPark && ctx.notice) ctx.notice(`🛹 ${inPark.name}: tricks! ✕ ollie · in the air: tap R1 / L1 for a 180 spin (hold: 360), △ kickflip, ○ heelflip · rolling: hold ○ for a manual (left stick ↑↓ balance) · land on a rail or a ledge to grind (left stick ←→ balance) · the next trick within 1.5 s of landing makes a combo`, 10);
+      if (inPark) toldPark = inPark;
       if (b.fell && !lastFell) {pop = {t: 1.6, text: S.combo ? 'Combo lost' : 'Bail', bad: true};SK.bail(S);G = null;}lastFell = !!b.fell;
       const r = SK.tick(S, dt);if (r) bank(r);
       if (pop) pop.t -= dt;renderHud();
@@ -207,7 +212,8 @@
       const s = document.createElement('span');s.className = 'skate-legend';s.innerHTML = '<i class="lg" style="background:#ff4fa3"></i>Skate parks: 🛹 ramps, rails and ledges for pennyboard tricks';box.insertBefore(s, box.querySelector('small'));
     }
     const poi = () => {legend();return parks.map(p => ({x: p.c[0], s: p.c[1], color: '#ff4fa3', label: `${p.name} (skate park${saved.best[p.id] ? `, best combo ${fmtN(saved.best[p.id])}` : ''})`, glyph: '🛹'}));};
-    const boardSpots = () => parks.map(p => {const q = SK.boardSpot(p), l = p.toL(q.a, q.b), w = toWorld(l[0], l[1]);return {x: w.x, z: w.z, yaw: Math.atan2(-p.u[0], -p.u[1])};});
+    // (facing along +a, the run-up: a world yaw from two world points)
+    const boardSpots = () => parks.map(p => {const q = SK.boardSpot(p), l = p.toL(q.a, q.b), w = toWorld(l[0], l[1]), l2 = p.toL(q.a + 1, q.b), w2 = toWorld(l2[0], l2[1]);return {x: w.x, z: w.z, yaw: Math.atan2(-(w2.x - w.x), -(w2.z - w.z))};});
     return {tricks: {before, after, visual}, surfaceAt, tick, poi, boardSpots, parks, S, get saved() {return saved;}, parkAt,
       debug: {build, drop, grind: () => G, lines: p => p.built ? p.built.lines : []}};
   }

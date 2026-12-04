@@ -13,7 +13,8 @@
  *   Paraglide.Glider({x, y, z, yaw}) -> {state 'stand' | 'run' | 'fly' | 'landed' | 'crashed', pos, vel, yaw, V (air speed),
  *     bank, inflate 0..1, agl, landing ('soft' | 'hard'), why ('building' | 'trees'), flareT, start(), update(dt, inp, env) -> event}
  *     inp: {shift -1..1 (weight shift), bl, br 0..1 (left / right brake), bar 0..1 (speed bar), flare (both brakes, all the way),
- *     abort}; env: {ground(x, z), wind {x, z} (world m/s), lift(x, y, z) m/s, blocked(x, y, z) -> bool, canopy(x, z) -> m (trees)}
+ *     abort}; env: {ground(x, z), wind {x, z} (world m/s), lift(x, y, z) m/s, blocked(x, y, z) -> false | true | 'trees',
+ *     canopy(x, z) -> m (trees)}
  *     events: 'run', 'inflate', 'takeoff', 'land', 'crash', 'abort'. World frame: yaw 0 faces -z (like the player's).
  *   Paraglide.score(d) -> points for a landing d metres from the target (100 at the cross, 0 from 30 m)
  *   Paraglide.netPack(g) / netRead(a): the wing for the others in the lobby (st.sl.pg = [yaw, bank, state, inflate])
@@ -112,7 +113,9 @@
       this.pos.x += this.vel.x * dt;this.pos.y += this.vel.y * dt;this.pos.z += this.vel.z * dt;this.dist += Math.hypot(this.pos.x - ox, this.pos.z - oz);
       const g = env.ground(this.pos.x, this.pos.z);this.agl = this.pos.y - g;this.maxAgl = Math.max(this.maxAgl, this.agl);
       // a building or the trees: a soft crash (you are put down beside it)
-      if (env.blocked && env.blocked(this.pos.x, this.pos.y, this.pos.z)) {this.state = 'crashed';this.why = 'building';return 'crash';}
+      // (env.blocked may say what it was: 'trees' for a trunk, anything else is a building)
+      const hit = env.blocked && env.blocked(this.pos.x, this.pos.y, this.pos.z);
+      if (hit) {this.state = 'crashed';this.why = hit === 'trees' ? 'trees' : 'building';return 'crash';}
       const top = env.canopy ? env.canopy(this.pos.x, this.pos.z) : 0;
       if (top > 0 && this.agl < top - 1) {this.state = 'crashed';this.why = 'trees';this.pos.y = g;return 'crash';}
       if (this.agl <= 0) {

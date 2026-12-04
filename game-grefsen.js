@@ -16,7 +16,8 @@
  * GameGrefsen.prepare(DISTRICTS) (before Surroundings.create)
  * GameGrefsen.create({T, lib, world, nightLights}) -> {obstacles, floors, poi, update(camera, lights), solids(pos), atTop(x, z),
  *   photoAt (world point for the photo hunt), view {x, y, z, yaw} (where the photo was taken, world), stats()}
- * Pure (Node-tested, tests/grefsen.test.cjs): VIEW, forest(raw), isForest, cellTrees, bearing, blocksView, wingRects, DECK.
+ * Pure (Node-tested, tests/grefsen.test.cjs): VIEW, forest(raw), isForest, cellTrees, bearing, blocksView, wingRects, DECK;
+ *   LAUNCH_LANE, inLaunchLane(x, s, pad), treeHeight(t, g, eye), youngSpruces(onWay, keepOut), boulders() (tests/paraglide.test.cjs: the cleared take-off).
  * Local frame: metres east (x) and south (s) of Haarklous plass 17A; bearings in degrees from north (north = -s).
  */
 (function (root, factory) {
@@ -66,6 +67,52 @@
     const d = Math.hypot(x - v.x, s - v.s);if (d < VIEW_CLEAR.around) return true;if (d > VIEW_CLEAR.reach) return false;
     const b = bearing(v.x, v.s, x, s);
     return b > VIEW_CLEAR.from && b < VIEW_CLEAR.to && top > eyeY - d * Math.tan(crownAt(b) * RAD);
+  }
+  // The viewpoint's rock: its middle 2.5 m left of the spot (the rock fills the photo's lower left, on the right the slope falls away).
+  const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 5.6};
+  // The paragliding take-off (paraglide.js LAUNCH, issue #302): the launch mat and a cleared lane down the slope in the flight
+  // direction (a real launch is a cleared slope). No tree and no boulder stands in it: the young spruces under the rock stood in
+  // the first metres of every flight, and every take-off ended in them. back: the mat behind the launch; w0 metres each side at
+  // the launch, then a fan (left / right: degrees off the heading; wider on the left, the way to Storo) to len metres out,
+  // where you are well above the crowns.
+  const LAUNCH_LANE = {x: 1305.6, s: -2249.1, heading: 248, back: 7, len: 80, w0: 6, left: 24, right: 12};
+  function inLaunchLane(x, s, pad = 0, L = LAUNCH_LANE) {
+    const h = L.heading * RAD, dx = x - L.x, ds = s - L.s, a = dx * Math.sin(h) - ds * Math.cos(h), right = dx * Math.cos(h) + ds * Math.sin(h);
+    if (a < -L.back - pad || a > L.len + pad) return false;
+    const out = Math.max(0, a), w = L.w0 + out * Math.tan((right > 0 ? L.right : L.left) * RAD);
+    return Math.abs(right) < w + pad;
+  }
+  // The height a forest spruce t ({x, s, h}) keeps (0: left out), its foot at g, the eye at the viewpoint at eye: none in the launch
+  // lane; in the photo's view cut down to its crown line under the eye; when that leaves less than 1.2 m a low young spruce
+  // (2.4–4.8 m, a dark band over the snow as in the photo) within 90 m, or left out.
+  function treeHeight(t, g, eye) {
+    if (inLaunchLane(t.x, t.s, 1.5)) return 0;// (the paragliding launch lane, issue #302)
+    if (!blocksView(t.x, t.s, g + t.h, eye)) return t.h;
+    const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return 0;
+    const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;
+    if (room >= 1.2) return Math.min(t.h, room);
+    return d > 90 ? 0 : 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);
+  }
+  // The young spruces on the steep slope just under the viewpoint (the photo's dark band of low trees over the snow): 1.6–3.4 m,
+  // 7–55 m out in the view's wedge, never on a way (onWay(x, s)), in a keep-out circle [x, s, r] or in the launch lane.
+  function youngSpruces(onWay = () => false, keepOut = [], lane = true) {
+    const young = [];
+    for (let k = 0; k < 500 && young.length < 110; k++) {
+      const b = (VIEW_CLEAR.left - 4 + 80 * hash3(k, 1, 51)) * RAD, d = 7 + 48 * Math.sqrt(hash3(k, 2, 52)), x = VIEW.x + Math.sin(b) * d, s = VIEW.s - Math.cos(b) * d;
+      if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r) || (lane && inLaunchLane(x, s, 1))) continue;
+      young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
+    }
+    return young;
+  }
+  // The boulders round the rock's edge (solids): none in front of the view, none in the launch lane.
+  function boulders() {
+    const out = [];
+    for (let q = 0; q < 7; q++) {
+      const a = hash(q * 3 + 5) * 2 * Math.PI, off = Math.abs(((a / RAD + 90 - VIEW.heading) % 360 + 540) % 360 - 180);if (off < 70) continue;// not in front of the view
+      const r = RC.r + 1 + hash(q * 3 + 6) * 5, x = RC.x + Math.cos(a) * r, s = RC.s + Math.sin(a) * r, sz = .7 + hash(q * 3 + 7) * 1.1;
+      if (!inLaunchLane(x, s, sz * 1.4 + .5)) out.push({a, x, s, sz});
+    }
+    return out;
   }
   const wingRects = () => WINGS.map(w => ({...w, n: [-w.u[1], w.u[0]]}));
   const deckAt = (a, b) => [DECK.o[0] + DECK.u[0] * a + DECK.n[0] * b, DECK.o[1] + DECK.u[1] * a + DECK.n[1] * b];
@@ -254,7 +301,6 @@
     const rockMat = std({map: rockTex, roughness: .95});
     // The rock: a small knob (1.6 m over the slope at the photo's spot), so the slope right below it is out of sight and the
     // houses of Grefsen show over its edge, as in the photo (where it is a small dark wedge in the corner).
-    const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 5.6};// (its middle 2.5 m left of the spot: the rock fills the photo's lower left, on the right the slope falls away)
     const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + 2 * Math.pow(1 - d * d, .55) + .14 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
     const rockY = (x, s) => yAt(x, s) + rockLift(x, s);
     {
@@ -262,10 +308,8 @@
       for (let k = 0; k < NR; k++) for (let j = 0; j < NA; j++) {const a0 = j / NA * 2 * Math.PI, a1 = (j + 1) / NA * 2 * Math.PI;if (k === 0) B.tri(P(0, 0), P(1, a1), P(1, a0), [0, 0], [1, 1], [1, 0]);else B.quad(P(k, a0), P(k + 1, a0), P(k + 1, a1), P(k, a1));}
       add(near, B.geo(), rockMat, 'Grefsenkollen viewpoint (rock)');
       // A few boulders round the edge (solids).
-      for (let q = 0; q < 7; q++) {
-        const a = hash(q * 3 + 5) * 2 * Math.PI, off = Math.abs(((a / RAD + 90 - VIEW.heading) % 360 + 540) % 360 - 180);if (off < 70) continue;// not in front of the view
-        const r = RC.r + 1 + hash(q * 3 + 6) * 5, x = RC.x + Math.cos(a) * r, s = RC.s + Math.sin(a) * r, sz = .7 + hash(q * 3 + 7) * 1.1, y = yAt(x, s);
-        const g = new T.DodecahedronGeometry(sz, 0);g.scale(1.3, .62, 1);g.rotateY(a);g.translate(x, y + sz * .25, s);add(near, g, rockMat, 'Boulder');
+      for (const {a, x, s, sz} of boulders()) {
+        const y = yAt(x, s), g = new T.DodecahedronGeometry(sz, 0);g.scale(1.3, .62, 1);g.rotateY(a);g.translate(x, y + sz * .25, s);add(near, g, rockMat, 'Boulder');
         rectObstacle(x, s, 1, 0, sz * 1.1, sz * 1.1, y - .3, y + sz * .8, 'rock');keepOut.push([x, s, sz + 2]);
       }
       floors.push({name: 'Grefsenkollen viewpoint', points: [...Array(16)].map((_, i) => toW(RC.x + Math.cos(i / 16 * 2 * Math.PI) * RC.r * .97, RC.s + Math.sin(i / 16 * 2 * Math.PI) * RC.r * .97)),
@@ -354,12 +398,7 @@
     // within 90 m or left out.
     const keep = t => {
       for (const [x, s, r] of keepOut) if (Math.abs(t.x - x) < r && Math.abs(t.s - s) < r && Math.hypot(t.x - x, t.s - s) < r) return false;
-      const g = yNat(t.x, t.s);if (!blocksView(t.x, t.s, g + t.h, eye)) return true;
-      const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return false;
-      const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;
-      if (room >= 1.2) {t.h = Math.min(t.h, room);return true;}
-      // On the steep slope just under the rock: low young spruces (2.4–4.8 m), a dark band over the snow as in the photo.
-      if (d > 90) return false;t.h = 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);return true;
+      const h = treeHeight(t, yNat(t.x, t.s), eye);if (!h) return false;t.h = h;return true;
     };
     // The trees themselves come from the shared tree library (tree-models.js, issue #229): Norway spruces (a few pines and birches
     // at the forest's edges), full models within 60 m, impostors to DETAIL_R (every tree), beyond it one impostor a cell (its first
@@ -372,15 +411,11 @@
     };
     // Young spruces on the steep slope just under the viewpoint (the forest map has open rock there; the photo shows a dark band of
     // low trees over the snow, the houses seen over them): 1.6–3.4 m, 7–55 m out in the view's wedge, never on a path or road.
-    const young = [];
+    let young;
     {
       const ways = ((world.districts.find(d => d.name === 'grefsen') || {}).roads || []).filter(r => r.p.some((v, i) => i % 2 === 0 && Math.hypot(v - VIEW.x, r.p[i + 1] - VIEW.s) < 90));
       const onWay = (x, s) => ways.some(r => {for (let i = 0; i + 3 < r.p.length; i += 2) {const ax = r.p[i], as = r.p[i + 1], bx = r.p[i + 2] - ax, bs = r.p[i + 3] - as, L2 = bx * bx + bs * bs || 1, t = Math.max(0, Math.min(1, ((x - ax) * bx + (s - as) * bs) / L2));if (Math.hypot(ax + bx * t - x, as + bs * t - s) < (r.w || 3) / 2 + 1.5) return true;}return false;});
-      for (let k = 0; k < 500 && young.length < 110; k++) {
-        const b = (VIEW_CLEAR.left - 4 + 80 * hash3(k, 1, 51)) * RAD, d = 7 + 48 * Math.sqrt(hash3(k, 2, 52)), x = VIEW.x + Math.sin(b) * d, s = VIEW.s - Math.cos(b) * d;
-        if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r)) continue;
-        young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
-      }
+      young = youngSpruces(onWay, keepOut);
     }
     // (the young spruces: model 3, the young spruce)
     const youngRecs = young.map(t => TK.rec(t.x, yNat(t.x, t.s) - .1, t.s, t.h, 'spruce', 3));
@@ -506,5 +541,5 @@
     return {group: near, far: farG, obstacles, floors, poi, update, solids, atTop, stats, deckY, eye,
       photoAt: {...toW(rc[0], rc[1]), y: eaves + 1}, view: {...viewW, y: eye, yaw: Math.atan2(-(viewAim.x - viewW.x), -(viewAim.z - viewW.z))}};
   }
-  return {VIEW, WINGS, DECK, DETAIL_R, forest, isForest, cellSet, cellTrees, bearing, blocksView, wingRects, prepare, create};
+  return {VIEW, WINGS, DECK, DETAIL_R, LAUNCH_LANE, RC, forest, isForest, cellSet, cellTrees, bearing, blocksView, inLaunchLane, treeHeight, youngSpruces, boulders, wingRects, prepare, create};
 });

@@ -3171,7 +3171,8 @@
     if (window.GameCaches && window.Geocache && window.CACHES) {caches = window.GameCaches.create({...base, peers: gamesPeers, myName: () => mp ? mp.net.name : 'You'});if (caches) street.push(caches);}
     if (window.GameParaglide && window.Paraglide) {
       glide = window.GameParaglide.create({...base, startMinigame: g => startMinigame(g), clip: (n, f) => setClip(n, f), wind: () => weatherWind, light: () => light.state, groundAt: (x, z) => groundAt(x, z),
-        hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1), safe: (x, z) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: heightAt(x, z), maxDistance: 14}),
+        // (what it was: a trunk of the hill's forest near you is a moving solid of kind 'tree', issue #302)
+        hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1) && ((walkWorld.moving || []).some(o => o.kind === 'tree' && o.maxY > y0 && o.minY < y1 && x > o.bounds.minX - 1 && x < o.bounds.maxX + 1 && z > o.bounds.minZ - 1 && z < o.bounds.maxZ + 1) ? 'trees' : 'building'), safe: (x, z) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: heightAt(x, z), maxDistance: 14}),
         greenery: (x, z) => world.greenery ? world.greenery(x, z) : 0, slot: () => mySeat(), sens: () => sensitivity});
       if (glide) street.push(glide);
     }
