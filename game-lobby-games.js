@@ -35,7 +35,7 @@
     const group = new T.Group();group.name = 'Lobby games';scene.add(group);
     // two entries on the job boards (oddjobs.js): the heist and the lobby games (✕ there sets a waypoint)
     {const OJ = root.OddJobs;if (OJ && OJ.OLD && OJ.BOARDS && !OJ.OLD.heist) {
-      OJ.OLD.heist = {id: 'heist', icon: '🐈', name: 'The Golden Cat heist', where: 'Lilleborgbanen, Torshov (the red ring)', pay: '200 – 420 kr', hint: '✕ sets a waypoint to the red ring; □ there starts the heist.',
+      OJ.OLD.heist = {id: 'heist', icon: '🐈', name: 'The Golden Cat heist', where: 'Lilleborgbanen, Torshov (the red ring)', pay: '180 – 420 kr', hint: '✕ sets a waypoint to the red ring; □ there starts the heist.',
         text: 'Herr Grådig keeps the Golden Cat of the Torshov cat club in the safe of his site office. Crack the safe, keep a lookout for the police, drive the cat to Birkelunden. 1 – 4 players; alone you do the roles one after another.', go: () => {ctx.waypoint(...SIGNS[SIGNS.length - 1].at);ctx.notice('🐈 The Golden Cat: the waypoint shows the red ring at Lilleborgbanen. □ there starts the heist.', 5);}};
       OJ.OLD.lobbygames = {id: 'lobbygames', icon: '🏁', name: 'Lobby games: tag, flags, hunt', where: 'Torshovdalen and Grünerløkka (the purple signs)', pay: '15 – 80 kr', hint: '✕ sets a waypoint to the nearest lobby games sign; □ there starts a game.',
         text: 'Tag, capture the flag and a scavenger hunt to six real places – with everyone in your lobby, or alone against the clock.', go: () => {const L = myL(), s = SIGNS.filter(x => x.kind === 'games').sort((a, b) => Math.hypot(a.at[0] - L[0], a.at[1] - L[1]) - Math.hypot(b.at[0] - L[0], b.at[1] - L[1]))[0];ctx.waypoint(...s.at);ctx.notice(`🏁 Lobby games: the waypoint shows the sign at ${s.name}. □ there opens the games.`, 5);}};
@@ -183,7 +183,8 @@
       if (g === 'c') {mine.tm = LG.pickTeam(list);mine.cp = 0;}
       if (g === 'h') {mine.v = 0;S.list = LG.huntList(s[4], places(), (D.arenas[s[2]] || D.arenas[0]).post);}
       if (g === 'x') {mine.r = LG.roleFor(list, me());S.passes = LG.patrolPasses(s[4], s[3], G.x.dur, H.patrol);S.L = LG.routeLen(H.patrol);S.good = 0;S.bad = 0;S.strikes = 0;S.warned = new Set();
-        S.dangerAt = S.passes.map(P => {for (let t = P.t; t < P.t + P.len; t += .25) if (LG.danger(LG.patrolAt(H.patrol, [P], t, S.L), H.office)) return t;return null;});}
+        S.spans = LG.dangerSpans(H.patrol, S.passes, H.office);S.goodK = new Set();S.seenW = new Map();S.lost = 0;// (#315: good warnings by pass, the time lost to slow frames)
+        S.route = [];for (let i = 0; i + 1 < (H.getaway || []).length; i += 2) S.route.push([H.getaway[i], H.getaway[i + 1]]);if (S.route.length < 2) S.route = [H.pickup, H.drop];S.routeCum = LG.routeLen(S.route);}
       sfx('ding', {gain: .5});
       if (g === 't' || g === 'c') ctx.waypoint(...(g === 'c' ? A.bases[mine.tm] : A.post));
       else if (g === 'x') ctx.waypoint(...H.ring);
@@ -267,9 +268,9 @@
         let card = '';
         if (it.leave) card = `<h3>Leave the game</h3><p>You stop playing; the others play on.</p>`;
         else if (g) {
-          const best = {t: save.best.tag, c: save.best.ctf, h: save.best.hunt, x: save.best.heistStars}[g];
-          card = `<h3>${G[g].icon} ${esc(G[g].name)}</h3>` + (g === 'x' ? `<p>Herr Grådig "found" the Golden Cat from the Torshov cat club and keeps it in the safe of his site office at Lilleborgbanen. Take it back to Birkelunden.</p><p><b>Safe-cracker</b>: turn the dial and feel for the clicks. <b>Lookout</b>: watch the street from the yellow ring and warn when the police car comes. <b>Driver</b>: bring a car to the blue ring and drive the crew to Birkelunden before the time runs out – round the police checks.</p><p class="dim">With friends: each takes a role (in the order you join). Alone: you do the roles one after another.${best ? ` Your best: ${'★'.repeat(best)}` : ''}</p>`
-            : `<p>${esc(G[g].text)}</p><p class="dim">${lonely ? `Alone: ${esc(G[g].solo)}` : 'Everyone in the lobby can join from any lobby games sign.'}${g === 'h' ? ' The six places are round this sign (within 1 km).' : ` Area: ${esc(this.sign.kind === 'heist' ? '' : D.arenas[it.join ? it.join[2] : this.sign.a].name)}.`}${best ? ` Your best alone: ${LG.clock(best)}.` : ''}</p>`);
+          const best = {t: save.best.tag, c: save.best.ctf, h: save.best.hunt, x: save.best.heistStars}[g], rec = save.games && save.games[g], recTxt = rec ? ` You: played ${rec[0]}, won ${rec[1]}.` : '';
+          card = `<h3>${G[g].icon} ${esc(G[g].name)}</h3>` + (g === 'x' ? `<p>Herr Grådig "found" the Golden Cat from the Torshov cat club and keeps it in the safe of his site office at Lilleborgbanen. Take it back to Birkelunden.</p><p><b>Safe-cracker</b>: turn the dial and feel for the clicks. <b>Lookout</b>: watch the street from the yellow ring and warn when the police car comes. <b>Driver</b>: bring a car to the blue ring and drive the crew to Birkelunden before the time runs out – round the police checks. The cat counts only in the driver's car.</p><p class="dim">With friends: each takes a role (in the order you join). Alone: you do the roles one after another.${best ? ` Your best: ${'★'.repeat(best)}` : ''}${recTxt}</p>`
+            : `<p>${esc(G[g].text)}</p><p class="dim">${lonely ? `Alone: ${esc(G[g].solo)}` : 'Everyone in the lobby can join from any lobby games sign.'}${g === 'h' ? ' The six places are round this sign (within 1 km).' : ` Area: ${esc(this.sign.kind === 'heist' ? '' : D.arenas[it.join ? it.join[2] : this.sign.a].name)}.`}${best ? ` Your best alone: ${LG.clock(best)}.` : ''}${recTxt}</p>`);
         }
         menuEl.innerHTML = `<div class="ar-m"><header>${this.sign.kind === 'heist' ? 'THE GOLDEN CAT' : 'LOBBY GAMES · ' + esc(this.sign.name.toUpperCase())}</header><div class="ar-mb"><ul>${list}</ul><section>${card}</section></div><footer>↑↓ choose · ✕ / Space ${it.leave ? 'leave' : it.join ? 'join' : 'start'} · ○ / C close</footer></div>`;
       },
@@ -316,10 +317,11 @@
       if ((raw.pressed && raw.pressed.has('cross')) || inp.release) {
         if (raw.pressed) raw.pressed.delete('cross');
         if (now - (S.lastWarn || 0) > 2) {
-          S.lastWarn = now;const good = LG.warnGood(H.patrol, S.passes, H.office, now), P = LG.patrolAt(H.patrol, S.passes, now, S.L), key = P ? P.pass.t : -1;
-          if (good && !S.warned.has(key)) {S.warned.add(key);S.good++;S.flash = ['ok', 'Good warning! The crew hides.'];sfx('ding', {gain: .5});}
-          else if (good) S.flash = ['ok', 'They heard you the first time.'];
-          else {S.bad++;S.flash = ['warn', P ? 'Too late – it is already here!' : 'Nothing there – a false alarm.'];sfx('beep', {gain: .4});}
+          // (#315: the warning is about the pass whose danger comes next, by its number, so an early one never blocks the next pass)
+          S.lastWarn = now;const w = LG.warnFor(S.spans, now), P = LG.patrolAt(H.patrol, S.passes, now, S.L);
+          if (w.good && !S.warned.has(w.k)) {S.warned.add(w.k);S.good++;S.flash = ['ok', 'Good warning! The crew hides until it has gone.'];sfx('ding', {gain: .5});}
+          else if (w.good) S.flash = ['ok', 'They heard you the first time.'];
+          else {S.bad++;S.flash = ['warn', w.k >= 0 ? 'Too late – it is already here!' : P ? 'Too early – warn when it is nearly at the corner.' : 'Nothing there – a false alarm.'];sfx('beep', {gain: .4});}
           S.flashT = 2.5;mine.w = [S.good + S.bad, r2(now)];
         }
       }
@@ -328,7 +330,7 @@
     };
     const safeGame = {name: 'The safe', walk: null, music: null};
     safeGame.start = () => {
-      if (!S.safe) S.safe = new LG.Safe(S.s[4]);S.sk = {yaw0: null, last: Math.round(S.safe.pos), felt: 0};if (!S.crack0) S.crack0 = nowS();
+      if (!S.safe) S.safe = new LG.Safe(S.s[4]);S.sk = {yaw0: null, last: Math.round(S.safe.pos), felt: 0};if (!S.crack0) {S.crack0 = nowS();S.crackLost0 = S.lost || 0;}
       const o = built.office, v = o.safeAt(), f = o.front(), st = {x: v.x + f.x * .9, z: v.z + f.z * .9};
       return {x: st.x, z: st.z, y: yAt(st.x, st.z) + .05, yaw: Math.atan2(f.x, f.z)};
     };
@@ -360,16 +362,24 @@
     // the safe is open: the getaway starts (the safe-cracker carries the cat and keeps the heist's state)
     function opened(now) {
       if (mine.x && mine.x[0] >= 2) return;
-      mine.x = [2, S.strikes, r2(now), r2(now + HE.time), 0];S.crack = now - (S.crack0 || now);S.step = 'drive';S.spot = new Set();
-      ctx.notice(`🐈 The Golden Cat is yours! Get it to ${H.dropName} in ${LG.clock(HE.time)} – round the police checks. Any car will do.`, 7);
+      // (#315) the time from the street route; the crack time without the time lost to slow frames; the good warnings so far (no
+      // warning can come after this); all in x, so every computer works out the same stars and pay
+      const board = Math.max(Math.hypot(H.lookout[0] - H.pickup[0], H.lookout[1] - H.pickup[1]), Math.hypot(H.office[0] - H.pickup[0], H.office[1] - H.pickup[1])), time = LG.getawayTime(S.routeCum[S.routeCum.length - 1], board);
+      S.crack = Math.max(0, now - (S.crack0 || now) - ((S.lost || 0) - (S.crackLost0 || 0)));
+      mine.x = [2, S.strikes, r2(now), r2(now + time), 0, 0, Math.round(S.crack), S.goodK.size, 2];S.step = 'drive';S.spot = new Set();
+      const drv = !S.solo && LG.members(roster(), mine.s[0]).find(m => m.lg.r === 'd' && !m.self);
+      ctx.notice(`🐈 The Golden Cat is yours! Get it to ${H.dropName} in ${LG.clock(time)} – round the police checks. ${drv ? `Ride in ${drv.name}'s car (the driver).` : 'Any car will do.'}`, 7);
       ctx.waypoint(...H.drop);sfx('cheer', {gain: .5});
     }
     // the heist's state, from the safe-cracker (you, or the one in your game)
     function heistX(list) {if (!S || S.g !== 'x') return null;if (mine && mine.r === 'c') return mine.x || null;const c = LG.members(list || roster(), mine.s[0]).find(m => m.lg.r === 'c');return c ? c.lg.x || null : null;}
 
     // ---------------- Every frame ----------------
-    let lastSessions = new Set(), invT = 0, hudT = 0;
+    let lastSessions = new Set(), invT = 0, hudT = 0, lastPn = 0;
     function update(dt, camera) {
+      // (#315) the time this computer's game lost to slow frames (game-main caps a frame at 0.05 s): the heist's getaway clock and
+      // crack time make up for it; at most 0.2 s a frame, so a pause or a hidden tab does not count
+      {const pn = performance.now(), real = lastPn ? Math.min(.25, (pn - lastPn) / 1000) : dt;lastPn = pn;if (S && S.g === 'x') S.lost += Math.max(0, real - dt);}
       if ((nearT -= dt) <= 0) {nearT = .5;keepBuilt(camera.position);}
       // invitations: a game someone else started
       if ((invT -= dt) <= 0) {
@@ -380,6 +390,9 @@
       if (!S) return;
       const now = nowS(), P = LG.phase(S.s, now), list = roster(), mem = inSession(list);
       if (S.flashT > 0) S.flashT -= dt;
+      if (P.ph === 'count' && S.g === 'x' && mine.r && mem.length > 1) {// (#315) two who joined at once: settle the roles the same way everywhere
+        const r = LG.settleRoles(mem).get(me());if (r && r !== mine.r) {mine.r = r;ctx.notice(`🐈 Two of you joined at the same moment – you are now the ${LG.ROLE[r]}.`, 5);}
+      }
       if (P.ph === 'play' && S.solo === null) {S.solo = mem.filter(m => !m.bot).length <= 1;startPlay(mem, now);}
       if (S.res) {S.res.t -= dt;if (S.res.t <= 0) leave('done');else hudShow(S.res.html);return;}
       // a game with others: when all of them have left (5 s, so a short drop-out does not end it), it ends cleanly for you
@@ -473,7 +486,7 @@
       const board = LG.tagBoard(mem);
       if (P.ph === 'end') {
         const win = board[0], mineWon = win && win.id === me();
-        return finish(`<b>${G.t.icon} Tag – over</b><span class="big">${mineWon ? 'You win!' : `${esc(win ? win.name : '')} wins`}</span>${board.map((e, i) => `<small>${i + 1}. ${esc(e.name)}: ${e.v.toFixed(1)} s as it</small>`).join('')}`, mineWon ? 50 : 15, mineWon ? 'Tag: you won' : 'Tag');
+        return finish(`<b>${G.t.icon} Tag – over</b><span class="big">${mineWon ? 'You win!' : `${esc(win ? win.name : '')} wins`}</span>${board.map((e, i) => `<small>${i + 1}. ${esc(e.name)}: ${e.v.toFixed(1)} s as it</small>`).join('')}`, mineWon ? 50 : 15, mineWon ? 'Tag: you won' : 'Tag', {won: mineWon});
       }
       const iAm = claim && claim[1] === me(), frozen = iAm && now - claim[2] < LG.TAG.freeze;
       html += `<span class="big">${LG.clock(P.left)}</span>` + (iAm ? `<span class="warn">YOU ARE IT${frozen ? ` – wait ${Math.ceil(LG.TAG.freeze - (now - claim[2]))}` : ' – touch someone!'}</span>` : itM ? `<span>${esc(itM.name)} is it · ${whereText(myL(), posOf(itM))}</span>` : '<span>…</span>')
@@ -486,8 +499,8 @@
       const L = myL();
       for (const b of S.bots) if (!b.out && onFoot() && Math.hypot(b.x - L[0], b.s - L[1]) < LG.TAG.range) {b.out = true;sfx('thud', {gain: .6});ctx.notice(`Tagged ${b.m.name}!`, 2);}
       const left = S.bots.filter(b => !b.out), near = left.map(b => ({b, d: Math.hypot(b.x - L[0], b.s - L[1])})).sort((a, c) => a.d - c.d)[0];
-      if (!left.length) {const t = now - S.s[3], best = LG.better(save, 'tag', Math.round(t));save.played++;persist();return finish(`<b>${G.t.icon} Tag alone – done!</b><span class="big">${LG.clock(t)}</span><small>All three runners tagged${best ? ' – your best' : ''}</small>`, 25, `Tag: three runners in ${LG.clock(t)}`);}
-      if (P.ph === 'end') {save.played++;persist();return finish(`<b>${G.t.icon} Tag alone – time is up</b><span>${3 - left.length} of 3 tagged</span>`, 0);}
+      if (!left.length) {const t = now - S.s[3], best = LG.better(save, 'tag', Math.round(t));return finish(`<b>${G.t.icon} Tag alone – done!</b><span class="big">${LG.clock(t)}</span><small>All three runners tagged${best ? ' – your best' : ''}</small>`, 25, `Tag: three runners in ${LG.clock(t)}`, {won: true});}
+      if (P.ph === 'end') return finish(`<b>${G.t.icon} Tag alone – time is up</b><span>${3 - left.length} of 3 tagged</span>`, 0, '', {won: false});
       hudShow(html + `<span class="big">${LG.clock(P.left)}</span><span class="warn">YOU ARE IT – tag the runners</span><span>${3 - left.length} of 3 · nearest: ${esc(near.b.m.name)}, ${whereText(L, [near.b.x, near.b.s])}</span><small>Run with R2 / L3 · they stay inside the orange posts</small>`);
     }
 
@@ -498,7 +511,8 @@
       if (S.solo) return soloCtf(dt, now, P, html);
       if (P.ph === 'play' && onFoot()) {
         const st = LG.ctfStep(me(), mem, myL(), A.bases, now);
-        if (st.dropped) {delete mine.fc;ctx.notice('Tagged! The flag went back home.', 3);sfx('beep', {gain: .5});}
+        if (st.dropped) {delete mine.fc;ctx.notice(`Tagged! The flag went back home – ${LG.CTF.safe} s before you can take a flag again.`, 3);sfx('beep', {gain: .5});}
+        S.safeT = st.safe || 0;// (#315) the safe time after a tag
         if (st.pick !== undefined) {mine.fc = [st.pick, r2(now)];ctx.notice(`You have the ${TEAM[st.pick].name.toLowerCase()} flag! Run home to ${A.baseNames[team]}!`, 4);sfx('ding', {gain: .6});ctx.waypoint(...A.bases[team]);}
         if (st.capture) {delete mine.fc;mine.cp = (mine.cp || 0) + 1;ctx.notice('CAPTURE! +1 for your team', 3);sfx('cheer', {gain: .6});}
         if (st.tag !== undefined) {mine.tg = [st.tag, r2(now)];sfx('thud', {gain: .6});ctx.notice('Tagged the flag carrier! Your flag goes home.', 3);}
@@ -507,12 +521,13 @@
       const sc = LG.ctfScore(mem), win = LG.ctfWinner(sc, P.ph === 'end');
       if (win !== null) {
         const mineWon = win === team;
-        return finish(`<b>${G.c.icon} Capture the flag – over</b><span class="big">${win < 0 ? 'A draw' : `${TEAM[win].name} wins!`}</span><span>Red ${sc[0]} – ${sc[1]} Blue</span>${mem.map(m => `<small style="color:${TEAM[m.lg.tm].css}">${esc(m.name)}: ${m.lg.cp || 0} capture${m.lg.cp === 1 ? '' : 's'}</small>`).join('')}`, mineWon ? 60 : 20, mineWon ? 'Capture the flag: your team won' : 'Capture the flag');
+        return finish(`<b>${G.c.icon} Capture the flag – over</b><span class="big">${win < 0 ? 'A draw' : `${TEAM[win].name} wins!`}</span><span>Red ${sc[0]} – ${sc[1]} Blue</span>${mem.map(m => `<small style="color:${TEAM[m.lg.tm].css}">${esc(m.name)}: ${m.lg.cp || 0} capture${m.lg.cp === 1 ? '' : 's'}</small>`).join('')}`, mineWon ? 60 : 20, mineWon ? 'Capture the flag: your team won' : 'Capture the flag', {won: mineWon});
       }
       const F = LG.flagsNow(mem), mineF = F[team], theirs = F[1 - team], nm = id => {const m = mem.find(q => q.id === id);return m ? (m.self ? 'you' : m.name) : '?';};
       html += `<span class="big"><span style="color:${TEAM[0].css}">${sc[0]}</span> – <span style="color:${TEAM[1].css}">${sc[1]}</span> · ${LG.clock(P.left)}</span><span style="color:${TEAM[team].css}">You are ${TEAM[team].name}</span>`
         + `<span>Their flag: ${theirs.carrier !== null ? `carried by ${esc(nm(theirs.carrier))}` : `at ${esc(A.baseNames[1 - team])}, ${whereText(myL(), A.bases[1 - team])}`}</span>`
         + `<span class="${mineF.carrier !== null ? 'warn' : ''}">Your flag: ${mineF.carrier !== null ? `taken by ${esc(nm(mineF.carrier))} – touch them!` : 'at home'}</span>`
+        + (S.safeT > 0 ? `<span class="warn">Tagged – you can take a flag again in ${Math.ceil(S.safeT)} s</span>` : '')
         + `<small>Touch the other flag to take it · bring it to your ring while your flag is home · first to ${G.c.target}</small>`;
       hudShow(html);
     }
@@ -535,10 +550,10 @@
       if (carrying && Math.hypot(g.x - L[0], g.s - L[1]) < LG.CTF.tag) {S.soloF[1].carrier = null;S.caught = (S.caught || 0) + 1;sfx('beep', {gain: .6});ctx.notice('Vakt-Viggo touched you – the flag is back at its base!', 3);ctx.waypoint(...A.bases[1]);}
       flagsAt(null);
       if (carrying && onFoot() && Math.hypot(L[0] - A.bases[0][0], L[1] - A.bases[0][1]) < LG.CTF.home) {
-        const t = now - S.s[3], best = LG.better(save, 'ctf', Math.round(t));save.played++;persist();
-        return finish(`<b>${G.c.icon} Capture the flag alone – captured!</b><span class="big">${LG.clock(t)}</span><small>${S.caught ? `Caught ${S.caught} time${S.caught > 1 ? 's' : ''}` : 'Not caught once'}${best ? ' – your best' : ''}</small>`, 30, `Capture the flag in ${LG.clock(t)}`);
+        const t = now - S.s[3], best = LG.better(save, 'ctf', Math.round(t));
+        return finish(`<b>${G.c.icon} Capture the flag alone – captured!</b><span class="big">${LG.clock(t)}</span><small>${S.caught ? `Caught ${S.caught} time${S.caught > 1 ? 's' : ''}` : 'Not caught once'}${best ? ' – your best' : ''}</small>`, 30, `Capture the flag in ${LG.clock(t)}`, {won: true});
       }
-      if (P.ph === 'end') {save.played++;persist();return finish(`<b>${G.c.icon} Capture the flag alone – time is up</b>`, 0);}
+      if (P.ph === 'end') return finish(`<b>${G.c.icon} Capture the flag alone – time is up</b>`, 0, '', {won: false});
       hudShow(html + `<span class="big">${LG.clock(P.left)}</span><span>${carrying ? `<span class="warn">You have the flag – home to ${esc(A.baseNames[0])}, ${whereText(L, A.bases[0])}</span>` : `The blue flag: ${esc(A.baseNames[1])}, ${whereText(L, A.bases[1])}`}</span><small>Vakt-Viggo guards it and chases you when you have it · run with R2 / L3</small>`);
     }
 
@@ -552,10 +567,10 @@
       }
       const board = LG.huntBoard(mem, n), first = board.find(e => e.done);
       if (first || P.ph === 'end') {
-        if (S.solo) {const t = mine.f ? mine.f - S.s[3] : null, best = t !== null && LG.better(save, 'hunt', Math.round(t));save.played++;persist();
-          return finish(`<b>${G.h.icon} Scavenger hunt alone</b><span class="big">${t !== null ? LG.clock(t) : 'Time is up'}</span><small>${LG.bits(mine.v)} of ${n} places${best ? ' – your best' : ''}</small>`, t !== null ? 40 : 0, `Scavenger hunt in ${t !== null ? LG.clock(t) : ''}`);}
+        if (S.solo) {const t = mine.f ? mine.f - S.s[3] : null, best = t !== null && LG.better(save, 'hunt', Math.round(t));
+          return finish(`<b>${G.h.icon} Scavenger hunt alone</b><span class="big">${t !== null ? LG.clock(t) : 'Time is up'}</span><small>${LG.bits(mine.v)} of ${n} places${best ? ' – your best' : ''}</small>`, t !== null ? 40 : 0, `Scavenger hunt in ${t !== null ? LG.clock(t) : ''}`, {won: t !== null});}
         const mineWon = first && first.id === me();
-        return finish(`<b>${G.h.icon} Scavenger hunt – over</b><span class="big">${first ? (mineWon ? 'You win!' : `${esc(first.name)} wins!`) : 'Nobody found all six'}</span>${board.map((e, i) => `<small>${i + 1}. ${esc(e.name)}: ${e.n} of ${n}${e.f ? ` in ${LG.clock(e.f - S.s[3])}` : ''}</small>`).join('')}`, mineWon ? 80 : LG.bits(mine.v) >= n ? 40 : 15, mineWon ? 'Scavenger hunt: you won' : 'Scavenger hunt');
+        return finish(`<b>${G.h.icon} Scavenger hunt – over</b><span class="big">${first ? (mineWon ? 'You win!' : `${esc(first.name)} wins!`) : 'Nobody found all six'}</span>${board.map((e, i) => `<small>${i + 1}. ${esc(e.name)}: ${e.n} of ${n}${e.f ? ` in ${LG.clock(e.f - S.s[3])}` : ''}</small>`).join('')}`, mineWon ? 80 : LG.bits(mine.v) >= n ? 40 : 15, mineWon ? 'Scavenger hunt: you won' : 'Scavenger hunt', {won: !!mineWon});
       }
       const L = myL();
       html += `<span class="big">${LG.clock(P.left)}</span>` + list.map((ci, b) => {const c = C[ci], done = (mine.v & (1 << b)) !== 0;return `<span class="${done ? 'ok' : ''}">${done ? '✓' : '·'} ${esc(c.name)} <small>(${esc(c.kind)}${done ? '' : `, ${whereText(L, [c.x, c.s])}`})</small></span>`;}).join('')
@@ -573,33 +588,43 @@
       if (P.ph === 'count') {hudShow(html + `<span class="big">${Math.ceil(P.left)}</span><span>You are the ${LG.ROLE[mine.r]}</span><small>${mem.map(m => `${esc(m.name)}: ${LG.ROLE[m.lg.r]}`).join(' · ')}</small>`);return;}
       if (!S.solo && !mem.some(m => m.lg.r === 'c')) return finish(`<b>${G.x.icon} The Golden Cat</b><span>The safe-cracker left – the heist is off.</span>`, 0);
       // the result (from the safe-cracker)
+      // (#315: stars and pay from the safe-cracker's x alone, the reason by its code: the same on every screen)
       if (x && x[4]) {
-        const won = x[4] === 1, res = LG.heistResult({strikes: x[1], crack: S.crack || 100, left: won ? x[2] : 0, good: S.good});
-        if (won) {const best = LG.better(save, 'heistStars', res.stars, true);save.played++;save.wins++;persist();return finish(`<b>${G.x.icon} The Golden Cat is home!</b><span class="big">${'★'.repeat(res.stars)}${'☆'.repeat(3 - res.stars)}</span><small>The cat club cheers at ${esc(H.dropName)}${best ? ' – your best heist' : ''}</small>`, res.pay, 'The Golden Cat heist');}
-        save.played++;persist();return finish(`<b>${G.x.icon} The heist failed</b><span>${esc(S.failWhy || 'The police got there first. Everybody runs home – try again!')}</span>`, 0);
+        const won = x[4] === 1, res = LG.heistPay(x, {crack: S.crack, good: S.good});
+        if (won) {const best = LG.better(save, 'heistStars', res.stars, true);return finish(`<b>${G.x.icon} The Golden Cat is home!</b><span class="big">${'★'.repeat(res.stars)}${'☆'.repeat(3 - res.stars)}</span><span>Everyone in the crew gets ${res.pay} kr</span><small>${x[1]} strike${x[1] === 1 ? '' : 's'} · ${res.good} good warning${res.good === 1 ? '' : 's'} · ${Math.round(x[2])} s to spare · the cat club cheers at ${esc(H.dropName)}${best ? ' – your best heist' : ''}</small>`, res.pay, 'The Golden Cat heist', {won: true});}
+        return finish(`<b>${G.x.icon} The heist failed</b><span>${esc(LG.FAIL[x[5]] || S.failWhy || 'The police got there first. Everybody runs home – try again!')}</span>`, 0, '', {won: false});
       }
       const cracker = mine.r === 'c', x0 = x ? x[0] : 1;
       // the safe-cracker keeps the heist's state: strikes, the getaway, the checks, the drop
+      const drvM = !S.solo ? mem.find(m => m.lg.r === 'd' && !m.self) : null, myV = ctx.player && ctx.player.mode === 'passenger' && ctx.vehicles ? ctx.vehicles().indexOf(ctx.player.vehicle) : -1;
       if (cracker) {
-        if (!mine.x) mine.x = [1, 0, 0, 0, 0];mine.x[1] = S.strikes;
-        if (S.strikes >= HE.strikes && !mine.x[4]) {mine.x[4] = 2;mine.x[3] = r2(now);S.failWhy = 'Herr Grådig woke up and called the police. The heist is off!';closeMg = 'fail';}
+        if (!mine.x) mine.x = [1, 0, 0, 0, 0, 0, 0, 0, 2];mine.x[1] = S.strikes;
+        // the good warnings, from the lookouts' shared warning times (one per pass), so the count is the same for everyone (#315)
+        if (x0 < 2) for (const m of mem) {const w = m.lg.w;if (!w || S.seenW.get(m.id) === w[1]) continue;S.seenW.set(m.id, w[1]);const f = LG.warnFor(S.spans, w[1]);if (f.good) S.goodK.add(f.k);}
+        if (S.strikes >= HE.strikes && !mine.x[4]) {mine.x[4] = 2;mine.x[5] = 1;mine.x[3] = r2(now);S.failWhy = LG.FAIL[1];closeMg = 'fail';}
         if (mine.x[0] >= 2 && !mine.x[4]) {
           H.checks.forEach((c, i) => {if (!S.spot.has(i) && LG.spotted([c], Lp)) {S.spot.add(i);mine.x[3] = r2(mine.x[3] - HE.checkCost);ctx.notice(`🚓 Spotted at ${c.name}! −${HE.checkCost} s`, 3);sfx('beep', {gain: .6});}});
-          if (Math.hypot(Lp[0] - H.drop[0], Lp[1] - H.drop[1]) < HE.dropR) {mine.x[4] = 1;mine.x[2] = r2(Math.max(0, mine.x[3] - now));}
-          else if (now > mine.x[3]) {mine.x[4] = 2;S.failWhy = 'Too slow – the police found the car. The cat goes back to Herr Grådig.';}
+          // with a driver in the crew the cat counts only in the driver's car (#315); without one (alone, or the driver left), any way
+          const lft = LG.getawayLeft(mine.x, mem, now), atDrop = Math.hypot(Lp[0] - H.drop[0], Lp[1] - H.drop[1]) < HE.dropR, ride = !drvM || LG.inDriversCar({mode: ctx.player.mode, v: myV}, drvM.r && drvM.r.st);
+          if (atDrop && ride) {mine.x[4] = 1;mine.x[2] = r2(Math.max(0, lft));}
+          else if (lft < 0) {mine.x[4] = 2;mine.x[5] = 2;S.failWhy = LG.FAIL[2];}
+          if (atDrop && !ride && (S.nagT = (S.nagT || 0) - dt) <= 0) {S.nagT = 4;ctx.notice(`🐈 Only ${drvM.name}'s car counts – the driver brings the cat home!`, 3);}
         }
-        if (P.ph === 'end' && !mine.x[4]) {mine.x[4] = 2;S.failWhy = 'The night is over.';}
+        if (P.ph === 'end' && !mine.x[4]) {mine.x[4] = 2;mine.x[5] = 3;S.failWhy = LG.FAIL[3];}
       }
+      // the time lost to slow frames since the getaway started (st.lg.sl): the clock makes up for the crew's slowest game (#315)
+      if (x0 >= 2) {if (S.lost0 === undefined) S.lost0 = S.lost;mine.sl = r2(S.lost - S.lost0);}
       // solo: the steps one after another
       if (S.solo && S.step === 'look') {const P2 = S.passes[1];if (P2 && now > P2.t + P2.len + 1) {S.step = 'crack';ctx.waypoint(...H.office);ctx.notice(`Lookout done: ${S.good} good warning${S.good === 1 ? '' : 's'}. Now the safe: into the site office, □ at the safe.`, 6);}}
       // the hide signal for the safe-cracker: a lookout's warning (alone: the game's lookout warns 4 s before)
       let hide = false;
       if (cracker && x0 < 2) {
-        if (S.solo) {const k = S.passes.findIndex(Pp => now >= Pp.t - 5 && now <= Pp.t + Pp.len);const dA = k >= 0 ? S.dangerAt[k] : null;hide = dA !== null && now > dA - 4 && now < dA + 2 * HE.danger / HE.speed + .5;}
-        else {const w = mem.filter(m => m.lg.r === 'l' && m.lg.w).map(m => m.lg.w[1]);const last = w.length ? Math.max(...w) : -1e9;hide = now - last < HE.hide;}
+        // (#315) a good warning: hide until that pass is past the office (was 9 s, shorter than the 10.6 s the patrol is near)
+        if (S.solo) hide = S.spans.some(D => D && now > D.a - 4 && now < D.b + HE.hideAfter);
+        else hide = LG.hiding(S.spans, mem.filter(m => m.lg.r === 'l' && m.lg.w).map(m => m.lg.w[1]), now);
         if (hide && !S.hid) sfx('beep', {gain: .5});S.hid = hide;
       }
-      const left = x && x[0] >= 2 ? x[3] - now : null;
+      const left = x && x[0] >= 2 ? LG.getawayLeft(x, mem, now) : null;
       // the getaway's things: the police checks and the drop ring
       if (b && x0 >= 2 && !b.checks) {b.checks = H.checks.map(c => {const car = policeCar();placeAt(car, c.p[0], c.p[1]);car.rotation.y = .7;b.g.add(car);return car;});b.drop = new T.Mesh(ringGeo, M.ring[2]);b.drop.scale.setScalar(4);placeAt(b.drop, H.drop[0], H.drop[1], .07);b.g.add(b.drop);if (b.patrol) b.patrol.visible = false;}
       if (b && b.checks) for (const c of b.checks) blink(c);
@@ -609,21 +634,28 @@
       html += `<span>You: the ${role}${S.solo ? ' (alone: one role after another)' : ''}</span>`;
       if (x0 < 2) {
         const sf = S.safe;html += `<span>Strikes: ${S.strikes || (x ? x[1] : 0)} of ${HE.strikes}</span>`;
-        if (mine.r === 'l' || (S.solo && S.step === 'look')) html += `<span>${pat ? '<span class="warn">The police car is out there!</span>' : 'The street is quiet.'}</span><small>The yellow ring: □ takes the spot · ✕ / R2 warns "Police!" · warn when the car comes, not when it is already there · ${S.good} good, ${S.bad} false</small>`;
+        if (mine.r === 'l' || (S.solo && S.step === 'look')) html += `<span>${pat ? '<span class="warn">The police car is out there!</span>' : 'The street is quiet.'}</span><small>The yellow ring: □ takes the spot · ✕ / R2 warns "Police!" · warn when the car is nearly at the corner, not too early and not when it is already there · ${S.good} good, ${S.bad} false</small>`;
         if (cracker && (!S.solo || S.step === 'crack')) html += (hide ? '<span class="warn big">HIDE! Stop turning – the police!</span>' : '') + (sf ? `<span class="dial">${String(Math.round(sf.pos) % 40).padStart(2, '0')}</span><span>${sf.combo.map((c, i) => i < sf.step ? `<b class="ok">${String(c).padStart(2, '0')}</b>` : i === sf.step ? '▢' : '·').join(' ')}</span>` : '')
           + '<small>□ at the safe · right stick / mouse turns the dial (left stick: slowly) · a click = the number · ✕ / R2 sets it · right, then left, then right · ○ step back</small>';
         if (mine.r === 'd' && !S.solo) {const c = nearestCar(H.pickup), inCar = ctx.player.mode === 'vehicle', ready = inCar && Math.hypot(Lp[0] - H.pickup[0], Lp[1] - H.pickup[1]) < HE.pickupR;html += `<span class="${ready ? 'ok' : ''}">${ready ? 'The car is ready at the blue ring. Wait for the cat!' : inCar ? `Drive to the blue ring behind the site office (${whereText(Lp, H.pickup)})` : `Take a car${c ? ` – the nearest free one is ${whereText(Lp, c.s)}` : ''}`}</span>`;}
       } else {
-        const crackerM = mem.find(m => m.lg.r === 'c');
-        html += `<span class="big ${left < 30 ? 'warn' : ''}">${LG.clock(left)}</span><span>The cat to ${esc(H.dropName)} – ${whereText(Lp, H.drop)}</span><small>Police checks at ${H.checks.map(c => esc(c.name)).join(' and ')} (−${HE.checkCost} s if they see you) · ${cracker ? 'any car will do' : `the cat is with ${esc(crackerM ? crackerM.name : 'the safe-cracker')}`}</small>`;
+        // (#315) the distance by the streets (the game's own route), and who must drive
+        const crackerM = mem.find(m => m.lg.r === 'c'), newRules = x.length >= 9 && x[8] >= 2, way = LG.streetLeft(S.route, S.routeCum, Lp);
+        let ride = cracker ? 'any car will do' : `the cat is with ${esc(crackerM ? crackerM.name : 'the safe-cracker')}`;
+        if (newRules && drvM && cracker) ride = LG.inDriversCar({mode: ctx.player.mode, v: myV}, drvM.r && drvM.r.st) ? `<span class="ok">in ${esc(drvM.name)}'s car ✓</span>` : `<span class="warn">get in ${esc(drvM.name)}'s car – only the driver's car counts</span>`;
+        else if (newRules && mine.r === 'd' && !S.solo && crackerM && !crackerM.self) {const mv = ctx.player && ctx.player.mode === 'vehicle' && ctx.vehicles ? ctx.vehicles().indexOf(ctx.player.vehicle) : -1, cs = crackerM.r && crackerM.r.st;ride = mv >= 0 && cs && cs.v === mv && cs.s !== 'd' ? `<span class="ok">${esc(crackerM.name)} and the cat are in your car ✓</span>` : `<span class="warn">${esc(crackerM.name)} and the cat must ride in your car</span>`;}
+        html += `<span class="big ${left < 30 ? 'warn' : ''}">${LG.clock(left)}</span><span>The cat to ${esc(H.dropName)} – ${way < 1000 ? Math.round(way / 10) * 10 + ' m' : (way / 1000).toFixed(1) + ' km'} by the streets</span><small>${ride} · police checks at ${H.checks.map(c => esc(c.name)).join(' and ')} (−${HE.checkCost} s if they see you)</small>`;
       }
       html += flash();
       hudShow(html);
     }
 
     // a game's end: the result card for 10 s, the pay, then you leave the game
-    function finish(html, kr, why) {
+    // rec {won}: the game counts in your record (#315: alone and with others; not when it was called off)
+    function finish(html, kr, why, rec) {
       if (S.res) return;S.res = {html, t: 10};hudShow(html);if (kr > 0 && ctx.earn) ctx.earn(kr, why);
+      if (mine) mine.e = 1;// (#315) the game is over: others are no longer offered to join it
+      if (rec) {LG.record(save, S.g, !!rec.won);persist();}
       if (S.bots) for (const b of S.bots) b.out = true;
     }
 
@@ -647,7 +679,7 @@
     return {group, ctx, mountUi, poi, prompt, input, update, localState, menu, minigames: {lookout, safeGame},
       get busy() {return menu.open;}, get active() {return !!S;},
       test: {get S() {return S;}, get mine() {return mine;}, start, join, leave, roster, places, signs: SIGNS, built, finish: () => S && S.res, heistX, W, L: Lc, data: D,
-        safe: () => S && S.safe, open: () => {if (S && S.safe) {S.safe.step = 3;S.safe.open = true;}}, warn: () => lookout.update(0, {release: true, aimYaw: 0, aimPitch: 0, raw: {pressed: new Set()}})}};
+        save: () => save, safe: () => S && S.safe, open: () => {if (S && S.safe) {S.safe.step = 3;S.safe.open = true;}}, warn: () => lookout.update(0, {release: true, aimYaw: 0, aimPitch: 0, raw: {pressed: new Set()}})}};
   }
   root.GameLobbyGames = {create};
 })(typeof window === 'undefined' ? globalThis : window);
