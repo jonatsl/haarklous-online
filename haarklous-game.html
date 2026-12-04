@@ -35676,7 +35676,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     // two entries on the job boards (oddjobs.js): the heist and the lobby games (✕ there sets a waypoint)
     {const OJ = root.OddJobs;if (OJ && OJ.OLD && OJ.BOARDS && !OJ.OLD.heist) {
       OJ.OLD.heist = {id: 'heist', icon: '🐈', name: 'The Golden Cat heist', where: 'Lilleborgbanen, Torshov (the red ring)', pay: '200 – 420 kr', hint: '✕ sets a waypoint to the red ring; □ there starts the heist.',
-        text: 'Herr Grådig keeps the Torshov cat club's Golden Cat in his site office safe. Crack the safe, keep a lookout for the police, drive the cat to Birkelunden. 1 – 4 players; alone you do the roles one after another.', go: () => {ctx.waypoint(...SIGNS[SIGNS.length - 1].at);ctx.notice('🐈 The Golden Cat: the waypoint shows the red ring at Lilleborgbanen. □ there starts the heist.', 5);}};
+        text: 'Herr Grådig keeps the Golden Cat of the Torshov cat club in the safe of his site office. Crack the safe, keep a lookout for the police, drive the cat to Birkelunden. 1 – 4 players; alone you do the roles one after another.', go: () => {ctx.waypoint(...SIGNS[SIGNS.length - 1].at);ctx.notice('🐈 The Golden Cat: the waypoint shows the red ring at Lilleborgbanen. □ there starts the heist.', 5);}};
       OJ.OLD.lobbygames = {id: 'lobbygames', icon: '🏁', name: 'Lobby games: tag, flags, hunt', where: 'Torshovdalen and Grünerløkka (the purple signs)', pay: '15 – 80 kr', hint: '✕ sets a waypoint to the nearest lobby games sign; □ there starts a game.',
         text: 'Tag, capture the flag and a scavenger hunt to six real places – with everyone in your lobby, or alone against the clock.', go: () => {const L = myL(), s = SIGNS.filter(x => x.kind === 'games').sort((a, b) => Math.hypot(a.at[0] - L[0], a.at[1] - L[1]) - Math.hypot(b.at[0] - L[0], b.at[1] - L[1]))[0];ctx.waypoint(...s.at);ctx.notice(`🏁 Lobby games: the waypoint shows the sign at ${s.name}. □ there opens the games.`, 5);}};
       for (const [b, ids] of Object.entries({home: ['heist', 'lobbygames'], torshov: ['heist'], torshovparken: ['heist', 'lobbygames'], olafryes: ['lobbygames'], birkelunden: ['lobbygames'], sofienberg: ['lobbygames']})) {const B = OJ.BOARDS[b];if (B && Array.isArray(B.jobs)) for (const id of ids) if (!B.jobs.includes(id)) B.jobs.push(id);}
@@ -36281,7 +36281,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
 
     return {group, ctx, mountUi, poi, prompt, input, update, localState, menu, minigames: {lookout, safeGame},
       get busy() {return menu.open;}, get active() {return !!S;},
-      test: {get S() {return S;}, get mine() {return mine;}, start, join, leave, roster, places, signs: SIGNS, built, finish: () => S && S.res, heistX,
+      test: {get S() {return S;}, get mine() {return mine;}, start, join, leave, roster, places, signs: SIGNS, built, finish: () => S && S.res, heistX, W, L: Lc, data: D,
         safe: () => S && S.safe, open: () => {if (S && S.safe) {S.safe.step = 3;S.safe.open = true;}}, warn: () => lookout.update(0, {release: true, aimYaw: 0, aimPitch: 0, raw: {pressed: new Set()}})}};
   }
   root.GameLobbyGames = {create};
