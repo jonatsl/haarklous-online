@@ -41,7 +41,7 @@
     {id: 'rides', icon: '🛴', label: 'Rides', bg: '#7ad3ff,#2e86b8'},
     {id: 'licences', icon: '🪪', label: 'Licences', bg: '#c3c9d3,#7b8494'},
     {id: 'fish', icon: '🎣', label: 'Fish log', bg: '#4fb38a,#1f6e52'},
-    {id: 'home', icon: '🛋️', label: 'Home', bg: '#c58b4e,#7a4e25'}// your flat: IKEA delivery, the second-hand shop (issue #259)
+    {id: 'furniture', icon: '🛋️', label: 'My flat', bg: '#c58b4e,#7a4e25'}// your flat: IKEA delivery, the second-hand shop (issue #259)
   ];
   const FILTERS = [
     {id: 'none', name: 'Normal', css: ''},
@@ -385,7 +385,7 @@
       if (ui.app === 'camera' && app !== 'camera') H.unlock();
       ui.app = app;ui.view = view;ui.sel = 0;ui.act = 0;ui.osk = null;ui.msg = '';ui.confirm = null;ui.sig = '';screen.scrollTop = 0;
       if (app === 'map') {H.openMap();close();return;}
-      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish' || app === 'home') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
+      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish' || app === 'furniture') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
       if (app === 'camera') {const why = H.canCamera();if (why) {ui.app = 'home';say(why);return;}camS.held = true;H.lock();}
       if (app === 'photos') {data.fresh = 0;loadFeed();loadWeek();}
       if (app === 'week') loadWeek();

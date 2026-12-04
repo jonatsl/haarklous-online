@@ -1347,7 +1347,7 @@
     else if (id === 'taxi') jobs.phone.show(taxiItems, () => `🚕 Taxi · ${KR(wallet.money)}`, back);
     else if (id === 'rides') jobs.phone.show(rideItems, () => '🛴 Rides', back);
     else if (id === 'fish' && water) jobs.phone.show(water.logItems, water.logTitle, back);// the fish log (issue #253)
-    else if (id === 'home' && furnish) furnish.phone(jobs.phone, back);// Home: your flat, IKEA delivery, the second-hand shop (issue #259)
+    else if (id === 'furniture' && furnish) furnish.phone(jobs.phone, back);// My flat: your flat, IKEA delivery, the second-hand shop (issue #259)
     else jobs.phone.show(jobItems, () => `🛵 Jobs · ${KR(wallet.money)}`, back);
   }
   // Takes out the phone on its home screen, or straight into an app ('jobs', 'taxi', 'photos', …).

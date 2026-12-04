@@ -3,7 +3,7 @@
  * The owner's own flat (17A, apartment-data.js) and Rathkes gate 501 are never touched: only the flats players buy.
  *
  * Where to get furniture: the real second-hand shop Bærekraftig Gjenbruk Ulven (game-places.js kind 'brukt', OSM way 1354174067)
- *   sells 8 pieces a day and buys pieces back; the phone's Home app orders new pieces from IKEA (delivered to your door after
+ *   sells 8 pieces a day and buys pieces back; the phone's My flat app orders new pieces from IKEA (delivered to your door after
  *   about a minute; IKEA Furuset is outside the map, so the shop is not built). Bought pieces wait in moving boxes by your door.
  * Placing (controller first): □ at the boxes → choose a piece; it stands in front of you on a 5 cm grid, flush to a wall when
  *   near one (green: fits, red: why not); R1 / L1 (keyboard X / Q) turn it, ✕ put it down, △ back into the boxes, ○ cancel. □ on a placed piece: move it, sit on it, put it back in the boxes.
@@ -35,7 +35,9 @@
     const mapOf = h => (u, v) => [wallOf(h) + sideOf(h) * u, v];// the flat frame -> the frame its rooms are built in
     function toUV(h, x, z) {const e = homes.frames.get(h.id).inverse.elements, lx = e[0] * x + e[8] * z + e[12], lz = e[2] * x + e[10] * z + e[14];return {u: (lx - wallOf(h)) * sideOf(h), v: lz};}
     function toW(h, u, v) {const Fm = homes.frames.get(h.id), p = xf(Fm.matrix, wallOf(h) + sideOf(h) * u, v);return {x: p.x, z: p.z, y: Fm.y};}
-    const mine = () => {const m = ctx.mine();return m && homes.byId.has(m) ? m : null;};
+    let testMine;// (tests/browser: a flat that counts as yours)
+    const rawMine = () => testMine !== undefined ? testMine : ctx.mine();
+    const mine = () => {const m = rawMine();return m && homes.byId.has(m) ? m : null;};
     const address = id => GH.address(homes.byId.get(id));
     const ahead = (pl, d) => ({x: pl.x - Math.sin(pl.yaw) * d, z: pl.z - Math.cos(pl.yaw) * d});
 
@@ -195,7 +197,7 @@
         items: () => [...s.boxes.map((b, k) => ({label: `${nameOf(b[0])}${b[1] ? ' (second-hand)' : ' (IKEA)'}`, sub: `You get ${KR(F.sellBack({p: b[0], look: b[1]}))}`, keep: true,
           act: () => {const kr = F.sellBack({p: b[0], look: b[1]});s.boxes.splice(k, 1);persist();ctx.earn(kr, `Sold to ${pc.name}`);}})), {label: 'Back', act: () => openShop(pc)}]});
     }
-    // The phone's Home app: your flat, IKEA (delivered), the way to the second-hand shop.
+    // The phone's My flat app: your flat, IKEA (delivered), the way to the second-hand shop.
     function phone(ph, back) {
       const shop = () => (ctx.places ? ctx.places() : []).find(p => p.kind === 'brukt');
       const ikea = () => [...F.PIECES.map((P, p) => ({text: `${P.name} · ${KR(F.price(p, 0))}`, sub: `+ ${KR(F.DELIVERY)} delivery to your door`, off: !mine(), keep: true, act: () => buy(p, 0)})), {text: 'Back', act: () => home()}];
@@ -207,14 +209,14 @@
         const sh = shop();if (sh) out.push({text: `♻️ ${sh.name}`, sub: 'Second-hand: cheaper, new pieces every day, and it buys pieces back · set the waypoint', act: () => ctx.waypoint(sh.counter)});
         out.push({text: 'Close', act: () => {}});return out;
       };
-      const home = () => ph.show(items, () => `🛋️ Home · ${KR(ctx.money())}`, back);
+      const home = () => ph.show(items, () => `🛋️ My flat · ${KR(ctx.money())}`, back);
       home();
     }
 
     // ---------- Every frame ----------
     let netT = 0;
     function tick(dt) {
-      const m = ctx.mine();if (m && homes.byId.has(m) && m !== s.flat) {s = F.moveFlat(s, m);persist();}
+      const m = rawMine();if (m && homes.byId.has(m) && m !== s.flat) {s = F.moveFlat(s, m);persist();}
       for (let i = pending.length - 1; i >= 0; i--) {
         const o = pending[i];o.t -= dt;if (o.t > 0) continue;pending.splice(i, 1);s.boxes.push([o.p, o.look]);persist();sfx('click');
         ctx.notice(`🚚 IKEA delivered your ${low(nameOf(o.p))}: it is in the boxes by your door (${address(s.flat)}).`, 6);
@@ -239,11 +241,11 @@
     }
     function legend() {
       const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.furnish-legend')) return;
-      const el = document.createElement('span');el.className = 'furnish-legend';el.innerHTML = '<i class="lg" style="background:#8d5524"></i>🛋 Second-hand furniture (Ulven): furniture for your flat · IKEA delivery from the phone (Home)';box.insertBefore(el, box.querySelector('small'));
+      const el = document.createElement('span');el.className = 'furnish-legend';el.innerHTML = '<i class="lg" style="background:#8d5524"></i>🛋 Second-hand furniture (Ulven): furniture for your flat · IKEA delivery from the phone (My flat)';box.insertBefore(el, box.querySelector('small'));
     }
     const poi = () => {legend();return [];};// (the shop's marker is the places' own)
     return {tick, input, prompt, placePrompt, phone, localState, poi, get placing() {return place;},
-      debug: {state: () => s, shown, remoteL, pending, buy, start, stop, putDown, persist, give: (p, look = 1) => {s.boxes.push([p, look]);persist();}, set: v => {s = v;persist();}}};
+      debug: {state: () => s, shown, remoteL, pending, buy, start, stop, putDown, persist, give: (p, look = 1) => {s.boxes.push([p, look]);persist();}, set: v => {s = v;persist();}, setMine: id => {testMine = id;}, input}};
   }
   return {create};
 });

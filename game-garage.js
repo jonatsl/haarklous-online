@@ -76,22 +76,18 @@
       for (const [a0, a1, b0, b1, y0, y1] of G.solids(() => true)) box(a0, a1, b0, b1, y0, y1, y0 >= H ? roofM : wallM);
       box(0, L, .3, .36, H - .05, H + .22, trimM);// the roof's edge over the doors
       if (lib.mergeStatic) lib.mergeStatic(g);
-      // The doors: one panel each, its top at the lintel, rolled up by scaling it from the top.
+      // The doors: one panel each (one InstancedMesh), its top at the lintel, rolled up by scaling it from the top.
       const doorG = new T.BoxGeometry(BW - 2 * G.DOOR.side, G.DOOR.h, .06);doorG.translate(0, -G.DOOR.h / 2, 0);
-      const doors = [];
-      for (let k = 0; k < G.ROW.n; k++) {
-        const [a0, a1] = G.boxRect(k), m = new T.Mesh(doorG, doorM);m.position.set((a0 + a1) / 2, G.DOOR.h, sb * -.08);m.userData.noMerge = true;m.castShadow = true;g.add(m);doors.push(m);
-        m.scale.y = 1 - .93 * doorOpen[k];
-      }
+      const doors = new T.InstancedMesh(doorG, doorM, G.ROW.n);doors.userData.noMerge = true;doors.castShadow = true;doors.name = 'Garage doors';g.add(doors);
       // The box numbers over the doors (green: yours).
       const tex = numbers(), plate = new T.Mesh(new T.PlaneGeometry(L, .32), new T.MeshBasicMaterial({map: tex, transparent: true, alphaTest: .5}));
       plate.position.set(L / 2, (G.DOOR.h + H) / 2, sb * .012);plate.rotation.y = sb > 0 ? 0 : Math.PI;plate.userData.noMerge = true;g.add(plate);
       scene.add(g);
-      built = {g, doors, doorG, plate, tex, mats: [wallM, roofM, floorM, doorM, trimM], ownKey: s.own.join()};
+      built = {g, doors, doorG, doorKey: '', plate, tex, mats: [wallM, roofM, floorM, doorM, trimM], ownKey: s.own.join()};
     }
     function drop() {
       if (!built) return;scene.remove(built.g);
-      built.g.traverse(q => {if (q.geometry && q.geometry !== built.doorG && !q.isInstancedMesh) q.geometry.dispose();});built.doorG.dispose();
+      built.g.traverse(q => {if (q.geometry && q.geometry !== built.doorG && !q.isInstancedMesh) q.geometry.dispose();});built.doors.dispose();built.doorG.dispose();
       built.tex.dispose();built.plate.material.dispose();for (const m of built.mats) if (m.dispose && !m.shared) m.dispose();
       built = null;standDrop();
     }
@@ -145,7 +141,7 @@
       const i = vehicles.indexOf(v), mt = ctx.meet && ctx.meet(), tune = mt && mt.saved.car === i ? CT.clean(mt.saved.tune) : (CT ? CT.stock() : []);
       const ps = spotPose(k), a = v.netGet();a[0] = ps.x;a[1] = heightAt(ps.x, ps.z);a[2] = ps.z;a[3] = ps.yaw;a[4] = 0;a[5] = 0;a[6] = 0;v.netSet(a);v.speed = 0;
       s.cars.push({box: k, i, type: G.typeOf(v), col: colourOf(v, tune), name: v.name || 'car', tune});persist();
-      doorWant[k] = true;ctx.exit();
+      doorWant[k] = true;if (ctx.player().vehicle === v) ctx.exit();
       const l = lanePt(k);ctx.place(l.x, l.z, yawOut + Math.PI, floorY);
       sfx('click');ctx.notice(`🅿 The ${v.name || 'vehicle'} is in box ${k + 1}. □ at the door takes it out again.`, 5);
       return true;
@@ -187,7 +183,7 @@
     }
     function prompt(pl) {
       if (pl.mode !== 'foot') return null;
-      const q = ab(pl.x, pl.z);if (q.a < 0 || q.a > L || q.b < -.6 || q.b > 2.4 || Math.abs(pl.feet - floorY) > 2) return null;
+      const q = ab(pl.x, pl.z);if (q.a < 0 || q.a > L || q.b < -.6 || q.b > 3.6 || Math.abs(pl.feet - floorY) > 2) return null;
       const k = Math.max(0, Math.min(G.ROW.n - 1, Math.floor(q.a / BW))), c = G.carIn(s, k);
       if (owns(k) && c) return {text: `□ Box ${k + 1}: take out your ${c.name}`, act: () => takeOut(k)};
       return {text: owns(k) ? `□ Box ${k + 1} is yours (empty) · your garage` : `□ Garages: ${s.own.length ? 'your boxes, ' : ''}buy a box (${KR(G.BOX_KR)})`, act: () => footMenu()};
@@ -208,7 +204,10 @@
       for (let k = 0; k < G.ROW.n; k++) {
         const l = lanePt(k), near = owns(k) && (Math.hypot(pl.x - l.x, pl.z - l.z) < 14 || (v && Math.hypot(v.x - l.x, v.z - l.z) < 16)) && Math.abs(pl.feet - floorY) < 4;
         doorWant[k] = near;doorOpen[k] = Math.max(0, Math.min(1, doorOpen[k] + (near ? 1 : -1) * dt / 1.6));
-        if (built) built.doors[k].scale.y = 1 - .93 * doorOpen[k];
+      }
+      if (built) {
+        const key = doorOpen.map(x => x.toFixed(3)).join();
+        if (key !== built.doorKey) {built.doorKey = key;const m4 = new T.Matrix4();for (let k = 0; k < G.ROW.n; k++) {const [a0, a1] = G.boxRect(k);built.doors.setMatrixAt(k, m4.makeScale(1, 1 - .93 * doorOpen[k], 1).setPosition((a0 + a1) / 2, G.DOOR.h, sb * -.08));}built.doors.instanceMatrix.needsUpdate = true;built.doors.computeBoundingSphere();}
       }
       if (built && built.ownKey !== s.own.join()) {built.ownKey = s.own.join();built.tex.dispose();built.tex = numbers();built.plate.material.map = built.tex;built.plate.material.needsUpdate = true;}
       standTick();setSolids();
