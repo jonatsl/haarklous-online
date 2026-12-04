@@ -200,6 +200,17 @@
   const FAIL = {1: 'Herr Grådig woke up and called the police. The heist is off!', 2: 'Too slow – the police found the car. The cat goes back to Herr Grådig.', 3: 'The night is over.'};
   const ROLE = {c: 'safe-cracker', l: 'lookout', d: 'driver'};
   function roleFor(list, me) {const taken = list.filter(m => m.id !== me).map(m => m.lg.r);for (const r of HEIST.roles) if (!taken.includes(r)) return r;return 'l';}
+  // (#315) two players who join at the same moment both see the same free role (both became the lookout). In the countdown every
+  // computer settles it the same way: by join time (then the lower id) each keeps its role unless an earlier one has it; then the
+  // first free role, or the lookout when all three are taken. Returns Map id -> role.
+  function settleRoles(mem) {
+    const out = new Map(), taken = [];
+    for (const m of mem.filter(m => m && m.lg && !m.bot).sort((a, b) => a.lg.j - b.lg.j || a.id - b.id)) {
+      let r = m.lg.r;if (!HEIST.roles.includes(r) || taken.includes(r)) r = HEIST.roles.find(q => !taken.includes(q)) || 'l';
+      out.set(m.id, r);taken.push(r);
+    }
+    return out;
+  }
   function routeLen(route) {const out = [0];for (let i = 1; i < route.length; i++) out.push(out[i - 1] + dist(route[i], route[i - 1]));return out;}
   // the patrol's passes from the start t0: [{t, dir}] (dir 1 along the route, -1 back), the same for everyone (the seed)
   function patrolPasses(seed, t0, dur, route) {
@@ -311,6 +322,6 @@
 
   return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
     itNow, firstIt, tagTry, passIt, tagBoard, pickTeam, flagsNow, ctfScore, ctfStep, ctfWinner, decodePlaces, huntList, visit, bits, huntBoard,
-    fleeStep, chaseStep, roleFor, routeLen, patrolPasses, patrolAt, danger, dangerSpans, warnFor, warnGood, hideUntil, hiding, getawayTime, streetLeft,
+    fleeStep, chaseStep, roleFor, settleRoles, routeLen, patrolPasses, patrolAt, danger, dangerSpans, warnFor, warnGood, hideUntil, hiding, getawayTime, streetLeft,
     inDriversCar, getawayLeft, FAIL, Safe, spotted, heistResult, heistPay, STORE, readSave, record, better, clock};
 });

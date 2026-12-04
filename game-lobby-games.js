@@ -390,6 +390,9 @@
       if (!S) return;
       const now = nowS(), P = LG.phase(S.s, now), list = roster(), mem = inSession(list);
       if (S.flashT > 0) S.flashT -= dt;
+      if (P.ph === 'count' && S.g === 'x' && mine.r && mem.length > 1) {// (#315) two who joined at once: settle the roles the same way everywhere
+        const r = LG.settleRoles(mem).get(me());if (r && r !== mine.r) {mine.r = r;ctx.notice(`🐈 Two of you joined at the same moment – you are now the ${LG.ROLE[r]}.`, 5);}
+      }
       if (P.ph === 'play' && S.solo === null) {S.solo = mem.filter(m => !m.bot).length <= 1;startPlay(mem, now);}
       if (S.res) {S.res.t -= dt;if (S.res.t <= 0) leave('done');else hudShow(S.res.html);return;}
       // a game with others: when all of them have left (5 s, so a short drop-out does not end it), it ends cleanly for you

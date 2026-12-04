@@ -167,3 +167,19 @@ test('the shared state reads the new heist fields and stays readable for an olde
   assert.deepEqual(r.x, [2, 1, 30, 400, 1, 0, 120, 2, 2]);assert.equal(r.sl, 3.5);assert.equal(r.e, 1);assert.deepEqual(r.w, [3, 120]);
   assert.equal(LG.readLg({...lg, x: [2, 1, 'a', 4, 0]}).x, undefined, 'a broken x is dropped');
 });
+
+test('the heist: two players who join at the same moment both took the lookout; the countdown settles it the same way on every computer', () => {
+  const s = ['hx', 'x', 0, 1000, 77], L = lobby(4, s), [A, B, C, D] = L.P;
+  A.lg.r = LG.roleFor(L.view().filter(q => q.id === 1), 1);
+  // B and C press "join" at once: each sees only A, so both take the lookout (what three real clients did)
+  B.lg.r = LG.roleFor(L.view().filter(q => q.id === 1), 2);C.lg.r = LG.roleFor(L.view().filter(q => q.id === 1), 3);
+  assert.deepEqual([A.lg.r, B.lg.r, C.lg.r], ['c', 'l', 'l']);
+  C.lg.j = B.lg.j;// the same join time: the lower id keeps its role
+  for (let round = 0; round < 3; round++) for (const p of [A, B, C]) {const v = L.view().filter(q => q.id <= 3);p.lg.r = LG.settleRoles(v).get(p.id);}
+  assert.deepEqual([A.lg.r, B.lg.r, C.lg.r], ['c', 'l', 'd']);
+  // a fourth player later is a second lookout, and nobody else changes
+  D.lg.r = LG.roleFor(L.view().filter(q => q.id <= 3), 4);
+  const m = LG.settleRoles(L.view());assert.deepEqual([1, 2, 3, 4].map(i => m.get(i)), ['c', 'l', 'd', 'l']);
+  // every computer gets the same answer whatever order its list is in
+  assert.deepEqual([...LG.settleRoles(L.view().reverse())].sort(), [...m].sort());
+});
