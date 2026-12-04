@@ -237,7 +237,7 @@
       env.t = clock() / 1000;env.px = me.x;env.ps = me.s;env.cars = want.cars;env.walkers = want.walkers;env.quiet = !!(hooks.quiet && hooks.quiet());
       env.pyOk = pl.mode === 'foot';env.car = pl.mode === 'vehicle';env.carSpeed = pl.mode === 'vehicle' && pl.vehicle ? Math.abs(pl.vehicle.speed || 0) : 0;
       env.obstacles = obstacles(pl, dt);
-      sim.validate(env, 140);
+      sim.validate(env, sim.fresh > 0 ? 1500 : 300);
       sim.step(dt, env);
       bump(pl);
       draw(camera, L && L.lights > 0, dt);

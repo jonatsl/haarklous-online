@@ -56051,17 +56051,18 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       }
       w.shift = shift;w.chk = 1;if (this.cache.size > 6000) this.cache.clear();this.cache.set(key, shift);
     }
-    validate(env, budget = 6) {
-      const G = this.G;if (!G) return 0;let n = 0;
+    // (budget: how many probes this frame, each one look into the collision grids)
+    validate(env, budget = 300) {
+      const G = this.G;if (!G) return 0;const v0 = this.stats.validated;
       if (!this.queue || this.queueT !== G) {
         // nearest first
         const d = e => {const m = e.p.length >> 2 << 1;return Math.hypot(e.p[m] - env.px, e.p[m + 1] - env.ps) - e.L / 2;};
         this.queue = G.edges.map(e => [d(e), e]).filter(q => q[0] < RING.car + 120).sort((a, b) => a[0] - b[0]).map(q => q[1]);this.queueT = G;
       }
-      while (this.queue.length && n < budget) {
+      while (this.queue.length && this.stats.validated - v0 < budget) {
         const e = this.queue.shift();
-        for (const li of e.lanes) if (!G.lanes[li].chk) {this.checkLane(G.lanes[li], env);n++;}
-        if (env.walkers > 0) for (const wi of e.walks) if (!G.walks[wi].chk) {this.checkWalk(G.walks[wi], env);n++;}
+        for (const li of e.lanes) if (!G.lanes[li].chk) this.checkLane(G.lanes[li], env);
+        if (env.walkers > 0) for (const wi of e.walks) if (!G.walks[wi].chk) this.checkWalk(G.walks[wi], env);
       }
       return this.queue.length;
     }
@@ -56115,11 +56116,16 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
         if (this.cars.some(o => Math.hypot(o.x - q.x, o.s - q.s) < 14)) continue;
         if (env.obstacles.some(o => Math.hypot(o.x - q.x, o.s - q.s) < o.r + 6)) continue;
         const van = this.rand() < .16, col = van ? [0xe6e8e6, 0xe6e8e6, 0xaab0b6, 0x585d63, 0x1f3f6e][Math.floor(this.rand() * 5)] : this.pick(PALETTE, PAL_W);
-        const c = {id: this.nextId++, lane: li, u, mode: 0, next: -1, v: Math.min(l.v, 8) * (.6 + .3 * this.rand()), vf: .88 + .2 * this.rand(), type: van ? 'van' : 'car', col,
-          x: q.x, s: q.s, hx: q.hx, hs: q.hs, y: 0, bx: 0, bs: 0, hold: -1, blockedBy: 0, brake: false, stuck: 0, horn: 0, wait: 0, acc: 0, why: ''};
-        c.next = this.chooseNext(l);this.cars.push(c);this.stats.spawned++;return c;
+        return this.place(li, u, Math.min(l.v, 8) * (.6 + .3 * this.rand()), {type: van ? 'van' : 'car', col, vf: .88 + .2 * this.rand()});
       }
       return null;
+    }
+    // A car on lane li at u (metres along it), going v m/s.
+    place(li, u, v = 0, {type = 'car', col = 0x8a8f96, vf = 1, next} = {}) {
+      const l = this.G.lanes[li], q = pointAt(l.pts, l.c, u, {});
+      const c = {id: this.nextId++, lane: li, u, mode: 0, next: -1, v, vf, type, col,
+        x: q.x, s: q.s, hx: q.hx, hs: q.hs, y: 0, bx: 0, bs: 0, hold: -1, blockedBy: 0, brake: false, stuck: 0, horn: 0, wait: 0, acc: 0, why: ''};
+      c.next = next !== undefined ? next : this.chooseNext(l);this.cars.push(c);this.stats.spawned++;return c;
     }
     // ---- one step of the cars
     stepCars(dt, env) {
@@ -56160,8 +56166,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
         if (c.mode === 0) {
           // (dist: from my nose to the stop line, where the lane ends before the crossing)
           const N = G.nodes[l.to], dist = l.L - l.r1 - c.u - CAR.hl;
-          let stop = false;
-          if (N.signal) {const st = signalState(G, N, l.id, t);if (st === 2 || (st === 1 && dist > c.v * c.v / 7 + 1.5)) {stop = true;why = st === 2 ? 'red' : 'amber';}}
+          let stop = false, sw = '';// (sw: why it stops there; it is why the car brakes only when it is the nearest reason)
+          if (N.signal) {const st = signalState(G, N, l.id, t);if (st === 2 || (st === 1 && dist > c.v * c.v / 7 + 1.5)) {stop = true;sw = st === 2 ? 'red' : 'amber';}}
           else if (N.deg >= 3 && dist < Math.max(9, c.v * c.v / 5 + 5)) {
             // Give way: the biggest street goes straight on; the others wait for a gap and take the crossing one at a time.
             const straight = c.next >= 0 && turnOf(G, c.lane, c.next).vmax > 9;
@@ -56175,14 +56181,14 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
                 if (!(ol.rank > l.rank || (ol.rank === l.rank && oStraight && !straight))) continue;
                 const od = ol.L - ol.r1 - o.u - CAR.hl;if (od < 28 && (o.v > .8 || od < 4)) {yieldTo = true;break;}
               }
-              if (held || yieldTo) {stop = true;why = 'give way';}
+              if (held || yieldTo) {stop = true;sw = 'give way';}
               else if (N.holder !== c.id) {N.holder = c.id;N.holdT = t;c.hold = N.id;}
             }
           }
-          if (c.next < 0) {stop = true;why = 'end';}
+          if (c.next < 0) {stop = true;sw = 'end';}
           // one car at a time into the same lane (two turning into it from either side would meet)
-          if (!stop && c.next >= 0 && dist < 4 && this.cars.some(o => o !== c && o.mode === 1 && o.next === c.next && o.lane !== c.lane)) {stop = true;why = 'merge';}
-          if (stop) {const a = gapAcc(Math.max(.05, dist), 0, .4);if (a < acc) acc = a;}
+          if (!stop && c.next >= 0 && dist < 4 && this.cars.some(o => o !== c && o.mode === 1 && o.next === c.next && o.lane !== c.lane)) {stop = true;sw = 'merge';}
+          if (stop) {const a = gapAcc(Math.max(.05, dist), 0, .4);if (a < acc) {acc = a;why = sw;stopObs = null;}}
           // a sharp turn ahead: slow down for it
           if (!stop && c.next >= 0) {const T = turnOf(G, c.lane, c.next), vt = T.vmax * c.vf;if (c.v > vt && dist > 0) acc = Math.min(acc, -(c.v * c.v - vt * vt) / (2 * Math.max(.5, dist)));}
           // the light at the end of the next lane, when it is close
@@ -56584,7 +56590,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       env.t = clock() / 1000;env.px = me.x;env.ps = me.s;env.cars = want.cars;env.walkers = want.walkers;env.quiet = !!(hooks.quiet && hooks.quiet());
       env.pyOk = pl.mode === 'foot';env.car = pl.mode === 'vehicle';env.carSpeed = pl.mode === 'vehicle' && pl.vehicle ? Math.abs(pl.vehicle.speed || 0) : 0;
       env.obstacles = obstacles(pl, dt);
-      sim.validate(env, 140);
+      sim.validate(env, sim.fresh > 0 ? 1500 : 300);
       sim.step(dt, env);
       bump(pl);
       draw(camera, L && L.lights > 0, dt);
