@@ -264,13 +264,13 @@
         if (inp.dyno && inp.aim && inp.aim.hand) {const k = Math.min(...['L', 'R'].map(s => ['reach', 'dyno', 'far'].indexOf(classify(this, s, inp.aim))).filter(i => i >= 0));if (k <= 1) return this.dyno(inp.aim, ev, inp.drunk || 0);this.msg = 'Too far even for a jump';}
         if (inp.chalk && this.gripping().length === 1) {if (!this.chalk) this.msg = 'No chalk – rent a chalk bag at the reception';else if (!this.chalkT) {this.chalkT = 1.4;this.pump = Math.max(0, this.pump - .07);ev.push('chalk');this.msg = 'You chalk up';}}
         if (inp.clip) this.tryClip(ev);
-        this.pump = clamp(this.pump + this.pumpRate() * dt * (1 + (inp.drunk || 0) * .4), 0, 1);
+        this.pump = clamp(this.pump + this.pumpRate() * dt * (1 + (inp.drunk || 0) * .4) * (inp.fit ? inp.fit.pump : 1), 0, 1);// strength and stamina pump you less (issue #260)
         if (this.pump >= 1) return this.fall('Pumped out – your fingers open.', ev);
         if (this.pump > .82 && Math.random() < (this.pump - .82) * dt * 2) {const s = this.gripping().sort((a, b) => this.hands[b].hold.q - this.hands[a].hold.q)[0];this.hands[s].hold = null;this.msg = 'A hand slips!';ev.push('slip');if (!this.gripping().length) return this.fall('You slip off.', ev);this.solveFeet();}
         if (inp.letGo) {if (this.style === 'boulder' || this.style === 'moon' || this.style === 'campus') return this.fall('You drop off.', ev, true);return this.take(ev);}
         const g = this.gripping().map(s => this.hands[s].hold);
         if (g.length) {this.n = norm(g.reduce((a, h) => add(a, h.n), v3()));this.up = norm(g.reduce((a, h) => add(a, h.up), v3()));this.ax = g[0].ax;}
-        const tgt = this.targetHip(inp.stick ? inp.stick.x : 0, inp.stick ? -inp.stick.y : 0);this.hip = mix(this.hip, tgt, 1 - Math.exp(-dt * 7));
+        const tgt = this.targetHip(inp.stick ? inp.stick.x : 0, inp.stick ? -inp.stick.y : 0);this.hip = mix(this.hip, tgt, 1 - Math.exp(-dt * 7 * (inp.fit ? inp.fit.follow : 1)));
         if ((this.style === 'boulder' || this.style === 'moon' || this.style === 'campus') && !this.sent && this.hands.L.hold && this.hands.L.hold === this.hands.R.hold && this.isTop(this.hands.L.hold)) this.send(ev);
         if (this.style === 'auto' && !this.sent && g.some(h => this.isTop(h))) {this.send(ev);this.msg = 'Top! Let go (○ / C) – the autobelay lowers you';}
         if (this.style === 'rope' && !this.sent && g.some(h => this.isTop(h))) {this.send(ev);this.msg += ' ○ / C: Siri lowers you';}

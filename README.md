@@ -6,13 +6,13 @@ Haarklous online is a first-person open-world game that runs in your web browser
 
 - The game starts at your apartment in Haarklous plass 17A, Torshov, Oslo.
 - The streets, buildings and ground heights are real. They come from OpenStreetMap and Kartverket.
-- The map goes west from Torshov over Majorstuen and Frogner to Lysaker, Jar and Bekkestua, and north to Sognsvann, Tryvann, Frognerseteren and Bogstad.
+- The map goes west from Torshov over Majorstuen and Frogner to Lysaker, Jar and Bekkestua, north to Sognsvann, Tryvann, Frognerseteren and Bogstad, and east to Linderud, Tveita, Manglerud and Ekeberg.
 - The streets are smooth to drive on, with a granite kerb between the road and the pavement.
 - You can walk, drive, ride, paddle and fly. There are cars, motorcycles, bikes, mopeds, e-scooters, a pink pennyboard, a kayak, aircraft and a drone.
 - Thousands of parked cars, vans, taxis, lorries, motorcycles, mopeds and bicycles line the streets and fill the car parks, and you can drive or ride them.
 - There are minigames, jobs, shops, a mission and badges. You find out how each one works in the game.
 - You can play minigolf where the real courses are: Torshov, Grünerløkka, Jordal park and the minigolf bar Oslo Camping in Møllergata. Aim with the right stick or the mouse, hold R2 or the left mouse button and let go to putt.
-- The Feed in the pause menu: write posts and share pictures with your friends in the game (needs an account).
+- Take out your phone (D-pad → or P): a map, messages, a camera with selfies and filters, and Photos, where you share pictures with friends, fill your lobby's album and vote for the photo of the week (sharing needs an account).
 - Friends can ride along in your vehicle: five in a car, four in the helicopter.
 - At Arsenalet below Torshovparken you choose weapons and camouflage and start missions as a robber or as the police (the bank, the money transport, dealing). Friends in your lobby can join a mission at the same board. In the fenced arena beside it you play gun game, free for all or team deathmatch against bots and friends.
 - Play prop hunt (hide and seek) with friends, or alone against the game's players: hiders turn into benches, bins, bikes and bushes, and a hunter looks for them. Stand in a purple ring at Haarklous plass, Olaf Ryes plass or the backyard of Rathkes gate 1 to start.
@@ -28,6 +28,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
 - Walk into about 130 real shops, cafés, pubs and churches, at their real addresses in the centre, near home and in the west.
 - Buy new clothes in the clothes shops and get a new haircut, beard or moustache at the barbers. Other players see your look.
+- Get a dog at a pet shop and walk it in the parks, get a tattoo or your nails done, and train in a gym to get stronger and fitter.
 - With an account you can put a picture of your own face on your player (My look → Face picture).
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
 - With the money you earn you can buy a flat: in the stairwells round Haarklous plass or in one of 55 real buildings round the city and in the west (the map shows which are for sale). It is yours alone: nobody else can own it or unlock its door.

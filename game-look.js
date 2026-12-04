@@ -17,6 +17,11 @@
  *   PROFILES, profileOf(place, places) -> profile id, shopRange(place, profileId) -> [{slot, item, colours, price}], priceOf(range, slot, item)
  *   barberMenu(place) -> {factor, prices {cut, colour, beard, shave, moustache, beardColour, trim}}, barberPrice(menu, field, value, look)
  *   withItem(look, slot, item, colour) -> look, randomLook(seed, opts) (the people working in the shops), tryOn rules: canWear(state, look, trying)
+ * Issue #260 (tattoos and nails): five more fields at the end (an older game reads only the first 17 and ignores them):
+ *   tatArmL, tatArmR (forearms: show with short sleeves), tatHand (the back of the right hand), tatNeck (the right side of the
+ *   neck): 0 = none, else design * 32 + ink (TATTOOS[design], ink = a CLOTH index from INKS); nails: 0 = bare, else a CLOTH index.
+ *   tattoo(v) -> {design, ink} | null, tattooValue(design, ink), TATTOO_SLOTS, tattooMenu(place) / tattooPrice(menu, field, value, look),
+ *   nailMenu(place) / nailPrice(menu, value, look)
  */
 (function (root, factory) {
   const api = factory();
@@ -68,13 +73,22 @@
     {id: 'bucket', name: 'Bucket hat', price: 249}, {id: 'tophat', name: 'Top hat', price: 699}];
   const GLASSES = [{id: 'none', name: 'No glasses', price: 0}, {id: 'glasses', name: 'Glasses', price: 399}, {id: 'round', name: 'Round glasses', price: 449}, {id: 'sun', name: 'Sunglasses', price: 299}];
 
-  const FIELDS = ['v', 'skin', 'hair', 'hairCol', 'beard', 'tache', 'faceCol', 'top', 'topCol', 'bottom', 'bottomCol', 'shoes', 'shoeCol', 'hat', 'hatCol', 'glasses', 'glassCol'];
+  // Tattoos (issue #260): simple designs the game draws itself (game-avatars.js TATTOO_ART); detail 1 small and plain .. 3 fine work.
+  const TATTOOS = [{id: 'none', name: 'No tattoo'}, {id: 'heart', name: 'Heart', detail: 1}, {id: 'anchor', name: 'Anchor', detail: 2}, {id: 'swallow', name: 'Swallow', detail: 3},
+    {id: 'rose', name: 'Rose', detail: 3}, {id: 'star', name: 'Star', detail: 1}, {id: 'compass', name: 'Compass', detail: 3}, {id: 'mountains', name: 'Mountains', detail: 2},
+    {id: 'wave', name: 'Wave', detail: 2}, {id: 'moon', name: 'Moon and stars', detail: 2}, {id: 'mor', name: 'Heart with "MOR"', detail: 2}, {id: 'paw', name: 'Paw print', detail: 1},
+    {id: 'bolt', name: 'Lightning', detail: 1}];
+  const INKS = [1, 6, 9, 15, 18, 17, 11];// black, navy, red, forest green, purple, teal, orange (CLOTH indices)
+  const NAILS = [9, 10, 19, 1, 18, 25, 8, 16, 13, 4, 11, 17, 24, 12];// nail polish colours (CLOTH indices)
+  const FIELDS = ['v', 'skin', 'hair', 'hairCol', 'beard', 'tache', 'faceCol', 'top', 'topCol', 'bottom', 'bottomCol', 'shoes', 'shoeCol', 'hat', 'hatCol', 'glasses', 'glassCol',
+    'tatArmL', 'tatArmR', 'tatHand', 'tatNeck', 'nails'];
   const F = Object.fromEntries(FIELDS.map((f, i) => [f, i]));
   const RANGE = [[VERSION, VERSION], [0, SKINS.length - 1], [0, HAIR.length - 1], [0, HAIR_COLOURS.length - 1], [0, BEARDS.length - 1], [0, MOUSTACHES.length - 1],
     [0, HAIR_COLOURS.length], [0, TOPS.length - 1], [0, CLOTH.length - 1], [0, BOTTOMS.length - 1], [1, CLOTH.length - 1], [0, SHOES.length - 1], [1, CLOTH.length - 1],
-    [0, HATS.length - 1], [1, CLOTH.length - 1], [0, GLASSES.length - 1], [1, CLOTH.length - 1]];
+    [0, HATS.length - 1], [1, CLOTH.length - 1], [0, GLASSES.length - 1], [1, CLOTH.length - 1],
+    [0, TATTOOS.length * 32 - 1], [0, TATTOOS.length * 32 - 1], [0, TATTOOS.length * 32 - 1], [0, TATTOOS.length * 32 - 1], [0, CLOTH.length - 1]];
   const BLACK = 1, SLATE = 23;
-  const DEFAULT = Object.freeze([VERSION, 1, 0, 1, 0, 0, 0, 0, 0, 0, SLATE, 0, BLACK, 0, BLACK, 0, BLACK]);
+  const DEFAULT = Object.freeze([VERSION, 1, 0, 1, 0, 0, 0, 0, 0, 0, SLATE, 0, BLACK, 0, BLACK, 0, BLACK, 0, 0, 0, 0, 0]);
   // The clothes slots: the look's item and colour fields, the list. Item 0 of hat and glasses is "none" (always yours).
   const SLOTS = {top: {field: F.top, col: F.topCol, list: TOPS, label: 'Tops'}, bottom: {field: F.bottom, col: F.bottomCol, list: BOTTOMS, label: 'Trousers and skirts'},
     shoes: {field: F.shoes, col: F.shoeCol, list: SHOES, label: 'Shoes'}, hat: {field: F.hat, col: F.hatCol, list: HATS, label: 'Hats'}, glasses: {field: F.glasses, col: F.glassCol, list: GLASSES, label: 'Glasses'}};
@@ -192,6 +206,26 @@
     return 0;
   }
 
+  // ---------- Tattoo and nail studios (issue #260) ----------
+  const TATTOO_SLOTS = [{field: 'tatArmL', name: 'Left forearm', note: 'shows with short sleeves'}, {field: 'tatArmR', name: 'Right forearm', note: 'shows with short sleeves'},
+    {field: 'tatHand', name: 'Back of the hand', note: 'right hand', size: 1.2}, {field: 'tatNeck', name: 'Neck', note: 'right side', size: 1.35}];
+  const tattoo = v => {v = int(v);if (!(v > 0)) return null;const design = Math.floor(v / 32), ink = v % 32;return design > 0 && design < TATTOOS.length ? {design, ink: ink > 0 && ink < CLOTH.length ? ink : BLACK} : null;};
+  const tattooValue = (design, ink) => design > 0 ? design * 32 + (ink || BLACK) : 0;
+  function tattooMenu(place) {
+    const R = rng(hash(place.id + ':tattoo')), posh = /grünerløkka|grunerlokka/i.test(place.area || ''), f = (posh ? 1.2 : 1) * (.9 + R() * .2), p = v => nice(v * f);
+    return {factor: f, prices: {d1: p(899), d2: p(1299), d3: p(1799), colour: p(250), remove: p(2499)}};
+  }
+  // What a tattoo costs (0 = it is there already): by its detail, a bit more on the hand and the neck, coloured ink a bit more;
+  // value 0 = laser removal.
+  function tattooPrice(menu, field, value, look) {
+    if (look[F[field]] === value) return 0;
+    const P = menu.prices;if (!value) return P.remove;
+    const t = tattoo(value);if (!t) return 0;const slot = TATTOO_SLOTS.find(s => s.field === field);
+    return nice((P['d' + (TATTOOS[t.design].detail || 1)] + (t.ink !== BLACK ? P.colour : 0)) * ((slot && slot.size) || 1));
+  }
+  function nailMenu(place) {const R = rng(hash(place.id + ':nails')), f = .9 + R() * .25;return {factor: f, prices: {polish: nice(399 * f), remove: nice(149 * f)}};}
+  const nailPrice = (menu, value, look) => look[F.nails] === value ? 0 : value ? menu.prices.polish : menu.prices.remove;
+
   // ---------- People in the shops: a look of their own (seeded) ----------
   function randomLook(seed, {range = null, topColour = 0} = {}) {
     const R = rng(seed >>> 0), pick = n => Math.floor(R() * n), L = [...DEFAULT];
@@ -203,9 +237,14 @@
       L[SLOTS[slot].field] = e.item;L[SLOTS[slot].col] = e.colours[pick(e.colours.length)];
     } else L[F.top] = [0, 1, 4, 6, 7][pick(5)];
     if (!range) L[F.topCol] = topColour;
+    // (issue #260: drawn last, so every look made before stays the same) a tattoo or painted nails now and then
+    if (R() < .25) L[F.tatArmR] = tattooValue(1 + pick(TATTOOS.length - 1), INKS[pick(3)]);
+    if (R() < .08) L[F.tatNeck] = tattooValue(1 + pick(TATTOOS.length - 1), INKS[0]);
+    if (R() < .2) L[F.nails] = NAILS[pick(NAILS.length)];
     return L;
   }
   return {KEY, VERSION, CLOTH, HAIR_COLOURS, SKINS, HAIR, BEARDS, MOUSTACHES, TOPS, BOTTOMS, SHOES, HATS, GLASSES, FIELDS, F, RANGE, DEFAULT, DEFAULT_OWN, SLOTS, SLOT_IDS,
     decode, same, key, newState, load, save, owns, wearable, sanitize, canWear, withItem, merge, validKey,
-    PROFILES, PROFILE_IDS, profiles, profileOf, shopRange, priceOf, barberMenu, barberPrice, randomLook, hash, rng};
+    PROFILES, PROFILE_IDS, profiles, profileOf, shopRange, priceOf, barberMenu, barberPrice, randomLook, hash, rng,
+    TATTOOS, INKS, NAILS, TATTOO_SLOTS, tattoo, tattooValue, tattooMenu, tattooPrice, nailMenu, nailPrice};
 });
