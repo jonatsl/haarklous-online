@@ -53,6 +53,10 @@ test('lanes keep to the right; a wide street leaves room for parked cars', () =>
   assert.ok(east && west && south, 'right-hand lanes (south of the line going east, north of it going west)');
   assert.ok(Math.abs(T.pointAt(east.pts, east.c, 50, {}).s - 2.45) < .01);
   assert.ok(T.pointAt(south.pts, south.c, 50, {}).x < 0, 'going south: on the west side');
+  // walkers down the middle of the pavement the game draws (primary 3.2 m); a trunk road has none
+  const wk = G.walks.find(w => G.edges[w.e].k === 'primary' && w.side > 0);
+  assert.ok(Math.abs(Math.abs(T.pointAt(wk.pts, wk.c, 50, {}).s) - (5.5 + 1.6 + .1)) < .01);
+  const trunk = T.build([{k: 'trunk', w: 12, p: [-100, 0, 100, 0], src: 0}]);assert.ok(trunk.walks.every(w => w.out) && trunk.lanes.length === 2);
 });
 
 test('the crossing of two big streets gets traffic lights; the two ways are never green together', () => {
@@ -154,6 +158,8 @@ test('cars come and go in a ring round you; none when it is off or in a race', (
   for (const c of S.cars) assert.ok(Math.hypot(c.x, c.s) < T.RING.car + 25);
   for (const w of S.walkers) assert.ok(Math.hypot(w.x, w.s) < T.RING.walker + 25);
   for (let i = 0; i < S.cars.length; i++) for (let j = i + 1; j < S.cars.length; j++) assert.ok(Math.hypot(S.cars[i].x - S.cars[j].x, S.cars[i].s - S.cars[j].s) > 2.5, 'two cars in one place');
+  // the graph is made again (you moved on): the cars stay, nothing breaks
+  const before = S.cars.length;S.setGraph(T.build(ways));S.validate(e, 1e9);run(S, e, 2, 1 / 20);assert.ok(S.cars.length >= before - 2);
   // you moved far off: they go
   e.px = 5000;run(S, e, 1, 1 / 20);assert.equal(S.cars.length, 0);assert.equal(S.walkers.length, 0);
   // a race on: no cars

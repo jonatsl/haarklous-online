@@ -38,6 +38,7 @@
   // A lane's centre from the road's centre line: as far out as the road allows with a parked car (1.8 m wide, 1.05 m from the
   // kerb to its middle) left room, at least 1.15 m (two cars pass), at most a quarter of the road.
   const laneOffset = w => Math.max(1.15, Math.min(w / 4, w / 2 - 3.05));
+  const PAVE = {primary: 3.2, secondary: 3, tertiary: 2.8};// pavement widths (road-surface.js SIDEWALK)
   const SNAP = .8, CELL = 40, SAMPLE = 2, WALK_OUT = 1.7, CAR = {hw: .9, hl: 2.2};
   const WALK_SHIFT = [0, .6, -.6, 1.2, -1.2];// where a pavement is blocked (a tree, a lamp post), walkers go round it
   const rng = seed => {let a = seed >>> 0 || 1;return () => {a = (a + 0x6D2B79F5) >>> 0;let t = a;t = Math.imul(t ^ (t >>> 15), t | 1);t ^= t + Math.imul(t ^ (t >>> 7), t | 61);return ((t ^ (t >>> 14)) >>> 0) / 4294967296;};};
@@ -238,12 +239,13 @@
       const h = Math.imul(Math.floor(n.x / 40) * 73856093 ^ Math.floor(n.s / 40) * 19349663, 2654435761) >>> 0;
       n.signal = {group, offset: h % 997};
     }
-    // 7. pavements: a line each side, 1.7 m beyond the kerb, stopping short of a crossing
+    // 7. pavements: a line each side down the middle of the pavement the game draws (road-surface.js's widths; trunk roads and
+    // motorways have none), stopping short of a crossing
     const walks = [];
     for (const e of edges) for (const side of [1, -1]) {
-      const pts = offsetLine(e.p, side * (e.w / 2 + WALK_OUT)), c = cumOf(pts), L = c[c.length - 1];
+      const pw = PAVE[e.k] || 0, pts = offsetLine(e.p, side * (e.w / 2 + (pw ? pw / 2 + .1 : WALK_OUT))), c = cumOf(pts), L = c[c.length - 1];
       const t = n => n.deg >= 3 ? n.maxW / 2 + 1.0 : 0;let a = t(nodes[e.a]), b = L - t(nodes[e.b]);if (b - a < 2) {a = L / 2 - 1;b = L / 2 + 1;}
-      const w = {id: walks.length, e: e.id, side, pts, c, L, a, b, chk: 0, shift: null, out: e.link || side === e.twin || outLine(pts)};// (no pavement on a slip road or between a dual carriageway's halves)
+      const w = {id: walks.length, e: e.id, side, pts, c, L, a, b, chk: 0, shift: null, out: !pw || e.link || side === e.twin || outLine(pts)};// (no pavement on a slip road or between a dual carriageway's halves)
       e.walks[side > 0 ? 0 : 1] = w.id;walks.push(w);
     }
     // 8. a grid of the lanes (40 m cells), to find the ones near a point
@@ -307,7 +309,7 @@
     refill(s = 3) {this.fresh = s;}
     // ---- the graph changes (you moved on): every car and walker onto the nearest matching lane / pavement, or gone
     setGraph(G) {
-      const old = this.G;this.G = G;if (!old) return;
+      const old = this.G;this.G = G;this.nearT = 0;this.nearEdges = null;if (!old) return;// (the edges near you: found again in the new graph)
       for (const c of this.cars) {
         const best = this.snapLane(c.x, c.s, c.hx, c.hs, 3);
         if (!best) {c.gone = true;continue;}

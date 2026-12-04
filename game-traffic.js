@@ -9,7 +9,7 @@
  *   ground(x, z, hx, hz)  the run-time ground (with a heading: a road bridge's deck when along it)
  *   clock()   ms, the lobby clock (the traffic lights are a function of it: everyone in a lobby sees the same lights)
  *   selects   the "Traffic and people" boxes (start screen, pause menu): off / some / a lot, kept on this PC (Traffic.KEY)
- *   hooks     player(), others() (other players and the cars they drive: [{x, z, y, r}]), blockers() (the other vehicles'
+ *   hooks     player(), others() (other players where they are: [{x, z, y, r}]), blockers() (the other vehicles'
  *             footprints), light() (light.state: day, lights), weather() (kind, intensity), quiet() (a race of yours is on),
  *             keepOut() (local boxes with no traffic: a drag strip)
  * Drawing (few draw calls): the cars share the parked fleet's body shapes and its one material (game-fleet.js: paint by instance
