@@ -3392,7 +3392,8 @@
     pets = window.GamePets.create({T, scene, audio, hooks: {player, groundAt, surfaceAt: (x, z) => world.surfaceAt(x, z), greenery: (x, z) => world.greenery ? world.greenery(x, z) : 0,
       indoors: () => !!(places && places.inside(player.x, player.z, player.feet)) || inApartment() || !!towerAt(player.x, player.z, player.feet) || !!(homes && homes.inside(player.x, player.z, player.feet)),
       home: () => {const p = world.toWorld(0, 0);return {x: p.x, y: groundAt(p.x, p.z), z: p.z};}, notice, pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v),
-      menu: lic.menu, places: () => places ? places.places() : [], l1Busy: () => !!(catacomb?.state.inside || tunnels?.state.inside), parks: (window.PETS && window.PETS.parks) || [], toWorld: (x, s) => world.toWorld(x, s)}});
+      menu: lic.menu, places: () => places ? places.places() : [], l1Busy: () => !!(catacomb?.state.inside || tunnels?.state.inside), parks: (window.PETS && window.PETS.parks) || [], toWorld: (x, s) => world.toWorld(x, s),
+      hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1), traffic: (x, z) => world.trafficDistance ? world.trafficDistance(x, z) : Infinity}});
     if (places) for (const p of places.places()) if (p.kind === 'pets') p.prompt = pets.placePrompt;
   }
   Object.assign(window.haarklousGame, {pets, fitGym});Object.defineProperty(window.haarklousGame, 'fitFx', {get: () => fitFx});

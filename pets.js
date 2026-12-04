@@ -2,7 +2,9 @@
  *   BREEDS (shape numbers and coats), NAMES, PRICE, KEY + newState / load / save / merge (saved: which dog, its name; account progress)
  *   gaitOf(speed, breed) -> 'stand' | 'walk' | 'trot' | 'gallop', GAITS (stride, leg phase offsets, swing), legAngles(gait, phase, leg)
  *   Trail (your path, so the dog follows where you walked: stairs, doors, round corners), lead(dog, hand, length)
- *   netPack(dog) / netRead(arr): the dog in the player state `st.dg` (small numbers; older games ignore it)
+ *   netPack(dog) / netRead(arr): the dog in the player state `st.pet` (small numbers; older games ignore it)
+ *   heel(player, opts) -> {x, z, ahead, lat}: where a dog walking with you wants to be (ahead of you and to one side, in your view),
+ *   leadPlace({blocked, stairs}) -> 'heel' | 'trail', kerbSide(trafficLeft, trafficRight, side) -> 1 (left) | -1 (right)
  * The browser part (the model, the walk, fetch, the lead, other players' dogs) is game-pets.js.
  * Local frame of a dog: forward -z, up +y (as the player figures). Lengths in metres.
  */
@@ -102,5 +104,26 @@
     return {breed: b, coat: c, name: n, x: a[3] / 10, z: a[4] / 10, yaw: a[5] / 100, act: ACTS[clamp(int(a[6]), 0, ACTS.length - 1)] || 'move'};
   }
   const angleTo = (from, to) => {let d = to - from;while (d > Math.PI) d -= 2 * Math.PI;while (d < -Math.PI) d += 2 * Math.PI;return d;};
-  return {KEY, BREEDS, NAMES, PRICE, newState, load, save, merge, validDog, GAITS, gaitOf, legAngles, Trail, lead, ACTS, netPack, netRead, angleTo, clamp};
+  // Where a dog walking with you wants to be (the game is first person on foot, so it must be where you see it): ahead of you and to one
+  // side (side 1 = your left, -1 = your right), just far enough that its back is inside the lower part of the view when you look
+  // straight ahead (eye 1.65 m; the view is 70° high, so 35° down; we keep 5° inside). A little further ahead the faster you walk.
+  // p: {x, z, yaw, speed}; o: {side, H (the dog's shoulder height), eye, free (off the lead: a bit wider and further out)}.
+  const VIEW_DOWN = Math.tan(30 * Math.PI / 180);
+  function heel(p, o = {}) {
+    const side = o.side === -1 ? -1 : 1, H = o.H || .5, eye = o.eye || 1.65, sp = clamp(p.speed || 0, 0, 6), lat = o.free ? 1 : .75;
+    const need = (eye - H * .95) / VIEW_DOWN, ahead = clamp(Math.sqrt(Math.max(0, need * need - lat * lat)) + sp * (o.free ? .35 : .1), 1.2, o.free ? 3.4 : 2.4);
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), lx = -Math.cos(p.yaw), lz = Math.sin(p.yaw);
+    return {x: p.x + fx * ahead + lx * lat * side, z: p.z + fz * ahead + lz * lat * side, ahead, lat: lat * side};
+  }
+  // On the lead: beside-and-ahead, or behind you on your path where there is no room for that (the spot or the way to it is in a wall:
+  // a doorway, a narrow gap; or stairs and steep steps).
+  const leadPlace = ({blocked = false, stairs = false} = {}) => blocked || stairs ? 'trail' : 'heel';
+  // Which side: away from the traffic where the game knows the roads (trafficDistance: under 1 is on the road), else your left.
+  function kerbSide(tl, tr, side = 1) {
+    if (!Number.isFinite(tl) || !Number.isFinite(tr) || (tl > 2.5 && tr > 2.5)) return 1;
+    if (side === 1 && tl < 1.6 && tr > tl + .3) return -1;
+    if (side === -1 && tr < 1.6 && tl > tr + .3) return 1;
+    return side === -1 ? -1 : 1;
+  }
+  return {KEY, BREEDS, NAMES, PRICE, newState, load, save, merge, validDog, GAITS, gaitOf, legAngles, Trail, lead, ACTS, netPack, netRead, angleTo, clamp, heel, leadPlace, kerbSide, VIEW_DOWN};
 });

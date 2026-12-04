@@ -148,7 +148,8 @@
   }
   // ---------- Your dog in the game ----------
   // hooks: player, groundAt(x, z, y), surfaceAt(x, z), indoors(), home() -> {x, y, z} (the street door of 17A), notice(t, s), pay(v),
-  //   money(), kr(v), menu (lic.menu), places(), l1Busy() (L1 is the torch underground), parks (PETS.parks), toWorld(x, s).
+  //   money(), kr(v), menu (lic.menu), places(), l1Busy() (L1 is the torch underground), parks (PETS.parks), toWorld(x, s),
+  //   hits(x, z, y0, y1) (a wall or a solid there: no room beside you), traffic(x, z) (world.trafficDistance: under 1 is on the road).
   const AWAY = new Set(['vehicle', 'passenger', 'transit', 'jumpseat', 'skydive', 'kayak']);// the dog waits at home meanwhile
   function create({T, scene, audio, store = localStorage, hooks = {}}) {
     const PS = P(), H = hooks;
@@ -167,7 +168,7 @@
 
     // ---------- The dog: its model and where it is ----------
     const trail = new PS.Trail(.35, 160);
-    const D = {m: null, x: 0, y: 0, z: 0, yaw: 0, speed: 0, phase: 0, ti: 0, mode: 'follow', free: false, freeT: 0, idle: 0, roam: null, sniff: 0, wag: .6, look: 0, home: false, sit: false, zoom: 0, zoomA: 0, bark: 8, carry: null, held: 0};
+    const D = {m: null, x: 0, y: 0, z: 0, yaw: 0, speed: 0, phase: 0, ti: 0, mode: 'follow', free: false, freeT: 0, idle: 0, roam: null, sniff: 0, wag: .6, look: 0, home: false, sit: false, zoom: 0, zoomA: 0, bark: 8, carry: null, held: 0, pvx: 0, pvz: 0, lpx: null, lpz: 0, side: 1, sideT: 0, heelT: 0, glance: 3, sitGo: null};
     const ballMesh = {ball: null, stick: null};
     const toy = {kind: 'ball', on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rest: false, t: 0, mesh: null, fetches: 0};
     function makeDog() {
@@ -192,6 +193,26 @@
       return d;
     }
     const ground = (x, z, y) => H.groundAt ? H.groundAt(x, z, y + .6) : y;
+    // Walking with you beside-and-ahead: your speed plus a pull toward the spot, so it keeps its place without lagging; it turns at a
+    // dog's rate, so when you turn fast it swings round in a short arc. Returns the distance to the spot.
+    function heelTo(tx, tz, pvx, pvz, dt, cap, still) {
+      const ex = tx - D.x, ez = tz - D.z, e = Math.hypot(ex, ez);
+      let vx = pvx + ex * 2.2, vz = pvz + ez * 2.2, vm = Math.hypot(vx, vz);
+      if (vm > cap) {vx *= cap / vm;vz *= cap / vm;vm = cap;}
+      if (still && e < .45) vm = 0;
+      D.speed += (vm - D.speed) * Math.min(1, dt * (vm > D.speed ? 4 : 7));
+      if (vm > .1 && D.speed > .02) {
+        const turn = PS.angleTo(D.yaw, Math.atan2(-vx, -vz));D.yaw += turn * Math.min(1, dt * (4 + D.speed));
+        const step = D.speed * dt * Math.max(.25, Math.cos(Math.min(1.5, Math.abs(turn))));D.x += -Math.sin(D.yaw) * step;D.z += -Math.cos(D.yaw) * step;
+      }
+      return e;
+    }
+    // Sit (on the lead) / sit and stay (off it): close by, a little ahead of you and to the side (1.2–1.5 m), then it sits.
+    function sitDown(pl) {
+      D.mode = D.free ? 'stay' : 'sit';D.sitAt = {x: pl.x, z: pl.z};
+      const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), lx = -Math.cos(pl.yaw) * D.side, lz = Math.sin(pl.yaw) * D.side, s = {x: pl.x + fx * 1.2 + lx * .7, z: pl.z + fz * 1.2 + lz * .7};
+      D.sitGo = Math.hypot(s.x - D.x, s.z - D.z) > .35 && Math.hypot(pl.x - D.x, pl.z - D.z) < 25 ? s : null;
+    }
 
     // ---------- Every frame ----------
     let wasAway = false, homeT = 0;
@@ -225,6 +246,10 @@
       if (!wasFree && D.free && D.mode === 'follow') say(`${nameOf(saved.dog)} is off the lead · hold L1 and let go: throw the ${toy.kind}`, 3);
       const moving = Math.hypot(pl.vx || 0, pl.vz || 0) > .3 || (pl.lastX !== undefined && Math.hypot(pl.x - pl.lastX, pl.z - pl.lastZ) > dt * .3);pl.lastX = pl.x;pl.lastZ = pl.z;
       D.idle = moving ? 0 : D.idle + dt;
+      // Your speed (smoothed; a jump of more than 3 m is a teleport, not speed).
+      {const jx = pl.x - (D.lpx ?? pl.x), jz = pl.z - (D.lpx === null ? pl.z : D.lpz), jump = Math.hypot(jx, jz) > 3 || dt <= 0, k = Math.min(1, dt * 6);
+        D.pvx = jump ? 0 : D.pvx + (jx / dt - D.pvx) * k;D.pvz = jump ? 0 : D.pvz + (jz / dt - D.pvz) * k;D.lpx = pl.x;D.lpz = pl.z;}
+      const pSpeed = Math.hypot(D.pvx, D.pvz);
       // Commands: tap L1 sit / come; hold L1 and let go: throw (off the lead).
       if (input && m === 'foot' && !(H.l1Busy && H.l1Busy())) {
         const h = !!(input.held && input.held.l1);
@@ -232,7 +257,7 @@
         else if (D.held > 0) {
           if (D.held < .35) {
             if (D.mode === 'stay' || (D.mode === 'sit')) {D.mode = 'come';sfx('whistle', .5);}
-            else {D.mode = D.free ? 'stay' : 'sit';D.sitAt = {x: pl.x, z: pl.z};say(D.free ? `${nameOf(saved.dog)} sits and stays · tap L1 to call it` : `${nameOf(saved.dog)} sits`, 2);}
+            else {sitDown(pl);say(D.free ? `${nameOf(saved.dog)} sits and stays · tap L1 to call it` : `${nameOf(saved.dog)} sits`, 2);}
           } else throwToy(Math.min(1, (D.held - .35) / .9), camera, pl);
           D.held = 0;
         }
@@ -240,7 +265,7 @@
       // ---- The toy in the air and on the ground ----
       if (toy.on) toyTick(dt);
       // ---- What the dog does ----
-      let tx = D.x, tz = D.z, want = 0, speedCap = run, sit = false, sniff = 0, look = 0;
+      let tx = D.x, tz = D.z, want = 0, speedCap = run, sit = false, sniff = 0, look = 0, heelGo = false;
       const towardMe = () => {tx = pl.x;tz = pl.z;};
       if (D.mode === 'fetch' && !toy.on) toFollow();
       if (m !== 'foot') {// you sit, climb, are in a shop's chair, in the gym, at a game: it sits and waits where it is
@@ -253,7 +278,8 @@
         if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.15) {D.m.setCarry(null);D.carry = null;toFollow();toy.fetches++;D.wag = 1;sfx('bark', .6, D);
           if (toy.fetches === 1 || toy.fetches % 10 === 0) say(`${nameOf(saved.dog)} brings the ${toy.kind} back! (${toy.fetches} today) · good dog – □ pats it`, 3);}
       } else if (D.mode === 'stay' || D.mode === 'sit') {
-        sit = true;if (D.mode === 'sit' && Math.hypot(pl.x - D.x, pl.z - D.z) > 2.2) toFollow();
+        if (D.sitGo) {tx = D.sitGo.x;tz = D.sitGo.z;want = .05;speedCap = Math.min(run, 3);if (Math.hypot(tx - D.x, tz - D.z) < .25) D.sitGo = null;}
+        sit = !D.sitGo;if (D.mode === 'sit' && !D.sitGo && Math.hypot(pl.x - D.x, pl.z - D.z) > 2.2) toFollow();
         if (D.mode === 'stay' && Math.hypot(pl.x - D.x, pl.z - D.z) > 40) D.mode = 'come';
       } else if (D.mode === 'come') {towardMe();want = 1.2;if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.6) toFollow();}
       else if (D.free) {
@@ -264,11 +290,29 @@
           if (park && D.idle > 6 && Math.random() < dt / 14) {D.zoom = 5 + Math.random() * 3;D.zoomA = Math.atan2(D.z - pl.z, D.x - pl.x);sfx('bark', .7, D);}
           if (!D.roam || Math.hypot(D.roam.x - pl.x, D.roam.z - pl.z) > 7 || D.roam.t <= 0) {const a = Math.random() * 6.283, r = 2 + Math.random() * 4;D.roam = {x: pl.x + Math.cos(a) * r, z: pl.z + Math.sin(a) * r, t: 3 + Math.random() * 4};}
           D.roam.t -= dt;tx = D.roam.x;tz = D.roam.z;want = .2;speedCap = 1.3;if (Math.hypot(tx - D.x, tz - D.z) < .5) sniff = 1;
-        } else {const b = behind(pl, 1.8);tx = b.x;tz = b.z;want = .3;}
+        } else heelGo = true;// walking: ranging ahead of you, in view
       }
-      // On the lead (or following in the street): along your path, about 1.3 m behind you.
-      const onPath = m === 'foot' && !D.free && D.mode === 'follow' && trail.length > 1;
-      if (onPath) {
+      // On the lead: beside-and-ahead of you, where you see it (issue #260 follow-up), on the side away from the traffic. Behind you on
+      // your path only where there is no room: the spot or the way to it is in a wall (a doorway, a narrow gap), or stairs.
+      D.sideT -= dt;
+      if (D.sideT <= 0 && H.traffic && m === 'foot') {D.sideT = .5;const a = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw}, {side: 1, H: B.H}), b = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw}, {side: -1, H: B.H});D.side = PS.kerbSide(H.traffic(a.x, a.z), H.traffic(b.x, b.z), D.side);}
+      const hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: pl.eye || 1.65, free: D.free});
+      const onLead = m === 'foot' && !D.free && D.mode === 'follow', wasHeel = D.heelT > .6;
+      if (onLead) {
+        const y0 = pl.feet + .15, y1 = pl.feet + .7, mx = (pl.x + hp.x) / 2, mz = (pl.z + hp.z) / 2, back = trail.length > 6 ? trail.p[trail.length - 7] : null;
+        const blocked = !!(H.hits && (H.hits(hp.x, hp.z, y0, y1) || H.hits(mx, mz, y0, y1))) || Math.abs(ground(hp.x, hp.z, pl.feet) - pl.feet) > .3;
+        const stairs = !!back && Math.abs(back.y - pl.feet) > .25;
+        D.heelT = PS.leadPlace({blocked, stairs}) === 'heel' ? Math.min(2, D.heelT + dt) : 0;
+      } else D.heelT = 1;
+      const leadHeel = onLead && D.heelT > .6;if (leadHeel) heelGo = true;
+      if (onLead && wasHeel && !leadHeel) D.ti = Math.max(0, trail.nearest(D.x, D.z).i);// no room: it falls in behind you on your path
+      const onPath = onLead && !leadHeel && trail.length > 1;
+      if (heelGo) {
+        const still = pSpeed < .25, e = heelTo(hp.x, hp.z, D.pvx, D.pvz, dt, run, still);
+        D.y += (ground(D.x, D.z, D.y) - D.y) * Math.min(1, dt * 10);
+        if (still && D.speed < .3) {D.yaw += PS.angleTo(D.yaw, pl.yaw) * Math.min(1, dt * 1.5);if (!D.free && D.idle > 1.2 && e < .7) sit = true;}// you stop: it sits beside-and-ahead
+        D.glance -= dt;if (D.glance < 0) look = PS.angleTo(D.yaw, Math.atan2(-(pl.x - D.x), -(pl.z - D.z)));if (D.glance < -.9) D.glance = 3 + Math.random() * 3;// it looks back at you now and then
+      } else if (onPath) {
         D.ti = Math.min(D.ti, trail.length - 1);
         let q = trail.p[D.ti];while (D.ti < trail.length - 1 && Math.hypot(q.x - D.x, q.z - D.z) < .3) q = trail.p[++D.ti];
         const left = Math.hypot(q.x - D.x, q.z - D.z) + trail.from(D.ti) + Math.hypot(pl.x - trail.p[trail.length - 1].x, pl.z - trail.p[trail.length - 1].z), keep = 1.3;
@@ -295,7 +339,7 @@
       const leadOn = m === 'foot' && !D.free && D.mode !== 'stay' && Math.hypot(pl.x - D.x, pl.z - D.z) < 4;
       lead.visible = leadOn;
       if (leadOn) {
-        const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), hx = pl.x + fx * .25 + fz * .22, hz = pl.z + fz * .25 - fx * .22, hy = pl.feet + .92;
+        const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), hx = pl.x + fx * .25 + fz * .22 * D.side, hz = pl.z + fz * .25 - fx * .22 * D.side, hy = pl.feet + .92;// the hand on the dog's side
         D.m.headPivot.localToWorld(V.set(0, D.m.dims.nk * .2, -D.m.dims.nk * .2));
         const len = Math.hypot(V.x - hx, V.y - hy, V.z - hz), sag = Math.max(0, 1.9 - len) * .35, a = leadGeo.attributes.position;
         for (let i = 0; i < LN; i++) {const t = i / (LN - 1);a.setXYZ(i, hx + (V.x - hx) * t, hy + (V.y - hy) * t - Math.sin(t * PI) * sag, hz + (V.z - hz) * t);}
@@ -409,7 +453,7 @@
     if (typeof window !== 'undefined') window.addEventListener('haarklous-progress', reload);
     return {tick(dt, ctx) {tick(dt, ctx);pupTick(dt);}, prompt, placePrompt, netState, remoteTick, drop, poi, reload, give, parks, parkAt,
       get dog() {return saved.dog;}, get D() {return D;}, get toy() {return toy;}, trail,
-      test: {give, throw: p => throwToy(p, null, H.player), sit: () => {D.mode = D.free ? 'stay' : 'sit';}, come: () => {D.mode = 'come';}, clear() {saved.dog = null;write();dropDog();lead.visible = false;}, remote, pups}};
+      test: {give, throw: p => throwToy(p, null, H.player), sit: () => sitDown(H.player), come: () => {D.mode = 'come';}, clear() {saved.dog = null;write();dropDog();lead.visible = false;}, remote, pups}};
   }
   const api = {model, dogGeos, create};
   return api;
