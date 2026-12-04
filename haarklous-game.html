@@ -13340,11 +13340,11 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
         }
         case 'photos': {
           if (!ready()) return {title: '🌄 Photos', note: `<p class="hp-note">${!online ? 'Photos (the feed) works in the online game with an account. This copy of the game is offline.' : 'Log in (pause menu → Account) to see what your friends post, and to post your own pictures. You can still take pictures with the Camera.'}</p>`, rows: []};
-          const rows = [], w = data.week && data.week.winner;
+          const rows = [], w = data.week && data.week.winner, inVote = new Set(((data.week && data.week.entries) || []).map(e => e.id));
           if (w) rows.push({key: 'win', cls: 'hp-win', html: `<header>🏆 <b>Photo of the week ${esc(w.week.replace(/^\d+-W0?/, ''))}</b><small>${w.votes} vote${w.votes === 1 ? '' : 's'}</small></header><img class="pic" src="/api/feed/img/${w.id}" alt="photo of the week"><header>${who(w.by)}</header>${caption(w.text)}`, actions: [{op: 'week', label: 'Vote for this week\'s'}]});
           rows.push({key: 'new', html: '<b>New post</b> <small>for you and your friends</small>', actions: [{op: 'newPic', label: '🖼️ A picture'}, {op: 'camera', label: '📷 Camera'}, {op: 'newText', label: '✎ Text only'}]});
           for (const p of data.feed.posts) rows.push({key: 'p' + p.id, item: p, html: `<header>${who(p.by)}<small>${when(p.at)}</small></header>${caption(p.text)}${p.img ? `<img class="pic" src="/api/feed/img/${p.id}" alt="" loading="lazy">` : ''}`,
-            actions: [{op: 'like', label: `${p.liked ? '♥' : '♡'} ${p.likes || ''}`.trim()}, ...(p.mine && p.img && Date.now() - p.at < 7 * 864e5 ? [{op: 'enter', label: '🏆 Enter'}] : []), ...(p.mine ? [{op: 'del', label: ui.confirm === p.id ? 'Delete – sure?' : 'Delete', danger: true}] : [])]});
+            actions: [{op: 'like', label: `${p.liked ? '♥' : '♡'} ${p.likes || ''}`.trim()}, ...(p.mine && inVote.has(p.id) ? [{op: 'week', label: '🏆 In the vote'}] : p.mine && p.img && Date.now() - p.at < 7 * 864e5 ? [{op: 'enter', label: '🏆 Enter'}] : []), ...(p.mine ? [{op: 'del', label: ui.confirm === p.id ? 'Delete – sure?' : 'Delete', danger: true}] : [])]});
           if (data.feed.more) rows.push({key: 'older', actions: [{op: 'older', label: 'Older posts'}]});
           return {title: '🌄 Photos', note: data.feed.loaded && !data.feed.posts.length ? '<p class="hp-note">Nothing here yet. Post the first picture – and add friends (pause menu → Friends) to see theirs.</p>' : '', rows};
         }
