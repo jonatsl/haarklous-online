@@ -33,6 +33,14 @@
     const yAt = (x, z) => ctx.groundAt(x, z);
     let save = LG.readSave(store);const persist = () => {try {if (store) store.setItem(LG.STORE, JSON.stringify(save));} catch (e) {/* private mode */}};
     const group = new T.Group();group.name = 'Lobby games';scene.add(group);
+    // two entries on the job boards (oddjobs.js): the heist and the lobby games (✕ there sets a waypoint)
+    {const OJ = root.OddJobs;if (OJ && OJ.OLD && OJ.BOARDS && !OJ.OLD.heist) {
+      OJ.OLD.heist = {id: 'heist', icon: '🐈', name: 'The Golden Cat heist', where: 'Lilleborgbanen, Torshov (the red ring)', pay: '200 – 420 kr', hint: '✕ sets a waypoint to the red ring; □ there starts the heist.',
+        text: 'Herr Grådig keeps the Torshov cat club's Golden Cat in his site office safe. Crack the safe, keep a lookout for the police, drive the cat to Birkelunden. 1 – 4 players; alone you do the roles one after another.', go: () => {ctx.waypoint(...SIGNS[SIGNS.length - 1].at);ctx.notice('🐈 The Golden Cat: the waypoint shows the red ring at Lilleborgbanen. □ there starts the heist.', 5);}};
+      OJ.OLD.lobbygames = {id: 'lobbygames', icon: '🏁', name: 'Lobby games: tag, flags, hunt', where: 'Torshovdalen and Grünerløkka (the purple signs)', pay: '15 – 80 kr', hint: '✕ sets a waypoint to the nearest lobby games sign; □ there starts a game.',
+        text: 'Tag, capture the flag and a scavenger hunt to six real places – with everyone in your lobby, or alone against the clock.', go: () => {const L = myL(), s = SIGNS.filter(x => x.kind === 'games').sort((a, b) => Math.hypot(a.at[0] - L[0], a.at[1] - L[1]) - Math.hypot(b.at[0] - L[0], b.at[1] - L[1]))[0];ctx.waypoint(...s.at);ctx.notice(`🏁 Lobby games: the waypoint shows the sign at ${s.name}. □ there opens the games.`, 5);}};
+      for (const [b, ids] of Object.entries({home: ['heist', 'lobbygames'], torshov: ['heist'], torshovparken: ['heist', 'lobbygames'], olafryes: ['lobbygames'], birkelunden: ['lobbygames'], sofienberg: ['lobbygames']})) {const B = OJ.BOARDS[b];if (B && Array.isArray(B.jobs)) for (const id of ids) if (!B.jobs.includes(id)) B.jobs.push(id);}
+    }}
     // the local frame's axes in the world (a rotation): a step [dx, ds] -> world [dx, dz]
     let AX = null;const axes = () => {if (!AX) {const o = W(0, 0), a = W(1, 0), b = W(0, 1);AX = {xx: a.x - o.x, xz: a.z - o.z, sx: b.x - o.x, sz: b.z - o.z};}return AX;};
     const stepW = (dx, ds) => {const A = axes();return {x: dx * A.xx + ds * A.sx, z: dx * A.xz + ds * A.sz};};
