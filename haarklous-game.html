@@ -20974,7 +20974,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
   const KEY = 'haarklous-skate-v1', TAU = Math.PI * 2;
   // (issue #302: forgiving enough for a person: a spin finishes its half turn by itself when you let go, a flip that is nearly
   // round counts, the landing may be 40° off, a manual drifts slowly, and the combo waits 1.5 s for the next trick)
-  const T = {SPIN: 9.5, FLIP: .36, FLIP_DONE: .7, LAND: .7, LINK: 1.5, MAXMULT: 10, BAL_DRIFT: .6, BAL_GROW: .25, BAL_STICK: 2.6, MANUAL_MIN: 1, MANUAL_T: .3};
+  const T = {SPIN: 9.5, FLIP: .3, FLIP_DONE: .6, LAND: .7, LINK: 1.5, MAXMULT: 10, BAL_DRIFT: .6, BAL_GROW: .25, BAL_STICK: 2.6, MANUAL_MIN: 1, MANUAL_T: .3};
   const PTS = {ollie: 50, spin180: 200, spin360: 500, spin540: 900, kickflip: 300, heelflip: 300, double: 400, grind: 150, grindS: 220, slide: 200, slideS: 260, manual: 100, manualS: 130, air: 120};
   const wrap = a => {a %= TAU;if (a > Math.PI) a -= TAU;if (a < -Math.PI) a += TAU;return a;};
   const newState = () => ({combo: null, link: 0, inAir: false, spin: 0, spinDir: 0, base: 0, flips: [], flipT: 0, flip: null, airT: 0, man: null, grind: null, last: null, banked: 0});

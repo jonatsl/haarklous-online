@@ -50,8 +50,8 @@ test('a spin: a tap or a short hold of R1 / L1, early or late, lands as a 180 (i
   const crooked = SK.newState();SK.airStart(crooked);SK.air(crooked, {spinR: true}, Math.PI / 2 / SK.T.SPIN);assert.equal(SK.land(crooked).ok, false);
 });
 
-test('a flip: △ or ○ just after ✕ (up to 0.15 s late) lands clean; ○ held while rolling is a manual (issue #302)', () => {
-  for (const late of [0, .05, .1, .15]) for (const [btn, name] of [['kick', 'Kickflip'], ['heel', 'Heelflip']]) {
+test('a flip: △ or ○ after ✕ (up to 0.25 s late, a person reacting) lands clean; ○ held while rolling is a manual (issue #302)', () => {
+  for (const late of [0, .05, .1, .15, .2, .25]) for (const [btn, name] of [['kick', 'Kickflip'], ['heel', 'Heelflip']]) {
     const r = ride(t => ({push: t < 2, jump: at(t, 2.5), [btn]: at(t, 2.5 + late)}), 5);
     assert.equal(r.fell, null, `${btn} ${late} s late: ${r.fell}`);assert.deepEqual(r.tricks, [name], `${btn} ${late} s late`);
   }
