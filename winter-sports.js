@@ -189,7 +189,7 @@
     return out;
   }
   // prize money: a little for finishing, more for a fast or clean one
-  const PAR = {sled: 180, xc: 330, bia: 720};
+  const PAR = {sled: 240, xc: 330, bia: 720};
   function prize(kind, t, extra = 0) {
     if (kind === 'sled') return clamp(Math.round((PAR.sled * 1.5 - t) / 3), 10, 60);
     if (kind === 'bia') return clamp(Math.round((PAR.bia * 1.4 - t) / 6) + (10 - extra) * 5, 15, 120);

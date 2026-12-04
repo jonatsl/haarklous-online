@@ -26,7 +26,7 @@
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2', fps: 'share'};
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
@@ -42,6 +42,7 @@
       ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
       ['skijump', 'Push off from the bar · at the edge: jump · in the air: Telemark landing · result board: jump again'],
       ['ski', 'Hop (over a bump: bigger air) · on the T-bar: hold to ride up faster · result board: the same course again'],
+      ['winter', 'Chairlift or drag lift: hold to ride up faster · downhill: hop · toboggan: push off (the clock starts), at the bottom: line 1 back up · cross-country: double poling (in rhythm) · result board: again'],
       ['skate', 'A small jump'],
       ['drone', 'Reset after a crash'],
       ['weapons', 'Hold in the yellow ring: start a gun game'],
@@ -61,6 +62,7 @@
       ['skydive', 'Back to your seat · freefall: back loop'],
       ['skijump', 'Leave the start bar · out-run: brake · result board: done'],
       ['ski', 'Standing still: skis off · in a run: give up · on the T-bar: let go · result board: ski on'],
+      ['winter', 'Standing still: skis off / get off the toboggan · drag lift: let go · a round: give up · shooting practice: stop · result board: ski on'],
       ['skate', 'Slow: skates off (with a stick: off the rink) · in a shoot-out: stop it'],
       ['drone', 'Pack the drone away'],
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'], ['courts', 'Quit'], ['pubgames', 'Leave the game'],
@@ -80,6 +82,7 @@
       ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
       ['skijump', 'The lift (museum lobby, viewing platform) · in the start house: sit on the bar · in the air: two-foot landing'],
       ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
+      ['winter', 'Tryvann: ski hire and day card, skis on, the lift at a lift\'s bottom · Frognerseteren: hire a toboggan · a ski round\'s start or a lit track: skis on · biathlon: the race start, and on a mat: shoot'],
       ['skate', 'At a rink\'s hut or edge: put on skates (by the hockey rink: skates and a stick) · on skates by the hockey rink: take a stick · with a stick: a shoot-out (5 pucks)'],
       ['badminton', 'By a court in the hall: take a racket and play'],
       ['courts', 'On a pitch or court: play · hold, then let go: shoot (basketball: let go in the green)'],
@@ -103,6 +106,7 @@
       ['skydive', 'Freefall: barrel roll'],
       ['skijump', 'Result board: the replay from the judges\' tower'],
       ['ski', 'Result board: ski on'],
+      ['winter', 'Shooting practice on a mat: prone ↔ standing'],
       ['skate', 'A spin'],
       ['badminton', 'Before the first point: the AI\'s level (Easy, Club player, Elite)'],
       ['courts', 'Alone: a new game'], ['pubgames', 'After a game: a new game'],
@@ -111,6 +115,7 @@
       ['prophunt', 'Hider: taunt · hold: leave'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
+      ['winter', 'Cross-country: a left stride (as L2)'],
       ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
       ['site', 'Excavator: left track forward · mobile crane: outriggers down / up'],
       ['drone', 'Angle ↔ acro'],
@@ -121,6 +126,7 @@
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['winter', 'Cross-country: a right stride (as R2)'],
       ['magic', 'Cast the chosen power (hold for levitation)'],
       ['prophunt', 'Hider: lock or free your thing\'s turning'],
       ['site', 'Excavator: right track forward'],
@@ -136,6 +142,7 @@
       ['board', 'Foot brake'],
       ['skijump', 'Out-run: brake'],
       ['ski', 'Brake: snow-plough · fast: a hockey stop with a snow spray'],
+      ['winter', 'Downhill and toboggan: brake · cross-country: a left stride (L2 and R2 in turn) · shooting: hold your breath (steadier for a few seconds)'],
       ['skate', 'Stop · fast: a hockey stop with an ice spray'],
       ['badminton', 'Hold when you hit a high shuttle: smash'],
       ['courts', 'Football: hold as you shoot: a chip'], ['pubgames', 'Bowling: hold as you let go: a hook'],
@@ -158,6 +165,7 @@
       ['kayak', 'Hold while paddling: sprint'],
       ['skijump', 'In the air: hold to open the V'],
       ['ski', 'Hold: tuck (faster, wider turns)'],
+      ['winter', 'Downhill: tuck · toboggan: lie back (faster, less grip) · cross-country: a right stride (L2 and R2 in turn) · shooting: fire'],
       ['skate', 'With a hockey stick: hold, then let go to shoot (full power lifts the puck)'],
       ['badminton', 'Swing (timing!), serve'],
       ['courts', 'Hold to run'], ['pubgames', 'Hold, then let go to throw, bowl or slide (let go in the green)'],
@@ -173,6 +181,7 @@
       ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
       ['weapons', 'Hostage rescue: run'],
       ['ski', 'Hold: tuck (as R2)'],
+      ['winter', 'Hold: tuck (downhill and cross-country) · toboggan: lie back (as R2)'],
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
@@ -181,6 +190,7 @@
       ['drone', 'FPV ↔ view from behind the drone'],
       ['skydive', 'Outside view'],
       ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'], ['skate', 'Chase camera ↔ first person'],
+      ['winter', 'Chase camera ↔ first person'],
       ['menu', 'Pause menu: the feed']]},
     {id: 'options', glyph: 'Options', name: 'Options', uses: [
       ['foot', 'Pause and settings'],
@@ -220,6 +230,7 @@
       ['board', '←→ lean to carve'],
       ['skijump', 'In-run: ↓ crouch (faster), ←→ balance · in the air: ↑↓ lean forward / back, ←→ roll'],
       ['ski', '←→ carve turns · ↑ skate (push off) · ↓ brake (snow-plough)'],
+      ['winter', '←→ turn (toboggan: lean into the bends) · ↓ brake · downhill: ↑ skate · cross-country: let go and the skis keep to the track · shooting: aim (slowly)'],
       ['skate', '↑ skate (strides) · ←→ turn on the edges · ↓ slow down'],
       ['badminton', 'Move (↑ toward the net) · when you hit: ↑ clear, ↓ drop, nothing: a drive · ←→ aim'],
       ['courts', 'Run (onto the ball: it is yours)'], ['pubgames', 'Bowling, shuffleboard: ←→ where you let go'],
@@ -232,7 +243,8 @@
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['menu', 'Scroll'], ['map', 'Zoom'],
+      ['winter', 'Look round (it swings back) · shooting: aim']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -258,7 +270,7 @@
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
-    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['winter', 'Hold: tuck · toboggan: lie back'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
     KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
@@ -329,6 +341,12 @@
       ['Flight', 'left stick ↑ lean forward, ↓ lean back (too far forward and you dive, too far back and you stall) · ←→ roll level against the gusts · hold R2 (or the right stick ↑) to open the V – it carries you much further'],
       ['Landing', 'Just before the snow: ✕ Telemark (best style marks) or □ two feet · too late, too hard or leaning and you fall · L2 / ○ brake in the out-run'],
       ['Points', '60 at the K line (red) and 1.8 a metre, five judges (the highest and the lowest are struck out), wind and gate points · the board shows your best and your top 10 and the longest jump today in your lobby · ✕ jump again · △ replay from the judges\' tower · ○ done · R3 camera: first person, chase, TV']]},
+    {id: 'winter', title: 'Winter sports in the north: Tryvann, Korketrekkeren, ski rounds and biathlon', items: [
+      ['When', 'Tryvann and Korketrekkeren have snow from November to March (or when you choose winter or Christmas in Conditions); in summer they are closed · the ski rounds and the biathlon are open all year: on roller skis in summer'],
+      ['Tryvann winter park', 'Up by Tryvannstårnet (⛷ on the map) · □ at a lift\'s bottom or on the snow: ski hire and a day card (150 kr, every lift all day) · the chairlifts (Tryvann Ekspress, Wyller) carry you up sitting in a chair, the drag lifts pull you (hold ✕ faster, ○ let go) · the slopes have their real names and colours (green, blue, red, black): the one you are on is shown at the top · skiing as at Grefsenkleiva: left stick turn, R2 tuck, L2 brake, ✕ hop'],
+      ['Korketrekkeren', 'The toboggan run from Frognerseteren down to Midtstuen, 2 km (🛷 on the map; line 1 goes to Frognerseteren) · □ at the hire: a toboggan for the day (80 kr) · ✕ push off: the clock starts · left stick lean into the bends: too fast and you slide out into the snow bank · L2 brake · R2 lie back (faster, less grip) · at the bottom: your time, your best and the best today in the lobby · ✕ line 1 back up, ○ get off'],
+      ['Ski rounds', 'Lit ski tracks in Nordmarka (🎿 on the map): Frognerseteren – Tryvann (6 km) and the Holmenkollen lit track (2.3 km) · □ at the start: skis free, the clock starts with your first stroke · □ on any lit track: skis on for free skiing · L2 and R2 in turn (or L1 / R1): diagonal stride, best uphill · ✕: double poling, best on the flat · keep the rhythm: the bar at the top shows when the next stroke is best (green) · let go of the stick and the skis keep to the track · L3 tuck downhill · left stick ↓ snow-plough'],
+      ['Biathlon', 'At Holmenkollen\'s ski stadium (🎯 on the map) · □ at the start: a sprint, 3 laps of 750 m with prone shooting after lap 1 and standing after lap 2 · at the range stop on a mat and press □: the sight · right stick (or left stick) aim, hold L2 to hold your breath (steadier, but not for long), R2 fire · your pulse from the skiing makes the rifle sway · each miss: one 150 m penalty loop on the oval beside the range · □ on any mat: shooting practice (△ prone / standing, ○ stop)']]},
     {id: 'ski', title: 'Skiing and slalom in Grefsenkleiva', items: [
       ['Grefsenkleiva', 'The ski centre on Grefsenkollen (🚩 on the map) has its own snow all year · □ on the snow puts on skis (free) · □ at the bottom of a lift takes the T-bar up (hold ✕ faster, ○ let go) · ○ standing still takes the skis off'],
       ['Skiing', 'left stick ←→ carve turns (easy at once) · hold R2 or L3 to tuck (faster) · L2 or left stick ↓ brake: slow it is a snow-plough, fast a hockey stop · left stick ↑ skate · ✕ hop · trees, pylons and huts make you fall · R3 chase camera ↔ first person'],
