@@ -97,7 +97,7 @@ How many metro lines does Oslo have?|5|3|7|10|t
 Which lake north of the city is the end station of a metro line?|Sognsvann|Mjøsa|Tyrifjorden|Femunden|t
 What is Oslo's city bike system called?|Oslo Bysykkel|Oslo Sykkel|Bergen Bysykkel|Ruter Bike|t
 The Color Line ferry from Oslo sails to which German city?|Kiel|Hamburg|Rostock|Lübeck|t
-The DFDS ferry from Oslo sails to which city?|Copenhagen|Stockholm|Gothenburg|Aarhus|t
+Which Danish city can you sail to by ferry from Oslo?|Copenhagen|Aarhus|Odense|Esbjerg|t
 Which railway line runs from Oslo to Bergen?|Bergensbanen|Dovrebanen|Sørlandsbanen|Ofotbanen|t
 In which municipality is Oslo Airport Gardermoen?|Ullensaker|Oslo|Bærum|Lillestrøm|t
 Which road tunnel runs under Akershus Fortress?|Festningstunnelen|Ekebergtunnelen|Svartdalstunnelen|Brynstunnelen|t
