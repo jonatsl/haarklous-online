@@ -2685,7 +2685,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       veneer: lib.wood(0x7a4a2a, .45), brass: lib.metal(0xc8a24a, .3), steel: lib.metal(0x2d3033, .5), handrailWood: lib.wood(0x5a3a22, .4), glass: lib.glass(),
       panelWood: lib.wood(0x6d4126, .45), matFabric: lib.fabric(0x3c3631), mailMetal: lib.metal(0x6f7d74, .45), roof: lib.roof(), street: lib.wood(0x6b3f22, .4),
       canopy: lib.concrete(0x9a9890), plate: lib.paint(0x1f3b5a, .5), board: lib.paint(0xc9b48a, .8),
-      globe: new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3})};
+      globe: new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3}),
+      pick: new T.MeshBasicMaterial({visible: false})};// never drawn: what you aim at
     SHARED.set(lib, M);return M;
   }
   function create({T, lib, own = true, id = 'own', wallTop = 3.35, homes = []}) {
@@ -2795,9 +2796,10 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       for (let p = 0; p < 3; p++) box(.004, .5, w - .2, face * .054, .45 + p * .58, 0, panelWood, g);
       const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(face * .08, 1.02, -w / 2 + .09);g.add(handle);
       box(.012, .14, .045, face * .056, 1.0, -w / 2 + .09, brass, g);box(.006, .045, .12, face * .056, 1.48, 0, brass, g);
-      // The leaf stays separate (not merged) so aiming at it can report "locked".
+      // The leaf never moves: it is merged with the hall (issue #242); an invisible copy stays so aiming at it can report "locked".
       const leaf = new T.Mesh(new T.BoxGeometry(.045, 2.04, w - .01), veneer);leaf.position.set(face * .03, 1.02, 0);leaf.castShadow = leaf.receiveShadow = true;lib.boxUV(leaf);g.add(leaf);
-      leaf.userData = {lockedDoor: true, partName: `Flat door, floor ${n} · ${names[nameIndex++ % names.length]}`, keep: true};inspectables.push(leaf);
+      const pick = new T.Mesh(leaf.geometry, MS.pick);pick.position.copy(leaf.position);g.add(pick);
+      pick.userData = {lockedDoor: true, partName: `Flat door, floor ${n} · ${names[nameIndex++ % names.length]}`, keep: true};inspectables.push(pick);
       box(.5, .012, .75, side < 0 ? X0 + .3 : X1 - .3, yb + .006, (DOOR.z0 + DOOR.z1) / 2, matFabric);
     }
     for (let n = 1; n <= TOP; n++) {flatDoor(n, -1);if (n < TOP || !own) flatDoor(n, 1);}
