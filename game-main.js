@@ -213,6 +213,7 @@
     const to = (w.windFrom + 180) * Math.PI / 180, lx = Math.sin(to), ls = -Math.cos(to), cT = Math.cos(theta), sT = Math.sin(theta);
     weatherWind = {x: (lx * cT + ls * sT) * w.wind, z: (-lx * sT + ls * cT) * w.wind};
     const at = new Date(w.fetchedAt || Date.now()), hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+    if (w.mine) {$('weatherLine').textContent = `Weather (your choice): ${window.GameWeather.describe(w)}${weather.real ? ` · the real weather at Haarklous plass: ${window.GameWeather.describe(weather.real)}` : ''}`;return;}// (issue #262: My choice)
     $('weatherLine').innerHTML = `Weather now at Haarklous plass: ${window.GameWeather.describe(w)} · data from <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), fetched ${hhmm}`;
     if (!weather.shown) {weather.shown = true;notice(`Real weather: ${window.GameWeather.describe(w)} (MET Norway)`, 5);}
   }
@@ -735,6 +736,7 @@
     ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
+  let seasons = null, xmas = null, aurora = null, condUI = [];// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -773,6 +775,7 @@
     ...(oddJobs ? oddJobs.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
     ...westPoi,
+    ...(xmas ? xmas.poi() : []),// the Christmas market, in its season (issue #262)
   ]});
   if (transit) {map.overlay = transit.overlay;map.snap = transit.snap;transit.legend(view);}// the lines, stops and metro stations (issue #111); a waypoint on a station goes to its entrance (issue #143)
   // Wristwatch (D-pad ↑) shares the first-person overlay with the photo camera.
@@ -861,7 +864,7 @@
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -1723,8 +1726,8 @@
     $('badgesOpen').textContent = `Badges and best scores (${badges.count} of ${badges.total})`;
     $('sensPad').value = sensitivity.pad;$('sensMouse').value = sensitivity.mouse;$('sensPadOut').textContent = sensitivity.pad.toFixed(2) + '×';$('sensMouseOut').textContent = sensitivity.mouse.toFixed(2) + '×';
     $('imagery').checked = imageryWanted();$('quality').value = String(quality);$('minimapOn').checked = map.minimap;
-    $('realLight').checked = light.real;$('snowGround').value = light.snowMode;
-    {const i = light.info(), ph = {day: 'day', civil: 'dusk / dawn', nautical: 'twilight', night: 'night'}[i.phase];$('lightLine').textContent = light.real ? `Oslo time ${light.osloClock()} · ${ph} · snow lying: ${Math.round(i.cover * 100)} %` : `Always day · snow lying: ${Math.round(i.cover * 100)} %`;}
+    for (const u of condUI) u.render();$('snowGround').value = light.snowMode;// (Conditions, issue #262)
+    {const i = light.info(), ph = {day: 'day', civil: 'dusk / dawn', nautical: 'twilight', night: 'night'}[i.phase], lying = `snow lying: ${Math.round(light.snow * 100)} %`;$('lightLine').textContent = light.real ? `${seasons && seasons.cond.mode === 'mine' ? 'Game' : 'Oslo'} time ${light.osloClock()} · ${ph} · ${lying}` : `Always day · ${lying}`;}
     $('musicVol').value = music.volume;$('musicOut').textContent = music.volume ? Math.round(music.volume * 100) + ' %' : 'off';
     const np = music.position();$('nowPlaying').textContent = np ? `${np.title} (${Math.floor(np.length / 60)}:${String(Math.round(np.length % 60)).padStart(2, '0')} loop)` : '–';
   }
@@ -1732,9 +1735,9 @@
   function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside || tunnels?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
   $('sensPad').oninput = e => {setSens('pad', +e.target.value);renderSettings();};$('sensMouse').oninput = e => {setSens('mouse', +e.target.value);renderSettings();};
   $('minimapOn').onchange = e => {map.minimap = e.target.checked;};
-  $('realLight').onchange = e => {light.setReal(e.target.checked);renderSettings();};$('snowGround').onchange = e => {light.setSnowMode(e.target.value);renderSettings();};
+  $('snowGround').onchange = e => {light.setSnowMode(e.target.value);renderSettings();};
   // Settings that came with a log-in (game-progress.js) are read again.
-  window.addEventListener('haarklous-progress', () => {try {const r = localStorage.getItem(window.GameLight.KEYS.real), m = localStorage.getItem(window.GameLight.KEYS.snow);if ((r === 'on') !== light.real) light.setReal(r === 'on');if (m && m !== light.snowMode) light.setSnowMode(m);} catch {}});
+  window.addEventListener('haarklous-progress', () => {try {const m = localStorage.getItem(window.GameLight.KEYS.snow);if (seasons) seasons.reload();if (m && m !== light.snowMode) light.setSnowMode(m);renderSettings();} catch {}});
   $('imagery').onchange = e => {try {localStorage.setItem('haarklous-aerial-imagery-v1', e.target.checked ? 'on' : 'off');} catch {}world.setImagery(e.target.checked);};
   let quality = 1;try {quality = +(localStorage.getItem('haarklous-quality') ?? 1);} catch {}
   $('quality').onchange = e => {quality = +e.target.value;try {localStorage.setItem('haarklous-quality', String(quality));} catch {}applyQuality();};
@@ -1853,7 +1856,7 @@
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -2887,6 +2890,15 @@
   // Outdoor places outside the city tiles: snow and lamp pools ('lamps' only where there is a roof you can walk under).
   const LIGHT_GROUPS = {'Construction site': {lamps: true}, 'Storgata': {lamps: true}, 'Akerselva (kayaking)': {lamps: true}, 'Construction City': {lamps: true, snow: false}, 'Minigolf': {lamps: true, snow: false}};
   let lightPatchT = .5;
+  // Conditions (issue #262, game-seasons.js): real conditions in Oslo now, or my choice of season, weather and time of day; the
+  // season's leaves and grass, Christmas (game-xmas.js: the street lights, lit trees, Jul i Vinterland) and the northern lights.
+  if (window.GameSeasons) {
+    seasons = window.GameSeasons.controller({store: window.localStorage, light, weather, GL: window.GameLight, query: new URLSearchParams(location.search), onChange: () => {for (const u of condUI) u.render();}});
+    aurora = window.GameSeasons.aurora(T, {theta});farScene.add(aurora.mesh);
+    for (const id of ['startConditions', 'pauseConditions']) if ($(id)) condUI.push(window.GameSeasons.mountUI($(id), seasons, {onChange: () => renderSettings()}));
+    if (window.GameXmas && window.SEASONS_DATA) xmas = window.GameXmas.create({T, lib, world, nightLights, kit: world.treeKit, data: window.SEASONS_DATA, sports: window.SPORTS,
+      ctx: {pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, kr: v => KR(v), notice, markBadge, eat: (name, s) => {audio.sfx('gulp');drunk = Math.max(0, drunk - s);void name;}, onSolids: (k, l, on) => iceSolids(l, on)}});
+  }
   function lightPatch() {
     const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
@@ -2901,7 +2913,11 @@
     light.tick(dt, {camera, indoor: weatherIndoor, deep: deepNow, vehicles: litVehicles, own, time: t});
     if (!deepNow) renderer.toneMappingExposure = light.exposure;
     // the trees (tree-models.js): wind sway, snow, bare or autumn leaves (by the real date when real light is on), the clip distance
-    if (world.treeKit) world.treeKit.tick(dt, {far: camera.far, snow: light.snow, wind: Math.hypot(weatherWind.x, weatherWind.z), real: light.real});
+    // (issue #262: the season the Conditions show; grass and parks through the light patch's uWlSeason)
+    if (seasons) {seasons.tick(dt);const g = seasons.look.grass;light.gl.U.uWlSeason.value.set(g[0], g[1], g[2]);}
+    if (world.treeKit) world.treeKit.tick(dt, {far: camera.far, snow: light.snow, wind: Math.hypot(weatherWind.x, weatherWind.z), real: light.real, look: seasons ? seasons.look : null});
+    // The northern lights (issue #262): a badge the first time you watch them for 2 s outdoors, looking north.
+    if (aurora && seasons) {aurora.setSeed(seasons.aurora.key);if (aurora.update(camera, dt, deepNow ? 0 : seasons.auroraNow(), {outdoors: !weatherIndoor}) && !(badges.records.marks || {}).aurora) {markBadge('aurora');notice('Northern lights! Look at the green curtains over the northern sky.', 5);}}
   }
   function updateAmbience() {
     const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet), placeIn = places && places.inside(player.x, player.z, player.feet);
@@ -3212,7 +3228,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
   Object.assign(window.haarklousGame, {badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});

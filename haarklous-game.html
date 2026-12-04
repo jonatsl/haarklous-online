@@ -428,6 +428,7 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
         <h1>Haarklous online</h1>
         <button id="startButton" class="start-btn">Click or press ✕ to start</button>
         <p>Walk the neighbourhood, go home to your 4th-floor apartment (street door of 17A, up the stairs), go into the stairwells, ride the Honda CBF600, drive the parked cars or the excavator, work the machines on the construction site (each needs its licence: take the tests at Soria Moria Trafikkskole on Vogts gate, the site office or the airstrip), go skydiving from the jump plane, go bouldering and rope climbing at Klatreverket Torshov and the other real climbing gyms (Klatreverket Løkka and Løren, Vulkan klatresenter, Brak Buldring), play paintball, disc golf in Torshovdalen and at Muselunden (alone or together with the others in your lobby) and petanque in the park, minigolf at the real courses (Torshov, Grünerløkka, Jordal park and the bar Oslo Camping in Møllergata), take photos, earn money delivering food or driving a taxi (phone: D-pad → / P), ride e-scooters and Oslo city bikes from their real docks, and start the hostage-rescue mission at the red marker beside the entrance of number 17A. At Arsenalet beside Johan Svendsens gate (below Torshovparken, on the map) you choose weapons and camouflage and start missions as a robber or as the police: the bank on Sandakerveien, the money transport, dealing. Alone, or together: one of you starts a mission, the others in the lobby join it at the same board, and a friend who is shot can be helped up (□). In the fenced arena above it your weapons are live: shoot at the targets, or stand in the yellow ring to start a gun game, free for all or team deathmatch against bots and the others in your lobby. Further south the world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera's walkable roof – with a timed run from Ensjø T-bane to Rathkes gate (green ring, □). In Grünerløkka: paddle a kayak down Akerselva from Bjølsen, Sagene or Grünerløkka to Vaterland, play table tennis at Schous plass, browse Deichman Grünerløkka (walk – the librarian hears everything) and go through the gate of Rathkes gate 1 and its backyard up stair 1C to flat 501 on the 5th floor. Play together: up to twelve players per lobby – your lobby code is in the pause menu, and there you can also log in or create an account (optional, email and password).</p>
+        <div id="startConditions" class="conditions"></div>
         <label class="row"><input id="fpsOnStart" type="checkbox"> Show fps – frames per second and ms a frame, small in the top-right corner ([[Share in the pause menu|I key]])</label>
         <div id="startControls"></div>
       </div>
@@ -462,7 +463,7 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
         <label>Music volume <output id="musicOut"></output><input id="musicVol" type="range" min="0" max="1" step="0.05"></label>
         <p class="small">D-pad ←/→ changes the music volume. Now playing: <span id="nowPlaying">–</span></p>
         <label class="row"><input id="minimapOn" type="checkbox"> Minimap – round, in the bottom-left corner, turns with you; always on during a disc golf round</label>
-        <label class="row"><input id="realLight" type="checkbox"> Real light – the game follows the real time in Oslo: sunrise, daylight, dusk and night with lit windows, street lamps and headlights; off: always day</label>
+        <div id="pauseConditions" class="conditions"></div>
         <label>Snow on the ground <select id="snowGround"><option value="off">No snow on the ground</option><option value="auto">Snow lands when it snows</option><option value="always">Always snow on the ground</option></select></label>
         <p id="lightLine" class="small">[[L2 changes the snow setting.|]]</p>
         <p id="weatherLine" class="small">Weather: loading the real weather…</p>
@@ -1750,6 +1751,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Stashes', 'Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time']]},
     {id: 'places', title: 'Places to visit', items: [
       ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
+      // (issue #262) the Christmas market
+      ['Christmas', 'From 20 November (or My choice: Christmas): lights across Karl Johans gate, Bogstadveien, Hegdehaugsveien, Torggata, Thorvald Meyers gate and Markveien, lit Christmas trees on Universitetsplassen, Stortorvet, Youngstorget, Olaf Ryes plass and Birkelunden, and the Christmas market Jul i Vinterland at Spikersuppa (🎄 on the map, to 30 December): □ at the counter of a stall buys gløgg, a waffle, burnt almonds or gingerbread · the Ferris wheel · skate on the rink when there is ice'],
       ['Clothes shops and barbers', 'Eight clothes shops (cheap chain, sports, second-hand, street, one dear designer shop) and six barbers · in a clothes shop □ at a rail or the counter: ↑↓ choose, ←→ colour, L1 / R1 section, what you choose shows on you at once, ✕ buys it (or wears what is yours), ○ leaves and what you did not buy goes back · at a barber □ sits you in a free chair: you see yourself in the mirror; haircut, hair colour, beard, moustache or just a trim, ✕ pays and the barber cuts · R2 / L in the pause menu (or □ at your wardrobe at home): my look – put on what you own, choose your skin tone (and the first time your hair); others see your look'],
       ['Face picture', 'Logged in: My look (R2 / L in the pause menu) → Face picture (L1 / R1 to the section) · click or tap "Choose a picture" (or take a photo on a phone) · [[left stick moves the picture, right stick ↑↓ or L2 / R2 zooms|drag the picture, the mouse wheel or + − zooms]], your eyes on the line · ✕ saves (others in your lobby see it; up to 5 new pictures a day) · "Remove my face picture" takes it off · "Show other players\' face pictures" on / off · pause menu → Multiplayer: hide or report one player\'s picture'],
       ['Beds', '□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before'],
@@ -1763,8 +1766,12 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
       ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
       ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
-    {id: 'settings', title: 'Real light, snow and the fps display', items: [
-      ['Real light and snow', 'In the pause menu: Real light on / off – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always'],
+    {id: 'settings', title: 'Conditions (season, weather, light), snow and the fps display', items: [
+      // (issue #262: Conditions took over the Real light box)
+      ['Conditions', 'On the start screen and in the pause menu (↑↓ to the line, ←→ changes it): Real conditions – the date, season, weather and light as in Oslo now (dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way) · or My choice – the season (spring, summer, autumn, winter or Christmas), the weather (the real weather or your own) and the time of day (always day, the Oslo clock or an hour), remembered · each player chooses for themselves; with Real conditions everyone online sees the same'],
+      ['Seasons', 'Spring: fresh green leaves and blossom · summer: full green · autumn: yellow, orange and red leaves, straw-coloured grass · winter: bare trees, dull grass and snow on the ground (spruces and pines stay green) · the days are as long as in Oslo on that date'],
+      ['Northern lights', 'On rare clear, dark nights (more often in winter; the same nights for everyone with Real conditions): green curtains low over the northern sky – Grefsenkollen is a good place to watch · My choice: tick "Northern lights" to see them at night · a badge the first time you see them'],
+      ['Snow on the ground', 'In the pause menu[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always · My choice: winter and Christmas have snow lying, the other seasons only when your weather is snow'],
       ['Show fps', 'Off at first · the box on the start screen or in the pause menu, [[Share in the pause menu|the I key]] switches it: a small “60 fps · 16.7 ms” in the top-right corner (frames per second, and the time of one frame) · remembered on this PC']]},
     {id: 'licences', title: 'Licences', items: [
       ['Licences', 'Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site\'s north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · bikes, e-scooters and the kayak need no licence'],
@@ -8033,8 +8040,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const BARK_TINT = {spruce: ['#9a8775', '#9a8775', 0, 1], pine: ['#7a6656', '#e08a4e', .35, .62], birch: ['#4c4642', '#ffffff', .015, .11], broad: ['#8f857a', '#8f857a', 0, 1], bush: ['#8f857a', '#8f857a', 0, 1]};
 
     // ---------------- Shaders ----------------
-    const U = {uTrTime: {value: 0}, uTrWind: {value: .25}, uTrSnow: {value: 0}, uTrBare: {value: 0}, uTrAutumn: {value: 0}, uTrNearR: {value: NEAR_R}, uTrFade: {value: FADE}, uTrAtlas: {value: atlas}};
-    const COMMON = `uniform float uTrTime;uniform float uTrWind;uniform float uTrSnow;uniform float uTrBare;uniform float uTrAutumn;uniform float uTrNearR;uniform float uTrFade;
+    const U = {uTrTime: {value: 0}, uTrWind: {value: .25}, uTrSnow: {value: 0}, uTrBare: {value: 0}, uTrAutumn: {value: 0}, uTrSpring: {value: 0}, uTrBlossom: {value: 0}, uTrNearR: {value: NEAR_R}, uTrFade: {value: FADE}, uTrAtlas: {value: atlas}};
+    const COMMON = `uniform float uTrTime;uniform float uTrWind;uniform float uTrSnow;uniform float uTrBare;uniform float uTrAutumn;uniform float uTrSpring;uniform float uTrBlossom;uniform float uTrNearR;uniform float uTrFade;
       float trHash(vec2 p){return fract(sin(dot(p, vec2(41.37, 289.13))) * 43758.5453);}
       float trIGN(vec2 p){return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715))));}
       float trNoise(vec2 p){vec2 i = floor(p), f = fract(p);f = f * f * (3.0 - 2.0 * f);return mix(mix(trHash(i), trHash(i + vec2(1, 0)), f.x), mix(trHash(i + vec2(0, 1)), trHash(i + vec2(1, 1)), f.x), f.y);}\n`;
@@ -8080,6 +8087,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           vec3 au = mix(vec3(.86, .66, .16), vec3(.8, .3, .1), step(.62, vTrSeed) * (.4 + .6 * n));
           float l = dot(tex.rgb, vec3(.3, .55, .15));
           tex.rgb = mix(tex.rgb, au * (l * 2.4 + .04), k * (.55 + .45 * n));
+        }
+        // spring (issue #262): fresh light green leaves, and blossom (white, some pink) on some of the trees
+        if (isLeaf > .5 && bare < .5 && uTrSpring > .001) tex.rgb = mix(tex.rgb, tex.rgb * vec3(1.18, 1.38, .66) + vec3(.03, .05, 0.0), uTrSpring * (.6 + .4 * vTrSeed));
+        if (isLeaf > .5 && uTrBlossom > .001 && vTrSeed > .58) {
+          float bn = trHash(floor(uvT * 150.0) + vTrSeed * 17.0), bd = step(.7, bn) * uTrBlossom;
+          tex.rgb = mix(tex.rgb, mix(vec3(.97, .95, .93), vec3(.98, .74, .84), step(.8, vTrSeed)) * (.85 + .25 * bn), bd);
         }
         // snow on what faces up (the face you see: from below a branch stays dark), on limbs, frost on bare twigs
         if (uTrSnow > .002) {
@@ -8315,14 +8328,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
 
     // ---------------- Season, wind and time ----------------
     let seasonKey = '', bakeT = 0, lastSeason = null;
-    function tick(dt, {far = 450, snow = 0, wind = 3, real = false, date = null} = {}) {
+    // look (issue #262, game-seasons.js): {bare, autumn, spring, blossom} of the season the game shows; without it the old rule
+    // (summer, or the real date with real light). Snow lying makes the broad-leaved trees bare whatever the season.
+    function tick(dt, {far = 450, snow = 0, wind = 3, real = false, date = null, look: L = null} = {}) {
       U.uTrTime.value += dt;U.uTrWind.value += (Math.min(1, .12 + wind / 14) - U.uTrWind.value) * Math.min(1, dt * .5);
       cuts.near.u.value.z = far;cuts.far.u.value.x = far * .97;
       for (const f of forests) f.setFar(far);
-      const d = date || new Date(), S = season({month: d.getMonth() + 1, day: d.getDate(), real, snow});
+      let S;
+      if (L) {const sb = season({snow});S = {bare: Math.max(L.bare, sb.bare), autumn: L.autumn, spring: L.spring || 0, blossom: L.blossom || 0, snow: sb.snow};}
+      else {const d = date || new Date();S = season({month: d.getMonth() + 1, day: d.getDate(), real, snow});S.spring = S.blossom = 0;}
       bakeT -= dt;
-      const key = `${Math.round(S.bare * 20)}|${Math.round(S.autumn * 20)}|${Math.round(S.snow * 20)}`;
-      if (key !== seasonKey && bakeT <= 0) {seasonKey = key;bakeT = .5;U.uTrBare.value = S.bare;U.uTrAutumn.value = S.autumn;U.uTrSnow.value = S.snow;lastSeason = S;bake();}
+      const key = `${Math.round(S.bare * 20)}|${Math.round(S.autumn * 20)}|${Math.round(S.snow * 20)}|${Math.round(S.spring * 20)}|${Math.round(S.blossom * 20)}`;
+      if (key !== seasonKey && bakeT <= 0) {seasonKey = key;bakeT = .5;U.uTrBare.value = S.bare;U.uTrAutumn.value = S.autumn;U.uTrSnow.value = S.snow;U.uTrSpring.value = S.spring;U.uTrBlossom.value = S.blossom;lastSeason = S;bake();}
     }
     const forests = [];
     const kit = {
@@ -8338,6 +8355,510 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     bake();
     return kit;
   }
+});
+</script><script>/* Generated by tools/make-seasons.cjs (issue #262). Map data © OpenStreetMap contributors (ODbL). */
+window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548.4,2259.6,-2465.7,2307.7,-2465.4,2307.9,-2461.3,2310.2,-2439.4,2323],[8.5,-2564,2250.5,-2559.4,2253.2,-2553.9,2256.4],[6,-1970,2596.7,-1979.1,2591.4,-1981.4,2590.1,-2049.6,2550.2,-2099.9,2521.5,-2102.2,2520.1,-2110.1,2515.6],[6,-2254.3,2431.1,-2262.5,2426.4,-2264.4,2425.3,-2373.4,2361.7,-2405.3,2343.4,-2407.7,2342,-2415,2337.6,-2417.6,2336,-2428.9,2329.1],[6,-2110.1,2515.6,-2119.1,2510.6,-2120.7,2509.6,-2244.2,2437,-2246.2,2435.8,-2254.3,2431.1],[8.5,-2439.4,2323,-2433,2326.7,-2431.5,2327.6,-2428.9,2329.1],[8.5,-1970,2596.7,-1966,2599.2,-1964.7,2600,-1957.9,2604.2,-1941,2613.3,-1923.9,2622.5,-1875,2643.7,-1822.4,2667,-1821,2667.7],[8.5,-1624.6,2755.2,-1622,2756.5,-1576.8,2778,-1575.1,2778.8],[8.5,-1628.6,2753.4,-1626.7,2754.3,-1624.6,2755.2],[8.5,-1569.1,2781.3,-1567.7,2781.9,-1514.7,2805.9,-1513.4,2806.5,-1511.8,2807.2],[8.5,-1575.1,2778.8,-1572.1,2780,-1569.1,2781.3],[8.5,-1813.7,2671,-1812.9,2671.3,-1780.4,2685.5,-1741,2702.3,-1738.6,2703.3],[8.5,-1821,2667.7,-1817.6,2669.2,-1815.2,2670.3,-1813.7,2671],[8.5,-1733,2705.8,-1731.4,2706.5,-1692.5,2724.1,-1687.5,2726.3,-1668.3,2735.2,-1630.7,2752.4,-1628.6,2753.4],[8.5,-1738.6,2703.3,-1736.2,2704.4,-1734.8,2705,-1733,2705.8]]],["Bogstadveien",[[7.5,-3436.7,832.2,-3443.3,824],[7.5,-3424.3,838.2,-3419,840.5,-3417.2,841.3],[7.5,-3400.8,816.8,-3418.1,823.8,-3421.8,824.9,-3425.6,825.7,-3430.5,826.1,-3436.9,825.6,-3443.3,824],[6.5,-3410.2,844.3,-3400.8,849.4,-3369.2,867.8,-3339.7,885.3,-3334.5,888.3,-3331.7,889.9],[7.5,-3436.7,832.2,-3430.7,835.3,-3424.3,838.2],[7.5,-3417.2,841.3,-3412.3,843.4,-3410.2,844.3],[7.5,-3567.3,698.8,-3560.8,706.7,-3543,729.5,-3534.6,739.4,-3515.4,762,-3478.3,803.4],[7,-3280.1,920.6,-3232.6,948.9,-3210.3,962],[7.5,-3443.3,824,-3448.8,820.1,-3455.7,813.5,-3468.2,800.6,-3490.3,775.9,-3504.6,759.7,-3508.1,755.8],[7.5,-3459.1,821.6,-3453.5,825,-3447.8,828.2,-3436.7,832.2],[7.5,-2920.2,1310.5,-2911.2,1319.9,-2907.9,1323.1,-2903.1,1328,-2853.9,1380.7,-2849,1385.9],[7.5,-3055.2,1157.3,-3049.1,1165.2,-3032.4,1186.2,-3017.8,1204.9,-3011.5,1213.1,-2992.7,1236.3,-2985.7,1244.9,-2985.5,1245.1,-2979.4,1251.8,-2967.4,1265.2,-2958.8,1273.4,-2950.5,1281.4,-2927.9,1303.6,-2924.1,1307,-2920.2,1310.5],[7,-3331.7,889.9,-3324.5,894.2,-3280.1,920.6],[7.5,-2849,1385.9,-2841.4,1394.8,-2839,1397.8],[7.5,-3478.3,803.4,-3464.5,817.1,-3459.1,821.6],[7.5,-3210.3,962,-3204.9,968.4,-3175.9,1004.7,-3165.6,1017.6,-3160.3,1024.6,-3156.6,1030.1,-3131.8,1060.5,-3104.5,1095.3,-3098.1,1103.5,-3092,1110.8,-3074.9,1132.4,-3055.2,1157.3]]],["Hegdehaugsveien",[[8.5,-2572,1788.5,-2574.9,1795.3,-2575.7,1797.1,-2588,1792.4,-2649.8,1768.5,-2650.8,1768,-2675.5,1755.4,-2674.5,1749.2,-2672,1742.6,-2592.6,1774.3,-2569.9,1783.6,-2572,1788.5],[7.5,-2839,1397.8,-2836.9,1400.7],[7.5,-2683.6,1741.8,-2687.8,1741.8,-2691.7,1741.3,-2696,1739.7,-2697.1,1739.1,-2706.4,1730.5],[7.5,-2699.4,1744.8,-2697.3,1748.6,-2695.4,1752.5,-2694.3,1755.9,-2693.4,1759.8],[7.5,-2836.9,1400.7,-2833.3,1405.5,-2830.6,1409.9,-2827.7,1415.6,-2825.2,1420.6,-2822.9,1426.4,-2820.7,1432.9,-2818.9,1439,-2818.7,1439.7,-2812.6,1465.2,-2809,1480.2,-2808.4,1483,-2805.6,1494.8,-2794.3,1542.4,-2789,1565.3,-2786.1,1576.2,-2785.1,1580.2],[8.5,-2572,1788.5,-2584,1783.6,-2645.6,1759.6,-2659.4,1754.3,-2674.5,1749.2],[6,-2476.6,1828.1,-2481.7,1823.8,-2483.6,1822.2,-2499.5,1817.3,-2513.3,1814.6,-2554.6,1797.3,-2572,1788.5],[8.5,-2674.5,1749.2,-2683.6,1748.2],[7.5,-2785.1,1580.2,-2783.3,1587.7,-2771.6,1639.2],[7.5,-2771.6,1639.2,-2770.6,1642.9,-2768.8,1649.1,-2766.2,1655.7,-2762,1662.2,-2757.7,1668.6,-2745,1684.1,-2734.1,1697.4,-2727.5,1705.3,-2706.4,1730.5],[7.5,-2706.4,1730.5,-2705,1734.3,-2699.4,1744.8],[6,-2397.7,1756.5,-2403.9,1762.2,-2432.6,1788.7,-2437.2,1793,-2438.7,1794.3,-2442,1797.3,-2476.6,1828.1]]],["Thorvald Meyers gate",[[6,-977.3,897.4,-978.6,892.2,-979.1,887,-979.6,853.9,-979.7,840.5,-980,819.6,-980.1,793.6,-980.1,785.7,-980.8,701.1,-981,681.8,-981.1,673.9,-982.5,664.3,-984.4,655.8,-988.5,646.1,-991.8,640],[6,-963.3,2017.5,-963.3,2022.6,-963.4,2038.1,-963.8,2045.6,-964.4,2050.2,-965.4,2055,-966.3,2058.4,-966.7,2059.9],[6,-963.3,2017.5,-962,2020.7,-961,2023,-960.1,2024.6,-959.4,2025.8,-958.1,2027.5,-956.4,2029.3,-954.9,2030.7,-953.5,2031.9,-951.9,2033,-950.2,2034,-949,2034.5,-947.5,2035.1,-945.9,2035.6,-944.2,2036.1,-942.6,2036.3,-940.9,2036.5,-939.3,2036.7,-937.7,2036.7,-936.2,2036.5,-935,2036.3,-933.1,2036,-929.5,2035.3],[6,-973.1,1447.1,-973.1,1440.2,-973.3,1427.9,-974,1385.5,-974.9,1324.5,-975,1319.4],[6,-982,916.4,-981,917.9,-980.6,919.3,-980.4,929.7,-980.3,950.4,-980.3,952.7,-979.5,962.1],[6,-968,1706.3,-967.9,1713.5,-967.6,1735.3,-966.5,1808.3,-966.4,1815],[6,-964.8,1921.6,-966.3,1821.5,-966.4,1815],[6,-978.7,1022.6,-978.6,1031.5,-978.4,1046.7],[6,-970.2,1565.4,-970.5,1559,-971.4,1535.6,-972,1510.2,-973,1459,-973.1,1453.6,-973.1,1447.1],[6,-978.7,1022.6,-978.3,1015.6,-979.1,972.5],[6,-964.2,1975.8,-964.1,1987.2,-963.3,2017.5],[6,-964.2,1975.8,-964.2,1969.7,-964.8,1928.2,-964.8,1921.6],[6,-968,1706.3,-968.2,1700.3,-968.6,1667.1,-969.3,1606.7,-970.1,1571.9,-970.2,1565.4],[6,-975.1,1307.8,-976.5,1218.6,-976.4,1212],[6,-975,1319.4,-975,1314.2,-975.1,1307.8],[6,-979.1,972.5,-979.1,970.4,-979.1,967.8,-979.5,962.1],[6,-978.4,1046.7,-976.5,1203.6,-976.4,1212]]],["Markveien",[[6,-1098.6,902.3,-1098.4,911.3,-1097.1,957.4,-1095.5,1009.5],[6,-1074.4,1704.8,-1074.5,1710.7,-1075.1,1756.6,-1075.8,1805.6,-1075.9,1813.2],[6,-1074.4,1704.8,-1074.3,1697.1,-1075.5,1658.1,-1077.5,1569.8,-1076.4,1564.4],[6,-1080.1,1444.7,-1079.2,1450.4,-1078.8,1452.9,-1076.9,1553.6,-1076.4,1564.4],[6,-1084.8,1317.6,-1084.7,1323.4,-1081.7,1435.6,-1081.4,1437.2,-1080.1,1444.7],[6,-1075.9,1813.2,-1076,1818.9,-1076.2,1858.8,-1076.3,1867.8,-1078,1913.9,-1078,1919.8],[6,-1094.7,1025.6,-1094.4,1033.5,-1092.7,1091.8,-1092.5,1096,-1091.8,1119.8,-1091,1146.6,-1088.5,1204.9,-1088.2,1212.5,-1088,1219.8,-1085.1,1311.9,-1084.8,1317.6],[6,-1078,1919.8,-1078,1926.8,-1078.5,1968,-1079.3,1980.5],[6,-1095.5,1009.5,-1095.2,1014.5,-1094.7,1025.6]]],["Torggata",[[6,-1160.6,2037.3,-1109.3,2002.2],[6,-1109.3,2002.2,-1088.6,1989,-1083.4,1985.1,-1079.3,1980.5],[6.5,-1235.5,2090.7,-1228.5,2085.8],[8.5,-1314.2,2173,-1319.5,2178.8,-1379.3,2244.4,-1384.8,2250],[8.5,-1246.6,2099.6,-1244.9,2098.1,-1241.9,2096.1],[8.5,-1442,2312.6,-1415.2,2283.3,-1412.6,2280.4,-1410.2,2277.9],[8.5,-1706.2,2618.7,-1701.7,2611.5,-1685,2587.2,-1677.1,2574.1,-1674.6,2569.8,-1672.6,2566.5,-1672.2,2565.8,-1665.5,2557,-1620.5,2507.8,-1617.4,2504.3,-1614.7,2501.3,-1592.9,2476.1,-1572.7,2453.8,-1566.7,2447,-1563.8,2443.9],[8.5,-1314.2,2173,-1308.6,2167,-1248.5,2101.7,-1246.6,2099.6],[8.5,-1410.2,2277.9,-1390.6,2256.4,-1384.8,2250],[8.5,-1496.9,2371.1,-1492.9,2368.3,-1490,2364.9,-1458.1,2329.9,-1455.2,2326.6,-1454.1,2325.4],[6,-1241.9,2096.1,-1235.5,2090.7],[8.5,-1454.1,2325.4,-1446.4,2317.3,-1444.8,2315.5,-1443,2313.8,-1442,2312.6],[6,-1228.5,2085.8,-1225.4,2083.6,-1213.9,2075.2,-1178.7,2050,-1174.5,2047.1,-1160.6,2037.3]]]],"trees":[["Universitetsplassen",-2322,2359],["Stortorvet",-1751.5,2632.6],["Birkelunden",-920,1120.5],["Olaf Ryes plass",-968.1,1499.4],["Youngstorget",-1529.3,2406.7]]};
+</script><script>/* Seasons, "Conditions" and the northern lights (issue #262, ideas 47 and 49).
+ *
+ * Conditions (one setting in the start screen and the pause menu, saved in haarklous-conditions-v1):
+ *   'real'  Real conditions: the date, season, weather and light as in Oslo now (the real clock and MET Norway's weather).
+ *   'mine'  My choice: the season (spring, summer, autumn, winter, Christmas), the weather (the real weather or a fixed one), the
+ *           time of day (always day as before, the Oslo clock, or a fixed hour) and a tick box for the northern lights.
+ *   Each player's own view (as Real light was): nothing is sent to the lobby. With Real conditions everyone in a lobby sees the
+ *   same, because the clock, the weather server and the northern-lights night are the same for everybody.
+ *
+ * Pure (Node-tested, tests/seasons.test.cjs):
+ *   KEY, SEASONS, WEATHERS, TIMES, defaults(), read(store, oldReal) (with the move from the old Real light setting), write(store, c)
+ *   doy(month, day), seasonOf(month, day), look(month, day) -> {bare, autumn, spring, blossom, grass: [spring, autumn, winter]}
+ *   christmas(month, day) -> {lights, market}, daylight(month, day, lat) -> hours of daylight
+ *   DATES (My choice: the day each season shows), dateOf(season, year) -> {month, day}
+ *   preset(kind, season) -> a weather state like GameWeather.parse's (My choice's fixed weather)
+ *   auroraNight(ms) -> {key, on, strength}: seeded by the Oslo date of the evening, so every player gets the same nights
+ *   auroraChance(month), auroraLevel({night, clouds, kind, intensity, on, strength})
+ * Browser: GameSeasons.controller(o), GameSeasons.aurora(T), GameSeasons.mountUI(el, ctl) (see the end of the file).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameSeasons = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const ramp = (a, b, x) => clamp01((x - a) / (b - a));
+  const KEY = 'haarklous-conditions-v1';
+  const SEASONS = ['spring', 'summer', 'autumn', 'winter', 'christmas'];
+  const SEASON_NAMES = {spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', christmas: 'Christmas (December)'};
+  const WEATHERS = ['real', 'clear', 'partly', 'cloudy', 'rain', 'snow', 'fog'];
+  const WEATHER_NAMES = {real: 'The real weather now', clear: 'Clear sky', partly: 'Partly cloudy', cloudy: 'Cloudy', rain: 'Rain', snow: 'Snow', fog: 'Fog'};
+  // 'day' = always day (the fixed sun the game had before Real light), 'clock' = the Oslo clock now, or an hour.
+  const TIMES = ['day', 'clock', '6', '9', '12', '16', '19', '22', '1'];
+  const TIME_NAMES = {day: 'Always day (classic)', clock: 'The clock in Oslo now', 6: '06:00 morning', 9: '09:00', 12: '12:00 midday', 16: '16:00 afternoon', 19: '19:00 evening', 22: '22:00 late evening', 1: '01:00 night'};
+  // The day each season shows in My choice (month, day): its daylight, its leaves and its grass.
+  const DATES = {spring: [5, 14], summer: [7, 10], autumn: [10, 14], winter: [1, 22], christmas: [12, 14]};
+  const defaults = () => ({v: 1, mode: 'mine', season: 'summer', weather: 'real', time: 'day', aurora: false});
+  function clean(c) {
+    const d = defaults();if (!c || typeof c !== 'object') return d;
+    return {v: 1, mode: c.mode === 'real' ? 'real' : 'mine', season: SEASONS.includes(c.season) ? c.season : d.season, weather: WEATHERS.includes(c.weather) ? c.weather : d.weather,
+      time: TIMES.includes(String(c.time)) ? String(c.time) : d.time, aurora: !!c.aurora};
+  }
+  // The old setting (haarklous-real-light-v1 'on' / 'off', issue #190) becomes: on -> Real conditions; off (or nothing) -> My choice
+  // with summer, the real weather and always day: exactly the game as it was.
+  function read(store, oldReal = null) {
+    let raw = null;try {raw = store && store.getItem(KEY);} catch {raw = null;}
+    if (raw) {try {return clean(JSON.parse(raw));} catch {/* broken: start again */}}
+    if (oldReal === null || oldReal === undefined) {try {oldReal = store && store.getItem('haarklous-real-light-v1');} catch {oldReal = null;}}
+    const c = defaults();if (oldReal === 'on') c.mode = 'real';return c;
+  }
+  function write(store, c) {try {if (store) store.setItem(KEY, JSON.stringify(clean(c)));} catch {/* private mode */}}
+
+  // ---------- The calendar ----------
+  const MONTH0 = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  const doy = (month, day) => MONTH0[Math.max(0, Math.min(11, (month | 0) - 1))] + (day | 0);// (no leap day)
+  function seasonOf(month, day) {
+    if ((month === 11 && day >= 20) || month === 12) return 'christmas';
+    if (month <= 3 || month === 11) return month === 11 ? 'autumn' : 'winter';
+    if (month <= 5) return month === 4 && day < 15 ? 'winter' : 'spring';
+    if (month <= 8) return 'summer';
+    return 'autumn';
+  }
+  // How the plants look on a day (Oslo): the broad-leaved trees' leaves (bare, autumn colour, fresh spring green, blossom on some)
+  // and the grass (fresh, autumn straw, winter dull). Leaves turn from 20 Sep, strongest mid-October, gone by 8 Nov; buds break
+  // 28 Apr; blossom early to late May; the grass is dull from early November to the middle of April. Summer: all 0 (as before).
+  function look(month, day) {
+    const d = doy(month, day);
+    let bare = 0, autumn = 0;
+    if (d >= 312 || d < 118) bare = 1;
+    else if (d >= 263) {autumn = Math.min(1, (d - 263) / 25);if (d > 300) bare = (d - 300) / 12;}
+    const spring = d >= 116 && d < 170 ? ramp(116, 126, d) * (1 - ramp(140, 170, d)) : 0;
+    const blossom = d >= 120 && d < 156 ? ramp(120, 130, d) * (1 - ramp(146, 156, d)) : 0;
+    const gWinter = d >= 300 || d < 115 ? (d >= 300 ? ramp(300, 318, d) : 1 - ramp(100, 115, d)) : 0;
+    const gAutumn = d >= 250 && d < 318 ? ramp(250, 280, d) * (1 - ramp(300, 318, d)) : 0;
+    const gSpring = d >= 105 && d < 165 ? ramp(105, 122, d) * (1 - ramp(140, 165, d)) : 0;
+    const r = v => +v.toFixed(3);
+    return {bare: r(bare), autumn: r(autumn), spring: r(spring), blossom: r(blossom), grass: [r(gSpring), r(gAutumn), r(gWinter)]};
+  }
+  // Christmas lights from 20 November to Twelfth Night; the market (Jul i Vinterland) from 20 November to 30 December.
+  const christmas = (month, day) => ({lights: (month === 11 && day >= 20) || month === 12 || (month === 1 && day <= 6), market: (month === 11 && day >= 20) || (month === 12 && day <= 30)});
+  // Hours of daylight (sunrise to sunset, the sun's top edge with refraction: -0.833°) at a latitude on a day.
+  function daylight(month, day, lat = 59.936) {
+    const n = doy(month, day), dec = -23.44 * Math.cos(2 * Math.PI / 365 * (n + 10)) * Math.PI / 180, phi = lat * Math.PI / 180;
+    const c = (Math.sin(-.833 * Math.PI / 180) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+    return c >= 1 ? 0 : c <= -1 ? 24 : 24 / Math.PI * Math.acos(c);
+  }
+  const dateOf = (season) => {const [month, day] = DATES[season] || DATES.summer;return {month, day};};
+  // My choice's fixed weather (a state like GameWeather.parse's; `mine` marks it).
+  function preset(kind, season = 'summer') {
+    const temp0 = {spring: 11, summer: 21, autumn: 8, winter: -6, christmas: -4}[season] ?? 12;
+    const W = {clear: {clouds: 0, kind: 'clear', symbol: 'clearsky'}, partly: {clouds: .45, kind: 'partly', symbol: 'partlycloudy'}, cloudy: {clouds: .95, kind: 'cloudy', symbol: 'cloudy'},
+      rain: {clouds: 1, kind: 'rain', symbol: 'rain', precip: 1.6, intensity: .6}, snow: {clouds: 1, kind: 'snow', symbol: 'snow', precip: 1.2, intensity: .6}, fog: {clouds: .9, kind: 'fog', symbol: 'fog', fog: .9}}[kind];
+    if (!W) return null;
+    const temp = kind === 'snow' ? Math.min(temp0, -1) : kind === 'rain' ? Math.max(temp0, 3) : temp0;
+    return {time: 'mine:' + kind + ':' + season, temp, wind: kind === 'clear' ? 2 : 4, windFrom: 200, gust: kind === 'clear' ? 4 : 8, clouds: W.clouds, fog: W.fog || 0, humidity: 70,
+      precip: W.precip || 0, symbol: W.symbol, kind: W.kind, intensity: W.intensity || 0, thunder: false, mine: true};
+  }
+
+  // ---------- The northern lights ----------
+  const hash = n => {let h = (n | 0) ^ 0x9e3779b9;h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);return ((h ^ (h >>> 16)) >>> 0) / 4294967296;};
+  // The chance of a night with northern lights seen from Oslo (a clear sky still needed): more in the dark half of the year.
+  const auroraChance = month => [0, .14, .14, .12, .06, .02, .01, .01, .03, .08, .12, .13, .14][Math.max(1, Math.min(12, month | 0))];
+  // The night of a moment = the Oslo date of the evening it belongs to (noon to noon): every player online gets the same answer.
+  function auroraNight(ms, offsetMin = null) {
+    const off = offsetMin !== null ? offsetMin : osloOffset(ms), d = new Date(ms + off * 60000 - 12 * 3600000);
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, day = d.getUTCDate(), key = y * 10000 + m * 100 + day;
+    const u = hash(key * 7 + 262), on = u < auroraChance(m);
+    return {key, on, strength: on ? +(.55 + .45 * hash(key * 13 + 49)).toFixed(3) : 0};
+  }
+  // How strongly they show: only when it is dark (night 0..1) and clear (no rain, snow or fog; little cloud).
+  function auroraLevel({night = 0, clouds = 0, kind = 'clear', on = false, strength = 1} = {}) {
+    if (!on || night <= 0) return 0;
+    const wet = ['rain', 'sleet', 'snow', 'fog'].includes(kind) ? 0 : 1;
+    return +(strength * ramp(.35, .9, night) * wet * (1 - ramp(.25, .7, clouds))).toFixed(3);
+  }
+  // Oslo's clock offset (the EU rule; the same as GameLight.osloOffset, kept here so the pure part stands alone).
+  function lastSunday(year, month) {const d = new Date(Date.UTC(year, month + 1, 0, 1));d.setUTCDate(d.getUTCDate() - d.getUTCDay());return d.getTime();}
+  function osloOffset(ms) {const y = new Date(ms).getUTCFullYear();return ms >= lastSunday(y, 2) && ms < lastSunday(y, 9) ? 120 : 60;}
+  function osloDate(ms) {const d = new Date(ms + osloOffset(ms) * 60000);return {year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), hour: d.getUTCHours() + d.getUTCMinutes() / 60};}
+
+  const pure = {KEY, SEASONS, SEASON_NAMES, WEATHERS, WEATHER_NAMES, TIMES, TIME_NAMES, DATES, defaults, clean, read, write, doy, seasonOf, look, christmas, daylight, dateOf, preset,
+    auroraChance, auroraNight, auroraLevel, osloOffset, osloDate, hash};
+  if (typeof document === 'undefined') return pure;
+
+  // ======================================================================================================================
+  // Browser
+  // ======================================================================================================================
+  // The controller: reads the setting and turns it into the game's light (GameLight director), weather (GameWeather) and the
+  // season's look. o = {store, light, weather, GL (GameLight), query (URLSearchParams), onChange}
+  function controller(o) {
+    const {light, weather, GL} = o, q = o.query || new URLSearchParams('');
+    const testHour = q.get('hour') !== null;// (?hour= is the test override of the light: the time is then left alone)
+    let cond = read(o.store), lookNow = look(7, 10), xmas = {lights: false, market: false}, aur = {key: 0, on: false, strength: 0}, recalcT = 0, label = '';
+    const S = {get cond() {return cond;}, get look() {return lookNow;}, get christmas() {return xmas;}, get aurora() {return aur;}, get label() {return label;}};
+    function seasonTime(c, now) {
+      const {month, day} = dateOf(c.season), y = osloDate(now).year, noon = Date.UTC(y, month - 1, day, 11);
+      const h = c.time === 'clock' ? osloDate(now).hour : +c.time;return GL.atOsloHour(h, noon);
+    }
+    let lastTime;
+    const setTime = ms => {if (ms !== lastTime) {lastTime = ms;light.setTime(ms);}};
+    function apply(force = false) {
+      const now = Date.now(), c = cond;
+      if (force) lastTime = undefined;
+      if (c.mode === 'real') {
+        if (!testHour) {if (!light.real || force) light.setReal(true);setTime(null);}
+        weather.setOverride(null);light.setCondition(null);
+        const d = osloDate(now);lookNow = look(d.month, d.day);xmas = christmas(d.month, d.day);aur = auroraNight(now);
+        label = `Real conditions · ${SEASON_NAMES[seasonOf(d.month, d.day)].replace(' (December)', '')} · ${d.day}.${d.month}.`;
+      } else {
+        if (!testHour) {if (c.time === 'day') {if (light.real || force) light.setReal(false);setTime(null);} else {if (!light.real || force) light.setReal(true);setTime(seasonTime(c, now));}}
+        weather.setOverride(c.weather === 'real' ? null : preset(c.weather, c.season));
+        const winter = c.season === 'winter' || c.season === 'christmas';light.setCondition({fixed: winter ? 1 : null});
+        const {month, day} = dateOf(c.season);lookNow = look(month, day);xmas = {lights: c.season === 'christmas', market: c.season === 'christmas'};
+        aur = {key: -1, on: c.aurora, strength: c.aurora ? 1 : 0};
+        label = `My choice · ${SEASON_NAMES[c.season]} · ${WEATHER_NAMES[c.weather].toLowerCase()} · ${TIME_NAMES[c.time].toLowerCase()}`;
+      }
+      if (o.onChange) o.onChange(S);
+    }
+    // (light.setReal keeps the old key haarklous-real-light-v1 in step, for older games on the same account: on = the sun follows a time)
+    S.set = patch => {cond = clean({...cond, ...patch});write(o.store, cond);apply(true);};
+    S.reload = () => {cond = read(o.store);apply(true);};
+    // Every few seconds: the clock moves on (My choice with the Oslo clock), the date changes, a new northern-lights night.
+    S.tick = dt => {if ((recalcT -= dt) > 0) return;recalcT = 5;apply(false);};
+    S.apply = apply;
+    // How dark it is and how much of the northern lights shows now: night weight 0..1 from the light director's state.
+    S.auroraNow = () => {
+      const st = light.state, w = weather.state || {};if (!st) return 0;
+      return auroraLevel({night: 1 - st.day, clouds: w.clouds || 0, kind: w.kind || 'clear', on: aur.on, strength: aur.strength});
+    };
+    S.daylightText = () => {
+      const c = cond, d = c.mode === 'real' ? osloDate(Date.now()) : dateOf(c.season), h = daylight(d.month, d.day);
+      return `daylight ${Math.floor(h)} h ${String(Math.round(h % 1 * 60)).padStart(2, '0')} min`;
+    };
+    apply(true);
+    return S;
+  }
+
+  // The northern lights: one mesh (a band of the sky to the north, 15 km out, following the camera) and one shader. Additive,
+  // no depth writes; the far pass's hills and the city cover its foot. Hidden (no cost) when they do not show.
+  function aurora(T, {theta = 0} = {}) {
+    const R = 15000, NA = 72, NE = 18, A0 = -1.45, A1 = 1.45, E0 = 1 * Math.PI / 180, E1 = 62 * Math.PI / 180;
+    const pos = new Float32Array((NA + 1) * (NE + 1) * 3), idx = [];
+    for (let j = 0; j <= NE; j++) for (let i = 0; i <= NA; i++) {
+      const a = A0 + (A1 - A0) * i / NA, e = E0 + (E1 - E0) * Math.pow(j / NE, 1.3), k = ((NA + 1) * j + i) * 3;
+      pos[k] = Math.sin(a) * Math.cos(e) * R;pos[k + 1] = Math.sin(e) * R;pos[k + 2] = -Math.cos(a) * Math.cos(e) * R;
+    }
+    for (let j = 0; j < NE; j++) for (let i = 0; i < NA; i++) {const a = (NA + 1) * j + i, b = a + NA + 1;idx.push(a, b, a + 1, a + 1, b, b + 1);}
+    const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setIndex(idx);
+    const U = {uTime: {value: 0}, uK: {value: 0}, uSeed: {value: 0}};
+    const mat = new T.ShaderMaterial({uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide,
+      vertexShader: 'varying vec3 vD;void main(){vD = normalize(position);gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);}',
+      fragmentShader: `uniform float uTime;uniform float uK;uniform float uSeed;varying vec3 vD;
+        float h1(float x){return fract(sin(x * 127.1 + uSeed) * 43758.5453);}
+        float n1(float x){float i = floor(x), f = fract(x);f = f * f * (3.0 - 2.0 * f);return mix(h1(i), h1(i + 1.0), f);}
+        float h2(vec2 p){return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453);}
+        float n2(vec2 p){vec2 i = floor(p), f = fract(p);f = f * f * (3.0 - 2.0 * f);return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);}
+        void main(){
+          float az = atan(vD.x, -vD.z), el = asin(clamp(vD.y, -1.0, 1.0)), t = uTime;
+          vec3 col = vec3(0.0);
+          for (int i = 0; i < 3; i++) {
+            float fi = float(i);
+            // the curtain's foot: a slow wavy line low over the north; folds that drift along it
+            float foot = radians(7.5 + 5.5 * fi) + .05 * sin(az * 2.1 + t * .035 + fi * 2.3) + .035 * sin(az * 4.7 - t * .06 + fi) + .03 * (n1(az * 3.0 + t * .02 + fi * 9.0) - .5);
+            float h = el - foot;
+            float rays = .35 + .65 * n2(vec2(az * 34.0 + fi * 11.0, t * .12)) ;rays *= .55 + .45 * n2(vec2(az * 90.0 - t * .05, fi + t * .3));
+            float pulse = .65 + .35 * n1(az * 1.3 + t * .09 + fi * 4.0);
+            float ends = smoothstep(1.4, .55, abs(az - .25 * fi + .15 * sin(t * .01 + fi)));
+            float body = smoothstep(-.012, .012, h) * exp(-max(h, 0.0) * (4.2 + 2.5 * fi));
+            float a = body * rays * pulse * ends * (1.0 - .32 * fi);
+            // green low down, a violet-pink fringe on the tops
+            vec3 c = mix(vec3(.18, 1.0, .42), vec3(.55, .28, .95), smoothstep(.08, .32, h));
+            col += c * a;
+          }
+          col *= uK * smoothstep(.0, .05, el) * .55;
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`});
+    const mesh = new T.Mesh(g, mat);mesh.name = 'Northern lights';mesh.frustumCulled = false;mesh.renderOrder = -1;mesh.visible = false;mesh.rotation.y = theta;
+    let k = 0, seenT = 0;
+    const fwd = new T.Vector3(), north = new T.Vector3(-Math.sin(theta), 0, -Math.cos(theta));
+    // level: 0..1 from the controller; returns true the moment you have watched them (outdoors, looking north) for 2 s.
+    function update(camera, dt, level, {outdoors = true} = {}) {
+      k += (level - k) * Math.min(1, dt * .5);
+      mesh.visible = k > .01;U.uK.value = k;U.uTime.value += dt;
+      if (!mesh.visible) return false;
+      mesh.position.copy(camera.position);
+      camera.getWorldDirection(fwd);const looks = (fwd.x * north.x + fwd.z * north.z) / Math.max(1e-3, Math.hypot(fwd.x, fwd.z));
+      if (outdoors && k > .25 && looks > .3) {seenT += dt;if (seenT > 2) {seenT = -1e9;return true;}}
+      return false;
+    }
+    return {mesh, U, update, get level() {return k;}, setSeed(s) {U.uSeed.value = s % 1000;}, dispose() {g.dispose();mat.dispose();}};
+  }
+
+  // The "Conditions" rows (both the start screen and the pause menu mount a copy): selects and a tick box, so the controller's
+  // cursor (↑↓, ←→ changes a choice, ✕ ticks) and the mouse both work.
+  function mountUI(el, ctl, {onChange} = {}) {
+    const opt = (list, names) => list.map(v => `<option value="${v}">${names[v]}</option>`).join('');
+    el.innerHTML = `<label>Conditions <select data-c="mode"><option value="real">Real conditions – Oslo now: date, season, weather, light</option><option value="mine">My choice – season, weather and time of day</option></select></label>
+      <label data-mine>Season <select data-c="season">${opt(SEASONS, SEASON_NAMES)}</select></label>
+      <label data-mine>Weather <select data-c="weather">${opt(WEATHERS, WEATHER_NAMES)}</select></label>
+      <label data-mine>Time of day <select data-c="time">${opt(TIMES, TIME_NAMES)}</select></label>
+      <label class="row" data-mine><input type="checkbox" data-c="aurora"> Northern lights in the sky to the north (when it is dark and clear)</label>
+      <p class="small" data-c="line"></p>`;
+    const get = k => el.querySelector(`[data-c="${k}"]`);
+    for (const k of ['mode', 'season', 'weather', 'time']) get(k).addEventListener('change', e => {
+      const v = e.target.value, patch = {[k]: v};
+      // (the northern lights need a dark sky: ticking them with "always day" moves the time to the late evening)
+      ctl.set(patch);render();if (onChange) onChange();
+    });
+    get('aurora').addEventListener('change', e => {const p = {aurora: e.target.checked};if (p.aurora && ['day', '9', '12', '16'].includes(ctl.cond.time)) p.time = '22';ctl.set(p);render();if (onChange) onChange();});
+    function render() {
+      const c = ctl.cond;get('mode').value = c.mode;get('season').value = c.season;get('weather').value = c.weather;get('time').value = c.time;get('aurora').checked = c.aurora;
+      for (const r of el.querySelectorAll('[data-mine]')) r.hidden = c.mode !== 'mine';
+      get('line').textContent = ctl.label + ' · ' + ctl.daylightText() + (ctl.christmas.market ? ' · Christmas market at Spikersuppa' : ctl.christmas.lights ? ' · Christmas lights in the streets' : '');
+    }
+    render();
+    return {render};
+  }
+
+  return Object.assign(pure, {controller, aurora, mountUI});
+});
+</script><script>/* Christmas in Oslo (issue #262): lights across the shopping streets, lit Christmas trees on real squares, and the Christmas market
+ * "Jul i Vinterland" at Spikersuppa (stalls round the skating rink, a Ferris wheel; gløgg, waffles, burnt almonds and gingerbread
+ * for the game's money). Only in the season (game-seasons.js: Real conditions from 20 November, or My choice "Christmas") and only
+ * near you: everything is built within BUILD m and freed beyond FREE m. Lights are points (night-lights.js fields): no three.js lights.
+ *
+ * Pure (Node-tested, tests/seasons.test.cjs):
+ *   garlands(ways, {step}) -> [[x, s, ax, as, hw], ...]: a string of lights across the street every `step` m (ax, as: across, unit)
+ *   marketLayout(ring) -> {cx, cs, ux, us, nx, ns, stalls: [{x, s, yaw, kind}], wheel: {x, s, yaw}}  (ring: Spikersuppa's outline)
+ *   STALLS (the kinds: name, sign, price, what you get)
+ * Browser: GameXmas.create({T, lib, world, nightLights, kit (the tree library), data (SEASONS_DATA), sports (SPORTS), ctx})
+ *   -> {update(camera, dt, {lights, market}), prompt(player), poi(), stats()}
+ *   ctx: {pay(kr) -> bool, kr(v), notice(text, s), eat(name, s), markBadge(id), onSolids(key, list, on)}
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameXmas = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const BUILD = 420, FREE = 650;
+  const STALLS = {
+    glogg: {name: 'Gløgg', sign: 'GLØGG', price: 45, what: 'Hot gløgg (alcohol-free) with raisins and almonds. It warms your hands.', sober: 5},
+    vaffel: {name: 'Waffle', sign: 'VAFLER', price: 50, what: 'A heart waffle with brown cheese and jam.', sober: 20},
+    mandler: {name: 'Burnt almonds', sign: 'BRENTE MANDLER', price: 60, what: 'Warm sugar-roasted almonds in a paper cone.', sober: 10},
+    pepper: {name: 'Gingerbread', sign: 'PEPPERKAKER', price: 35, what: 'Gingerbread hearts with white icing.', sober: 8},
+    pynt: {name: '', sign: 'JULEPYNT', price: 0},
+    ull: {name: '', sign: 'ULL OG VOTTER', price: 0},
+    lys: {name: '', sign: 'LYS OG LYKTER', price: 0},
+    honning: {name: '', sign: 'HONNING', price: 0}
+  };
+  const KINDS = Object.keys(STALLS);
+  // Strings of lights across a street: every `step` m along each way, at right angles to it, as wide as the street.
+  function garlands(ways, {step = 17} = {}) {
+    const out = [];
+    for (const w of ways) {
+      const hw = w[0];let carry = step * .5;
+      for (let i = 1; i + 3 < w.length; i += 2) {
+        const x0 = w[i], s0 = w[i + 1], x1 = w[i + 2], s1 = w[i + 3], L = Math.hypot(x1 - x0, s1 - s0);if (L < 1e-6) continue;
+        const ux = (x1 - x0) / L, us = (s1 - s0) / L;
+        for (let d = carry; d < L; d += step) out.push([x0 + ux * d, s0 + us * d, -us, ux, hw]);
+        carry = carry >= L ? carry - L : step - ((L - carry) % step);
+      }
+    }
+    return out;
+  }
+  // The market: a lane along the rink's side facing Karl Johans gate (north: -s), stalls on both sides of it facing the lane,
+  // the Ferris wheel at the west end. ring: [x, s, ...] (counter-clockwise or not: the side is found by the normal).
+  function marketLayout(ring) {
+    const n = ring.length / 2;let cx = 0, cs = 0;for (let k = 0; k < n; k++) {cx += ring[2 * k];cs += ring[2 * k + 1];}cx /= n;cs /= n;
+    // the long axis: the farthest pair of points
+    let a = 0, b = 1, best = 0;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {const d = Math.hypot(ring[2 * i] - ring[2 * j], ring[2 * i + 1] - ring[2 * j + 1]);if (d > best) {best = d;a = i;b = j;}}
+    let ux = (ring[2 * b] - ring[2 * a]) / best, us = (ring[2 * b + 1] - ring[2 * a + 1]) / best;if (ux < 0) {ux = -ux;us = -us;}// (west to east)
+    let nx = us, ns = -ux;if (ns > 0) {nx = -nx;ns = -ns;}// the side toward north (-s)
+    let edge = 0, a0 = Infinity, a1 = -Infinity;
+    for (let k = 0; k < n; k++) {const dx = ring[2 * k] - cx, ds = ring[2 * k + 1] - cs;edge = Math.max(edge, dx * nx + ds * ns);const t = dx * ux + ds * us;a0 = Math.min(a0, t);a1 = Math.max(a1, t);}
+    const lane = edge + 9, stalls = [], per = 5, gap = 4.6;
+    for (let r = 0; r < 2; r++) for (let i = 0; i < per; i++) {
+      const t = (i - (per - 1) / 2) * gap + (r ? gap / 2 : 0), o = lane + (r ? 3.9 : -3.9);
+      // row 0 (rink side) faces north (toward the lane), row 1 faces south; yaw: the stall's front (+z) toward the lane
+      const fx = r ? -nx : nx, fs = r ? -ns : ns;
+      stalls.push({x: cx + ux * t + nx * o, s: cs + us * t + ns * o, yaw: Math.atan2(fx, fs), kind: KINDS[(r * per + i) % KINDS.length], fx, fs});
+    }
+    const wt = a0 - 12;
+    return {cx, cs, ux, us, nx, ns, lane, stalls, wheel: {x: cx + ux * wt + nx * (edge + 6), s: cs + us * wt + ns * (edge + 6), yaw: Math.atan2(nx, ns)}};// (its face toward Karl Johans gate)
+  }
+  const pure = {STALLS, KINDS, BUILD, FREE, garlands, marketLayout};
+  if (typeof document === 'undefined') return Object.assign(pure, {create: () => null});
+
+  // ======================================================================================================================
+  // Browser
+  // ======================================================================================================================
+  function create({T, lib, world, nightLights, kit, data, sports, ctx = {}}) {
+    if (!data || !nightLights) return null;
+    const root = world.geoNear, ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    const toW = (x, s) => world.toWorld(x, s);
+    const mk = (p, emissive) => {const m = new T.MeshStandardMaterial(p);if (emissive) m.userData.noSnow = true;return m;};
+    // ---------- Streets ----------
+    const streets = data.streets.map(([name, ways]) => {
+      const at = garlands(ways);let x0 = Infinity, x1 = -Infinity, s0 = Infinity, s1 = -Infinity;
+      for (const g of at) {x0 = Math.min(x0, g[0]);x1 = Math.max(x1, g[0]);s0 = Math.min(s0, g[1]);s1 = Math.max(s1, g[1]);}
+      return {name, at, box: [x0, s0, x1, s1], field: null, main: name === 'Karl Johans gate'};
+    });
+    const boxDist = (b, x, s) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - s, 0, s - b[3]));
+    function buildStreet(S) {
+      const pos = [], col = [], info = [], N = 18;let k = 0;
+      for (const [x, s, ax, as, hw] of S.at) {
+        const w = hw * .92, y0 = ground(x, s) + 6.6;k++;
+        for (let i = 0; i < N; i++) {
+          const u = i / (N - 1) * 2 - 1, px = x + ax * u * w, ps = s + as * u * w;
+          pos.push(px, y0 - .85 * (1 - u * u), ps);
+          // warm white bulbs; every few a gold one; Karl Johan all warm white, some twinkle
+          const gold = !S.main && (i + k) % 4 === 0;col.push(gold ? 2.6 : 2.3, gold ? 1.7 : 2.0, gold ? .6 : 1.35);info.push(.16, 0, (i + k) % 3 === 0 ? 2 : 0);
+        }
+      }
+      S.field = nightLights.addField({pos, col, info, far: false, name: `Christmas lights (${S.name})`});
+    }
+    function dropStreet(S) {if (S.field) {nightLights.removeField(S.field);S.field = null;}}
+
+    // ---------- Lit Christmas trees ----------
+    const SPRUCE = kit ? kit.MODELS.findIndex(m => m.id === 'spruce-open') : -1;
+    const trees = data.trees.map(([name, x, s]) => ({name, x, s, built: null}));
+    function buildTree(Tr) {
+      const g = new T.Group();g.name = `Christmas tree (${Tr.name})`;const y = ground(Tr.x, Tr.s), H = 13;g.position.set(Tr.x, y, Tr.s);root.add(g);
+      let R = 3.4;
+      if (kit && SPRUCE >= 0) {
+        const m = new T.Mesh(kit.geos[SPRUCE], kit.material('spruce'));const w = H * 1.0;m.scale.set(w, H, w);m.castShadow = true;m.receiveShadow = true;m.customDepthMaterial = kit.depthMaterial;m.userData.noMerge = true;g.add(m);
+        R = kit.info[SPRUCE].R * w * .92;
+      } else {const m = new T.Mesh(new T.ConeGeometry(R, H, 12), mk({color: 0x1f3d27, roughness: .9}));m.position.y = H / 2;g.add(m);}
+      // bulbs on a spiral round the cone, a big star on the top
+      const pos = [], col = [], info = [], N = 260;
+      for (let i = 0; i < N; i++) {
+        const t = i / N, yy = 1.2 + t * (H - 2.0), r = R * (1 - (yy - .3) / H) * .95 + .15, a = t * 6.283 * 11 + (i % 2) * .4;
+        pos.push(Tr.x + Math.cos(a) * r, y + yy, Tr.s + Math.sin(a) * r);col.push(2.5, 2.0, 1.2);info.push(.14, 0, i % 4 === 0 ? 2 : 0);
+      }
+      pos.push(Tr.x, y + H + .25, Tr.s);col.push(3.2, 2.7, 1.2);info.push(.9, 0, 0);
+      const field = nightLights.addField({pos, col, info, far: false, name: `Christmas lights (tree, ${Tr.name})`});
+      const solids = [{points: [[-.6, -.6], [.6, -.6], [.6, .6], [-.6, .6]].map(([a, b]) => {const w = toW(Tr.x + a, Tr.s + b);return {x: w.x, z: w.z};}), minY: y - .5, maxY: y + H, kind: 'xmas-tree'}];
+      if (ctx.onSolids) ctx.onSolids('xmas-tree-' + Tr.name, solids, true);
+      Tr.built = {g, field, solids};
+    }
+    function dropTree(Tr) {
+      const B = Tr.built;if (!B) return;nightLights.removeField(B.field);if (ctx.onSolids) ctx.onSolids('xmas-tree-' + Tr.name, B.solids, false);
+      B.g.removeFromParent();B.g.traverse(o => {if (o.geometry && (!kit || !kit.geos.includes(o.geometry))) o.geometry.dispose();});Tr.built = null;
+    }
+
+    // ---------- The market ----------
+    const rink = sports && sports.rinks ? sports.rinks.find(r => r.name === 'Spikersuppa') : null;
+    const M = rink ? marketLayout(rink.ring) : null;
+    let market = null;
+    function signTexture() {
+      const c = document.createElement('canvas');c.width = 512;c.height = 512;const x = c.getContext('2d');
+      KINDS.forEach((k, i) => {const y = i * 64;x.fillStyle = i % 2 ? '#7a1616' : '#1d4a2a';x.fillRect(0, y, 512, 64);x.strokeStyle = '#e8c66a';x.lineWidth = 4;x.strokeRect(4, y + 4, 504, 56);
+        x.fillStyle = '#fff3d6';x.font = 'bold 34px Georgia, serif';x.textAlign = 'center';x.textBaseline = 'middle';x.fillText(STALLS[k].sign, 256, y + 34);});
+      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;return t;
+    }
+    function buildMarket() {
+      const g = new T.Group();g.name = 'Jul i Vinterland (Christmas market)';root.add(g);
+      const wood = lib && lib.wood ? lib.wood(0x8a5a36, .7) : mk({color: 0x8a5a36, roughness: .8}), dark = mk({color: 0x2b1d14, roughness: .9}), roofM = mk({color: 0x6e1414, roughness: .8});
+      const counter = lib && lib.wood ? lib.wood(0xb98552, .6) : mk({color: 0xb98552}), glow = mk({color: 0xffd9a0, emissive: 0xffb860, emissiveIntensity: .9, roughness: .6}, true);
+      const fir = mk({color: 0x1f4a2c, roughness: .95}), signTex = signTexture(), signM = mk({map: signTex, roughness: .7, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: .25}, true);
+      const box = (w, h, d, x, y, z, m, parent) => {const o = new T.Mesh(new T.BoxGeometry(w, h, d), m);o.position.set(x, y, z);o.castShadow = o.receiveShadow = true;parent.add(o);return o;};
+      const roofShape = new T.Shape([new T.Vector2(-1.85, 0), new T.Vector2(1.85, 0), new T.Vector2(0, .95)]);
+      const pos = [], col = [], info = [], solids = [];
+      for (const st of M.stalls) {
+        const y = ground(st.x, st.s), h = new T.Group();h.position.set(st.x, y, st.s);h.rotation.y = st.yaw;g.add(h);
+        box(3.0, 2.3, .1, 0, 1.15, -1.05, wood, h);box(.1, 2.3, 2.2, -1.45, 1.15, 0, wood, h);box(.1, 2.3, 2.2, 1.45, 1.15, 0, wood, h);
+        box(2.8, .95, .1, 0, .475, 1.05, wood, h);box(3.2, .07, .55, 0, 1.0, 1.18, counter, h);box(3.0, .45, .1, 0, 2.08, 1.05, wood, h);
+        box(2.6, 1.0, .05, 0, 1.55, -.98, glow, h);// (the warm light inside, on the back wall)
+        box(3.3, .14, .16, 0, 2.36, 1.12, fir, h);
+        const roof = new T.Mesh(new T.ExtrudeGeometry(roofShape, {depth: 2.7, bevelEnabled: false}), roofM);roof.position.set(0, 2.3, -1.35);roof.castShadow = true;h.add(roof);
+        const sg = new T.PlaneGeometry(2.4, .38), ki = KINDS.indexOf(st.kind), uv = sg.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (ki + 1 - uv.getY(i)) / 8);
+        const sign = new T.Mesh(sg, signM);sign.position.set(0, 2.08, 1.13);h.add(sign);
+        // a string of bulbs along the eaves (front edge of the roof), and the solid of the stall
+        const c = Math.cos(st.yaw), s = Math.sin(st.yaw), P = (a, b) => [st.x + a * c + b * s, st.s - a * s + b * c];
+        for (let i = 0; i < 12; i++) {const a = -1.75 + i * 3.5 / 11, [px, ps] = P(a, 1.33);pos.push(px, y + 2.28 - .08 * Math.sin(i / 11 * Math.PI), ps);col.push(2.4, 1.9, 1.1);info.push(.12, 0, i % 3 === 0 ? 2 : 0);}
+        solids.push({points: [[-1.55, -1.15], [1.55, -1.15], [1.55, 1.45], [-1.55, 1.45]].map(([a, b]) => {const [px, ps] = P(a, b), w = toW(px, ps);return {x: w.x, z: w.z};}), minY: y - .5, maxY: y + 3.3, kind: 'stall'});
+        st.front = P(0, 2.3);st.y = y;
+      }
+      // strings of lights across the lane, between the rows
+      for (let i = 0; i < 6; i++) {
+        const t = (i - 2.5) * 4.6, cx = M.cx + M.ux * t + M.nx * M.lane, cs = M.cs + M.us * t + M.ns * M.lane, y = ground(cx, cs) + 3.6;
+        for (let j = 0; j < 14; j++) {const u = j / 13 * 2 - 1;pos.push(cx + M.nx * u * 3.4, y - .5 * (1 - u * u), cs + M.ns * u * 3.4);const red = j % 3 === 1;col.push(red ? 2.6 : 2.4, red ? .5 : 1.9, red ? .35 : 1.1);info.push(.13, 0, 2);}
+      }
+      if (lib && lib.mergeStatic) lib.mergeStatic(g, () => false, {share: true});
+      const field = nightLights.addField({pos, col, info, far: false, name: 'Christmas lights (market)'});
+      // The Ferris wheel (pariserhjulet): legs and hub still, the wheel turns slowly; bulbs on the rim turn with it.
+      const W = M.wheel, wy = ground(W.x, W.s), wg = new T.Group();wg.name = 'Ferris wheel';wg.position.set(W.x, wy, W.s);wg.rotation.y = W.yaw;g.add(wg);
+      const steel = lib && lib.metal ? lib.metal(0xdedede, .4) : mk({color: 0xdedede, roughness: .4, metalness: .6}), HUB = 10.2, RR = 8.2;
+      for (const z of [-1.1, 1.1]) for (const sx of [-1, 1]) {const leg = new T.Mesh(new T.BoxGeometry(.28, 11, .28), steel);leg.position.set(sx * 2.6, 5.2, z);leg.rotation.z = sx * .25;leg.castShadow = true;wg.add(leg);}
+      const axle = new T.Mesh(new T.CylinderGeometry(.22, .22, 2.6, 10), steel);axle.rotation.x = Math.PI / 2;axle.position.y = HUB;wg.add(axle);
+      const base = new T.Mesh(new T.BoxGeometry(7, .4, 3.2), dark);base.position.y = .2;base.receiveShadow = true;wg.add(base);
+      const spin = new T.Group();spin.position.y = HUB;spin.userData.noMerge = true;wg.add(spin);
+      const frame = new T.Group();spin.add(frame);
+      for (const z of [-.7, .7]) {const rim = new T.Mesh(new T.TorusGeometry(RR, .09, 6, 64), steel);rim.position.z = z;frame.add(rim);}
+      for (let i = 0; i < 12; i++) {const a = i / 12 * Math.PI * 2, sp = new T.Mesh(new T.BoxGeometry(.08, RR, .08), steel);sp.position.set(Math.cos(a) * RR / 2, Math.sin(a) * RR / 2, 0);sp.rotation.z = a - Math.PI / 2;frame.add(sp);}
+      if (lib && lib.mergeStatic) {lib.mergeStatic(wg, () => false, {share: true});lib.mergeStatic(frame, () => false, {share: true});}
+      // the cabins: one instanced mesh (red, white, green), kept upright while the wheel turns
+      const cabMat = mk({color: 0xffffff, roughness: .5}), cabs = new T.InstancedMesh(new T.BoxGeometry(1.2, 1.3, 1.0), cabMat, 12);cabs.castShadow = true;cabs.frustumCulled = false;cabs.name = 'Ferris wheel cabins';
+      {const C = [new T.Color(0xc62828), new T.Color(0xf2f2f2), new T.Color(0x1d5e33)];for (let i = 0; i < 12; i++) cabs.setColorAt(i, C[i % 3]);}
+      wg.add(cabs);
+      const wpos = [], wcol = [], winfo = [];
+      for (let i = 0; i < 72; i++) {const a = i / 72 * Math.PI * 2;for (const z of [-.75, .75]) {wpos.push(Math.cos(a) * RR, Math.sin(a) * RR, z);const c = i % 6 === 0 ? [2.6, .5, .4] : [2.4, 2.1, 1.4];wcol.push(...c);winfo.push(.18, 0, 0);}}
+      for (let i = 0; i < 12; i++) {const a = i / 12 * Math.PI * 2;for (let j = 1; j < 6; j++) {wpos.push(Math.cos(a) * RR * j / 6, Math.sin(a) * RR * j / 6, 0);wcol.push(2.5, 2.2, 1.5);winfo.push(.15, 0, 0);}}
+      const wField = nightLights.addField({pos: wpos, col: wcol, info: winfo, far: false, name: 'Christmas lights (Ferris wheel)'});wField.removeFromParent();spin.add(wField);
+      // (the wheel's footprint for walking: its base)
+      {const c = Math.cos(W.yaw), s = Math.sin(W.yaw), P = (a, b) => {const w = toW(W.x + a * c + b * s, W.s - a * s + b * c);return {x: w.x, z: w.z};};solids.push({points: [P(-3.5, -1.6), P(3.5, -1.6), P(3.5, 1.6), P(-3.5, 1.6)], minY: wy - .5, maxY: wy + 19, kind: 'wheel'});}
+      if (ctx.onSolids) ctx.onSolids('xmas-market', solids, true);
+      market = {g, field, wField, solids, spin, cabs, HUB, RR, signTex, mats: [wood, dark, roofM, counter, glow, fir, signM, steel, cabMat]};
+    }
+    function dropMarket() {
+      if (!market) return;const B = market;nightLights.removeField(B.field);nightLights.removeField(B.wField);if (ctx.onSolids) ctx.onSolids('xmas-market', B.solids, false);
+      B.g.removeFromParent();B.g.traverse(o => {if (o.geometry) o.geometry.dispose();});for (const m of B.mats) m.dispose();B.signTex.dispose();B.cabs.dispose();market = null;
+    }
+
+    // ---------- Each frame ----------
+    let checkT = 0, on = {lights: false, market: false}, near = {x: 0, s: 0};const m4 = new T.Matrix4();
+    function update(camera, dt, flags) {
+      on = flags || on;
+      if (market) {
+        const B = market, a0 = (B.spin.rotation.z += dt * .06);
+        for (let i = 0; i < 12; i++) {const a = a0 + i / 12 * Math.PI * 2;m4.makeTranslation(Math.cos(a) * B.RR, B.HUB + Math.sin(a) * B.RR - .9, 0);B.cabs.setMatrixAt(i, m4);}
+        B.cabs.instanceMatrix.needsUpdate = true;
+      }
+      if ((checkT -= dt) > 0) return;checkT = .5;
+      const l = world.toLocal(camera.position.x, camera.position.z);near = l;
+      for (const S of streets) {const d = boxDist(S.box, l.x, l.s);if (on.lights && d < BUILD && !S.field) buildStreet(S);else if (S.field && (!on.lights || d > FREE)) dropStreet(S);}
+      for (const Tr of trees) {const d = Math.hypot(Tr.x - l.x, Tr.s - l.s);if (on.lights && d < BUILD && !Tr.built) buildTree(Tr);else if (Tr.built && (!on.lights || d > FREE)) dropTree(Tr);}
+      if (M) {const d = Math.hypot(M.cx - l.x, M.cs - l.s);if (on.market && d < BUILD && !market) buildMarket();else if (market && (!on.market || d > FREE)) dropMarket();}
+    }
+    // □ at a stall's counter: buy something to eat or drink
+    function prompt(player) {
+      if (!market || player.mode !== 'foot') return null;
+      const l = world.toLocal(player.x, player.z);let best = null, bd = 2.4;
+      for (const st of M.stalls) {if (!st.front) continue;const d = Math.hypot(l.x - st.front[0], l.s - st.front[1]);if (d < bd && Math.abs(player.feet - st.y) < 2) {bd = d;best = st;}}
+      if (!best) return null;const K = STALLS[best.kind];
+      if (!K.price) return {text: `${K.sign.charAt(0) + K.sign.slice(1).toLowerCase()} – just for looking`, act: () => ctx.notice && ctx.notice('Lovely things, but your hands are full of Christmas already.', 3)};
+      return {text: `□ ${K.name}, ${ctx.kr ? ctx.kr(K.price) : K.price + ' kr'}`, act: () => buy(best.kind)};
+    }
+    function buy(kind) {
+      const K = STALLS[kind];
+      if (!ctx.pay || !ctx.pay(K.price)) {if (ctx.notice) ctx.notice(`Not enough money for ${K.name.toLowerCase()} (${K.price} kr).`, 3);return;}
+      if (ctx.eat) ctx.eat(K.name, K.sober);if (ctx.notice) ctx.notice(`${K.what} −${K.price} kr`, 4);if (ctx.markBadge) ctx.markBadge('julemarked');
+    }
+    function poi() {
+      if (!M || !on.market) return [];
+      legend();
+      return [{x: M.cx + M.nx * M.lane, s: M.cs + M.ns * M.lane, color: '#c62828', label: 'Jul i Vinterland (Christmas market)', glyph: '🎄', info: ['Jul i Vinterland at Spikersuppa', 'Stalls with gløgg, waffles, burnt almonds and gingerbread (□ at a counter) · the Ferris wheel · skating on the rink']}];
+    }
+    function legend() {
+      const box = document.querySelector('.map-legend');if (!box || box.querySelector('.xmas-legend')) return;
+      const s = document.createElement('span');s.className = 'xmas-legend';s.innerHTML = '<i class="lg" style="background:#c62828"></i>Christmas market (🎄, late November and December): gløgg and waffles at Spikersuppa';box.insertBefore(s, box.querySelector('small'));
+    }
+    const stats = () => ({streets: streets.filter(S => S.field).length, trees: trees.filter(t => t.built).length, market: !!market, layout: M});
+    return {update, prompt, poi, stats, buy, streets, trees, layout: M, get market() {return market;}};
+  }
+  return Object.assign(pure, {create});
 });
 </script><script>/* The neighbourhood of Haarklous plass 17A for the open-world game, built from surroundings-data.js
  * (OpenStreetMap ODbL, Kartverket DTM CC BY 4.0). Terrain from real height data; buildings stand on it; trees,
@@ -12653,7 +13174,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   // haarklous-real-light-v1 and haarklous-snow-ground-v1: the pause menu's Real light and Snow on the ground (issues #190, #191).
-  const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1', 'haarklous-real-light-v1', 'haarklous-snow-ground-v1'];
+  const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1', 'haarklous-real-light-v1', 'haarklous-snow-ground-v1',
+    'haarklous-conditions-v1'];// (issue #262: Conditions – real or my choice of season, weather and time; it takes over the Real light setting)
   // haarklous-storgata-v1 (issue #65): the quests of the people at Kiwi Storgata and the magic powers you have learned.
   // haarklous-underground-v1 (issue #188): the tunnels under Oslo you have seen (map bits), the hatches you opened, the ducks you found.
   // haarklous-spawn-v1 (issue #185): the bed you sleep in, your spawn point (game-beds.js); the account's own one wins.
@@ -24932,6 +25454,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {id: 'badminton-elite', icon: '🥇', name: 'Elite smash', how: 'Beat Ingrid at badminton on her Elite level (△ before the first point).', kr: 200, test: f => !!f.records.marks?.['badminton-elite']},
     {id: 'badminton-love', icon: '🧹', name: 'Eleven–love', how: 'Win a badminton game against Ingrid without losing a point.', kr: 200, test: f => !!f.records.marks?.['badminton-love']},
     {id: 'badminton-versus', icon: '🤝', name: 'Over the net', how: 'Beat another player at badminton on the same court in your lobby.', kr: 100, test: f => !!f.records.marks?.['badminton-versus']},
+    // Seasons and the northern lights (issue #262).
+    {id: 'aurora', icon: '🌌', name: 'Northern lights', how: 'See the northern lights: on a rare clear, dark night (more often in winter), or tick them in My choice in Conditions and look north at night.', kr: 150, test: f => !!f.records.marks?.aurora},
+    {id: 'julemarked', icon: '🎄', name: 'Jul i Vinterland', how: 'Buy gløgg, a waffle, burnt almonds or gingerbread at the Christmas market at Spikersuppa (late November and December, or My choice: Christmas).', kr: 50, test: f => !!f.records.marks?.julemarked},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
@@ -25425,7 +25950,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   }
 
   function create({T, url, onChange = () => {}}) {
-    const api = {state: null, group: new T.Group(), error: null};api.group.name = 'Weather (precipitation)';
+    // state: the weather the game shows = the chosen one (setOverride, issue #262 "My choice") or else the real one (real).
+    let real = null, override = null;
+    const api = {get state() {return override || real;}, get real() {return real;}, group: new T.Group(), error: null};api.group.name = 'Weather (precipitation)';
+    api.setOverride = w => {const was = api.state;override = w || null;const now = api.state;if (now && (!was || now.time !== was.time || !!now.mine !== !!was.mine)) onChange(now);};
     // Precipitation: a 30 m box of drops that follows the camera. Rain = short streaks along the fall, snow / sleet = flakes.
     const N = 7000, BOX = 30, HALF = BOX / 2, pos = new Float32Array(N * 3), seg = new Float32Array(N * 6), rnd = () => Math.random();
     for (let i = 0; i < N; i++) {pos[i * 3] = (rnd() - .5) * BOX;pos[i * 3 + 1] = rnd() * BOX - 6;pos[i * 3 + 2] = (rnd() - .5) * BOX;}
@@ -25439,14 +25967,14 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     async function load() {
       try {
         const r = await fetch(url, {cache: 'no-store'});if (!r.ok) throw new Error('HTTP ' + r.status);
-        api.json = await r.json();api.state = parse(api.json);api.error = null;onChange(api.state);
+        api.json = await r.json();real = parse(api.json);api.error = null;if (api.state) onChange(api.state);
       } catch (e) {api.error = String(e.message || e);}
       clearTimeout(refreshT);refreshT = setTimeout(load, (60 + Math.random() * 10) * 60e3);// every hour, never on the dot
     }
     // The forecast steps on every hour by itself (the cached answer holds six hours).
     let hourCheck = 0;
     api.update = (dt, camera, {indoor = false, windWorld = {x: 0, z: 0}} = {}) => {
-      if (api.json && (hourCheck -= dt) <= 0) {hourCheck = 30;const s = parse(api.json);if (s && api.state && s.time !== api.state.time) {api.state = s;onChange(s);}}
+      if (api.json && (hourCheck -= dt) <= 0) {hourCheck = 30;const s = parse(api.json);if (s && real && s.time !== real.time) {real = s;if (!override) onChange(s);}}
       const w = api.state, kind = w && w.kind, wet = !indoor && w && ['rain', 'sleet', 'snow'].includes(kind) && w.intensity > 0;
       rain.visible = !!wet && kind !== 'snow';flakes.visible = !!wet && kind !== 'rain';if (!wet) return;
       const count = Math.round(N * (.15 + .85 * w.intensity)), c = camera.position;
@@ -25578,7 +26106,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   // ======================================================================================================================
   const LAMPS = 16;
   const GLSL = `
-    uniform float uWlNight;uniform float uWlSnow;uniform vec4 uWlLamps[${LAMPS}];uniform vec3 uWlLampCol;uniform vec4 uWlHead;uniform vec3 uWlHeadDir;uniform vec3 uWlHeadCol;
+    uniform float uWlNight;uniform float uWlSnow;uniform vec3 uWlSeason;uniform vec4 uWlLamps[${LAMPS}];uniform vec3 uWlLampCol;uniform vec4 uWlHead;uniform vec3 uWlHeadDir;uniform vec3 uWlHeadCol;
     varying vec3 vWlPos;varying vec3 vWlN;
     float wlHash(vec2 p){return fract(sin(dot(p, vec2(41.37, 289.13))) * 43758.5453);}
     float wlNoise(vec2 p){vec2 i = floor(p), f = fract(p);f = f * f * (3.0 - 2.0 * f);return mix(mix(wlHash(i), wlHash(i + vec2(1, 0)), f.x), mix(wlHash(i + vec2(0, 1)), wlHash(i + vec2(1, 1)), f.x), f.y);}
@@ -25597,7 +26125,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       return acc;
     }`;
   function create({T}) {
-    const U = {uWlNight: {value: 0}, uWlSnow: {value: 0}, uWlLamps: {value: Array.from({length: LAMPS}, () => new T.Vector4(0, -1e4, 0, 0))}, uWlLampCol: {value: new T.Color(1, .82, .6)},
+    const U = {uWlNight: {value: 0}, uWlSnow: {value: 0}, uWlSeason: {value: new T.Vector3(0, 0, 0)}, uWlLamps: {value: Array.from({length: LAMPS}, () => new T.Vector4(0, -1e4, 0, 0))}, uWlLampCol: {value: new T.Color(1, .82, .6)},
       uWlHead: {value: new T.Vector4(0, -1e4, 0, 0)}, uWlHeadDir: {value: new T.Vector3(0, 0, -1)}, uWlHeadCol: {value: new T.Color(1, .93, .8)}};
     // material -> {fn, keyFn} of our patch. A material whose shader change is set again later (the city's terrain gets its shader
     // when the textures are ready) is patched again on top of the new one: call patch() again, it is cheap when nothing changed.
@@ -25629,6 +26157,23 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
             #endif
             float wlCover = 0.0;
             #ifdef WL_SNOW
+            // The season on the grass and the parks (issue #262): what is green and faces up turns fresher in spring, straw-yellow in
+            // autumn and dull in winter (uWlSeason = spring, autumn, winter; all 0 in summer: the colours as before). Streets and
+            // pavements, the forests of the far ground and the far hills keep theirs.
+            if (uWlSeason.x + uWlSeason.y + uWlSeason.z > .001) {
+              vec3 sc = diffuseColor.rgb;float sl = dot(sc, vec3(.3, .59, .11));
+              float green = smoothstep(.004, .05, sc.g - max(sc.r, sc.b)) * smoothstep(.35, .7, wlNw.y) * (1.0 - .8 * smoothstep(1500.0, 5000.0, distance(vWlPos.xz, cameraPosition.xz)));
+              #ifdef WL_GROUND
+                green *= clamp(1.0 - cRoad - cPave - cKerb, 0.0, 1.0);
+              #endif
+              #ifdef WL_FARGROUND
+                green *= 1.0 - smoothstep(.91, .93, diffuseColor.a) * (1.0 - smoothstep(.965, .985, diffuseColor.a));
+              #endif
+              sc = mix(sc, sc * vec3(1.02, 1.16, .78) + vec3(.012, .03, 0.0), uWlSeason.x * green);
+              sc = mix(sc, vec3(1.32, 1.06, .42) * sl, uWlSeason.y * green * .78);
+              sc = mix(sc, vec3(1.12, 1.0, .74) * sl * .92, uWlSeason.z * green * .8);
+              diffuseColor.rgb = sc;
+            }
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
               float cover = smoothstep(nz - .07, nz + .07, max(uWlSnow * 1.5 - .16, smoothstep(.5, .62, uWlSnow) * 1.1)) * smoothstep(.45, .82, wlNw.y);// (from 0.62 on no bare holes at all: they read as dark smudges)
@@ -25728,6 +26273,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const base = {sun: sunL.intensity, sky: skyL.intensity, sunColor: sunL.color.clone(), skyColor: skyL.color.clone(), groundColor: skyL.groundColor.clone(), fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), dir: sunDir.clone(), env: scene.environment};
     // High up the far haze is thinner (issue #228: the view from Grefsenkollen; c.airK() from the camera's height, else 1).
     const air = () => (c.airK ? c.airK() : 1);
+    let cond = null;// My choice's snow (issue #262): {fixed: 1 (winter) | null, c (the snow lying in that choice)}; null = the real snow
     let weather = null, cover = 0, indoorK = 0, saveT = 0, lampT = 0, S = null, astro = null, astroT = -1, applyT = 0, envT = 0;
     {const saved = (() => {try {return JSON.parse(get(KEY_COVER) || 'null');} catch {return null;}})();if (saved && Number.isFinite(saved.c)) {cover = clamp01(saved.c);c.pendingAway = Math.min(48 * 3600, Math.max(0, (Date.now() - (saved.t || Date.now())) / 1000));}}
     const now = () => timeOver !== null ? timeOver : hourOver !== null ? atOsloHour(hourOver, Date.now()) : Date.now();
@@ -25796,10 +26342,13 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // Once a frame (except deep underground, where the catacomb sets its own light).
     function tick(dt, {camera, indoor = false, deep = false, vehicles = [], own = null, time = 0} = {}) {
       // The snow lying: grows and melts with the weather (or the test override); shown eased in.
-      if (snowOver !== null) cover = snowOver;
-      else {if (c.pendingAway && weather) {cover = snowStep(cover, c.pendingAway, {mode: snowMode, ...weather});c.pendingAway = 0;}cover = snowStep(cover, dt, {mode: snowMode, ...(weather || {})});}
-      U.uWlSnow.value += (cover - U.uWlSnow.value) * Math.min(1, dt * (snowOver !== null ? 4 : .4));
-      if ((saveT -= dt) <= 0) {saveT = 30;if (snowOver === null) set(KEY_COVER, JSON.stringify({c: +cover.toFixed(3), t: Date.now()}));}
+      // (My choice, issue #262: its own snow, from none (or full in winter); the real snow lying is kept and saved as before)
+      let shown = cover;
+      if (snowOver !== null) shown = cover = snowOver;
+      else if (cond) {cond.c = cond.fixed !== null ? (snowMode === 'off' ? 0 : 1) : snowStep(cond.c, dt, {mode: snowMode, ...(weather || {})});shown = cond.c;}
+      else {if (c.pendingAway && weather) {cover = snowStep(cover, c.pendingAway, {mode: snowMode, ...weather});c.pendingAway = 0;}shown = cover = snowStep(cover, dt, {mode: snowMode, ...(weather || {})});}
+      U.uWlSnow.value += (shown - U.uWlSnow.value) * Math.min(1, dt * (snowOver !== null ? 4 : .4));
+      if ((saveT -= dt) <= 0) {saveT = 30;if (snowOver === null && !cond) set(KEY_COVER, JSON.stringify({c: +cover.toFixed(3), t: Date.now()}));}
       indoorK += ((indoor ? 1 : 0) - indoorK) * Math.min(1, dt * 2.5);envT -= dt;
       if (deep) return;
       if ((applyT -= dt) <= 0 || Math.abs((indoor ? 1 : 0) - indoorK) > .01) {applyT = .25;apply();}
@@ -25815,6 +26364,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const api = {
       gl, U, tick, apply,
       setWeather(w) {weather = w;applyT = 0;},
+      // Issue #262: null = the snow lying follows the real weather (saved); {fixed: 1 | null} = My choice's own snow (winter: full).
+      setCondition(o) {if (!o) {cond = null;return;}const fixed = o.fixed ?? null;if (!cond) cond = {fixed, c: 0};else if (cond.fixed !== fixed) {cond.fixed = fixed;cond.c = 0;}},
+      get condition() {return cond;},
       get real() {return real;}, setReal(on) {real = !!on;set(KEY_REAL, real ? 'on' : 'off');applyT = 0;envT = 0;astro = null;},
       get snowMode() {return snowMode;}, setSnowMode(m) {if (!SNOW_MODES.includes(m)) return;snowMode = m;set(KEY_SNOW, m);},
       get snow() {return U.uWlSnow.value;}, get cover() {return cover;},
@@ -25854,7 +26406,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
  * Browser part: NightLights.create({T, world, renderer}) -> {
  *   update(camera, {night, share, fogNear, fogFar, nearFar, time, vehicles, own}) once a frame,
  *   lampsNear(x, z, n) -> the n nearest lamps [{x, y, z, w}] (world) for the lamp pools,
- *   addField({pos, col, info, far = true, frame = 'local' | 'world', name}) -> Points: the hook for more far light fields
+ *   addField({pos, col, info, far = true, frame = 'local' | 'world', name}) -> Points: the hook for more far light fields;
+ *   removeField(points) takes one away again (its geometry and material are disposed)
  *     (Grefsenkollen's houses, a ferry …): pos in the world's local frame (x, y, s) unless frame: 'world'; col rgb 0..~3; info
  *     [size in metres, rank (0 = always lit when it is dark), kind (0 steady, 1 blinking red, 2 twinkling, 3 a street lamp: in the
  *     far field only beyond the near pass, 4 a building's window: thinned out with distance, 5 a far town's light: thinned more
@@ -26147,6 +26700,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       const parent = frame === 'world' ? (far ? world.far : world.near) : far ? farRoot : nearRoot;
       return points(Array.from(pos), Array.from(col), Array.from(info), far, name, parent);
     }
+    // A field that comes and goes (issue #262: the Christmas lights, built only near you): gone from the list, its data freed.
+    function removeField(p) {const i = fields.indexOf(p);if (i < 0) return;fields.splice(i, 1);p.removeFromParent();p.geometry.dispose();p.material.dispose();}
     const fwd = new T.Vector3(), up = new T.Vector3(), right = new T.Vector3(), q = new T.Quaternion();
     function vehicleLights(list, own) {
       let n = 0;
@@ -26177,7 +26732,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     for (const o of [win, offices, marks, lp, hz]) o.pos = o.col = o.info = o.farInfo = null;
     blds.length = mapped.length = roads.length = 0;
     const stats = () => ({...counts, fields: fields.length});
-    return {update, lampsNear, addField, stats, fields, lamps};
+    return {update, lampsNear, addField, removeField, stats, fields, lamps};
   }
 
   return {windowLights, officeLights, landmarkLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
@@ -45620,6 +46175,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const to = (w.windFrom + 180) * Math.PI / 180, lx = Math.sin(to), ls = -Math.cos(to), cT = Math.cos(theta), sT = Math.sin(theta);
     weatherWind = {x: (lx * cT + ls * sT) * w.wind, z: (-lx * sT + ls * cT) * w.wind};
     const at = new Date(w.fetchedAt || Date.now()), hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+    if (w.mine) {$('weatherLine').textContent = `Weather (your choice): ${window.GameWeather.describe(w)}${weather.real ? ` · the real weather at Haarklous plass: ${window.GameWeather.describe(weather.real)}` : ''}`;return;}// (issue #262: My choice)
     $('weatherLine').innerHTML = `Weather now at Haarklous plass: ${window.GameWeather.describe(w)} · data from <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), fetched ${hhmm}`;
     if (!weather.shown) {weather.shown = true;notice(`Real weather: ${window.GameWeather.describe(w)} (MET Norway)`, 5);}
   }
@@ -46142,6 +46698,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
+  let seasons = null, xmas = null, aurora = null, condUI = [];// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -46180,6 +46737,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     ...(oddJobs ? oddJobs.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
     ...westPoi,
+    ...(xmas ? xmas.poi() : []),// the Christmas market, in its season (issue #262)
   ]});
   if (transit) {map.overlay = transit.overlay;map.snap = transit.snap;transit.legend(view);}// the lines, stops and metro stations (issue #111); a waypoint on a station goes to its entrance (issue #143)
   // Wristwatch (D-pad ↑) shares the first-person overlay with the photo camera.
@@ -46268,7 +46826,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -47130,8 +47688,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     $('badgesOpen').textContent = `Badges and best scores (${badges.count} of ${badges.total})`;
     $('sensPad').value = sensitivity.pad;$('sensMouse').value = sensitivity.mouse;$('sensPadOut').textContent = sensitivity.pad.toFixed(2) + '×';$('sensMouseOut').textContent = sensitivity.mouse.toFixed(2) + '×';
     $('imagery').checked = imageryWanted();$('quality').value = String(quality);$('minimapOn').checked = map.minimap;
-    $('realLight').checked = light.real;$('snowGround').value = light.snowMode;
-    {const i = light.info(), ph = {day: 'day', civil: 'dusk / dawn', nautical: 'twilight', night: 'night'}[i.phase];$('lightLine').textContent = light.real ? `Oslo time ${light.osloClock()} · ${ph} · snow lying: ${Math.round(i.cover * 100)} %` : `Always day · snow lying: ${Math.round(i.cover * 100)} %`;}
+    for (const u of condUI) u.render();$('snowGround').value = light.snowMode;// (Conditions, issue #262)
+    {const i = light.info(), ph = {day: 'day', civil: 'dusk / dawn', nautical: 'twilight', night: 'night'}[i.phase], lying = `snow lying: ${Math.round(light.snow * 100)} %`;$('lightLine').textContent = light.real ? `${seasons && seasons.cond.mode === 'mine' ? 'Game' : 'Oslo'} time ${light.osloClock()} · ${ph} · ${lying}` : `Always day · ${lying}`;}
     $('musicVol').value = music.volume;$('musicOut').textContent = music.volume ? Math.round(music.volume * 100) + ' %' : 'off';
     const np = music.position();$('nowPlaying').textContent = np ? `${np.title} (${Math.floor(np.length / 60)}:${String(Math.round(np.length % 60)).padStart(2, '0')} loop)` : '–';
   }
@@ -47139,9 +47697,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside || tunnels?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
   $('sensPad').oninput = e => {setSens('pad', +e.target.value);renderSettings();};$('sensMouse').oninput = e => {setSens('mouse', +e.target.value);renderSettings();};
   $('minimapOn').onchange = e => {map.minimap = e.target.checked;};
-  $('realLight').onchange = e => {light.setReal(e.target.checked);renderSettings();};$('snowGround').onchange = e => {light.setSnowMode(e.target.value);renderSettings();};
+  $('snowGround').onchange = e => {light.setSnowMode(e.target.value);renderSettings();};
   // Settings that came with a log-in (game-progress.js) are read again.
-  window.addEventListener('haarklous-progress', () => {try {const r = localStorage.getItem(window.GameLight.KEYS.real), m = localStorage.getItem(window.GameLight.KEYS.snow);if ((r === 'on') !== light.real) light.setReal(r === 'on');if (m && m !== light.snowMode) light.setSnowMode(m);} catch {}});
+  window.addEventListener('haarklous-progress', () => {try {const m = localStorage.getItem(window.GameLight.KEYS.snow);if (seasons) seasons.reload();if (m && m !== light.snowMode) light.setSnowMode(m);renderSettings();} catch {}});
   $('imagery').onchange = e => {try {localStorage.setItem('haarklous-aerial-imagery-v1', e.target.checked ? 'on' : 'off');} catch {}world.setImagery(e.target.checked);};
   let quality = 1;try {quality = +(localStorage.getItem('haarklous-quality') ?? 1);} catch {}
   $('quality').onchange = e => {quality = +e.target.value;try {localStorage.setItem('haarklous-quality', String(quality));} catch {}applyQuality();};
@@ -47260,7 +47818,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -48294,6 +48852,15 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // Outdoor places outside the city tiles: snow and lamp pools ('lamps' only where there is a roof you can walk under).
   const LIGHT_GROUPS = {'Construction site': {lamps: true}, 'Storgata': {lamps: true}, 'Akerselva (kayaking)': {lamps: true}, 'Construction City': {lamps: true, snow: false}, 'Minigolf': {lamps: true, snow: false}};
   let lightPatchT = .5;
+  // Conditions (issue #262, game-seasons.js): real conditions in Oslo now, or my choice of season, weather and time of day; the
+  // season's leaves and grass, Christmas (game-xmas.js: the street lights, lit trees, Jul i Vinterland) and the northern lights.
+  if (window.GameSeasons) {
+    seasons = window.GameSeasons.controller({store: window.localStorage, light, weather, GL: window.GameLight, query: new URLSearchParams(location.search), onChange: () => {for (const u of condUI) u.render();}});
+    aurora = window.GameSeasons.aurora(T, {theta});farScene.add(aurora.mesh);
+    for (const id of ['startConditions', 'pauseConditions']) if ($(id)) condUI.push(window.GameSeasons.mountUI($(id), seasons, {onChange: () => renderSettings()}));
+    if (window.GameXmas && window.SEASONS_DATA) xmas = window.GameXmas.create({T, lib, world, nightLights, kit: world.treeKit, data: window.SEASONS_DATA, sports: window.SPORTS,
+      ctx: {pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, kr: v => KR(v), notice, markBadge, eat: (name, s) => {audio.sfx('gulp');drunk = Math.max(0, drunk - s);void name;}, onSolids: (k, l, on) => iceSolids(l, on)}});
+  }
   function lightPatch() {
     const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
@@ -48308,7 +48875,11 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     light.tick(dt, {camera, indoor: weatherIndoor, deep: deepNow, vehicles: litVehicles, own, time: t});
     if (!deepNow) renderer.toneMappingExposure = light.exposure;
     // the trees (tree-models.js): wind sway, snow, bare or autumn leaves (by the real date when real light is on), the clip distance
-    if (world.treeKit) world.treeKit.tick(dt, {far: camera.far, snow: light.snow, wind: Math.hypot(weatherWind.x, weatherWind.z), real: light.real});
+    // (issue #262: the season the Conditions show; grass and parks through the light patch's uWlSeason)
+    if (seasons) {seasons.tick(dt);const g = seasons.look.grass;light.gl.U.uWlSeason.value.set(g[0], g[1], g[2]);}
+    if (world.treeKit) world.treeKit.tick(dt, {far: camera.far, snow: light.snow, wind: Math.hypot(weatherWind.x, weatherWind.z), real: light.real, look: seasons ? seasons.look : null});
+    // The northern lights (issue #262): a badge the first time you watch them for 2 s outdoors, looking north.
+    if (aurora && seasons) {aurora.setSeed(seasons.aurora.key);if (aurora.update(camera, dt, deepNow ? 0 : seasons.auroraNow(), {outdoors: !weatherIndoor}) && !(badges.records.marks || {}).aurora) {markBadge('aurora');notice('Northern lights! Look at the green curtains over the northern sky.', 5);}}
   }
   function updateAmbience() {
     const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet), placeIn = places && places.inside(player.x, player.z, player.feet);
@@ -48619,7 +49190,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
   Object.assign(window.haarklousGame, {badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
