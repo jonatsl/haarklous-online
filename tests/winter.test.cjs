@@ -15,7 +15,7 @@ test('the data is small and has the real places', () => {
   const names = D.pistes.map(p => p[0]);
   for (const n of ['Tryvannskleiva', 'Wyllerløypa', 'Tårnbakken', 'Hyttlibakken']) assert.ok(names.includes(n), `no ${n}`);
   for (const [, g] of D.pistes) assert.ok(g >= 0 && g <= 3);
-  assert.ok(SS.line(D.sled).L > 1700 && SS.line(D.sled).L < 2200, 'Korketrekkeren is about 2 km');
+  assert.ok(SS.line(D.sled).L > 2300 && SS.line(D.sled).L < 2600, 'Korketrekkeren is about 2.5 km (Frognerseteren to Midtstuen station)');
   assert.ok(D.rounds.length >= 3);
   for (const r of D.rounds) {const L = SS.line(r.p).L;assert.ok(Math.abs(L - r.km * 1000) < 60, `${r.name}: ${L} m, says ${r.km} km`);}
   assert.ok(D.rounds[D.bia.loop] && SS.line(D.rounds[D.bia.loop].p).L > 600 && SS.line(D.rounds[D.bia.loop].p).L < 1000, 'the biathlon loop is about 750 m');
