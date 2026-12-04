@@ -233,7 +233,7 @@
       if (map.open && player) {const l = toLocal(player.x, player.z);map.cx = l.x;map.cs = l.s;}draw(player);
     };
     map.pan = (dx, ds) => {map.cx += dx / map.scale;map.cs += ds / map.scale;};
-    map.zoom = f => {map.scale = Math.max(.08, Math.min(12, map.scale * f));};// (out to the whole west, issue #192)
+    map.zoom = f => {map.scale = Math.max(.06, Math.min(12, map.scale * f));};// (out to the whole west, issue #192, and the north and east, issue #245)
     map.draw = draw;
     // Set the waypoint at a map point, or remove it when that point is on it (within 16 screen pixels).
     // map.snap(x, s, r) (optional) moves the point to what it is on: a metro station's entrance (issue #143).

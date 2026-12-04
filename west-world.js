@@ -5,9 +5,14 @@
  *   surfaceAt, traffic, greenery, solids(), onSolids, onTile(f), tiles, stats}. onTile(f): f({k, on, d, box, near, far}) when a tile
  *   is built (on: true; d = the decoded tile: buildings with base / top, roads, areas, trees; near / far = its groups) or dropped,
  *   e.g. for a layer of lights of its own.
+ * Regions (issue #245, map-regions.js): the north and the east join W.tiles after the west's own tiles; every tile is built
+ *   the same way. A tile far away holds no meshes, textures or solids of its own: only its packed data, its share of the
+ *   shared far meshes (the coarse ground of its part of the map and the big buildings) and, while the high view is on, its
+ *   high-view boxes. Its height grid is decoded when something asks for a height there and given back when unused (LRU).
  * Levels of a tile:
- *   0  from the start: far ground (16 m grid, the real ground 0.5 m low, the townscape texture) and one box per building
- *      (one instanced mesh a tile, straight from the data stream);
+ *   0  far: nothing of its own. Within DETAIL m: far ground (32 m grid, the real ground 0.5 m low, the townscape texture) and
+ *      one box per building (one instanced mesh a tile, straight from the data stream), made when it comes within DETAIL m
+ *      and given back beyond DETAIL + FAR_DROP m;
  *   1  in the background, nearest first: decoded; the far ground gets its own painting (roads, parks, water, buildings);
  *   2  within NEAR m (FLY_NEAR when flying): its own flat streets (RoadSurface over the tile and 96 m round it), the near ground
  *      in 400 m pieces, the buildings with their facades, trees, sea, landmarks, the edge fence, the solids you bump into.
@@ -26,7 +31,7 @@
   'use strict';
   const B = 24, MARGIN = 96, SUB = 400, GSUB = 200, NEAR = 650, FLY_NEAR = 1000, DROP = 450, STREET_DROP = 1.6;
   // Far away (beyond DETAIL m) a tile shows only the shared coarse ground and its big buildings (2 draw calls for the whole west).
-  const DETAIL = 2000, BIG_H = 14, BIG_AREA = 900;
+  const DETAIL = 2000, BIG_H = 14, BIG_AREA = 900, FAR_DROP = 1200;
   const W_ = () => (typeof window === 'undefined' ? globalThis : window);
   const clamp01 = v => Math.max(0, Math.min(1, v)), smooth = t => {t = clamp01(t);return t * t * (3 - 2 * t);};
   // A tile's weight at a point: 1 from B m inside its box, 0 from B m outside, smooth between (0.5 on the edge).
@@ -35,9 +40,19 @@
     const sd = dx || ds ? -Math.hypot(dx, ds) : Math.min(x - t.x0, t.x1 - x, s - t.s0, t.s1 - s);
     return smooth(.5 + sd / (2 * B));
   }
-  function terrain(W, WT = W_().WestTiles) {
-    const ix = WT.index(W), grids = W.tiles.map(t => WT.heights(t, W.step));
-    return {ix, grids, at(x, s) {const k = ix.at(x, s);return k < 0 ? null : WT.heightOn(grids[k], x, s);}};
+  // The real ground of every tile. A tile's 8 m grid is decoded when a height there is first asked for, and the least
+  // recently used ones are given back when more than `cap` are decoded (issue #245: 40 KB a tile, 230 tiles).
+  function terrain(W, WT = W_().WestTiles, cap = 48) {
+    const ix = WT.index(W), grids = new Array(W.tiles.length).fill(null), last = new Float64Array(W.tiles.length), held = [];let clock = 0, decodes = 0;
+    const grid = k => {
+      let g = grids[k];
+      if (!g) {
+        g = grids[k] = WT.heights(W.tiles[k], W.step);decodes++;held.push(k);
+        if (held.length > cap) {let o = 0;for (let i = 1; i < held.length; i++) if (last[held[i]] < last[held[o]]) o = i;grids[held[o]] = null;held.splice(o, 1);}
+      }
+      last[k] = ++clock;return g;
+    };
+    return {ix, grid, get held() {return held.length;}, get decodes() {return decodes;}, at(x, s) {const k = ix.at(x, s);return k < 0 ? null : WT.heightOn(grid(k), x, s);}};
   }
   // The walkable box of each tile: the whole tile, 40 m in from a side that faces nothing (the edge of the world, with a fence).
   function playBoxes(W, others, WT = W_().WestTiles) {
@@ -55,7 +70,7 @@
   // The map texture of the whole west: m metres a pixel over the box of all tiles; rect(t) a tile's pixels, size(t) the square
   // painting a tile is drawn at (a power of two), uv(x, s) the texture coordinates of a point (the canvas is flipped on upload).
   const ATLAS_M = 3.125;
-  function atlasLayout(W, m = ATLAS_M) {
+  function atlasLayout(W, m = ATLAS_M) {// (W: anything with tiles: the west, or one part of a region, issue #245)
     let X0 = Infinity, S0 = Infinity, X1 = -Infinity, S1 = -Infinity;
     for (const t of W.tiles) {X0 = Math.min(X0, t.x0);S0 = Math.min(S0, t.s0);X1 = Math.max(X1, t.x1);S1 = Math.max(S1, t.s1);}
     const px = x => Math.round((x - X0) / m), py = s => Math.round((s - S0) / m), w = px(X1), h = py(S1);
@@ -66,7 +81,7 @@
 
   function create(K) {
     const {T, W, ground, CT} = K, WT = W_().WestTiles, ter = K.terrain, ix = ter.ix;
-    const S = W.tiles.map((t, k) => ({k, t, level: 0, d: null, R: null, G: null, near: null, farGroup: null, solids: null, job: null, cx: (t.x0 + t.x1) / 2, cs: (t.s0 + t.s1) / 2}));
+    const S = W.tiles.map((t, k) => ({k, t, region: t.region || 'west', atlas: t.atlas || 'west', level: 0, d: null, R: null, G: null, near: null, farGroup: null, farGround: null, boxes: null, solids: null, job: null, cx: (t.x0 + t.x1) / 2, cs: (t.s0 + t.s1) / 2}));
     for (const A of S) {A.nb = S.filter(U => U !== A && boxNear(A.t, U.t, MARGIN));A.adj = A.nb.filter(U => boxNear(A.t, U.t, B + 1));}
     // Seams with other map data: the pieces of tile sides with other data across, with the side's outward direction.
     const pieces = [];
@@ -98,7 +113,7 @@
     const covers = (x, s) => ix.at(x, s) >= 0;
     function height(x, s) {const k = ix.at(x, s);return k < 0 ? K.natural(x, s) : heightIn(S[k], x, s);}
 
-    // ---------- Level 0: far ground and far building boxes for every tile ----------
+    // ---------- Within DETAIL m: the tile's far ground and far building boxes (made when it comes near, given back far away) ----------
     function farGround(A) {
       const t = A.t, res = 32, ni = Math.max(1, Math.round((t.x1 - t.x0) / res)), nj = Math.max(1, Math.round((t.s1 - t.s0) / res));
       const pos = new Float32Array((ni + 1) * (nj + 1) * 3), uv = new Float32Array((ni + 1) * (nj + 1) * 2), index = [];
@@ -113,27 +128,36 @@
     // A unit box (walls white, roof grey: multiplied by each building's colour) and a house with a hip roof.
     const unitBox = (() => {const g = new T.BoxGeometry(1, 1, 1);g.translate(0, .5, 0);const c = [], p = g.attributes.position;for (let i = 0; i < p.count; i++) {const top = p.getY(i) > .99 && g.attributes.normal.getY(i) > .9;c.push(top ? .62 : 1, top ? .6 : 1, top ? .58 : 1);}g.setAttribute('color', new T.Float32BufferAttribute(c, 3));return g;})();
     const boxMat = new T.MeshStandardMaterial({vertexColors: true, roughness: .9, metalness: 0});boxMat.userData.farWalls = true;// (rows of windows, GameLight)
-    // West of Majorstuen a small low building OSM calls only 'yes' is a villa: wooden walls (the 'house' look, as Grefsen's).
+    // West of Majorstuen (and in the new regions, issue #245) a small low building OSM calls only 'yes' is a villa: wooden walls
+    // (the 'house' look, as Grefsen's).
     const ringArea = r => {let a = 0;for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]);return a / 2;};
-    const villa = (kind, area, h, x) => (!kind || kind === 'yes') && x < -4200 && area < 260 && h < 11 ? 'house' : kind;
+    const villa = (kind, area, h, x, A) => (!kind || kind === 'yes') && (x < -4200 || A.region !== 'west') && area < 260 && h < 11 ? 'house' : kind;
+    const boxLook = (A, b, i) => CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x, A), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003});
     function farBoxes(A) {
       const list = WT.farBoxes(W, A.t);if (!list.length) return;
       const mesh = new T.InstancedMesh(unitBox, boxMat, list.length), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
       list.forEach((b, i) => {
-        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003});
+        const g = ground + K.natural(b.x, b.s), look = boxLook(A, b, i);
         q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 1, b.s), q, sc.set(Math.max(1, b.L), b.h + 1, Math.max(1, b.W)));mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, K.city.farColour(look.upper, col.set(look.tint)));
-        if (b.h >= BIG_H || b.L * b.W >= BIG_AREA) bigList.push({k: A.k, m: m.clone(), c: mesh.instanceColor ? col.clone() : null});
       });
       mesh.instanceMatrix.needsUpdate = true;if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;mesh.computeBoundingSphere();
-      mesh.name = 'Buildings (west far boxes)';mesh.userData.noMerge = true;K.geoFar.add(mesh);A.boxes = mesh;
+      mesh.name = 'Buildings (' + A.region + ' far boxes)';mesh.userData.noMerge = true;K.geoFar.add(mesh);A.boxes = mesh;
+    }
+    // (made when the tile comes within DETAIL m; given back beyond DETAIL + FAR_DROP m, issue #245)
+    function ensureFar(A) {if (!A.farGround) {farGround(A);farBoxes(A);refresh(A);}}
+    function dropFar(A) {
+      if (!A.farGround) return;unpaint(A);
+      A.farGround.removeFromParent();A.farGround.geometry.dispose();A.farGround = null;
+      if (A.boxes) {A.boxes.removeFromParent();A.boxes.dispose();A.boxes = null;}
     }
     // The whole west far away: one coarse ground (64 m, a little below the tiles' own: its corners take the lowest ground within
     // 64 m) and one mesh of the big buildings, with each tile's share switched off while the tile shows its own.
+    // (one coarse ground for each part of the map, issue #245: each gets its own high-view map texture)
     const bigList = [];
-    function coarseGround() {
+    function coarseGround(list, label) {
       const res = 64, pos = [], uv = [], index = [];
-      for (const A of S) {
+      for (const A of list) {
         const t = A.t, ni = Math.max(1, Math.round((t.x1 - t.x0) / res)), nj = Math.max(1, Math.round((t.s1 - t.s0) / res)), base = pos.length / 3;
         for (let j = 0; j <= nj; j++) for (let i = 0; i <= ni; i++) {
           const x = t.x0 + (t.x1 - t.x0) * i / ni, s = t.s0 + (t.s1 - t.s0) * j / nj;let lo = Infinity;
@@ -143,11 +167,26 @@
         for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {const a = base + j * (ni + 1) + i, b = a + 1, c = a + ni + 1, d = c + 1;index.push(a, c, b, b, c, d);}
       }
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere();
-      const m = new T.Mesh(g, K.horizonMat);m.name = 'Terrain (west, far away)';m.receiveShadow = true;m.userData.noMerge = true;K.geoFar.add(m);return m;
+      const m = new T.Mesh(g, K.horizonMat);m.name = 'Terrain (' + label + ', far away)';m.receiveShadow = true;m.userData.noMerge = true;K.geoFar.add(m);return m;
     }
     const t0 = performance.now();
-    for (const A of S) {farGround(A);farBoxes(A);}
-    const coarse = coarseGround(), bigRange = new Map();
+    // The big buildings of every tile (straight from the streams; the tiles' own meshes are made only near), and the count of all.
+    let totalBoxes = 0;
+    {
+      const m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
+      for (const A of S) {
+        const list = WT.farBoxes(W, A.t);totalBoxes += list.length;
+        list.forEach((b, i) => {
+          if (!(b.h >= BIG_H || b.L * b.W >= BIG_AREA)) return;
+          const g = ground + K.natural(b.x, b.s), look = boxLook(A, b, i);
+          q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 1, b.s), q, sc.set(Math.max(1, b.L), b.h + 1, Math.max(1, b.W)));
+          bigList.push({k: A.k, m: m.clone(), c: K.city.farColour(look.upper, col.set(look.tint)).clone()});
+        });
+      }
+    }
+    const groups = new Map();for (const A of S) {if (!groups.has(A.atlas)) groups.set(A.atlas, []);groups.get(A.atlas).push(A);}
+    const coarses = new Map();for (const [key, list] of groups) coarses.set(key, coarseGround(list, key === 'west' ? 'west' : key.split(':')[0]));
+    const coarse = coarses.get('west') || coarses.values().next().value, bigRange = new Map();
     const big = bigList.length ? new T.InstancedMesh(unitBox, boxMat, bigList.length) : null, ZERO = new T.Matrix4().makeScale(0, 0, 0);
     if (big) {
       bigList.forEach((b, i) => {big.setMatrixAt(i, b.m);if (b.c) big.setColorAt(i, b.c);const r = bigRange.get(b.k) || [i, i];r[1] = i + 1;bigRange.set(b.k, r);});
@@ -162,8 +201,8 @@
       if (r && A.bigOn !== bigOn) {A.bigOn = bigOn;for (let i = r[0]; i < r[1]; i++) big.setMatrixAt(i, bigOn ? bigList[i].m : ZERO);big.instanceMatrix.needsUpdate = true;}
     }
     // detail on: the tile's own ground and boxes
-    function setDetail(A, on) {if (A.detail === on) return;A.detail = on;A.farGround.visible = on;refresh(A);}
-    for (const A of S) {A.detail = false;A.farGround.visible = false;A.bigOn = true;refresh(A);}
+    function setDetail(A, on) {if (A.detail === on) return;A.detail = on;if (on) ensureFar(A);if (A.farGround) A.farGround.visible = on;refresh(A);}
+    for (const A of S) {A.detail = false;A.bigOn = true;refresh(A);}
 
     // ---------- The high view (issue #228): Grefsenkollen, Holmenkollen's tower, a helicopter, the Barcode's top floor ----------
     // High up (highNow) the west's buildings are shown as boxes with their hip roofs in two instanced meshes: every building of the
@@ -171,7 +210,9 @@
     // dropped); and every tile is painted once, nearest first and a few ms a frame, into one map texture for the shared coarse
     // ground (the drawn map at 3.1 m a pixel: single streets and blocks read from the hill). Each tile's decoded data goes past the
     // onHigh listeners on the way (the street lamps at night), then {done: true}.
-    const FULL_REACH = 2500, HIGH_REACH = 5500, SMALL_AREA = 90, AT = atlasLayout(W), totalBoxes = S.reduce((n, A) => n + (A.boxes ? A.boxes.count : 0), 0), CAP = Math.max(1, totalBoxes);
+    // (one map texture for each part of the map, issue #245: the west's at 3.1 m a pixel as before, a region's at its own `atlasM`)
+    const FULL_REACH = 2500, HIGH_REACH = 5500, SMALL_AREA = 90, CAP = Math.max(1, totalBoxes);
+    const ATS = new Map();for (const [key, list] of groups) ATS.set(key, atlasLayout({tiles: list.map(A => A.t)}, list[0].t.atlasM || ATLAS_M));
     const wallBox = (() => {// a box without its bottom (10 triangles), its flat roof dark grey
       const g = new T.BoxGeometry(1, 1, 1);g.translate(0, .5, 0);g.clearGroups();const N = g.attributes.normal, c = [], keep = [], idx = g.index.array;
       for (let i = 0; i < N.count; i++) {const top = N.getY(i) > .9;c.push(top ? .5 : 1, top ? .49 : 1, top ? .48 : 1);}
@@ -183,15 +224,19 @@
       const pos = [A, B, R1, A, R1, R0, C, D, R0, C, R0, R1, B, C, R1, D, A, R0].flat(), g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('color', new T.Float32BufferAttribute(new Array(pos.length).fill(1), 3));g.computeVertexNormals();return g;
     })();
-    const all = new T.InstancedMesh(wallBox, boxMat, CAP), roofs = new T.InstancedMesh(hipGeo, boxMat, CAP);
-    all.name = 'Buildings (west, high view)';roofs.name = 'Roofs (west, high view)';
-    for (const m of [all, roofs]) {m.setColorAt(0, new T.Color(1, 1, 1));m.count = 0;m.visible = false;m.frustumCulled = false;m.userData.noMerge = true;K.geoFar.add(m);}
+    // (made the first time the high view is on, issue #245: 76 bytes a building each)
+    let all = null, roofs = null;
+    function highMeshes() {
+      if (all) return;all = new T.InstancedMesh(wallBox, boxMat, CAP);roofs = new T.InstancedMesh(hipGeo, boxMat, CAP);
+      all.name = 'Buildings (west, high view)';roofs.name = 'Roofs (west, high view)';
+      for (const m of [all, roofs]) {m.setColorAt(0, new T.Color(1, 1, 1));m.count = 0;m.visible = false;m.frustumCulled = false;m.userData.noMerge = true;K.geoFar.add(m);}
+    }
     // A tile's boxes and roofs, kept: matrices, colours, and their size class (0 small, 1 middle, 2 big: shown beyond HIGH_REACH too).
     function fillTile(A) {
       const list = WT.farBoxes(W, A.t), m = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
       const box = {m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3), big: new Uint8Array(list.length), n: 0}, roof = {m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3), big: new Uint8Array(list.length), n: 0};
       list.forEach((b, i) => {
-        const g = ground + K.natural(b.x, b.s), look = CT.classify({style: b.style, kind: villa(b.kind, b.L * b.W, b.h, b.x), h: b.h, x: b.x, s: b.s, seed: (i * 7919 + A.k * 104729) % 1000003}), isBig = b.h >= BIG_H || b.L * b.W >= BIG_AREA ? 2 : b.L * b.W >= SMALL_AREA ? 1 : 0;
+        const g = ground + K.natural(b.x, b.s), look = boxLook(A, b, i), isBig = b.h >= BIG_H || b.L * b.W >= BIG_AREA ? 2 : b.L * b.W >= SMALL_AREA ? 1 : 0;
         // (6 m into the ground: the coarse ground under it lies a little low)
         q.setFromAxisAngle(up, -b.a);m.compose(p.set(b.x, g - 6, b.s), q, sc.set(Math.max(1, b.L), b.h + 6, Math.max(1, b.W)));m.toArray(box.m, box.n * 16);
         K.city.farColour(look.upper, col.set(look.tint)).toArray(box.c, box.n * 3);box.big[box.n++] = isBig;
@@ -205,29 +250,37 @@
     // Fill the two meshes from the kept tiles: 0 a built tile (its own buildings show), 1 its big buildings, 2 all but the small, 3 all.
     const hvKey = (A, x, s) => {if (A.level === 2) return 0;const d = dist(A, x, s);return d < FULL_REACH ? 3 : d < HIGH_REACH ? 2 : 1;};
     function compact(x, s) {
-      let a = 0, r = 0;const AM = all.instanceMatrix.array, AC = all.instanceColor.array, RM = roofs.instanceMatrix.array, RC = roofs.instanceColor.array;
+      highMeshes();let a = 0, r = 0;const AM = all.instanceMatrix.array, AC = all.instanceColor.array, RM = roofs.instanceMatrix.array, RC = roofs.instanceColor.array;
       const put = (src, M, Cc, at, key) => {let n = at;for (let i = 0; i < src.n; i++) {if (src.big[i] < 3 - key) continue;M.set(src.m.subarray(i * 16, i * 16 + 16), n * 16);Cc.set(src.c.subarray(i * 3, i * 3 + 3), n * 3);n++;}return n;};
       for (const A of S) {const key = A.hvKey = hvKey(A, x, s);if (!A.hv || !key) continue;a = put(A.hv.box, AM, AC, a, key);r = put(A.hv.roof, RM, RC, r, key);}
       all.count = a;roofs.count = r;for (const o of [all, roofs]) {o.instanceMatrix.needsUpdate = true;o.instanceColor.needsUpdate = true;}
     }
-    const highListeners = [];let highJob = null, atlasState = 'none', atlasMat = null;
+    const highListeners = [], atlasMats = [];let highJob = null, atlasState = 'none', atlasMat = null;
     function* highWork(x, s) {
       const order = S.slice().sort((a, b) => dist(a, x, s) - dist(b, x, s));
       for (const A of order) if (!A.hv) {fillTile(A);yield 'high boxes';}
       filled = true;if (highOn) {highReady = true;compact(x, s);for (const A of S) refresh(A);}yield 'high ready';
-      const atlas = document.createElement('canvas');atlas.width = AT.w;atlas.height = AT.h;const actx = atlas.getContext('2d');
-      for (const A of order) {
-        const d = A.d || Object.assign(WT.decode(W, A.t), {landmarks: W.landmarks.filter(l => l.ring && ix.at(l.c[0], l.c[1]) === A.k)});yield 'high decode';
-        const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t), false, {grain: false, wood: true});let canvas;// (no grain at 3 m a pixel)
-        for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'high ' + r.value;}
-        actx.clearRect(R.x, R.y, R.w, R.h);actx.drawImage(canvas, R.x, R.y, R.w, R.h);
-        for (const f of highListeners) f({k: A.k, d});
-        yield 'high tile';
+      // each part of the map in turn (the nearest first), its texture made before the next part's canvas (issue #245)
+      const keys = [...groups.keys()].sort((a, b) => Math.min(...groups.get(a).map(A => dist(A, x, s))) - Math.min(...groups.get(b).map(A => dist(A, x, s))));
+      for (const key of keys) {
+        const AT = ATS.get(key), atlas = document.createElement('canvas');atlas.width = AT.w;atlas.height = AT.h;const actx = atlas.getContext('2d');
+        for (const A of order) {
+          if (A.atlas !== key) continue;
+          const d = A.d || Object.assign(WT.decode(W, A.t), {landmarks: W.landmarks.filter(l => l.ring && ix.at(l.c[0], l.c[1]) === A.k)});yield 'high decode';
+          const R = AT.rect(A.t), g = K.paintSteps(d, AT.size(A.t), false, {grain: false, wood: true});let canvas;// (no grain at 3 m a pixel)
+          for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'high ' + r.value;}
+          actx.clearRect(R.x, R.y, R.w, R.h);actx.drawImage(canvas, R.x, R.y, R.w, R.h);
+          for (const f of highListeners) f({k: A.k, d});
+          yield 'high tile';
+        }
+        const tex = new T.CanvasTexture(atlas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
+        const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});mat.userData.farGround = true;atlasMats.push(mat);
+        const C = coarses.get(key), P = C.geometry.attributes.position, uv = C.geometry.attributes.uv;for (let k = 0; k < uv.count; k++) {const [u, v] = AT.uv(P.getX(k), P.getZ(k));uv.setXY(k, u, v);}
+        uv.needsUpdate = true;C.material = mat;
+        if (key === 'west') atlasMat = mat;
+        yield 'high texture';
       }
-      const tex = new T.CanvasTexture(atlas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
-      atlasMat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});atlasMat.userData.farGround = true;
-      const P = coarse.geometry.attributes.position, uv = coarse.geometry.attributes.uv;for (let k = 0; k < uv.count; k++) {const [u, v] = AT.uv(P.getX(k), P.getZ(k));uv.setXY(k, u, v);}
-      uv.needsUpdate = true;coarse.material = atlasMat;atlasState = 'done';highJob = null;
+      atlasState = 'done';highJob = null;
       for (const f of highListeners) f({done: true});
     }
     const startMs = Math.round(performance.now() - t0);
@@ -242,7 +295,7 @@
       A.d = d;return d;
     }
     function* level1(A) {// (in steps, as the near painting)
-      const d = decode(A), size = 512;yield 'decode';
+      ensureFar(A);const d = decode(A), size = 512;yield 'decode';
       let canvas;if (K.paintSteps) {const g = K.paintSteps(d, size, false, {wood: true});for (;;) {const r = g.next();if (r.done) {canvas = r.value;break;}yield 'far ' + r.value;}} else canvas = K.paint(d, size);
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});mat.userData.farGround = true;
@@ -252,7 +305,7 @@
     }
     // (a painting far behind is given back: 1 MB of video memory each)
     function unpaint(A) {
-      const m = A.farGround.material;if (m === K.horizonMat) return;m.map.dispose();m.dispose();A.farGround.material = K.horizonMat;A.painted = false;
+      if (!A.farGround) return;const m = A.farGround.material;if (m === K.horizonMat) return;m.map.dispose();m.dispose();A.farGround.material = K.horizonMat;A.painted = false;
       const g = A.farGround.geometry, uv = g.attributes.uv;for (let k = 0; k < uv.count; k++) {const x = g.attributes.position.getX(k), s = g.attributes.position.getZ(k);uv.setXY(k, (x + 9000) / 18000, 1 - (s + 9000) / 18000);}uv.needsUpdate = true;
     }
 
@@ -343,7 +396,7 @@
           let lo = Infinity;for (const p of ring) lo = Math.min(lo, K.natural(p[0], p[1]));
           const g0 = ground + K.natural(cx, cs), bottom = ground + lo - STREET_DROP - .6, top = g0 + b.h, seed = (A.k * 104729 + b.i * 7919) % 1000003;
           Object.assign(b, {base: g0, bottom, top});
-          const look = CT.classify({style: b.style, kind: villa(b.kind, Math.abs(ringArea(ring)), b.h, cx), h: b.h, x: cx, s: cs, seed}), tint = new T.Color(look.tint), hs = K.hashSeed(seed);
+          const look = CT.classify({style: b.style, kind: villa(b.kind, Math.abs(ringArea(ring)), b.h, cx, A), h: b.h, x: cx, s: cs, seed}), tint = new T.Color(look.tint), hs = K.hashSeed(seed);
           K.cityWalls(set, ring, look, bottom, g0, top, tint, hs);K.cityRoof(set, ring, b.hip, top, look, hs);
           K.farBuilding(farSet, ring, b.hip, look, bottom, top, tint);
           if (b.cut && Number.isFinite(b.cut.fillY)) {b.city = {look, tint, seed: hs};fills.push([b, b.cut.P0, b.cut.P1, b.cut.fillY]);}// the wall above a place's front
@@ -426,11 +479,11 @@
       if (high !== highOn) {highOn = high;if (!high && highReady) {highReady = false;for (const A of S) refresh(A);} else if (high && filled) {highReady = true;compact(x, s);for (const A of S) refresh(A);}}
       if (highOn && atlasState === 'none') {atlasState = 'painting';highJob = highWork(x, s);}
       if (highReady && S.some(A => A.hv && A.hvKey !== hvKey(A, x, s))) compact(x, s);// (a tile built, dropped or crossing HIGH_REACH)
-      all.visible = roofs.visible = highReady;if (big) big.visible = !highReady;
+      if (all) all.visible = roofs.visible = highReady;if (big) big.visible = !highReady;
       for (const A of S) if (A.level === 2 && dist(A, x, s) > reach + DROP) {drop(A);stats.drops++;}
       for (const A of S) if (A.R && A.level < 2 && !A.job && dist(A, x, s) > reach + DROP && !A.adj.some(U => U.level === 2 || U.job)) {A.R = null;A.G = null;}
       for (const A of S) if (A.d && A.level < 2 && !A.job && dist(A, x, s) > reach + DROP + 800) {A.d = null;}
-      for (const A of S) {const dd = dist(A, x, s);setDetail(A, dd < DETAIL);if (A.painted && dd > DETAIL + 1200) unpaint(A);}
+      for (const A of S) {const dd = dist(A, x, s);setDetail(A, dd < DETAIL);if (A.farGround && dd > DETAIL + FAR_DROP && A.level < 2 && !A.job && !A.pjob) dropFar(A);}
       let n = 0;
       while (performance.now() - t0 < 6 && n++ < 8) {
         let best = null, bd = reach;for (const A of S) if (A.level < 2) {const dd = dist(A, x, s);if (dd < bd) {bd = dd;best = A;}}
@@ -472,9 +525,11 @@
     function traffic(x, s, check) {const k = ix.at(x, s);if (k < 0 || !S[k].traffic) return;const i = Math.floor(x / 100), j = Math.floor(s / 100);for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const g of S[k].traffic.get(`${i + a},${j + b}`) || []) check(g);}
     function greenery(x, s) {const k = ix.at(x, s);if (k < 0 || !S[k].green) return 0;const i = Math.floor(x / 40), j = Math.floor(s / 40);let m = 0;for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) m += S[k].green.get(`${i + a},${j + b}`) || 0;return m;}
     const listeners = [];
-    const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, onFloors: null, deckAt, coarse, big, surfaceTiles, buildingTop,
-      solids: () => S.filter(A => A.solids).map(A => ({k: A.k, list: A.solids})), level: k => S[k].level, data: W, B, NEAR,
-      onHigh: f => highListeners.push(f), high: () => ({on: highOn, ready: highReady, atlas: atlasState, boxes: all.count, roofs: roofs.count, total: totalBoxes}), highMeshes: {all, roofs}};
+    // (memory: what the tiles hold now, issue #245)
+    const held = () => ({far: S.filter(A => A.farGround).length, painted: S.filter(A => A.painted).length, decoded: S.filter(A => A.d).length, surfaces: S.filter(A => A.R).length, built: S.filter(A => A.level === 2).length, heights: ter.held, highTiles: S.filter(A => A.hv).length, tiles: S.length});
+    const api = {onTile: f => listeners.push(f), covers, height, natural: (x, s) => K.natural(x, s), update, ensure, surfaceAt, traffic, greenery, tiles: S, stats, onSolids: null, onFloors: null, deckAt, coarse, coarses, big, surfaceTiles, buildingTop,
+      solids: () => S.filter(A => A.solids).map(A => ({k: A.k, list: A.solids})), level: k => S[k].level, data: W, B, NEAR, held,
+      onHigh: f => highListeners.push(f), high: () => ({on: highOn, ready: highReady, atlas: atlasState, boxes: all ? all.count : 0, roofs: roofs ? roofs.count : 0, total: totalBoxes, textures: atlasMats.length}), get highMeshes() {return {all, roofs};}};
     return api;
   }
   // Night lights (night-lights.js, issue #190) for the west: from the start a few lit windows on every building of every tile (from

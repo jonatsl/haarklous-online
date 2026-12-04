@@ -383,6 +383,62 @@
     const backCounter = (len = Math.min(3.2, W - 2.4), col) => {const a0 = clamp(W / 2 - len / 2 + (doorLeft ? .6 : -.6), IN + .9, W - IN - .9 - len), b1 = D - 1.3;return counter(a0, a0 + len, b1 - .7, b1, col, 'b+');};
     // The side counter (small rooms, kiosks): along the wall away from the door, the staff between it and the wall.
     const sideCounter = (len = Math.min(3, D - 2.8), col) => {const b0 = clamp(1.6, 1.0, D - IN - len - .3);const a0 = doorLeft ? W - IN - 1.45 : IN + .75;return counter(a0, a0 + .7, b0, b0 + len, col, doorLeft ? 'a+' : 'a-');};
+    // Pub games (issue #256): the still furniture of the games goes in with the room's (merged, built near); the boards, pins,
+    // weights, the quiz screen and the balls are game-pubgames.js's. x is measured from the wall away from the bar.
+    // extras.games: [{k: 'd', a, b, y, n: [na, nb] (the board's facing), at {a, b} (where you throw from)},
+    //   {k: 's', a, b0, b1, w, at {a, b}}, {k: 'q', a, b, y, w, h, n}, {k: 'b', lanes [{a, foul, head, w}], at {a, b}, n}]
+    // Returns free(a, b): may a table stand here.
+    function pubGames(games, barLeft) {
+      const X = x => barLeft ? x : W - x, sx = barLeft ? 1 : -1, bx = (x0, x1, b0, b1, y0, y1, col, solid) => box(X(x0), X(x1), b0, b1, y0, y1, col, solid);
+      const keep = [];extras.games = [];
+      if (games.includes('b')) {
+        // Two lanes (1.054 m maple, gutters, a ball return between), the approach, the bench, the masking unit over the pins.
+        const lw = 1.054, gw = .235, bed = lw + 2 * gw, x1 = IN + .3 + bed / 2, x2 = x1 + bed + .5, foul = 5.2, head = D - IN - 1.25, xr = x2 + bed / 2 + .05;
+        for (const xc of [x1, x2]) {
+          bx(xc - lw / 2, xc + lw / 2, foul, D - IN - .45, 0, .02, 0xd9b382, 1);// the lane (you cannot walk down it)
+          bx(xc - lw / 2, xc + lw / 2, 3.0, foul, 0, .012, 0xe3c08f, 0);// the approach
+          for (const s of [-1, 1]) bx(xc + s * (lw / 2 + gw / 2) - gw / 2, xc + s * (lw / 2 + gw / 2) + gw / 2, foul, D - IN - .45, 0, .008, 0x55595e, 1);
+          bx(xc - lw / 2, xc + lw / 2, foul - .012, foul + .012, .012, .022, 0x1c1c1c, 0);// the foul line
+          bx(xc - bed / 2, xc + bed / 2, D - IN - .45, D - IN, 0, .55, 0x111214, 1);// the pit
+        }
+        bx(x1 + bed / 2 + .03, x2 - bed / 2 - .03, 3.3, 4.7, 0, .78, 0x30343a, 1);// the ball return
+        bx(IN, xr, head - .95, head - .85, 1.05, 3.4, 0x14324f, 0);// the masking unit over the pins
+        bx(IN, xr, head - .85, D - IN, 2.2, 3.4, 0x0f1012, 0);
+        bx(xr, xr + .12, foul, D - IN, 0, 1.0, 0x2a2d31, 1);// the capping wall beside lane 2
+        bx(IN + .3, xr - .4, 1.6, 2.15, 0, .45, C.leather, 1);for (let x = IN + .8; x < xr - .6; x += .8) seats.push({a: X(x), b: 1.88, h: .45, face: 0});// the bowlers' bench
+        extras.games.push({k: 'b', lanes: [x1, x2].map(xc => ({a: X(xc), foul, head, w: lw})), at: {a: X(x1), b: 3.6}, n: [0, 1], sx});
+        keep.push(x => x < xr + 1.2);
+      } else if (games.includes('d') && !games.includes('s')) {
+        // A darts bar: three boards on the back wall, an oche (2.37 m from the board) in front of each.
+        const fy = D - IN - .1;
+        for (let i = 0, x = 1.5; i < 3 && x < W - 4.2; i++, x += 2.1) {
+          bx(x - .42, x + .42, fy - .02, D - IN, 1.3, 2.16, 0x2a1c12, 0);bx(x - .6, x + .6, fy - .02, D - IN, .2, 1.24, 0x22252a, 0);// cabinet, a dark panel under it
+          bx(x - .45, x + .45, fy - 2.37 - .04, fy - 2.37, 0, .03, C.gold, 0);
+          extras.games.push({k: 'd', i, a: X(x), b: fy - .02, y: 1.73, n: [0, -1], at: {a: X(x), b: fy - 2.37 - .3}, sx});
+        }
+        keep.push((x, b) => b > D - 3.9);
+      } else {
+        // A darts board on the side wall at the back, the shuffleboard table along the free wall, the quiz screen on the back wall.
+        if (games.includes('d')) {
+          const fb = D - 1.45, fx = IN + .1;
+          bx(IN, fx, fb - .42, fb + .42, 1.3, 2.16, 0x2a1c12, 0);bx(IN, fx - .02, fb - .6, fb + .6, .2, 1.24, 0x22252a, 0);bx(fx + 2.37, fx + 2.41, fb - .45, fb + .45, 0, .03, C.gold, 0);
+          extras.games.push({k: 'd', i: 0, a: X(fx), b: fb, y: 1.73, n: [sx, 0], at: {a: X(fx + 2.37 + .3), b: fb}, sx});
+          keep.push((x, b) => x < IN + 3.9 && b > D - 3.0);
+        }
+        if (games.includes('s')) {
+          const L = Math.min(4.27, D - 2.9 - 2.8), w = .6, xc = IN + .3 + w / 2, b0 = 2.9, b1 = b0 + L;
+          bx(xc - w / 2, xc + w / 2, b0, b1, 0, .74, 0x3b2517, 1);bx(xc - w / 2 - .03, xc + w / 2 + .03, b0 - .03, b1 + .03, .74, .8, 0x2a1a10, 0);// cabinet, the rails' top
+          for (const [y0, y1] of [[.08, .14], [.6, .66]]) bx(xc - w / 2 - .01, xc + w / 2 + .01, b0 + .05, b1 - .05, y0, y1, 0x5a3a22, 0);// trim
+          extras.games.push({k: 's', a: X(xc), b0, b1, w: .508, y: .8, at: {a: X(xc), b: b0 - .45}, sx});
+          keep.push((x, b) => x < xc + w / 2 + 1.25 && b > b0 - 1.2 && b < b1 + .6);
+        }
+        if (games.includes('q')) {
+          const xq = Math.min(IN + 3.7, W / 2 - .3);bx(xq - .85, xq + .85, D - IN - .06, D - IN, 1.45, 2.45, 0x101112, 0);
+          extras.games.push({k: 'q', a: X(xq), b: D - IN - .065, y: 1.95, w: 1.6, h: .9, n: [0, -1], sx});
+        }
+      }
+      return (a, b) => {const x = barLeft ? a : W - a;return !keep.some(f => f(x, b) || f(x - .9, b) || f(x + .9, b) || f(x, b - .9) || f(x, b + .9));};
+    }
     let cnt = null;
     // Ceiling lights: strips every ~2.5 m.
     for (let a = 1.4; a < W - .8; a += 2.6) for (let b = 1.6; b < D - .6; b += 2.8) extras.lamps.push([a, b]);
@@ -427,13 +483,17 @@
       tb.slice(0, 6).forEach(([a, b]) => table(a, b, .38, 4, C.red, C.white));
     } else if (kind === 'pub') {
       // The bar along the wall away from the door, the back bar with bottles, taps, stools; tables at the window.
-      const bl = Math.min(D - 3.4, 5.5), b0 = D - IN - .3 - bl, aBar = doorLeft ? W - IN - 1.9 : IN + 1.2;
-      cnt = counter(aBar, aBar + .7, b0, b0 + bl, C.leather, doorLeft ? 'a+' : 'a-');
-      const wallA = doorLeft ? W - IN - .35 : IN;rack(wallA, wallA + .35, b0, b0 + bl, 2.2, [1.05, 1.45, 1.85], C.wood, doorLeft ? 'a1' : 'a0');box(wallA, wallA + .35, b0, b0 + bl, 0, 1.0, C.wood, 0);
+      // Pub games (issue #256, sub: d darts, s shuffleboard, q quiz night, b bowling): the bowling bar has its bar on the door
+      // side (the lanes take the other side); the games keep their floor free of tables (pubGames below).
+      const games = /[dsqb]/.test(sub) ? sub : '', bowl = games.includes('b'), barLeft = bowl ? !doorLeft : doorLeft;
+      const bl = Math.min(D - 3.4, 5.5), b0 = D - IN - .3 - bl, aBar = barLeft ? W - IN - 1.9 : IN + 1.2;
+      cnt = counter(aBar, aBar + .7, b0, b0 + bl, C.leather, barLeft ? 'a+' : 'a-');
+      const wallA = barLeft ? W - IN - .35 : IN;rack(wallA, wallA + .35, b0, b0 + bl, 2.2, [1.05, 1.45, 1.85], C.wood, barLeft ? 'a1' : 'a0');box(wallA, wallA + .35, b0, b0 + bl, 0, 1.0, C.wood, 0);
       for (let l = 0; l < 3; l++) for (let z = b0 + .15; z < b0 + bl - .1; z += .12) goods.push([wallA + .17, z, 1.05 + l * .4, .07, .28, .07, pal(goodsPal.wine)]);
       for (let k = 0; k < 4; k++) box(cnt.top.a - .04, cnt.top.a + .04, b0 + .6 + k * .25, b0 + .64 + k * .25, 1.05, 1.45, C.gold, 0);
-      for (let z = b0 + .4; z < b0 + bl - .2; z += .8) {const sa = doorLeft ? aBar - .55 : aBar + 1.25;box(sa - .18, sa + .18, z - .18, z + .18, .72, .78, C.leather, 0);box(sa - .03, sa + .03, z - .03, z + .03, 0, .72, C.steel, 0);seats.push({a: sa, b: z, h: .78, face: doorLeft ? Math.PI / 2 : -Math.PI / 2, stool: true});}
-      const tb = [];for (let b = 1.8; b < D - 1.6; b += 2.1) for (let a = doorLeft ? 1.3 : W - 1.3; doorLeft ? a < aBar - 1.6 : a > aBar + 2.4; a += doorLeft ? 2.1 : -2.1) if (clearDoor(a - .8, a + .8, b - .8)) tb.push([a, b]);
+      for (let z = b0 + .4; z < b0 + bl - .2; z += .8) {const sa = barLeft ? aBar - .55 : aBar + 1.25;box(sa - .18, sa + .18, z - .18, z + .18, .72, .78, C.leather, 0);box(sa - .03, sa + .03, z - .03, z + .03, 0, .72, C.steel, 0);seats.push({a: sa, b: z, h: .78, face: barLeft ? Math.PI / 2 : -Math.PI / 2, stool: true});}
+      const free = games ? pubGames(games, barLeft) : () => true;
+      const tb = [];for (let b = 1.8; b < D - 1.6; b += 2.1) for (let a = barLeft ? 1.3 : W - 1.3; barLeft ? a < aBar - 1.6 : a > aBar + 2.4; a += barLeft ? 2.1 : -2.1) if (clearDoor(a - .8, a + .8, b - .8) && free(a, b)) tb.push([a, b]);
       tb.slice(0, 5).forEach(([a, b]) => table(a, b, .42, 4, C.leather, C.wood));
     } else if (kind === 'monopolet') {
       wallShelf('L', 2.4, D - .4, goodsPal.wine, 2.0, 5, .45, [.08, .3, .08]);wallShelf('R', 2.4, D - .4, goodsPal.wine, 2.0, 5, .45, [.08, .3, .08]);wallShelf('B', IN + .6, W - IN - .6, goodsPal.wine, 2.0, 5, .45, [.08, .3, .08]);
@@ -836,7 +896,7 @@
     function prompt(player) {
       const R = roomAt(player.x, player.z, player.feet);if (!R) return null;
       const {a, b} = R.F.ab(player.x, player.z), lay = R.lay, cu = lay.counter.customer, K = R.K, near = (p, r) => Math.hypot(a - p.a, b - p.b) < r;
-      if (K.hook && typeof R.place.prompt === 'function') {const t = R.place.prompt(player, R.place, {a, b});if (t) return t;}
+      if (typeof R.place.prompt === 'function') {const t = R.place.prompt(player, R.place, {a, b});if (t) return t;}
       if (near(cu, 1.15)) {
         if (K.shop) {
           const s = shopOf(R), mine = hooks.basket ? hooks.basket(s) : [], total = mine.reduce((t, x) => t + x.price, 0);

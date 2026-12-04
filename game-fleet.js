@@ -43,6 +43,8 @@
 
   // extra: a second plan (the west of Oslo, issue #219: west-parking-data.js) made the same way, returned as extraCars and
   //   extraSmallVehicles so the game can number them after every older vehicle; they share the instanced meshes and the layer.
+  //   A list of plans (issue #245): the first is that plan, the others (the new map regions') come back in regionVehicles, each
+  //   plan's cars then its rideable bicycles and mopeds, to be numbered after the west's.
   // ready(x, z): may the place be checked now? (A west place only once its tile is built: its ground and solids come with it.)
   //   Until then it is not drawn; touch() redraws when a tile came in.
   function create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, ok = () => true, bikes = null, extra = null, ready = null}) {
@@ -302,7 +304,7 @@
       const v = it.v, k = tkey(v ? v.x : it.x, v ? v.z : it.z);
       if (it.tile !== k) {if (it.tile !== null) {const l = tiles.get(it.tile);l.splice(l.indexOf(it), 1);}if (!tiles.has(k)) tiles.set(k, []);tiles.get(k).push(it);it.tile = k;}
     }
-    const t0 = performance.now(), cars = [], small = [], smallVehicles = [], extraCars = [], extraSmallVehicles = [];let voids = 0, okMs = 0, checked = 0;
+    const t0 = performance.now(), cars = [], small = [], smallVehicles = [], extraCars = [], extraSmallVehicles = [], regionCars = [], regionVehicles = [];let voids = 0, okMs = 0, checked = 0;
     function make(part, carList, smallList, isExtra) {
       for (const rec of part.cars) {
         const p = toWorld(rec.x, rec.s), yaw = localHeadingToYaw(rec.heading), v = rec.type === 'motorcycle' ? new FleetBike(rec, p, yaw) : new FleetCar(rec, p, yaw);
@@ -318,9 +320,13 @@
       }
     }
     make(plan, cars, smallVehicles, false);
-    if (extra) make(extra, extraCars, extraSmallVehicles, true);
+    (!extra ? [] : Array.isArray(extra) ? extra : [extra]).forEach((part, i) => {
+      if (!i) {make(part, extraCars, extraSmallVehicles, true);return;}
+      const c = [], sv = [];make(part, c, sv, true);regionCars.push(...c);regionVehicles.push(...c, ...sv);
+    });
+    const allExtra = [...extraCars, ...regionCars];
     // Every parked one is solid from the start (a place that fails its check is taken out of the layer again).
-    layer = collision.parkedLayer([...cars.map(v => v.footprint()), ...extraCars.map(v => v.footprint()), ...small.map(it => it.v ? it.v.footprint() : it.foot)]);
+    layer = collision.parkedLayer([...cars.map(v => v.footprint()), ...allExtra.map(v => v.footprint()), ...small.map(it => it.v ? it.v.footprint() : it.foot)]);
     const buildMs = performance.now() - t0;
     // The game's check (ok), the same on every computer: a car that fails it is `void` (keeps its number, never drawn or in
     // the way). One that passes stands level on the ground with all its wheels down (unless somebody has moved it already).
@@ -347,7 +353,7 @@
     // ---------- Instanced drawing ----------
     const group = new T.Group();group.name = 'Parked vehicles (issue #113)';scene.add(group);
     const lods = {};// type -> {near, far} InstancedMesh
-    const count = {};for (const v of [...cars, ...extraCars]) count[v.type] = (count[v.type] || 0) + 1;for (const it of small) count[it.type] = (count[it.type] || 0) + 1;
+    const count = {};for (const v of [...cars, ...allExtra]) count[v.type] = (count[v.type] || 0) + 1;for (const it of small) count[it.type] = (count[it.type] || 0) + 1;
     for (const type of Object.keys(count)) {
       const m = model(type), mk = (geo, shadow) => {
         if (!geo) return null;const im = new T.InstancedMesh(geo, mat, count[type]);im.count = 0;im.frustumCulled = false;im.castShadow = shadow;im.receiveShadow = true;
@@ -408,12 +414,12 @@
       }
       return best;
     }
-    const stats = () => ({cars: cars.length, extra: extraCars.length + extraSmallVehicles.length, rideable: smallVehicles.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
+    const stats = () => ({cars: cars.length, extra: extraCars.length + extraSmallVehicles.length, regions: regionVehicles.length, rideable: smallVehicles.length, voids, small: small.length, checked, pending: pending.length, built: fleet.built.size, drawn: {...drawn}, buildMs: Math.round(buildMs), okMs: Math.round(okMs), types: count});
     // Every place checked at once (tests and stills): returns how many were left.
-    const checkAll = () => {const n = [...cars.map(v => v.item), ...extraCars.map(v => v.item), ...small].filter(it => !it.state && (!it.extra || !ready || ready(it.v ? it.v.x : it.x, it.v ? it.v.z : it.z)));n.forEach(it => check(it));return n.length;};
+    const checkAll = () => {const n = [...cars.map(v => v.item), ...allExtra.map(v => v.item), ...small].filter(it => !it.state && (!it.extra || !ready || ready(it.v ? it.v.x : it.x, it.v ? it.v.z : it.z)));n.forEach(it => check(it));return n.length;};
     // Something the checks wait for has changed (a west tile was built): look again at the next refresh.
     const touch = () => {fleet.version++;};
-    return {cars, small, smallVehicles, extraCars, extraSmallVehicles, touch, group, lods, material: mat, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
+    return {cars, small, smallVehicles, extraCars, extraSmallVehicles, regionVehicles, touch, group, lods, material: mat, tick, refresh, checkPending, checkAll, applyLayer, lockedNear, stats, get layer() {return layer;}, get version() {return fleet.version;}, model, SHAPES};
   }
   return {create, NEAR, FAR};
 });
