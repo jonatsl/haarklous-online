@@ -286,12 +286,15 @@
     const startMs = Math.round(performance.now() - t0);
 
     // ---------- Level 1: decoded, the far ground painted ----------
+    const inRingXS = (P, x, s) => {let c = false;for (let i = 0, j = P.length - 1; i < P.length; j = i++) {const [xi, si] = P[i], [xj, sj] = P[j];if ((si > s) !== (sj > s) && x < (xj - xi) * (s - si) / (sj - si) + xi) c = !c;}return c;};
     function decode(A) {
       if (A.d) return A.d;
       const d = WT.decode(W, A.t);d.trees = d.trees.concat(WT.seedTrees(d));d.name = 'West ' + A.k;
       d.landmarks = W.landmarks.filter(l => l.ring && ix.at(l.c[0], l.c[1]) === A.k).map(l => ({...l, ring: l.ring}));
       // Walk-in places (issue #219, GamePlaces.prepareWest): their rooms cut into the buildings (after the trees are seeded).
       for (const c of (W.placeCuts && W.placeCuts[A.k]) || []) {const b = d.buildings[c.i];if (b) {b.ring = c.ring;b.hip = null;b.cut = c;}}
+      // Buildings another module draws itself (W.removed: [{ring}], e.g. Frognerbadet's diving tower, game-water.js, issue #253): not drawn, not solid.
+      for (const r of W.removed || []) for (const b of d.buildings) {if (b.ring.length < 3) continue;let cx = 0, cs = 0;for (const p of b.ring) {cx += p[0];cs += p[1];}if (inRingXS(r.ring, cx / b.ring.length, cs / b.ring.length)) b.ring = [];}
       A.d = d;return d;
     }
     function* level1(A) {// (in steps, as the near painting)
