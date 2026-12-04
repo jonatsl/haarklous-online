@@ -133,9 +133,23 @@
     {id: 'badminton-elite', icon: '🥇', name: 'Elite smash', how: 'Beat Ingrid at badminton on her Elite level (△ before the first point).', kr: 200, test: f => !!f.records.marks?.['badminton-elite']},
     {id: 'badminton-love', icon: '🧹', name: 'Eleven–love', how: 'Win a badminton game against Ingrid without losing a point.', kr: 200, test: f => !!f.records.marks?.['badminton-love']},
     {id: 'badminton-versus', icon: '🤝', name: 'Over the net', how: 'Beat another player at badminton on the same court in your lobby.', kr: 100, test: f => !!f.records.marks?.['badminton-versus']},
+    // The Bygdøy museums, Vigelandsparken, Ekebergparken (issue #255).
+    {id: 'museum-fram', icon: '⛵', name: 'Polar explorer', how: 'Fill the stamp card at Frammuseet on Bygdøy (a ticket at the desk, then the five things).', kr: 100, test: f => !!f.records.marks?.['museum-fram']},
+    {id: 'museum-kontiki', icon: '🛶', name: 'Raft crossing', how: 'Fill the stamp card at Kon-Tiki Museet on Bygdøy.', kr: 100, test: f => !!f.records.marks?.['museum-kontiki']},
+    {id: 'museum-folk', icon: '🛖', name: 'Old Norway', how: 'Fill the stamp card at Norsk Folkemuseum on Bygdøy (the stave church, the old farm houses).', kr: 100, test: f => !!f.records.marks?.['museum-folk']},
+    {id: 'museum-all', icon: '🏛️', name: 'Museum day', how: 'Fill the stamp cards at all three Bygdøy museums.', kr: 200, test: f => !!f.records.marks?.['museum-all']},
+    {id: 'vigeland-1', icon: '🗿', name: 'Strike a pose', how: 'Pose like a statue in Vigelandsparken.', kr: 25, test: f => !!f.records.marks?.['vigeland-1']},
+    {id: 'vigeland-20', icon: '💪', name: 'Statue hunter', how: 'Pose like all 20 statues in the Vigelandsparken statue hunt (Sinnataggen on the bridge is one).', kr: 300, test: f => !!f.records.marks?.['vigeland-20']},
+    {id: 'ekeberg-trail', icon: '◆', name: 'Sculpture trail', how: 'Look at all ten sculptures on the Ekebergparken trail.', kr: 150, test: f => !!f.records.marks?.['ekeberg-trail']},
+    {id: 'ekeberg-dinner', icon: '🍽️', name: 'Dinner with a view', how: 'Eat dinner at the window table in Ekebergrestauranten.', kr: 50, test: f => !!f.records.marks?.['ekeberg-dinner']},
     // Seasons and the northern lights (issue #262).
     {id: 'aurora', icon: '🌌', name: 'Northern lights', how: 'See the northern lights: on a rare clear, dark night (more often in winter), or tick them in My choice in Conditions and look north at night.', kr: 150, test: f => !!f.records.marks?.aurora},
     {id: 'julemarked', icon: '🎄', name: 'Jul i Vinterland', how: 'Buy gløgg, a waffle, burnt almonds or gingerbread at the Christmas market at Spikersuppa (late November and December, or My choice: Christmas).', kr: 50, test: f => !!f.records.marks?.julemarked},
+    // Street life (issue #258).
+    {id: 'graffiti', icon: '🎨', name: 'Writer', how: 'Spray 30 strokes on the legal graffiti wall in Brenneriveien, by Blå.', kr: 100, test: f => !!f.records.marks?.graffiti},
+    {id: 'busker', icon: '🪗', name: 'Busker', how: 'Get 100 kr or more in your case in one song, busking at Egertorget on Karl Johan.', kr: 100, test: f => !!f.records.marks?.busker},
+    {id: '17mai', icon: '🇳🇴', name: 'Hurra for 17. mai!', how: 'Wave a flag from the flag stand by the parade of children on Karl Johan for a minute (17 May, or My own conditions: 17 May).', kr: 100, test: f => !!f.records.marks?.['17mai']},
+    {id: 'party', icon: '🎉', name: 'Host', how: 'Throw a house party in your living room (Haarklous plass 17A or the flat you own).', kr: 50, test: f => !!f.records.marks?.party},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
