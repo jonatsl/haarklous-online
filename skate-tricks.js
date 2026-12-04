@@ -81,10 +81,10 @@
     S.grind = {kind, slide: cross > .8, ...newBal(rnd())};S.man = null;return true;
   }
   function grind(S, dt, stick) {if (!S.grind) return null;if (balance(S.grind, dt, stick || 0)) {S.grind = null;bail(S);return 'bail';}return null;}
+  const grindName = G => G.slide ? (G.kind === 'rail' ? 'Boardslide' : 'Ledge slide') : (G.kind === 'rail' ? '50-50 grind' : '5-0 on the ledge');
   function grindEnd(S) {
     const G = S.grind;if (!G) return;S.grind = null;
-    const name = G.slide ? (G.kind === 'rail' ? 'Boardslide' : 'Ledge slide') : (G.kind === 'rail' ? '50-50 grind' : '5-0 on the ledge');
-    addTrick(S, name, (G.slide ? PTS.slide + PTS.slideS * G.t : PTS.grind + PTS.grindS * G.t));
+    addTrick(S, grindName(G), (G.slide ? PTS.slide + PTS.slideS * G.t : PTS.grind + PTS.grindS * G.t));
   }
   function bail(S) {S.combo = null;S.link = 0;S.man = null;S.grind = null;S.flip = null;S.flips = [];S.spin = 0;S.inAir = false;}
   // Every frame: after LINK s on the ground (no manual, no grind) the combo is banked.
@@ -99,7 +99,7 @@
     const c = S.combo, bal = S.man ? S.man.v : S.grind ? S.grind.v : null;
     if (!c && bal === null) return null;
     const list = c ? c.list : [], pts = c ? c.pts : 0, mult = Math.min(T.MAXMULT, Math.max(1, list.length));
-    return {list, pts, mult, total: pts * mult, link: S.inAir || S.man || S.grind ? 0 : Math.min(1, S.link / T.LINK), bal};
+    return {list, pts, mult, total: pts * mult, now: S.grind ? grindName(S.grind) : S.man ? 'Manual' : '', link: S.inAir || S.man || S.grind ? 0 : Math.min(1, S.link / T.LINK), bal};
   }
   // ---------- Saved ----------
   function load(text) {

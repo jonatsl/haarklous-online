@@ -104,7 +104,7 @@
       }
       // The park's sign by its edge (two posts and a board).
       {
-        const F = frame(p, {a: -p.L / 2 + 1.2, b: -p.W / 2 + 1.2, yaw: 0}), sg = new T.Group(), gy = ground(F.c.x, F.c.z);sg.position.set(F.c.x, gy, F.c.z);sg.rotation.y = F.yaw - Math.PI / 4;g.add(sg);
+        const F = frame(p, p.kind === 'plaza' ? {a: -p.L / 2 + 3, b: p.W / 2 - 1.2, yaw: 0} : {a: -p.L / 2 + 1.2, b: -p.W / 2 + 1.2, yaw: 0})// (Jordal: its straight side is +b), sg = new T.Group(), gy = ground(F.c.x, F.c.z);sg.position.set(F.c.x, gy, F.c.z);sg.rotation.y = F.yaw - Math.PI / 4;g.add(sg);
         for (const x of [-1, 1]) box(.08, 2.4, .08, mat('dark'), x * 1.1, 1.2, 0, sg);
         const tex = signTexture(p), board = new T.Mesh(new T.PlaneGeometry(2.4, .75), new T.MeshStandardMaterial({map: tex, roughness: .7}));board.position.set(0, 2, .05);board.userData.noMerge = true;sg.add(board);
         box(2.4, .75, .04, mat('dark'), 0, 2, 0, sg);
@@ -174,7 +174,7 @@
     function renderHud() {
       const c = SK.comboText(S);let html = '';
       if (c) {
-        const list = c.list.slice(-4).join(' + ') + (c.list.length > 4 ? ` (+${c.list.length - 4})` : '');
+        const list = [...c.list.slice(-4), ...(c.now ? [`<b>${c.now}…</b>`] : [])].join(' + ') + (c.list.length > 4 ? ` (+${c.list.length - 4})` : '');
         html += `<div style="font-size:14px;color:#ffd6ea">${list || '&nbsp;'}</div><div style="font-size:26px">${fmtN(c.pts)} <span style="color:#ff4fa3">× ${c.mult}</span></div>`;
         if (c.bal !== null) {const x = Math.max(-1, Math.min(1, c.bal));html += `<div style="position:relative;margin:4px auto;width:200px;height:8px;border-radius:4px;background:linear-gradient(90deg,#d33,#fc3 30%,#3c6 45%,#3c6 55%,#fc3 70%,#d33)"><i style="position:absolute;top:-4px;left:${(x + 1) * 50}%;width:4px;height:16px;margin-left:-2px;background:#fff;border-radius:2px"></i></div>`;}
         else if (c.link > 0) html += `<div style="margin:4px auto;width:200px;height:4px;background:rgba(255,255,255,.25)"><i style="display:block;height:4px;width:${(1 - c.link) * 100}%;background:#ff4fa3"></i></div>`;

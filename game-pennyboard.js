@@ -243,7 +243,7 @@
       if (!b) return null;
       if (tumble) {
         tumble.t += dt;const k = Math.min(1, tumble.t / tumble.T);b.v *= Math.exp(-dt * 3);
-        if (k >= 1) {const p = tumble.to;b.v = 0;end(false, 'fall');return {x: p.x, y: p.y, z: p.z, yaw: tumble.yaw, pitch: 0, roll: 0, drop: 0, speed: 0, done: true};}
+        if (k >= 1) {const p = tumble.to, yaw = tumble.yaw;b.v = 0;end(false, 'fall');return {x: p.x, y: p.y, z: p.z, yaw, pitch: 0, roll: 0, drop: 0, speed: 0, done: true};}// (end() clears tumble)
         const p = {x: tumble.from.x + (tumble.to.x - tumble.from.x) * k, z: tumble.from.z + (tumble.to.z - tumble.from.z) * k};
         return {x: p.x, y: tumble.from.y + (tumble.to.y - tumble.from.y) * k, z: p.z, yaw: tumble.yaw, pitch: -.4 * Math.sin(Math.PI * k), roll: tumble.side * .9 * Math.sin(Math.PI * Math.min(1, k * 1.4)), drop: 1.05 * Math.sin(Math.PI * Math.min(1, k * 1.2)), speed: 0, tumbling: true};
       }
