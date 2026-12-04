@@ -22,7 +22,8 @@
  * Browser part: NightLights.create({T, world, renderer}) -> {
  *   update(camera, {night, share, fogNear, fogFar, nearFar, time, vehicles, own}) once a frame,
  *   lampsNear(x, z, n) -> the n nearest lamps [{x, y, z, w}] (world) for the lamp pools,
- *   addField({pos, col, info, far = true, frame = 'local' | 'world', name}) -> Points: the hook for more far light fields
+ *   addField({pos, col, info, far = true, frame = 'local' | 'world', name}) -> Points: the hook for more far light fields;
+ *   removeField(points) takes one away again (its geometry and material are disposed)
  *     (Grefsenkollen's houses, a ferry …): pos in the world's local frame (x, y, s) unless frame: 'world'; col rgb 0..~3; info
  *     [size in metres, rank (0 = always lit when it is dark), kind (0 steady, 1 blinking red, 2 twinkling, 3 a street lamp: in the
  *     far field only beyond the near pass, 4 a building's window: thinned out with distance, 5 a far town's light: thinned more
@@ -316,6 +317,8 @@
       const parent = frame === 'world' ? (far ? world.far : world.near) : far ? farRoot : nearRoot;
       return points(Array.from(pos), Array.from(col), Array.from(info), far, name, parent);
     }
+    // A field that comes and goes (issue #262: the Christmas lights, built only near you): gone from the list, its data freed.
+    function removeField(p) {const i = fields.indexOf(p);if (i < 0) return;fields.splice(i, 1);p.removeFromParent();p.geometry.dispose();p.material.dispose();}
     const fwd = new T.Vector3(), up = new T.Vector3(), right = new T.Vector3(), q = new T.Quaternion();
     function vehicleLights(list, own) {
       let n = 0;
@@ -346,7 +349,7 @@
     for (const o of [win, offices, marks, lp, hz]) o.pos = o.col = o.info = o.farInfo = null;
     blds.length = mapped.length = roads.length = 0;
     const stats = () => ({...counts, fields: fields.length});
-    return {update, lampsNear, addField, stats, fields, lamps};
+    return {update, lampsNear, addField, removeField, stats, fields, lamps};
   }
 
   return {windowLights, officeLights, landmarkLights, roadLamps, lampPoints, LAMP_COLOURS, create, hash};
