@@ -813,7 +813,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
  * hitsSolid(world, point, y0, y1, owner, staticOnly) -> boolean (a solid between y0 and y1; solids with o.owner === owner are skipped)
  * overlapDepth(world, point, y0, y1, n, owner) -> metres the circle round point is inside moving solids (vehicles); adds the push-out direction to n
  * move(world, point, delta, eyeHeight, y=0) -> {x,z,y} (swept/substepped, with sliding; y follows ramps)
- * findSafeSpawn(world, requested, eyeHeight, {maxDistance=20,step=.08,y=0}={}) -> {x,z,y}|null
+ * findSafeSpawn(world, requested, eyeHeight, {maxDistance=20,step=.08,y=0,yAt}={}) -> {x,z,y}|null  (yAt(p): each place tried at its own height)
+ * spawnOnGround(world, p, eyeHeight, yAt, maxDistance=6, wide=30) -> {x,z,y}|null  (findSafeSpawn at the ground, then a coarser search out to wide)
  * ceilingAt(world, point, y=0) -> lowest clearance above the feet touched by the person's footprint
  * roofAt(world, point, y=0) -> the height of the lowest floor or room ceiling above y at the point (Infinity in the open)
  * floorAt(world, point, y=0) -> the height of the highest floor at or below y at the point (-Infinity where there is none)
@@ -1399,9 +1400,12 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     }
     return {...p,y:feet};
   }
-  function findSafeSpawn(world,requested,eyeHeight,{maxDistance=20,step=.08,y=0}={}) {
-    const ok=p=>canStand(world,p,eyeHeight,y);
-    const result=p=>({x:p.x,z:p.z,y:supportAt(world,p,y).y});
+  // yAt(p): the ground's height at each place tried (issue #309: with one height for all, on a slope every free place more than a
+  // step higher or lower was passed over, and you were left inside the solid you were put in, unable to move).
+  function findSafeSpawn(world,requested,eyeHeight,{maxDistance=20,step=.08,y=0,yAt=null}={}) {
+    const yOf=p=>yAt?yAt(p):y;
+    const ok=p=>canStand(world,p,eyeHeight,yOf(p));
+    const result=p=>({x:p.x,z:p.z,y:supportAt(world,p,yOf(p)).y});
     if (!world.floors.some(f=>eyeHeight<=f.ceilingHeight-Math.max(.10,world.clearance)+EPS)) return null;
     if (ok(requested)) return result(requested);
     // Expanding radial search returns a nearby safe point; angular spacing is
@@ -1415,6 +1419,11 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       }
     }
     return null;
+  }
+  // Put down on the ground near p (yAt: the ground's height): the nearest free place within maxDistance; if there is none (deep
+  // inside a big building), a coarser search out to `wide` m, so you are never left inside a solid (issue #309).
+  function spawnOnGround(world,p,eyeHeight,yAt,maxDistance=6,wide=30) {
+    return findSafeSpawn(world,p,eyeHeight,{y:yAt(p),yAt,maxDistance}) || findSafeSpawn(world,p,eyeHeight,{y:yAt(p),yAt,maxDistance:wide,step:.3});
   }
   // ---------- The jump (issue #144) ----------
   // A tap lifts the feet TAP m; holding the button for the first HOLD s lowers gravity to HOLD_G, so a full press peaks at APEX m.
@@ -1503,7 +1512,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     if (s2) return canStand(world,a,eyeHeight,s2.y) ? {x:a.x,z:a.z,y:s2.y,fall:false} : {...r,fall:false};
     return {x:a.x,z:a.z,y,fall:true};
   }
-  return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
+  return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,spawnOnGround,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
     groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
 });
 </script><script>/* Pure gamepad reading for the first-person walkthrough (PS4 DualShock 4 and
@@ -41123,6 +41132,11 @@ window.WATER={"attribution":"OpenStreetMap contributors (ODbL 1.0), Overpass API
         if (i === di) {const A = lerp(p, q, (L / 2 - 1.4) / L), B = lerp(p, q, (L / 2 + 1.4) / L), Ai = lerp(pi, qi, (L / 2 - 1.4) / L), Bi = lerp(pi, qi, (L / 2 + 1.4) / L);
           sh.quad(C.kontiOut, [A[0], Y + 3.3, A[1]], [B[0], Y + 3.3, B[1]], [B[0], Y + Hh + .4, B[1]], [A[0], Y + Hh + .4, A[1]]);sh.quad(C.inWall, [Ai[0], Y + 3.3, Ai[1]], [Bi[0], Y + 3.3, Bi[1]], [Bi[0], Y + Hh, Bi[1]], [Ai[0], Y + Hh, Ai[1]]);
           sh.quad(C.kontiOut, [A[0], lo - .3, A[1]], [B[0], lo - .3, B[1]], [B[0], Y - .02, B[1]], [A[0], Y - .02, A[1]]);
+          // the threshold across the wall's thickness (issue #309: the ground's cut edge showed there in 0.5 m pieces)
+          sh.quad(C.kontiOut, [A[0], Y - .02, A[1]], [B[0], Y - .02, B[1]], [Bi[0], Y - .02, Bi[1]], [Ai[0], Y - .02, Ai[1]]);
+          // and the opening's sides and top (the wall is 0.5 m thick: you looked into it)
+          sh.quad(C.kontiOut, [A[0], Y - .02, A[1]], [Ai[0], Y - .02, Ai[1]], [Ai[0], Y + 3.3, Ai[1]], [A[0], Y + 3.3, A[1]]);sh.quad(C.kontiOut, [B[0], Y - .02, B[1]], [Bi[0], Y - .02, Bi[1]], [Bi[0], Y + 3.3, Bi[1]], [B[0], Y + 3.3, B[1]]);
+          sh.quad(C.kontiOut, [A[0], Y + 3.3, A[1]], [B[0], Y + 3.3, B[1]], [Bi[0], Y + 3.3, Bi[1]], [Ai[0], Y + 3.3, Ai[1]]);
           solids.push(wallSolid(F, A[0], A[1], B[0], B[1], .5, Y + 3.3, Y + Hh + 1));}
       }
       const shapeOf = P => new T.Shape(P.map(([a, b]) => new T.Vector2(a, b)));
@@ -64789,8 +64803,11 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const stanceEye = s => s === 'prone' ? .32 : s === 'crouch' ? 1.05 : player.eye;
   const WALK_SPEED = 2.5, RUN_SPEED = 6.0;// issue #88 (5 Nov 2026): a walk and a clearly faster run (were 3.5 and 3.6)
   const stanceSpeed = () => player.stance === 'prone' ? .28 : player.stance === 'crouch' ? .55 : 1;
+  // A free place near p on the ground (or near height y when given): with no height given, each place tried is taken at its own
+  // ground, and if none is near, further out (issue #309: on a slope or deep in a building you were left inside it, unable to move).
+  function spawnNear(p, eye, y, maxDistance) {return y === undefined ? collision.spawnOnGround(walkWorld, p, eye, q => heightAt(q.x, q.z), maxDistance) : collision.findSafeSpawn(walkWorld, p, eye, {y, maxDistance});}
   function place(x, z, yaw, y) {
-    const sp = collision.findSafeSpawn(walkWorld, {x, z}, stanceEye('stand'), {y: y ?? heightAt(x, z), maxDistance: 6});
+    const sp = spawnNear({x, z}, stanceEye('stand'), y ?? undefined, 6);
     player.x = sp ? sp.x : x;player.z = sp ? sp.z : z;player.feet = sp ? sp.y : (y ?? heightAt(x, z));if (yaw !== undefined) player.yaw = yaw;player.pitch = 0;player.stance = 'stand';player.eyeNow = player.eye;player.jumpY = player.jumpV = 0;player.floating = false;player.air = null;
   }
   // The hostage mission starts from its own marker on the grass beside the entrance, so the street door is a normal door.
@@ -64813,7 +64830,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const skatepark = window.GameSkatepark && window.SkateTricks && window.RACES ? window.GameSkatepark.create({T, lib, scene, toWorld, toLocal: world.toLocal, heightAt, audio,
     store: localStorage, notice: (t, s) => notice(t, s), markBadge: id => markBadge(id), onFloors: iceFloors, onSolids: iceSolids, boardP: window.GamePennyboard && window.GamePennyboard.P}) : null;
   const penny = window.GamePennyboard ? (() => {
-    const safe = (x, z, y) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: y ?? heightAt(x, z), maxDistance: 3});
+    const safe = (x, z, y) => spawnNear({x, z}, player.eye, y ?? undefined, 3);
     const s = missionStart(), r = {x: Math.cos(s.yaw), z: -Math.sin(s.yaw)}, sch = world.toWorld(-904.5, 1760.5);
     // On the nearest path (asphalt) within reach, where there is one.
     const paved = (x, z, reach) => {for (let d = 0; d <= reach; d += .5) for (let i = 0, n = Math.max(1, Math.round(d * 8)); i < n; i++) {const a = i / n * 2 * Math.PI, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;if (world.surfaceAt(px, pz) === 'asphalt') return [px, pz];}return [x, z];};
@@ -65286,7 +65303,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     player.mode = 'foot';player.vehicle = null;player.seat = null;setClip(.05, 450);$('speedo').classList.remove('air');updateDynamic();
     // Out on your own side of the car (behind the driver: the left).
     const f = v.forward(), r = left ? {x: f.z, z: -f.x} : {x: -f.z, z: f.x}, d = (v.width || 1.8) / 2 + .7, p = v.aircraft ? {x: v.x + r.x * 1.8 - f.x * 1.8, z: v.z + r.z * 1.8 - f.z * 1.8} : {x: v.x + r.x * d, z: v.z + r.z * d};
-    const sp = collision.findSafeSpawn(walkWorld, p, player.eye, {y: heightAt(p.x, p.z), maxDistance: 6});if (sp) {player.x = sp.x;player.z = sp.z;player.feet = sp.y;}player.yaw = v.yaw;player.pitch = 0;
+    const sp = spawnNear(p, player.eye, undefined, 6);if (sp) {player.x = sp.x;player.z = sp.z;player.feet = sp.y;}player.yaw = v.yaw;player.pitch = 0;
   }
   // Firepit: throw logs, take a beer, sit on the benches.
   let beerT = 0;
@@ -65860,7 +65877,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function exitVehicle() {
     if (player.vehicle.rental) rentals.beforeExit(player.vehicle);// a city bike at a dock goes into a free slot
     const v = player.vehicle, i = vehicles.indexOf(v), p = v.exit();if (mp) mp.release(i, 'd', v.netGet());player.mode = 'foot';player.vehicle = null;setClip(.05, 450);$('speedo').classList.remove('air');updateDynamic();
-    const y = heightAt(p.x, p.z), sp = collision.findSafeSpawn(walkWorld, p, player.eye, {y, maxDistance: 5});
+    const sp = spawnNear(p, player.eye, undefined, 5);
     if (sp) {player.x = sp.x;player.z = sp.z;player.feet = sp.y;}player.yaw = v.yaw;player.pitch = 0;
     for (const [, w] of vehicleWorlds) collision.setDynamic(w, []);updateDynamic();
     if (v.rental) rentals.afterExit(v);

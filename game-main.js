@@ -621,8 +621,11 @@
   const stanceEye = s => s === 'prone' ? .32 : s === 'crouch' ? 1.05 : player.eye;
   const WALK_SPEED = 2.5, RUN_SPEED = 6.0;// issue #88 (5 Nov 2026): a walk and a clearly faster run (were 3.5 and 3.6)
   const stanceSpeed = () => player.stance === 'prone' ? .28 : player.stance === 'crouch' ? .55 : 1;
+  // A free place near p on the ground (or near height y when given): with no height given, each place tried is taken at its own
+  // ground, and if none is near, further out (issue #309: on a slope or deep in a building you were left inside it, unable to move).
+  function spawnNear(p, eye, y, maxDistance) {return y === undefined ? collision.spawnOnGround(walkWorld, p, eye, q => heightAt(q.x, q.z), maxDistance) : collision.findSafeSpawn(walkWorld, p, eye, {y, maxDistance});}
   function place(x, z, yaw, y) {
-    const sp = collision.findSafeSpawn(walkWorld, {x, z}, stanceEye('stand'), {y: y ?? heightAt(x, z), maxDistance: 6});
+    const sp = spawnNear({x, z}, stanceEye('stand'), y ?? undefined, 6);
     player.x = sp ? sp.x : x;player.z = sp ? sp.z : z;player.feet = sp ? sp.y : (y ?? heightAt(x, z));if (yaw !== undefined) player.yaw = yaw;player.pitch = 0;player.stance = 'stand';player.eyeNow = player.eye;player.jumpY = player.jumpV = 0;player.floating = false;player.air = null;
   }
   // The hostage mission starts from its own marker on the grass beside the entrance, so the street door is a normal door.
@@ -645,7 +648,7 @@
   const skatepark = window.GameSkatepark && window.SkateTricks && window.RACES ? window.GameSkatepark.create({T, lib, scene, toWorld, toLocal: world.toLocal, heightAt, audio,
     store: localStorage, notice: (t, s) => notice(t, s), markBadge: id => markBadge(id), onFloors: iceFloors, onSolids: iceSolids, boardP: window.GamePennyboard && window.GamePennyboard.P}) : null;
   const penny = window.GamePennyboard ? (() => {
-    const safe = (x, z, y) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: y ?? heightAt(x, z), maxDistance: 3});
+    const safe = (x, z, y) => spawnNear({x, z}, player.eye, y ?? undefined, 3);
     const s = missionStart(), r = {x: Math.cos(s.yaw), z: -Math.sin(s.yaw)}, sch = world.toWorld(-904.5, 1760.5);
     // On the nearest path (asphalt) within reach, where there is one.
     const paved = (x, z, reach) => {for (let d = 0; d <= reach; d += .5) for (let i = 0, n = Math.max(1, Math.round(d * 8)); i < n; i++) {const a = i / n * 2 * Math.PI, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;if (world.surfaceAt(px, pz) === 'asphalt') return [px, pz];}return [x, z];};
@@ -1118,7 +1121,7 @@
     player.mode = 'foot';player.vehicle = null;player.seat = null;setClip(.05, 450);$('speedo').classList.remove('air');updateDynamic();
     // Out on your own side of the car (behind the driver: the left).
     const f = v.forward(), r = left ? {x: f.z, z: -f.x} : {x: -f.z, z: f.x}, d = (v.width || 1.8) / 2 + .7, p = v.aircraft ? {x: v.x + r.x * 1.8 - f.x * 1.8, z: v.z + r.z * 1.8 - f.z * 1.8} : {x: v.x + r.x * d, z: v.z + r.z * d};
-    const sp = collision.findSafeSpawn(walkWorld, p, player.eye, {y: heightAt(p.x, p.z), maxDistance: 6});if (sp) {player.x = sp.x;player.z = sp.z;player.feet = sp.y;}player.yaw = v.yaw;player.pitch = 0;
+    const sp = spawnNear(p, player.eye, undefined, 6);if (sp) {player.x = sp.x;player.z = sp.z;player.feet = sp.y;}player.yaw = v.yaw;player.pitch = 0;
   }
   // Firepit: throw logs, take a beer, sit on the benches.
   let beerT = 0;
@@ -1692,7 +1695,7 @@
   function exitVehicle() {
     if (player.vehicle.rental) rentals.beforeExit(player.vehicle);// a city bike at a dock goes into a free slot
     const v = player.vehicle, i = vehicles.indexOf(v), p = v.exit();if (mp) mp.release(i, 'd', v.netGet());player.mode = 'foot';player.vehicle = null;setClip(.05, 450);$('speedo').classList.remove('air');updateDynamic();
-    const y = heightAt(p.x, p.z), sp = collision.findSafeSpawn(walkWorld, p, player.eye, {y, maxDistance: 5});
+    const sp = spawnNear(p, player.eye, undefined, 5);
     if (sp) {player.x = sp.x;player.z = sp.z;player.feet = sp.y;}player.yaw = v.yaw;player.pitch = 0;
     for (const [, w] of vehicleWorlds) collision.setDynamic(w, []);updateDynamic();
     if (v.rental) rentals.afterExit(v);

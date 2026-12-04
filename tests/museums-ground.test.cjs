@@ -126,6 +126,17 @@ test('Kon-Tiki: the floor is the ground at the door; inside the hall the game\'s
   assert.equal(terrain(dx, ds), height(dx, ds), 'outside the hall the ground is the street surface');
 });
 
+test('Kon-Tiki: the doorway has a threshold and sides across the wall’s thickness (issue #309: the ground’s cut edge showed in it)', () => {
+  const B = mu.test.build('kontiki');B.g.updateMatrixWorld(true);const ray = new T.Raycaster(), hits = (o, d) => {ray.set(new T.Vector3(...o), new T.Vector3(...d).normalize());ray.far = 6;return ray.intersectObject(B.g, true);};
+  for (const t of [.1, .25, .4]) {
+    const [x, s] = mu.test.door('kontiki', -t), h = hits([x, B.Y + 1, s], [0, -1, 0]);
+    assert.ok(h.length && Math.abs(h[0].point.y - B.Y) < .05, `${t} m in from the door's outer face: a threshold at the floor (${h.length ? h[0].point.y.toFixed(2) : 'nothing'}, floor ${B.Y.toFixed(2)})`);
+  }
+  // looking along the doorway's line from its middle, 1.5 m up: the opening's sides close the wall (1.4 m to each side)
+  const [x0, s0] = mu.test.door('kontiki', -.25), [x1, s1] = mu.test.door('kontiki', 1), n = [x1 - x0, s1 - s0], L = Math.hypot(...n), side = [-n[1] / L, n[0] / L];
+  for (const sg of [1, -1]) {const h = hits([x0, B.Y + 1.5, s0], [side[0] * sg, 0, side[1] * sg]);assert.ok(h.length && h[0].distance < 1.5, 'a side of the opening (' + (h.length ? h[0].distance.toFixed(2) + ' m' : 'none') + ')');}
+});
+
 test('Frammuseet: walk in from the street, buy a ticket, stamp the sledge, the polar bear and (up the stairs, on the deck) the wheel', () => {
   const F = mu.test.frames.fram, {B, wd} = walkWorld('fram', F.c[0], F.c[1], 120);
   // the floor never under the ground (Fram stands on flat ground: the floor is over it, a ramp up to the door)
