@@ -42,6 +42,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - With the money you earn you can buy a flat: in the stairwells round Haarklous plass or in one of 55 real buildings round the city and in the west (the map shows which are for sale). It is yours alone: nobody else can own it or unlock its door. Furnish it with pieces from a second-hand shop or IKEA, and keep your cars in a garage box off Trondheimsveien.
 - Choose Real conditions (in the start screen or the pause menu) and the game follows Oslo now: the real time, weather and season, with dark nights, lit windows and street lamps. Or choose the season, weather and time of day yourself. At Christmas there are lights in the streets and a Christmas market, and on rare clear nights you can see the northern lights.
 - In the flat in Rathkes gate 1C you can play records, watch TV from the sofa, move the chairs and turn on the lava lamp.
+- New to Oslo? Mia's story, A day in Oslo, takes you to the best places one short stop at a time (start it from the pause menu or the phone). There are also geocaches to find all over the map, and you can fly a paraglider from Grefsenkollen down to Storo.
 - Job boards round the city (posters and screens) offer fifteen odd jobs, from hunting rats by Akerselva with an air rifle or a shovel to selling hot dogs at Majorstuen.
 - Up to 12 players can play together in one lobby.
 - The game is one HTML file. A Cloudflare server connects the players and keeps the optional accounts.
