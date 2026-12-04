@@ -302,6 +302,63 @@
       });
       return buckets.size;
     }
+    // Memory (issue #242): once a still mesh's numbers are on the graphics card, three.js keeps the page's copy for nothing.
+    // freeAfterUpload(root) lets every mesh / points / line below root drop it right after its first upload (each attribute's
+    // array becomes an empty array of the same kind; `count` stays, so drawing is unchanged). Only for meshes that are never
+    // read again: no raycast, collision, merge, clone, change or second upload. Their bounds (camera and shadow culling) are
+    // worked out first. Returns root.
+    // three.js uploads a mesh only when it is first drawn (in view), so uploadStill (below) sends the ones still waiting.
+    function dropArray() {this.array = new this.array.constructor(0);}
+    const waiting = new Map();// geometry -> an object that draws it, until the first upload
+    function freeAfterUpload(root) {
+      if (!root || !root.traverse) return root;
+      root.traverse(o => {
+        const g = o.geometry;if (!g || !g.isBufferGeometry || o.isInstancedMesh || o.isSkinnedMesh) return;
+        if (!g.attributes.position || !g.attributes.position.array.length) return;
+        if (Object.values(g.attributes).some(a => a.usage !== T.StaticDrawUsage)) return;// (numbers refilled later stay)// (already dropped, or nothing to keep)
+        if (!g.boundingSphere) g.computeBoundingSphere();if (!g.boundingBox) g.computeBoundingBox();
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.isBufferAttribute) a.onUploadCallback = dropArray;
+        // (the bounds again from the final positions, in case they were changed after this call and before the upload)
+        g.attributes.position.onUploadCallback = function () {g.computeBoundingSphere();g.computeBoundingBox();dropArray.call(this);waiting.delete(g);};
+        waiting.set(g, o);
+      });
+      return root;
+    }
+    // uploadStill(renderer, roots): sends still meshes that wait for their first upload (out of view so far) to the graphics card
+    // now, so the page's copy goes: about maxMB at a time, drawn once into a 1 × 1 target with one plain material. Small steps:
+    // a big one (48 MB) made a frame slow enough that the game's clock (at most 50 ms a frame) fell behind for a moment.
+    // Meshes under a hidden group wait; meshes in none of the roots (scenes) leave the list (their copy still goes when they are
+    // first drawn). The game calls it every few frames; it does nothing once none wait.
+    let up = null, calls = 0;const stillStats = {runs: 0, ms: 0, maxMs: 0, meshes: 0};
+    function uploadStill(renderer, roots, maxMB = 12, every = 10) {
+      if (!waiting.size || !renderer || ++calls % every) return 0;
+      const t0 = performance.now();
+      const byRoot = new Map();let bytes = 0, n = 0;
+      for (const [g, o] of waiting) {
+        const P = g.attributes.position;if (!P || !P.array.length) {waiting.delete(g);continue;}
+        let r = o, shown = true;for (let p = o.parent; p; p = p.parent) {if (!p.visible) shown = false;r = p;}
+        if (!roots.includes(r)) {waiting.delete(g);continue;}// (not in a scene now: its copy still goes when it is first drawn)
+        if (!shown) continue;
+        if (!byRoot.has(r)) byRoot.set(r, []);byRoot.get(r).push(o);n++;
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array) bytes += a.array.byteLength;
+        if (bytes > maxMB * 1048576) break;
+      }
+      if (!n) return 0;
+      if (!up) {up = {target: new T.WebGLRenderTarget(1, 1), mat: new T.MeshBasicMaterial(), cam: new T.PerspectiveCamera()};up.cam.layers.set(31);}
+      const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
+      for (const [r, list] of byRoot) {
+        // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
+        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
+        const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
+        for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
+        r.overrideMaterial = up.mat;
+        try {renderer.render(r, up.cam);} finally {r.overrideMaterial = over;for (const [o, v, f, m] of saved) {o.visible = v;o.frustumCulled = f;o.layers.mask = m;}}
+      }
+      renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate = auto;renderer.shadowMap.needsUpdate = need;
+      const ms = performance.now() - t0;stillStats.runs++;stillStats.ms += ms;stillStats.maxMs = Math.max(stillStats.maxMs, ms);stillStats.meshes += n;
+      return n;
+    }
 
     // ---------- Environment ----------
     // A soft daylit room: bright sky-coloured panels above and to one side, warm floor bounce.
@@ -317,7 +374,7 @@
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, rand, skipRand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
   }
   return {create};
 });

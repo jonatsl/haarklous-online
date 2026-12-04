@@ -2517,6 +2517,63 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       });
       return buckets.size;
     }
+    // Memory (issue #242): once a still mesh's numbers are on the graphics card, three.js keeps the page's copy for nothing.
+    // freeAfterUpload(root) lets every mesh / points / line below root drop it right after its first upload (each attribute's
+    // array becomes an empty array of the same kind; `count` stays, so drawing is unchanged). Only for meshes that are never
+    // read again: no raycast, collision, merge, clone, change or second upload. Their bounds (camera and shadow culling) are
+    // worked out first. Returns root.
+    // three.js uploads a mesh only when it is first drawn (in view), so uploadStill (below) sends the ones still waiting.
+    function dropArray() {this.array = new this.array.constructor(0);}
+    const waiting = new Map();// geometry -> an object that draws it, until the first upload
+    function freeAfterUpload(root) {
+      if (!root || !root.traverse) return root;
+      root.traverse(o => {
+        const g = o.geometry;if (!g || !g.isBufferGeometry || o.isInstancedMesh || o.isSkinnedMesh) return;
+        if (!g.attributes.position || !g.attributes.position.array.length) return;
+        if (Object.values(g.attributes).some(a => a.usage !== T.StaticDrawUsage)) return;// (numbers refilled later stay)// (already dropped, or nothing to keep)
+        if (!g.boundingSphere) g.computeBoundingSphere();if (!g.boundingBox) g.computeBoundingBox();
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.isBufferAttribute) a.onUploadCallback = dropArray;
+        // (the bounds again from the final positions, in case they were changed after this call and before the upload)
+        g.attributes.position.onUploadCallback = function () {g.computeBoundingSphere();g.computeBoundingBox();dropArray.call(this);waiting.delete(g);};
+        waiting.set(g, o);
+      });
+      return root;
+    }
+    // uploadStill(renderer, roots): sends still meshes that wait for their first upload (out of view so far) to the graphics card
+    // now, so the page's copy goes: about maxMB at a time, drawn once into a 1 × 1 target with one plain material. Small steps:
+    // a big one (48 MB) made a frame slow enough that the game's clock (at most 50 ms a frame) fell behind for a moment.
+    // Meshes under a hidden group wait; meshes in none of the roots (scenes) leave the list (their copy still goes when they are
+    // first drawn). The game calls it every few frames; it does nothing once none wait.
+    let up = null, calls = 0;const stillStats = {runs: 0, ms: 0, maxMs: 0, meshes: 0};
+    function uploadStill(renderer, roots, maxMB = 12, every = 10) {
+      if (!waiting.size || !renderer || ++calls % every) return 0;
+      const t0 = performance.now();
+      const byRoot = new Map();let bytes = 0, n = 0;
+      for (const [g, o] of waiting) {
+        const P = g.attributes.position;if (!P || !P.array.length) {waiting.delete(g);continue;}
+        let r = o, shown = true;for (let p = o.parent; p; p = p.parent) {if (!p.visible) shown = false;r = p;}
+        if (!roots.includes(r)) {waiting.delete(g);continue;}// (not in a scene now: its copy still goes when it is first drawn)
+        if (!shown) continue;
+        if (!byRoot.has(r)) byRoot.set(r, []);byRoot.get(r).push(o);n++;
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array) bytes += a.array.byteLength;
+        if (bytes > maxMB * 1048576) break;
+      }
+      if (!n) return 0;
+      if (!up) {up = {target: new T.WebGLRenderTarget(1, 1), mat: new T.MeshBasicMaterial(), cam: new T.PerspectiveCamera()};up.cam.layers.set(31);}
+      const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
+      for (const [r, list] of byRoot) {
+        // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
+        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
+        const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
+        for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
+        r.overrideMaterial = up.mat;
+        try {renderer.render(r, up.cam);} finally {r.overrideMaterial = over;for (const [o, v, f, m] of saved) {o.visible = v;o.frustumCulled = f;o.layers.mask = m;}}
+      }
+      renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate = auto;renderer.shadowMap.needsUpdate = need;
+      const ms = performance.now() - t0;stillStats.runs++;stillStats.ms += ms;stillStats.maxMs = Math.max(stillStats.maxMs, ms);stillStats.meshes += n;
+      return n;
+    }
 
     // ---------- Environment ----------
     // A soft daylit room: bright sky-coloured panels above and to one side, warm floor bounce.
@@ -2532,7 +2589,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, rand, skipRand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
   }
   return {create};
 });
@@ -6707,10 +6764,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           K.farBuilding(farSet, ring, b.hip, look, bottom, top, tint);
           if (b.cut && Number.isFinite(b.cut.fillY)) {b.city = {look, tint, seed: hs};fills.push([b, b.cut.P0, b.cut.P1, b.cut.fillY]);}// the wall above a place's front
         }
-        const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;}
+        const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;if (K.still) K.still(m);}
         yield 'buildings';
       }
-      {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) m.name = 'Buildings (west far)';}
+      {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) {m.name = 'Buildings (west far)';if (K.still) K.still(m);}}
       if (fills.length && K.facadeFills) {const m = K.facadeFills(fills);if (m) {m.removeFromParent();group.add(m);}}
       yield 'meshes';
       // Trees (tree-models.js, issue #229): impostors near and far; the full models round the camera come from the tile's tree
@@ -8159,6 +8216,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const ground = data.ground, theta = data.geo.theta, cT = Math.cos(theta), sT = Math.sin(theta);
     const geoFrame = parent => {const g = new T.Group();g.rotation.y = theta;g.position.set(data.geo.x, 0, data.geo.z);parent.add(g);return g;};
     const geoNear = geoFrame(near), geoFar = geoFrame(far);
+    // Memory (issue #242): still meshes nobody reads again drop the page's copy of their numbers once on the graphics card.
+    const still = m => (m && lib && lib.freeAfterUpload ? lib.freeAfterUpload(m) : m);
     const toWorld = (x, s) => ({x: x * cT + s * sT + data.geo.x, z: -x * sT + s * cT + data.geo.z});
     const toLocal = (x, z) => {const dx = x - data.geo.x, dz = z - data.geo.z;return {x: dx * cT - dz * sT, s: dx * sT + dz * cT};};
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
@@ -8203,7 +8262,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const passTopOf = (b, top) => {let f = -Infinity;for (const P of b.passages) f = Math.max(f, BP.height(P, yLocal).floor);return Math.min(f + BP.CLEAR, top - 1);};
     // The road bridges' decks, floors and solids (road-bridges.js); heightWorld stays the ground (under the decks).
     const bridges = W.RoadBridges && streets.decks.length ? W.RoadBridges.create({T, streets, ground, toWorld, toLocal}) : null;
-    if (bridges) for (const m of bridges.meshes) geoNear.add(m);
+    if (bridges) for (const m of bridges.meshes) geoNear.add(still(m));
     // A building's walls reach 0.6 m below the lowest real ground at its corners, and another STREET_DROP further (out of sight
     // under the ground), because a street eased below the real ground may lower the ground at a facade by up to ~1.6 m.
     const STREET_DROP = 1.6, lowestAlong = ring => {let m = Infinity;for (const p of ring) m = Math.min(m, naturalLocal(p[0], p[1]));return m - STREET_DROP;};
@@ -8213,7 +8272,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       for (let k = 0; k < n; k++) {t.pos[k * 3 + 1] += ground;const q = uvOf(t.pos[k * 3], t.pos[k * 3 + 2]);uv[k * 2] = q[0];uv[k * 2 + 1] = q[1];}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(t.pos, 3));g.setAttribute('normal', new T.BufferAttribute(t.nor, 3));
       g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setAttribute('aStreet', new T.BufferAttribute(t.street, 4));g.setIndex(new T.BufferAttribute(t.index, 1));g.computeBoundingSphere();
-      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;return m;
+      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;return still(m);
     }
     // Ground tiles are cut from the street surface when the camera first comes near (update(): the ones within 60 m at once, then
     // the nearest missing one within GROUND_REACH, one a frame), not all at the start. buildGround(x, s, r) forces them.
@@ -8258,7 +8317,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setIndex(index);g.computeVertexNormals();
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});if (detail) city.ground(mat);else mat.userData.farGround = true;// (far: streets dark in the snow, issue #228)
-      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);return {mesh: m, tex};
+      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);
+      still(m);// (game-kayak.js sinks its corners under the river at the start, before the first upload)
+      return {mesh: m, tex};
     }
 
     // ---------- Map painting (offline ground texture) and surface classes ----------
@@ -8512,7 +8573,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (!b.pos.length) return null;
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));
       g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));if (b.col.length) g.setAttribute('color', new T.Float32BufferAttribute(b.col, 3));
-      if (b.cell && b.cell.length) {g.setAttribute('aCell', new T.Float32BufferAttribute(b.cell, 3));g.setAttribute('aTint', new T.Float32BufferAttribute(b.tint, 3));}g.setIndex(b.index);g.computeBoundingSphere();return g;
+      if (b.cell && b.cell.length) {g.setAttribute('aCell', new T.Float32BufferAttribute(b.cell, 3));g.setAttribute('aTint', new T.Float32BufferAttribute(b.tint, 3));}g.setIndex(b.index);g.computeBoundingSphere();
+      // The lists go now (issue #242): the district patches' builders stayed reachable from closures made in the same scope
+      // (the ground tiles' build functions), about 300 MB of plain number arrays kept for nothing. A builder is used once.
+      b.pos = b.nor = b.uv = b.col = b.cell = b.tint = b.index = null;
+      return g;
     }
     function quad(b, a, c, y0, y1, u0, u1, v0, v1, color) {
       const dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len, base = b.pos.length / 3;
@@ -8669,8 +8734,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const facadeMat = lib.facade(), plinthMat = lib.plinth(), roofMat = lib.roof();roofMat.side = T.DoubleSide;
     const add = (parent, geometry, material, shadows = true) => {if (!geometry) return null;const m = new T.Mesh(geometry, material);m.castShadow = m.receiveShadow = shadows;parent.add(m);return m;};
     // Near buildings stay in 270 m tiles (not merged together) so the camera and the sun's shadow pass skip tiles out of view.
-    for (const set of nearCells.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (tile)';m.userData.noMerge = true;}}
-    {const m = add(geoFar, finish(farSet), farMat, false);if (m) m.name = 'Buildings (far)';}
+    for (const set of nearCells.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (tile)';m.userData.noMerge = true;still(m);}}
+    {const m = add(geoFar, finish(farSet), farMat, false);if (m) {m.name = 'Buildings (far)';still(m);}}
+    nearCells.clear();
     const ownGroup = new T.Group();ownGroup.name = 'Haarklous plass 17 (own building)';near.add(ownGroup);
     add(ownGroup, finish(ownSet.facade), facadeMat);add(ownGroup, finish(ownSet.plinth), plinthMat);add(ownGroup, finish(ownSet.roof), roofMat);
 
@@ -8962,7 +9028,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (!index.length) return null;
       if (near) return streetMesh({pos: new Float32Array(pos), nor: new Float32Array(nor), street: new Float32Array(street), index: pos.length / 3 > 65535 ? new Uint32Array(index) : new Uint16Array(index)}, material, name, (x, s) => [(x - d.x0) / (d.x1 - d.x0), 1 - (s - d.s0) / (d.s1 - d.s0)]);
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(index);g.computeBoundingSphere();
-      const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return m;
+      const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return still(m);
     }
     const patchMats = {water: new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})};// always in front of the sea-level ground under it
     patchMats.water.userData.noSnow = true;// (issue #191: water takes no snow)
@@ -9017,8 +9083,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         cityWalls(set, ring, look, bottom, g0, top, tint, seed, cut);cityRoof(set, ring, b.hip, top, look, seed);
         farBuilding(f, ring, b.style === 'house' ? b.hip : null, look, bottom, top, tint, cut);// villas keep their roofs far away (seen from Grefsenkollen, issue #189)
       });
-      for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;}}
-      for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) m.name = 'Buildings (district far)';}
+      for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;still(m);}}
+      for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) {m.name = 'Buildings (district far)';still(m);}}
+      nearTiles.clear();farTiles.clear();
       // Trees: impostors in the near pass (400 m tiles), in the far pass 800 m tiles shown only within FAR_TREE_REACH of the camera.
       const mix = /grefsen|holmenkoll|kjels|nordberg|tåsen|taasen|vinderen|slemdal|sogn|villa/i.test(d.name || '') ? 'villa' : 'city';
       const recs = d.trees.map(t => treeRec(t, mix)), farTreeTiles = new Map();
@@ -9050,7 +9117,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (W.NwView && W.NW_VIEW && FL) nwView = W.NwView.create({T, d: W.NwView.decode(W.NW_VIEW), paintSteps: paintPatchSteps, groundY: apronY, landU: nwU, parent: geoFar});
       westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
-        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
+        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, still, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
         plantTrees: (near, far, list, yAt, chunk) => plantTrees(near, far, list.map(t => treeRec(t, 'city', yAt)), chunk, 'Trees (west)'), treeField,
         waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
@@ -9245,7 +9312,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const mat = fenceMat;
       let pos = [], nor = [], uv = [], idx = [];
       const flush = () => {
-        if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(m);}
+        if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(still(m));}
         pos = [];nor = [];uv = [];idx = [];
       };
       // A beam from p to q (local x, y, s) with a w × h cross-section; `side` is the horizontal direction across it.
@@ -16831,6 +16898,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
 
   function create({T, lib, world, audio, avatars, root: hudRoot, data, now = () => performance.now() / 1000, hooks = {}}) {
     const group = new T.Group();group.name = 'Minigolf';
+    const still = m => (lib && lib.freeAfterUpload ? lib.freeAfterUpload(m) : m);// (the courses are still: issue #242)
     const floors = [], obstacles = [], hitboxes = [], courses = [], dynamic = [];
     const H = (x, z) => world.heightWorld(x, z);
     if (typeof document !== 'undefined' && !document.getElementById('golfStyle')) {const s = document.createElement('style');s.id = 'golfStyle';s.textContent = STYLE;document.head.append(s);}
@@ -16971,7 +17039,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
       felt: {plinth: 0x4a3322, rail: 0x8a5a33, block: 0xc77b2d, mill: 0xf3efe2, pyramid: 0x3d6b8f, loop: 0x7a3f9a, post: 0x4a3322, railH: .09}
     };
     function finishCourse(C, G, Gm, Gd, Gg, Gn) {
-      for (const [b, m] of [[G, vc], [Gm, vcMetal], [Gd, decal], [Gg, glow], [Gw, water], [Gn, numMat]]) {const mesh = b.mesh(m, `Minigolf ${C.data.short}`);if (mesh) {if (b === Gd || b === Gg || b === Gw || b === Gn) mesh.castShadow = false;C.group.add(mesh);}}
+      for (const [b, m] of [[G, vc], [Gm, vcMetal], [Gd, decal], [Gg, glow], [Gw, water], [Gn, numMat]]) {const mesh = b.mesh(m, `Minigolf ${C.data.short}`);if (mesh) {if (b === Gd || b === Gg || b === Gw || b === Gn) mesh.castShadow = false;C.group.add(still(mesh));}}
     }
     function lanesFor(C, list, frame) {
       const G = geoBuilder(T), Gm = geoBuilder(T), Gd = geoBuilder(T), Gg = geoBuilder(T, 1), Gn = geoBuilder(T, 1);Gw = geoBuilder(T);
@@ -17051,7 +17119,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
         C.ticketAt = {x: p.x + dx * .7, z: p.z + dz * .7, y};
         const hb = new T.Mesh(new T.BoxGeometry(1.3, 1.6, 1.0), new T.MeshBasicMaterial({visible: false}));hb.position.set(p.x - G0.x, y + .9 - G0.y, p.z - G0.z);hb.userData = {golfTicket: C, noMerge: true};C.group.add(hb);hitboxes.push(hb);
       }
-      for (const [b, m] of [[G, vc], [Gm, vcMetal]]) {const mesh = b.mesh(m, `Minigolf ${d.short} park`);if (mesh) C.group.add(mesh);}
+      for (const [b, m] of [[G, vc], [Gm, vcMetal]]) {const mesh = b.mesh(m, `Minigolf ${d.short} park`);if (mesh) C.group.add(still(mesh));}
     }
 
     // ---------- Oslo Camping: the bar in Fredshuset, Møllergata 12 ----------
@@ -19972,7 +20040,8 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
         g.setIndex(idx);
         const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
         tile = tiles[tj * F.tilesX + ti] = {mesh: m, g, cw, ch, i0, j0};
-      }
+        if (lib.freeAfterUpload) lib.freeAfterUpload(m);// (issue #242: the page's copy goes once on the graphics card; made again below when dug)
+      } else for (const a of Object.values(tile.g.attributes)) if (!a.array.length) a.array = new Float32Array(a.count * a.itemSize);
       const P = tile.g.attributes.position.array, N = tile.g.attributes.normal.array, C = tile.g.attributes.color.array, U = tile.g.attributes.uv.array, H = F.H;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const k = j * F.nx + i, o = (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
@@ -33098,6 +33167,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const handRacket = av => {if (!av) return null;const r = racketGeo.clone();r.position.set(0, -.33, -.05);r.rotation.set(-1.4, 0, 0);av.joints.R.el.add(r);return r;};
     for (const av of [npc, me]) if (av) {av.group.visible = false;av.group.userData.noMerge = true;group.add(av.group);handRacket(av);}
     if (lib.mergeStatic) lib.mergeStatic(hall, o => !!o.userData.noMerge);
+    if (lib.freeAfterUpload) hall.traverse(o => {if (o.userData.merged) lib.freeAfterUpload(o);});// (still: the page's copy goes, issue #242)
     group.updateMatrixWorld(true);
 
     // ---------------- Play ----------------
@@ -47622,6 +47692,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
     if (sun.shadow.camera.right !== reach) {Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: indoor ? 100 : 240});sun.shadow.camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
+    if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
@@ -47949,8 +48020,11 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
   lightPatch();
   Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
+  // Memory (issue #242): the night light fields made so far are still; their numbers leave the page once on the graphics card.
+  if (nightLights && lib.freeAfterUpload) for (const f of nightLights.fields) lib.freeAfterUpload(f);
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
   Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();
