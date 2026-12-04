@@ -380,6 +380,7 @@
       for (const st of stations) {
         if (st.k !== 'q' || !st.built || (S0 && S0.st === st)) continue;
         const t0 = Math.floor(t / PERIOD) * PERIOD, ph = PG.phaseAt(t, t0);
+        if ((ph.phase === 'answer' || ph.phase === 'reveal') && st.built.drawn === `${ph.q}${ph.phase}`) continue;
         if (ph.phase === 'answer' || ph.phase === 'reveal') {const R = PG.round(PG.seedOf(o.lobby ? o.lobby() : 'solo', st.P.id, t0), Q);drawScreen(st, ph, Q[R[ph.q].i], R[ph.q].order);}
         else drawScreen(st, {phase: 'wait', left: PERIOD - t % PERIOD}, null, null);
       }
@@ -412,7 +413,10 @@
     };
     game.test = {get S() {return S0;}, stations, save: () => save, station: (place, k) => stations.find(s => s.P.name.includes(place) && s.k === k), start: st => {pending = st;if (o.play) o.play(game);},
       darts: (x, y) => {if (S0 && S0.kind === 'd') landed(S0, {x, y});}, bowl: p => {const S = S0, st = S.st, sim = PG.simBowl({...p, standing: S.standing, len: st.len});st.built.anim = {sim, t: 0, standing: S.standing & ~sim.down, mine: true};S.last = [p.x0, p.aim, p.speed, p.spin || 0, S.standing].join(',');S.seq++;return sim;},
-      quizClock: t0 => {if (S0 && S0.kind === 'q') {S0.t0 = t0;quizRound(S0);}}};
+      slide: th => {const S = S0, b = S.st.built;if (S.inRound === 0) S.list = [];const sim = PG.simShuffle(S.list, {p: 0, ...th});b.anim = {sim, t: 0};S.thrown++;S.inRound++;return sim;},
+      answer: k => {if (!S0 || S0.kind !== 'q') return null;const ph = PG.phaseAt(nowS(), S0.t0);if (ph.phase !== 'answer') return ph;S0.answers = S0.answers.slice(0, ph.q) + k + S0.answers.slice(ph.q + 1);return {q: ph.q, right: S0.R[ph.q].right, chose: k};},
+      now: nowS,
+      quizClock: (t0, keep) => {if (S0 && S0.kind === 'q') {S0.t0 = t0;if (!keep) quizRound(S0);}}};
     return game;
   }
   return {create};

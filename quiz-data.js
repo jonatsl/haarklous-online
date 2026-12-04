@@ -23,7 +23,7 @@ On which peninsula are the Kon-Tiki, Fram and Folk museums?|Bygdøy|Nesodden|Sna
 Whose raft can you see in the Kon-Tiki Museum?|Thor Heyerdahl's|Fridtjof Nansen's|Roald Amundsen's|Leif Erikson's|p
 Which polar ship has its own museum on Bygdøy?|Fram|Titanic|Endurance|Vasa|p
 Which old stave church was moved to the Norwegian Folk Museum on Bygdøy?|Gol stave church|Urnes stave church|Heddal stave church|Borgund stave church|h
-Which of these Viking ships was found in Norway and shown on Bygdøy?|Oseberg|Vasa|Mary Rose|Skuldelev|h
+Which of these Viking ships was dug up in Norway and is kept on Bygdøy?|Oseberg|Vasa|Mary Rose|Skuldelev|h
 Which explorer was the first to reach the South Pole, in 1911?|Roald Amundsen|Fridtjof Nansen|Robert Scott|Thor Heyerdahl|h
 Who led the first crossing of Greenland on skis, in 1888?|Fridtjof Nansen|Roald Amundsen|Thor Heyerdahl|Carsten Borchgrevink|h
 Which river has the waterfalls Nedre Foss and Øvre Foss?|Akerselva|Alna|Lysakerelva|Glomma|p
@@ -79,7 +79,7 @@ How many times did Grete Waitz win the New York City Marathon?|9|3|5|12|s
 What is the big youth football tournament at Ekebergsletta each summer called?|Norway Cup|Oslo Open|Dana Cup|Gothia Cup|s
 In which arena does Vålerenga's ice hockey team play?|Jordal Amfi|Ullevaal stadion|Bislett stadion|Intility Arena|s
 Which Oslo stadium has a speed skating track on outdoor ice in winter?|Frogner stadion|Ullevaal stadion|Intility Arena|Jordal Amfi|s
-Which sport is played on Bergbanen and Gressbanen in winter?|Bandy|Curling|Ice dancing|Biathlon|s
+Which Oslo football club has the nickname Bohemene?|Vålerenga|Lyn|Skeid|Frigg|s
 How far is a full marathon, like the one in Oslo?|42.195 km|21.1 km|30 km|50 km|s
 How many players does each team have on the pitch in a normal football match?|11|7|9|13|s
 How high above the floor is a basketball hoop?|3.05 m|2.75 m|3.35 m|2.45 m|s
@@ -127,7 +127,7 @@ In the game, at which square is your flat?|Haarklous plass|Olaf Ryes plass|Schou
 In the game, in which part of Oslo is your home?|Torshov|Frogner|Holmenkollen|Bygdøy|g
 In the game, where do you play table tennis against Ola?|Schous plass|Birkelunden|Olaf Ryes plass|Torshovparken|g
 In the game, which two halls have badminton?|Grefsenhallen and Hovseterhallen|Jordal and Grünerhallen|Lorenhallen and Valle Hovin|Bislett and Ullevaal|g
-In the game, which disc golf park is east of Torshov?|Muselunden|Ekebergparken|Frognerparken|Sofienbergparken|g
+In the game, which two parks have disc golf?|Torshovdalen and Muselunden|Frognerparken and Slottsparken|Tøyenparken and Sofienbergparken|Birkelunden and Olaf Ryes plass|g
 In the game, which ice rinks have hockey goals?|Frogner, Voldsløkka and Jar|Spikersuppa and Tøyen|Storo and Tøyen|Only Spikersuppa|g
 In the game, where does the hostage rescue mission start?|Haarklous plass 17A|Oslo S|Akershus festning|Grefsenkollen|g
 In the game, how much does the machine pay for an empty bottle?|2 kr|1 kr|5 kr|10 kr|g
