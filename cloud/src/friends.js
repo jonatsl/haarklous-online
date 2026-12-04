@@ -18,6 +18,7 @@ import {sessionUser} from './auth.js';
 import {CODE, ONLINE_MS, SCHEMA, createFriends} from './friends-rules.js';
 import {FEED, FEED_SCHEMA, createFeed} from './feed-rules.js';
 import {FACE, FACE_SCHEMA, createFaces} from './face-rules.js';
+import {PHONE, PHONE_SCHEMA, createPhone} from './phone-rules.js';
 
 export async function handleFriends(request, env, ctx) {
   if (!env.FRIENDS) return Response.json({error: 'Friends are not set up on this server'}, {status: 503});
@@ -74,15 +75,43 @@ export async function handleFace(request, env, ctx) {
   return obj().fetch(inner);
 }
 
-const OPS = new Set(['add', 'accept', 'decline', 'cancel', 'remove', 'invite', 'join', 'reply', 'joinable', 'state', 'lobby']);
+// The phone (issue #247): the photo of the week and the lobby album, stored in this object's database (phone-rules.js).
+//   GET /api/week                 this week's entries, your vote, last week's winner, an unclaimed prize        (logged in)
+//   POST /api/week/vote {id}      your one vote this week (moving it is allowed)                              (logged in, own origin)
+//   POST /api/week/enter {id}     enter your own post with a picture, posted this week                       (logged in, own origin)
+//   POST /api/week/claim          the prize of a won week, once: {wins: [{week, votes, kr}]}                  (logged in, own origin)
+//   POST /api/week/report {id, why}                                                                           (logged in, own origin)
+//   GET /api/album?before=<id>    the album of the lobby your game is in now                                  (logged in)
+//   POST /api/album               add a picture: the JPEG's bytes as the body, the caption in X-Text (URI-encoded)
+//   GET /api/album/img/<id>       a picture (members of its lobby and its poster)
+//   DELETE /api/album/<id>        your own picture
+//   POST /api/album/<id>/report {why}
+// Messages between friends ride on the friends WebSocket: {t: 'dm', id, text} · {t: 'dms', id, before} (see webSocketMessage).
+export async function handlePhone(request, env, ctx) {
+  const json = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
+  if (!env.FRIENDS) return json({error: 'The phone is not set up on this server'}, 503);
+  const url = new URL(request.url), origin = request.headers.get('Origin');
+  if (!/^\/api\/(week(\/(vote|enter|claim|report))?|album(\/(img\/)?\d+(\/report)?)?)$/.test(url.pathname)) return json({error: 'Not found'}, 404);
+  if (request.method !== 'GET' && origin && origin !== url.origin) return json({error: 'Wrong origin'}, 403);
+  let user = null;try {user = await sessionUser(request, env, ctx);} catch {return json({error: 'The account server did not answer'}, 503);}
+  if (!user) return json({ok: false, why: 'Log in to share pictures.'}, 401);
+  const len = Number(request.headers.get('Content-Length') || 0);if (len > PHONE.albumBytes + 2000) return json({ok: false, why: 'The picture is too large.'}, 413);
+  let body;
+  if (request.method === 'POST') {const buf = await request.arrayBuffer();if (buf.byteLength > PHONE.albumBytes + 2000) return json({ok: false, why: 'The picture is too large.'}, 413);body = buf;}
+  const headers = {'X-Uid': String(user.id), 'X-Name': encodeURIComponent(user.name || '')}, text = request.headers.get('X-Text');if (text) headers['X-Text'] = text.slice(0, 1200);
+  return env.FRIENDS.get(env.FRIENDS.idFromName('world')).fetch(new Request('https://friends' + url.pathname.replace(/^\/api/, '') + url.search, {method: request.method, headers, body}));
+}
+
+const OPS = new Set(['add', 'accept', 'decline', 'cancel', 'remove', 'invite', 'join', 'reply', 'joinable', 'state', 'lobby', 'dm', 'dms']);
 
 export class Friends {
   constructor(ctx) {
     this.ctx = ctx;const sql = ctx.storage.sql;
-    for (const s of [...SCHEMA, ...FEED_SCHEMA, ...FACE_SCHEMA]) sql.exec(s);
+    for (const s of [...SCHEMA, ...FEED_SCHEMA, ...FACE_SCHEMA, ...PHONE_SCHEMA]) sql.exec(s);
     this.core = createFriends({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}}, {presence: uid => this.presence(uid)});
     this.feed = createFeed({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}});
     this.faces = createFaces({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}}, {rand: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32});
+    this.phone = createPhone({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}}, {lobbyOf: uid => (this.presence(uid) || {}).lobby || null});
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.rate = new Map();
   }
@@ -110,11 +139,13 @@ export class Friends {
     const name = decodeURIComponent(request.headers.get('X-Name') || ''), wasOnline = this.sockets(uid).length > 0;
     if (new URL(request.url).pathname.startsWith('/feed')) return this.feedFetch(request, uid, name);
     if (new URL(request.url).pathname.startsWith('/face')) return this.faceFetch(request, uid, name);
+    if (/^\/(week|album)/.test(new URL(request.url).pathname)) return this.phoneFetch(request, uid, name);
     const [client, ws] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(ws, [uid]);
     ws.serializeAttachment({uid, at: Date.now(), lobby: null, n: 0, max: 12, la: 0});
     const reg = this.core.register(uid, name);
     ws.send(JSON.stringify(this.core.state(uid)));
+    ws.send(JSON.stringify({t: 'dmu', unread: this.phone.dmUnread(uid)}));
     const friends = this.core.onlineFriends(uid).filter(id => id !== uid);
     this.apply({changed: wasOnline ? reg.changed.filter(id => id !== uid) : [...reg.changed.filter(id => id !== uid), ...friends]});
     // "Kari is online" – not for a quick reconnect or a second game on the same account.
@@ -135,9 +166,11 @@ export class Friends {
       let img = null;if (typeof b.img === 'string' && b.img) {try {img = Uint8Array.from(atob(b.img.replace(/^data:image\/jpeg;base64,/, '')), c => c.charCodeAt(0));} catch {return json({ok: false, why: 'The picture could not be read.'}, 400);}}
       const r = F.post(uid, b.text, img);
       if (r.ok) {const me = this.core.user(uid);for (const id of r.to) this.sendTo(id, {t: 'toast', kind: 'post', from: {id: uid, name: me.name, tag: me.tag}});}
-      return json({ok: r.ok, why: r.why, id: r.id}, r.ok ? 200 : 400);
+      // The phone (issue #247): "enter the photo of the week" while posting.
+      const week = r.ok && b.week ? this.phone.enter(uid, r.id) : undefined;
+      return json({ok: r.ok, why: r.why, id: r.id, week}, r.ok ? 200 : 400);
     }
-    if (m && m[1] && method === 'GET') {const bytes = F.image(uid, m[2]);return bytes ? new Response(bytes, {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400'}}) : new Response('Not found', {status: 404});}
+    if (m && m[1] && method === 'GET') {const bytes = F.image(uid, m[2]) || this.phone.publicImage(m[2]);return bytes ? new Response(bytes, {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400'}}) : new Response('Not found', {status: 404});}
     if (m && !m[1] && !m[3] && method === 'DELETE') {const r = F.remove(uid, m[2]);return json(r, r.ok ? 200 : 403);}
     if (m && m[3] && method === 'POST') {let b = {};try {b = JSON.parse(await request.text()) || {};} catch {}const r = F.like(uid, m[2], !!b.on);return json(r, r.ok ? 200 : 404);}
     return json({error: 'Not found'}, 404);
@@ -165,6 +198,41 @@ export class Friends {
     return json({error: 'Not found'}, 404);
   }
 
+  // The phone (see handlePhone).
+  async phoneFetch(request, uid, name) {
+    const json = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
+    const path = new URL(request.url).pathname, url = new URL(request.url), method = request.method, P = this.phone;
+    if (!this.core.user(uid)) this.core.register(uid, name);
+    const body = async () => {try {return JSON.parse(await request.text()) || {};} catch {return {};}};
+    const done = r => json(r, r.ok === false ? 400 : 200);
+    if (path === '/week' && method === 'GET') return json({...P.week(uid), limits: {entries: PHONE.entries, prize: PHONE.prize}});
+    if (path === '/week/vote' && method === 'POST') return done(P.vote(uid, (await body()).id));
+    if (path === '/week/enter' && method === 'POST') return done(P.enter(uid, (await body()).id));
+    if (path === '/week/claim' && method === 'POST') return done(P.claim(uid));
+    if (path === '/week/report' && method === 'POST') {const b = await body();return done(P.report(uid, 'week', b.id, b.why));}
+    if (path === '/album' && method === 'GET') return json({...P.album(uid, {before: Number(url.searchParams.get('before')) || 0}), limits: {bytes: PHONE.albumBytes, side: PHONE.albumSide, perDay: PHONE.albumPerDay, days: PHONE.albumDays}});
+    if (path === '/album' && method === 'POST') {
+      let text = '';try {text = decodeURIComponent(request.headers.get('X-Text') || '');} catch {}
+      return done(P.albumAdd(uid, new Uint8Array(await request.arrayBuffer()), text));
+    }
+    const m = path.match(/^\/album\/(img\/)?(\d+)(\/report)?$/);
+    if (m && m[1] && method === 'GET') {const bytes = P.albumImage(uid, m[2]);return bytes ? new Response(bytes, {headers: {'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff'}}) : new Response('Not found', {status: 404, headers: {'Cache-Control': 'no-store'}});}
+    if (m && !m[1] && !m[3] && method === 'DELETE') return done(P.albumRemove(uid, m[2]));
+    if (m && !m[1] && m[3] && method === 'POST') return done(P.report(uid, 'album', m[2], (await body()).why));
+    return json({error: 'Not found'}, 404);
+  }
+  // Messages between friends (issue #247): {t: 'dm', id, text, q} sends; {t: 'dms', id, before} reads a thread (and marks it read).
+  dmOp(ws, uid, m) {
+    const id = String(m.id ?? '').slice(0, 200);
+    if (m.t === 'dms') {const r = this.phone.dmThread(uid, id, {before: Number(m.before) || 0});try {ws.send(JSON.stringify({t: 'dms', q: m.q, ...r}));} catch {}if (!m.before) this.sendTo(uid, {t: 'dmu', unread: this.phone.dmUnread(uid)});return;}
+    const r = this.phone.dmSend(uid, id, typeof m.text === 'string' ? m.text : '');
+    try {ws.send(JSON.stringify({t: 'answer', op: 'dm', q: m.q, ok: r.ok, why: r.why}));} catch {}
+    if (!r.ok) return;
+    const me = this.core.user(uid), from = {id: uid, name: me.name, tag: me.tag};
+    this.sendTo(uid, {t: 'dm', msg: r.msg, from});
+    this.sendTo(id, {t: 'dm', msg: r.msg, from});this.sendTo(id, {t: 'dmu', unread: this.phone.dmUnread(id)});
+  }
+
   async webSocketMessage(ws, data) {
     if (typeof data !== 'string' || data.length > 2000) return;
     let m;try {m = JSON.parse(data);} catch {return;}
@@ -183,6 +251,7 @@ export class Friends {
     }
     ws.serializeAttachment(a);
     if (m.t === 'state') {ws.send(JSON.stringify(this.core.state(uid)));return;}
+    if (m.t === 'dm' || m.t === 'dms') {this.dmOp(ws, uid, m);return;}
     const id = String(m.id ?? '').slice(0, 200), c = this.core;
     const res = m.t === 'add' ? c.add(uid, m.name) : m.t === 'reply' ? c.reply(uid, id, !!m.yes) : m.t === 'joinable' ? c.setJoinable(uid, !!m.on) : c[m.t](uid, id);
     try {ws.send(JSON.stringify({t: 'answer', op: m.t, q: m.q, ...res.answer}));} catch {}
