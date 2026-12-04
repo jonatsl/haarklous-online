@@ -300,6 +300,9 @@
         this.arms = new T.Group();g.add(this.arms);this.arms.visible = false;
         g.traverse(o => {if (o.isMesh) o.castShadow = true;});
         for (const m of [this.front, this.rw, this.steer]) m.userData.noMerge = true;lib.mergeStatic(g);
+        // The moving parts are merged inside themselves (issue #242): the wheels with their discs, the forks and clamps, the bars.
+        this.fw.userData.noMerge = this.bars.userData.noMerge = true;
+        for (const m of [this.fw, this.rw, this.steer, this.bars]) lib.mergeStatic(m);
       }
       seat() {const f = this.forward(), up = 1.58;return {x: this.x - f.x * .36, y: this.y + up * Math.cos(this.lean) - this.squash, z: this.z - f.z * .36, lateral: Math.sin(this.lean) * up, yaw: this.yaw, pitch: this.pitch, roll: this.lean};}
       enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('starter');this.engine = audio.engine('bike');this.rpm = 1300;}
@@ -405,6 +408,7 @@
       }
       // Forearms in the car frame, solved each frame from the shoulders to the wrists (they follow the wheel).
       P.arms = new T.Group();P.arms.visible = false;g.add(P.arms);P.forearms = [-1, 1].map(() => mesh(P.arms, new T.CapsuleGeometry(.036, .26, 6, 12), sleeve));
+      lib.mergeStatic(P.steeringWheel);// rim, spokes and hub turn together: one mesh (issue #242); the hidden hands stay
     }
     // The interior on its own, built once; cabin() gives a copy with its moving parts (wheel, hands, forearms) found.
     let cabinP = null;
