@@ -53,7 +53,7 @@
     books: {label: 'Book shop', glyph: '📚', colour: '#1f4f8f', W: 9, D: 10, front: 'glass', staff: 'Bokhandler',
       menu: [M('roman', 'Roman (pocket)', 179, {bag: 'roman'}), M('krim', 'Krimbok', 199, {bag: 'krim'}), M('kart', 'Oslo-kart', 129, {bag: 'kart'}), M('tegneserie', 'Tegneserie', 149, {bag: 'tegneserie'})]},
     sports: {label: 'Sports shop', glyph: '⚽', colour: '#0d47a1', W: 11, D: 11, front: 'glass', staff: 'Selger',
-      menu: [M('fotball', 'Fotball', 299, {bag: 'fotball'}), M('lue', 'Lue', 199, {bag: 'lue'}), M('sokker', 'Ullsokker', 149, {bag: 'sokker'}), M('flaske', 'Drikkeflaske', 99, {bag: 'flaske'})]},
+      menu: [M('fotball', 'Fotball', 299, {bag: 'fotball'}), M('lue', 'Lue', 199, {bag: 'lue'}), M('sokker', 'Ullsokker', 149, {bag: 'sokker'}), M('flaske', 'Drikkeflaske', 99, {bag: 'flaske'}), M('stang', 'Fiskestang', 399, {bag: 'stang'})]},
     flowers: {label: 'Flower shop', glyph: '💐', colour: '#c2185b', W: 7, D: 7, front: 'glass', staff: 'Florist',
       menu: [M('roser', 'Bukett roser', 299, {bag: 'roser'}), M('tulipaner', 'Tulipaner', 149, {bag: 'tulipaner'}), M('potteplante', 'Potteplante', 199, {bag: 'potteplante'})]},
     hardware: {label: 'Hardware shop', glyph: '🔨', colour: '#e65100', W: 11, D: 11, front: 'glass', staff: 'Selger',
@@ -70,7 +70,7 @@
     cinema: {label: 'Cinema', glyph: '🎬', colour: '#b71c1c', W: 12, D: 11, front: 'glass', staff: 'Kino',
       menu: [M('popcorn', 'Popcorn (stor)', 89, {eat: 15, line: 'Salty, buttery popcorn. The film starts in an hour.'}), M('brus', 'Brus 0,5 l', 49, {eat: 5}), M('billett', 'Billett', 165, {line: 'A ticket for tonight. The salon opens when the film starts.'})]},
     swim: {label: 'Swimming hall', glyph: '🏊', colour: '#0277bd', W: 13, D: 11, front: 'glass', staff: 'Resepsjonen',
-      menu: [M('voksen', 'Bading voksen', 120, {line: 'Wristband on. The pool hall is closed for the evening clean today, but the showers are warm.'}), M('svomme', 'Svømmebriller', 149, {bag: 'briller'}), M('vaffel', 'Vaffel', 35, {eat: 10})]},
+      menu: [M('voksen', 'Bading voksen', 120, {hook: 'swim', line: 'Wristband on. The pool hall is closed for the evening clean today, but the showers are warm.'}), M('svomme', 'Svømmebriller', 149, {bag: 'briller'}), M('vaffel', 'Vaffel', 35, {eat: 10})]},
     library: {label: 'Library', glyph: '📖', colour: '#004d40', W: 12, D: 12, front: 'glass', staff: 'Bibliotekar',
       menu: [M('lane', 'Borrow a book', 0, {line: 'You borrow a book for three weeks. Free, as libraries are.'}), M('kaffe', 'Kaffe fra automaten', 10, {eat: 10})]},
     post: {label: 'Post office', glyph: '📦', colour: '#c62828', W: 9, D: 9, front: 'glass', staff: 'Posten', post: true,
@@ -98,7 +98,8 @@
     {id: 'lyspare', name: 'Lyspære', price: 49, color: 0xfff59d, use: 'keep'}, {id: 'lp', name: 'LP (brukt)', price: 199, color: 0x212121, use: 'keep'},
     {id: 'lpny', name: 'LP (ny)', price: 349, color: 0x212121, use: 'keep'}, {id: 'singel', name: 'Singel 7"', price: 99, color: 0x212121, use: 'keep'},
     {id: 'briller', name: 'Svømmebriller', price: 149, color: 0x00838f, use: 'keep'}, {id: 'pakke', name: 'A parcel', price: 0, color: 0xa1887f, use: 'parcel'},
-    {id: 'grovbrod', name: 'Grovbrød', price: 59, color: 0x8d5a2b, use: 'food', sober: 20}
+    {id: 'grovbrod', name: 'Grovbrød', price: 59, color: 0x8d5a2b, use: 'food', sober: 20},
+    {id: 'stang', name: 'Fiskestang', price: 399, color: 0x1b5e20, use: 'rod'}// fishing (issue #253, game-water.js)
   ];
   const PARCEL = ['a rubber duck', 'a pair of woolly socks from your aunt', 'a phone case that does not fit your phone', 'a jar of brown cheese', 'a postcard from Bergen', 'a book about trams'];
 
@@ -1020,6 +1021,7 @@
       }
       if (it.price > 0 && !(hooks.pay && hooks.pay(it.price))) {say(R, 'Kortet ble avvist.', `Card declined: ${it.name} costs ${KR(it.price)}.`);sfx('locked');return;}
       sfx(it.price ? 'register' : 'click');
+      if (it.hook && hooks.special && hooks.special(it.hook, R.p)) {if (hooks.menu && hooks.menu.close) hooks.menu.close();return;}// Tøyenbadet: into the pool hall (issue #253)
       if (it.bag) {if (hooks.bag) hooks.bag(it.bag);say(R, 'Takk skal du ha!', `${it.name} is in your bag (D-pad ↓).`);return;}
       if (it.drunk) {if (hooks.drink) hooks.drink({name: it.name, drunk: it.drunk, group: it.group});say(R, 'Skål!');return;}
       if (it.eat && hooks.eat) hooks.eat(it.name, it.eat);
