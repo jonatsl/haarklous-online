@@ -17,11 +17,17 @@
 // way (their own extract assets/osm/<region>-parking-osm.json.gz, their own busy centres and seed) into <region>-parking-data.js
 // (window.MAP_PARKING_<REGION>). The game numbers them after the west's and the driver jobs' pool (12,606 and on), the north's first. The west's plan is
 // made on the west's own tiles as before (MapRegions.westOnly), so its numbers do not move.
+// `--region fill` (issue #245, the fjord fill): the west's pieces that were empty until 4 Dec 2026 (assets/osm/west-fill-boxes.json:
+// Fornebu's north, Lysakerfjorden, Bygdøy) got their streets and buildings then. Their vehicles are planned like the west's (the
+// west's extract and seed) but kept only inside those pieces and not on a place the west's plan already has, and written to
+// fill-parking-data.js (MAP_PARKING_FILL): numbered after every region's (MapRegions.PARKING), so no number moves.
+// Since then the west's own plan is frozen (frozenWest): `node tools/make-west-parking.cjs` keeps west-parking-data.js and only
+// moves a vehicle that a new building or water covers (3 on 4 Dec 2026), so the west's numbers stay as they are.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
 const REGION = (() => {const i = process.argv.indexOf('--region');return i < 0 ? 'west' : process.argv[i + 1];})();
-const ASSET = path.join(ROOT, `assets/osm/${REGION}-parking-osm.json.gz`);
+const ASSET = path.join(ROOT, `assets/osm/${REGION === 'fill' ? 'west' : REGION}-parking-osm.json.gz`);
 const AGENT = 'haarklous-online/1.0 (game map build)';
 const MP = require('./make-parking.cjs');
 const {LAT0, LON0} = MP, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
@@ -73,7 +79,7 @@ function westMap(region = REGION) {
   const District = require(path.join(ROOT, 'district.js')), WT = require(path.join(ROOT, 'west-tiles.js')), WW = require(path.join(ROOT, 'west-world.js'));
   const D = window.SURROUNDINGS, Ds = window.DISTRICTS.map(d => District.decode(d)), half = D.terrain.half;
   const others = (x, s) => (Math.abs(x) <= half && Math.abs(s) <= half) || Ds.some(d => District.covers(d, x, s));
-  if (region === 'west') {
+  if (region === 'west' || region === 'fill') {
     const W = MR.westOnly(window.WEST);
     const tiles = W.tiles.map(t => {const d = WT.decode(W, t);d.trees = d.trees.concat(WT.seedTrees(d));return d;});
     return {W, WT, tiles, play: WW.playBoxes(W, others, WT).map(b => b.play)};
@@ -186,11 +192,25 @@ const HOT_REGIONS = {
     [723, 4440, 320, .35],// Simensbråten
     [-156, 4489, 380, .4],// Ekeberg
     [-150, 4830, 320, .45]// Ekebergsletta
+  ],
+  // (the west's filled fjord pieces and the fjord region, part 3)
+  fill: [
+    [-8590, 3710, 380, .55],// Telenor Arena, Fornebu's north
+    [-8541, 4331, 360, .55],// Fornebu S
+    [-8179, 4442, 360, .45],// Fornebu's offices
+    [-4308, 3707, 260, .55],// Bygdøynes: the Fram and Kon-Tiki museums
+    [-5139, 3300, 300, .5]// Folkemuseet, the Viking ship museum
+  ],
+  fjord: [
+    [-8541, 4331, 360, .55],// Fornebu S
+    [-8904, 4700, 500, .35],// the old runway: Nansenparken
+    [-9294, 5834, 420, .3],// Snarøya
+    [-5658, 4498, 260, .6]// Huk's beaches
   ]
 };
 const BASE = .035;// everywhere else (villa streets)
 function keepChance(x, s, lot) {
-  let p = BASE;for (const [hx, hs, r, k] of REGION === 'west' ? HOT : HOT_REGIONS[REGION]) {const d2 = ((x - hx) ** 2 + (s - hs) ** 2) / (r * r);if (d2 < 9) p = Math.max(p, k * Math.exp(-d2));}
+  let p = BASE;for (const [hx, hs, r, k] of REGION === 'west' ? HOT : REGION === 'fill' ? [...HOT, ...HOT_REGIONS.fill] : HOT_REGIONS[REGION]) {const d2 = ((x - hx) ** 2 + (s - hs) ** 2) / (r * r);if (d2 < 9) p = Math.max(p, k * Math.exp(-d2));}
   return lot ? Math.min(1, p * 1.2 + .03) : p * .6;
 }
 // Seeded (the same on every computer): a hash of the place.
@@ -203,26 +223,56 @@ function planArgs(map, osm) {
   const points = [];for (const d of map.tiles) for (const t of d.trees) points.push(t.x, t.s);
   // Car parks: OpenStreetMap's public surface ones (the extract); without the extract the west map's parking areas.
   if (!osm.lots.length) osm.lots = map.tiles.flatMap(d => d.areas.filter(a => a.k === 'parking').map(a => ({p: a.o, k: 'surface', c: 0})));
-  return {roads, osm, water, rects: map.play, buildings, points, clear: [], seed: {west: 219, north: 245, east: 246}[REGION], margin: 4};
+  return {roads, osm, water, rects: map.play, buildings, points, clear: [], seed: {west: 219, fill: 219, north: 245, east: 246, fjord: 247}[REGION], margin: 4};
+}
+// The west's plan is frozen since the fjord fill (issue #245, 4 Dec 2026): its vehicles keep their numbers (a new plan of the
+// filled map would number them all again). A stored vehicle that a new building or water now covers moves to the nearest
+// free spot of today's plan (same number, type and colour; a spot planned for the same type first).
+function frozenWest(GP, raw, args) {
+  const WP = require(path.join(ROOT, 'west-parking-data.js')), cars = GP.unpack(WP.cars), small = GP.unpack(WP.small), all = [...cars, ...small];
+  const inFlat = (x, s, o) => {let r = false;for (let i = 0, j = o.length - 2; i < o.length; j = i, i += 2) if ((o[i + 1] > s) !== (o[j + 1] > s) && x < (o[j] - o[i]) * (s - o[i + 1]) / (o[j + 1] - o[i + 1]) + o[i]) r = !r;return r;};
+  const blocked = c => {
+    const T = GP.TYPES[c.type], b = GP.box(c.x, c.s, c.heading, T.L, T.W), pts = [c.x, c.s, ...b.corners.slice(0, 8)];
+    for (const o of args.buildings) if (Math.abs(o[0] - c.x) < 300 && Math.abs(o[1] - c.s) < 300) for (let i = 0; i < pts.length; i += 2) if (inFlat(pts[i], pts[i + 1], o)) return true;
+    return args.water.some(o => inFlat(c.x, c.s, o));
+  };
+  const free = (c, me) => !all.some(h => h !== me && Math.abs(h.x - c.x) < 6 && Math.abs(h.s - c.s) < 6);
+  let moved = 0;
+  for (const c of all) {
+    if (!blocked(c)) continue;
+    const cand = (c.type === 'bicycle' || c.type === 'moped' ? raw.small : raw.cars).filter(o => Math.abs(o.x - c.x) < 400 && Math.abs(o.s - c.s) < 400 && free(o, c) && !blocked({...o, type: c.type}))
+      .sort((a, b) => Math.hypot(a.x - c.x, a.s - c.s) + (a.type !== c.type) * 30 - Math.hypot(b.x - c.x, b.s - c.s) - (b.type !== c.type) * 30)[0];
+    if (!cand) throw new Error(`no free spot near the ${c.type} at ${c.x}, ${c.s}`);
+    Object.assign(c, {x: cand.x, s: cand.s, heading: cand.heading, where: cand.where});moved++;
+  }
+  return {cars, small, moved};
 }
 function make() {
-  const GP = require(path.join(ROOT, 'game-parking.js')), map = westMap(), osm = osmData(map), t0 = Date.now(), raw = GP.plan(planArgs(map, osm));
-  if (REGION !== 'west') {// (a region's vehicles only on its own tiles: the play boxes reach into the west's seams)
+  const GP = require(path.join(ROOT, 'game-parking.js')), map = westMap(), osm = osmData(map), t0 = Date.now(), args = planArgs(map, osm), raw = GP.plan(args);
+  if (REGION === 'west') {const f = frozenWest(GP, raw, args);return {plan: {cars: f.cars, small: f.small}, raw, osm, ms: Date.now() - t0, GP, moved: f.moved};}
+  if (REGION === 'fill') {// (only in the filled pieces, and not where the west's plan already has a vehicle)
+    const boxes = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/osm/west-fill-boxes.json'), 'utf-8')).boxes;
+    const WP = require(path.join(ROOT, 'west-parking-data.js')), GPk = require(path.join(ROOT, 'game-parking.js')), had = [...GPk.unpack(WP.cars), ...GPk.unpack(WP.small)];
+    const inside = c => boxes.some(b => c.x >= b[0] && c.x < b[2] && c.s >= b[1] && c.s < b[3]), free = c => !had.some(h => Math.abs(h.x - c.x) < 6 && Math.abs(h.s - c.s) < 6);
+    raw.cars = raw.cars.filter(c => inside(c) && free(c));raw.small = raw.small.filter(c => inside(c) && free(c));
+  } else if (REGION !== 'west') {// (a region's vehicles only on its own tiles: the play boxes reach into the west's seams)
     const ix = map.WT.index(map.W), mine = new Set(map.ks), own = c => mine.has(ix.at(c.x, c.s));raw.cars = raw.cars.filter(own);raw.small = raw.small.filter(own);
   }
   const plan = {cars: thin(raw.cars, false), small: thin(raw.small, true)};
   return {plan, raw, osm, ms: Date.now() - t0, GP};
 }
 function build() {
-  const {plan, raw, osm, ms, GP} = make();
+  const {plan, raw, osm, ms, GP, moved} = make();
   const out = {source: osm.source, cars: GP.pack(plan.cars), small: GP.pack(plan.small)};
   const js = `/* The parked vehicles of the west of Oslo (issue #219): made by tools/make-west-parking.cjs with game-parking.js from west-data.js and ${osm.source}. Data (c) OpenStreetMap contributors, ODbL 1.0.
+ * Frozen since the fjord fill (issue #245, 4 Dec 2026): the vehicles keep their numbers; one that a new building or water covers is moved.
  * Per vehicle four integers (GameParking.unpack): x and s change from the one before (dm), heading (mrad), (type × 16 + colour) × 4 + where. */
 (function (d) {if (typeof module === 'object' && module.exports) module.exports = d;else window.WEST_PARKING = d;})(${JSON.stringify(out)});
 `;
   if (REGION !== 'west') {
-    const R = REGION.toUpperCase(), rjs = `/* The parked vehicles of the ${REGION} region (issue #245): made by tools/make-west-parking.cjs --region ${REGION} with game-parking.js from ${REGION}-data.js and ${osm.source}. Data (c) OpenStreetMap contributors, ODbL 1.0.
- * The game numbers them after the west's and the driver jobs' pool (12,606 and on; the north's, then the east's). Per vehicle four integers (GameParking.unpack). */
+    const R = REGION.toUpperCase(), what = REGION === 'fill' ? "the west's fjord pieces filled in on 4 Dec 2026" : `the ${REGION} region`, from = REGION === 'fill' ? 'west-data.js' : REGION + '-data.js';
+    const rjs = `/* The parked vehicles of ${what} (issue #245): made by tools/make-west-parking.cjs --region ${REGION} with game-parking.js from ${from} and ${osm.source}. Data (c) OpenStreetMap contributors, ODbL 1.0.
+ * The game numbers them after the west's and the driver jobs' pool (12,606 and on), in the order of MapRegions.PARKING (the north's, the east's, the fjord's, the fill's). Per vehicle four integers (GameParking.unpack). */
 (function (d) {if (typeof module === 'object' && module.exports) module.exports = d;else window.MAP_PARKING_${R} = d;})(${JSON.stringify(out)});
 `;
     fs.writeFileSync(path.join(ROOT, REGION + '-parking-data.js'), rjs);
@@ -232,10 +282,11 @@ function build() {
   fs.writeFileSync(path.join(ROOT, 'west-parking-data.js'), js);
   const by = {};for (const c of plan.cars) by[c.where] = (by[c.where] || 0) + 1;
   const types = {};for (const c of [...plan.cars, ...plan.small]) types[c.type] = (types[c.type] || 0) + 1;
-  console.log(`Wrote west-parking-data.js (${(js.length / 1024).toFixed(0)} KB) in ${ms} ms: ${plan.cars.length} motor vehicles of ${raw.cars.length} planned (${Object.entries(by).map(([k, n]) => `${n} ${k}`).join(', ')}), ${plan.small.length} bicycles and mopeds of ${raw.small.length}; ${JSON.stringify(types)}; from ${osm.ways.length} tagged streets, ${osm.lots.length} car parks, ${osm.stops.length / 2} stops, ${osm.bikes.length / 3} bike parkings`);
+  console.log(`Wrote west-parking-data.js (${(js.length / 1024).toFixed(0)} KB) in ${ms} ms: the frozen plan, ${moved} vehicles moved off new buildings or water; ${plan.cars.length} motor vehicles (today's map plans ${raw.cars.length}) (${Object.entries(by).map(([k, n]) => `${n} ${k}`).join(', ')}), ${plan.small.length} bicycles and mopeds of ${raw.small.length}; ${JSON.stringify(types)}; from ${osm.ways.length} tagged streets, ${osm.lots.length} car parks, ${osm.stops.length / 2} stops, ${osm.bikes.length / 3} bike parkings`);
 }
 module.exports = {make, westMap, keepChance, HOT, HOT_REGIONS};
 if (require.main === module) (async () => {
-  if (REGION !== 'west') {const map = westMap();const xs = map.tiles.flatMap(d => [d.x0, d.x1]), ss = map.tiles.flatMap(d => [d.s0, d.s1]);BOX = {x0: Math.min(...xs) - 60, s0: Math.min(...ss) - 60, x1: Math.max(...xs) + 60, s1: Math.max(...ss) + 60};}
+  if (REGION === 'fill' && process.argv.includes('--fetch')) throw new Error("--region fill uses the west's parking extract: fetch with the west");
+  if (REGION !== 'west' && REGION !== 'fill') {const map = westMap();const xs = map.tiles.flatMap(d => [d.x0, d.x1]), ss = map.tiles.flatMap(d => [d.s0, d.s1]);BOX = {x0: Math.min(...xs) - 60, s0: Math.min(...ss) - 60, x1: Math.max(...xs) + 60, s1: Math.max(...ss) + 60};}
   if (process.argv.includes('--fetch')) await fetchAsset();build();
 })();
