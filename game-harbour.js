@@ -115,7 +115,7 @@
     const frameP = (cx, cs, h, a, b) => [cx + a * Math.cos(h) + b * Math.sin(h), cs + a * Math.sin(h) - b * Math.cos(h)];
     const frameL = (cx, cs, h, x, s) => {const dx = x - cx, ds = s - cs;return {a: dx * Math.cos(h) + ds * Math.sin(h), b: dx * Math.sin(h) - ds * Math.cos(h)};};
     // walk solids and floors in the world frame (game-main's walk world), keyed so they can be taken away again
-    const ring4 = (cx, cs, h, a0, a1, b0, b1) => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([a, b]) => {const p = frameP(cx, cs, h, a, b), w = toW(p[0], p[1]);return [w.x, w.z];});
+    const ring4 = (cx, cs, h, a0, a1, b0, b1) => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([a, b]) => {const p = frameP(cx, cs, h, a, b);return toW(p[0], p[1]);});
     const solid = (pts, minY, maxY) => ({points: pts, minY, maxY, kind: 'building'});
     const floor = (name, pts, y) => ({name, points: pts, height: typeof y === 'function' ? y : () => y, ceilingHeight: Infinity, surfaceKind: 'wood'});
 
@@ -274,7 +274,7 @@
       wall(-RB / 2 - .05, -RB / 2 + .1, -6, -1.9, 1.05);// the railing (the gangway comes on at b -1.2)
       const fl = [floor('Sauna raft', ring4(cx, cs, h, -RB / 2, RB / 2, -RL / 2, RL / 2), y)];
       {const qq = toW(q[0], q[1]), nw = toW(near[0], near[1]), dx = nw.x - qq.x, dz = nw.z - qq.z, L2 = dx * dx + dz * dz, nx = -dz / Math.sqrt(L2) * .7, nz = dx / Math.sqrt(L2) * .7;
-        fl.push(floor('Sauna raft gangway', [[qq.x + nx, qq.z + nz], [nw.x + nx, nw.z + nz], [nw.x - nx, nw.z - nz], [qq.x - nx, qq.z - nz]], p => {const t = clamp(((p.x - qq.x) * dx + (p.z - qq.z) * dz) / L2, 0, 1);return qy + (y - qy) * t;}));}
+        fl.push(floor('Sauna raft gangway', [{x: qq.x + nx, z: qq.z + nz}, {x: nw.x + nx, z: nw.z + nz}, {x: nw.x - nx, z: nw.z - nz}, {x: qq.x - nx, z: qq.z - nz}], p => {const t = clamp(((p.x - qq.x) * dx + (p.z - qq.z) * dz) / L2, 0, 1);return qy + (y - qy) * t;}));}
       return {obj: g, solids: sol, floors: fl};
     }
     const raftPart = part('raft', RAFT.x, RAFT.s, 260, 380, buildRaft);
@@ -357,7 +357,7 @@
           const c = b.h > 5 ? [.62, .6, .56] : hv < .45 ? [.55, .16, .12] : hv < .7 ? [.78, .6, .3] : [.9, .89, .84];
           for (let k = 0; k < b.ring.length; k++) {const a = b.ring[k], q = b.ring[(k + 1) % b.ring.length];P.push(a[0], y0, a[1], q[0], y0, q[1], q[0], top, q[1], a[0], y0, a[1], q[0], top, q[1], a[0], top, a[1]);for (let r = 0; r < 6; r++) Cc.push(lin(c[0]), lin(c[1]), lin(c[2]));}
           const tris = T.ShapeUtils.triangulateShape(b.ring.map(p => new T.Vector2(p[0], p[1])), []);for (const t of tris) for (const v of t) R.push(b.ring[v][0], top, b.ring[v][1]);
-          sol.push(solid(b.ring.map(p => {const w = toW(p[0], p[1]);return [w.x, w.z];}), y0, top));
+          sol.push(solid(b.ring.map(p => toW(p[0], p[1])), y0, top));
         }
         if (P.length) {const bg = new T.BufferGeometry();bg.setAttribute('position', new T.Float32BufferAttribute(P, 3));bg.setAttribute('color', new T.Float32BufferAttribute(Cc, 3));bg.computeVertexNormals();
           const bm = new T.Mesh(bg, m.house);bm.castShadow = bm.receiveShadow = true;bm.material.side = T.DoubleSide;g.add(bm);
@@ -371,7 +371,7 @@
           const c4 = [[a[0] + nx2, a[1] + ns2], [q[0] + nx2, q[1] + ns2], [q[0] - nx2, q[1] - ns2], [a[0] - nx2, a[1] - ns2]];
           for (let e = 0; e < 4; e++) {const u = c4[e], v = c4[(e + 1) % 4];P.push(u[0], y0, u[1], v[0], y0, v[1], v[0], top, v[1], u[0], y0, u[1], v[0], top, v[1], u[0], top, u[1]);}
           P.push(c4[0][0], top, c4[0][1], c4[1][0], top, c4[1][1], c4[2][0], top, c4[2][1], c4[0][0], top, c4[0][1], c4[2][0], top, c4[2][1], c4[3][0], top, c4[3][1]);
-          sol.push(solid(c4.map(p => {const w = toW(p[0], p[1]);return [w.x, w.z];}), y0, top));
+          sol.push(solid(c4.map(p => toW(p[0], p[1])), y0, top));
         }
         const rg = new T.BufferGeometry();rg.setAttribute('position', new T.Float32BufferAttribute(P, 3));rg.computeVertexNormals();const rm = new T.Mesh(rg, m.stone);rm.material.side = T.DoubleSide;rm.castShadow = rm.receiveShadow = true;rm.name = 'Hovedøya kloster';g.add(rm);
         const c = r.reduce((acc, p) => [acc[0] + p[0] / n, acc[1] + p[1] / n], [0, 0]), sp = [c[0] + 4, c[1] - 26];
@@ -400,7 +400,7 @@
       if (farRoot) {farG = new T.Group();farG.name = 'Island (far) ' + I.name;farG.position.y = 1.2;
         const fg = new T.Mesh(geo, m.ground);fg.userData.sharedGeo = true;farG.add(fg);}// (the far land's own sea is round it)
       // walk: the island's ground is a floor of its own (the beaches go down into the water; deep water = swimming)
-      const fl = [{name: 'Island ' + I.name, points: [[I.x0, I.s0], [I.x1, I.s0], [I.x1, I.s1], [I.x0, I.s1]].map(([x, s]) => {const w = toW(x, s);return [w.x, w.z];}), height: p => {const l = toL(p.x, p.z);return islandY(I, l.x, l.s);}, ceilingHeight: Infinity, surfaceKind: 'grass'}];
+      const fl = [{name: 'Island ' + I.name, points: [[I.x0, I.s0], [I.x1, I.s0], [I.x1, I.s1], [I.x0, I.s1]].map(([x, s]) => toW(x, s)), height: p => {const l = toL(p.x, p.z);return islandY(I, l.x, l.s);}, ceilingHeight: Infinity, surfaceKind: 'grass'}];
       return {obj: g, far: farG, solids: sol, floors: fl, trees: src, imp};
     }
     for (const I of islands) part('island:' + I.key, (I.x0 + I.x1) / 2, (I.s0 + I.s1) / 2, 900 + Math.hypot(I.x1 - I.x0, I.s1 - I.s0) / 2, 1300 + Math.hypot(I.x1 - I.x0, I.s1 - I.s0) / 2, () => buildIsland(I));
@@ -543,7 +543,7 @@
         ev = H.paddleStep(B, dt, {fwd, turn: mv.x, sprint}, water);
         if (Math.abs(fwd) > .2) {R.stroke = (R.stroke || 0) + dt * (sprint ? 1.9 : 1.2);if (Math.floor(R.stroke) !== Math.floor(R.stroke - dt * (sprint ? 1.9 : 1.2))) audio.sfx('paddle', {gain: .5});}
       } else if (R.kind === 'row') {
-        const lp = (input.l2 || 0) > .55 || (mv.y > .6) || (input.held && input.held.l1), rp = (input.r2 || 0) > .55 || ((input.look ? input.look.y : 0) > .6) || (input.held && input.held.r1) || (input.mouse && input.mouse.left);
+        const lp = (input.l2 || 0) > .55 || (mv.y > .6) || (input.held && input.held.l1), rp = (input.r2 || 0) > .55 || ((input.look ? input.look.y : 0) > .6) || (input.held && (input.held.r1 || input.held.cast)) || (input.mouse && input.mouse.left);
         let st = null;
         if (lp && !R.lp) st = H.rowStroke(R.Ro, R.t, -1) || st;if (rp && !R.rp) st = H.rowStroke(R.Ro, R.t, 1) || st;R.lp = lp;R.rp = rp;
         st = st || H.rowSingle(R.Ro, R.t);
