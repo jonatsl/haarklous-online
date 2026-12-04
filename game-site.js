@@ -170,7 +170,8 @@
         g.setIndex(idx);
         const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
         tile = tiles[tj * F.tilesX + ti] = {mesh: m, g, cw, ch, i0, j0};
-      }
+        if (lib.freeAfterUpload) lib.freeAfterUpload(m);// (issue #242: the page's copy goes once on the graphics card; made again below when dug)
+      } else for (const a of Object.values(tile.g.attributes)) if (!a.array.length) a.array = new Float32Array(a.count * a.itemSize);
       const P = tile.g.attributes.position.array, N = tile.g.attributes.normal.array, C = tile.g.attributes.color.array, U = tile.g.attributes.uv.array, H = F.H;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const k = j * F.nx + i, o = (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
