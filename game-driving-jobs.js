@@ -449,7 +449,7 @@
     // The big map: the termini, the taxi rank and the courier's start (the JOBB signs are the shops' own).
     function legend() {
       const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.drive-legend')) return;
-      const s = document.createElement('span');s.className = 'drive-legend';s.innerHTML = '<i class="lg" style="background:#1f7fbf"></i>Driver jobs: 🚌 bus and 🚋 tram termini (□ at the blue ring), 🚕 the taxi rank at Oslo S';box.insertBefore(s, box.querySelector('small'));
+      const s = document.createElement('span');s.className = 'drive-legend';s.innerHTML = '<i class="lg" style="background:#1f7fbf"></i>Driver jobs: 🚌 bus and 🚋 tram start places (□ there), 🚕 taxi rank';box.insertBefore(s, box.querySelector('small'));
     }
     function poi() {
       legend();
