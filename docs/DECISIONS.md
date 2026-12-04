@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- The sound no longer falls behind over time (issue #244, round 2, branch `fix/sound-load`): finished sounds are taken off the output at once; on the real sound output 0 underruns in 5 minutes instead of 233 s of 432 s.
+- The sound no longer falls behind over time (issue #244, round 2, PR #287, branch `fix/sound-load`): finished sounds are taken off the output at once; on the real sound output 0 underruns in 5 minutes instead of 233 s of 432 s.
 - By and in the water (issue #253, ideas 7, 11, 19, PR #284, branch `feat/water-fun`): swim in Sognsvann (a short ice bath outside summer), Tøyenbadet's pool hall (pay at the reception: 50 m pool, diving boards, a water slide) and Frognerbadet (summer only, the 10 m tower); dives scored by five judges; the lap Sognsvann rundt on foot or by bike; grill sausages on a disposable grill at Sognsvann's grill places with friends; fishing in Akerselva, the fjord and Sognsvann with a rod from Torshov Sportsfiske, real fish per water, and a fish log on the phone.
 - Street races, skate parks and car tuning (issue #249, PR #283, branch `feat/races-tricks`): three street races on real streets with your best run as a ghost; Jordal skatepark, Thorsovrampen and a skate pitch at Torshov with kickers, rails and ledges for pennyboard tricks and combos; a tuning tent and a car meet at Grefsenkollen (paint, rims, underglow, spoiler, lowering; others see your car).
 - Winter sports in the north (issue #251, PR #282, branch `feat/winter-north`): Tryvann winter park (ski hire and a day card, chairlifts you ride sitting in a chair, drag lifts, 18 slopes with their real names and colours), the Korketrekkeren toboggan run from Frognerseteren with a clock, best times and line 1 back up, cross-country rounds on the lit tracks with a stride and double-poling rhythm, and a biathlon sprint at Holmenkollen with prone and standing shooting and penalty loops. Tryvann and Korketrekkeren are open in winter only; the ski rounds and the biathlon all year (roller skis in summer).
@@ -175,7 +175,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Not checked:** a real ear on real speakers; Bluetooth headphones; a real PS4 controller plugged in and out; sessions longer than 5 minutes; the hostage mission's and the catacomb's own drip and shot sounds (paintball and case-game shots are fixed; the catacomb and underground drips are only made down there).
 - **Still open (not sound):** the page's stand-stills, the longest about 6-7 s about 2 s after arriving at (-2200, 450) in the far west, and 1-3 s at the start; the music is planned 8 s ahead, so they make no hole.
 - **Where:** `game-audio.js`, `game-music.js`, `game-arsenal.js`, `case-game.js`, `tests/sound.test.cjs`, `docs/HANDOFF.md` (how to measure the sound).
-- **Status:** branch `fix/sound-load`, pull request not merged.
+- **Status:** PR #287 (https://github.com/jonatsl/haarklous-online/pull/287), branch `fix/sound-load`, not merged.
 
 ### 2026-12-04 · More map, part 3: the fjord fill (issue #245)
 - **What:**
