@@ -162,7 +162,31 @@ const HOT_REGIONS = {
     [-3600, -1650, 400, .35],// Vettakollen's foot, Slemdal
     [-8900, -1450, 420, .4]// Eiksmarka
   ],
-  east: []
+  east: [
+    [3444, -508, 380, .5],// Linderud senter
+    [3919, -905, 360, .45],// Veitvet
+    [2812, -1257, 380, .4],// Tonsenhagen, Årvoll's east
+    [5036, -2045, 380, .4],// Kalbakken
+    [4615, -1669, 320, .35],// Rødtvet
+    [5320, -2438, 380, .35],// Ammerud
+    [3970, -2179, 320, .3],// Sandås
+    [3404, 848, 520, .45],// Alnabru (the lorry terminals)
+    [4342, 1591, 420, .45],// Haugerud
+    [4939, 1027, 360, .35],// Trosterud
+    [2188, 3000, 450, .55],// Bryn, Helsfyr's east
+    [2315, 2428, 380, .45],// Teisen
+    [3657, 2491, 420, .55],// Tveita senter
+    [3304, 3251, 380, .4],// Godlia
+    [2406, 3395, 320, .4],// Høyenhall
+    [2013, 4275, 380, .55],// Manglerud senter
+    [1565, 4534, 380, .5],// Ryen
+    [3523, 4833, 400, .45],// Oppsal
+    [4059, 5213, 360, .35],// Ulsrud
+    [1362, 5455, 320, .35],// Brattlikollen
+    [723, 4440, 320, .35],// Simensbråten
+    [-156, 4489, 380, .4],// Ekeberg
+    [-150, 4830, 320, .45]// Ekebergsletta
+  ]
 };
 const BASE = .035;// everywhere else (villa streets)
 function keepChance(x, s, lot) {

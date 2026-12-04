@@ -18,7 +18,10 @@ const WC = require(path.join(root, 'walk-collision.js'));
 const GT = require(path.join(root, 'game-transit.js'));
 const {District, districts, D} = L;
 // The west of Oslo (issue #219): Nationaltheatret and Stortinget are under its tiles; its ground here is the real ground.
-require(path.join(root, 'west-data.js'));const WT = window.WestTiles = require(path.join(root, 'west-tiles.js'));
+require(path.join(root, 'west-data.js'));
+// (and the new map regions, issue #245: Tveita is under the east's tiles)
+{const MR = require(path.join(root, 'map-regions.js'));for (const n of MR.NAMES) {const f = path.join(root, n.toLowerCase() + '-data.js');if (require('fs').existsSync(f)) require(f);}MR.joinAll(window);}
+const WT = window.WestTiles = require(path.join(root, 'west-tiles.js'));
 const WTer = require(path.join(root, 'west-world.js')).terrain(window.WEST, WT), inWest = (x, s) => WTer.ix.at(x, s) >= 0;
 const westNear = (x, s, r) => window.WEST.tiles.filter(t => x > t.x0 - r && x < t.x1 + r && s > t.s0 - r && s < t.s1 + r).map(t => {const d = WT.decode(window.WEST, t);d.trees = [];return d;});
 
@@ -51,9 +54,9 @@ function worldAt(S, P) {
   return WC.createWorld({floors, obstacles, radius: .18, clearance: .08});
 }
 
-test('the metro: nine underground stations, each with an entrance on the street', () => {
-  // (Nydalen since issue #245: the transit stops are now kept in every district patch, Grefsen's included)
-  assert.deepEqual(under.map(S => S.sp.name).sort(), ['Carl Berners plass', 'Grønland', 'Helsfyr', 'Jernbanetorget', 'Løren', 'Nationaltheatret', 'Nydalen', 'Stortinget', 'Tøyen']);
+test('the metro: ten underground stations, each with an entrance on the street', () => {
+  // (Nydalen since issue #245: the transit stops are now kept in every district patch, Grefsen's included; Tveita since the east joined)
+  assert.deepEqual(under.map(S => S.sp.name).sort(), ['Carl Berners plass', 'Grønland', 'Helsfyr', 'Jernbanetorget', 'Løren', 'Nationaltheatret', 'Nydalen', 'Stortinget', 'Tveita', 'Tøyen']);
   for (const S of under) {
     const k = S.L.kiosk;assert.ok(k && k.mast, `${S.sp.name}: a pavilion and a sign mast`);
     // the pavilion stands on the street, not under it (Carl Berners plass was 4.2 m down) or over it
