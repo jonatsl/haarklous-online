@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Less memory (issue #242, branch `perf/textures`): pictures drawn on canvases are kept only on the graphics card; a district's ground is at full size only near you; far ground, hall signs and city bike signs are painted when first seen; several modules let go of their build lists. About 870 MB less at home (page and graphics process together), near things look the same.
+- Less memory (issue #242, PR #267, branch `perf/textures`): pictures drawn on canvases are kept only on the graphics card; a district's ground is at full size only near you; far ground, hall signs and city bike signs are painted when first seen; several modules let go of their build lists. About 870 MB less at home (page and graphics process together), near things look the same.
 - Less memory: the walking collision world packed into numbers (issue #242 step "Memory 2", PR #266): about 195 MB less, nothing plays differently.
 - An fps display (issue #243, branch `feat/fps-display`): a small "60 fps · 16.7 ms" in the top-right corner, off at first; the box on the start screen or in the pause menu, the I key, or Share in the pause menu switches it; remembered on this PC.
 
@@ -140,7 +140,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Checked:** pictures from main and this branch at the same spots (home street close to the ground, an Økern street, the sign of Blomsterpikene, the Grefsenkollen viewpoint by day, in snow and at night, a helicopter 250 m over north Oslo by day, in snow and at night): the home street, the district street, the sign and the helicopter views match (mean pixel difference 0.1–1.4 of 255, the noise of the ground's grain); the Grefsenkollen day and snow views match apart from a small turn of the camera. Unit tests for the changed modules; the load check.
 - **Not checked:** a real PS4 controller; a slow PC (the full-size ground is painted in 4 ms steps; on the test PC Økern's took a few seconds of walking); the aerial photo switched on (the photo goes into whichever painting is current); a climbing hall from inside after walking away and back (its signs are painted again).
 - **Could use later** the buildings builder's `lib.freeAfterUpload` / `lib.uploadStill` (perf/buildings, not merged yet): the shop fronts, the metro masts, the facades of 1C and the catacomb's pictures (canvas textures that are made at the start and never drawn, so their canvases stay until they are first seen).
-- **Status:** branch `perf/textures`, PR_LINE.
+- **Status:** PR #267 (https://github.com/jonatsl/haarklous-online/pull/267), branch `perf/textures`, not merged.
 
 ### 2026-12-03 · Memory: the walking collision world packed into numbers (issue #242, step "Memory 2")
 - **What:**
