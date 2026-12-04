@@ -132,34 +132,36 @@
     const y = A * (.9 * Math.sin(t * 1.05 + 2.1) + .4 * Math.sin(t * 3.7) + .3 * Math.sin(t * 6.28 * beat + 1));
     return [x, y];
   }
-  // The range: the stadium's floor (a four-sided ring), the firing line on the side away from the jump, the targets 50 m toward
-  // it, 30 lanes along the long side; the penalty loop (an oval of 150 m) beyond the end of the range nearest `loopStart`.
+  // The range: on the stadium's floor (a four-sided ring). You shoot along the floor's axis that points most toward the jump (into
+  // the hill) and is long enough for the 50 m; the firing line 4 m in from the floor's edge, the targets 50 m on, as many lanes
+  // (up to 30) as fit across the floor; the penalty loop (an oval of 150 m) just behind the firing line.
+  // -> {c, u (along the firing line), n (the way you shoot), fire (the firing line, metres along n from c), lanes, pen, penC, len, width}
   function range(ring, jump, loopStart) {
     const P = [];for (let i = 0; i + 1 < ring.length; i += 2) P.push([ring[i], ring[i + 1]]);
     let cx = 0, cs = 0;for (const p of P) {cx += p[0];cs += p[1];}cx /= P.length;cs /= P.length;
-    // the long axis: the longest side
-    let u = [1, 0], best = 0;
-    P.forEach((p, i) => {const q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);if (L > best) {best = L;u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];}});
-    let n = [-u[1], u[0]];if ((jump[0] - cx) * n[0] + (jump[1] - cs) * n[1] < 0) n = [-n[0], -n[1]];// toward the jump: the way you shoot
-    let w0 = Infinity, w1 = -Infinity, l0 = Infinity, l1 = -Infinity;
-    for (const p of P) {const a = (p[0] - cx) * n[0] + (p[1] - cs) * n[1], b = (p[0] - cx) * u[0] + (p[1] - cs) * u[1];w0 = Math.min(w0, a);w1 = Math.max(w1, a);l0 = Math.min(l0, b);l1 = Math.max(l1, b);}
-    const fire = w0 + 6, mid = (l0 + l1) / 2, lanes = [];
-    for (let k = 0; k < DISC.lanes; k++) {
-      const t = mid + (k - (DISC.lanes - 1) / 2) * DISC.laneW;
+    let A = [1, 0], best = 0;// the long axis: the longest side
+    P.forEach((p, i) => {const q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);if (L > best) {best = L;A = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];}});
+    const ext = d => {let lo = Infinity, hi = -Infinity;for (const p of P) {const v = (p[0] - cx) * d[0] + (p[1] - cs) * d[1];lo = Math.min(lo, v);hi = Math.max(hi, v);}return [lo, hi];};
+    const jd = [jump[0] - cx, jump[1] - cs], jl = Math.hypot(jd[0], jd[1]) || 1;
+    const axes = [A, [-A[1], A[0]]].map(d => {const k = (jd[0] * d[0] + jd[1] * d[1]) / jl < 0 ? -1 : 1, dd = [d[0] * k, d[1] * k], [lo, hi] = ext(dd);return {d: dd, dot: (jd[0] * dd[0] + jd[1] * dd[1]) / jl, len: hi - lo};});
+    const fits = axes.filter(a => a.len >= DISC.dist + 8), pick = (fits.length ? fits : axes).sort((p, q) => q.dot - p.dot)[0];
+    const n = pick.d, u = [-n[1], n[0]], [w0, w1] = ext(n), [l0, l1] = ext(u);
+    const fire = w0 + 4, mid = (l0 + l1) / 2, count = Math.max(1, Math.min(DISC.lanes, Math.floor((l1 - l0 - 6) / DISC.laneW))), lanes = [];
+    for (let k = 0; k < count; k++) {
+      const t = mid + (k - (count - 1) / 2) * DISC.laneW;
       lanes.push({n: k + 1, mat: [cx + n[0] * fire + u[0] * t, cs + n[1] * fire + u[1] * t], target: [cx + n[0] * (fire + DISC.dist) + u[0] * t, cs + n[1] * (fire + DISC.dist) + u[1] * t]});
     }
-    // the penalty loop: straights of 40 m along n, ends of radius r (2 × 40 + 2πr = 150)
-    const r = (RACE.penalty - 80) / (2 * Math.PI), endSign = loopStart && ((loopStart[0] - cx) * u[0] + (loopStart[1] - cs) * u[1]) < mid ? -1 : 1;
-    const pc = [cx + u[0] * (endSign > 0 ? l1 + r + 8 : l0 - r - 8) + n[0] * (fire + 14), cs + u[1] * (endSign > 0 ? l1 + r + 8 : l0 - r - 8) + n[1] * (fire + 14)];
+    // the penalty loop: straights of 40 m along the firing line, ends of radius r (2 × 40 + 2πr = 150), behind the firing line
+    const r = (RACE.penalty - 80) / (2 * Math.PI), back = w0 - r - 6;void loopStart;
+    const pc = [cx + u[0] * mid + n[0] * back, cs + u[1] * mid + n[1] * back];
     const pen = [];
     for (let k = 0; k <= 60; k++) {
-      // a stadium shape: around from the near straight's start, counter-clockwise in (along n, along u)
       const d = k / 60 * RACE.penalty;let a, b;
       if (d < 40) {a = -20 + d;b = -r;}
       else if (d < 40 + Math.PI * r) {const th = (d - 40) / r;a = 20 + r * Math.sin(th);b = -r * Math.cos(th);}
       else if (d < 80 + Math.PI * r) {a = 20 - (d - 40 - Math.PI * r);b = r;}
       else {const th = (d - 80 - Math.PI * r) / r;a = -20 - r * Math.sin(th);b = r * Math.cos(th);}
-      pen.push(pc[0] + n[0] * a + u[0] * b, pc[1] + n[1] * a + u[1] * b);
+      pen.push(pc[0] + u[0] * a + n[0] * b, pc[1] + u[1] * a + n[1] * b);
     }
     return {c: [cx, cs], u, n, fire, lanes, pen, penC: pc, len: l1 - l0, width: w1 - w0};
   }

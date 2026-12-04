@@ -29,7 +29,7 @@
   else root.GameWinter = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const RAD = Math.PI / 180, CELL = 3, DEPTH = .2, CHAIR_V = 5, DRAG_V = 3.2, CARD = 150, SLED_HIRE = 80;
+  const RAD = Math.PI / 180, CELL = 4, DEPTH = .2, CHAIR_V = 5, DRAG_V = 3.2, CARD = 150, SLED_HIRE = 80;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
   const wrap = a => {while (a > Math.PI) a -= 2 * Math.PI;while (a < -Math.PI) a += 2 * Math.PI;return a;};
   const pairs = f => {const o = [];for (let i = 0; i + 1 < f.length; i += 2) o.push([f[i], f[i + 1]]);return o;};
@@ -74,7 +74,7 @@
     const jump = W.HOLMENKOLLEN && W.HOLMENKOLLEN.jump ? W.HOLMENKOLLEN.jump.edge : [-6161.5, -3121.5];
     const R = WS.range(D.bia.stadium, jump, rounds[D.bia.loop] ? [rounds[D.bia.loop].p[0], rounds[D.bia.loop].p[1]] : null), penLine = SS.line(R.pen);
     // the biathlon's start (and its sign): behind the firing line, near the range's end (the Holmenkollen round starts at the loop's start)
-    const BIA = (() => {const e = [R.lanes[0], R.lanes[R.lanes.length - 1]].map(L => L.mat).sort((p, q) => Math.hypot(q[0] - R.penC[0], q[1] - R.penC[1]) - Math.hypot(p[0] - R.penC[0], p[1] - R.penC[1]))[0], k = (e[0] - R.c[0]) * R.u[0] + (e[1] - R.c[1]) * R.u[1] > 0 ? 1 : -1;return {x: e[0] + R.u[0] * 12 * k, s: e[1] + R.u[1] * 12 * k};})();
+    const BIA = (() => {const e = [R.lanes[0], R.lanes[R.lanes.length - 1]].map(L => L.mat).sort((p, q) => Math.hypot(q[0] - R.penC[0], q[1] - R.penC[1]) - Math.hypot(p[0] - R.penC[0], p[1] - R.penC[1]))[0], k = (e[0] - R.c[0]) * R.u[0] + (e[1] - R.c[1]) * R.u[1] > 0 ? 1 : -1;return {x: e[0] + R.u[0] * 4 * k, s: e[1] + R.u[1] * 4 * k};})();
     const bbox = (pts, pad) => {let x0 = Infinity, s0 = Infinity, x1 = -Infinity, s1 = -Infinity;for (const [x, s] of pts) {x0 = Math.min(x0, x);x1 = Math.max(x1, x);s0 = Math.min(s0, s);s1 = Math.max(s1, s);}return {x0: x0 - pad, s0: s0 - pad, x1: x1 + pad, s1: s1 + pad};};
     const distBox = (b, x, s) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.s0 - s, 0, s - b.s1));
     const tryLifts = lifts.filter(l => l.P.some(([x, s]) => x < -5800 && x > -8300 && s < -5550 && s > -6900));
@@ -141,9 +141,11 @@
     function buildSign(g) {
       const M = materials(), y = ground(g.at.x, g.at.s), w = toW(g.at.x, g.at.s), grp = new T.Group();grp.name = 'Winter sign';
       const tex = canvasTex(256, 128, (x, W2, H2) => {x.fillStyle = g.col;x.fillRect(0, 0, W2, H2);x.fillStyle = '#fff';x.textAlign = 'center';x.font = 'bold 26px Arial, sans-serif';x.fillText(g.title, W2 / 2, 38);x.font = '19px Arial, sans-serif';g.lines.forEach((l, i) => x.fillText(l, W2 / 2, 74 + i * 26));}, false);
-      const post = new T.Mesh(new T.BoxGeometry(.12, 2.6, .12), M.dark);post.position.set(w.x, y + 1.3, w.z);grp.add(post);
-      const board = new T.Mesh(new T.BoxGeometry(1.6, .8, .05), [M.dark, M.dark, M.dark, M.dark, new T.MeshStandardMaterial({map: tex, roughness: .6}), new T.MeshStandardMaterial({map: tex, roughness: .6})]);
-      board.position.set(w.x, y + 2.4, w.z);if (g.face) {const f = toW(g.face.x, g.face.s);board.rotation.y = Math.atan2(f.x - w.x, f.z - w.z);}grp.add(board);board.castShadow = true;near.add(grp);g.obj = grp;
+      let ry = 0;if (g.face) {const f = toW(g.face.x, g.face.s);ry = Math.atan2(f.x - w.x, f.z - w.z);}
+      // the post and the board's back in one mesh; the face a plane 5 mm in front of the board (2 draw calls a sign)
+      grp.add(boxes([[w.x, y + 1.3, w.z, .12, 2.6, .12, ry], [w.x, y + 2.4, w.z, 1.6, .8, .05, ry]], M.dark, 'Winter sign post'));
+      const board = new T.Mesh(new T.PlaneGeometry(1.56, .76), new T.MeshStandardMaterial({map: tex, roughness: .6}));
+      board.position.set(w.x + Math.sin(ry) * .03, y + 2.4, w.z + Math.cos(ry) * .03);board.rotation.y = ry;grp.add(board);near.add(grp);g.obj = grp;
     }
 
     // ---------------- Tryvann: the snow on the slopes ----------------
@@ -158,12 +160,18 @@
         if (!l.chair) for (let d = 0; d <= l.L; d += 1) {const q = liftAt(l, d);for (let oo = -3; oo <= 3; oo += 1) mark(q.x - q.us * oo, q.s + q.ux * oo);}
         for (const d of [0, l.L]) {const q = liftAt(l, d);for (let dx = -12; dx <= 12; dx += 1) for (let ds = -12; ds <= 12; ds += 1) if (dx * dx + ds * ds < 144) mark(q.x + dx, q.s + ds);}
       }
+      tryv = {mesh: null, mask, X0, S0, MX, MS, tris: 0};
+    }
+    // The snow surface is drawn only while the ground itself is not white (Real conditions before real snow lies): with snow
+    // lying everywhere it would look the same and only cost triangles.
+    function buildTryvannMesh() {
+      const {mask, X0, S0, MX, MS} = tryv;
       const vid = new Int32Array((MX + 1) * (MS + 1)).fill(-1), pos = [], uv = [], idx = [];
       const V = (i, j) => {const k = j * (MX + 1) + i;if (vid[k] < 0) {const x = X0 + i * CELL, s = S0 + j * CELL, w = toW(x, s);pos.push(w.x, ground(x, s) + DEPTH, w.z);uv.push(x / 6, s / 6);vid[k] = pos.length / 3 - 1;}return vid[k];};
       for (let j = 0; j < MS; j++) for (let i = 0; i < MX; i++) if (mask[j * MX + i]) {const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1);idx.push(a, c, b, a, d, c);}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);upFix(g, idx);
       const mesh = new T.Mesh(g, materials().snow);mesh.name = 'Tryvann snow';mesh.receiveShadow = true;mesh.userData.noMerge = true;near.add(mesh);
-      tryv = {mesh, mask, X0, S0, MX, MS, tris: idx.length / 3};
+      tryv.mesh = mesh;tryv.tris = idx.length / 3;
     }
     const onTrySnow = (x, s) => {if (!tryv) return false;const i = Math.floor((x - tryv.X0) / CELL), j = Math.floor((s - tryv.S0) / CELL);return i >= 0 && j >= 0 && i < tryv.MX && j < tryv.MS && tryv.mask[j * tryv.MX + i] === 1;};
 
@@ -220,6 +228,7 @@
       // Tryvann's snow (built within 900 m while the park is open, freed beyond 1400 m)
       const dt = distBox(tryBox, camL.x, camL.s);
       if (!tryv && snow && dt < 900) buildTryvann();else if (tryv && (!snow || dt > 1400)) {disposeObj(tryv.mesh);tryv = null;}
+      if (tryv && !tryv.mesh && snowWorld < .6) buildTryvannMesh();else if (tryv && tryv.mesh && snowWorld > .8) {disposeObj(tryv.mesh);tryv.mesh = null;tryv.tris = 0;}
       for (const r of ribbons) {
         const d = distBox(r.box, camL.x, camL.s);
         if (!r.obj && snow && d < 700) {r.obj = ribbon(r.ln, r.w, r.lift, materials()[r.mat], `Snow: ${r.key}`);near.add(r.obj);}
@@ -670,12 +679,12 @@
       // the ski rounds
       for (const r of rounds) if (!r.bia && Math.hypot(x - r.p[0], s - r.p[1]) < 14) return {text: `□ Ski round: ${r.name} (${r.km.toFixed(1)} km, lit) · ${open.snow ? 'cross-country skis' : 'roller skis'} free`, act: () => {startRound(r);o.onStart && o.onStart();}};
       // Tryvann: a lift's bottom, or the snow
-      const lift = nearLiftBottom(x, s, 10);
+      const lift = nearLiftBottom(x, s, 10) || (Math.hypot(x - SPOT.ski.x, s - SPOT.ski.s) < 10 ? tryLifts.find(q => q.name === 'Tryvann Ekspress') : null);
       if (lift) {if (!open.snow) return {text: closedText('Tryvann winter park'), act: () => {}};return {text: `□ ${hasCard() ? '' : `Ski hire and day card (${CARD} kr) · `}up with ${lift.name} (${lift.chair ? 'chairlift' : 'drag lift'})`, act: () => buyCard(() => {const b = liftBottom(lift);beginAlpine(b.x, b.s, 0);startLift(lift);o.onStart && o.onStart();})};}
       if (Math.hypot(x - SPOT.ski.x, s - SPOT.ski.s) < 10 && !open.snow) return {text: closedText('Tryvann winter park'), act: () => {}};
       if (onTrySnow(x, s)) return {text: hasCard() ? '□ Skis on (your day card)' : `□ Ski hire and day card (${CARD} kr): skis on`, act: () => buyCard(() => {beginAlpine(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();})};
       // any lit track of a round: skis on
-      if (distBox(tryBox, x, s) > 0 && trackNear(x, s) < 3) return {text: `□ ${open.snow ? 'Cross-country skis' : 'Roller skis'} on (free on the lit track)`, act: () => {beginXC(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();}};
+      if (distBox(tryBox, x, s) > 0 && trackNear(x, s) < 3) return {text: `□ ${open.snow ? 'Cross-country skis' : 'Roller skis'} on (free, a marked round's track)`, act: () => {beginXC(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();}};
       return null;
     }
 

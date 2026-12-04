@@ -1461,7 +1461,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
       ['skijump', 'The lift (museum lobby, viewing platform) · in the start house: sit on the bar · in the air: two-foot landing'],
       ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
-      ['winter', 'Tryvann: ski hire and day card, skis on, the lift at a lift\'s bottom · Frognerseteren: hire a toboggan · a ski round\'s start or a lit track: skis on · biathlon: the race start, and on a mat: shoot'],
+      ['winter', 'Tryvann: ski hire and day card, skis on, the lift at a lift\'s bottom · Frognerseteren: hire a toboggan · a ski round\'s start or its track: skis on · biathlon: the race start, and on a mat: shoot'],
       ['skate', 'At a rink\'s hut or edge: put on skates (by the hockey rink: skates and a stick) · on skates by the hockey rink: take a stick · with a stick: a shoot-out (5 pucks)'],
       ['badminton', 'By a court in the hall: take a racket and play'],
       ['courts', 'On a pitch or court: play · hold, then let go: shoot (basketball: let go in the green)'],
@@ -1724,7 +1724,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['When', 'Tryvann and Korketrekkeren have snow from November to March (or when you choose winter or Christmas in Conditions); in summer they are closed · the ski rounds and the biathlon are open all year: on roller skis in summer'],
       ['Tryvann winter park', 'Up by Tryvannstårnet (⛷ on the map) · □ at a lift\'s bottom or on the snow: ski hire and a day card (150 kr, every lift all day) · the chairlifts (Tryvann Ekspress, Wyller) carry you up sitting in a chair, the drag lifts pull you (hold ✕ faster, ○ let go) · the slopes have their real names and colours (green, blue, red, black): the one you are on is shown at the top · skiing as at Grefsenkleiva: left stick turn, R2 tuck, L2 brake, ✕ hop'],
       ['Korketrekkeren', 'The toboggan run from Frognerseteren down to Midtstuen, 2 km (🛷 on the map; line 1 goes to Frognerseteren) · □ at the hire: a toboggan for the day (80 kr) · ✕ push off: the clock starts · left stick lean into the bends: too fast and you slide out into the snow bank · L2 brake · R2 lie back (faster, less grip) · at the bottom: your time, your best and the best today in the lobby · ✕ line 1 back up, ○ get off'],
-      ['Ski rounds', 'Lit ski tracks in Nordmarka (🎿 on the map): Frognerseteren – Tryvann (6 km) and the Holmenkollen lit track (2.3 km) · □ at the start: skis free, the clock starts with your first stroke · □ on any lit track: skis on for free skiing · L2 and R2 in turn (or L1 / R1): diagonal stride, best uphill · ✕: double poling, best on the flat · keep the rhythm: the bar at the top shows when the next stroke is best (green) · let go of the stick and the skis keep to the track · L3 tuck downhill · left stick ↓ snow-plough'],
+      ['Ski rounds', 'Lit ski tracks in Nordmarka (🎿 on the map): Frognerseteren – Tryvann (6 km) and the Holmenkollen lit track (2.3 km) · □ at the start: skis free, the clock starts with your first stroke · □ on a round\'s track: skis on for free skiing · L2 and R2 in turn (or L1 / R1): diagonal stride, best uphill · ✕: double poling, best on the flat · keep the rhythm: the bar at the top shows when the next stroke is best (green) · let go of the stick and the skis keep to the track · L3 tuck downhill · left stick ↓ snow-plough'],
       ['Biathlon', 'At Holmenkollen\'s ski stadium (🎯 on the map) · □ at the start: a sprint, 3 laps of 750 m with prone shooting after lap 1 and standing after lap 2 · at the range stop on a mat and press □: the sight · right stick (or left stick) aim, hold L2 to hold your breath (steadier, but not for long), R2 fire · your pulse from the skiing makes the rifle sway · each miss: one 150 m penalty loop on the oval beside the range · □ on any mat: shooting practice (△ prone / standing, ○ stop)']]},
     {id: 'ski', title: 'Skiing and slalom in Grefsenkleiva', items: [
       ['Grefsenkleiva', 'The ski centre on Grefsenkollen (🚩 on the map) has its own snow all year · □ on the snow puts on skis (free) · □ at the bottom of a lift takes the T-bar up (hold ✕ faster, ○ let go) · ○ standing still takes the skis off'],
@@ -33458,34 +33458,36 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
     const y = A * (.9 * Math.sin(t * 1.05 + 2.1) + .4 * Math.sin(t * 3.7) + .3 * Math.sin(t * 6.28 * beat + 1));
     return [x, y];
   }
-  // The range: the stadium's floor (a four-sided ring), the firing line on the side away from the jump, the targets 50 m toward
-  // it, 30 lanes along the long side; the penalty loop (an oval of 150 m) beyond the end of the range nearest `loopStart`.
+  // The range: on the stadium's floor (a four-sided ring). You shoot along the floor's axis that points most toward the jump (into
+  // the hill) and is long enough for the 50 m; the firing line 4 m in from the floor's edge, the targets 50 m on, as many lanes
+  // (up to 30) as fit across the floor; the penalty loop (an oval of 150 m) just behind the firing line.
+  // -> {c, u (along the firing line), n (the way you shoot), fire (the firing line, metres along n from c), lanes, pen, penC, len, width}
   function range(ring, jump, loopStart) {
     const P = [];for (let i = 0; i + 1 < ring.length; i += 2) P.push([ring[i], ring[i + 1]]);
     let cx = 0, cs = 0;for (const p of P) {cx += p[0];cs += p[1];}cx /= P.length;cs /= P.length;
-    // the long axis: the longest side
-    let u = [1, 0], best = 0;
-    P.forEach((p, i) => {const q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);if (L > best) {best = L;u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];}});
-    let n = [-u[1], u[0]];if ((jump[0] - cx) * n[0] + (jump[1] - cs) * n[1] < 0) n = [-n[0], -n[1]];// toward the jump: the way you shoot
-    let w0 = Infinity, w1 = -Infinity, l0 = Infinity, l1 = -Infinity;
-    for (const p of P) {const a = (p[0] - cx) * n[0] + (p[1] - cs) * n[1], b = (p[0] - cx) * u[0] + (p[1] - cs) * u[1];w0 = Math.min(w0, a);w1 = Math.max(w1, a);l0 = Math.min(l0, b);l1 = Math.max(l1, b);}
-    const fire = w0 + 6, mid = (l0 + l1) / 2, lanes = [];
-    for (let k = 0; k < DISC.lanes; k++) {
-      const t = mid + (k - (DISC.lanes - 1) / 2) * DISC.laneW;
+    let A = [1, 0], best = 0;// the long axis: the longest side
+    P.forEach((p, i) => {const q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);if (L > best) {best = L;A = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];}});
+    const ext = d => {let lo = Infinity, hi = -Infinity;for (const p of P) {const v = (p[0] - cx) * d[0] + (p[1] - cs) * d[1];lo = Math.min(lo, v);hi = Math.max(hi, v);}return [lo, hi];};
+    const jd = [jump[0] - cx, jump[1] - cs], jl = Math.hypot(jd[0], jd[1]) || 1;
+    const axes = [A, [-A[1], A[0]]].map(d => {const k = (jd[0] * d[0] + jd[1] * d[1]) / jl < 0 ? -1 : 1, dd = [d[0] * k, d[1] * k], [lo, hi] = ext(dd);return {d: dd, dot: (jd[0] * dd[0] + jd[1] * dd[1]) / jl, len: hi - lo};});
+    const fits = axes.filter(a => a.len >= DISC.dist + 8), pick = (fits.length ? fits : axes).sort((p, q) => q.dot - p.dot)[0];
+    const n = pick.d, u = [-n[1], n[0]], [w0, w1] = ext(n), [l0, l1] = ext(u);
+    const fire = w0 + 4, mid = (l0 + l1) / 2, count = Math.max(1, Math.min(DISC.lanes, Math.floor((l1 - l0 - 6) / DISC.laneW))), lanes = [];
+    for (let k = 0; k < count; k++) {
+      const t = mid + (k - (count - 1) / 2) * DISC.laneW;
       lanes.push({n: k + 1, mat: [cx + n[0] * fire + u[0] * t, cs + n[1] * fire + u[1] * t], target: [cx + n[0] * (fire + DISC.dist) + u[0] * t, cs + n[1] * (fire + DISC.dist) + u[1] * t]});
     }
-    // the penalty loop: straights of 40 m along n, ends of radius r (2 × 40 + 2πr = 150)
-    const r = (RACE.penalty - 80) / (2 * Math.PI), endSign = loopStart && ((loopStart[0] - cx) * u[0] + (loopStart[1] - cs) * u[1]) < mid ? -1 : 1;
-    const pc = [cx + u[0] * (endSign > 0 ? l1 + r + 8 : l0 - r - 8) + n[0] * (fire + 14), cs + u[1] * (endSign > 0 ? l1 + r + 8 : l0 - r - 8) + n[1] * (fire + 14)];
+    // the penalty loop: straights of 40 m along the firing line, ends of radius r (2 × 40 + 2πr = 150), behind the firing line
+    const r = (RACE.penalty - 80) / (2 * Math.PI), back = w0 - r - 6;void loopStart;
+    const pc = [cx + u[0] * mid + n[0] * back, cs + u[1] * mid + n[1] * back];
     const pen = [];
     for (let k = 0; k <= 60; k++) {
-      // a stadium shape: around from the near straight's start, counter-clockwise in (along n, along u)
       const d = k / 60 * RACE.penalty;let a, b;
       if (d < 40) {a = -20 + d;b = -r;}
       else if (d < 40 + Math.PI * r) {const th = (d - 40) / r;a = 20 + r * Math.sin(th);b = -r * Math.cos(th);}
       else if (d < 80 + Math.PI * r) {a = 20 - (d - 40 - Math.PI * r);b = r;}
       else {const th = (d - 80 - Math.PI * r) / r;a = -20 - r * Math.sin(th);b = r * Math.cos(th);}
-      pen.push(pc[0] + n[0] * a + u[0] * b, pc[1] + n[1] * a + u[1] * b);
+      pen.push(pc[0] + u[0] * a + n[0] * b, pc[1] + u[1] * a + n[1] * b);
     }
     return {c: [cx, cs], u, n, fire, lanes, pen, penC: pc, len: l1 - l0, width: w1 - w0};
   }
@@ -33565,7 +33567,7 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
   else root.GameWinter = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
-  const RAD = Math.PI / 180, CELL = 3, DEPTH = .2, CHAIR_V = 5, DRAG_V = 3.2, CARD = 150, SLED_HIRE = 80;
+  const RAD = Math.PI / 180, CELL = 4, DEPTH = .2, CHAIR_V = 5, DRAG_V = 3.2, CARD = 150, SLED_HIRE = 80;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
   const wrap = a => {while (a > Math.PI) a -= 2 * Math.PI;while (a < -Math.PI) a += 2 * Math.PI;return a;};
   const pairs = f => {const o = [];for (let i = 0; i + 1 < f.length; i += 2) o.push([f[i], f[i + 1]]);return o;};
@@ -33610,7 +33612,7 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
     const jump = W.HOLMENKOLLEN && W.HOLMENKOLLEN.jump ? W.HOLMENKOLLEN.jump.edge : [-6161.5, -3121.5];
     const R = WS.range(D.bia.stadium, jump, rounds[D.bia.loop] ? [rounds[D.bia.loop].p[0], rounds[D.bia.loop].p[1]] : null), penLine = SS.line(R.pen);
     // the biathlon's start (and its sign): behind the firing line, near the range's end (the Holmenkollen round starts at the loop's start)
-    const BIA = (() => {const e = [R.lanes[0], R.lanes[R.lanes.length - 1]].map(L => L.mat).sort((p, q) => Math.hypot(q[0] - R.penC[0], q[1] - R.penC[1]) - Math.hypot(p[0] - R.penC[0], p[1] - R.penC[1]))[0], k = (e[0] - R.c[0]) * R.u[0] + (e[1] - R.c[1]) * R.u[1] > 0 ? 1 : -1;return {x: e[0] + R.u[0] * 12 * k, s: e[1] + R.u[1] * 12 * k};})();
+    const BIA = (() => {const e = [R.lanes[0], R.lanes[R.lanes.length - 1]].map(L => L.mat).sort((p, q) => Math.hypot(q[0] - R.penC[0], q[1] - R.penC[1]) - Math.hypot(p[0] - R.penC[0], p[1] - R.penC[1]))[0], k = (e[0] - R.c[0]) * R.u[0] + (e[1] - R.c[1]) * R.u[1] > 0 ? 1 : -1;return {x: e[0] + R.u[0] * 4 * k, s: e[1] + R.u[1] * 4 * k};})();
     const bbox = (pts, pad) => {let x0 = Infinity, s0 = Infinity, x1 = -Infinity, s1 = -Infinity;for (const [x, s] of pts) {x0 = Math.min(x0, x);x1 = Math.max(x1, x);s0 = Math.min(s0, s);s1 = Math.max(s1, s);}return {x0: x0 - pad, s0: s0 - pad, x1: x1 + pad, s1: s1 + pad};};
     const distBox = (b, x, s) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.s0 - s, 0, s - b.s1));
     const tryLifts = lifts.filter(l => l.P.some(([x, s]) => x < -5800 && x > -8300 && s < -5550 && s > -6900));
@@ -33677,9 +33679,11 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
     function buildSign(g) {
       const M = materials(), y = ground(g.at.x, g.at.s), w = toW(g.at.x, g.at.s), grp = new T.Group();grp.name = 'Winter sign';
       const tex = canvasTex(256, 128, (x, W2, H2) => {x.fillStyle = g.col;x.fillRect(0, 0, W2, H2);x.fillStyle = '#fff';x.textAlign = 'center';x.font = 'bold 26px Arial, sans-serif';x.fillText(g.title, W2 / 2, 38);x.font = '19px Arial, sans-serif';g.lines.forEach((l, i) => x.fillText(l, W2 / 2, 74 + i * 26));}, false);
-      const post = new T.Mesh(new T.BoxGeometry(.12, 2.6, .12), M.dark);post.position.set(w.x, y + 1.3, w.z);grp.add(post);
-      const board = new T.Mesh(new T.BoxGeometry(1.6, .8, .05), [M.dark, M.dark, M.dark, M.dark, new T.MeshStandardMaterial({map: tex, roughness: .6}), new T.MeshStandardMaterial({map: tex, roughness: .6})]);
-      board.position.set(w.x, y + 2.4, w.z);if (g.face) {const f = toW(g.face.x, g.face.s);board.rotation.y = Math.atan2(f.x - w.x, f.z - w.z);}grp.add(board);board.castShadow = true;near.add(grp);g.obj = grp;
+      let ry = 0;if (g.face) {const f = toW(g.face.x, g.face.s);ry = Math.atan2(f.x - w.x, f.z - w.z);}
+      // the post and the board's back in one mesh; the face a plane 5 mm in front of the board (2 draw calls a sign)
+      grp.add(boxes([[w.x, y + 1.3, w.z, .12, 2.6, .12, ry], [w.x, y + 2.4, w.z, 1.6, .8, .05, ry]], M.dark, 'Winter sign post'));
+      const board = new T.Mesh(new T.PlaneGeometry(1.56, .76), new T.MeshStandardMaterial({map: tex, roughness: .6}));
+      board.position.set(w.x + Math.sin(ry) * .03, y + 2.4, w.z + Math.cos(ry) * .03);board.rotation.y = ry;grp.add(board);near.add(grp);g.obj = grp;
     }
 
     // ---------------- Tryvann: the snow on the slopes ----------------
@@ -33694,12 +33698,18 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
         if (!l.chair) for (let d = 0; d <= l.L; d += 1) {const q = liftAt(l, d);for (let oo = -3; oo <= 3; oo += 1) mark(q.x - q.us * oo, q.s + q.ux * oo);}
         for (const d of [0, l.L]) {const q = liftAt(l, d);for (let dx = -12; dx <= 12; dx += 1) for (let ds = -12; ds <= 12; ds += 1) if (dx * dx + ds * ds < 144) mark(q.x + dx, q.s + ds);}
       }
+      tryv = {mesh: null, mask, X0, S0, MX, MS, tris: 0};
+    }
+    // The snow surface is drawn only while the ground itself is not white (Real conditions before real snow lies): with snow
+    // lying everywhere it would look the same and only cost triangles.
+    function buildTryvannMesh() {
+      const {mask, X0, S0, MX, MS} = tryv;
       const vid = new Int32Array((MX + 1) * (MS + 1)).fill(-1), pos = [], uv = [], idx = [];
       const V = (i, j) => {const k = j * (MX + 1) + i;if (vid[k] < 0) {const x = X0 + i * CELL, s = S0 + j * CELL, w = toW(x, s);pos.push(w.x, ground(x, s) + DEPTH, w.z);uv.push(x / 6, s / 6);vid[k] = pos.length / 3 - 1;}return vid[k];};
       for (let j = 0; j < MS; j++) for (let i = 0; i < MX; i++) if (mask[j * MX + i]) {const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1);idx.push(a, c, b, a, d, c);}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);upFix(g, idx);
       const mesh = new T.Mesh(g, materials().snow);mesh.name = 'Tryvann snow';mesh.receiveShadow = true;mesh.userData.noMerge = true;near.add(mesh);
-      tryv = {mesh, mask, X0, S0, MX, MS, tris: idx.length / 3};
+      tryv.mesh = mesh;tryv.tris = idx.length / 3;
     }
     const onTrySnow = (x, s) => {if (!tryv) return false;const i = Math.floor((x - tryv.X0) / CELL), j = Math.floor((s - tryv.S0) / CELL);return i >= 0 && j >= 0 && i < tryv.MX && j < tryv.MS && tryv.mask[j * tryv.MX + i] === 1;};
 
@@ -33756,6 +33766,7 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
       // Tryvann's snow (built within 900 m while the park is open, freed beyond 1400 m)
       const dt = distBox(tryBox, camL.x, camL.s);
       if (!tryv && snow && dt < 900) buildTryvann();else if (tryv && (!snow || dt > 1400)) {disposeObj(tryv.mesh);tryv = null;}
+      if (tryv && !tryv.mesh && snowWorld < .6) buildTryvannMesh();else if (tryv && tryv.mesh && snowWorld > .8) {disposeObj(tryv.mesh);tryv.mesh = null;tryv.tris = 0;}
       for (const r of ribbons) {
         const d = distBox(r.box, camL.x, camL.s);
         if (!r.obj && snow && d < 700) {r.obj = ribbon(r.ln, r.w, r.lift, materials()[r.mat], `Snow: ${r.key}`);near.add(r.obj);}
@@ -34206,12 +34217,12 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
       // the ski rounds
       for (const r of rounds) if (!r.bia && Math.hypot(x - r.p[0], s - r.p[1]) < 14) return {text: `□ Ski round: ${r.name} (${r.km.toFixed(1)} km, lit) · ${open.snow ? 'cross-country skis' : 'roller skis'} free`, act: () => {startRound(r);o.onStart && o.onStart();}};
       // Tryvann: a lift's bottom, or the snow
-      const lift = nearLiftBottom(x, s, 10);
+      const lift = nearLiftBottom(x, s, 10) || (Math.hypot(x - SPOT.ski.x, s - SPOT.ski.s) < 10 ? tryLifts.find(q => q.name === 'Tryvann Ekspress') : null);
       if (lift) {if (!open.snow) return {text: closedText('Tryvann winter park'), act: () => {}};return {text: `□ ${hasCard() ? '' : `Ski hire and day card (${CARD} kr) · `}up with ${lift.name} (${lift.chair ? 'chairlift' : 'drag lift'})`, act: () => buyCard(() => {const b = liftBottom(lift);beginAlpine(b.x, b.s, 0);startLift(lift);o.onStart && o.onStart();})};}
       if (Math.hypot(x - SPOT.ski.x, s - SPOT.ski.s) < 10 && !open.snow) return {text: closedText('Tryvann winter park'), act: () => {}};
       if (onTrySnow(x, s)) return {text: hasCard() ? '□ Skis on (your day card)' : `□ Ski hire and day card (${CARD} kr): skis on`, act: () => buyCard(() => {beginAlpine(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();})};
       // any lit track of a round: skis on
-      if (distBox(tryBox, x, s) > 0 && trackNear(x, s) < 3) return {text: `□ ${open.snow ? 'Cross-country skis' : 'Roller skis'} on (free on the lit track)`, act: () => {beginXC(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();}};
+      if (distBox(tryBox, x, s) > 0 && trackNear(x, s) < 3) return {text: `□ ${open.snow ? 'Cross-country skis' : 'Roller skis'} on (free, a marked round's track)`, act: () => {beginXC(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();}};
       return null;
     }
 

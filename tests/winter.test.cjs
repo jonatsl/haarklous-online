@@ -62,9 +62,11 @@ test('a round counts laps only on the track, forward, without short cuts', () =>
   const O = WS.lap(1000, true);O.tick(0, 0);O.tick(10, 40);assert.ok(O.off);
 });
 
-test('the range: 30 lanes, targets 50 m toward the jump, a 150 m penalty loop', () => {
+test('the range: lanes across the floor, targets 50 m toward the jump and on the floor, a 150 m penalty loop', () => {
   const jump = [-6161.5, -3121.5], loop = D.rounds[D.bia.loop].p, R = WS.range(D.bia.stadium, jump, [loop[0], loop[1]]);
-  assert.equal(R.lanes.length, 30);
+  assert.ok(R.lanes.length >= 12 && R.lanes.length <= 30, `${R.lanes.length} lanes`);
+  const inside = ([x, s]) => {const P = D.bia.stadium;let c = false;for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) if ((P[i + 1] > s) !== (P[j + 1] > s) && x < (P[j] - P[i]) * (s - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c;return c;};
+  for (const L of R.lanes) {assert.ok(inside(L.mat), `mat ${L.n} off the floor`);assert.ok(inside(L.target), `target ${L.n} off the floor`);}
   for (const L of R.lanes) assert.ok(Math.abs(Math.hypot(L.target[0] - L.mat[0], L.target[1] - L.mat[1]) - 50) < 1e-6);
   const L0 = R.lanes[15], toJump = (jump[0] - L0.mat[0]) * R.n[0] + (jump[1] - L0.mat[1]) * R.n[1];assert.ok(toJump > 0, 'you shoot toward the jump');
   let pen = 0;for (let i = 2; i < R.pen.length; i += 2) pen += Math.hypot(R.pen[i] - R.pen[i - 2], R.pen[i + 1] - R.pen[i - 1]);
