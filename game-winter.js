@@ -70,7 +70,7 @@
       return {x: p.x + v[0] * l.gap * l.side, s: p.s + v[1] * l.gap * l.side, y: A.y + (B.y - A.y) * f, ux, us, yaw: Math.atan2(ux, -us)};
     }
     const liftBottom = l => {readyLift(l);const p = liftAt(l, 0);return {x: p.x - p.ux * 4, s: p.s - p.us * 4};};
-    const sledLine = SS.line(D.sled), rounds = D.rounds.map((r, i) => ({...r, i, ln: SS.line(r.p), bia: i === D.bia.loop}));
+    const sledLine = SS.line(D.sled), SLED_KM = (sledLine.L / 1000).toFixed(1), rounds =D.rounds.map((r, i) => ({...r, i, ln: SS.line(r.p), bia: i === D.bia.loop}));
     const jump = W.HOLMENKOLLEN && W.HOLMENKOLLEN.jump ? W.HOLMENKOLLEN.jump.edge : [-6161.5, -3121.5];
     const R = WS.range(D.bia.stadium, jump, rounds[D.bia.loop] ? [rounds[D.bia.loop].p[0], rounds[D.bia.loop].p[1]] : null), penLine = SS.line(R.pen);
     // the biathlon's start (and its sign): behind the firing line, near the range's end (the Holmenkollen round starts at the loop's start)
@@ -141,7 +141,7 @@
     const beside = (ln, a, d) => {const p = ln.at(a);return {at: {x: p.x + p.us * d, s: p.s - p.ux * d}, face: {x: p.x, s: p.s}};};
     const SIGNS = [
       {get at() {return SPOT.ski;}, get face() {return SPOT.ski.face;}, title: 'TRYVANN VINTERPARK', lines: ['Skiutleie · heiskort', `Ski hire and day card ${CARD} kr`], col: '#0d47a1'},
-      {...beside(sledLine, 3, 5), title: 'KORKETREKKEREN', lines: ['Akeutleie · toboggan hire', `${SLED_HIRE} kr · 2 km to Midtstuen`], col: '#6a1b9a'},
+      {...beside(sledLine, 3, 5), title: 'KORKETREKKEREN', lines: ['Akeutleie · toboggan hire', `${SLED_HIRE} kr · ${SLED_KM} km to Midtstuen`], col: '#6a1b9a'},
       ...rounds.filter(r => !r.bia).map(r => ({...beside(r.ln, 3, 4.5), title: r.name.toUpperCase(), lines: ['Lysløype · lit ski track', `${r.km.toFixed(1)} km round · clock`], col: '#1b5e20'})),
       {at: {x: BIA.x - R.n[0] * 3, s: BIA.s - R.n[1] * 3}, face: BIA, title: 'SKISKYTING', lines: ['Biathlon · Holmenkollen', 'Sprint 3 × 750 m · range']}
     ];
@@ -192,12 +192,7 @@
     // the toboggan run's heights along it (every metre, smoothed ±3 m) and its bends: made when you come near
     let sledT = null;
     function sledTrack() {
-      if (sledT) return sledT;const L = sledLine.L, n = Math.ceil(L) + 1, h = new Float32Array(n), hs = new Float32Array(n);
-      for (let i = 0; i < n; i++) {const p = sledLine.at(i);h[i] = ground(p.x, p.s);}
-      for (let i = 0; i < n; i++) {let a = 0;for (let k = -3; k <= 3; k++) a += h[clamp(i + k, 0, n - 1)];hs[i] = a / 7 + .12;}
-      const head = a => {const p = sledLine.at(a);return Math.atan2(p.ux, -p.us);};
-      sledT = {L, half: WS.SLED.half, h: a => {const f = clamp(a, 0, n - 1.001), i = Math.floor(f), t = f - i;return hs[i] + (hs[i + 1] - hs[i]) * t;}, k: a => wrap(head(a + 3) - head(a - 3)) / 6};
-      return sledT;
+      return sledT || (sledT = WS.sledTrack(sledLine, ground, .12));
     }
     let range = null;// the meshes: mats, plates, discs (instanced), the berm
     const DISC_W = new T.Color(0xf4f4f4), DISC_B = new T.Color(0x111214);
@@ -409,7 +404,7 @@
     function startSled() {
       const T0 = sledTrack(), S = WS.sled();S.a = .5;ride = {kind: 'sled', S, T: T0, run: {state: 'ready', t: 0}, msg: '', msgT: 0, help: 8, push: 0};
       camInit = false;lookYaw = lookPitch = 0;if (hud) hud.hidden = false;if (board) board.hidden = true;
-      say(ride, 'Korketrekkeren: 1.9 km and 200 m down to Midtstuen · ✕ or left stick ↑ push off: the clock starts', 5);
+      say(ride, `Korketrekkeren: ${SLED_KM} km and ${Math.round((T0.h(0) - T0.h(T0.L)) / 10) * 10} m down to Midtstuen station · ✕ or left stick ↑ push off: the clock starts`, 5);
       return ride;
     }
     const sledPos = Rd => {const S = Rd.S, p = sledLine.at(S.a);return {x: p.x - p.us * S.o, s: p.s + p.ux * S.o, y: Rd.T.h(S.a), yaw: Math.atan2(p.ux, -p.us) + clamp(S.vo * .15, -.5, .5), ux: p.ux, us: p.us};};
@@ -419,7 +414,7 @@
       look(dt, input);
       if (Rd.board) {
         if (p.has('cross')) {endBoard();const st = SPOT.frogner;o.notice && o.notice('Line 1 from Midtstuen back up to Frognerseteren (the ride is skipped)', 4);audio.sfx('tramBell');finish({x: st.x, s: st.s, yaw: 0});return {done: true, at: atLocal(SPOT.sled.x + 2, SPOT.sled.s + 2, Math.PI)};}
-        if (p.has('circle')) {endBoard();const pos = sledPos(Rd);finish(null);if (o.waypoint) o.waypoint(SPOT.midtstuen.x, SPOT.midtstuen.s);o.notice && o.notice('Midtstuen station is down the road (waypoint): line 1 goes back up to Frognerseteren', 4);return {done: true, at: atLocal(pos.x + pos.us * 2, pos.s - pos.ux * 2, 0)};}
+        if (p.has('circle')) {endBoard();const pos = sledPos(Rd);finish(null);if (o.waypoint) o.waypoint(SPOT.midtstuen.x, SPOT.midtstuen.s);o.notice && o.notice('Midtstuen station is right here (waypoint): line 1 goes back up to Frognerseteren', 4);return {done: true, at: atLocal(pos.x + pos.us * 2, pos.s - pos.ux * 2, 0)};}
         return frame(dt, camera);
       }
       if (p.has('circle') && S.v < 2) {const pos = sledPos(Rd);finish(null);return {done: true, at: atLocal(pos.x - pos.us * 1.5, pos.s + pos.ux * 1.5, 0)};}
@@ -433,6 +428,8 @@
           else if (e.type === 'end' && Rd.run.state === 'running') sledFinish();
         }
         if (Rd.run.state === 'running') Rd.run.t += dt;
+        // almost stopped on a gentle bit (or after the snow bank): say clearly how to get going again
+        if (Rd.run.state === 'running' && Rd.run.t > 4 && S.v < 1.2 && !S.fall && Rd.msgT <= 0 && !inp.push) say(Rd, 'Slow here: hold ✕ (or left stick ↑) to push on', 1.5);
       }
       if (audio.skiHiss) audio.skiHiss(clamp(S.v / 16, 0, 1) * .8);if (audio.rush) audio.rush(clamp((S.v - 8) / 14, 0, 1) * .6);
       Rd.msgT = Math.max(0, Rd.msgT - dt);Rd.help = Math.max(0, Rd.help - dt);
@@ -447,7 +444,7 @@
       const rec = WS.record(save, 'sled', t, Rd.S.crashes, new Date().toISOString());save = rec.save;keep();
       for (const b of WS.badgesFor('sled', t)) o.markBadge && o.markBadge(b);
       const kr = WS.prize('sled', t);if (kr && o.earn) o.earn(kr, `Korketrekkeren in ${ft(t)}`);audio.sfx('ding');
-      showBoard('KORKETREKKEREN · Frognerseteren → Midtstuen', t, rec.isBest, `${Rd.S.crashes ? `${Rd.S.crashes} time${Rd.S.crashes > 1 ? 's' : ''} in the snow bank · ` : ''}top speed ${(Rd.S.top * 3.6).toFixed(0)} km/h`, 'sled', kr, '✕ Line 1 back up to Frognerseteren · ○ Get off (Midtstuen station is down the road)');
+      showBoard('KORKETREKKEREN · Frognerseteren → Midtstuen', t, rec.isBest, `${Rd.S.crashes ? `${Rd.S.crashes} time${Rd.S.crashes > 1 ? 's' : ''} in the snow bank · ` : ''}top speed ${(Rd.S.top * 3.6).toFixed(0)} km/h`, 'sled', kr, '✕ Line 1 back up to Frognerseteren · ○ Get off at Midtstuen station');
     }
 
     // --- the board ---
@@ -677,7 +674,7 @@
       if (Math.hypot(x - SPOT.sled.x, s - SPOT.sled.s) < 14) {
         if (!open.snow) return {text: closedText('Korketrekkeren'), act: () => {}};
         const paid = save.sledCard === today();
-        return {text: paid ? '□ A toboggan down Korketrekkeren (hired for today)' : `□ Hire a toboggan (${SLED_HIRE} kr): Korketrekkeren, 1.9 km to Midtstuen`, act: () => {
+        return {text: paid ? '□ A toboggan down Korketrekkeren (hired for today)' : `□ Hire a toboggan (${SLED_HIRE} kr): Korketrekkeren, ${SLED_KM} km to Midtstuen`, act: () => {
           if (!paid) {if (o.pay && !o.pay(SLED_HIRE)) {o.notice && o.notice(`A toboggan costs ${SLED_HIRE} kr: not enough money`, 3);return;}save = {...save, sledCard: today()};keep();audio.sfx('register');}
           startSled();o.onStart && o.onStart();
         }};
