@@ -44,15 +44,16 @@
       blue: mk({color: BLUE, roughness: .62, side: T.DoubleSide}), yellow: mk({color: YELLOW, roughness: .5, side: T.DoubleSide}, .12), roof: mk({color: 0x5d6166, roughness: .9, side: T.DoubleSide}),
       grey: mk({color: 0x8d9196, roughness: .6, metalness: .3, side: T.DoubleSide}), dark: mk({color: 0x23272c, roughness: .5}),
       glass: mk({color: 0x9fc6e0, roughness: .1, metalness: .2, side: T.DoubleSide}, .35),
-      // inside: lit from within (emissive), not by the sun through the roof
-      inWall: mk({color: 0xf1efe9, roughness: .85, side: T.DoubleSide}, .34), ceil: mk({color: 0xe9e8e4, roughness: .9, side: T.DoubleSide}, .3),
-      panel: mk({color: 0xfffbf0, roughness: .9}, 1.0), part: mk({color: 0xe4e0d6, roughness: .85}, .3), path: mk({color: 0xbfc1bf, roughness: .7}, .28),
-      tillBody: mk({color: 0xd9dadb, roughness: .5}, .3), belt: mk({color: 0x1a1a1a, roughness: .7}, .15), screen: mk({color: 0x1b2430, roughness: .3}, .4),
-      rack: mk({color: 0x7d8288, roughness: .5, metalness: .4}, .2), beam: mk({color: 0xe8711a, roughness: .5}, .3), board: mk({color: 0xc9a878, roughness: .8}, .25), carton: mk({color: 0xb58a5a, roughness: .9}, .28),
-      bagBlue: mk({color: BLUE, roughness: .6}, .3), bagYellow: mk({color: YELLOW, roughness: .6}, .35)};
-    const floorMat = mk({color: 0xb7b8b5, roughness: .55}, .26);
-    const setMats = L.sets.map(S => mk({color: S.floor, roughness: .7}, .24));
-    const furnMat = new T.MeshStandardMaterial({vertexColors: true, roughness: .8, metalness: 0, emissive: 0x303030});mats.push(furnMat);
+      // inside: a little light of their own and less of the sky's (the first browser run showed a white-out: pale colours, the
+      // sky's light from every side and a strong glow; now mid-tone colours, a weak glow and 40 % of the sky's light)
+      inWall: mk({color: 0xd9d6cf, roughness: .85, side: T.DoubleSide, envMapIntensity: .4}, .1), ceil: mk({color: 0xc4c2bd, roughness: .9, side: T.DoubleSide, envMapIntensity: .4}, .1),
+      panel: mk({color: 0xfffbf0, roughness: .9}, 1.0), part: mk({color: 0xcdc5b6, roughness: .85, envMapIntensity: .4}, .08), path: mk({color: 0x80837f, roughness: .7, envMapIntensity: .4}, .05),
+      tillBody: mk({color: 0xa9adb1, roughness: .5, envMapIntensity: .4}, .08), belt: mk({color: 0x1a1a1a, roughness: .7}, .05), screen: mk({color: 0x1b2430, roughness: .3}, .3),
+      rack: mk({color: 0x6d7278, roughness: .5, metalness: .4, envMapIntensity: .5}, .06), beam: mk({color: 0xe8711a, roughness: .5, envMapIntensity: .5}, .12), board: mk({color: 0xb39467, roughness: .8, envMapIntensity: .5}, .08), carton: mk({color: 0xa57a4c, roughness: .9, envMapIntensity: .5}, .1),
+      bagBlue: mk({color: BLUE, roughness: .6, envMapIntensity: .5}, .12), bagYellow: mk({color: YELLOW, roughness: .6, envMapIntensity: .5}, .15)};
+    const floorMat = mk({color: 0x9a9b98, roughness: .55, envMapIntensity: .4}, .05);
+    const setMats = L.sets.map(S => mk({color: new T.Color(S.floor).multiplyScalar(.85).getHex(), roughness: .7, envMapIntensity: .4}, .06));
+    const furnMat = new T.MeshStandardMaterial({vertexColors: true, roughness: .8, metalness: 0, emissive: 0x141414, envMapIntensity: .5});mats.push(furnMat);
     const shared = new Set(mats);
     const canvasTex = (w, h, draw) => {if (!doc) return null;const c = doc.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;return t;};
     // The IKEA sign: blue field, yellow oval, the name in blue (drawn, no picture file)
