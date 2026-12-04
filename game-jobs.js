@@ -9,10 +9,15 @@
  *   braking and swerving, wrong turns and drunk driving make them angry and the tip smaller (or none).
  * With friends online: others see your taxi's roof light and your passenger; a friend riding with you (passenger seat,
  *   pillion) sees the job, follows the same waypoint and gets half of each payment as their share.
+ * Bike courier (issue #248, idea 16): an order picked up on a bicycle or a moped (or a shift started as "Bike courier") is a
+ *   courier order: its time and pay from DrivingJobs.courierTerms, and a tip for speed (courierTip) on top. On a bicycle or a
+ *   moped you need not get off: stop at the café and at the door and it is handed over. A courier box rides on the back (others
+ *   see it: st.jb.c). Pickups also at the walk-in cafés and takeaways (addPickup), the taxi's destinations also at named places
+ *   (addPlace: walk-in places and stops), so the taxi rank at Jernbanetorget has fares too.
  * Pure parts (Node-tested): deliveryTerms(m), deliveryPay(terms, s), taxiFare(m), expectedTaxiS(m), Mood, WrongWay, orderFor.
- * GameJobs.create({T, lib, scene, data, toWorld, toLocal, heightAt, avatars, audio, notice, earn, map, root}) -> {group, hitboxes,
- *   addSign(x, z, yaw), phone, shift, startDelivery(p), startTaxi(car, i), stop(why), prompt(player), tick(dt, ctx),
- *   remoteTick(remotes, vehicles), localState(), hud}
+ * GameJobs.create({T, lib, scene, data, toWorld, toLocal, heightAt, avatars, audio, notice, earn, map, root, onShiftEnd}) -> {group, hitboxes,
+ *   addSign(x, z, yaw), phone, shift, startDelivery(p, {courier}), startTaxi(car, i), stop(why), prompt(player), tick(dt, ctx),
+ *   remoteTick(remotes, vehicles), localState(), hud, addPickup(p), addPlace({a, w, c})}
  */
 (function (root, factory) {
   const api = factory();
@@ -63,7 +68,7 @@
   // A food order that fits the place.
   const ORDERS = [[/pizza/i, ['2 × pizza Margherita', 'pizza Pepperoni', 'family pizza and garlic bread']], [/sushi/i, ['sushi box (16 pieces)', 'maki and nigiri platter']], [/thai/i, ['pad thai', 'green curry with rice']],
     [/kebab/i, ['kebab in pita', 'kebab plate']], [/indian/i, ['butter chicken and naan', 'lamb curry']], [/mexican|tacos/i, ['tacos (3)', 'burrito bowl']], [/chinese|wok/i, ['wok with chicken', 'spring rolls and fried rice']],
-    [/italian/i, ['lasagne', 'pasta carbonara']], [/coffee|café|cafe|bakeri|baker|kaffe/i, ['2 × cappuccino and cinnamon buns', 'flat white and a sandwich', 'latte and a croissant']]];
+    [/italian/i, ['lasagne', 'pasta carbonara']], [/fast food|burger/i, ['burger and chips', 'cheeseburger menu', 'chicken nuggets and fries']], [/coffee|café|cafe|bakeri|baker|kaffe/i, ['2 × cappuccino and cinnamon buns', 'flat white and a sandwich', 'latte and a croissant']]];
   const SHOP_ORDERS = ['a bag of groceries', 'milk, bread and Kvikk Lunsj', 'Grandiosa and two Solo', 'coffee and bananas'];
   function orderFor(p, rnd = Math.random) {
     if (p.shop) return SHOP_ORDERS[Math.floor(rnd() * SHOP_ORDERS.length)];
@@ -74,7 +79,9 @@
   const NPC_SHIRTS = [0x6d4c41, 0x37474f, 0x8e2430, 0x2e5d4b, 0x4a5a8c, 0xa0703a, 0x5b3e7a, 0x2b2b2b];
   const clock = s => `${s < 0 ? '−' : ''}${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 
-  function create({T, lib, scene, data, toWorld, toLocal, heightAt, avatars, audio, notice, earn, map, root}) {
+  const DJ = () => (typeof window === 'undefined' ? globalThis : window).DrivingJobs;
+  const BIKES = ['bicycle', 'moped'];
+  function create({T, lib, scene, data, toWorld, toLocal, heightAt, avatars, audio, notice, earn, map, root, onShiftEnd}) {
     const group = new T.Group(), hitboxes = [], doors = data.doors.map(d => ({...d, w: toWorld(d.x, d.s), b: toWorld(d.bx, d.bs), c: toWorld(d.cx, d.cs)}));
     const pickups = data.pickups.map(p => ({...p, w: toWorld(p.x, p.s), b: toWorld(p.bx, p.bs)}));
     const o0 = toWorld(0, 0), yawOfLocal = f => {const p = toWorld(Math.sin(f), Math.cos(f));return Math.atan2(-(p.x - o0.x), -(p.z - o0.z));};
@@ -101,6 +108,21 @@
     }
     function showRing(w) {const y = heightAt(w.x, w.z) + .04;ring.position.set(w.x, y, w.z);beam.position.set(w.x, y + 3, w.z);ring.visible = beam.visible = true;}
     function hideMarks() {ring.visible = beam.visible = door.visible = false;}
+    // The courier box (issue #248): a turquoise insulated box on the rack of a bicycle or a moped, the word MATBUD on its sides.
+    const boxParts = (() => {
+      const c = document.createElement('canvas');c.width = 128;c.height = 96;const g = c.getContext('2d');g.fillStyle = '#12a39a';g.fillRect(0, 0, 128, 96);g.fillStyle = '#fff';g.fillRect(0, 62, 128, 10);
+      g.font = 'bold 30px system-ui, Arial';g.textAlign = 'center';g.textBaseline = 'middle';g.fillText('MATBUD', 64, 34);
+      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;const side = new T.MeshStandardMaterial({map: t, roughness: .6}), plain = new T.MeshStandardMaterial({color: 0x12a39a, roughness: .6});
+      return {geo: new T.BoxGeometry(.42, .4, .42), mats: [side, side, plain, plain, plain, plain]};
+    })();
+    const RACK = {bicycle: [0, .98, .5], moped: [0, 1.12, .62]};
+    function boxOn(v) {
+      if (!v || !BIKES.includes(v.kind) || !v.group) return null;
+      if (!v.courierBox) {const m = new T.Mesh(boxParts.geo, boxParts.mats);m.castShadow = true;m.name = 'Courier box';v.courierBox = m;}
+      const m = v.courierBox, r = RACK[v.kind];m.position.set(r[0], r[1], r[2]);if (m.parent !== v.group) v.group.add(m);m.visible = true;return m;
+    }
+    function boxOff(v) {if (v && v.courierBox && v.courierBox.parent) v.courierBox.parent.remove(v.courierBox);}
+    let myBox = null;
     // Taxi roof light: one per car that shows it (yours, or another player's taxi).
     const signMat = (() => {const c = document.createElement('canvas');c.width = 256;c.height = 64;const g = c.getContext('2d');g.fillStyle = '#ffd21f';g.fillRect(0, 0, 256, 64);g.fillStyle = '#111';g.font = 'bold 46px system-ui, Arial';g.textAlign = 'center';g.textBaseline = 'middle';g.fillText('TAXI', 128, 34);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;return t;})();
     const litMat = new T.MeshStandardMaterial({map: signMat, emissive: 0xffe066, emissiveMap: signMat, emissiveIntensity: .9, roughness: .4}), offMat = new T.MeshStandardMaterial({map: signMat, roughness: .5, color: 0x8a8a80});
@@ -145,7 +167,9 @@
     // ---------- Shifts ----------
     let shift = null;// {kind: 'delivery' | 'taxi', n, total, order | fare, car, carIndex, wait}
     const pickupsAll = () => [...pickups, ...extraPickups];
-    const extraPickups = [];// Joker and Kiwi (added by the game: their doors)
+    const extraPickups = [];// Joker and Kiwi (added by the game: their doors), the walk-in cafés and takeaways
+    const places = [];// the taxi's named destinations {a, w, c} (walk-in places, stops)
+    const dests = () => places.length ? [...doors, ...places] : doors;
     const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
     function pick(list, from, lo, hi) {
       const ok = list.filter(d => {const m = near(d.w, from);return m >= lo && m <= hi;});
@@ -154,25 +178,33 @@
     }
     const waypointTo = w => {const l = toLocal(w.x, w.z);map.waypoint = {x: l.x, s: l.s};shift.wp = map.waypoint;};
     const clearOurWaypoint = () => {if (shift && shift.wp && map.waypoint === shift.wp) map.waypoint = null;};
-    function startDelivery(p) {
+    function startDelivery(p, opt = {}) {
       if (shift) stop('switch');
-      shift = {kind: 'delivery', n: 0, total: 0, order: null, wait: 0};newOrder(p);
+      shift = {kind: 'delivery', n: 0, total: 0, order: null, wait: 0, courier: !!opt.courier};
+      if (shift.courier) notice('🚲 Bike courier: take a bicycle or a moped (the parked ones are free to ride). Stop at the café and at the door – no need to get off. Fast = tips.', 7);
+      newOrder(p);
     }
+    const rideOf = p => p && p.mode === 'vehicle' && p.vehicle && BIKES.includes(p.vehicle.kind) ? p.vehicle : null;
     function newOrder(p) {
       const pu = pick(pickupsAll(), p, 40, 450);
       shift.order = {stage: 'pickup', pickup: pu, item: orderFor(pu, rnd), t: 0};
       waypointTo(pu.w);showRing(pu.w);door.visible = false;audio.sfx('beep');
       notice(`🛵 New order: ${shift.order.item} from ${pu.name}. Pick it up – the waypoint shows the way.`, 6);
     }
-    function pickUp() {
-      const o = shift.order, d = pick(doors, o.pickup.w, 160, 620), m = near(d.w, o.pickup.w);
-      Object.assign(o, {stage: 'deliver', door: d, terms: deliveryTerms(m), t: 0});
+    // ride: the bicycle or moped you picked it up on (a courier order), or none (on foot or in a car: the old terms).
+    function pickUp(ride) {
+      const o = shift.order, d = pick(doors, o.pickup.w, 160, 620), m = near(d.w, o.pickup.w), kind = ride ? ride.kind : shift.courier ? 'bicycle' : null;
+      Object.assign(o, {stage: 'deliver', door: d, terms: kind && DJ() ? DJ().courierTerms(m, kind) : deliveryTerms(m), courier: !!(kind && DJ()), t: 0});
       waypointTo(d.w);showRing(d.w);showDoor(d);audio.sfx('click');
-      notice(`Order picked up: ${o.item}. Deliver it to ${d.a} within ${clock(o.terms.limit)} (${Math.round(m)} m as the crow flies).`, 6);
+      notice(`Order picked up: ${o.item}. Deliver it to ${d.a} within ${clock(o.terms.limit)} (${Math.round(m)} m as the crow flies)${o.courier ? ' – fast = a tip' : ''}.`, 6);
     }
     function handOver() {
-      const o = shift.order, r = deliveryPay(o.terms, o.t);
-      shift.n++;shift.total += r.kr;shift.last = r.kr;earn(r.kr, r.late ? `Delivered to ${o.door.a} – late, the food is cold` : `Delivered to ${o.door.a} in ${clock(o.t)}${r.bonus ? ` (+${r.bonus} kr for speed)` : ''}`);
+      const o = shift.order;let kr, text;
+      if (o.courier) {
+        const late = o.t > o.terms.limit, tip = DJ().courierTip(o.terms, o.t), base = late ? Math.round(o.terms.pay * .5) : o.terms.pay;kr = base + tip;
+        text = late ? `Delivered to ${o.door.a} – late, cold food, no tip` : `Delivered to ${o.door.a} in ${clock(o.t)}: ${base} kr${tip ? ` + ${tip} kr tip` : ' – no tip'}`;
+      } else {const r = deliveryPay(o.terms, o.t);kr = r.kr;text = r.late ? `Delivered to ${o.door.a} – late, the food is cold` : `Delivered to ${o.door.a} in ${clock(o.t)}${r.bonus ? ` (+${r.bonus} kr for speed)` : ''}`;}
+      shift.n++;shift.total += kr;shift.last = kr;earn(kr, text);
       shift.order = {stage: 'wait', t: 0};hideMarks();clearOurWaypoint();
     }
     function startTaxi(car, index) {
@@ -188,7 +220,7 @@
     }
     const dropNpc = n => {if (n) {scene.remove(n.av.group);n.av.dispose();}};
     function newFare(car) {
-      const d = pick(doors, {x: car.x, z: car.z}, 90, 320), seed = Math.floor(rnd() * 1e6), who = npc(seed), stand = kerb(d);
+      const d = pick(dests(), {x: car.x, z: car.z}, 90, 320), seed = Math.floor(rnd() * 1e6), who = npc(seed), stand = kerb(d);
       who.av.group.position.set(stand.x, heightAt(stand.x, stand.z), stand.z);who.av.group.rotation.y = Math.atan2(-(d.c.x - stand.x), -(d.c.z - stand.z));
       shift.fare = {stage: 'waiting', at: d, stand, who, t: 0};waypointTo(d.c);showRing(d.c);audio.sfx('beep');
       notice(`🚕 Taxi call: ${who.name} is waiting outside ${d.a}. Stop beside them.`, 6);
@@ -202,16 +234,17 @@
         const f = s.fare;if (f && f.who) {if (f.stage === 'ride' || f.stage === 'boarding') first += `${f.who.name} gets out without paying. `;dropNpc(f.who);}
         setSign(s.car, 0);s.car.onHit = null;s.car.onLand = null;
       }
-      clearOurWaypoint();hideMarks();shift = null;
+      clearOurWaypoint();hideMarks();shift = null;if (myBox) {boxOff(myBox);myBox = null;}
+      const rec = onShiftEnd ? onShiftEnd({id: s.kind === 'taxi' ? 'taxi' : s.courier ? 'courier' : 'delivery', n: s.n, kr: Math.round(s.total)}) : null;
       const what = s.kind === 'taxi' ? `🚕 Taxi off: ${s.n} fare${s.n === 1 ? '' : 's'}` : `🛵 Delivery shift over: ${s.n} deliver${s.n === 1 ? 'y' : 'ies'}`;
-      if (why === 'phone' || why === 'left') notice(`${first}${what}, ${Math.round(s.total)} kr.`, 5);
+      if (why === 'phone' || why === 'left') notice(`${first}${what}, ${Math.round(s.total)} kr${rec && rec.best ? ' – your best' : ''}.`, 5);
     }
     // □ near the pickup or the door (on foot), and at the job signs.
     function prompt(player, lookObj) {
-      if (lookObj && lookObj.userData.jobSign) return {text: '□ Jobs: delivery and taxi', act: () => phone.open || openPhone()};
+      if (lookObj && lookObj.userData.jobSign) return {text: '□ Jobs: delivery, bike courier, taxi, bus and tram', act: () => phone.open || openPhone()};
       if (!shift || shift.kind !== 'delivery' || player.mode !== 'foot') return null;
       const o = shift.order, p = {x: player.x, z: player.z};
-      if (o.stage === 'pickup' && near(o.pickup.w, p) < 3.2) return {text: `□ Pick up the order: ${o.item}`, act: () => pickUp()};
+      if (o.stage === 'pickup' && near(o.pickup.w, p) < 3.2) return {text: `□ Pick up the order: ${o.item}`, act: () => pickUp(null)};
       if (o.stage === 'deliver' && near(o.door.w, p) < 2.6) return {text: `□ Hand over the order${o.t > o.terms.limit ? ' (late)' : ''}`, act: () => handOver()};
       return null;
     }
@@ -225,6 +258,14 @@
       if (!shift) return;
       if (shift.kind === 'delivery') {
         const o = shift.order;o.t += dt;
+        // On a bicycle or a moped: the box on the back; stopped at the café or the door, it is handed over without getting off.
+        const ride = rideOf(player);if (ride !== myBox) {boxOff(myBox);myBox = null;}
+        if (ride && (shift.courier || o.courier || o.stage === 'pickup')) myBox = boxOn(ride) ? ride : null;
+        if (ride && Math.abs(ride.speed) < 1.2) {
+          const p = {x: player.x, z: player.z};
+          if (o.stage === 'pickup' && near(o.pickup.w, p) < 8) {pickUp(ride);return;}
+          if (o.stage === 'deliver' && (near(o.door.w, p) < 8 || near(o.door.c, p) < 6)) {handOver();return;}
+        }
         if (o.stage === 'wait' && o.t > 2.5) newOrder(player);
         if (o.stage === 'deliver' && o.t > o.terms.limit && !o.lateSaid) {o.lateSaid = true;notice('⏰ The time is up – deliver it anyway, but the pay is smaller now.', 4);}
         ringMat.color.setHex(o.stage === 'deliver' && o.t > o.terms.limit ? 0xff6b4a : 0xffc23d);
@@ -249,7 +290,7 @@
         const g = f.who.av.group, k = Math.min(1, f.t / 1.8), d = doorAt();g.position.lerpVectors(f.from, d, k);g.position.y = heightAt(g.position.x, g.position.z);
         g.rotation.y = Math.atan2(-(d.x - f.from.x), -(d.z - f.from.z));f.who.av.pose({stance: 'stand', speed: k < 1 ? 1.4 : 0, dt});
         if (f.t > 2.2) {
-          const dest = pick(doors, f.at.w, 320, 1000), m = near(dest.w, f.at.w);audio.sfx('carDoor');
+          const dest = pick(dests(), f.at.w, 320, 1000), m = near(dest.w, f.at.w);audio.sfx('carDoor');
           Object.assign(f, {stage: 'ride', t: 0, dest, fare: taxiFare(m), expected: expectedTaxiS(m), mood: new Mood(drunk > .15 ? 70 : 82), wrong: new WrongWay()});
           setSign(car, 2);waypointTo(dest.c);showRing(dest.c);last = null;
           f.who.av.say(`Til ${dest.a}, takk!`);notice(`${f.who.name}: "Til ${dest.a}, takk!" (To ${dest.a}, please.) Fare ${f.fare} kr – smooth and fast driving gives a tip.`, 6);
@@ -281,7 +322,14 @@
     }
     // ---------- Other players' taxis: the roof light and their passenger (from their state: tx 1 = free, 2 = passenger) ----------
     const remoteTaxi = new Map();// remote id -> {car, who}
+    const remoteBox = new Map();// remote id -> the bicycle or moped that carries their courier box
     function remoteTick(remotes, vehicles, dt, camera) {
+      for (const r of remotes.values()) {
+        const st = r.st, v = st && st.jb && st.jb.c && st.v >= 0 && st.s === 'd' ? vehicles[st.v] : null, had = remoteBox.get(r.id);
+        if (had && had !== v) {boxOff(had);remoteBox.delete(r.id);}
+        if (v && BIKES.includes(v.kind) && had !== v && boxOn(v)) remoteBox.set(r.id, v);
+      }
+      for (const [id, v] of remoteBox) if (!remotes.has(id)) {boxOff(v);remoteBox.delete(id);}
       for (const [id, rt] of remoteTaxi) {const r = remotes.get(id), st = r && r.st, car = st && st.tx && st.v >= 0 ? vehicles[st.v] : null;if (car === rt.car && st.tx === 2 === !!rt.who) continue;setSign(rt.car, 0);dropNpc(rt.who);remoteTaxi.delete(id);}
       for (const r of remotes.values()) {
         const st = r.st;if (!st || !st.tx || !(st.v >= 0) || st.s !== 'd') continue;const car = vehicles[st.v];if (!car) continue;
@@ -292,7 +340,7 @@
     }
     // What the lobby sees of our job (a friend riding with us follows it and gets a share; tx/tn: the taxi light and passenger).
     function localState() {
-      if (!shift) return null;const s = {jb: {k: shift.kind, n: shift.n, kr: Math.round(shift.last || 0), t: hudLine(true)}};
+      if (!shift) return null;const s = {jb: {k: shift.kind, n: shift.n, kr: Math.round(shift.last || 0), t: hudLine(true)}};if (myBox) s.jb.c = 1;
       const w = shift.wp && map.waypoint === shift.wp ? toWorld(shift.wp.x, shift.wp.s) : null;if (w) s.jb.to = [Math.round(w.x * 10) / 10, Math.round(w.z * 10) / 10];
       if (shift.kind === 'taxi') {s.tx = shift.fare && (shift.fare.stage === 'ride' || shift.fare.stage === 'boarding') ? 2 : 1;if (s.tx === 2) s.tn = shift.fare.who.seed;}
       return s;
@@ -312,11 +360,11 @@
     function hud() {
       if (!shift) return null;const o = shift.kind === 'delivery' ? shift.order : shift.fare;
       const late = shift.kind === 'delivery' && o.stage === 'deliver' && o.t > o.terms.limit;
-      return {title: shift.kind === 'taxi' ? `🚕 Taxi · ${shift.n} fare${shift.n === 1 ? '' : 's'} · ${Math.round(shift.total)} kr` : `🛵 Delivery · ${shift.n} delivered · ${Math.round(shift.total)} kr`, line: hudLine(false), late,
+      return {title: shift.kind === 'taxi' ? `🚕 Taxi · ${shift.n} fare${shift.n === 1 ? '' : 's'} · ${Math.round(shift.total)} kr` : `${shift.courier ? '🚲 Bike courier' : '🛵 Delivery'} · ${shift.n} delivered · ${Math.round(shift.total)} kr`, line: hudLine(false), late,
         mood: shift.kind === 'taxi' && o.stage === 'ride' ? Math.round(o.mood.v) : null};
     }
     return {group, hitboxes, addSign, phone, set openPhone(f) {openPhone = f;}, get shift() {return shift;}, startDelivery, startTaxi, stop, prompt, tick, remoteTick, localState, hud,
-      addPickup: p => extraPickups.push({...p, w: toWorld(p.x, p.s)}), doors, pickups: pickupsAll, set random(f) {rnd = f;}, debug: {pickUp, handOver, newFare: () => shift && shift.kind === 'taxi' && newFare(shift.car)}};
+      addPickup: p => extraPickups.push({...p, w: toWorld(p.x, p.s)}), addPlace: d => places.push(d), places, doors, pickups: pickupsAll, set random(f) {rnd = f;}, debug: {pickUp, handOver, newFare: () => shift && shift.kind === 'taxi' && newFare(shift.car)}};
   }
   return {create, deliveryTerms, deliveryPay, taxiFare, expectedTaxiS, Mood, WrongWay, orderFor, ORDERS, ROAD};
 });
