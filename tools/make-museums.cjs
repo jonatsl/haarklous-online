@@ -128,7 +128,9 @@ function main() {
   };
   const pickHouse = (ok, away) => houses.filter(o => ok(o) && away.every(p => Math.hypot(o.R[0] - p[0], o.R[1] - p[1]) > 30) && sign(o.R, all)).sort((p, q) => pathDist(p.R[0], p.R[1], roads) - pathDist(q.R[0], q.R[1], roads))[0];
   const cR = minRect(church.ring), cSign = sign(cR, all);
-  const stab = pickHouse(o => o.a >= 14 && o.a <= 45 && o.R[2] / o.R[3] < 1.5, [[cR[0], cR[1]]]);
+  // (the storehouse not in the modern main building's yard: no building over 260 m² within 20 m)
+  const bigNear = o => all.some(b => b.ring.length > 2 && area(b.ring) > 260 && Math.hypot(b.c[0] - o.R[0], b.c[1] - o.R[1]) < 20 + Math.sqrt(area(b.ring)) / 2);
+  const stab = pickHouse(o => o.a >= 14 && o.a <= 45 && o.R[2] / o.R[3] < 1.5 && !bigNear(o), [[cR[0], cR[1]]]);
   const cabin = pickHouse(o => o.a >= 60 && o.a <= 160 && o.R[2] / o.R[3] > 1.5, [[cR[0], cR[1]], [stab.R[0], stab.R[1]]]);
   stab.kind = 2;cabin.kind = 3;
   // The well and the goat: on free ground in the yard between the houses (free of houses by 4 m, near a path).

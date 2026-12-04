@@ -38,6 +38,14 @@ test('data: the three museums, the statue hunt, the trail, the restaurant', () =
   assert.equal(M.TRAIL.length, 10);
 });
 
+test('frame: the smallest rectangle round a ring, its long side along u', () => {
+  for (const ring of [[[0, 0], [4, 0], [4, 10], [0, 10]], [[0, 0], [10, 0], [10, 4], [0, 4]], [[3, 1], [9, 5], [7, 8], [1, 4]]]) {
+    const F = M.frame(ring);assert.ok(F.L >= F.W);assert.ok(Math.abs(F.u[0] * F.v[0] + F.u[1] * F.v[1]) < 1e-9, 'u and v at right angles');
+    const cx = ring.reduce((a, p) => a + p[0], 0) / 4, cs = ring.reduce((a, p) => a + p[1], 0) / 4;assert.ok(Math.hypot(F.c[0] - cx, F.c[1] - cs) < 1e-6, 'the middle');
+    for (const [x, s] of ring) {const [a, b] = M.fab(F, x, s);assert.ok(Math.abs(a) <= F.L / 2 + 1e-6 && Math.abs(b) <= F.W / 2 + 1e-6);}
+  }
+});
+
 test('poses: figures stand on their feet, every pose works on an avatar', () => {
   const f = M.figure('stand', 1);assert.ok(Math.abs(M.lowest(f)) < .15, 'standing: the feet at the ground ' + M.lowest(f));
   for (const name of Object.keys(M.POSES)) {const g = M.figure(name, 1);assert.ok(g.caps.length >= 10 && g.balls.length >= 1, name);for (const c of g.caps) for (const v of c) assert.ok(Number.isFinite(v), name);}
@@ -125,6 +133,7 @@ test('every site builds: few meshes, floors under the plates and desks, solids',
   const {mu, keys} = make(), out = {};
   for (const id of ['fram', 'kontiki', 'folk', 'vig', 'eke']) {
     const B = mu.test.build(id);out[id] = stats(B.g);
+    {const bb = new T.Box3().setFromObject(B.g), sz = bb.getSize(new T.Vector3());assert.ok(sz.x < 500 && sz.z < 500, `${id}: everything drawn near the site (${sz.x.toFixed(0)} × ${sz.z.toFixed(0)} m)`);}
     assert.ok(out[id].meshes <= 45, `${id}: ${out[id].meshes} meshes (one per material)`);
     assert.ok(out[id].tris < 260000, `${id}: ${out[id].tris} triangles`);
   }

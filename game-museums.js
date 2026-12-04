@@ -329,22 +329,24 @@
     const FOLK = (() => {const area = pr(D.folk.area), c = centroid(area);return {area, c, church: M.frame(pr(D.folk.church)), stamps: pr(D.folk.stamps), booth: D.folk.booth, gate: D.folk.gate};})();
     function buildFolk() {
       const root = holder('Museum: Norsk Folkemuseum'), g = new T.Group();root.add(g);g.userData.shadows = true;const sh = sheets(), solids = [], H = D.folk.houses;
+      // quads and triangles given in a house's frame (a, y, b) go into the one collector in the map's frame
+      const via = F => {const t = ([a, y, b]) => {const [x, s] = M.fpt(F, a, b);return [x, y, s];};return {quad: (m, A, B, Cq, Dq, k) => sh.quad(m, t(A), t(B), t(Cq), t(Dq), k), tri: (m, A, B, Cq) => sh.tri(m, t(A), t(B), t(Cq))};};
       const paints = [C.log, C.log, C.log, C.redWood, C.log, C.ochre, C.log, C.white];
       for (let i = 0; i < H.length; i += 6) {
-        const [cx, cs, L, Wd, hd, kind] = H.slice(i, i + 6), F = {c: [cx, cs], u: [Math.sin(hd), -Math.cos(hd)], v: [Math.cos(hd), Math.sin(hd)], L, W: Wd}, hf = framed(g, F);
+        const [cx, cs, L, Wd, hd, kind] = H.slice(i, i + 6), F = {c: [cx, cs], u: [Math.sin(hd), -Math.cos(hd)], v: [Math.cos(hd), Math.sin(hd)], L, W: Wd}, hf = framed(g, F), hsh = via(F);
         let lo = Infinity, hi = -Infinity;for (const [a, b] of [[-L / 2, -Wd / 2], [L / 2, -Wd / 2], [L / 2, Wd / 2], [-L / 2, Wd / 2], [0, 0]]) {const [x, s] = M.fpt(F, a, b), gy = ground(x, s);lo = Math.min(lo, gy);hi = Math.max(hi, gy);}
         const paint = paints[(i / 6 * 7 + 3) % paints.length], posts = kind === 2 ? 1.0 : 0, wallH = kind === 2 ? 2.2 : Math.min(3.4, 2.5 + L * .03), y0 = hi + posts, roofH = Wd * (kind === 2 ? .42 : .3), turf = kind !== 2 && paint === C.log;
         if (kind === 2) {for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(hf, C.log, .3, posts + hi - lo + .3, .3, a * (L / 2 - .4), lo - .3, b * (Wd / 2 - .4));box(hf, paint, L, wallH * .45, Wd, 0, y0, 0);box(hf, paint, L + .5, wallH * .55, Wd + .5, 0, y0 + wallH * .45, 0);}
         else box(hf, paint, L, wallH + hi - lo + .3, Wd, 0, lo - .3, 0);
         const top = y0 + wallH, ov = .45, rw = (kind === 2 ? Wd + .5 : Wd) / 2 + ov, rm = turf ? C.turf : C.shingle;
-        for (const sd of [-1, 1]) {sh.quad(rm, [-L / 2 - ov, top - .12, sd * rw], [L / 2 + ov, top - .12, sd * rw], [L / 2 + ov, top + roofH, 0], [-L / 2 - ov, top + roofH, 0]);sh.quad(C.tar, [L / 2 + ov, top - .3, sd * rw], [-L / 2 - ov, top - .3, sd * rw], [-L / 2 - ov, top + roofH - .18, 0], [L / 2 + ov, top + roofH - .18, 0]);}
-        for (const sd of [-1, 1]) sh.tri(paint === C.log ? C.log : paint, [sd * L / 2, top, -Wd / 2 * (kind === 2 ? 1.04 : 1)], [sd * L / 2, top, Wd / 2 * (kind === 2 ? 1.04 : 1)], [sd * L / 2, top + roofH - .1, 0]);
+        for (const sd of [-1, 1]) {hsh.quad(rm, [-L / 2 - ov, top - .12, sd * rw], [L / 2 + ov, top - .12, sd * rw], [L / 2 + ov, top + roofH, 0], [-L / 2 - ov, top + roofH, 0]);hsh.quad(C.tar, [L / 2 + ov, top - .3, sd * rw], [-L / 2 - ov, top - .3, sd * rw], [-L / 2 - ov, top + roofH - .18, 0], [L / 2 + ov, top + roofH - .18, 0]);}
+        for (const sd of [-1, 1]) hsh.tri(paint === C.log ? C.log : paint, [sd * L / 2, top, -Wd / 2 * (kind === 2 ? 1.04 : 1)], [sd * L / 2, top, Wd / 2 * (kind === 2 ? 1.04 : 1)], [sd * L / 2, top + roofH - .1, 0]);
         if (L > 5 && kind !== 2) {box(hf, C.dark, 1.0, 1.9, .06, -L / 4, hi, Wd / 2 + .02);box(hf, C.dark, .8, .7, .06, L / 5, hi + 1.1, Wd / 2 + .02);box(hf, C.dark, .8, .7, .06, L / 5, hi + 1.1, -Wd / 2 - .02);}
         solids.push(Object.assign(solidRect(F, -L / 2, -Wd / 2, L / 2, Wd / 2, lo - 1, top + roofH), {kind: 'old house'}));
       }
       // Gol stave church: tarred wood, the low gallery round it, three tiers of steep roofs, the spire, dragon heads
-      {const F = FOLK.church, cf = framed(g, F), L = Math.max(9, F.L), Wd = Math.max(6.5, F.W);let lo = Infinity, hi = -Infinity;for (const [a, b] of [[-L / 2, -Wd / 2], [L / 2, -Wd / 2], [L / 2, Wd / 2], [-L / 2, Wd / 2]]) {const [x, s] = M.fpt(F, a, b), gy = ground(x, s);lo = Math.min(lo, gy);hi = Math.max(hi, gy);}
-        const y = hi, gab = (l, w, top, h, mat, mat2 = C.tar) => {for (const sd of [-1, 1]) {sh.quad(mat, [-l / 2, top, sd * w / 2], [l / 2, top, sd * w / 2], [l / 2, top + h, 0], [-l / 2, top + h, 0]);sh.quad(mat2, [l / 2, top - .15, sd * w / 2], [-l / 2, top - .15, sd * w / 2], [-l / 2, top + h - .15, 0], [l / 2, top + h - .15, 0]);sh.tri(mat2, [sd * l / 2, top, -w / 2], [sd * l / 2, top, w / 2], [sd * l / 2, top + h, 0]);}};
+      {const F = FOLK.church, cf = framed(g, F), csh = via(F), L = Math.max(9, F.L), Wd = Math.max(6.5, F.W);let lo = Infinity, hi = -Infinity;for (const [a, b] of [[-L / 2, -Wd / 2], [L / 2, -Wd / 2], [L / 2, Wd / 2], [-L / 2, Wd / 2]]) {const [x, s] = M.fpt(F, a, b), gy = ground(x, s);lo = Math.min(lo, gy);hi = Math.max(hi, gy);}
+        const y = hi, gab = (l, w, top, h, mat, mat2 = C.tar) => {for (const sd of [-1, 1]) {csh.quad(mat, [-l / 2, top, sd * w / 2], [l / 2, top, sd * w / 2], [l / 2, top + h, 0], [-l / 2, top + h, 0]);csh.quad(mat2, [l / 2, top - .15, sd * w / 2], [-l / 2, top - .15, sd * w / 2], [-l / 2, top + h - .15, 0], [l / 2, top + h - .15, 0]);csh.tri(mat2, [sd * l / 2, top, -w / 2], [sd * l / 2, top, w / 2], [sd * l / 2, top + h, 0]);}};
         box(cf, C.tar, L + 1.4, y - lo + 2.0, Wd + 1.4, 0, lo - .3, 0);gab(L + 2.2, Wd + 2.2, y + 1.9, 1.1, C.shingle);
         box(cf, C.tar, L * .82, 5.2, Wd * .78, 0, y + 1.8, 0);gab(L * .82 + .6, Wd * .78 + .6, y + 7, Wd * .7, C.shingle);
         box(cf, C.tar, L * .45, 2.4, Wd * .5, 0, y + 7 + Wd * .45, 0);gab(L * .45 + .5, Wd * .5 + .5, y + 9.4 + Wd * .45, Wd * .45, C.shingle);

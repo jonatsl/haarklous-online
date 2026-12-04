@@ -184,7 +184,7 @@
       const A = (u1 - u0) * (v1 - v0);if (!best || A < best.A) best = {A, u, v, u0, u1, v0, v1};
     }
     let {u, v, u0, u1, v0, v1} = best;
-    if (v1 - v0 > u1 - u0) {[u, v] = [v, [-v[0], -v[1]]];[u0, u1, v0, v1] = [v0, v1, -u1, -u0];}
+    if (v1 - v0 > u1 - u0) {[u, v] = [v, [-u[0], -u[1]]];[u0, u1, v0, v1] = [v0, v1, -u1, -u0];}// the long side along u (v stays at right angles)
     const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
     return {c: [u[0] * cu + v[0] * cv, u[1] * cu + v[1] * cv], L: u1 - u0, W: v1 - v0, u, v};
   }
