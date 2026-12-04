@@ -47,7 +47,7 @@
     }
     const seatTex = full => canvasTex(256, 256, (g, w, h) => {
       g.fillStyle = '#1b2c55';g.fillRect(0, 0, w, h);
-      for (let r = 0; r < 8; r++) {g.fillStyle = '#5a5d63';g.fillRect(0, r * 32 + 26, w, 6);for (let k = 0; k < 16; k++) {
+      for (let r = 0; r < 8; r++) {g.fillStyle = '#2f3b55';g.fillRect(0, r * 32 + 26, w, 6);/* (low contrast: no shimmering stripes far off) */for (let k = 0; k < 16; k++) {
         if (full && Math.random() < .86) {const col = ['#c62828', '#f2f2f2', '#1d3b6e', '#ffd23f', '#2b2b2b', '#e86f9a', '#3a6f3a'][Math.floor(Math.random() * 7)];g.fillStyle = col;g.fillRect(k * 16 + 3, r * 32 + 8, 10, 16);g.fillStyle = '#e0b48f';g.beginPath();g.arc(k * 16 + 8, r * 32 + 6, 4, 0, 7);g.fill();}
         else {g.fillStyle = '#24418a';g.fillRect(k * 16 + 2, r * 32 + 12, 12, 12);}
       }}

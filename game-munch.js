@@ -46,7 +46,8 @@
     const {T, lib, CP, ctx, mk, canvasTex, toW, yAt, sfx, hud, esc, freeGroup, doc} = K, PR = K.PREP.munch || {};
     const store = K.store, nowMs = () => (ctx.now ? ctx.now() : Date.now());
     const box = (p, w, h, d, mat, x, y, z) => {const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);m.position.set(x, y, z);m.castShadow = m.receiveShadow = true;p.add(m);return m;};
-    const frameGroup = (at, u, y) => {const g = new T.Group(), o = at(0, 0);g.position.set(o[0], y, o[1]);g.rotation.y = Math.atan2(-u[1], u[0]);K.root.add(g);return g;};
+    // the group's +z must point along n (into the building); its +x is then u or -u (the room is mirror-symmetric)
+    const frameGroup = (at, n, y) => {const g = new T.Group(), o = at(0, 0);g.position.set(o[0], y, o[1]);g.rotation.y = Math.atan2(n[0], n[1]);K.root.add(g);return g;};
 
     // ================= MUNCH: the painting room =================
     const R = PR.munch;let room = null;
@@ -61,7 +62,7 @@
     }
     function buildRoom() {
       if (!R) return;const fy = R.floorRel !== null && R.floorRel !== undefined ? K.world.ground + R.floorRel : yAt(...R.at(0, -1.5)) + .05;
-      const baseTop = yAt(R.l.c[0], R.l.c[1]) + 4.5, H = Math.max(2.8, baseTop - .18 - fy), g = frameGroup(R.at, R.u, fy), st = new T.Group();g.add(st);
+      const baseTop = yAt(R.l.c[0], R.l.c[1]) + 4.5, H = Math.max(2.8, baseTop - .18 - fy), g = frameGroup(R.at, R.n, fy), st = new T.Group();g.add(st);
       const a = ROOM.a, b0 = ROOM.b0, b1 = ROOM.b1, e = .1;
       const wood = canvasTex(256, 256, (c, w, h) => {c.fillStyle = '#c69c6d';c.fillRect(0, 0, w, h);for (let i = 0; i < 16; i++) {c.fillStyle = i % 2 ? 'rgba(90,60,30,.12)' : 'rgba(255,240,220,.08)';c.fillRect(0, i * 16, w, 15);}c.fillStyle = 'rgba(60,40,20,.3)';for (let i = 0; i < 16; i++) c.fillRect(((i * 97) % w), i * 16, 2, 16);}, true);
       wood.repeat.set(2 * a / 4, (b1 - b0) / 4);
@@ -235,13 +236,18 @@
         src = field.addSource(kit.listSource(recs));
       }
       const plate = mk({color: 0x1f3b2a, roughness: .6}), post = mk({color: 0x5b4a36, roughness: .8});
+      // all the tree signs share one picture (one row each), so they merge into one draw call
+      const NT = G.trees.length, atlas = canvasTex(256, 128 * NT, (x, w) => {G.trees.forEach((t, i) => {const o = i * 128;x.fillStyle = '#1f3b2a';x.fillRect(0, o, w, 128);x.fillStyle = '#fff';x.font = 'bold 30px Georgia, serif';x.fillText(t.name, 12, o + 46);x.font = 'italic 24px Georgia, serif';x.fillStyle = '#cfe3cf';x.fillText(t.latin, 12, o + 88);});});
+      own.push(atlas);const atlasM = mk({map: atlas});
       const signs = [];
-      for (const t of G.trees) {
-        const tex = canvasTex(256, 128, (x, w, h) => {x.fillStyle = '#1f3b2a';x.fillRect(0, 0, w, h);x.fillStyle = '#fff';x.font = 'bold 30px Georgia, serif';x.fillText(t.name, 12, 46);x.font = 'italic 24px Georgia, serif';x.fillStyle = '#cfe3cf';x.fillText(t.latin, 12, 88);});own.push(tex);
+      G.trees.forEach((t, i) => {
         const p = [t.at[0] + 3.2, t.at[1] + 1.2], y = yAt(p[0], p[1]);
         const s = new T.Group();s.position.set(p[0], y, p[1]);s.rotation.y = Math.PI / 4;
-        box(s, .08, 1.0, .08, post, 0, .5, 0);const m = new T.Mesh(new T.BoxGeometry(.9, .45, .04), [plate, plate, plate, plate, mk({map: tex}), plate]);m.position.set(0, 1.05, 0);m.rotation.x = -.35;s.add(m);st.add(s);signs.push(s);
-      }
+        box(s, .08, 1.0, .08, post, 0, .5, 0);const m = box(s, .9, .45, .04, plate, 0, 1.05, 0);m.rotation.x = -.35;
+        const f = new T.PlaneGeometry(.86, .41), uv = f.attributes.uv, v0 = 1 - (i + 1) / NT;for (let k = 0; k < uv.count; k++) uv.setY(k, v0 + uv.getY(k) / NT);
+        const face = new T.Mesh(f, atlasM);face.position.set(0, 1.05 + .021 * Math.sin(.35), .021 * Math.cos(.35));face.rotation.x = -.35;s.add(face);
+        st.add(s);signs.push(s);
+      });
       // ---- Flower beds (not in the cold months) ----
       const month = new Date(nowMs()).getMonth(), warm = month >= 4 && month <= 9;
       const bedTex = canvasTex(128, 128, (x, w, h) => {x.fillStyle = warm ? '#4b6b2f' : '#5a4632';x.fillRect(0, 0, w, h);if (warm) for (let i = 0; i < 160; i++) {x.fillStyle = ['#e4002b', '#f4c430', '#e86f9a', '#ffffff', '#7b4bc4', '#f08a24'][i % 6];x.beginPath();x.arc(Math.random() * w, Math.random() * h, 2.5 + Math.random() * 2.5, 0, 7);x.fill();}}, true);own.push(bedTex);
