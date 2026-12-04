@@ -281,8 +281,10 @@
         // lamps: head and tail lights at night, brake lights when braking
         if (d < 160 && (night || c.brake)) {
           const LY = LIGHT_Y[c.type], hl = dim.L / 2 + .015;
-          if (night) for (const sx of [-1, 1]) glow(base, sx * LY.hw, LY.head, -hl, false, .26, .12, COL.head);
-          const tc = c.brake ? COL.brake : COL.tail, k = night ? 1.35 : 1;for (const sx of [-1, 1]) glow(base, sx * LY.tw, LY.tail, hl, true, .2 * k, .13 * k, tc);
+          // (at night a lamp keeps a least size on the screen, as a glare would: bigger quads further off)
+          const k = night ? Math.min(3, Math.max(1.35, d / 14)) : 1;
+          if (night) for (const sx of [-1, 1]) glow(base, sx * LY.hw, LY.head, -hl, false, .26 * k, .12 * k, COL.head);
+          const tc = c.brake ? COL.brake : COL.tail;for (const sx of [-1, 1]) glow(base, sx * LY.tw, LY.tail, hl, true, .2 * k, .13 * k, tc);
         }
         // a solid for you and your car
         if (d < SOLID_R) {
