@@ -109,3 +109,11 @@ test('the gym games: a good player scores high, a lazy one low, every game ends'
   assert.ok(r.done && r.score > .9, String(r.score));
   const r0 = new G.RowGame(15);for (let i = 0; i < 9000 && !r0.done; i++) r0.tick(.01, {});assert.ok(r0.done && r0.score === 0);
 });
+
+test('account progress: strength, stamina and the dog are saved with the account', () => {
+  const GP = require(path.join(ROOT, 'game-progress.js'));globalThis.GameFitness = FIT;globalThis.Pets = PETS;
+  for (const k of [FIT.KEY, PETS.KEY]) assert.ok(GP.KEYS.includes(k) && typeof GP.RULES[k] === 'function', k);
+  const s = FIT.newState();s.str = .4;s.sessions = 3;const m = JSON.parse(GP.RULES[FIT.KEY](FIT.save(s), FIT.save(FIT.newState())));assert.ok(Math.abs(m.str - .4) < 1e-9);
+  assert.ok(GP.hasProgress({[FIT.KEY]: FIT.save(s)}) && !GP.hasProgress({[FIT.KEY]: FIT.save(FIT.newState())}));
+  assert.ok(GP.hasProgress({[PETS.KEY]: PETS.save({dog: {breed: 0, coat: 0, name: 0, since: 1}})}));
+});
