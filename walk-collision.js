@@ -11,7 +11,7 @@
  * hitsSolid(world, point, y0, y1, owner, staticOnly) -> boolean (a solid between y0 and y1; solids with o.owner === owner are skipped)
  * overlapDepth(world, point, y0, y1, n, owner) -> metres the circle round point is inside moving solids (vehicles); adds the push-out direction to n
  * move(world, point, delta, eyeHeight, y=0) -> {x,z,y} (swept/substepped, with sliding; y follows ramps)
- * findSafeSpawn(world, requested, eyeHeight, {maxDistance=20,step=.08,y=0}={}) -> {x,z,y}|null
+ * findSafeSpawn(world, requested, eyeHeight, {maxDistance=20,step=.08,y=0,yAt}={}) -> {x,z,y}|null  (yAt(p): each place tried at its own height)
  * ceilingAt(world, point, y=0) -> lowest clearance above the feet touched by the person's footprint
  * roofAt(world, point, y=0) -> the height of the lowest floor or room ceiling above y at the point (Infinity in the open)
  * floorAt(world, point, y=0) -> the height of the highest floor at or below y at the point (-Infinity where there is none)
@@ -597,9 +597,12 @@
     }
     return {...p,y:feet};
   }
-  function findSafeSpawn(world,requested,eyeHeight,{maxDistance=20,step=.08,y=0}={}) {
-    const ok=p=>canStand(world,p,eyeHeight,y);
-    const result=p=>({x:p.x,z:p.z,y:supportAt(world,p,y).y});
+  // yAt(p): the ground's height at each place tried (issue #309: with one height for all, on a slope every free place more than a
+  // step higher or lower was passed over, and you were left inside the solid you were put in, unable to move).
+  function findSafeSpawn(world,requested,eyeHeight,{maxDistance=20,step=.08,y=0,yAt=null}={}) {
+    const yOf=p=>yAt?yAt(p):y;
+    const ok=p=>canStand(world,p,eyeHeight,yOf(p));
+    const result=p=>({x:p.x,z:p.z,y:supportAt(world,p,yOf(p)).y});
     if (!world.floors.some(f=>eyeHeight<=f.ceilingHeight-Math.max(.10,world.clearance)+EPS)) return null;
     if (ok(requested)) return result(requested);
     // Expanding radial search returns a nearby safe point; angular spacing is

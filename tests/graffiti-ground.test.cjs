@@ -69,3 +69,35 @@ test('a wall is set on the street surface, not on the bare height model (higher 
   const W = G.test.walls[0];assert.ok(W.built, 'built');
   assert.ok(Math.abs(W.built.y0 - yLocal(W.x, W.s)) < .6, `the base (${W.built.y0.toFixed(2)}) is on the street (${yLocal(W.x, W.s).toFixed(2)})`);
 });
+
+test('in front of each wall: street or a building that is drawn; you walk to each wall from 15 m away; put down inside the building across from the wall by Blå you are moved out onto the street (issue #309)', () => {
+  const WC = require(path.join(ROOT, 'walk-collision.js'));
+  const near = [];for (const d of districts) for (const b of d.buildings) if (b.ring.length >= 3 && b.ring.some(([x, s]) => Math.hypot(x + 1340, s - 1805) < 90)) near.push(b);
+  const inRing = (r, x, s) => {let c = false;for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > s) !== (r[j][1] > s) && x < (r[j][0] - r[i][0]) * (s - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;return c;};
+  const wd = WC.createWorld({floors: [{name: 'ground', points: [[-1440, 1705], [-1240, 1705], [-1240, 1905], [-1440, 1905]].map(([x, z]) => ({x, z})), height: p => yLocal(p.x, p.z), ceilingHeight: Infinity}],
+    obstacles: near.map(b => ({points: b.ring.map(([x, z]) => ({x, z})), minY: -1e3, maxY: 1e3, kind: 'building'})), radius: .18, clearance: .08});
+  for (const [name, x, s, yaw, w] of DATA.graffiti) {
+    const nx = Math.sin(yaw), ns = Math.cos(yaw), ux = Math.cos(yaw), us = -Math.sin(yaw);
+    // every spot out to 12 m across the wall's width: in a building the map has (the game draws it and its walls are solid), or free to stand on
+    for (let o = .6; o <= 12; o += .5) for (let a = -w / 2 + .3; a <= w / 2 - .3; a += .5) {
+      const px = x + nx * o + ux * a, ps = s + ns * o + us * a, b = near.find(q => inRing(q.ring, px, ps));
+      if (b) {assert.ok(!b.gone && b.h > 2, `${name}: ${o.toFixed(1)} m out: in building ${b.id}, drawn`);continue;}
+      if (Wd.inWater([px, ps], .3)) continue;// (the river)
+      assert.ok(WC.canStand(wd, {x: px, z: ps}, 1.65, yLocal(px, ps)) || Wd.inBuilding([px, ps], .25), `${name}: ${o.toFixed(1)} m out, ${a.toFixed(1)} m along: free street`);
+    }
+    // a walk (every step a real move) from 15 m away to 1.6 m in front, on the street
+    const goal = {x: x + nx * 1.6, z: s + ns * 1.6}, G = .5, seen = new Map(), q = [{...goal, feet: yLocal(goal.x, goal.z), i: 0, j: 0}];seen.set('0,0', true);let far = null;
+    for (let h = 0; h < q.length && h < 40000 && !far; h++) {const c = q[h];
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {const i = c.i + di, j = c.j + dj, k = i + ',' + j;if (seen.has(k)) continue;seen.set(k, true);
+        const t = {x: goal.x + i * G, z: goal.z + j * G};let p = {x: c.x, z: c.z};let y = c.feet;for (let n = 0; n < 4; n++) {const m = WC.move(wd, p, {x: (t.x - p.x) / (4 - n), z: (t.z - p.z) / (4 - n)}, 1.65, y);p = {x: m.x, z: m.z};y = m.y;}
+        if (Math.hypot(p.x - t.x, p.z - t.z) > .05) continue;const r = {...t, feet: y, i, j};q.push(r);if (Math.hypot(t.x - x, t.z - s) >= 15) {far = r;break;}}}
+    assert.ok(far, `${name}: a walk on the street from 15 m away to the wall`);
+  }
+  // the spot the tester was put on: 8 m out from the wall by Blå, inside the building across the street
+  const [, bx, bs, by] = DATA.graffiti[1], P8 = {x: bx + Math.sin(by) * 8, z: bs + Math.cos(by) * 8};
+  assert.ok(near.some(q => inRing(q.ring, P8.x, P8.z)), '8 m out is inside the building across the street');
+  assert.equal(WC.findSafeSpawn(wd, P8, 1.65, {y: yLocal(P8.x, P8.z), maxDistance: 6}), null, 'with one height for every place tried, no free place is found (the street is more than a step higher)');
+  const sp = WC.findSafeSpawn(wd, P8, 1.65, {y: yLocal(P8.x, P8.z), yAt: p => yLocal(p.x, p.z), maxDistance: 6});
+  assert.ok(sp && !near.some(q => inRing(q.ring, sp.x, sp.z)), 'each place at its own ground: a free place on the street');
+  const m = WC.move(wd, sp, {x: -Math.sin(by) * .5, z: -Math.cos(by) * .5}, 1.65, sp.y);assert.ok(Math.hypot(m.x - sp.x, m.z - sp.z) > .3, 'and you can walk from there');
+});
