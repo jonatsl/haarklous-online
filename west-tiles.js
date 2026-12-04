@@ -10,6 +10,8 @@
  *      corner less 100 m; a ring or line is its first point and then zigzag steps.
  *      building: n, flags (style | 8 hip roof | kind << 4), height (0.25 m), ring;  road: kind, name + 1, n, line;
  *      area: kind, n, ring;  trees: count, then x, s of each.
+ *   lit (a region's tiles, issue #245): road index step, flag (1 a lit track or steps: lamps; 2 a path without lamps);
+ *   ski: the downhill slopes over the tile ([[x, s, …]]: open ground, no trees).
  * WestTiles.heights(tile) -> Float32Array (nx * ns, metres); WestTiles.decode(W, tile) -> {buildings [{ring, h, style, kind, hip}],
  *   roads [{k, w, n, p}], areas [{k, o}], trees [{x, s}], sea}; WestTiles.index(W) -> {at(x, s) -> tile index | -1, covers};
  *   WestTiles.hipOf(ring) (the smallest rectangle round a ring, for a hip roof); WestTiles.seedTrees(tile, d, seed) (trees in woods
@@ -69,8 +71,12 @@
     }}
     {const rd = reader(tile.r);while (!rd.done) {
       const k = W.roadKinds[rd.u()], nm = rd.u(), n = rd.u(), p = line(rd, n, ox, os).map(r2);
-      d.roads.push({k, w: k === 'tram' ? 2.6 : k === 'rail' ? 3.6 : W.roadWidth[k], n: nm ? W.names[nm - 1] : null, p});
+      d.roads.push({k, w: k === 'tram' ? 2.6 : k === 'rail' ? 3.6 : W.roadWidth[k], n: nm ? W.names[(tile.nameBase || 0) + nm - 1] : null, p});// (a region's names follow the west's, map-regions.js)
     }}
+    // (a region's tiles, issue #245: `lit` marks the paths with lamps (r.lit: a lit track) and those without (r.dark: the forest,
+    // ski tracks, lit=no; night-lights.js); `ski` the downhill slopes, where no trees grow)
+    {const rd = reader(tile.lit);let i = 0;while (!rd.done) {i += rd.u();const f = rd.u(), r = d.roads[i];if (r) {if (f === 1) r.lit = true;else r.dark = true;}}}
+    if (tile.ski) d.slopes = tile.ski;
     {const rd = reader(tile.a);while (!rd.done) {const k = W.areaKinds[rd.u()], n = rd.u();d.areas.push({k, o: line(rd, n, ox, os).map(r2)});}}
     // Car streets on bridges (issue #219): [road index, layer, under], in bridges-data.js's way format (road-surface.js).
     d.bridges = (tile.br || []).map(([i, L, under]) => {const r = d.roads[i];return r ? {id: `${tile.x0},${tile.s0}:${i}`, k: r.k, n: r.n, L, w: r.w, p: r.p, under} : null;}).filter(Boolean);
@@ -91,8 +97,13 @@
     const P = (u, v) => [r2(u * best.ux - v * best.us), r2(u * best.us + v * best.ux)];
     return [P(best.u0, best.v0), P(best.u1, best.v0), P(best.u1, best.v1), P(best.u0, best.v1)];
   }
-  // Tile lookup on a 32 m lattice (tile edges are multiples of 16 m).
+  // Tile lookup on a 32 m lattice (tile edges are multiples of 16 m). Kept per data set while its tile list is the same.
+  const indexes = new WeakMap();
   function index(W) {
+    const had = indexes.get(W);if (had && had.n === W.tiles.length && had.tiles === W.tiles) return had.ix;
+    const ix = makeIndex(W);indexes.set(W, {n: W.tiles.length, tiles: W.tiles, ix});return ix;
+  }
+  function makeIndex(W) {
     const C = 32, tiles = W.tiles;let X0 = Infinity, S0 = Infinity, X1 = -Infinity, S1 = -Infinity;
     for (const t of tiles) {X0 = Math.min(X0, t.x0);S0 = Math.min(S0, t.s0);X1 = Math.max(X1, t.x1);S1 = Math.max(S1, t.s1);}
     const nx = Math.ceil((X1 - X0) / C) + 1, ns = Math.ceil((S1 - S0) / C) + 1, cells = new Int16Array(nx * ns).fill(-1);
@@ -139,7 +150,7 @@
     for (const r of d.roads) for (let i = 0; i + 3 < r.p.length; i += 2) segs.push({kind: 'r', a: [r.p[i], r.p[i + 1]], b: [r.p[i + 2], r.p[i + 3]], w: (r.w || 3) / 2 + (r.k === 'footway' || r.k === 'path' || r.k === 'track' ? .8 : 2.2)});
     put(segs, g => [Math.min(g.a[0], g.b[0]) - g.w, Math.min(g.a[1], g.b[1]) - g.w, Math.max(g.a[0], g.b[0]) + g.w, Math.max(g.a[1], g.b[1]) + g.w]);
     const blds = d.buildings.map(b => ({kind: 'b', ring: b.ring, box: bb(b.ring)}));put(blds, b => [b.box[0] - 2.5, b.box[1] - 2.5, b.box[2] + 2.5, b.box[3] + 2.5]);
-    const wet = d.areas.filter(a => a.k === 'water').map(a => ({kind: 'w', o: a.o, box: bb(pairs(a.o))}));put(wet, w => w.box);
+    const wet = d.areas.filter(a => a.k === 'water').concat((d.slopes || []).map(o => ({o}))).map(a => ({kind: 'w', o: a.o, box: bb(pairs(a.o))}));put(wet, w => w.box);
     const free = (x, s) => {
       for (const it of grid.get(key(Math.floor(x / cell), Math.floor(s / cell))) || []) {
         if (it.kind === 'r') {const dx = it.b[0] - it.a[0], ds = it.b[1] - it.a[1], t = Math.max(0, Math.min(1, ((x - it.a[0]) * dx + (s - it.a[1]) * ds) / (dx * dx + ds * ds || 1)));if (Math.hypot(x - it.a[0] - t * dx, s - it.a[1] - t * ds) < it.w) return false;}

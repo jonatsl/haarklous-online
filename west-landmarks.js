@@ -10,6 +10,10 @@
  *   vbridge  Vigelandsbroen: the granite bridge with its sculptures on the parapets (you walk over it)
  *   mast     NRK Marienlyst: the broadcasting house with its tall mast (red light on top)
  *   monolith Monolitten in Frognerparken: the granite column on its stepped plateau (you can walk up the steps)
+ *   tower    Tryvannstårnet (the north region, issue #245): the tapering concrete shaft, the glass cabin, the aerial with its
+ *            red light on top
+ *   lift     a ski lift (issue #245: Tryvann's winter park, Wyllerløypa) along its line `p`: pylons, the cable, chairs (`lift`
+ *            'chair') or T-bars ('drag'), a hut at each end; built with the tile its middle `c` is on
  * Each model is merged into one mesh per material (and one instanced mesh for the windows): a few hundred to a few thousand
  * triangles. Data from west-data.js (tools/make-west.py: OSM outlines, (c) OpenStreetMap contributors, ODbL 1.0).
  * WestLandmarks.build(kit, list) -> {near: Group, far: Group, solids: [...], bumps: [(x, s) -> ground height there or null]} (the
@@ -229,6 +233,40 @@
         cyl(cx, cs, 1.1, .35, top, g0 + l.mast, M.mast, 6);
         ball(cx, g0 + l.mast + .4, cs, .7, M.red, 8);
         solid(ring, b - .5, top + 4);
+      } else if (l.kind === 'tower') {
+        // a point (no outline): the shaft from 1 m under the ground, the cabin round it, the aerial (Tryvannstårnet, issue #245)
+        const b = g0 - 1, top = g0 + l.top, cab = g0 + (l.cabin || l.top * .6), ant = g0 + (l.mast || l.top);
+        cyl(cx, cs, 5.4, 3.2, b, top, M.stand, 16);
+        cyl(cx, cs, 7.6, 7.6, cab, cab + 7, M.glass, 16);cyl(cx, cs, 8.2, 3.6, cab + 7, cab + 9, M.white, 16);cyl(cx, cs, 3.6, 7.8, cab - 2, cab, M.white, 16);
+        cyl(cx, cs, 1.3, .35, top, ant, M.mast, 8);ball(cx, ant + .4, cs, .8, M.red, 8);
+        const oct = [];for (let k = 0; k < 8; k++) oct.push([cx + 5.4 * Math.cos(k * Math.PI / 4), cs + 5.4 * Math.sin(k * Math.PI / 4)]);
+        solid(oct, b, top);
+      } else if (l.kind === 'lift') {
+        // a ski lift along its line (issue #245, Tryvann's winter park): steel pylons, the cable (two on a chair lift, with
+        // chairs; one on a drag lift, with T-bars), a hut at each end
+        const P = pairs(l.p), chair = l.lift === 'chair', H = chair ? 9 : 6, gap = chair ? 3.2 : 0, every = chair ? 55 : 40;
+        const seg = [];let L = 0;for (let i = 0; i + 1 < P.length; i++) {const d = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);seg.push(d);L += d;}
+        const at = t => {let d = t * L;for (let i = 0; i < seg.length; i++) {if (d <= seg[i] || i === seg.length - 1) {const f = seg[i] ? Math.min(1, d / seg[i]) : 0, u = seg[i] ? [(P[i + 1][0] - P[i][0]) / seg[i], (P[i + 1][1] - P[i][1]) / seg[i]] : [1, 0];return {x: P[i][0] + (P[i + 1][0] - P[i][0]) * f, s: P[i][1] + (P[i + 1][1] - P[i][1]) * f, u};}d -= seg[i];}return {x: P[0][0], s: P[0][1], u: [1, 0]};};
+        const Y = new T.Vector3(0, 1, 0), rod = (a, b, r, mat) => {const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();if (len < .01) return;const g = new T.CylinderGeometry(r, r, len, 4, 1, true);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(Y, d.normalize()));g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);add(g, mat);};
+        const n = Math.max(1, Math.round(L / every)), tops = [];
+        for (let i = 0; i <= n; i++) {
+          const p = at(i / n), y0 = ground + height(p.x, p.s), v = [-p.u[1], p.u[0]], end = i === 0 || i === n;
+          if (end) {box(p.x, p.s, p.u, 7, 6, y0 - .5, y0 + 3.6, M.white);box(p.x, p.s, p.u, 7.8, 6.8, y0 + 3.6, y0 + 4, M.dark);solid(rect(p.x, p.s, p.u, 7, 6), y0 - .5, y0 + 4);}
+          else {box(p.x, p.s, p.u, .6, .6, y0 - .5, y0 + H, M.mast);solid(rect(p.x, p.s, p.u, .8, .8), y0 - .5, y0 + H);}
+          const yt = end ? y0 + 4.6 : y0 + H;if (chair && !end) box(p.x, p.s, v, 2 * gap + 1, .35, yt - .35, yt, M.mast);
+          tops.push({x: p.x, s: p.s, y: yt, v});
+        }
+        for (const side of chair ? [-1, 1] : [0]) for (let i = 0; i < n; i++) {
+          const a = tops[i], b = tops[i + 1], A = [a.x + a.v[0] * gap * side, a.y, a.s + a.v[1] * gap * side], B = [b.x + b.v[0] * gap * side, b.y, b.s + b.v[1] * gap * side];
+          rod(A, B, .05, M.dark);
+          const span = Math.hypot(B[0] - A[0], B[2] - A[2]), k = Math.floor(span / (chair ? 14 : 16));
+          for (let j = 1; j <= k; j++) {
+            const f = j / (k + 1), c = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f], drop = chair ? 2.4 : 1.6;
+            rod(c, [c[0], c[1] - drop, c[2]], .04, M.dark);
+            if (chair) box(c[0], c[2], a.v, 1.8, .55, c[1] - drop - .15, c[1] - drop + .1, M.seats);
+            else box(c[0], c[2], a.v, .9, .08, c[1] - drop - .06, c[1] - drop + .06, M.dark);
+          }
+        }
       } else if (l.kind === 'monolith') {
         // six steps of 0.3 m (walkable), each a 1.5 m narrower octagon, and the column on the top
         const b = g0 - 1;let y = g0;

@@ -9,7 +9,8 @@
  *     wall, 0.7 m outside it; `rank` is a stable random number (the window is lit while rank < the share of the hour); a few
  *     cool, a few coloured (kind 4: fewer are drawn far away); red aviation lights blink on roofs over 40 m (kind 1).
  *   NightLights.roadLamps(roads, {avoid}) -> [{x, s, h (height above the street), k: 'street' | 'main' | 'path', q (the street's own
- *     random number 0..1: far away whole streets are dropped, not single lamps, issue #237)}]
+ *     random number 0..1: far away whole streets are dropped, not single lamps, issue #237)}]; a road with `dark` gets none and
+ *     a track with `lit` gets path lamps (the new map regions, issue #245: forest paths are dark, the lit ski tracks lit)
  *     car streets: a lamp hung over the middle every 28 m (as Oslo's wire-hung lamps), main roads brighter; footways, paths and
  *     cycleways: a lamp beside them every 38 m; none within 12 m of a mapped lamp in `avoid` ([x, s, …]).
  *   NightLights.lampPoints(lamps, yAt) -> {pos, col, info, farInfo}   NightLights.LAMP_COLOURS
@@ -138,7 +139,8 @@
     for (let i = 0; i + 1 < avoid.length; i += 2) {const k = key(avoid[i], avoid[i + 1]);if (!grid.has(k)) grid.set(k, []);grid.get(k).push([avoid[i], avoid[i + 1]]);}
     const near = (x, s, r) => {for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of grid.get(`${Math.floor(x / G) + a},${Math.floor(s / G) + b}`) || []) if (Math.hypot(p[0] - x, p[1] - s) < r) return true;return false;};
     roads.forEach((r, ri) => {
-      const car = CAR.has(r.k), path = PATHS.has(r.k);if (!car && !path) return;
+      if (r.dark) return;// (a path with no lamps: the forest, a ski track; a lit track has them: r.lit, issue #245)
+      const car = CAR.has(r.k), path = PATHS.has(r.k) || (!car && !!r.lit);if (!car && !path) return;
       const every = car ? 28 : 38, side = path ? (r.w || 2) / 2 + .9 : 0;
       let along = hash(ri * 7 + 1) * every;const q = hash(ri * 7 + 3);// where along the road the first lamp stands; the street's number
       for (let i = 0; i + 3 < r.p.length; i += 2) {
