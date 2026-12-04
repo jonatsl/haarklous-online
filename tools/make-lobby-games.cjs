@@ -19,6 +19,48 @@ const ROOT = path.resolve(__dirname, '..');
 const LAT0 = 59.936404, LON0 = 10.776657, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
 const local = (lat, lon) => [(lon - LON0) * KX, -(lat - LAT0) * 111320];
 const r1 = v => Math.round(v);
+// (#319) the city's districts (bydeler, OSM boundary=administrative admin_level=9): `node tools/make-lobby-games.cjs --fetch` gets
+// their outlines once from the Overpass API into assets/osm/districts-osm-2026-12-04.json.gz (local [x, s] outer rings, 1 m);
+// without --fetch the tool only reads that file.
+const DISTRICTS_ASSET = path.join(ROOT, 'assets', 'osm', 'districts-osm-2026-12-04.json.gz');
+if (process.argv.includes('--fetch')) {
+  const AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)';
+  const query = '[out:json][timeout:120];relation["boundary"="administrative"]["admin_level"="9"](59.90,10.70,59.97,10.86);out geom;';
+  // the outer ways joined end to end into closed rings
+  const rings = rel => {
+    const ways = rel.members.filter(m => m.type === 'way' && m.role !== 'inner' && m.geometry).map(m => m.geometry.map(p => [p.lat, p.lon])), out = [];
+    const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7;
+    while (ways.length) {
+      let ring = ways.shift().slice();
+      for (let grew = true; grew && !same(ring[0], ring[ring.length - 1]);) {
+        grew = false;
+        for (let i = 0; i < ways.length; i++) {const w = ways[i], end = ring[ring.length - 1];
+          if (same(w[0], end)) ring.push(...w.slice(1));else if (same(w[w.length - 1], end)) ring.push(...w.slice(0, -1).reverse());else continue;
+          ways.splice(i, 1);grew = true;break;}
+      }
+      out.push(ring.map(([lat, lon]) => local(lat, lon).map(v => Math.round(v))));
+    }
+    return out;
+  };
+  return (async () => {
+    for (let wait = 5; wait < 400; wait *= 2) {
+      const r = await fetch('https://overpass-api.de/api/interpreter', {method: 'POST', headers: {'User-Agent': AGENT, 'Content-Type': 'application/x-www-form-urlencoded'}, body: 'data=' + encodeURIComponent(query)});
+      const text = await r.text();
+      if (r.ok && text.trim().startsWith('{')) {
+        // only the districts the lobby games' two signs stand in (Torshovdalen's [88, 18], Grünerløkka's [-992, 1466])
+        const inRing = (p, P) => {let c = false;for (let i = 0, j = P.length - 1; i < P.length; j = i++) {const a = P[i], b = P[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;}return c;};
+        const els = JSON.parse(text).elements.filter(e => e.type === 'relation' && e.tags && e.tags.name && rings(e).some(R => [[88, 18], [-992, 1466]].some(p => inRing(p, R))));
+        const out = {source: 'OpenStreetMap contributors (ODbL 1.0), Overpass API ' + new Date().toISOString().slice(0, 10), query,
+          districts: els.map(e => ({id: e.id, name: e.tags.name, rings: rings(e)}))};
+        fs.writeFileSync(DISTRICTS_ASSET, zlib.gzipSync(JSON.stringify(out)));
+        console.log(`Wrote ${path.relative(ROOT, DISTRICTS_ASSET)}: ${out.districts.map(d => `${d.name} (${d.rings.map(r => r.length).join('+')} pts)`).join(', ')}`);
+        return;
+      }
+      console.log(`Overpass busy (${r.status}), retrying in ${wait} s`);await new Promise(res => setTimeout(res, wait * 1000));
+    }
+    throw new Error('Overpass did not answer');
+  })();
+}
 const DUMPS = ['torshov-osm.json', 'gamle-oslo-osm.json.gz', 'myrens-osm.json.gz', 'loren-osm.json.gz', 'okern-osm.json.gz', 'mollergata-osm.json.gz'];
 const load = f => {let t = fs.readFileSync(path.join(ROOT, 'assets', 'osm', f));if (f.endsWith('.gz')) t = zlib.gunzipSync(t);return JSON.parse(t).elements || [];};
 const els = [];const seenId = new Set();
@@ -36,6 +78,7 @@ function simplify(P, tol) {// Douglas-Peucker on a closed ring
   while (st.length) {const [i, j] = st.pop();let m = -1, d = tol;for (let k = i + 1; k < j; k++) {const q = seg(P[k], P[i], P[j]);if (q > d) {d = q;m = k;}}if (m >= 0) {keep[m] = 1;st.push([i, m], [m, j]);}}
   return P.filter((_, i) => keep[i]);
 }
+const nearestEdge = (p, P) => {let bd = Infinity;for (let i = 0; i < P.length; i++) {const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], ds = b[1] - a[1], L = dx * dx + ds * ds || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * ds) / L));bd = Math.min(bd, Math.hypot(a[0] + t * dx - p[0], a[1] + t * ds - p[1]));}return bd;};
 // a street crossing: a node shared by two named streets
 const xings = new Map();
 for (const e of els) {
@@ -114,6 +157,7 @@ const heist = {
   lookout: [-432, 366], pickup: [-497, 326], drop: R(drop), dropName: 'Birkelunden',
   ring: [-470, 300], patrol: patrol.map(R), checks
 };
+let districtsOut = [];
 // the getaway's street route (#315): the game's own street planner (taxi-call.js, the phone taxi's) on the game's own streets,
 // from the pickup to the drop, packed [x0, s0, x1, s1, ...] (whole metres). Its length sizes the getaway's time (getawayTime).
 {
@@ -129,9 +173,53 @@ const heist = {
   heist.getaway = g;
   const near = c => {for (let i = 0; i < g.length; i += 2) if (Math.hypot(g[i] - c.p[0], g[i + 1] - c.p[1]) < 30) return true;return false;};
   console.log(`getaway route: ${Math.round(r.ride.L)} m by the streets (${Math.round(Math.hypot(heist.drop[0] - heist.pickup[0], heist.drop[1] - heist.pickup[1]))} m straight), ${g.length / 2} points; past a police check: ${checks.map(near).join(', ')}`);
+  // ---------- (#319) the districts: tag and capture the flag across the whole district a sign stands in ----------
+  // The outline: the district's own OSM boundary (assets/osm/districts-osm-2026-12-04.json.gz, from --fetch), cut to the part of
+  // the city the game has built (the walkable boxes, Surroundings.walkRects): a 5 m grid of what is inside both, its edge traced
+  // and simplified (7 m), so it follows the real boundary where the map has it and the map's edge where it does not.
+  // The bases: two named parks or squares inside, the pair farthest apart in a straight line whose street route (the game's own
+  // planner, taxi-call.js) is 1.0 – 2.0 km: real places at opposite ends, a run of a few minutes on foot each way.
+  // The zone's centre (tag): the named park or square from which the farthest edge is nearest (the middle of the district).
+  require(path.join(ROOT, 'surroundings.js'));const Sur = globalThis.Surroundings, rects = Sur.walkRects(SD.terrain.half, Sur.PLAY_HALF, districts);
+  const inW = (x, s) => rects.some(q => x >= q.x0 && x <= q.x1 && s >= q.s0 && s <= q.s1);
+  const DS = JSON.parse(zlib.gunzipSync(fs.readFileSync(DISTRICTS_ASSET)));
+  function clipOutline(ring, step = 5) {
+    const xs = ring.map(p => p[0]), ss = ring.map(p => p[1]), x0 = Math.min(...xs) - step, s0 = Math.min(...ss) - step;
+    const nx = Math.ceil((Math.max(...xs) - x0) / step) + 2, ns = Math.ceil((Math.max(...ss) - s0) / step) + 2, m = new Uint8Array(nx * ns);
+    for (let j = 1; j < ns - 1; j++) for (let i = 1; i < nx - 1; i++) {const x = x0 + (i + .5) * step, s = s0 + (j + .5) * step;m[j * nx + i] = inPoly([x, s], ring) && inW(x, s) ? 1 : 0;}
+    // the biggest piece only (4-connected)
+    const lab = new Int32Array(nx * ns);let best = 0, bestN = 0, id = 0;
+    for (let k = 0; k < m.length; k++) {if (!m[k] || lab[k]) continue;id++;let n = 0;const st = [k];lab[k] = id;while (st.length) {const c = st.pop();n++;for (const d of [1, -1, nx, -nx]) {const q = c + d;if (m[q] && !lab[q]) {lab[q] = id;st.push(q);}}}if (n > bestN) {bestN = n;best = id;}}
+    const on = (i, j) => i >= 0 && j >= 0 && i < nx && j < ns && lab[j * nx + i] === best;
+    // the piece's edge as corner points, walked with the inside on the left; the longest loop
+    const next = new Map(), key = (i, j) => i + ',' + j;
+    for (let j = 0; j < ns; j++) for (let i = 0; i < nx; i++) {if (!on(i, j)) continue;
+      if (!on(i, j - 1)) next.set(key(i + 1, j), [i, j]);if (!on(i + 1, j)) next.set(key(i + 1, j + 1), [i + 1, j]);
+      if (!on(i, j + 1)) next.set(key(i, j + 1), [i + 1, j + 1]);if (!on(i - 1, j)) next.set(key(i, j), [i, j + 1]);}
+    let loop = [];const used = new Set();
+    for (const k0 of next.keys()) {if (used.has(k0)) continue;const L = [];let k = k0;while (!used.has(k)) {used.add(k);const [i, j] = k.split(',').map(Number);L.push([x0 + i * step, s0 + j * step]);const n2 = next.get(k);if (!n2) break;k = key(n2[0], n2[1]);}if (L.length > loop.length) loop = L;}
+    return {poly: simplify([...loop, loop[0]], 7).slice(0, -1).map(R), area: bestN * step * step};
+  }
+  const parks = places.filter(p => p.k === 'park' || p.k === 'square');
+  arenas.forEach((A, ai) => {
+    const d = DS.districts.find(q => q.rings.some(r => inPoly(A.post, r)));if (!d) throw new Error('no district for ' + A.name);
+    const ring = d.rings.find(r => inPoly(A.post, r)), {poly, area: ar} = clipOutline(ring);
+    const inside = parks.filter(p => inPoly([p.x, p.s], poly) && nearestEdge([p.x, p.s], poly) > 25);
+    let pick = null;
+    const pairs = [];for (let i = 0; i < inside.length; i++) for (let j = i + 1; j < inside.length; j++) pairs.push([inside[i], inside[j], Math.hypot(inside[i].x - inside[j].x, inside[i].s - inside[j].s)]);
+    pairs.sort((a, b) => b[2] - a[2]);
+    for (const [a, b, dd] of pairs) {const r = handle({op: 'plan', id: 1, from: {x: a.x, s: a.s}, to: {x: b.x, s: b.s}, seed: 1});if (r.ok && r.ride.L >= 1000 && r.ride.L <= 2000) {pick = {a, b, straight: dd, street: r.ride.L};break;}}
+    if (!pick) throw new Error('no bases for ' + d.name);
+    // red: the base nearer the sign (the small arena's area), blue: the far end
+    const [red, blue] = Math.hypot(pick.a.x - A.post[0], pick.a.s - A.post[1]) <= Math.hypot(pick.b.x - A.post[0], pick.b.s - A.post[1]) ? [pick.a, pick.b] : [pick.b, pick.a];
+    const far = c => Math.max(...poly.map(p => Math.hypot(p[0] - c.x, p[1] - c.s))), centre = inside.slice().sort((p, q) => far(p) - far(q))[0], rmax = far(centre);
+    districtsOut[ai] = {id: d.name.toLowerCase().replace(/[^a-z]+/g, ''), name: d.name, osm: d.id, poly, bases: [R([red.x, red.s]), R([blue.x, blue.s])], baseNames: [red.name, blue.name],
+      straight: r1(pick.straight), street: r1(pick.street), centre: R([centre.x, centre.s]), centreName: centre.name, rmax: r1(rmax)};
+    console.log(`district ${d.name} (OSM relation ${d.id}): ${poly.length} points, ${(ar / 1e6).toFixed(2)} km² in the game; bases ${red.name} – ${blue.name}: ${r1(pick.straight)} m straight, ${r1(pick.street)} m by the streets; zone centre ${centre.name}, ${r1(rmax)} m to the farthest edge`);
+  });
 }
 
-const data = {source: 'OpenStreetMap contributors (ODbL 1.0), Overpass API dumps in assets/osm (no new download)', arenas, heist, places: placeRows};
+const data = {source: 'OpenStreetMap contributors (ODbL 1.0), Overpass API dumps in assets/osm', arenas, districts: districtsOut, heist, places: placeRows};
 const out = `/* Generated by tools/make-lobby-games.cjs (issue #257): tag / capture the flag arenas, scavenger hunt places, the heist.
  * ${data.source}. Places: "name|kind|x|s|r" rows (kind: ${Object.entries(KCODE).map(([k, v]) => v + ' ' + k).join(', ')}). */
 (function (root) {const data = ${JSON.stringify(data)};if (typeof module === 'object' && module.exports) module.exports = data;else root.LOBBY_GAMES = data;})(typeof window === 'undefined' ? globalThis : window);
