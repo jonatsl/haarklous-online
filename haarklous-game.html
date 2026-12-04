@@ -1410,7 +1410,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2', fps: 'share'};
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
@@ -1427,6 +1427,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
       ['skijump', 'Push off from the bar · at the edge: jump · in the air: Telemark landing · result board: jump again'],
       ['ski', 'Hop (over a bump: bigger air) · on the T-bar: hold to ride up faster · result board: the same course again'],
+      ['winter', 'Chairlift or drag lift: hold to ride up faster · downhill: hop · toboggan: push off (the clock starts), at the bottom: line 1 back up · cross-country: double poling (in rhythm) · result board: again'],
       ['skate', 'A small jump'],
       ['drone', 'Reset after a crash'],
       ['weapons', 'Hold in the yellow ring: start a gun game'],
@@ -1448,6 +1449,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['skydive', 'Back to your seat · freefall: back loop'],
       ['skijump', 'Leave the start bar · out-run: brake · result board: done'],
       ['ski', 'Standing still: skis off · in a run: give up · on the T-bar: let go · result board: ski on'],
+      ['winter', 'Standing still: skis off / get off the toboggan · drag lift: let go · a round: give up · shooting practice: stop · result board: ski on'],
       ['skate', 'Slow: skates off (with a stick: off the rink) · in a shoot-out: stop it'],
       ['drone', 'Pack the drone away'],
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'], ['courts', 'Quit'], ['pubgames', 'Leave the game'], ['lobbygames', 'Close the sign menu · leave the lookout spot or the safe'],
@@ -1471,6 +1473,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
       ['skijump', 'The lift (museum lobby, viewing platform) · in the start house: sit on the bar · in the air: two-foot landing'],
       ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
+      ['winter', 'Tryvann: ski hire and day card, skis on, the lift at a lift\'s bottom · Frognerseteren: hire a toboggan · a ski round\'s start or its track: skis on · biathlon: the race start, and on a mat: shoot'],
       ['skate', 'At a rink\'s hut or edge: put on skates (by the hockey rink: skates and a stick) · on skates by the hockey rink: take a stick · with a stick: a shoot-out (5 pucks)'],
       ['badminton', 'By a court in the hall: take a racket and play'],
       ['courts', 'On a pitch or court: play · hold, then let go: shoot (basketball: let go in the green)'],
@@ -1496,6 +1499,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['skydive', 'Freefall: barrel roll'],
       ['skijump', 'Result board: the replay from the judges\' tower'],
       ['ski', 'Result board: ski on'],
+      ['winter', 'Shooting practice on a mat: prone ↔ standing'],
       ['skate', 'A spin'],
       ['badminton', 'Before the first point: the AI\'s level (Easy, Club player, Elite)'],
       ['courts', 'Alone: a new game'], ['pubgames', 'After a game: a new game'],
@@ -1505,6 +1509,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['phone', 'Camera: selfie on / off · on-screen keyboard: done'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
+      ['winter', 'Cross-country: a left stride (as L2)'],
       ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
       ['pets', 'Tap: your dog sits (off the lead: stays) / comes · hold and let go: throw the ball or stick (off the lead, the longer the farther)'],
       ['site', 'Excavator: left track forward · mobile crane: outriggers down / up'],
@@ -1516,6 +1521,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['winter', 'Cross-country: a right stride (as R2)'],
       ['magic', 'Cast the chosen power (hold for levitation)'],
       ['prophunt', 'Hider: lock or free your thing\'s turning'],
       ['site', 'Excavator: right track forward'],
@@ -1532,6 +1538,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['board', 'Foot brake'],
       ['skijump', 'Out-run: brake'],
       ['ski', 'Brake: snow-plough · fast: a hockey stop with a snow spray'],
+      ['winter', 'Downhill and toboggan: brake · cross-country: a left stride (L2 and R2 in turn) · shooting: hold your breath (steadier for a few seconds)'],
       ['skate', 'Stop · fast: a hockey stop with an ice spray'],
       ['badminton', 'Hold when you hit a high shuttle: smash'],
       ['courts', 'Football: hold as you shoot: a chip'], ['pubgames', 'Bowling: hold as you let go: a hook'],
@@ -1555,6 +1562,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['kayak', 'Hold while paddling: sprint'],
       ['skijump', 'In the air: hold to open the V'],
       ['ski', 'Hold: tuck (faster, wider turns)'],
+      ['winter', 'Downhill: tuck · toboggan: lie back (faster, less grip) · cross-country: a right stride (L2 and R2 in turn) · shooting: fire'],
       ['skate', 'With a hockey stick: hold, then let go to shoot (full power lifts the puck)'],
       ['badminton', 'Swing (timing!), serve'],
       ['courts', 'Hold to run'], ['pubgames', 'Hold, then let go to throw, bowl or slide (let go in the green)'], ['lobbygames', 'Lookout: warn · the safe: set the number'],
@@ -1571,6 +1579,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['vehicle', 'Police car: blue lights → blue lights and siren → off'],
       ['weapons', 'Hostage rescue: run'],
       ['ski', 'Hold: tuck (as R2)'],
+      ['winter', 'Hold: tuck (downhill and cross-country) · toboggan: lie back (as R2)'],
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
@@ -1579,6 +1588,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['drone', 'FPV ↔ view from behind the drone'],
       ['skydive', 'Outside view'],
       ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'], ['skate', 'Chase camera ↔ first person'],
+      ['winter', 'Chase camera ↔ first person'],
       ['menu', 'Pause menu: the phone\'s Photos (the feed)']]},
     {id: 'options', glyph: 'Options', name: 'Options', uses: [
       ['foot', 'Pause and settings'],
@@ -1622,6 +1632,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['board', '←→ lean to carve'],
       ['skijump', 'In-run: ↓ crouch (faster), ←→ balance · in the air: ↑↓ lean forward / back, ←→ roll'],
       ['ski', '←→ carve turns · ↑ skate (push off) · ↓ brake (snow-plough)'],
+      ['winter', '←→ turn (toboggan: lean into the bends) · ↓ brake · downhill: ↑ skate · cross-country: let go and the skis keep to the track · shooting: aim (slowly)'],
       ['skate', '↑ skate (strides) · ←→ turn on the edges · ↓ slow down'],
       ['badminton', 'Move (↑ toward the net) · when you hit: ↑ clear, ↓ drop, nothing: a drive · ←→ aim'],
       ['courts', 'Run (onto the ball: it is yours)'], ['pubgames', 'Bowling, shuffleboard: ←→ where you let go'], ['lobbygames', 'The safe: turn the dial slowly'],
@@ -1635,7 +1646,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['lobbygames', 'The safe: turn the dial · lookout: look round'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['gym', 'Turn the camera a little'], ['phone', 'Scroll · Camera: aim (selfie: turn round)'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['lobbygames', 'The safe: turn the dial · lookout: look round'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['gym', 'Turn the camera a little'], ['phone', 'Scroll · Camera: aim (selfie: turn round)'], ['menu', 'Scroll'], ['map', 'Zoom'],
+      ['winter', 'Look round (it swings back) · shooting: aim']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -1661,9 +1673,9 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
-    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['winter', 'Hold: tuck · toboggan: lie back'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
-    KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)']]},
+    KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)'], ['winter', 'Cross-country: a right stride (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
     KeyV: {label: 'V', pad: 'r3'},
     KeyB: {label: 'B', uses: [['foot', 'Badges and best scores (opens the pause menu)'], ['menu', 'Pause menu: badges']]},
@@ -1740,6 +1752,12 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Flight', 'left stick ↑ lean forward, ↓ lean back (too far forward and you dive, too far back and you stall) · ←→ roll level against the gusts · hold R2 (or the right stick ↑) to open the V – it carries you much further'],
       ['Landing', 'Just before the snow: ✕ Telemark (best style marks) or □ two feet · too late, too hard or leaning and you fall · L2 / ○ brake in the out-run'],
       ['Points', '60 at the K line (red) and 1.8 a metre, five judges (the highest and the lowest are struck out), wind and gate points · the board shows your best and your top 10 and the longest jump today in your lobby · ✕ jump again · △ replay from the judges\' tower · ○ done · R3 camera: first person, chase, TV']]},
+    {id: 'winter', title: 'Winter sports in the north: Tryvann, Korketrekkeren, ski rounds and biathlon', items: [
+      ['When', 'Tryvann and Korketrekkeren have snow from November to March (or when you choose winter or Christmas in Conditions); in summer they are closed · the ski rounds and the biathlon are open all year: on roller skis in summer'],
+      ['Tryvann winter park', 'Up by Tryvannstårnet (⛷ on the map) · □ at a lift\'s bottom or on the snow: ski hire and a day card (150 kr, every lift all day) · the chairlifts (Tryvann Ekspress, Wyller) carry you up sitting in a chair, the drag lifts pull you (hold ✕ faster, ○ let go) · the slopes have their real names and colours (green, blue, red, black): the one you are on is shown at the top · skiing as at Grefsenkleiva: left stick turn, R2 tuck, L2 brake, ✕ hop'],
+      ['Korketrekkeren', 'The toboggan run from Frognerseteren down to Midtstuen, 2 km (🛷 on the map; line 1 goes to Frognerseteren) · □ at the hire: a toboggan for the day (80 kr) · ✕ push off: the clock starts · left stick lean into the bends: too fast and you slide out into the snow bank · L2 brake · R2 lie back (faster, less grip) · at the bottom: your time, your best and the best today in the lobby · ✕ line 1 back up, ○ get off'],
+      ['Ski rounds', 'Lit ski tracks in Nordmarka (🎿 on the map): Frognerseteren – Tryvann (6 km) and the Holmenkollen lit track (2.3 km) · □ at the start: skis free, the clock starts with your first stroke · □ on a round\'s track: skis on for free skiing · L2 and R2 in turn (or L1 / R1): diagonal stride, best uphill · ✕: double poling, best on the flat · keep the rhythm: the bar at the top shows when the next stroke is best (green) · let go of the stick and the skis keep to the track · L3 tuck downhill · left stick ↓ snow-plough'],
+      ['Biathlon', 'At Holmenkollen\'s ski stadium (🎯 on the map) · □ at the start: a sprint, 3 laps of 750 m with prone shooting after lap 1 and standing after lap 2 · at the range stop on a mat and press □: the sight · right stick (or left stick) aim, hold L2 to hold your breath (steadier, but not for long), R2 fire · your pulse from the skiing makes the rifle sway · each miss: 150 m of penalty loop, two rounds of the small oval beyond the targets (ski round the range to it) · □ on any mat: shooting practice (△ prone / standing, ○ stop)']]},
     {id: 'ski', title: 'Skiing and slalom in Grefsenkleiva', items: [
       ['Grefsenkleiva', 'The ski centre on Grefsenkollen (🚩 on the map) has its own snow all year · □ on the snow puts on skis (free) · □ at the bottom of a lift takes the T-bar up (hold ✕ faster, ○ let go) · ○ standing still takes the skis off'],
       ['Skiing', 'left stick ←→ carve turns (easy at once) · hold R2 or L3 to tuck (faster) · L2 or left stick ↓ brake: slow it is a snow-plough, fast a hockey stop · left stick ↑ skate · ✕ hop · trees, pylons and huts make you fall · R3 chase camera ↔ first person'],
@@ -13700,9 +13718,10 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   // haarklous-courts-v1, haarklous-pubgames-v1 (issue #256): football and basketball records; darts, bowling, shuffleboard and quiz bests.
   // haarklous-lobbygames-v1 (issue #257): tag, capture the flag, scavenger hunt and heist records (best times alone, best heist stars).
   // haarklous-fitness-v1, haarklous-pets-v1 (issue #260): your strength and stamina from the gyms (fitness.js); your dog (pets.js).
+  // haarklous-winter-v1 (issue #251): winter sports in the north (best times for Korketrekkeren, the ski rounds, the biathlon; runs; day cards).
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -13727,6 +13746,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
+      if (k === 'haarklous-winter-v1') {if (Object.values(plain(obj(t).n)).some(n => num(n) > 0)) return true;continue;}// issue #251
       if (k === 'haarklous-ice-v1') {const o = obj(t);if (num(o.rounds) > 0 || num(o.km) > 0) return true;continue;}// skating and hockey (issue #227)
       if (k === 'haarklous-badminton-v1') {if (num(obj(t).games) > 0) return true;continue;}
       if (k === 'haarklous-courts-v1') {const c = obj(t);if (num(plain(c.f).games) + num(plain(c.b).games) + num(plain(c.f).wins) + num(plain(c.b).wins) > 0) return true;continue;}// issue #256
@@ -13802,6 +13822,8 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       const SS = (typeof window === 'undefined' ? globalThis : window).SkiSlope, x = obj(a), y = obj(b);
       return JSON.stringify(SS ? SS.merge(x, y) : num(y.runs) > num(x.runs) ? y : x);
     },
+    // Winter sports in the north (issue #251, winter-sports.js merge): the better best of each, the most runs, the later day.
+    'haarklous-winter-v1': (a, b) => {const WS = (typeof window === 'undefined' ? globalThis : window).WinterSports;return JSON.stringify(WS ? WS.merge(obj(a), obj(b)) : obj(b));},
     // Ice skating and hockey, badminton (issue #227): their own merges (ice-rules.js, badminton.js): the better of each number.
     'haarklous-ice-v1': (a, b) => {const IR = (typeof window === 'undefined' ? globalThis : window).IceRules;return JSON.stringify(IR ? IR.merge(obj(a), obj(b)) : num(obj(b).rounds) > num(obj(a).rounds) ? obj(b) : obj(a));},
     'haarklous-badminton-v1': (a, b) => {const BD = (typeof window === 'undefined' ? globalThis : window).Badminton;return JSON.stringify(BD ? BD.merge(obj(a), obj(b)) : num(obj(b).games) > num(obj(a).games) ? obj(b) : obj(a));},
@@ -26106,6 +26128,13 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {id: 'slalom-clean', icon: '⛷️', name: 'Clean slalom', how: 'Finish the slalom on Grefsenkleiva without missing a gate.', kr: 100, test: f => !!f.records.marks?.['slalom-clean']},
     {id: 'slalom-fast', icon: '⏱️', name: 'Under par', how: 'Finish the slalom without missing a gate in 25 seconds or less (the par time).', kr: 200, test: f => !!f.records.marks?.['slalom-fast']},
     {id: 'gs-clean', icon: '🏁', name: 'Giant slalom', how: 'Finish the giant slalom on Familieløypa without missing a gate.', kr: 100, test: f => !!f.records.marks?.['gs-clean']},
+    // Winter sports in the north (issue #251).
+    {id: 'tryvann', icon: '🚡', name: 'Tryvann', how: 'Ride a lift up at Tryvann winter park and ski down to a lift again (snow from November to March).', kr: 50, test: f => !!f.records.marks?.tryvann},
+    {id: 'korketrekkeren', icon: '🛷', name: 'Korketrekkeren', how: 'Ride a toboggan down Korketrekkeren from Frognerseteren to Midtstuen.', kr: 50, test: f => !!f.records.marks?.korketrekkeren},
+    {id: 'korketrekkeren-fast', icon: '💨', name: 'Corkscrew rocket', how: 'Ride Korketrekkeren in 4 minutes or less.', kr: 150, test: f => !!f.records.marks?.['korketrekkeren-fast']},
+    {id: 'xc-round', icon: '🎿', name: 'On the lit track', how: 'Ski a whole marked round in Nordmarka (cross-country, or roller skis in summer).', kr: 50, test: f => !!f.records.marks?.['xc-round']},
+    {id: 'biathlon', icon: '🎯', name: 'Biathlete', how: 'Finish a biathlon sprint at Holmenkollen (3 laps, prone and standing).', kr: 100, test: f => !!f.records.marks?.biathlon},
+    {id: 'biathlon-clean', icon: '🥇', name: 'Clean shooting', how: 'Finish a biathlon sprint with all 10 targets hit.', kr: 250, test: f => !!f.records.marks?.['biathlon-clean']},
     // Ice skating, ice hockey and badminton (issue #227).
     {id: 'skater', icon: '⛸️', name: 'On thin blades', how: 'Skate 1 km in all on the ice rinks and frozen ponds (□ at the hut by a rink puts on skates).', kr: 50, test: f => !!f.records.marks?.skater},
     {id: 'pond-skate', icon: '❄️', name: 'Pond skater', how: 'Skate on a frozen pond or dam (Frognerdammen, Trollvann …) when the weather allows it.', kr: 50, test: f => !!f.records.marks?.['pond-skate']},
@@ -31845,8 +31874,13 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
  * - Snow contact: accel({v, slope, mu, cdA, mass, curv, brake}) -> dv/dt along a slope (gravity, ski friction on snow / ice with the
  *   extra load of a curve, air drag, braking). SkiJump uses it for the in-run and the out-run; a slalom course can use it per turn.
  * - The player state other players see, st.ski = [kind, phase, lean°, vee°, roll°, crouch × 10, ski pitch°, landing]:
- *   SkiKit.netState(p) / SkiKit.readNet(a). kind: 1 ski jump, 2 slalom; phase: PHASES index. Older clients ignore it (they see a
- *   walking figure where the skier is).
+ *   SkiKit.netState(p) / SkiKit.readNet(a). kind: 1 ski jump, 2 slalom, 3 cross-country, 4 toboggan, 5 biathlon (issue #251);
+ *   phase: PHASES index. Older clients ignore it (they see a walking figure where the skier is). For 'stride' and 'pole' the
+ *   landing slot carries the stroke's cycle (0..1).
+ * - Issue #251 (game-winter.js): skier(av, {nordic}) thin cross-country skis and long poles, a knitted hat; {roller} short roller
+ *   skis (summer); {sled} a wooden toboggan and no skis; {rifle} a biathlon rifle on the back (in the hands when shooting).
+ *   Phases 'stride' (diagonal stride, cycle in tele), 'pole' (double poling), 'sled' (sitting on the toboggan, lean back),
+ *   'prone' and 'aim' (shooting lying and standing).
  * Pure (Node-tested): accel, legIK, netState, readNet, PHASES, SURFACE. Browser: SkiKit.create({T}) -> {skier(av, opts), poseRemote(av,
  *   ski, g, dt, key), drop(key)}; skier(av, {suit, helmet, ski, alpine}) -> {pose(p), body(visible), skis, dispose()} (alpine: short
  *   skis and poles). poseRemote poses every kind (a ski jumper or an alpine skier), so one SkiKit instance serves all other players.
@@ -31861,7 +31895,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const G = 9.81, RHO = 1.15, RAD = Math.PI / 180;
-  const PHASES = ['stand', 'bar', 'tuck', 'fly', 'telemark', 'two', 'fall', 'turn'];
+  const PHASES = ['stand', 'bar', 'tuck', 'fly', 'telemark', 'two', 'fall', 'turn', 'stride', 'pole', 'sled', 'prone', 'aim'];
   // Ski friction on the surface (coefficient), for the slalom's pistes and the jump's tracks.
   const SURFACE = {ice: .016, track: .016, hard: .035, snow: .05, soft: .09, slush: .12};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -31879,8 +31913,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     return {hip: phi + b, knee: -(Math.PI - inner)};
   }
   const r1 = v => Math.round(v * 10) / 10;
-  function netState({kind = 1, phase = 'stand', lean = 0, vee = 0, roll = 0, crouch = 0, skiPitch = 0, tele = 0}) {
-    return [kind, Math.max(0, PHASES.indexOf(phase)), Math.round(lean), Math.round(vee), Math.round(roll), Math.round(clamp(crouch, 0, 1) * 10), Math.round(skiPitch), r1(tele)];
+  function netState({kind = 1, phase = 'stand', lean = 0, vee = 0, roll = 0, crouch = 0, skiPitch = 0, tele = 0, roller = 0}) {
+    const a = [kind, Math.max(0, PHASES.indexOf(phase)), Math.round(lean), Math.round(vee), Math.round(roll), Math.round(clamp(crouch, 0, 1) * 10), Math.round(skiPitch), r1(tele)];
+    if (roller) a.push(1);return a;
   }
   function readNet(a) {
     if (!Array.isArray(a) || a.length < 6) return null;
@@ -31907,22 +31942,50 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // A ski pole (1.2 m, grip at the top, a basket near the tip), along -y from the hand.
     const poleGeo = new T.CylinderGeometry(.009, .007, 1.2, 5);poleGeo.translate(0, -.6, 0);const basketGeo = new T.CylinderGeometry(.045, .045, .01, 8);basketGeo.translate(0, -1.08, 0);
     const poleMat = new T.MeshStandardMaterial({color: 0x9aa3ad, roughness: .35, metalness: .6});
+    // Cross-country (issue #251): a 2 m ski, 4.5 cm wide, the tip turned up; a roller ski (summer): 70 cm with a wheel at each end.
+    const nordicGeo = (() => {
+      const shape = new T.Shape();const w = .0225;shape.moveTo(-w, .85);shape.lineTo(w, .85);shape.lineTo(w, -1.02);shape.quadraticCurveTo(w, -1.12, 0, -1.14);shape.quadraticCurveTo(-w, -1.12, -w, -1.02);shape.closePath();
+      const g = new T.ExtrudeGeometry(shape, {depth: .018, bevelEnabled: false});g.rotateX(Math.PI / 2);g.translate(0, .005, 0);
+      const p = g.attributes.position;for (let i = 0; i < p.count; i++) {const z = p.getZ(i);if (z < -.9) p.setY(i, p.getY(i) + (z + .9) * (z + .9) * 1.5);}
+      g.computeVertexNormals();return g;
+    })();
+    const rollerGeo = new T.BoxGeometry(.05, .03, .7);rollerGeo.translate(0, .06, -.05);
+    const wheelGeo = new T.CylinderGeometry(.04, .04, .045, 10);wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new T.MeshStandardMaterial({color: 0x202020, roughness: .8});
+    // The toboggan (a Norwegian kjelke): two steel-shod runners curling up at the front, a slatted wooden seat, four legs.
+    const woodMat = new T.MeshStandardMaterial({color: 0xa0612e, roughness: .7}), runnerMat = new T.MeshStandardMaterial({color: 0x30343a, roughness: .4, metalness: .6});
+    const sledParts = [];
+    {const box = (sx, sy, sz, x, y, z, mat, rx = 0) => {const g = new T.BoxGeometry(sx, sy, sz);if (rx) g.rotateX(rx);g.translate(x, y, z);sledParts.push([g, mat]);};
+      for (const x of [-.19, .19]) {box(.035, .03, 1.0, x, .015, .05, runnerMat);box(.035, .03, .26, x, .1, -.52, runnerMat, -.75);box(.03, .16, .03, x, .1, -.3, woodMat);box(.03, .16, .03, x, .1, .4, woodMat);}
+      for (let k = 0; k < 5; k++) box(.46, .025, .13, 0, .2, -.32 + k * .17, woodMat);
+      box(.42, .03, .04, 0, .2, -.46, woodMat);}
+    // A biathlon rifle (.22, about 1 m): stock, action, barrel, the rear sight.
+    const rifleParts = [];
+    {const box = (sx, sy, sz, x, y, z, mat) => {const g = new T.BoxGeometry(sx, sy, sz);g.translate(x, y, z);rifleParts.push([g, mat]);};
+      const stock = new T.MeshStandardMaterial({color: 0x3a2a1c, roughness: .6}), steel = new T.MeshStandardMaterial({color: 0x1d1f22, roughness: .35, metalness: .7});
+      box(.045, .12, .42, 0, -.03, .2, stock);box(.04, .05, .3, 0, .0, -.12, steel);box(.02, .02, .42, 0, .01, -.47, steel);box(.03, .035, .05, 0, .05, .05, steel);}
     const bindGeo = new T.BoxGeometry(.11, .06, .3), helmetGeo = new T.SphereGeometry(.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * .58), goggleGeo = new T.CylinderGeometry(.122, .122, .05, 18, 1, true, -1.1, 2.2);
     const skiMats = [0xd32f2f, 0x1565c0, 0xf9a825, 0x111418, 0xffffff].map(c => new T.MeshStandardMaterial({color: c, roughness: .35, metalness: .1}));
     const bindMat = new T.MeshStandardMaterial({color: 0x202326, roughness: .5}), goggleMat = new T.MeshStandardMaterial({color: 0x1b1b1f, roughness: .1, metalness: .6, emissive: 0x332200, emissiveIntensity: .2});
     const suits = new Map(), helmets = new Map();
     const suitMat = c => {if (!suits.has(c)) suits.set(c, new T.MeshStandardMaterial({color: c, roughness: .55, metalness: .05}));return suits.get(c);};
     const helmetMat = c => {if (!helmets.has(c)) helmets.set(c, new T.MeshStandardMaterial({color: c, roughness: .3, metalness: .2}));return helmets.get(c);};
-    function skier(av, {suit = 0x1565c0, helmet = 0xf5f5f5, ski = 0, alpine = false} = {}) {
-      const J = av.joints, g = av.group, skis = [], poles = [];
-      for (const side of [-1, 1]) {
-        const s = new T.Group(), m = new T.Mesh(alpine ? alpineGeo : skiGeo, skiMats[ski % skiMats.length]);m.castShadow = true;s.add(m);
-        const b = new T.Mesh(bindGeo, bindMat);b.position.set(0, .035, -.02);s.add(b);s.rotation.order = 'XYZ';s.userData.side = side;g.add(s);skis.push(s);
+    function skier(av, {suit = 0x1565c0, helmet = 0xf5f5f5, ski = 0, alpine = false, nordic = false, roller = false, sled = false, rifle = false} = {}) {
+      const J = av.joints, g = av.group, skis = [], poles = [], extra = [];
+      if (!sled) for (const side of [-1, 1]) {
+        const s = new T.Group(), m = new T.Mesh(roller ? rollerGeo : nordic ? nordicGeo : alpine ? alpineGeo : skiGeo, roller ? wheelMat : skiMats[ski % skiMats.length]);m.castShadow = true;s.add(m);
+        if (roller) for (const z of [-.37, .27]) {const w = new T.Mesh(wheelGeo, wheelMat);w.position.set(0, .04, z);s.add(w);}
+        const b = new T.Mesh(bindGeo, bindMat);b.position.set(0, roller ? .085 : .035, -.02);if (nordic || roller) b.scale.set(.7, .7, .8);s.add(b);s.rotation.order = 'XYZ';s.userData.side = side;g.add(s);skis.push(s);
       }
-      // alpine: a pole in each hand (at the end of the forearm, pointing down and back)
-      if (alpine) for (const arm of [J.L, J.R]) {const q = new T.Group();q.position.set(0, -.27, 0);q.add(new T.Mesh(poleGeo, poleMat), new T.Mesh(basketGeo, poleMat));arm.el.add(q);poles.push({q, arm});}
+      // alpine: a pole in each hand (at the end of the forearm, pointing down and back); cross-country poles are longer (1.5 m)
+      if (alpine || nordic) for (const arm of [J.L, J.R]) {const q = new T.Group();q.position.set(0, -.27, 0);q.add(new T.Mesh(poleGeo, poleMat), new T.Mesh(basketGeo, poleMat));if (nordic) q.scale.set(1, 1.3, 1);arm.el.add(q);poles.push({q, arm});}
+      let sledG = null, rifleG = null;
+      if (sled) {sledG = new T.Group();for (const [geo, mat] of sledParts) {const m = new T.Mesh(geo, mat);m.castShadow = true;sledG.add(m);}g.add(sledG);}
+      if (rifle) {rifleG = new T.Group();for (const [geo, mat] of rifleParts) rifleG.add(new T.Mesh(geo, mat));J.torso.add(rifleG);}
+      // the head: a helmet and goggles downhill, a knitted hat for cross-country and the toboggan
       const hel = new T.Mesh(helmetGeo, helmetMat(helmet));hel.position.set(0, .035, .01);hel.castShadow = true;J.head.add(hel);
-      const gog = new T.Mesh(goggleGeo, goggleMat);gog.position.set(0, .03, -.005);gog.rotation.y = Math.PI;J.head.add(gog);
+      if (nordic || sled) hel.scale.set(.93, .8, .93);
+      const gog = new T.Mesh(goggleGeo, goggleMat);gog.position.set(0, .03, -.005);gog.rotation.y = Math.PI;if (!nordic && !sled) J.head.add(gog);
       av.wear(suitMat(suit), {clothes: true});
       const set = (o, x = 0, y = 0, z = 0) => o.rotation.set(x, y, z);
       function legs(hy, zl, zr, splay = .1) {
@@ -31934,9 +31997,10 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       function pose(p) {
         const ph = p.phase || 'stand', c = clamp(p.crouch ?? 0, 0, 1), lean = (p.lean || 0) * RAD, vee = (p.vee || 0) * RAD, tele = clamp(p.tele || 0, 0, 1);
         // the poles: tips back and out (tucked: along the body)
-        for (const {q} of poles) q.rotation.set(-.9 - .5 * (ph === 'tuck' ? c : ph === 'turn' ? c * .6 : 0), 0, 0);
+        for (const {q} of poles) {q.rotation.set(-.9 - .5 * (ph === 'tuck' ? c : ph === 'turn' ? c * .6 : 0), 0, 0);q.visible = ph !== 'prone' && ph !== 'aim' && ph !== 'sled';}
         av.pose({stance: 'stand', speed: 0, dt: 0});// resets every joint
-        let hipsY = .95, feet, skiPitch = (p.skiPitch || 0) * RAD, torso = 0, neck = 0, armX = 0, armZ = .12, elb = .2, groupLean = lean, spin = 0, footY = .045;
+        let hipsY = .95, feet, skiPitch = (p.skiPitch || 0) * RAD, torso = 0, neck = 0, armX = 0, armZ = .12, elb = .2, groupLean = lean, spin = 0, footY = .045, armXs = null, elbs = null, hideSkis = false;
+        const cyc = tele;
         if (ph === 'bar') {
           hipsY = .66;feet = legs(.61, .42, .42);torso = -.35;neck = .3;armX = -.55;armZ = .35;elb = .5;
         } else if (ph === 'tuck' || ph === 'turn') {
@@ -31948,24 +32012,45 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
           const k = tele;
           if (ph === 'telemark') {hipsY = .95 - .2 * k;feet = legs(.9 - .2 * k, .38 * k, -.42 * k, .1);} else {hipsY = .95 - .22 * k;feet = legs(.9 - .22 * k, .08, .08, .12);}
           torso = -.25 - .1 * k;neck = .3;armX = .3;armZ = .25 + 1.0 * k;elb = .2;
+        } else if (ph === 'stride') {
+          // the diagonal stride: one leg kicks back as the other glides forward, the opposite arm plants its pole forward
+          const w = Math.sin(cyc * Math.PI * 2);hipsY = .9;feet = legs(.86, .34 * w, -.34 * w, .1);torso = -.38 - .08 * c;neck = .3;
+          armXs = [-.7 * w + .25, .7 * w + .25];elbs = [.35 + .15 * Math.max(0, w), .35 + .15 * Math.max(0, -w)];armZ = .1;
+          for (const [i, {q}] of poles.entries()) q.rotation.set(-.35 - .5 * (i ? Math.max(0, w) : Math.max(0, -w)), 0, 0);
+        } else if (ph === 'pole') {
+          // double poling: the arms high and forward, then the whole body folds over the poles and pushes them back
+          const k = cyc < .45 ? Math.sin(cyc / .45 * Math.PI / 2) : Math.cos((cyc - .45) / .55 * Math.PI / 2);
+          hipsY = .92 - .1 * k;feet = legs(.88 - .1 * k, .02, .02, .1);torso = -.2 - .8 * k;neck = .3 + .5 * k;armX = 1.25 - 1.9 * k;elb = .4 - .25 * k;armZ = .14;
+          for (const {q} of poles) q.rotation.set(-.4 - .9 * k, 0, 0);
+        } else if (ph === 'sled') {
+          // sitting on the toboggan, legs forward on the runners' curl, hands on the sides; lean back = lie down for speed
+          hipsY = .3;feet = legs(.12, .66, .66, .14);torso = .12 + .5 * c;neck = -.15 - .35 * c;armX = .45 - .3 * c;armZ = .45;elb = .2;hideSkis = true;footY = .2;
+        } else if (ph === 'prone') {
+          // lying on the mat: the whole body forward about the feet, the head up, the rifle in both hands
+          hipsY = .95;feet = legs(.9, 0, 0, .16);groupLean = 86 * RAD;torso = .05;neck = -1.25;armX = 2.55;armZ = .22;elb = .9;hideSkis = true;
+        } else if (ph === 'aim') {
+          // standing: feet apart, the rifle at the shoulder
+          hipsY = .95;feet = legs(.92, .05, -.05, .2);torso = .02;neck = .15;armXs = [1.35, 1.1];elbs = [.75, 1.55];armZ = .1;hideSkis = false;
         } else if (ph === 'fall') {
           hipsY = .95;feet = legs(.85, .15, -.1, .2);torso = -.2;armX = 2.2;armZ = .6;spin = p.spin || 0;
         } else {
           feet = legs(.9, 0, 0, .12);
         }
         J.hips.position.y = hipsY;set(J.torso, torso);set(J.neck, neck);
-        for (const [s, arm] of [[1, J.L], [-1, J.R]]) {set(arm.sh, armX, 0, s * armZ);set(arm.el, elb);}
+        for (const [i, [s, arm]] of [[1, J.L], [-1, J.R]].entries()) {set(arm.sh, armXs ? armXs[i] : armX, 0, s * armZ);set(arm.el, elbs ? elbs[i] : elb);}
+        if (rifleG) {if (ph === 'prone' || ph === 'aim') {rifleG.position.set(.06, .42, -.32);rifleG.rotation.set(ph === 'prone' ? 0 : 0, 0, 0);} else {rifleG.position.set(0, .3, .16);rifleG.rotation.set(0, 0, .7);rifleG.rotateX(Math.PI / 2);}}
+        if (sledG) sledG.position.set(0, 0, -.1);
         // The whole body forward about the feet (flight), the roll, the tumbling; the skis under the feet, the V, the tips' pitch.
         const yaw = g.rotation.y;g.rotation.set(-groupLean + spin, yaw, -(p.roll || 0) * RAD, 'YXZ');
         skis.forEach((s, i) => {
-          const f = feet[i], legLift = 0;s.visible = true;
+          const f = feet[i], legLift = 0;s.visible = !hideSkis;
           s.position.set(f.x, footY - .05 + legLift, f.z);
           s.rotation.set(skiPitch + groupLean, -s.userData.side * vee / 2, ph === 'turn' ? (p.edge || 0) * RAD * -1 : 0);
           if (ph === 'fall') {s.position.x = f.x * 3;s.rotation.y += s.userData.side * .6;}
         });
       }
       function body(visible) {J.hips.visible = visible;}
-      function dispose() {skis.forEach(s => g.remove(s));poles.forEach(({q, arm}) => arm.el.remove(q));J.head.remove(hel);J.head.remove(gog);av.wear(null);J.hips.visible = true;}
+      function dispose() {skis.forEach(s => g.remove(s));poles.forEach(({q, arm}) => arm.el.remove(q));J.head.remove(hel);J.head.remove(gog);if (sledG) g.remove(sledG);if (rifleG) J.torso.remove(rifleG);av.wear(null);J.hips.visible = true;}
       pose({phase: 'stand'});
       return {pose, body, skis, dispose};
     }
@@ -31975,9 +32060,17 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       let r = remote.get(key);const s = st && readNet(st.ski);
       if (!s) {if (r) {r.dispose();remote.delete(key);}return false;}
       if (r && r.kind !== s.kind) {r.dispose();remote.delete(key);r = null;}
-      // kind 1: a ski jumper (long skis, red suit); kind 2: an alpine skier (short skis and poles, issue #194)
-      if (!r) {r = s.kind === 2 ? skier(av, {suit: 0x2e7d32, helmet: 0x212121, ski: 2, alpine: true}) : skier(av, {suit: 0xc62828, helmet: 0xffffff, ski: 1});r.kind = s.kind;remote.set(key, r);}
-      r.pose({phase: s.phase, crouch: s.crouch, lean: s.lean, vee: s.vee, roll: s.roll, skiPitch: s.skiPitch, tele: s.tele, spin: s.phase === 'fall' ? (performance.now() / 1000 * 4) % (Math.PI * 2) : 0});
+      // kind 1: a ski jumper (long skis, red suit); kind 2: an alpine skier (short skis and poles, issue #194); 3 cross-country,
+      // 4 toboggan, 5 biathlon (issue #251; st.ski[8] = 1: roller skis)
+      if (!r) {
+        const roller = Array.isArray(st.ski) && st.ski[8] === 1;
+        r = s.kind === 2 ? skier(av, {suit: 0x2e7d32, helmet: 0x212121, ski: 2, alpine: true}) : s.kind === 3 ? skier(av, {suit: 0x283593, helmet: 0xc62828, ski: 4, nordic: !roller, roller})
+          : s.kind === 4 ? skier(av, {helmet: 0x6d4c41, sled: true, suit: 0x455a64}) : s.kind === 5 ? skier(av, {suit: 0x00695c, helmet: 0xfdd835, ski: 3, nordic: !roller, roller, rifle: true}) : skier(av, {suit: 0xc62828, helmet: 0xffffff, ski: 1});
+        r.kind = s.kind;remote.set(key, r);
+      }
+      // (strokes: the cycle runs on between updates at the rate it was sent)
+      let tele = s.tele;if (s.phase === 'stride' || s.phase === 'pole') {r.cyc = ((r.cyc || 0) + dt / (s.phase === 'pole' ? 1.9 : 1.1)) % 1;if (Math.abs(r.cyc - s.tele) > .35 && Math.abs(r.cyc - s.tele) < .65) r.cyc = s.tele;tele = r.cyc;}
+      r.pose({phase: s.phase, crouch: s.crouch, lean: s.lean, vee: s.vee, roll: s.roll, skiPitch: s.skiPitch, tele, spin: s.phase === 'fall' ? (performance.now() / 1000 * 4) % (Math.PI * 2) : 0});
       return true;
     }
     function drop(key) {const r = remote.get(key);if (r) {r.dispose();remote.delete(key);}}
@@ -33801,6 +33894,961 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, get save() {return save;}, stats, courses, pistes, lifts,
       test: {get ride() {return ride;}, beginSki: (x, s, yaw) => {beginSki(x, s, yaw);o.onStart && o.onStart();}, toStart: k => {const r = toStart(k);o.onStart && o.onStart();return r;}, startLift: i => {beginSki(lifts[i].x0, lifts[i].s0, 0);startLift(i);o.onStart && o.onStart();},
         view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, setCam(c) {cam = c;camInit = false;}, onSnow, snowH, env, BUMPS, startSpot, worldYaw}};
+  }
+  return {create};
+});
+</script><script>/* Winter sports in the north (issue #251): made by tools/make-winter-north.py from the OSM downloads in assets/osm/. Map data (c) OpenStreetMap contributors (ODbL 1.0). */
+window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5626.3,-6010.7,-5612.7,-5988.6,-5606.4,-5970.2,-5604.4,-5957.1,-5607.6,-5944.6,-5618.1]],["Elgløypa",0,20,[-6023.0,-5717.6,-6009.9,-5724.4,-5993.8,-5726.2,-5984.5,-5723.3,-5945.1,-5711.0,-5923.3,-5699.4]],["Eriksensvingen",1,30,[-6133.2,-5919.2,-6184.2,-5902.4,-6220.6,-5893.5,-6251.8,-5891.1,-6281.1,-5898.5,-6299.4,-5915.6]],["Eriksensvingen",1,30,[-6053.2,-5884.3,-6066.0,-5905.0,-6081.9,-5915.9,-6099.7,-5920.8,-6133.2,-5919.2]],["Heimdall",2,30,[-7441.6,-6181.1,-7494.6,-6119.4,-7542.2,-6032.5,-7574.2,-6001.5,-7620.6,-5972.5,-7686.5,-5954.7,-7745.2,-5977.7,-7749.6,-5977.9,-7811.3,-5980.8,-7870.7,-5971.3,-7905.7,-5971.3,-7914.8,-5971.3,-8040.9,-5952.5,-8079.6,-5955.0]],["Heiskneika",1,30,[-6133.2,-5919.2,-6183.7,-5948.6,-6216.6,-5972.5,-6254.7,-6004.3,-6291.3,-5995.6,-6333.2,-5980.4,-6358.4,-5976.0]],["Hyttlibakken",2,30,[-6053.2,-5884.3,-6072.1,-5945.3,-6087.1,-5978.3,-6105.1,-6008.9,-6136.7,-6035.4,-6194.0,-6071.6,-6227.8,-6081.9,-6265.8,-6089.3,-6283.4,-6102.3,-6305.1,-6122.9,-6318.0,-6140.7,-6324.3,-6162.4,-6336.9,-6184.2,-6339.6,-6204.6,-6333.7,-6244.5,-6337.9,-6255.6,-6350.8,-6263.6]],["Knøttesletta",0,20,[-6021.6,-5583.6,-6016.5,-5569.3,-6009.3,-5562.7,-5998.8,-5561.8,-5988.1,-5565.4,-5979.7,-5576.1]],["Murstadbakken",2,30,[-6323.3,-6059.6,-6336.7,-6064.0,-6368.2,-6077.6,-6406.5,-6104.9,-6424.1,-6128.2]],["Murstadbakken",2,30,[-6265.8,-6089.3,-6283.9,-6080.4,-6303.4,-6066.2,-6323.3,-6059.6]],["Revenkneika",0,20,[-6029.9,-5682.0,-5997.8,-5662.3,-5976.5,-5656.3,-5951.3,-5648.1,-5941.4,-5639.7]],["Sørsvingen",1,30,[-6105.1,-6008.9,-6132.8,-6013.1,-6171.0,-6008.1,-6194.2,-6007.0,-6216.3,-6015.5,-6254.0,-6037.0,-6285.4,-6043.9,-6323.3,-6059.6]],["Tryvannskleiva",2,30,[-6214.2,-6395.9,-6140.7,-6708.3]],["Tyr",2,30,[-7223.8,-6229.3,-7254.7,-6196.2,-7269.3,-6164.0,-7270.3,-6106.9,-7264.1,-6019.2,-7266.8,-5985.9,-7279.5,-5960.8,-7304.3,-5938.6,-7470.7,-5903.2,-7594.7,-5903.6,-7686.5,-5954.7]],["Tårnbakken",0,30,[-6053.2,-5884.3,-6052.1,-5923.2,-6045.1,-5954.1,-6022.0,-6011.8,-5986.7,-6122.0,-5965.4,-6246.1,-5964.9,-6306.9,-5986.8,-6443.2,-5995.1,-6470.2,-6023.0,-6589.6,-6041.0,-6626.8,-6069.9,-6658.7,-6119.0,-6678.6,-6129.6,-6691.3]],["Ull",2,30,[-6974.4,-6325.5,-7071.8,-6198.7,-7119.5,-6121.0,-7131.3,-6073.4,-7129.8,-6005.1,-7149.2,-5946.7,-7172.0,-5925.7,-7215.0,-5907.4,-7298.3,-5893.2,-7355.2,-5891.5,-7424.6,-5874.1,-7480.6,-5861.1,-7528.4,-5868.3,-7580.5,-5862.0,-7649.4,-5879.3,-7699.8,-5869.2,-7750.4,-5845.7,-7760.8,-5841.3,-7801.3,-5835.6,-7844.2,-5851.1,-7898.9,-5871.9,-7986.5,-5906.5,-8030.6,-5925.2,-8079.6,-5955.0]],["Vestkleiva",2,30,[-6236.0,-6394.2,-6262.7,-6379.3,-6284.7,-6415.6,-6287.6,-6436.5,-6289.9,-6476.4,-6283.7,-6504.0,-6264.4,-6551.4,-6265.0,-6589.0,-6265.1,-6630.5,-6263.5,-6651.5,-6252.1,-6682.3,-6238.4,-6695.3,-6216.9,-6703.3,-6180.6,-6703.0]],["Wyllerløypa",3,30,[-6841.0,-6367.4,-6850.2,-6369.4,-6856.8,-6369.3,-6876.8,-6362.5,-6934.3,-6342.3,-6974.4,-6325.5,-7223.8,-6229.3,-7441.6,-6181.1,-8070.8,-5990.6]]],"sled":[-5599.9,-4742.3,-5589.1,-4742.2,-5567.8,-4740.8,-5547.5,-4737.3,-5509.1,-4719.3,-5497.8,-4717.1,-5483.8,-4716.7,-5464.4,-4718.3,-5451.3,-4723.0,-5432.0,-4731.6,-5416.6,-4736.5,-5402.9,-4739.4,-5398.8,-4737.4,-5392.1,-4731.3,-5390.1,-4728.3,-5386.4,-4718.4,-5385.5,-4712.2,-5385.4,-4704.2,-5389.3,-4694.1,-5400.5,-4679.6,-5435.2,-4655.3,-5442.8,-4647.6,-5447.8,-4639.0,-5448.7,-4634.8,-5448.6,-4619.3,-5449.3,-4609.7,-5455.0,-4583.4,-5455.0,-4570.0,-5461.8,-4528.0,-5447.7,-4502.3,-5440.4,-4485.8,-5437.1,-4476.6,-5437.1,-4458.7,-5438.7,-4451.0,-5441.7,-4442.1,-5451.2,-4425.6,-5458.6,-4417.1,-5471.8,-4405.1,-5476.7,-4399.2,-5480.9,-4391.4,-5485.1,-4373.9,-5487.0,-4357.1,-5486.9,-4343.8,-5484.1,-4318.2,-5480.7,-4294.3,-5478.1,-4283.8,-5471.5,-4266.9,-5466.3,-4256.4,-5462.3,-4250.1,-5460.3,-4248.1,-5455.5,-4245.1,-5448.7,-4243.2,-5436.7,-4244.0,-5400.3,-4249.8,-5391.9,-4252.4,-5376.8,-4259.6,-5369.4,-4260.5,-5365.3,-4260.1,-5357.1,-4258.0,-5353.0,-4256.1,-5333.0,-4243.9,-5325.0,-4236.0,-5320.8,-4227.6,-5320.1,-4224.1,-5319.3,-4208.8,-5322.2,-4195.3,-5325.2,-4187.9,-5333.1,-4178.9,-5341.7,-4172.6,-5363.3,-4160.0,-5369.4,-4155.4,-5375.3,-4149.7,-5383.2,-4139.1,-5385.6,-4134.7,-5387.9,-4129.0,-5390.3,-4118.7,-5390.1,-4108.5,-5388.6,-4098.5,-5377.4,-4058.5,-5366.0,-4026.2,-5363.1,-4019.6,-5353.1,-4002.7,-5348.3,-3989.9,-5343.4,-3963.5,-5342.7,-3946.9,-5343.5,-3940.4,-5345.0,-3934.8,-5350.4,-3921.6,-5375.2,-3880.2,-5384.6,-3862.6,-5385.9,-3858.2,-5387.0,-3851.6,-5385.4,-3831.1,-5383.8,-3820.8,-5383.5,-3815.5,-5384.0,-3809.4,-5385.3,-3804.4,-5391.4,-3792.2,-5394.1,-3785.3,-5396.9,-3772.8,-5397.0,-3767.8,-5396.2,-3763.8,-5392.7,-3753.9,-5362.3,-3700.4,-5346.4,-3669.1,-5340.2,-3658.0,-5317.7,-3625.3,-5311.6,-3614.2,-5308.0,-3606.2,-5304.6,-3592.6,-5304.9,-3584.8,-5308.3,-3567.8,-5309.5,-3552.3,-5308.6,-3536.2,-5304.5,-3498.6,-5305.1,-3487.0,-5307.9,-3477.0,-5311.0,-3469.7,-5336.1,-3429.7,-5338.6,-3416.8,-5338.1,-3408.7,-5338.9,-3381.1,-5338.6,-3372.3,-5335.5,-3352.8,-5330.3,-3328.7,-5326.3,-3313.7],"rounds":[{"name":"Frognerseteren – Tryvann","km":6.03,"p":[-5571.2,-4763.8,-5544.3,-4773.3,-5534.8,-4780.1,-5529.4,-4785.2,-5518.8,-4796.9,-5512.2,-4805.8,-5504.2,-4821.9,-5501.1,-4831.9,-5499.5,-4846.4,-5499.6,-4861.9,-5500.6,-4874.2,-5502.8,-4880.5,-5508.9,-4891.1,-5526.3,-4931.7,-5536.9,-4923.1,-5548.8,-4915.8,-5586.6,-4896.2,-5605.9,-4889.7,-5618.2,-4883.7,-5640.0,-4867.4,-5650.4,-4863.2,-5656.7,-4862.2,-5665.7,-4862.9,-5676.8,-4865.6,-5687.2,-4869.6,-5707.1,-4879.7,-5712.4,-4883.4,-5724.1,-4895.0,-5733.6,-4905.8,-5755.0,-4944.3,-5778.9,-4974.8,-5786.6,-4982.1,-5796.0,-4989.3,-5807.1,-4995.7,-5820.5,-5000.4,-5834.4,-5003.9,-5897.7,-5008.1,-5904.0,-5009.3,-5912.6,-5013.4,-5923.2,-5021.6,-5971.3,-5046.4,-6001.5,-5058.6,-6012.0,-5064.7,-6025.7,-5082.2,-6030.9,-5089.9,-6032.0,-5094.1,-6031.7,-5119.7,-6026.7,-5148.0,-6023.0,-5179.1,-6032.4,-5187.9,-6040.3,-5197.7,-6050.6,-5208.1,-6059.4,-5212.4,-6069.6,-5215.4,-6078.7,-5222.5,-6088.5,-5227.2,-6116.1,-5231.7,-6165.4,-5231.7,-6173.4,-5235.0,-6182.0,-5243.0,-6186.9,-5249.5,-6191.5,-5257.5,-6197.9,-5272.0,-6203.4,-5295.2,-6205.7,-5301.7,-6212.8,-5313.5,-6219.3,-5321.3,-6225.1,-5325.8,-6232.4,-5329.4,-6244.3,-5330.5,-6258.5,-5328.6,-6261.9,-5329.3,-6268.0,-5332.8,-6279.3,-5343.9,-6291.1,-5357.1,-6316.2,-5388.1,-6318.1,-5393.1,-6317.1,-5418.6,-6317.8,-5425.9,-6319.6,-5440.6,-6324.1,-5465.6,-6328.3,-5499.6,-6332.4,-5512.6,-6347.3,-5546.8,-6348.9,-5550.2,-6353.4,-5555.0,-6359.4,-5558.0,-6364.7,-5559.3,-6369.9,-5560.0,-6379.4,-5559.2,-6387.1,-5556.8,-6400.3,-5550.2,-6422.8,-5536.2,-6432.2,-5528.8,-6464.1,-5497.8,-6472.5,-5491.7,-6480.9,-5487.3,-6497.1,-5481.1,-6503.3,-5477.5,-6506.3,-5475.1,-6512.2,-5468.1,-6526.5,-5445.6,-6543.6,-5425.0,-6564.6,-5394.4,-6567.5,-5401.5,-6573.0,-5427.4,-6575.2,-5453.9,-6578.0,-5471.9,-6578.4,-5484.0,-6576.4,-5507.1,-6577.0,-5521.8,-6586.7,-5566.0,-6588.8,-5576.9,-6590.0,-5589.2,-6591.9,-5637.0,-6591.8,-5676.0,-6590.0,-5692.0,-6581.8,-5730.6,-6581.2,-5739.4,-6582.2,-5757.4,-6582.1,-5812.5,-6583.0,-5828.5,-6585.2,-5847.2,-6585.1,-5854.3,-6578.4,-5933.3,-6571.8,-5974.2,-6571.4,-5983.8,-6572.9,-6004.9,-6571.3,-6020.1,-6556.8,-6077.1,-6551.1,-6104.1,-6538.4,-6134.2,-6533.6,-6169.4,-6529.9,-6178.6,-6525.1,-6186.6,-6523.6,-6200.4,-6526.6,-6217.7,-6530.5,-6228.9,-6544.9,-6263.0,-6548.9,-6276.8,-6552.6,-6314.9,-6556.2,-6331.3,-6556.4,-6339.3,-6555.8,-6346.0,-6553.4,-6352.2,-6541.6,-6375.6,-6519.0,-6405.4,-6513.6,-6414.7,-6509.6,-6423.6,-6506.0,-6436.6,-6498.9,-6468.8,-6497.3,-6484.6,-6494.7,-6496.9,-6492.2,-6517.1,-6489.7,-6529.5,-6485.8,-6541.0,-6479.1,-6555.5,-6473.9,-6563.5,-6463.6,-6576.5,-6455.8,-6584.8,-6441.5,-6597.2,-6438.6,-6600.6,-6435.6,-6605.9,-6428.6,-6624.0,-6422.6,-6635.7,-6416.8,-6641.9,-6402.5,-6653.7,-6394.1,-6664.4,-6377.5,-6703.0,-6365.0,-6744.4,-6357.9,-6758.9,-6353.9,-6765.0,-6346.3,-6770.4,-6341.4,-6771.6,-6333.6,-6771.1,-6322.3,-6766.4,-6314.5,-6760.1,-6287.0,-6730.7,-6276.7,-6721.9,-6251.0,-6706.6,-6243.5,-6704.2,-6231.4,-6701.9,-6209.8,-6703.1,-6199.5,-6704.9,-6172.6,-6712.2,-6153.6,-6712.5,-6147.3,-6713.7,-6140.1,-6719.6,-6128.1,-6736.0,-6116.3,-6748.8,-6112.1,-6731.6,-6104.1,-6713.9,-6093.7,-6700.2,-6088.8,-6696.9,-6084.4,-6697.0,-6052.8,-6715.1,-6038.0,-6718.6,-6029.4,-6719.3,-6016.7,-6718.7,-6000.4,-6722.5,-5991.7,-6723.2,-5983.6,-6720.0,-5976.4,-6715.2,-5968.9,-6706.7,-5964.7,-6698.0,-5959.1,-6691.6,-5951.9,-6686.4,-5937.1,-6683.1,-5921.4,-6684.3,-5895.4,-6690.3,-5886.2,-6691.4,-5862.9,-6692.1,-5857.1,-6695.0,-5852.1,-6696.1,-5835.4,-6695.3,-5813.5,-6698.3,-5803.6,-6697.7,-5798.2,-6696.4,-5788.9,-6691.9,-5777.7,-6685.9,-5767.9,-6678.9,-5759.0,-6670.5,-5738.9,-6640.2,-5711.9,-6606.3,-5688.7,-6581.8,-5676.1,-6574.3,-5660.2,-6560.6,-5602.7,-6494.3,-5593.3,-6485.7,-5583.1,-6465.7,-5578.3,-6455.4,-5575.3,-6446.5,-5569.5,-6418.9,-5566.8,-6410.1,-5546.7,-6375.3,-5538.6,-6357.1,-5521.5,-6305.7,-5515.1,-6277.5,-5512.3,-6271.6,-5504.7,-6259.8,-5487.8,-6241.4,-5475.7,-6225.0,-5456.9,-6181.5,-5454.8,-6174.8,-5451.8,-6157.6,-5450.6,-6116.9,-5445.4,-6065.6,-5438.8,-6035.3,-5431.7,-6009.9,-5423.8,-5988.2,-5420.3,-5968.8,-5420.6,-5955.4,-5429.1,-5917.3,-5433.6,-5883.8,-5434.7,-5869.6,-5435.0,-5857.2,-5433.9,-5839.4,-5429.4,-5812.0,-5429.0,-5792.4,-5425.6,-5780.9,-5423.3,-5775.9,-5412.8,-5758.0,-5400.5,-5733.4,-5383.0,-5685.7,-5375.1,-5661.8,-5371.9,-5654.1,-5353.5,-5621.0,-5351.7,-5615.2,-5351.0,-5608.8,-5352.0,-5601.4,-5356.3,-5593.7,-5362.8,-5585.8,-5384.6,-5563.9,-5389.0,-5557.7,-5393.3,-5549.2,-5397.3,-5537.3,-5399.9,-5533.3,-5423.8,-5504.9,-5433.0,-5488.3,-5438.3,-5467.6,-5441.1,-5459.6,-5445.6,-5426.6,-5459.4,-5371.4,-5465.2,-5342.8,-5466.3,-5318.6,-5469.2,-5300.9,-5476.9,-5276.3,-5483.5,-5261.1,-5488.7,-5244.7,-5493.3,-5226.5,-5501.8,-5205.7,-5502.7,-5200.9,-5499.0,-5190.4,-5490.4,-5170.2,-5483.8,-5158.6,-5480.5,-5149.2,-5476.4,-5113.2,-5472.4,-5065.5,-5472.8,-5050.1,-5476.1,-5041.2,-5482.5,-5012.5,-5496.0,-4961.1,-5499.2,-4954.3,-5504.1,-4947.1,-5509.5,-4942.8,-5516.0,-4941.3,-5522.2,-4936.6,-5526.3,-4931.7,-5508.9,-4891.1,-5502.8,-4880.5,-5500.6,-4874.2,-5499.6,-4861.9,-5499.5,-4846.4,-5501.1,-4831.9,-5504.2,-4821.9,-5512.2,-4805.8,-5518.8,-4796.9,-5529.4,-4785.2,-5534.8,-4780.1,-5544.3,-4773.3,-5571.2,-4763.8]},{"name":"Holmenkollen lysløype","km":2.34,"p":[-6051.1,-3260.4,-6043.8,-3271.7,-6036.2,-3280.1,-6027.4,-3283.4,-6016.9,-3283.3,-6013.9,-3282.2,-6004.6,-3274.2,-5997.9,-3265.4,-5956.7,-3204.9,-5954.9,-3177.0,-5896.8,-3092.1,-5853.2,-3050.7,-5848.1,-3056.6,-5835.0,-3044.6,-5825.6,-3040.5,-5815.9,-3038.6,-5806.1,-3040.9,-5796.0,-3045.1,-5790.0,-3049.5,-5785.4,-3054.2,-5781.1,-3061.2,-5778.5,-3068.3,-5776.6,-3077.6,-5770.4,-3122.7,-5767.9,-3164.8,-5765.9,-3175.4,-5759.8,-3189.1,-5730.5,-3245.8,-5726.3,-3255.7,-5724.6,-3268.8,-5726.6,-3297.5,-5730.6,-3313.9,-5735.9,-3328.2,-5744.2,-3347.1,-5757.4,-3384.6,-5762.9,-3398.1,-5766.4,-3411.4,-5768.0,-3427.5,-5766.9,-3435.3,-5763.9,-3442.5,-5759.3,-3448.9,-5753.2,-3454.3,-5747.9,-3460.8,-5744.9,-3467.7,-5742.2,-3478.5,-5737.8,-3510.3,-5733.8,-3529.1,-5699.5,-3671.7,-5693.8,-3690.7,-5692.1,-3694.4,-5686.9,-3697.8,-5683.6,-3697.3,-5680.6,-3695.3,-5677.5,-3692.8,-5673.4,-3687.1,-5659.2,-3664.2,-5647.1,-3647.6,-5628.4,-3626.4,-5622.8,-3617.1,-5621.1,-3608.0,-5621.5,-3599.6,-5625.3,-3590.7,-5632.6,-3582.8,-5643.1,-3576.7,-5662.9,-3568.0,-5698.3,-3558.2,-5704.8,-3555.7,-5710.9,-3551.5,-5717.0,-3545.8,-5720.9,-3540.9,-5725.0,-3532.0,-5738.8,-3470.3,-5746.5,-3444.4,-5755.1,-3429.3,-5757.3,-3422.1,-5758.4,-3413.0,-5756.1,-3398.5,-5753.4,-3389.0,-5747.1,-3374.4,-5732.8,-3347.2,-5721.2,-3333.9,-5706.0,-3320.2,-5699.4,-3312.9,-5695.4,-3306.4,-5692.1,-3298.5,-5688.1,-3281.9,-5687.9,-3276.1,-5693.2,-3256.6,-5704.9,-3234.1,-5717.6,-3213.7,-5738.1,-3185.0,-5751.7,-3161.9,-5761.4,-3141.2,-5765.9,-3122.1,-5771.2,-3083.0,-5773.6,-3070.5,-5778.1,-3058.4,-5784.6,-3048.9,-5792.3,-3042.3,-5801.5,-3038.1,-5811.1,-3035.3,-5820.3,-3034.5,-5827.5,-3036.3,-5835.2,-3039.7,-5853.2,-3050.7,-5861.9,-3035.8,-5863.6,-3044.3,-5866.1,-3047.8,-6020.8,-3136.2,-6035.9,-3144.4,-6074.1,-3160.6,-6084.4,-3166.6,-6087.2,-3169.6,-6089.1,-3173.2,-6090.9,-3180.3,-6090.1,-3187.1,-6051.1,-3260.4]},{"name":"Biathlon loop","km":0.75,"p":[-6051.1,-3260.4,-6043.8,-3271.7,-6036.2,-3280.1,-6027.4,-3283.4,-6016.9,-3283.3,-6013.9,-3282.2,-6004.6,-3274.2,-5997.9,-3265.4,-5956.7,-3204.9,-5954.9,-3177.0,-5896.8,-3092.1,-5856.4,-3066.3,-5851.0,-3064.7,-5845.5,-3064.7,-5839.8,-3067.3,-5853.2,-3050.7,-5861.9,-3035.8,-5863.6,-3044.3,-5866.1,-3047.8,-6020.8,-3136.2,-6035.9,-3144.4,-6074.1,-3160.6,-6084.4,-3166.6,-6087.2,-3169.6,-6089.1,-3173.2,-6090.9,-3180.3,-6090.1,-3187.1,-6051.1,-3260.4]}],"bia":{"stadium":[-6077.5,-3182.7,-6031.9,-3261.1,-6026.9,-3258.1,-5989.2,-3235.8,-6034.9,-3157.4,-6072.5,-3179.8],"loop":2},"spots":{"frognerseteren":[-5578.0,-4754.9],"midtstuen":[-5218.5,-2772.5],"sognsvann":[-2380.5,-3421.3]},"attribution":"Map data (c) OpenStreetMap contributors (ODbL 1.0)"};
+</script><script>/* Winter sports in the north (issue #251): the pure parts (Node-tested in tests/winter.test.cjs). The game round them is
+ * game-winter.js; the downhill skiing itself is ski-slope.js's (SkiSlope.step), the gear and poses ski-kit.js's.
+ * Local frame as everywhere (x east, s south, metres); a line is SkiSlope.line (a = metres along, o = metres to its right).
+ *
+ * - GRADES: the slope colours (0 green, 1 blue, 2 red, 3 black).
+ * - season(cond, ms) -> {snow, why}: the winter park, Korketrekkeren and the ski tracks have snow (made snow) from November to
+ *   March with Real conditions, and whenever My choice is winter or Christmas; else they are closed for the summer (the ski
+ *   tracks and the biathlon are then on roller skis). The player's choice is never changed.
+ * - Cross-country (classic): stroke(N, kind 'stride' | 'pole', side, t, v, grade) -> {dv, q, rating}. A diagonal stride is one
+ *   kick (L2 and R2 in turn); double poling is both poles (✕). Each stroke gives speed by how well it keeps the rhythm (the time
+ *   since the last stroke against RHYTHM[kind].ideal): too quick gives little, too slow loses the glide. Striding is strong
+ *   uphill and slow on the flat; double poling is fast on the flat and weak uphill. heart(N, dt, effort) -> beats a minute.
+ * - Toboggan: sled() -> state, sledStep(S, dt, inp, track) -> events. One metre after another down the run's line: gravity
+ *   along it, runner friction, air, the brake (heels in the snow), and sideways: the banks hold a turn up to HOLD m/s²; faster
+ *   than that you slide out unless you lean into it (steer); over the edge at speed you crash into the snow bank.
+ *   track {L, h(a) height, k(a) curvature 1/m (+ = turning right), half (m)}.
+ * - Rounds: lap(L, closed) -> tracker {prog, laps, tick(a, o) -> 'lap' | 'finish' | null}: forward progress along a line,
+ *   counted only near it and in small steps (no short cuts).
+ * - Biathlon: range(stadium ring, jump [x, s]) -> the layout (30 lanes, mats, targets 50 m away toward the jump, the 150 m
+ *   penalty loop); sway(t, hr, posture, hold) -> [x, y] (m on the target); hitDisc(px, py, posture) -> disc 0..4 or -1;
+ *   DISC (spacing, radii); RACE {laps, stages}.
+ * - Records: STORE 'haarklous-winter-v1', readSave(store), record(save, kind, t, extra, date), merge(a, b), prize(kind, t, extra),
+ *   badgesFor(kind, t, extra), fmt(t).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.WinterSports = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const G = 9.81, RHO = 1.15, STORE = 'haarklous-winter-v1';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
+  const GRADES = [{name: 'green', color: '#2e7d32'}, {name: 'blue', color: '#1565c0'}, {name: 'red', color: '#c62828'}, {name: 'black', color: '#111111'}];
+
+  // ---------------- The season ----------------
+  // (the month in Oslo; Oslo is UTC+1 in winter, +2 in summer: near enough for a month)
+  const osloMonth = ms => new Date(ms + 3600e3 * 1.5).getUTCMonth() + 1;
+  function season(cond, ms = Date.now()) {
+    if (cond && cond.mode === 'mine') {
+      const on = cond.season === 'winter' || cond.season === 'christmas';
+      return {snow: on, why: on ? 'winter (your choice)' : `${cond.season || 'summer'} (your choice)`};
+    }
+    const m = osloMonth(ms), on = m >= 11 || m <= 3;
+    return {snow: on, why: on ? 'made snow, November to March' : 'closed for the summer (snow from November to March)'};
+  }
+
+  // ---------------- Cross-country skiing ----------------
+  // ideal: seconds between strokes for a good rhythm; dv: the speed a perfect stroke adds at a standstill; vmax: the speed at which
+  // a stroke adds nothing more (the skis are faster than the push).
+  const RHYTHM = {stride: {ideal: .55, dv: .85, vmax: 6.2}, pole: {ideal: .95, dv: 1.35, vmax: 9.5}};
+  function nordic() {return {last: {stride: -9, pole: -9}, side: 0, hr: 70, streak: 0, q: 0};}
+  // grade: rise over run along the way you go (+ = uphill)
+  function stroke(N, kind, side, t, v, grade) {
+    const R = RHYTHM[kind] || RHYTHM.stride, gap = t - N.last[kind];
+    let q;
+    if (gap > R.ideal * 2.6) q = .55;// starting again after a pause
+    else q = Math.exp(-(((gap - R.ideal) / (R.ideal * (gap < R.ideal ? .28 : .45))) ** 2));
+    if (kind === 'stride' && side && side === N.side && gap < R.ideal * 2.6) q *= .35;// the same leg twice: a stumble
+    N.last[kind] = t;if (kind === 'stride') N.side = side;
+    // uphill the stride holds on (grip wax); double poling loses its push on a climb
+    const eff = kind === 'stride' ? clamp(.75 + grade * 5, .75, 1.7) : clamp(1 - grade * 9, .15, 1.1);
+    const room = clamp01(1 - Math.max(0, v) / R.vmax) ** .7;
+    const dv = R.dv * q * eff * room;
+    N.streak = q > .75 ? N.streak + 1 : 0;N.q = q;
+    return {dv, q, rating: q > .85 ? 'perfect' : q > .6 ? 'good' : gap < R.ideal ? 'too quick' : 'too slow'};
+  }
+  // the heart rate: toward 70 at rest, up with every stroke (effort 0..1 a second), and the climb
+  function heart(N, dt, effort) {const want = 70 + 115 * clamp01(effort);N.hr += (want - N.hr) * (1 - Math.exp(-dt / (want > N.hr ? 9 : 14)));return N.hr;}
+
+  // ---------------- The toboggan ----------------
+  const SLED = {mu: .05, muSummer: .3, cdA: .42, cdTuck: .3, mass: 85, brake: 3.4, hold: 2.4, holdTuck: 1.7, steer: 3.0, half: 2.1};
+  function sled() {return {a: 0, o: 0, v: 0, vo: 0, fall: 0, t: 0, top: 0, crashes: 0, scrape: 0};}
+  function sledStep(S, dt, inp, T) {
+    const ev = [], steer = clamp(inp.steer || 0, -1, 1), brake = clamp01(inp.brake || 0), tuck = clamp01(inp.tuck || 0), half = T.half || SLED.half;
+    S.t += dt;
+    if (S.fall > 0) {S.fall -= dt;S.v = Math.max(0, S.v - 6 * dt);S.vo = 0;S.o += (0 - S.o) * Math.min(1, dt * 1.5);if (S.fall <= 0) {S.fall = 0;ev.push({type: 'up'});}S.a = Math.min(T.L, S.a + S.v * dt);return ev;}
+    const g = (T.h(S.a + 1) - T.h(S.a - 1)) / 2, cos = 1 / Math.sqrt(1 + g * g);
+    let acc = -G * g * cos - (T.mu || SLED.mu) * G * cos - .5 * RHO * (SLED.cdA + (SLED.cdTuck - SLED.cdA) * tuck) * S.v * S.v / SLED.mass - SLED.brake * brake - .5 * Math.abs(steer) * Math.min(1, S.v / 4);
+    if (inp.push && S.v < 2.5) acc += 1.4;// paddling with the hands
+    S.v = Math.max(0, S.v + acc * dt);S.top = Math.max(S.top, S.v);
+    // sideways: the banks hold the turn up to `hold`; beyond it the sled slides to the outside unless you lean into the turn
+    const k = T.k(S.a), out = S.v * S.v * k, hold = SLED.hold + (SLED.holdTuck - SLED.hold) * tuck, excess = Math.sign(out) * Math.max(0, Math.abs(out) - hold);
+    S.vo += (-excess + steer * SLED.steer) * dt;S.vo *= Math.exp(-2.4 * dt);
+    S.o += S.vo * dt;
+    if (Math.abs(S.o) > half) {
+      const side = Math.sign(S.o);
+      if (Math.abs(S.vo) > 1.5 && S.v > 5) {S.fall = 1.8;S.crashes++;S.v *= .25;S.o = side * half;ev.push({type: 'crash', v: S.v});}
+      else {S.o = side * half;S.vo = -S.vo * .2;S.v *= Math.exp(-1.2 * dt);S.scrape += dt;if (S.scrape > .25) {S.scrape = 0;ev.push({type: 'scrape'});}}
+    }
+    S.a = Math.min(T.L, S.a + S.v * dt);
+    if (S.a >= T.L - .01) ev.push({type: 'end'});
+    return ev;
+  }
+
+  // ---------------- A round on a line ----------------
+  // L: the line's length; closed: a loop (the end meets the start). tick(a, o): the projected place; counts forward metres only
+  // when |o| < near and a step is under 25 m (a jump of the projection or a short cut counts nothing).
+  function lap(L, closed = true, near = 25) {
+    const R = {prog: 0, laps: 0, last: null, off: false};
+    R.tick = (a, o) => {
+      if (Math.abs(o) > near) {R.off = true;R.last = a;return null;}
+      R.off = false;
+      if (R.last === null) {R.last = a;return null;}
+      let d = a - R.last;if (closed) {if (d > L / 2) d -= L;else if (d < -L / 2) d += L;}
+      R.last = a;
+      if (Math.abs(d) < 25) R.prog = Math.max(R.prog - 60, R.prog + d);// (back-tracking counts back, a little)
+      if (R.prog >= (R.laps + 1) * L) {R.laps++;return 'lap';}
+      return null;
+    };
+    R.reset = (laps, a) => {R.laps = laps;R.prog = laps * L;R.last = a === undefined ? null : a;};
+    return R;
+  }
+
+  // ---------------- Biathlon ----------------
+  // The targets (IBU): a black disc of 115 mm; prone hits inside 45 mm, standing inside 115 mm; 50 m from the firing line.
+  const DISC = {gap: .2, r: .0575, prone: .0225, standing: .0575, dist: 50, lanes: 30, laneW: 2.6};
+  const RACE = {laps: 3, stages: ['prone', 'standing'], penalty: 150, oval: 75};// a miss: 150 m = two rounds of the 75 m oval
+  // A target plate's discs: x of disc i (metres from the plate's middle), y = 0 (the discs' centre line).
+  const discX = i => (i - 2) * DISC.gap;
+  function hitDisc(px, py, posture) {
+    const r = posture === 'prone' ? DISC.prone : DISC.standing;
+    for (let i = 0; i < 5; i++) if (Math.hypot(px - discX(i), py) <= r) return i;
+    return -1;
+  }
+  // The rifle's sway (m on the target 50 m away): breathing and the pulse; prone is steady, standing much less so; holding your
+  // breath (L2) steadies it for a few seconds (`hold` = seconds held: after 6 s it gets worse again).
+  function sway(t, hr, posture, hold = 0) {
+    const base = posture === 'prone' ? .009 : .028, pulse = (Math.max(60, hr) / 75) ** 1.4;
+    const steady = hold > 0 ? (hold < 6 ? .32 : .32 + (hold - 6) * .5) : 1;
+    const A = base * pulse * steady, beat = Math.max(60, hr) / 60;
+    const x = A * (.8 * Math.sin(t * 1.3 + .4) + .45 * Math.sin(t * 2.9 + 1.7) + .25 * Math.sin(t * 6.28 * beat));
+    const y = A * (.9 * Math.sin(t * 1.05 + 2.1) + .4 * Math.sin(t * 3.7) + .3 * Math.sin(t * 6.28 * beat + 1));
+    return [x, y];
+  }
+  // The range: on the stadium's floor (a four-sided ring). You shoot along the floor's axis that points most toward the jump (into
+  // the hill) and is long enough for the 50 m; the firing line 4 m in from the floor's edge, the targets 50 m on, as many lanes
+  // (up to 30) as fit across the floor; the penalty oval (75 m: two rounds a miss) on the floor beyond the targets (the floor is
+  // open; round it are trees).
+  // -> {c, u (along the firing line), n (the way you shoot), fire (the firing line, metres along n from c), lanes, pen, penC, len, width}
+  function range(ring, jump, loopStart) {
+    const P = [];for (let i = 0; i + 1 < ring.length; i += 2) P.push([ring[i], ring[i + 1]]);
+    let cx = 0, cs = 0;for (const p of P) {cx += p[0];cs += p[1];}cx /= P.length;cs /= P.length;
+    let A = [1, 0], best = 0;// the long axis: the longest side
+    P.forEach((p, i) => {const q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);if (L > best) {best = L;A = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];}});
+    const ext = d => {let lo = Infinity, hi = -Infinity;for (const p of P) {const v = (p[0] - cx) * d[0] + (p[1] - cs) * d[1];lo = Math.min(lo, v);hi = Math.max(hi, v);}return [lo, hi];};
+    const jd = [jump[0] - cx, jump[1] - cs], jl = Math.hypot(jd[0], jd[1]) || 1;
+    const axes = [A, [-A[1], A[0]]].map(d => {const k = (jd[0] * d[0] + jd[1] * d[1]) / jl < 0 ? -1 : 1, dd = [d[0] * k, d[1] * k], [lo, hi] = ext(dd);return {d: dd, dot: (jd[0] * dd[0] + jd[1] * dd[1]) / jl, len: hi - lo};});
+    const fits = axes.filter(a => a.len >= DISC.dist + 8), pick = (fits.length ? fits : axes).sort((p, q) => q.dot - p.dot)[0];
+    const n = pick.d, u = [-n[1], n[0]], [w0, w1] = ext(n), [l0, l1] = ext(u);
+    const fire = w0 + 4, mid = (l0 + l1) / 2, count = Math.max(1, Math.min(DISC.lanes, Math.floor((l1 - l0 - 6) / DISC.laneW))), lanes = [];
+    for (let k = 0; k < count; k++) {
+      const t = mid + (k - (count - 1) / 2) * DISC.laneW;
+      lanes.push({n: k + 1, mat: [cx + n[0] * fire + u[0] * t, cs + n[1] * fire + u[1] * t], target: [cx + n[0] * (fire + DISC.dist) + u[0] * t, cs + n[1] * (fire + DISC.dist) + u[1] * t]});
+    }
+    // the penalty oval: straights of 15 m along the firing line, ends of radius r (2 × 15 + 2πr = 75), beyond the targets' berm
+    const SL = 15, r = (RACE.oval - 2 * SL) / (2 * Math.PI), on = Math.min(fire + DISC.dist + 9 + r, w1 - r - 2);void loopStart;
+    const pc = [cx + u[0] * mid + n[0] * on, cs + u[1] * mid + n[1] * on];
+    const pen = [];
+    for (let k = 0; k <= 60; k++) {
+      const d = k / 60 * RACE.oval, h = SL / 2;let a, b;
+      if (d < SL) {a = -h + d;b = -r;}
+      else if (d < SL + Math.PI * r) {const th = (d - SL) / r;a = h + r * Math.sin(th);b = -r * Math.cos(th);}
+      else if (d < 2 * SL + Math.PI * r) {a = h - (d - SL - Math.PI * r);b = r;}
+      else {const th = (d - 2 * SL - Math.PI * r) / r;a = -h - r * Math.sin(th);b = r * Math.cos(th);}
+      pen.push(pc[0] + u[0] * a + n[0] * b, pc[1] + u[1] * a + n[1] * b);
+    }
+    return {c: [cx, cs], u, n, fire, lanes, pen, penC: pc, len: l1 - l0, width: w1 - w0};
+  }
+
+  // ---------------- Records ----------------
+  // kinds: 'sled' (Korketrekkeren), 'xc0', 'xc1' … (the rounds), 'bia' (the biathlon race: extra = misses), 'tryvann' (runs down)
+  function readSave(store) {
+    let s = null;try {s = JSON.parse(store && store.getItem(STORE) || 'null');} catch (e) {s = null;}
+    if (!s || s.v !== 1) s = {v: 1, best: {}, n: {}, today: null, card: '', sledCard: ''};
+    s.best = s.best && typeof s.best === 'object' ? s.best : {};s.n = s.n && typeof s.n === 'object' ? s.n : {};
+    s.card = typeof s.card === 'string' ? s.card : '';s.sledCard = typeof s.sledCard === 'string' ? s.sledCard : '';
+    return s;
+  }
+  function record(save, kind, t, extra, date) {
+    const s = {...save, best: {...save.best}, n: {...save.n}};s.n[kind] = (s.n[kind] | 0) + 1;
+    const b = s.best[kind], isBest = !b || t < b.t;if (isBest) s.best[kind] = {t: Math.round(t * 100) / 100, x: extra | 0, at: date};
+    const day = date.slice(0, 10);if (!s.today || s.today.date !== day) s.today = {date: day};s.today = {...s.today};
+    if (!(s.today[kind] > 0) || t < s.today[kind]) s.today[kind] = Math.round(t * 100) / 100;
+    return {save: s, isBest};
+  }
+  function merge(a, b) {
+    const A = readSave({getItem: () => JSON.stringify(a)}), B = readSave({getItem: () => JSON.stringify(b)}), out = {v: 1, best: {}, n: {}, today: null};
+    for (const k of new Set([...Object.keys(A.best), ...Object.keys(B.best)])) out.best[k] = [A.best[k], B.best[k]].filter(e => e && e.t > 0).sort((p, q) => p.t - q.t)[0];
+    for (const k of new Set([...Object.keys(A.n), ...Object.keys(B.n)])) out.n[k] = Math.max(A.n[k] | 0, B.n[k] | 0);
+    const ta = A.today, tb = B.today;out.today = !ta ? tb : !tb ? ta : ta.date > tb.date ? ta : tb.date > ta.date ? tb : {...ta, ...tb};
+    out.card = A.card > B.card ? A.card : B.card;out.sledCard = A.sledCard > B.sledCard ? A.sledCard : B.sledCard;
+    return out;
+  }
+  // prize money: a little for finishing, more for a fast or clean one
+  const PAR = {sled: 240, xc: 330, bia: 720};
+  function prize(kind, t, extra = 0) {
+    if (kind === 'sled') return clamp(Math.round((PAR.sled * 1.5 - t) / 3), 10, 60);
+    if (kind === 'bia') return clamp(Math.round((PAR.bia * 1.4 - t) / 6) + (10 - extra) * 5, 15, 120);
+    if (/^xc/.test(kind)) return 40;
+    return 0;
+  }
+  function badgesFor(kind, t, extra = 0) {
+    const out = [];
+    if (kind === 'sled') {out.push('korketrekkeren');if (t <= PAR.sled) out.push('korketrekkeren-fast');}
+    if (/^xc/.test(kind)) out.push('xc-round');
+    if (kind === 'bia') {out.push('biathlon');if (extra === 0) out.push('biathlon-clean');}
+    if (kind === 'tryvann') out.push('tryvann');
+    return out;
+  }
+  const fmt = t => {if (!(t >= 0)) return '–';const m = Math.floor(t / 60), s = t - m * 60;return m ? `${m}:${s.toFixed(1).padStart(4, '0')}` : s.toFixed(1);};
+
+  return {GRADES, season, osloMonth, RHYTHM, nordic, stroke, heart, SLED, sled, sledStep, lap, DISC, RACE, discX, hitDisc, sway, range, STORE, readSave, record, merge, PAR, prize, badgesFor, fmt};
+});
+</script><script>/* Winter sports in the north (issue #251): Tryvann's winter park, the Korketrekkeren toboggan run, cross-country rounds on the lit
+ * tracks and biathlon at Holmenkollen. The places are already on the map (north-data.js: Tryvannstårnet, the lifts as landmarks,
+ * the open slopes, the lit tracks with lamps; holmenkollen-data.js: the stadium); this module makes them playable.
+ * Pure parts: winter-sports.js (season, rhythm, toboggan, rounds, range, records). The downhill skiing is ski-slope.js's physics
+ * (SkiSlope.step, the same as Grefsenkleiva), the gear and poses ski-kit.js's. Data: winter-north-data.js (WINTER_NORTH).
+ *
+ * - Tryvann: □ on the slopes (or at a lift's bottom) hires skis with a day card; the chair lifts (Tryvann Ekspress, Wyller express,
+ *   Hyttliheisen) carry you up sitting in a chair (✕ held: faster); the drag lifts pull you up; the named slopes with their grades
+ *   are shown as you ski them. Made snow on the slopes (a snow surface over them) while the park is open.
+ * - Korketrekkeren: □ at the hire at Frognerseteren (the top) sits you on a toboggan; the clock runs from the top to Midtstuen;
+ *   left stick lean into the bends, L2 brake (heels), R2 lie back (faster, less grip), ✕ paddle; too fast in a bend and you
+ *   slide out into the snow bank. At the bottom: ✕ line 1 back up to Frognerseteren (the ride is skipped) or ○ get off.
+ * - Cross-country: □ on a marked round's start (or on its track) puts on skis (roller skis in summer); alternate L2 and R2 (or
+ *   L1 / R1) for the diagonal stride, ✕ for double poling, in rhythm; L3 tuck downhill, left stick ↓ snow-plough; the skis keep to
+ *   the track by themselves when the stick is let go. A round has a clock and a best time.
+ * - Biathlon at Holmenkollen's stadium: a sprint of 3 laps of the 750 m loop, prone after lap 1, standing after lap 2, a 150 m
+ *   penalty loop for each miss (two rounds of the 75 m oval beyond the targets). At the range: stop on a mat, □: the sight; right stick / mouse aim, L2 hold your breath (steadier
+ *   for a few seconds), R2 fire. Your pulse from the skiing makes the rifle sway. Shooting practice on any mat.
+ * Everything is built only near you and freed when you go away (snow surfaces, ribbons, the range, the signs).
+ * Online: st.ski = SkiKit.netState (kind 2 alpine, 3 cross-country, 4 toboggan, 5 biathlon), st.p, st.y, st.kkb (your best
+ * Korketrekkeren today), st.bib (your best biathlon today).
+ * GameWinter.create({T, world, nightLights, audio, store, notice, earn, pay(kr) -> bool, markBadge, season() -> conditions, hits(x, z, y0, y1),
+ *   lobby(), myName(), onStart(), waypoint(x, s)}) -> null | {update(camera, dt, light), prompt(player), ride(dt, input, camera),
+ *   poseOwn(av), netState(), poi(), end(), active, riding, stats(), test}
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameWinter = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const RAD = Math.PI / 180, CELL = 4, DEPTH = .2, CHAIR_V = 5, DRAG_V = 3.2, CARD = 150, SLED_HIRE = 80;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
+  const wrap = a => {while (a > Math.PI) a -= 2 * Math.PI;while (a < -Math.PI) a += 2 * Math.PI;return a;};
+  const pairs = f => {const o = [];for (let i = 0; i + 1 < f.length; i += 2) o.push([f[i], f[i + 1]]);return o;};
+
+  function create(o) {
+    const W = typeof window === 'undefined' ? globalThis : window, D = W.WINTER_NORTH, WS = W.WinterSports, SS = W.SkiSlope, Kit = W.SkiKit;
+    if (!D || !WS || !SS || !Kit || !o.world || !o.world.toWorld) return null;
+    const {T, world} = o, audio = o.audio || {sfx() {}}, store = o.store || null, kit = Kit.create({T});
+    const toW = (x, s) => world.toWorld(x, s), toL = (x, z) => world.toLocal(x, z), ground = (x, s) => world.yLocal(x, s);
+    const near = new T.Group();near.name = 'Winter sports (north)';(world.near || world.geoNear.parent).add(near);
+    let save = WS.readSave(store), night = 0, snowWorld = 0, open = WS.season(o.season ? o.season() : null), seasonT = 0;
+    const today = () => new Date().toISOString().slice(0, 10);
+    const keep = () => {try {if (store) store.setItem(WS.STORE, JSON.stringify(save));} catch (e) {/* private mode */}};
+
+    // ---------------- Data ----------------
+    const pistes = D.pistes.map(([name, grade, w, p]) => ({name, grade, w, p, ln: SS.line(p), oriented: false}));
+    const liftsRaw = ((W.WEST && W.WEST.landmarks) || []).filter(l => l.kind === 'lift');
+    const lifts = liftsRaw.map(l => {
+      const P = pairs(l.p), seg = [];let L = 0;for (let i = 0; i + 1 < P.length; i++) {const d = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);seg.push(d);L += d;}
+      return {name: l.name || 'Lift', chair: l.lift === 'chair', P, seg, L, ready: false};
+    });
+    // along the landmark's polyline from P[0] (as west-landmarks.js builds it): {x, s, u}
+    const along = (l, d) => {for (let i = 0; i < l.seg.length; i++) {if (d <= l.seg[i] || i === l.seg.length - 1) {const f = l.seg[i] ? clamp(d / l.seg[i], 0, 1) : 0, u = l.seg[i] ? [(l.P[i + 1][0] - l.P[i][0]) / l.seg[i], (l.P[i + 1][1] - l.P[i][1]) / l.seg[i]] : [1, 0];return {x: l.P[i][0] + (l.P[i + 1][0] - l.P[i][0]) * f, s: l.P[i][1] + (l.P[i + 1][1] - l.P[i][1]) * f, u};}d -= l.seg[i];}return {x: l.P[0][0], s: l.P[0][1], u: [1, 0]};};
+    // The heights need the north's tiles (decoded on demand): a lift is set up the first time you come near it.
+    function readyLift(l) {
+      if (l.ready) return l;l.ready = true;
+      const a = along(l, 0), b = along(l, l.L);l.rev = ground(a.x, a.s) > ground(b.x, b.s);// (P[0] is the top: ride from the end)
+      const H = l.chair ? 9 : 6, every = l.chair ? 55 : 40, n = Math.max(1, Math.round(l.L / every));l.tops = [];
+      for (let i = 0; i <= n; i++) {const p = along(l, l.L * i / n), y0 = ground(p.x, p.s);l.tops.push({d: l.L * i / n, y: i === 0 || i === n ? y0 + 4.6 : y0 + H});}
+      l.side = l.rev ? -1 : 1;l.gap = l.chair ? 3.2 : 0;
+      return l;
+    }
+    // d metres up from the bottom -> {x, s (under the cable on the up side), y (the cable), yaw (bearing up the lift), u}
+    function liftAt(l, d) {
+      const q = l.rev ? l.L - d : d, p = along(l, q), v = [-p.u[1], p.u[0]];
+      let i = 0;while (i + 1 < l.tops.length - 1 && l.tops[i + 1].d < q) i++;const A = l.tops[i], B = l.tops[i + 1] || A, f = B.d > A.d ? clamp((q - A.d) / (B.d - A.d), 0, 1) : 0;
+      const ux = l.rev ? -p.u[0] : p.u[0], us = l.rev ? -p.u[1] : p.u[1];
+      return {x: p.x + v[0] * l.gap * l.side, s: p.s + v[1] * l.gap * l.side, y: A.y + (B.y - A.y) * f, ux, us, yaw: Math.atan2(ux, -us)};
+    }
+    const liftBottom = l => {readyLift(l);const p = liftAt(l, 0);return {x: p.x - p.ux * 4, s: p.s - p.us * 4};};
+    const sledLine = SS.line(D.sled), rounds = D.rounds.map((r, i) => ({...r, i, ln: SS.line(r.p), bia: i === D.bia.loop}));
+    const jump = W.HOLMENKOLLEN && W.HOLMENKOLLEN.jump ? W.HOLMENKOLLEN.jump.edge : [-6161.5, -3121.5];
+    const R = WS.range(D.bia.stadium, jump, rounds[D.bia.loop] ? [rounds[D.bia.loop].p[0], rounds[D.bia.loop].p[1]] : null), penLine = SS.line(R.pen);
+    // the biathlon's start (and its sign): behind the firing line, near the range's end (the Holmenkollen round starts at the loop's start)
+    const BIA = (() => {const e = [R.lanes[0], R.lanes[R.lanes.length - 1]].map(L => L.mat).sort((p, q) => Math.hypot(q[0] - R.penC[0], q[1] - R.penC[1]) - Math.hypot(p[0] - R.penC[0], p[1] - R.penC[1]))[0], k = (e[0] - R.c[0]) * R.u[0] + (e[1] - R.c[1]) * R.u[1] > 0 ? 1 : -1;return {x: e[0] + R.u[0] * 4 * k, s: e[1] + R.u[1] * 4 * k};})();
+    const bbox = (pts, pad) => {let x0 = Infinity, s0 = Infinity, x1 = -Infinity, s1 = -Infinity;for (const [x, s] of pts) {x0 = Math.min(x0, x);x1 = Math.max(x1, x);s0 = Math.min(s0, s);s1 = Math.max(s1, s);}return {x0: x0 - pad, s0: s0 - pad, x1: x1 + pad, s1: s1 + pad};};
+    const distBox = (b, x, s) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.s0 - s, 0, s - b.s1));
+    const tryLifts = lifts.filter(l => l.P.some(([x, s]) => x < -5800 && x > -8300 && s < -5550 && s > -6900));
+    const tryBox = bbox([...pistes.flatMap(p => pairs(p.p)), ...tryLifts.flatMap(l => l.P)], 30);
+    let skiSpot = null;
+    const SPOT = {
+      // the ski hire: beside the bottom of Tryvann Ekspress (the lower end by the ground; worked out when first asked for, as the
+      // north's heights are decoded on demand)
+      get ski() {
+        if (skiSpot) return skiSpot;const l = tryLifts.find(q => q.name === 'Tryvann Ekspress');if (!l) return (skiSpot = {x: -6118, s: -6732});
+        const a = l.P[0], b = l.P[l.P.length - 1], ha = ground(a[0], a[1]), hb = ground(b[0], b[1]), lo = ha === hb ? (a[1] < b[1] ? a : b) : ha < hb ? a : b, hi = lo === a ? b : a;
+        const d = Math.hypot(hi[0] - lo[0], hi[1] - lo[1]) || 1, ux = (hi[0] - lo[0]) / d, us = (hi[1] - lo[1]) / d;
+        return (skiSpot = {x: lo[0] - ux * 9 - us * 7, s: lo[1] - us * 9 + ux * 7, face: {x: lo[0], s: lo[1]}});
+      },
+      sled: {x: D.sled[0], s: D.sled[1]}, sledEnd: {x: D.sled[D.sled.length - 2], s: D.sled[D.sled.length - 1]},
+      frogner: {x: D.spots.frognerseteren[0], s: D.spots.frognerseteren[1]}, midtstuen: {x: D.spots.midtstuen[0], s: D.spots.midtstuen[1]}
+    };
+
+    // ---------------- Materials and textures (small canvases, drawn once) ----------------
+    const doc = typeof document !== 'undefined' ? document : null;
+    const canvasTex = (w, h, draw, repeat = true) => {if (!doc) return null;const c = doc.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;t.colorSpace = T.SRGBColorSpace;return t;};
+    const grain = (x, w, h, n) => {for (let k = 0; k < n; k++) {const v = 222 + Math.random() * 30 | 0;x.fillStyle = `rgba(${v - 8},${v - 3},${v},.5)`;x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1);}};
+    let mats = null;
+    function materials() {
+      if (mats) return mats;
+      const snowT = canvasTex(64, 64, (x, w, h) => {x.fillStyle = '#eef3f7';x.fillRect(0, 0, w, h);grain(x, w, h, 300);for (let i = 0; i < h; i += 4) {x.fillStyle = 'rgba(160,175,190,.10)';x.fillRect(0, i, w, 1);}});
+      // the classic tracks: two pairs of grooves at a quarter and three quarters across, the skating lane between them
+      const trackT = canvasTex(64, 64, (x, w, h) => {x.fillStyle = '#edf2f6';x.fillRect(0, 0, w, h);grain(x, w, h, 260);for (const c of [.18, .3, .7, .82]) {x.fillStyle = 'rgba(120,140,160,.55)';x.fillRect(c * w - 1.5, 0, 3, h);x.fillStyle = 'rgba(255,255,255,.7)';x.fillRect(c * w + 1.5, 0, 1, h);}});
+      const m = (map, rough = .85) => {const mm = new T.MeshStandardMaterial({color: 0xffffff, map, roughness: rough, metalness: 0, emissive: 0xdfe8f0, emissiveIntensity: 0});mm.userData.noSnow = true;return mm;};
+      mats = {snow: m(snowT), track: m(trackT, .8), sled: m(snowT, .7), wood: new T.MeshStandardMaterial({color: 0x6d4a2b, roughness: .8}), dark: new T.MeshStandardMaterial({color: 0x2b2f33, roughness: .6, metalness: .3}),
+        white: new T.MeshStandardMaterial({color: 0xf1f1ee, roughness: .6}), black: new T.MeshStandardMaterial({color: 0x111214, roughness: .7}), mat: new T.MeshStandardMaterial({color: 0x2f5d8a, roughness: .9}),
+        steel: new T.MeshStandardMaterial({color: 0x7d858c, roughness: .45, metalness: .6}), seat: new T.MeshStandardMaterial({color: 0x37474f, roughness: .7}), berm: new T.MeshStandardMaterial({color: 0x6b6f63, roughness: .95})};
+      return mats;
+    }
+    const upFix = (g, idx) => {g.computeVertexNormals();const nrm = g.attributes.normal;let up = 0;for (let k = 0; k < nrm.count; k += 5) up += nrm.getY(k);if (up < 0) {for (let k = 0; k < idx.length; k += 3) {const t = idx[k + 1];idx[k + 1] = idx[k + 2];idx[k + 2] = t;}g.setIndex(idx);g.computeVertexNormals();}};
+    // A ribbon of snow along a line: `w` m wide, 3 columns across (it follows the ground across too), every 2 m.
+    function ribbon(ln, w, lift, mat, name) {
+      const pos = [], uv = [], idx = [], n = Math.ceil(ln.L / 2);
+      for (let k = 0; k <= n; k++) {
+        const a = Math.min(ln.L, k * 2), p = ln.at(a);
+        for (const [j, f] of [-.5, 0, .5].entries()) {const x = p.x - p.us * f * w, s = p.s + p.ux * f * w, q = toW(x, s);pos.push(q.x, ground(x, s) + lift, q.z);uv.push(j / 2, a / (w * 1.1));}
+        if (k) for (let j = 0; j < 2; j++) {const a0 = (k - 1) * 3 + j, b0 = k * 3 + j;idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);}
+      }
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);upFix(g, idx);
+      const m = new T.Mesh(g, mat);m.name = name;m.receiveShadow = true;m.userData.noMerge = true;return m;
+    }
+    const disposeObj = obj => {if (!obj) return;near.remove(obj);obj.traverse(c => {if (c.geometry) c.geometry.dispose();if (c.material && !Object.values(mats || {}).includes(c.material)) {for (const m of [].concat(c.material)) {if (m.map) m.map.dispose();m.dispose();}}});};
+    // one merged mesh of boxes (cx, cy, cz world; sx, sy, sz; yaw)
+    function boxes(list, mat, name, shadow = true) {
+      if (!list.length) return null;let n = 0;const gs = list.map(([cx, cy, cz, sx, sy, sz, ry]) => {const g = new T.BoxGeometry(sx, sy, sz);g.rotateY(ry || 0);g.translate(cx, cy, cz);n += g.attributes.position.count;return g;});
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), idx = [];let off = 0;
+      for (const g of gs) {pos.set(g.attributes.position.array, off * 3);nor.set(g.attributes.normal.array, off * 3);for (const k of g.index.array) idx.push(k + off);off += g.attributes.position.count;g.dispose();}
+      const m = new T.BufferGeometry();m.setAttribute('position', new T.BufferAttribute(pos, 3));m.setAttribute('normal', new T.BufferAttribute(nor, 3));m.setIndex(idx);
+      const mesh = new T.Mesh(m, mat);mesh.name = name;mesh.castShadow = shadow;mesh.receiveShadow = true;mesh.userData.noMerge = true;return mesh;
+    }
+    // the world yaw of a local direction (ux, us) for an object whose +x runs along it
+    const yawAlong = (x, s, ux, us) => {const a = toW(x, s), b = toW(x + ux, s + us);return Math.atan2(-(b.z - a.z), b.x - a.x);};
+    // game-main's yaw (facing (-sin, -cos) in x, z) of a local bearing
+    const worldYaw = (x, s, h) => {const a = toW(x, s), b = toW(x + Math.sin(h), s - Math.cos(h));return Math.atan2(-(b.x - a.x), -(b.z - a.z));};
+    const localHeading = (x, s, yaw) => {const w0 = toW(x, s), a = toL(w0.x - Math.sin(yaw), w0.z - Math.cos(yaw));return Math.atan2(a.x - x, -(a.s - s));};
+
+    // ---------------- Signs (a post and a board at each place) ----------------
+    // beside a line (d m to its left, a m along it), facing it
+    const beside = (ln, a, d) => {const p = ln.at(a);return {at: {x: p.x + p.us * d, s: p.s - p.ux * d}, face: {x: p.x, s: p.s}};};
+    const SIGNS = [
+      {get at() {return SPOT.ski;}, get face() {return SPOT.ski.face;}, title: 'TRYVANN VINTERPARK', lines: ['Skiutleie · heiskort', `Ski hire and day card ${CARD} kr`], col: '#0d47a1'},
+      {...beside(sledLine, 3, 5), title: 'KORKETREKKEREN', lines: ['Akeutleie · toboggan hire', `${SLED_HIRE} kr · 2 km to Midtstuen`], col: '#6a1b9a'},
+      ...rounds.filter(r => !r.bia).map(r => ({...beside(r.ln, 3, 4.5), title: r.name.toUpperCase(), lines: ['Lysløype · lit ski track', `${r.km.toFixed(1)} km round · clock`], col: '#1b5e20'})),
+      {at: {x: BIA.x - R.n[0] * 3, s: BIA.s - R.n[1] * 3}, face: BIA, title: 'SKISKYTING', lines: ['Biathlon · Holmenkollen', 'Sprint 3 × 750 m · range']}
+    ];
+    for (const g of SIGNS) {g.obj = null;if (!g.col) g.col = '#b71c1c';}
+    function buildSign(g) {
+      const M = materials(), y = ground(g.at.x, g.at.s), w = toW(g.at.x, g.at.s), grp = new T.Group();grp.name = 'Winter sign';
+      const tex = canvasTex(256, 128, (x, W2, H2) => {x.fillStyle = g.col;x.fillRect(0, 0, W2, H2);x.fillStyle = '#fff';x.textAlign = 'center';x.font = 'bold 26px Arial, sans-serif';x.fillText(g.title, W2 / 2, 38);x.font = '19px Arial, sans-serif';g.lines.forEach((l, i) => x.fillText(l, W2 / 2, 74 + i * 26));}, false);
+      let ry = 0;if (g.face) {const f = toW(g.face.x, g.face.s);ry = Math.atan2(f.x - w.x, f.z - w.z);}
+      // the post and the board's back in one mesh; the face a plane 5 mm in front of the board (2 draw calls a sign)
+      grp.add(boxes([[w.x, y + 1.3, w.z, .12, 2.6, .12, ry], [w.x, y + 2.4, w.z, 1.6, .8, .05, ry]], M.dark, 'Winter sign post'));
+      const board = new T.Mesh(new T.PlaneGeometry(1.56, .76), new T.MeshStandardMaterial({map: tex, roughness: .6}));
+      board.position.set(w.x + Math.sin(ry) * .03, y + 2.4, w.z + Math.cos(ry) * .03);board.rotation.y = ry;grp.add(board);near.add(grp);g.obj = grp;
+    }
+
+    // ---------------- Tryvann: the snow on the slopes ----------------
+    let tryv = null;// {mesh, mask, X0, S0, MX, MS}
+    function orientPistes() {for (const p of pistes) if (!p.oriented) {p.oriented = true;const a = p.ln.at(0), b = p.ln.at(p.ln.L);if (ground(a.x, a.s) < ground(b.x, b.s)) {p.p = pairs(p.p).reverse().flat();p.ln = SS.line(p.p);}}}
+    function buildTryvann() {
+      orientPistes();tryLifts.forEach(readyLift);
+      const X0 = Math.floor(tryBox.x0 / CELL) * CELL, S0 = Math.floor(tryBox.s0 / CELL) * CELL, MX = Math.ceil((tryBox.x1 - X0) / CELL), MS = Math.ceil((tryBox.s1 - S0) / CELL), mask = new Uint8Array(MX * MS);
+      const mark = (x, s) => {const i = Math.floor((x - X0) / CELL), j = Math.floor((s - S0) / CELL);if (i >= 0 && j >= 0 && i < MX && j < MS) mask[j * MX + i] = 1;};
+      for (const p of pistes) {const half = p.w / 2 + .5;for (let a = -3; a <= p.ln.L + 3; a += 1) {const q = p.ln.at(a);for (let oo = -half; oo <= half; oo += 1) mark(q.x - q.us * oo, q.s + q.ux * oo);}}
+      for (const l of tryLifts) {
+        if (!l.chair) for (let d = 0; d <= l.L; d += 1) {const q = liftAt(l, d);for (let oo = -3; oo <= 3; oo += 1) mark(q.x - q.us * oo, q.s + q.ux * oo);}
+        for (const d of [0, l.L]) {const q = liftAt(l, d);for (let dx = -12; dx <= 12; dx += 1) for (let ds = -12; ds <= 12; ds += 1) if (dx * dx + ds * ds < 144) mark(q.x + dx, q.s + ds);}
+      }
+      tryv = {mesh: null, mask, X0, S0, MX, MS, tris: 0};
+    }
+    // The snow surface is drawn only while the ground itself is not white (Real conditions before real snow lies): with snow
+    // lying everywhere it would look the same and only cost triangles.
+    function buildTryvannMesh() {
+      const {mask, X0, S0, MX, MS} = tryv;
+      const vid = new Int32Array((MX + 1) * (MS + 1)).fill(-1), pos = [], uv = [], idx = [];
+      const V = (i, j) => {const k = j * (MX + 1) + i;if (vid[k] < 0) {const x = X0 + i * CELL, s = S0 + j * CELL, w = toW(x, s);pos.push(w.x, ground(x, s) + DEPTH, w.z);uv.push(x / 6, s / 6);vid[k] = pos.length / 3 - 1;}return vid[k];};
+      for (let j = 0; j < MS; j++) for (let i = 0; i < MX; i++) if (mask[j * MX + i]) {const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1);idx.push(a, c, b, a, d, c);}
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);upFix(g, idx);
+      const mesh = new T.Mesh(g, materials().snow);mesh.name = 'Tryvann snow';mesh.receiveShadow = true;mesh.userData.noMerge = true;near.add(mesh);
+      tryv.mesh = mesh;tryv.tris = idx.length / 3;
+    }
+    const onTrySnow = (x, s) => {if (!tryv) return false;const i = Math.floor((x - tryv.X0) / CELL), j = Math.floor((s - tryv.S0) / CELL);return i >= 0 && j >= 0 && i < tryv.MX && j < tryv.MS && tryv.mask[j * tryv.MX + i] === 1;};
+
+    // ---------------- Ribbons: the toboggan run and the ski tracks (made snow); the range ----------------
+    const ribbons = [
+      {key: 'sled', ln: sledLine, w: 4.4, lift: .12, mat: 'sled', box: bbox(pairs(D.sled), 0), obj: null},
+      ...rounds.map(r => ({key: 'r' + r.i, ln: r.ln, w: 3.6, lift: .1 + r.i * .01, mat: 'track', box: bbox(pairs(r.p), 0), obj: null})),
+      {key: 'pen', ln: penLine, w: 3.2, lift: .13, mat: 'track', box: bbox(pairs(R.pen), 0), obj: null}
+    ];
+    // the toboggan run's heights along it (every metre, smoothed ±3 m) and its bends: made when you come near
+    let sledT = null;
+    function sledTrack() {
+      if (sledT) return sledT;const L = sledLine.L, n = Math.ceil(L) + 1, h = new Float32Array(n), hs = new Float32Array(n);
+      for (let i = 0; i < n; i++) {const p = sledLine.at(i);h[i] = ground(p.x, p.s);}
+      for (let i = 0; i < n; i++) {let a = 0;for (let k = -3; k <= 3; k++) a += h[clamp(i + k, 0, n - 1)];hs[i] = a / 7 + .12;}
+      const head = a => {const p = sledLine.at(a);return Math.atan2(p.ux, -p.us);};
+      sledT = {L, half: WS.SLED.half, h: a => {const f = clamp(a, 0, n - 1.001), i = Math.floor(f), t = f - i;return hs[i] + (hs[i + 1] - hs[i]) * t;}, k: a => wrap(head(a + 3) - head(a - 3)) / 6};
+      return sledT;
+    }
+    let range = null;// the meshes: mats, plates, discs (instanced), the berm
+    const DISC_W = new T.Color(0xf4f4f4), DISC_B = new T.Color(0x111214);
+    function buildRange() {
+      const M = materials(), grp = new T.Group();grp.name = 'Biathlon range';
+      const ry = yawAlong(R.c[0], R.c[1], R.u[0], R.u[1]), mats = [], plates = [], berm = [];
+      for (const L of R.lanes) {
+        const m = toW(L.mat[0], L.mat[1]), t = toW(L.target[0], L.target[1]), gm = ground(L.mat[0], L.mat[1]), gt = ground(L.target[0], L.target[1]);
+        mats.push([m.x, gm + .03, m.z, 1.6, .06, 2.0, ry]);
+        plates.push([t.x, gt + .5, t.z, 1.15, .8, .12, ry]);
+        L.y = gt + .62;L.my = gm;
+      }
+      // a low berm behind the targets (the bullet catcher)
+      const bc = [R.c[0] + R.n[0] * (R.fire + 54), R.c[1] + R.n[1] * (R.fire + 54)], bw = toW(bc[0], bc[1]);berm.push([bw.x, ground(bc[0], bc[1]) + 1.2, bw.z, R.lanes.length * 2.6 + 6, 2.6, 2.4, ry]);
+      for (const [list, mat, name] of [[mats, M.mat, 'Shooting mats'], [plates, M.white, 'Target plates'], [berm, M.berm, 'Range berm']]) {const mesh = boxes(list, mat, name, name !== 'Shooting mats');if (mesh) grp.add(mesh);}
+      // the discs: 5 per lane, facing the firing line (black; white when hit)
+      const dg = new T.CircleGeometry(WS.DISC.r, 14), di = new T.InstancedMesh(dg, new T.MeshStandardMaterial({color: 0xffffff, roughness: .8}), R.lanes.length * 5);
+      const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), ONE = new T.Vector3(1, 1, 1);
+      // (a disc's face toward the firing line: -n; the plate's front face is 6 cm in front of its middle)
+      const face = Math.atan2(-(toW(R.c[0] - R.n[0], R.c[1] - R.n[1]).x - toW(R.c[0], R.c[1]).x), -(toW(R.c[0] - R.n[0], R.c[1] - R.n[1]).z - toW(R.c[0], R.c[1]).z));
+      R.lanes.forEach((L, li) => {
+        for (let k = 0; k < 5; k++) {
+          const off = WS.discX(k), x = L.target[0] + R.u[0] * off - R.n[0] * .065, s = L.target[1] + R.u[1] * off - R.n[1] * .065, w = toW(x, s);
+          Q.setFromAxisAngle(V.set(0, 1, 0), face + Math.PI);M4.compose(V.set(w.x, L.y, w.z), Q, ONE);di.setMatrixAt(li * 5 + k, M4);di.setColorAt(li * 5 + k, DISC_B);
+        }
+      });
+      di.name = 'Target discs';di.userData.noMerge = true;grp.add(di);near.add(grp);
+      range = {grp, discs: di};
+    }
+    const setDisc = (lane, k, hit) => {if (!range) return;range.discs.setColorAt(lane * 5 + k, hit ? DISC_W : DISC_B);range.discs.instanceColor.needsUpdate = true;};
+
+    // ---------------- Building near, freeing far ----------------
+    let checkT = 0;const camL = {x: 0, s: 0};
+    function areas(force) {
+      const snow = open.snow;
+      // Tryvann's snow (built within 900 m while the park is open, freed beyond 1400 m)
+      const dt = distBox(tryBox, camL.x, camL.s);
+      if (!tryv && snow && dt < 900) buildTryvann();else if (tryv && (!snow || dt > 1400)) {disposeObj(tryv.mesh);tryv = null;}
+      if (tryv && !tryv.mesh && snowWorld < .6) buildTryvannMesh();else if (tryv && tryv.mesh && snowWorld > .8) {disposeObj(tryv.mesh);tryv.mesh = null;tryv.tris = 0;}
+      for (const r of ribbons) {
+        const d = distBox(r.box, camL.x, camL.s);
+        if (!r.obj && snow && d < 700) {r.obj = ribbon(r.ln, r.w, r.lift, materials()[r.mat], `Snow: ${r.key}`);near.add(r.obj);}
+        else if (r.obj && (!snow || d > 1000)) {disposeObj(r.obj);r.obj = null;}
+        if (r.key === 'sled' && d > 1000 && sledT && !(ride && ride.kind === 'sled')) sledT = null;
+      }
+      const dr = Math.hypot(R.c[0] - camL.x, R.c[1] - camL.s);
+      if (!range && dr < 600) buildRange();else if (range && dr > 900 && !(ride && ride.race)) {disposeObj(range.grp);range = null;}
+      for (const g of SIGNS) {const d = Math.hypot(g.at.x - camL.x, g.at.s - camL.s);if (!g.obj && d < 350) buildSign(g);else if (g.obj && d > 500) {disposeObj(g.obj);g.obj = null;}}
+      void force;
+    }
+
+    // ---------------- The ride ----------------
+    let testFire = false;// (the browser check fires the rifle through test.fire())
+    let ride = null;// {kind: 'alpine' | 'lift' | 'sled' | 'xc', ...}
+    let cam = 0, camInit = false, lookYaw = 0, lookPitch = 0;const camPos = new T.Vector3(), tmp = new T.Vector3();
+    let ownGear = null, ownAvRef = null, ownKey = '', ownVisible = true;
+    const hud = doc ? Object.assign(doc.createElement('div'), {id: 'wnHud'}) : null, board = doc ? Object.assign(doc.createElement('div'), {id: 'wnBoard'}) : null, scope = doc ? Object.assign(doc.createElement('div'), {id: 'wnScope'}) : null;
+    const css = 'position:fixed;left:50%;transform:translateX(-50%);z-index:30;font:600 15px/1.35 system-ui,Segoe UI,Arial,sans-serif;color:#fff;pointer-events:none;';
+    if (hud) {hud.style.cssText = css + 'top:14px;text-align:center;background:rgba(10,20,35,.62);border-radius:10px;padding:8px 16px;min-width:320px;';hud.hidden = true;doc.body.appendChild(hud);}
+    if (board) {board.style.cssText = css + 'top:9%;width:min(560px,92vw);background:rgba(8,16,30,.9);border:2px solid #1565c0;border-radius:12px;padding:14px 20px;';board.hidden = true;doc.body.appendChild(board);}
+    if (scope) {scope.style.cssText = 'position:fixed;inset:0;z-index:29;pointer-events:none;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 26vh, rgba(0,0,0,.94) 26.4vh);';scope.innerHTML = '<div style="position:absolute;left:50%;top:50%;width:52.8vh;height:52.8vh;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 3px rgba(20,20,20,.9),inset 0 0 40px rgba(0,0,0,.6)"></div><div style="position:absolute;left:50%;top:50%;width:13vh;height:13vh;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(15,15,15,.85)"></div>';scope.hidden = true;doc.body.appendChild(scope);}
+    const esc = s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]), ft = WS.fmt;
+    const say = (R0, msg, t = 2.5) => {R0.msg = msg;R0.msgT = t;};
+
+    // a skier (SkiSlope's state) on the ground or snow here
+    const envAlpine = {
+      h: (x, s) => onTrySnow(x, s) ? ground(x, s) + DEPTH : ground(x, s) + (snowWorld > .3 ? DEPTH * snowWorld : 0),
+      mu: (x, s) => onTrySnow(x, s) ? .05 : snowWorld > .3 ? .11 : .55,
+      hit: (x, s, y) => {if (!o.hits) return false;const w = toW(x, s);return o.hits(w.x, w.z, y + .35, y + 1.6);}
+    };
+    // cross-country: on a round's line (the track) good glide; beside it powder (winter) or grass (summer: roller skis on the track)
+    const onTrack = (x, s) => {for (const r of rounds) {const b = ribbons[r.i + 1].box;if (distBox(b, x, s) > 6) continue;}return trackNear(x, s) < 3;};
+    let trackHint = {r: -1, a: 0};
+    function trackNear(x, s) {
+      // the nearest round line within 8 m (with the last answer as a hint): distance
+      let best = Infinity;
+      for (const r of rounds) {if (distBox(ribbons[r.i + 1].box, x, s) > 8) continue;const pr = r.ln.project(x, s, trackHint.r === r.i ? trackHint.a : undefined);if (Math.abs(pr.o) < best) {best = Math.abs(pr.o);trackHint = {r: r.i, a: pr.a};}}
+      if (Math.hypot(x - R.penC[0], s - R.penC[1]) < 45) {const pr = penLine.project(x, s);best = Math.min(best, Math.abs(pr.o));}
+      return best;
+    }
+    const envXC = {
+      h: (x, s) => ground(x, s) + (open.snow ? .12 : 0),
+      mu: (x, s) => open.snow ? (trackNear(x, s) < 2.5 ? .035 : .09) : (trackNear(x, s) < 2.5 ? .03 : .35),
+      hit: envAlpine.hit
+    };
+    void onTrack;
+
+    function beginAlpine(x, s, yaw) {
+      const S = SS.skier({x, s, yaw});S.y = envAlpine.h(x, s);
+      ride = {kind: 'alpine', S, msg: '', msgT: 0, help: 6, fromTop: 0};camInit = false;lookYaw = lookPitch = 0;if (hud) hud.hidden = false;if (board) board.hidden = true;return ride;
+    }
+    function startLift(l) {
+      readyLift(l);const p = liftAt(l, 0);if (!ride || ride.kind !== 'alpine') beginAlpine(p.x, p.s, p.yaw);
+      const chair = l.chair ? chairMesh() : null;
+      ride = {kind: 'lift', l, d: 0, S: ride.S, prev: ride, chair, msg: '', msgT: 0};ride.S.vx = ride.S.vs = ride.S.vy = 0;ride.S.fall = 0;ride.S.air = false;camInit = false;audio.sfx('click');
+      if (!l.chair) {const M = materials();ride.rod = new T.Mesh(new T.CylinderGeometry(.012, .012, 1, 4).translate(0, -.5, 0), M.steel);ride.bar = new T.Mesh(new T.BoxGeometry(.62, .045, .045), M.steel);near.add(ride.rod, ride.bar);}
+      return true;
+    }
+    // A four-seat chair: the hanger, the seat, the back, the foot bar (yours only: the landmark's chairs stand still)
+    function chairMesh() {
+      const M = materials(), g = new T.Group();g.name = 'Your chair';
+      const add = (geo, mat, x, y, z) => {const m = new T.Mesh(geo, mat);m.position.set(x, y, z);m.castShadow = true;g.add(m);};
+      add(new T.CylinderGeometry(.04, .04, 2.4, 6), M.steel, 0, 1.2, 0);add(new T.BoxGeometry(1.9, .08, .55), M.seat, 0, 0, .05);add(new T.BoxGeometry(1.9, .6, .06), M.seat, 0, .32, .3);
+      add(new T.BoxGeometry(1.9, .04, .04), M.steel, 0, .45, -.45);add(new T.BoxGeometry(.06, .06, 2.0), M.steel, .98, .25, -.25);
+      near.add(g);return g;
+    }
+    function liftTick(dt, input, camera) {
+      const Rd = ride, l = Rd.l, S = Rd.S, fast = input.held && input.held.cross, v = (l.chair ? CHAIR_V : DRAG_V) * (fast ? 5 : 1);
+      Rd.d = Math.min(l.L - 2, Rd.d + v * dt);const q = liftAt(l, Rd.d);
+      lookYaw = clamp(lookYaw - (input.look ? input.look.x : 0) * 2 * dt - (input.mouse ? input.mouse.dx * .0024 : 0), -2.6, 2.6);
+      if (l.chair) {
+        const seat = q.y - 2.4 - .1, w = toW(q.x, q.s);S.x = q.x;S.s = q.s;S.yaw = q.yaw;S.y = seat - .62;S.v = v;
+        Rd.chair.position.set(w.x, seat, w.z);Rd.chair.rotation.y = worldYaw(q.x, q.s, q.yaw);
+      } else {
+        S.x = q.x;S.s = q.s;S.yaw = q.yaw;S.y = envAlpine.h(q.x, q.s);S.v = v;
+        const w = toW(q.x, q.s), hip = S.y + .85;Rd.rod.scale.set(1, Math.max(.3, q.y - hip), 1);Rd.rod.position.set(w.x, q.y, w.z);Rd.bar.position.set(w.x, hip, w.z);Rd.bar.rotation.y = worldYaw(q.x, q.s, q.yaw);
+        if (input.pressed.has('circle')) {endLift();ride = Rd.prev;ride.S = S;say(ride, 'You let go of the lift');return frame(dt, camera);}
+      }
+      if (Rd.d >= l.L - 2) {liftEnd();return frame(dt, camera);}
+      if (hud) {hud.hidden = false;hud.innerHTML = `${l.chair ? 'Chairlift' : 'Drag lift'} · ${esc(l.name)} · ${Math.round(l.L - Rd.d)} m to the top<div style="font-size:13px;opacity:.85;margin-top:3px">hold ✕ faster${l.chair ? '' : ' · ○ let go'} · right stick look round</div>`;}
+      if (audio.skiHiss) audio.skiHiss(l.chair ? 0 : .18);
+      return frame(dt, camera);
+    }
+    function endLift() {const Rd = ride;if (Rd.chair) disposeObj(Rd.chair);if (Rd.rod) {disposeObj(Rd.rod);disposeObj(Rd.bar);}Rd.chair = Rd.rod = Rd.bar = null;}
+    function liftEnd() {
+      const Rd = ride, l = Rd.l, top = liftAt(l, l.L);endLift();
+      let x = top.x + top.ux * 7, s = top.s + top.us * 7;orientPistes();
+      let best = null;for (const p of pistes) {const q = p.ln.at(0), d = Math.hypot(q.x - x, q.s - s);if (d < 120 && (!best || d < best.d)) best = {d, p};}
+      const below = pistes.filter(p => Math.hypot(p.ln.at(0).x - x, p.ln.at(0).s - s) < 120).map(p => p.name).filter((n, i, a) => a.indexOf(n) === i);
+      // set down at the start of the nearest slope (the ground round a top station can be built over), facing down it
+      if (best) {const q = best.p.ln.at(Math.min(6, best.p.ln.L / 2));x = q.x;s = q.s;}
+      const aim = best ? best.p.ln.at(Math.min(30, best.p.ln.L)) : {x: x + top.ux * 10, s: s + top.us * 10}, yaw = Math.atan2(aim.x - x, -(aim.s - s));
+      const S = Rd.S;Object.assign(S, SS.skier({x, s, yaw}));S.y = envAlpine.h(x, s);
+      ride = Rd.prev && Rd.prev.kind === 'alpine' ? Rd.prev : beginAlpine(x, s, yaw);ride.S = S;ride.fromTop = 1;camInit = false;
+      say(ride, `The top of ${l.name}${below.length ? ` · below you: ${below.map(n => {const p = pistes.find(q => q.name === n);return `${n} (${WS.GRADES[p.grade].name})`;}).join(', ')}` : ''}`, 5);audio.sfx('click');
+    }
+    function pisteAt(x, s) {let best = null;for (const p of pistes) {if (Math.abs(p.ln.at(p.ln.L / 2).x - x) > p.ln.L && Math.abs(p.ln.at(p.ln.L / 2).s - s) > p.ln.L) continue;const pr = p.ln.project(x, s);if (Math.abs(pr.o) < p.w / 2 + 3 && pr.a > -3 && pr.a < p.ln.L + 3 && (!best || Math.abs(pr.o) < best.o)) best = {p, o: Math.abs(pr.o)};}return best ? best.p : null;}
+    function nearLiftBottom(x, s, r = 10) {for (const l of tryLifts) {const b = liftBottom(l);if (Math.hypot(b.x - x, b.s - s) < r) return l;}return null;}
+    const hasCard = () => save.card === today();
+    function buyCard(then) {
+      if (hasCard()) {then();return true;}
+      if (o.pay && !o.pay(CARD)) {o.notice && o.notice(`A day card with ski hire costs ${CARD} kr: not enough money`, 3);return false;}
+      save = {...save, card: today()};keep();audio.sfx('register');o.notice && o.notice(`Day card and skis hired: ${CARD} kr (all day, every lift)`, 3.5);then();return true;
+    }
+
+    // --- cross-country / biathlon ---
+    function beginXC(x, s, yaw, opts = {}) {
+      const S = SS.skier({x, s, yaw});S.y = envXC.h(x, s);
+      ride = {kind: 'xc', S, N: WS.nordic(), cyc: 0, phase: 'stride', lastStroke: -9, strokes: [], t: 0, round: null, race: null, msg: '', msgT: 0, help: 7, rating: '', ratingT: 0, trig: {l: 0, r: 0}, bia: !!opts.bia};
+      camInit = false;lookYaw = lookPitch = 0;if (hud) hud.hidden = false;if (board) board.hidden = true;return ride;
+    }
+    function startRound(r) {
+      const p = r.ln.at(0), q = r.ln.at(6), yaw = Math.atan2(q.x - p.x, -(q.s - p.s));
+      beginXC(p.x, p.s, yaw, {bia: r.bia});ride.round = {r, lap: WS.lap(r.ln.L, true), a: 0, state: 'ready', t: 0};
+      say(ride, `${r.name}: ${r.km.toFixed(1)} km · the clock starts with your first stroke`, 5);return ride;
+    }
+    function startRace() {
+      const r = rounds[D.bia.loop];startRound(r);ride.bia = true;
+      ride.race = {stage: 0, phase: 'ski', misses: 0, penLeft: 0, pen: null, shots: [], hits: 0};
+      for (let li = 0; li < R.lanes.length; li++) for (let k = 0; k < 5; k++) setDisc(li, k, false);
+      say(ride, `Biathlon sprint: 3 laps of ${Math.round(r.ln.L)} m · prone after lap 1, standing after lap 2 · each miss: 150 m of penalty loop (2 rounds of the oval)`, 6);
+    }
+    function nearestLane(x, s) {let best = null;R.lanes.forEach((L, i) => {const d = Math.hypot(L.mat[0] - x, L.mat[1] - s);if (!best || d < best.d) best = {d, i, L};});return best;}
+    function beginShoot(lane, posture, practice) {
+      const Rd = ride;Rd.shoot = {lane, posture, shots: 0, hits: [0, 0, 0, 0, 0], ax: -.3 + Math.random() * .15, ay: -.18 + Math.random() * .08, t: 0, hold: 0, done: 0, practice, flash: 0};
+      for (let k = 0; k < 5; k++) setDisc(lane, k, false);
+      const L = R.lanes[lane], S = Rd.S;S.x = L.mat[0];S.s = L.mat[1];S.vx = S.vs = 0;S.yaw = Math.atan2(R.n[0], -R.n[1]);S.y = ground(S.x, S.s);
+      if (scope) scope.hidden = false;audio.sfx('click');
+    }
+    function endShoot() {const Rd = ride;if (scope) scope.hidden = true;const sh = Rd.shoot;Rd.shoot = null;if (o.camera && o.camera.fov !== 70) {o.camera.fov = 70;o.camera.updateProjectionMatrix();}return sh;}
+    // the sight: aim on the target plane (x along the plate, y up), the sway from your pulse, R2 fires
+    function shootTick(dt, input, camera) {
+      const Rd = ride, sh = Rd.shoot, L = R.lanes[sh.lane], p = input.pressed;sh.t += dt;
+      const mv = input.move || {x: 0, y: 0}, lk = input.look || {x: 0, y: 0}, ms = input.mouse || {dx: 0, dy: 0};
+      sh.ax += ((lk.x + mv.x * .6) * .32 * dt) + ms.dx * .00045;sh.ay -= ((lk.y + mv.y * .6) * .32 * dt) + ms.dy * .00045;sh.ax = clamp(sh.ax, -1.2, 1.2);sh.ay = clamp(sh.ay, -.8, .8);
+      const holding = (input.l2 || 0) > .4 || (input.held && input.held.l1);sh.hold = holding ? sh.hold + dt : 0;if (sh.hold > 9) {sh.hold = 0;say(Rd, 'You had to breathe!', 1.5);}
+      Rd.N.hr += (70 - Rd.N.hr) * (1 - Math.exp(-dt / 22));// the pulse falls while you lie still
+      const [sx, sy] = WS.sway(sh.t + Rd.t, Rd.N.hr, sh.posture, sh.hold), px = sh.ax + sx, py = sh.ay + sy;
+      const fire = ((input.r2 || 0) > .5 && !(sh.trig > .5)) || testFire;sh.trig = input.r2 || 0;testFire = false;
+      if ((fire || p.has('mouseLeft')) && sh.shots < 5 && sh.done <= 0) {
+        sh.shots++;const k = WS.hitDisc(px, py, sh.posture);audio.sfx('airgun');sh.flash = .08;
+        if (k >= 0 && !sh.hits[k]) {sh.hits[k] = 1;setDisc(sh.lane, k, true);audio.sfx('pingHit');}
+        if (sh.shots >= 5) sh.done = 1.2;
+      }
+      if (sh.done > 0) {sh.done -= dt;if (sh.done <= 0) return finishShoot(dt, camera);}
+      if (p.has('circle') && (sh.practice || Rd.race === null)) {endShoot();return frame(dt, camera);}
+      // the camera: the eye over the mat, looking at the aim point (the target plate's middle + aim + sway)
+      const eyeY = (L.my || ground(L.mat[0], L.mat[1])) + (sh.posture === 'prone' ? .42 : 1.55), e = toW(L.mat[0] - R.n[0] * .3, L.mat[1] - R.n[1] * .3);
+      const tx = L.target[0] + R.u[0] * px, ts = L.target[1] + R.u[1] * px, tw = toW(tx, ts);
+      camera.position.set(e.x, eyeY, e.z);camera.lookAt(tw.x, L.y + py, tw.z);if (camera.fov !== 2.3) {camera.fov = 2.3;camera.updateProjectionMatrix();}
+      ownVisible = false;
+      if (hud) {const dots = `${sh.shots}/5`, hit = sh.hits.reduce((a, b) => a + b, 0);
+        hud.hidden = false;hud.innerHTML = `${Rd.msgT > 0 ? `<div style="font-size:18px;color:#ffd54f">${esc(Rd.msg)}</div>` : ''}<div>${sh.posture === 'prone' ? 'Prone' : 'Standing'} · lane ${L.n} · shots ${dots} · hits ${hit}${Rd.race ? ` · race ${ft(Rd.round.t)}` : ''}</div><div style="font-size:13px;opacity:.85;margin-top:3px">right stick aim · hold L2 breathe in (steadier) · R2 fire · pulse ${Math.round(Rd.N.hr)}${sh.practice ? ' · ○ stop' : ''}</div>`;}
+      Rd.msgT = Math.max(0, Rd.msgT - dt);if (Rd.round && Rd.round.state === 'running') Rd.round.t += dt;
+      const S = Rd.S;return {x: toW(S.x, S.s).x, y: S.y, z: toW(S.x, S.s).z, yaw: worldYaw(S.x, S.s, S.yaw)};
+    }
+    function finishShoot(dt, camera) {
+      const Rd = ride, sh = endShoot(), hits = sh.hits.reduce((a, b) => a + b, 0), miss = 5 - hits;
+      if (Rd.race) {
+        const rc = Rd.race;rc.misses += miss;rc.hits += hits;rc.shots.push(hits);rc.stage++;
+        if (miss) {rc.phase = 'penalty';rc.penLeft = miss * Math.round(WS.RACE.penalty / WS.RACE.oval);rc.pen = WS.lap(penLine.L, true, 12);say(Rd, `${hits} of 5: ${rc.penLeft} rounds of the penalty oval (beyond the targets: ski round the range)`, 4);if (o.waypoint) o.waypoint(R.penC[0], R.penC[1]);}
+        else {rc.phase = 'ski';Rd.round.lap.reset(rc.stage);say(Rd, 'Clean! 5 of 5 · off you go', 3);audio.sfx('crowd', {gain: .5});}
+      } else say(Rd, `${hits} of 5 ${sh.posture}${hits === 5 ? ' · clean!' : ''} · △ changes prone / standing · □ shoot again`, 4);
+      Rd.lastShoot = {lane: sh.lane, posture: sh.posture};
+      return frame(dt, camera);
+    }
+
+    // --- the toboggan ---
+    function startSled() {
+      const T0 = sledTrack(), S = WS.sled();S.a = .5;ride = {kind: 'sled', S, T: T0, run: {state: 'ready', t: 0}, msg: '', msgT: 0, help: 8, push: 0};
+      camInit = false;lookYaw = lookPitch = 0;if (hud) hud.hidden = false;if (board) board.hidden = true;
+      say(ride, 'Korketrekkeren: 1.9 km and 200 m down to Midtstuen · ✕ or left stick ↑ push off: the clock starts', 5);
+      return ride;
+    }
+    const sledPos = Rd => {const S = Rd.S, p = sledLine.at(S.a);return {x: p.x - p.us * S.o, s: p.s + p.ux * S.o, y: Rd.T.h(S.a), yaw: Math.atan2(p.ux, -p.us) + clamp(S.vo * .15, -.5, .5), ux: p.ux, us: p.us};};
+    function sledTick(dt, input, camera) {
+      const Rd = ride, S = Rd.S, p = input.pressed, mv = input.move || {x: 0, y: 0};
+      if (p.has('r3') || p.has('view')) {cam = (cam + 1) % 2;camInit = false;}
+      look(dt, input);
+      if (Rd.board) {
+        if (p.has('cross')) {endBoard();const st = SPOT.frogner;o.notice && o.notice('Line 1 from Midtstuen back up to Frognerseteren (the ride is skipped)', 4);audio.sfx('tramBell');finish({x: st.x, s: st.s, yaw: 0});return {done: true, at: atLocal(SPOT.sled.x + 2, SPOT.sled.s + 2, Math.PI)};}
+        if (p.has('circle')) {endBoard();const pos = sledPos(Rd);finish(null);if (o.waypoint) o.waypoint(SPOT.midtstuen.x, SPOT.midtstuen.s);o.notice && o.notice('Midtstuen station is down the road (waypoint): line 1 goes back up to Frognerseteren', 4);return {done: true, at: atLocal(pos.x + pos.us * 2, pos.s - pos.ux * 2, 0)};}
+        return frame(dt, camera);
+      }
+      if (p.has('circle') && S.v < 2) {const pos = sledPos(Rd);finish(null);return {done: true, at: atLocal(pos.x - pos.us * 1.5, pos.s + pos.ux * 1.5, 0)};}
+      const inp = {steer: clamp(mv.x, -1, 1), brake: Math.max(input.l2 || 0, mv.y > .35 ? (mv.y - .35) / .65 : 0), tuck: Math.max(input.r2 || 0, input.held && input.held.l3 ? 1 : 0), push: (input.held && input.held.cross) || mv.y < -.5};
+      if (Rd.run.state === 'ready' && inp.push) {Rd.run.state = 'running';audio.sfx('beep');say(Rd, 'Go!', 1);}
+      if (Rd.run.state !== 'ready') {
+        const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+        for (let i = 0; i < n; i++) for (const e of WS.sledStep(S, dt / n, inp, {...Rd.T, mu: open.snow ? WS.SLED.mu : WS.SLED.muSummer})) {
+          if (e.type === 'crash') {say(Rd, 'Off the track! Into the snow bank', 2);audio.sfx('skiLand', {gain: 1.1});}
+          else if (e.type === 'scrape') audio.sfx('skiSpray');
+          else if (e.type === 'end' && Rd.run.state === 'running') sledFinish();
+        }
+        if (Rd.run.state === 'running') Rd.run.t += dt;
+      }
+      if (audio.skiHiss) audio.skiHiss(clamp(S.v / 16, 0, 1) * .8);if (audio.rush) audio.rush(clamp((S.v - 8) / 14, 0, 1) * .6);
+      Rd.msgT = Math.max(0, Rd.msgT - dt);Rd.help = Math.max(0, Rd.help - dt);
+      if (hud && !Rd.board) {
+        const msg = Rd.msgT > 0 ? `<div style="font-size:19px;color:${/Off|snow bank/.test(Rd.msg) ? '#ef5350' : '#ffd54f'}">${esc(Rd.msg)}</div>` : '', b = save.best.sled;
+        hud.innerHTML = `${msg}<div><span style="font-size:24px;font-variant-numeric:tabular-nums">${ft(Rd.run.t)}</span> · ${(S.v * 3.6).toFixed(0)} km/h · ${Math.round(Rd.T.L - S.a)} m to go${b ? ` · best ${ft(b.t)}` : ''}</div><div style="font-size:13px;opacity:.85;margin-top:3px">${Rd.help > 0 || Rd.run.state === 'ready' ? 'left stick lean into the bends · L2 brake · R2 lie back (faster) · ✕ push · ○ get off (slow)' : S.v < 2 ? '✕ push · ○ get off' : ''}</div>`;
+      }
+      return frame(dt, camera);
+    }
+    function sledFinish() {
+      const Rd = ride, t = Rd.run.t;Rd.run.state = 'done';
+      const rec = WS.record(save, 'sled', t, Rd.S.crashes, new Date().toISOString());save = rec.save;keep();
+      for (const b of WS.badgesFor('sled', t)) o.markBadge && o.markBadge(b);
+      const kr = WS.prize('sled', t);if (kr && o.earn) o.earn(kr, `Korketrekkeren in ${ft(t)}`);audio.sfx('ding');
+      showBoard('KORKETREKKEREN · Frognerseteren → Midtstuen', t, rec.isBest, `${Rd.S.crashes ? `${Rd.S.crashes} time${Rd.S.crashes > 1 ? 's' : ''} in the snow bank · ` : ''}top speed ${(Rd.S.top * 3.6).toFixed(0)} km/h`, 'sled', kr, '✕ Line 1 back up to Frognerseteren · ○ Get off (Midtstuen station is down the road)');
+    }
+
+    // --- the board ---
+    function lobbyBest(key, mine) {let best = mine > 0 ? {name: o.myName ? o.myName() : 'You', t: mine} : null;for (const r of o.lobby ? o.lobby() : []) {const t = r.st && +r.st[key];if (t > 0 && (!best || t < best.t)) best = {name: r.name, t};}return best;}
+    function showBoard(title, t, isBest, line, kind, kr, keys) {
+      const Rd = ride;Rd.board = true;if (!board) return;const b = save.best[kind], td = save.today && save.today.date === today() ? save.today[kind] : 0;
+      const lead = kind === 'sled' ? lobbyBest('kkb', td) : kind === 'bia' ? lobbyBest('bib', td) : null;
+      board.innerHTML = `<div style="font-size:13px;opacity:.8">${esc(title)}</div><div style="font-size:36px;font-weight:800;margin:2px 0">${ft(t)} ${isBest ? '<span style="color:#ffd54f;font-size:18px">personal best!</span>' : ''}</div><div>${line}</div>
+        <div style="margin-top:8px;font-size:14px"><b>Your best</b>: ${b ? ft(b.t) : '–'} · times: ${save.n[kind] || 0}${lead ? `<br><b>Best today in this lobby</b>: <span data-raw>${esc(lead.name)}</span>, ${ft(lead.t)}` : ''}${kr ? `<br>Prize money: ${kr} kr` : ''}</div>
+        <div style="margin-top:10px;text-align:center">${keys}</div>`;
+      board.hidden = false;if (hud) hud.hidden = true;
+    }
+    const endBoard = () => {if (ride) ride.board = false;if (board) board.hidden = true;};
+
+    // --- the cross-country tick (rounds and the biathlon race) ---
+    function xcTick(dt, input, camera) {
+      const Rd = ride, S = Rd.S, p = input.pressed, mv = input.move || {x: 0, y: 0};Rd.t += dt;
+      if (Rd.shoot) return shootTick(dt, input, camera);
+      if (p.has('r3') || p.has('view')) {cam = (cam + 1) % 2;camInit = false;}
+      look(dt, input);
+      if (Rd.board) {
+        if (p.has('cross')) {endBoard();if (Rd.race) startRace();else if (Rd.round) startRound(Rd.round.r);return frame(dt, camera);}
+        if (p.has('circle')) {endBoard();Rd.round = null;Rd.race = null;return frame(dt, camera);}
+        return frame(dt, camera);
+      }
+      // □: shoot at a mat (in the race's range phase, or practice), a round's start
+      const lane = nearestLane(S.x, S.s), atMat = lane && lane.d < 3 && S.v < 1.6;
+      if (p.has('square') && atMat) {
+        if (Rd.race && Rd.race.phase === 'range') {beginShoot(lane.i, WS.RACE.stages[Rd.race.stage] || 'standing', false);return shootTick(0, input, camera);}
+        if (!Rd.race) {const post = Rd.lastShoot && Rd.lastShoot.lane === lane.i ? Rd.lastShoot.posture : 'prone';beginShoot(lane.i, post, true);return shootTick(0, input, camera);}
+      }
+      if (p.has('triangle') && atMat && !Rd.race && Rd.lastShoot) {Rd.lastShoot.posture = Rd.lastShoot.posture === 'prone' ? 'standing' : 'prone';say(Rd, `Shooting practice: ${Rd.lastShoot.posture} · □ shoot`, 2);}
+      if (p.has('circle')) {
+        if (Rd.round && Rd.round.state === 'running') {Rd.round = null;Rd.race = null;say(Rd, 'Round given up', 2);}
+        else if (S.v < 2.5) {const at = feet(S);finish(null);return {done: true, at: {x: at.x, y: ground(S.x, S.s) + .05, z: at.z, yaw: worldYaw(S.x, S.s, S.yaw)}};}
+        else say(Rd, 'Slow down to take your skis off', 2);
+      }
+      // strokes: L2 / R2 (or L1 / R1) in turn = the diagonal stride; ✕ = double poling
+      const edge = (k, v) => {const was = Rd.trig[k];Rd.trig[k] = v;return v > .55 && was <= .55;};
+      const left = edge('l', input.l2 || 0) || p.has('l1'), right = edge('r', input.r2 || 0) || p.has('r1') || p.has('cast'), pole = p.has('cross');
+      const fx = Math.sin(S.yaw), fs = -Math.cos(S.yaw), grade = (envXC.h(S.x + fx, S.s + fs) - envXC.h(S.x - fx, S.s - fs)) / 2;
+      const doStroke = (kind, side) => {
+        if (S.fall || S.air) return;
+        const st = WS.stroke(Rd.N, kind, side, Rd.t, S.v, grade), v = Math.hypot(S.vx, S.vs);
+        if (v > .2 && (S.vx * fx + S.vs * fs) > 0) {S.vx += S.vx / v * st.dv;S.vs += S.vs / v * st.dv;} else {S.vx += fx * st.dv;S.vs += fs * st.dv;}
+        Rd.lastStroke = Rd.t;Rd.phase = kind;Rd.cyc = kind === 'pole' ? 0 : side < 0 ? 0 : .5;Rd.rating = st.rating;Rd.ratingT = 1.2;Rd.strokes.push(Rd.t);
+        audio.sfx('pole', {gain: .5});
+        if (Rd.round && Rd.round.state === 'ready') {Rd.round.state = 'running';audio.sfx('beep');say(Rd, 'Go! The clock runs', 1.2);}
+      };
+      if (pole) doStroke('pole', 0);else if (left) doStroke('stride', -1);else if (right) doStroke('stride', 1);
+      while (Rd.strokes.length && Rd.strokes[0] < Rd.t - 3) Rd.strokes.shift();
+      WS.heart(Rd.N, dt, clamp(Rd.strokes.length / 5 * (1 + Math.max(0, grade) * 4), 0, 1));
+      // steering: the stick, or (let go) keep to the track ahead
+      let steer = clamp(mv.x, -1, 1);
+      const lineR = Rd.race && Rd.race.phase === 'penalty' ? {ln: penLine} : Rd.round ? Rd.round.r : null;
+      if (Math.abs(mv.x) < .2 && lineR) {
+        const pr = lineR.ln.project(S.x, S.s, Rd.round && lineR === Rd.round.r ? Rd.round.a : undefined);
+        if (Math.abs(pr.o) < 10 && S.v > .3) {const q = lineR.ln.at(pr.a + 7 + S.v * .6), want = Math.atan2(q.x - S.x, -(q.s - S.s));steer = clamp(wrap(want - S.yaw) * 2.2, -1, 1) * .9;}
+      } else if (Math.abs(mv.x) < .2 && S.v > .3) {
+        // free skiing: keep to the nearest track
+        const d = trackNear(S.x, S.s);if (d < 6 && trackHint.r >= 0) {const r = rounds[trackHint.r], pr = r.ln.project(S.x, S.s, trackHint.a), q1 = r.ln.at(pr.a + 8), q0 = r.ln.at(pr.a - 8);const fwd = (q1.x - q0.x) * fx + (q1.s - q0.s) * fs > 0 ? q1 : q0, want = Math.atan2(fwd.x - S.x, -(fwd.s - S.s));steer = clamp(wrap(want - S.yaw) * 2.2, -1, 1) * .9;}
+      }
+      const inp = {steer, tuck: input.held && input.held.l3 ? 1 : 0, brake: mv.y > .35 ? (mv.y - .35) / .65 : 0, push: 0};
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      for (let i = 0; i < n; i++) for (const e of SS.step(S, dt / n, inp, envXC)) if (e.type === 'fall') {say(Rd, e.why === 'crash' ? 'Crash!' : `Fall: ${e.why}`, 2);audio.sfx('skiLand', {gain: 1});}
+      // grip wax (and the herring-bone): a kick does not slide back uphill
+      {const vf = S.vx * fx + S.vs * fs;if (vf < 0 && grade > 0 && Rd.t - Rd.lastStroke < 1.5) {S.vx -= fx * vf;S.vs -= fs * vf;}}
+      // the stroke's animation cycle
+      Rd.cyc = (Rd.cyc + dt / (Rd.phase === 'pole' ? WS.RHYTHM.pole.ideal * 2 : WS.RHYTHM.stride.ideal * 2)) % 1;
+      if (Rd.t - Rd.lastStroke > 1.4) Rd.phase = 'glide';
+      // the round and the race
+      const rd = Rd.round;
+      if (rd && rd.state === 'running') {
+        rd.t += dt;const rc = Rd.race;
+        if (!rc || rc.phase === 'ski') {
+          let pr = rd.r.ln.project(S.x, S.s, rd.a);if (rd.a > rd.r.ln.L - 40) {const p0 = rd.r.ln.project(S.x, S.s, 0);if (Math.abs(p0.o) < Math.abs(pr.o)) pr = p0;}
+          rd.a = pr.a;const ev = rd.lap.tick(pr.a, pr.o);
+          if (rd.lap.off && !Rd.offT) {Rd.offT = 3;say(Rd, 'Back to the track: the round only counts on it', 2.5);}
+          if (ev === 'lap') {
+            if (rc && rd.lap.laps < WS.RACE.laps) {rc.phase = 'range';const L = R.lanes[Math.floor(R.lanes.length / 2)];if (o.waypoint) o.waypoint(L.mat[0], L.mat[1]);say(Rd, `Lap ${rd.lap.laps} done · to the range: stop on a mat, □ shoot ${WS.RACE.stages[rc.stage]}`, 5);audio.sfx('beep');}
+            else roundFinish();
+          }
+        } else if (rc.phase === 'penalty') {
+          const pr = penLine.project(S.x, S.s);if (rc.pen.tick(pr.a, pr.o) === 'lap') {rc.penLeft--;audio.sfx('beep');if (rc.penLeft <= 0) {rc.phase = 'ski';rd.lap.reset(rc.stage);if (o.waypoint) o.waypoint(null);say(Rd, 'Penalty done · on with the next lap', 2.5);} else say(Rd, `${rc.penLeft} penalty round${rc.penLeft > 1 ? 's' : ''} left`, 2);}
+        }
+      }
+      Rd.offT = Math.max(0, (Rd.offT || 0) - dt);
+      if (audio.skiHiss) audio.skiHiss(S.air || S.fall ? 0 : clamp(S.v / 14, 0, 1) * (open.snow ? .8 : .35));
+      Rd.msgT = Math.max(0, Rd.msgT - dt);Rd.help = Math.max(0, Rd.help - dt);Rd.ratingT = Math.max(0, Rd.ratingT - dt);
+      xcHud(Rd, atMat);
+      return frame(dt, camera);
+    }
+    function roundFinish() {
+      const Rd = ride, rd = Rd.round, rc = Rd.race;rd.state = 'done';
+      const kind = rc ? 'bia' : 'xc' + rd.r.i, t = rd.t, extra = rc ? rc.misses : 0;
+      const rec = WS.record(save, kind, t, extra, new Date().toISOString());save = rec.save;keep();
+      for (const b of WS.badgesFor(kind, t, extra)) o.markBadge && o.markBadge(b);
+      const kr = WS.prize(kind, t, extra);if (kr && o.earn) o.earn(kr, `${rc ? 'Biathlon sprint' : rd.r.name} in ${ft(t)}`);audio.sfx('ding');if (rc && !rc.misses) audio.sfx('crowd', {gain: .6});
+      showBoard(rc ? `BIATHLON SPRINT · Holmenkollen · 3 × ${Math.round(rd.r.ln.L)} m` : `${rd.r.name.toUpperCase()} · ${rd.r.km.toFixed(1)} km`, t, rec.isBest,
+        rc ? `Shooting ${rc.shots.join(' + ')} of 10 · ${rc.misses} penalty loop${rc.misses === 1 ? '' : 's'}` : `${(rd.r.ln.L / t * 3.6).toFixed(1)} km/h on average`, kind, kr, '✕ Again · ○ Ski on');
+    }
+    function xcHud(Rd, atMat) {
+      if (!hud) return;hud.hidden = false;const S = Rd.S, rd = Rd.round, rc = Rd.race;
+      const msg = Rd.msgT > 0 ? `<div style="font-size:19px;color:${/Crash|Fall|Back/.test(Rd.msg) ? '#ef5350' : /Go|Clean|done/.test(Rd.msg) ? '#69f0ae' : '#ffd54f'}">${esc(Rd.msg)}</div>` : '';
+      // the rhythm: how far into the next stroke's window you are (green = now)
+      const kind = Rd.phase === 'pole' ? 'pole' : 'stride', ideal = WS.RHYTHM[kind].ideal, since = Rd.t - Rd.lastStroke, f = clamp(since / (ideal * 1.6), 0, 1), inWin = Math.abs(since - ideal) < ideal * .25;
+      const bar = `<span style="display:inline-block;width:120px;height:9px;background:rgba(255,255,255,.18);border-radius:5px;position:relative;vertical-align:middle;margin:0 6px"><span style="position:absolute;left:${(.75 / 1.6 * 100).toFixed(0)}%;width:${(.5 / 1.6 * 100).toFixed(0)}%;top:0;bottom:0;background:rgba(105,240,174,.35)"></span><span style="position:absolute;left:${(f * 100).toFixed(0)}%;top:-2px;width:4px;height:13px;margin-left:-2px;background:${inWin ? '#69f0ae' : '#fff'}"></span></span>`;
+      const rating = Rd.ratingT > 0 ? `<span style="color:${Rd.rating === 'perfect' ? '#69f0ae' : Rd.rating === 'good' ? '#c5e1a5' : '#ffb74d'}">${Rd.rating}</span>` : '';
+      let line = `${(S.v * 3.6).toFixed(0)} km/h · ♥ ${Math.round(Rd.N.hr)}`, help = '';
+      if (rd && rd.state === 'running') {
+        const L = rd.r.ln.L, done = rc ? rd.lap.prog - (rd.lap.laps) * L : rd.lap.prog;
+        line = `<span style="font-size:24px;font-variant-numeric:tabular-nums">${ft(rd.t)}</span> · ${line}`;
+        if (rc) line += rc.phase === 'ski' ? ` · lap ${Math.min(3, rd.lap.laps + 1)} of 3 · ${Math.max(0, Math.round(L - done))} m` : rc.phase === 'range' ? ' · <b>to the range</b>' : ` · penalty rounds left: ${rc.penLeft}`;
+        else line += ` · ${Math.max(0, Math.round(L - done))} m to go`;
+        if (rc) line += ` · misses ${rc.misses}`;
+      } else if (rd && rd.state === 'ready') line = `${esc(rd.r.name)} · ${rd.r.km.toFixed(1)} km${save.best[Rd.race ? 'bia' : 'xc' + rd.r.i] ? ` · your best ${ft(save.best[Rd.race ? 'bia' : 'xc' + rd.r.i].t)}` : ''} · ${line}`;
+      if (atMat) help = rc ? (rc.phase === 'range' ? '□ shoot' : '') : `□ shooting practice${Rd.lastShoot ? ` (${Rd.lastShoot.posture}) · △ prone / standing` : ''}`;
+      else if (Rd.help > 0 || (rd && rd.state === 'ready')) help = 'L2 and R2 in turn: diagonal stride (uphill) · ✕ double poling (flat) · keep the rhythm · L3 tuck · ↓ brake · ○ skis off';
+      hud.innerHTML = `${msg}<div>${line}</div><div style="font-size:13px;margin-top:4px">${Rd.phase === 'pole' ? 'Double poling' : Rd.phase === 'stride' ? 'Diagonal stride' : 'Gliding'}${bar}${rating}</div>${help ? `<div style="font-size:13px;opacity:.85;margin-top:3px">${help}</div>` : ''}`;
+    }
+
+    // --- downhill at Tryvann ---
+    function alpineTick(dt, input, camera) {
+      const Rd = ride, S = Rd.S, p = input.pressed, mv = input.move || {x: 0, y: 0};
+      if (p.has('r3') || p.has('view')) {cam = (cam + 1) % 2;camInit = false;}
+      look(dt, input);
+      const lift = S.v < 4 && !S.fall ? nearLiftBottom(S.x, S.s, 11) : null;
+      if (p.has('square') && lift) {startLift(lift);return liftTick(0, input, camera);}
+      if (p.has('circle')) {if (S.v < 3 && !S.fall) {const at = feet(S);finish(null);return {done: true, at: {x: at.x, y: ground(S.x, S.s) + .05, z: at.z, yaw: worldYaw(S.x, S.s, S.yaw)}};}say(Rd, 'Slow down to take your skis off', 2);}
+      const inp = {steer: clamp(mv.x, -1, 1), tuck: Math.max(input.r2 || 0, input.held && input.held.l3 ? 1 : 0), brake: Math.max(input.l2 || 0, mv.y > .35 ? (mv.y - .35) / .65 : 0), push: mv.y < -.35 ? (-mv.y - .35) / .65 : 0};
+      inp.hop = p.has('cross') && !S.air && !S.fall && S.v > .5;
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      for (let i = 0; i < n; i++) for (const e of SS.step(S, dt / n, i === 0 ? inp : {...inp, hop: false}, envAlpine)) {
+        if (e.type === 'spray') audio.sfx('skiSpray');else if (e.type === 'land' && e.vn > 1.5) audio.sfx('skiLand', {gain: clamp(.3 + e.vn / 10, .3, 1.2)});else if (e.type === 'fall') {say(Rd, e.why === 'crash' ? 'Crash!' : `Fall: ${e.why}`, 2);audio.sfx('skiLand', {gain: 1.2});}
+      }
+      // down from a lift's top to a lift's bottom: a run (the badge, the count)
+      if (Rd.fromTop && nearLiftBottom(S.x, S.s, 16)) {Rd.fromTop = 0;const rec = WS.record(save, 'tryvann', 1, 0, new Date().toISOString());save = rec.save;keep();o.markBadge && o.markBadge('tryvann');say(Rd, `Run ${save.n.tryvann} down at Tryvann`, 2.5);}
+      if (audio.skiHiss) audio.skiHiss(S.air || S.fall ? 0 : clamp(S.v / 22, 0, 1) * (onTrySnow(S.x, S.s) ? 1 : .4));if (audio.rush) audio.rush(clamp((S.v - 9) / 22, 0, 1) * .7);
+      Rd.msgT = Math.max(0, Rd.msgT - dt);Rd.help = Math.max(0, Rd.help - dt);
+      if (hud) {
+        const pi = pisteAt(S.x, S.s), msg = Rd.msgT > 0 ? `<div style="font-size:19px;color:${/Crash|Fall/.test(Rd.msg) ? '#ef5350' : '#ffd54f'}">${esc(Rd.msg)}</div>` : '';
+        const where = pi ? `<span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${WS.GRADES[pi.grade].color};border:1px solid #fff;margin-right:5px;vertical-align:-1px"></span>${esc(pi.name)} (${WS.GRADES[pi.grade].name})` : onTrySnow(S.x, S.s) ? 'Tryvann' : 'off the slopes';
+        hud.hidden = false;hud.innerHTML = `${msg}<div>${(S.v * 3.6).toFixed(0)} km/h · ${where}</div><div style="font-size:13px;opacity:.85;margin-top:3px">${lift ? `□ up with ${esc(lift.name)} (${lift.chair ? 'chairlift' : 'drag lift'})` : Rd.help > 0 ? 'left stick turn · R2 tuck · L2 brake · ↑ skate · ✕ jump · ○ skis off · R3 camera' : S.v < 3 ? '○ skis off · □ at a lift' : ''}</div>`;
+      }
+      return frame(dt, camera);
+    }
+
+    // ---------------- Pose, camera, the frame ----------------
+    const feet = S => {const w = toW(S.x, S.s);return {x: w.x, y: S.y, z: w.z};};
+    function poseOf() {
+      const Rd = ride;if (!Rd) return null;
+      if (Rd.kind === 'lift') return Rd.l.chair ? {phase: 'bar', crouch: 0, lean: 0} : {phase: 'turn', crouch: .1, lean: -6};
+      if (Rd.kind === 'sled') return {phase: 'sled', crouch: clamp(Rd.S.v > 0 ? (Rd.lastTuck || 0) : 0, 0, 1), lean: 0, roll: clamp(Rd.S.vo * 8, -15, 15)};
+      const S = Rd.S;if (S.fall > 0) return {phase: 'fall', spin: S.spin};
+      if (Rd.kind === 'xc') {
+        if (Rd.shoot) return {phase: Rd.shoot.posture === 'prone' ? 'prone' : 'aim'};
+        if (S.tuck > .3) return {phase: 'tuck', crouch: .4 + .4 * S.tuck, lean: 10};
+        if (Rd.phase === 'stride' || Rd.phase === 'pole') return {phase: Rd.phase, crouch: .2, tele: Rd.cyc, lean: 0};
+        return {phase: 'turn', crouch: .15, lean: 4, roll: S.edge * .4, vee: S.plough ? -22 * S.plough : 0};
+      }
+      if (S.air) return {phase: 'tuck', crouch: .45 + .3 * S.tuck, lean: 12, roll: S.edge * .3};
+      return {phase: 'turn', crouch: clamp(.18 + .62 * S.tuck + (S.hockey ? .3 : 0) + Math.abs(S.edge) / 200, 0, 1), lean: 8 * S.tuck - (S.hockey ? 8 : 0), roll: S.edge * .65, vee: S.plough ? -26 * S.plough : 0};
+    }
+    // where the figure stands and which way: {x, s, y, yaw (bearing)}
+    function placeOf() {
+      const Rd = ride;if (Rd.kind === 'sled') {const q = sledPos(Rd);return {x: q.x, s: q.s, y: q.y, yaw: q.yaw};}
+      const S = Rd.S;return {x: S.x, s: S.s, y: S.y, yaw: S.yaw};
+    }
+    function gearKey() {const Rd = ride;if (!Rd) return '';if (Rd.kind === 'sled') return 'sled';if (Rd.kind === 'xc') return (Rd.bia ? 'bia' : 'xc') + (open.snow ? '' : 'r');return 'alpine';}
+    function poseOwn(av) {
+      if (!ride) {if (ownGear) {ownGear.dispose();ownGear = null;}return false;}
+      if (ride.kind === 'view') {av.group.visible = false;return true;}
+      const key = gearKey();
+      if (ownAvRef !== av || ownKey !== key) {if (ownGear) ownGear.dispose();ownGear = null;ownAvRef = av;ownKey = key;}
+      if (!ownGear) {const roller = !open.snow;ownGear = key === 'sled' ? kit.skier(av, {sled: true, helmet: 0x6d4c41, suit: 0xd84315}) : key === 'alpine' ? kit.skier(av, {suit: 0x1565c0, helmet: 0xf5f5f5, ski: 1, alpine: true})
+        : kit.skier(av, {suit: key.startsWith('bia') ? 0x00695c : 0x283593, helmet: key.startsWith('bia') ? 0xfdd835 : 0xc62828, ski: 4, nordic: !roller, roller, rifle: key.startsWith('bia')});}
+      const pl = placeOf(), g = av.group, w = toW(pl.x, pl.s);g.visible = true;g.position.set(w.x, pl.y, w.z);g.rotation.set(0, worldYaw(pl.x, pl.s, pl.yaw), 0);
+      ownGear.pose(poseOf());ownGear.body(ownVisible);return true;
+    }
+    function look(dt, input) {
+      lookYaw = clamp(lookYaw - (input.look ? input.look.x : 0) * 2 * dt - (input.mouse ? input.mouse.dx * .0024 : 0), -2.6, 2.6);lookPitch = clamp(lookPitch - (input.look ? input.look.y : 0) * 1.2 * dt - (input.mouse ? input.mouse.dy * .0024 : 0), -.8, .6);
+      if (!(input.look && (input.look.x || input.look.y)) && !(input.mouse && (input.mouse.dx || input.mouse.dy))) {lookYaw *= Math.max(0, 1 - dt * 1.5);lookPitch *= Math.max(0, 1 - dt * 1.5);}
+    }
+    function frame(dt, camera) {
+      const Rd = ride;if (!Rd) return {done: true, at: null};
+      const pl = placeOf(), w = toW(pl.x, pl.s), wy = worldYaw(pl.x, pl.s, pl.yaw), sitting = Rd.kind === 'sled' || (Rd.kind === 'lift' && Rd.l.chair);
+      if (camera.fov !== 70) {camera.fov = 70;camera.updateProjectionMatrix();}
+      const fall = Rd.S && Rd.S.fall > 0;
+      if (cam === 1 && !fall) {
+        ownVisible = false;camera.position.set(w.x, pl.y + (sitting ? (Rd.kind === 'sled' ? .85 : 1.25) : 1.62), w.z);camera.rotation.order = 'YXZ';camera.rotation.set(clamp(-.12 + lookPitch, -1.3, 1), wy + lookYaw, 0);camInit = false;
+      } else {
+        ownVisible = true;
+        let hx = Math.sin(pl.yaw), hs = -Math.cos(pl.yaw);const S = Rd.S, v = Rd.kind === 'sled' ? 0 : Math.hypot(S.vx || 0, S.vs || 0);
+        if (v > 3) {const k = clamp((v - 3) / 6, 0, 1) * .7;hx = hx * (1 - k) + S.vx / v * k;hs = hs * (1 - k) + S.vs / v * k;const m = Math.hypot(hx, hs);hx /= m;hs /= m;}
+        const back = Rd.kind === 'lift' && Rd.l.chair ? 6.5 : 5.2, yawC = Math.atan2(hx, -hs) + lookYaw, bx = pl.x - Math.sin(yawC) * back, bs = pl.s + Math.cos(yawC) * back, bw = toW(bx, bs);
+        const up = Rd.kind === 'lift' && Rd.l.chair ? 1.8 : 2.2, want = tmp.set(bw.x, Math.max(pl.y + up + lookPitch * 3, ground(bx, bs) + 1.3), bw.z);
+        if (!camInit) {camPos.copy(want);camInit = true;} else camPos.lerp(want, 1 - Math.exp(-dt * 6));
+        const ah = toW(pl.x + Math.sin(yawC) * 4, pl.s - Math.cos(yawC) * 4);camera.position.copy(camPos);camera.lookAt(ah.x, pl.y + .8, ah.z);
+      }
+      return {x: w.x, y: pl.y, z: w.z, yaw: wy};
+    }
+    const atLocal = (x, s, yaw) => {const w = toW(x, s);return {x: w.x, y: ground(x, s) + .05, z: w.z, yaw};};
+    function finish(spot) {
+      const Rd = ride;if (Rd && Rd.kind === 'lift') endLift();if (Rd && Rd.shoot) endShoot();
+      if (ownGear) {ownGear.dispose();ownGear = null;}if (ownAvRef) ownAvRef.group.visible = false;
+      ride = null;if (hud) hud.hidden = true;if (board) board.hidden = true;if (scope) scope.hidden = true;if (audio.rush) audio.rush(0);if (audio.skiHiss) audio.skiHiss(0);
+      void spot;
+    }
+    function rideTick(dt, input, camera) {
+      if (!ride) return {done: true, at: null};o.camera = camera;
+      if (ride.kind === 'view') {
+        const v = ride.v, e = toW(v.x, v.s), a = toW(v.lx, v.ls);camera.position.set(e.x, ground(v.x, v.s) + v.y, e.z);camera.lookAt(a.x, ground(v.lx, v.ls) + (v.ly || 0), a.z);
+        if (camera.fov !== (v.fov || 70)) {camera.fov = v.fov || 70;camera.updateProjectionMatrix();}
+        if (input.pressed.has('circle')) {ride = null;return {done: true, at: {x: e.x, z: e.z, y: undefined, yaw: 0}};}
+        return {x: e.x, y: camera.position.y - 1.6, z: e.z, yaw: 0};
+      }
+      if (ride.kind === 'sled') ride.lastTuck = Math.max(input.r2 || 0, input.held && input.held.l3 ? 1 : 0);
+      return ride.kind === 'lift' ? liftTick(dt, input, camera) : ride.kind === 'sled' ? sledTick(dt, input, camera) : ride.kind === 'xc' ? xcTick(dt, input, camera) : alpineTick(dt, input, camera);
+    }
+
+    // ---------------- Prompts on foot ----------------
+    const closedText = what => `${what}: closed for the summer (snow from November to March, or choose winter in Conditions)`;
+    function prompt(player) {
+      if (ride || player.mode !== 'foot') return null;
+      const l = toL(player.x, player.z), x = l.x, s = l.s;
+      // the toboggan hire at Frognerseteren
+      if (Math.hypot(x - SPOT.sled.x, s - SPOT.sled.s) < 14) {
+        if (!open.snow) return {text: closedText('Korketrekkeren'), act: () => {}};
+        const paid = save.sledCard === today();
+        return {text: paid ? '□ A toboggan down Korketrekkeren (hired for today)' : `□ Hire a toboggan (${SLED_HIRE} kr): Korketrekkeren, 1.9 km to Midtstuen`, act: () => {
+          if (!paid) {if (o.pay && !o.pay(SLED_HIRE)) {o.notice && o.notice(`A toboggan costs ${SLED_HIRE} kr: not enough money`, 3);return;}save = {...save, sledCard: today()};keep();audio.sfx('register');}
+          startSled();o.onStart && o.onStart();
+        }};
+      }
+      // the biathlon start and the range
+      const r0 = rounds[D.bia.loop];
+      if (r0 && Math.hypot(x - BIA.x, s - BIA.s) < 8) return {text: `□ Biathlon sprint: 3 × ${Math.round(r0.ln.L)} m, prone and standing (skis and rifle free)${open.snow ? '' : ' · roller skis'}`, act: () => {startRace();o.onStart && o.onStart();}};
+      const lane = nearestLane(x, s);if (lane && lane.d < 2.5) return {text: '□ Shooting practice (skis and rifle free)', act: () => {beginXC(x, s, Math.atan2(R.n[0], -R.n[1]), {bia: true});beginShoot(lane.i, 'prone', true);ride.lastShoot = {lane: lane.i, posture: 'prone'};o.onStart && o.onStart();}};
+      // the ski rounds
+      for (const r of rounds) if (!r.bia && Math.hypot(x - r.p[0], s - r.p[1]) < 14) return {text: `□ Ski round: ${r.name} (${r.km.toFixed(1)} km, lit) · ${open.snow ? 'cross-country skis' : 'roller skis'} free`, act: () => {startRound(r);o.onStart && o.onStart();}};
+      // Tryvann: a lift's bottom, or the snow
+      const lift = nearLiftBottom(x, s, 10) || (Math.hypot(x - SPOT.ski.x, s - SPOT.ski.s) < 10 ? tryLifts.find(q => q.name === 'Tryvann Ekspress') : null);
+      if (lift) {if (!open.snow) return {text: closedText('Tryvann winter park'), act: () => {}};return {text: `□ ${hasCard() ? '' : `Ski hire and day card (${CARD} kr) · `}up with ${lift.name} (${lift.chair ? 'chairlift' : 'drag lift'})`, act: () => buyCard(() => {const b = liftBottom(lift);beginAlpine(b.x, b.s, 0);startLift(lift);o.onStart && o.onStart();})};}
+      if (Math.hypot(x - SPOT.ski.x, s - SPOT.ski.s) < 10 && !open.snow) return {text: closedText('Tryvann winter park'), act: () => {}};
+      if (onTrySnow(x, s)) return {text: hasCard() ? '□ Skis on (your day card)' : `□ Ski hire and day card (${CARD} kr): skis on`, act: () => buyCard(() => {beginAlpine(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();})};
+      // any lit track of a round: skis on
+      if (distBox(tryBox, x, s) > 0 && trackNear(x, s) < 3) return {text: `□ ${open.snow ? 'Cross-country skis' : 'Roller skis'} on (free, a marked round's track)`, act: () => {beginXC(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();}};
+      return null;
+    }
+
+    // ---------------- Update (every frame) ----------------
+    function update(camera, dt = 0, light) {
+      night = light && light.state ? light.state.lights || 0 : 0;snowWorld = light ? light.snow || 0 : 0;
+      if (mats) {mats.snow.emissiveIntensity = .3 * night;mats.track.emissiveIntensity = .3 * night;mats.sled.emissiveIntensity = .3 * night;}// floodlit and lit tracks
+      seasonT -= dt;if (seasonT <= 0) {seasonT = 2;const was = open.snow;open = WS.season(o.season ? o.season() : null);if (was !== open.snow) checkT = 0;}
+      checkT -= dt;if (checkT <= 0) {checkT = .7;const l = toL(camera.position.x, camera.position.z);camL.x = l.x;camL.s = l.s;areas();}
+    }
+    function netState() {
+      const out = {}, td = save.today && save.today.date === today() ? save.today : null;
+      if (td && td.sled > 0) out.kkb = td.sled;if (td && td.bia > 0) out.bib = td.bia;
+      if (ride && ride.kind !== 'view') {
+        const pz = poseOf(), pl = placeOf(), w = toW(pl.x, pl.s), r = v => Math.round(v * 100) / 100, key = gearKey();
+        const kind = key === 'sled' ? 4 : key === 'alpine' ? 2 : key.startsWith('bia') ? 5 : 3;
+        out.ski = Kit.netState({kind, phase: pz.phase, lean: pz.lean || 0, roll: pz.roll || 0, crouch: pz.crouch || 0, skiPitch: 0, vee: pz.vee || 0, tele: pz.tele || 0, roller: key.endsWith('r') ? 1 : 0});
+        out.p = [r(w.x), r(pl.y), r(w.z)];out.y = r(worldYaw(pl.x, pl.s, pl.yaw));out.st = 'stand';
+      }
+      return out;
+    }
+    let legendDone = false;
+    function poi() {
+      if (!legendDone && doc) {const box = doc.querySelector('.map-legend');if (box && !box.querySelector('.winter-legend')) {const sp = doc.createElement('span');sp.className = 'winter-legend';sp.innerHTML = '<i class="lg" style="background:#0d47a1"></i>Winter sports in the north (⛷ Tryvann, 🛷 Korketrekkeren, 🎿 ski rounds, 🎯 biathlon): snow from November to March';box.insertBefore(sp, box.querySelector('small'));legendDone = true;}}
+      const out = [
+        {x: SPOT.ski.x, s: SPOT.ski.s, label: `Tryvann winter park: ski hire, chairlifts${open.snow ? '' : ' (closed for the summer)'}`, glyph: '⛷', color: '#0d47a1'},
+        {x: SPOT.sled.x, s: SPOT.sled.s, label: `Korketrekkeren: toboggan hire${open.snow ? '' : ' (closed for the summer)'}`, glyph: '🛷', color: '#6a1b9a'},
+        ...rounds.filter(r => !r.bia).map(r => ({x: r.p[0], s: r.p[1], label: `Ski round: ${r.name} (${r.km.toFixed(1)} km)`, glyph: '🎿', color: '#1b5e20'})),
+        {x: BIA.x, s: BIA.s, label: 'Biathlon at Holmenkollen (sprint, shooting range)', glyph: '🎯', color: '#b71c1c'}
+      ];
+      return out;
+    }
+    near.updateMatrixWorld(true);
+    const stats = () => ({tryvann: tryv ? {tris: tryv.tris} : null, ribbons: ribbons.filter(r => r.obj).map(r => r.key), range: !!range, signs: SIGNS.filter(g => g.obj).length, open: open.snow, pistes: pistes.length, lifts: tryLifts.length, rounds: rounds.map(r => ({name: r.name, L: Math.round(r.ln.L)})), sledL: Math.round(sledLine.L), children: near.children.length});
+    return {update, prompt, ride: rideTick, poseOwn, netState, poi, end: () => finish(null), get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, get save() {return save;}, stats, range: R, get spots() {return {...SPOT, bia: BIA};}, rounds, pistes, lifts: tryLifts,
+      poseRemote: (av, st, g, dt, key) => kit.poseRemote(av, st, g, dt, key), drop: key => kit.drop(key),
+      test: {get ride() {return ride;}, startSled: () => {startSled();o.onStart && o.onStart();}, startRound: i => {startRound(rounds[i]);o.onStart && o.onStart();}, startRace: () => {startRace();o.onStart && o.onStart();},
+        beginAlpine: (x, s, yaw) => {beginAlpine(x, s, yaw);o.onStart && o.onStart();}, startLift: name => {const l = tryLifts.find(q => q.name === name) || tryLifts[0];const b = liftBottom(l);beginAlpine(b.x, b.s, 0);startLift(l);o.onStart && o.onStart();},
+        shoot: (lane, posture) => {beginXC(R.lanes[lane].mat[0], R.lanes[lane].mat[1], 0, {bia: true});beginShoot(lane, posture || 'prone', true);o.onStart && o.onStart();},
+        fire() {testFire = true;}, view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, setCam(c) {cam = c;camInit = false;}, areas: () => {checkT = 0;}, sledTrack, liftAt, readyLift, onTrySnow, open: () => open, setOpen(v) {open = {snow: !!v, why: 'test'};checkT = 0;seasonT = 1e9;}}};
   }
   return {create};
 });
@@ -51395,7 +52443,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
-  let seasons = null, xmas = null, aurora = null, condUI = [];// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
+  let seasons = null, xmas = null, aurora = null, condUI = [], winter = null;// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
@@ -51438,7 +52486,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     ...(drive ? drive.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
     ...westPoi,
-    ...(xmas ? xmas.poi() : []),// the Christmas market, in its season (issue #262)
+    ...(xmas ? xmas.poi() : []),
+    ...(winter ? winter.poi() : []),// winter sports in the north (issue #251)// the Christmas market, in its season (issue #262)
   ]});
   if (transit) {map.overlay = transit.overlay;map.snap = transit.snap;transit.legend(view);}// the lines, stops and metro stations (issue #111); a waypoint on a station goes to its entrance (issue #143)
   // Wristwatch (D-pad ↑) shares the first-person overlay with the photo camera.
@@ -51515,7 +52564,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (player.mode === 'look' || player.mode === 'gym') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197); on a gym machine (issue #260)
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
-    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate') return null;
+    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate' || player.mode === 'winter') return null;
     if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
@@ -51527,7 +52576,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const wn = winter ? winter.prompt(player) : null;if (wn) return wn;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -51639,7 +52688,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
   function thirdPersonTick(dt) {
     const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0, kick = 0;
-    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}if (m === 'skate' && ice) {if (ownDrone) ownDrone.visible = false;ice.poseOwn(ownAvatar());return;}// the skater (issue #227)// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
+    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}if (m === 'winter' && winter) {if (ownDrone) ownDrone.visible = false;winter.poseOwn(ownAvatar());return;}if (m === 'skate' && ice) {if (ownDrone) ownDrone.visible = false;ice.poseOwn(ownAvatar());return;}// the skater (issue #227)// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
     if (m === 'gym' && fitGym) {if (ownDrone) ownDrone.visible = false;fitGym.poseOwn(ownAvatar(), dt, camera);return;}// on a gym machine (issue #260)
     if (m === 'passenger' && v) {player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw + (player.lookYaw || 0);if (!third) passengerView(v);}
     if (third && (m === 'vehicle' || m === 'passenger') && v) {
@@ -52297,6 +53346,12 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
     player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
   }
+  // Winter sports in the north (issue #251, game-winter.js): Tryvann, Korketrekkeren, ski rounds, biathlon; here you go back on foot.
+  function updateWinter(dt, input) {
+    const r = winter.ride(dt, input, camera);
+    if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
+    player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
+  }
   // Ice skating and hockey (issue #227): game-ice.js moves you and the camera, here you go back on foot.
   function updateSkate(dt, input) {
     const r = ice.ride(dt, input, camera);
@@ -52593,7 +53648,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -52613,6 +53668,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     else if (player.mode === 'board') updateBoard(dt, input, dl);
     else if (player.mode === 'skijump') updateSkiJump(dt, input);
     else if (player.mode === 'ski') updateSki(dt, input);
+    else if (player.mode === 'winter' && winter) updateWinter(dt, input);
     else if (player.mode === 'skate') updateSkate(dt, input);
     else if (player.mode === 'hatch') tunnelClimb(dt, input);
     else if (player.mode === 'gym') fitGym.update(dt, input, camera);// a gym machine (issue #260)
@@ -53258,7 +54314,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Kayaking (issue #45): sitting in a kayak on Akerselva; running (the librarian in Deichman shushes runners, issue #47).
     if (player.mode === 'kayak' && kayak && kayak.pose) {const k = kayak.pose;s.st = 'sit';s.p = [r(k.x), r(k.y + .28), r(k.z)];s.y = r(k.yaw);s.ky = [r(k.x), r(k.y), r(k.z), r(k.yaw)];}
     if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}
-    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (ice) Object.assign(s, ice.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
+    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (winter) Object.assign(s, winter.netState());if (ice) Object.assign(s, ice.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
     if (pets) {const pt = pets.netState();if (pt) s.pet = pt;}if (fitGym) {const gs = fitGym.netState();if (gs) Object.assign(s, gs);}// your dog (st.pet), on a gym machine (st.gm) (issue #260)
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
@@ -53659,6 +54715,11 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (window.GameXmas && window.SEASONS_DATA) xmas = window.GameXmas.create({T, lib, world, nightLights, kit: world.treeKit, data: window.SEASONS_DATA, sports: window.SPORTS,
       ctx: {pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, kr: v => KR(v), notice, markBadge, eat: (name, s) => {audio.sfx('gulp');drunk = Math.max(0, drunk - s);void name;}, onSolids: (k, l, on) => iceSolids(l, on)}});
   }
+  // Winter sports in the north (issue #251, game-winter.js): made after the Conditions, which say when there is snow.
+  if (window.GameWinter) winter = window.GameWinter.create({T, world, nightLights, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
+    pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, season: () => seasons ? seasons.cond : null, hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1),
+    lobby: () => mp ? [...mp.remotes.values()] : [], myName: () => mp ? mp.net.name : 'You', waypoint: (x, s) => {map.waypoint = x === null ? null : {x, s};},
+    onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'winter';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}});
   function lightPatch() {
     const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
@@ -53988,7 +55049,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.assign(window.haarklousGame, {courts, pubGames, badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
