@@ -333,13 +333,16 @@
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
   let vehicleSolids = null;// the vehicle worlds' static solids, packed (walk-collision.js packSolids)
+  let vehicleBase = null;// the vehicle worlds' shared floors, floor edges and grids (walk-collision.js worldBase, issue #272)
   function worldFor(r) {
     const key = r.toFixed(2);
     if (!vehicleWorlds.has(key)) {
       // (the solids are packed once and shared by every vehicle world while they are the same, issue #242)
       const list = [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])];
       vehicleSolids = collision.packSolids(list, vehicleSolids);
-      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: vehicleSolids, radius: r, clearance: .08});
+      // (one base for every vehicle world: the floors and their edges made once; two grids, up to 1.25 m and up to 7 m, issue #272)
+      if (!vehicleBase && collision.worldBase) vehicleBase = collision.worldBase([...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors]);
+      const w = collision.createWorld({floors: vehicleBase ? [] : [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], base: vehicleBase, gridPad: r <= 1.25 ? 2.05 : r <= 7 ? 7.8 : 0, obstacles: vehicleSolids, radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       for (const list of westSolids.values()) collision.addStatic(w, list);
@@ -1933,7 +1936,7 @@
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
-    if (!started) {const used = startNav.input(input, dt);if ((input.pressed.has('cross') && !used.has('cross')) || input.pressed.has('options')) begin();lightTick(dt, t);renderFrame(dt, t);return;}
+    if (!started) {const used = startNav.input(input, dt);if ((input.pressed.has('cross') && !used.has('cross')) || input.pressed.has('options')) begin();lightTick(dt, t);if (!warm || !warm.pending) renderFrame(dt, t);return;}// (no draw while the shaders compile: it would wait for them)
     // Global toggles.
     if (input.pressed.has('badges') && !paused && !caseGame?.active && player.mode === 'foot') {setPaused(true);badges.open();input.pressed.delete('badges');}
     if (input.pressed.has('options') && badges.isOpen) {badges.close();input.pressed.delete('options');}
@@ -3561,6 +3564,10 @@
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
   Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
   Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
+  // Every material's shader compiled in the background behind the loading and start screens (issue #272, shader-warm.js):
+  // the first frames after the start no longer wait for the graphics driver.
+  const warm = window.ShaderWarm ? window.ShaderWarm.start(renderer, [[scene, camera], [farScene, farCamera], [overlayScene, overlayCamera]]) : null;
+  Object.assign(window.haarklousGame, {warm});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

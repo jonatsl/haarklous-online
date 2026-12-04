@@ -852,8 +852,11 @@
     // opts: grain (pixel noise, default on), wood (far paintings, issue #228: forest areas get alpha .95, so the far ground's snow
     // leaves them dark: GameLight's WL_FARGROUND).
     // grainScale: the noise's strength (a half-size painting has half: a full-size one seen from as far is averaged that much)
+    // (issue #272: the canvas lives in the page's memory, willReadFrequently: its pixels are read back for the grain and the
+    // class maps, and a read from a canvas on the graphics card stood the page still for up to 0.8 s; the grain in strips of
+    // at most 256 K pixels, a few ms each, the same random numbers in the same order)
     function* paintPatchSteps(d, size, classes = false, {grain = true, wood = false, grainScale = 1} = {}) {
-      const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d'), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
+      const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d', {willReadFrequently: true}), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
       const ring = (flat, color) => {ctx.fillStyle = color;ctx.beginPath();for (let i = 0; i < flat.length; i += 2) {const [x, y] = P(flat[i], flat[i + 1]);i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);}ctx.closePath();ctx.fill();};
@@ -873,8 +876,9 @@
       if (classes) return c;
       yield 'buildings';
       // the grain, in strips of 256 rows
-      if (grain) for (let y0 = 0; y0 < size; y0 += 256) {
-        const h = Math.min(256, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
+      const strip = Math.max(16, Math.min(256, Math.floor(262144 / size)));
+      if (grain) for (let y0 = 0; y0 < size; y0 += strip) {
+        const h = Math.min(strip, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
         for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12 * grainScale;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }
       yield* streetClassSteps(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));
