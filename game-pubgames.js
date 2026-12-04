@@ -240,7 +240,7 @@
       const v = S.D.visit, lines = `${S.D.left} left · dart ${S.D.darts % 3 + 1} of 3${v.length ? ' · this visit ' + v.join(' + ') : ''}`;
       show(`<b>Darts 301 · ${esc(st.P.name)}</b><span>${S.D.done ? `Finished in ${S.D.darts} darts` : lines}</span>${!S.D.done && T0.mine ? meter(inp.charge || 0, [.44, .56]) : ''}<small>${esc(turnLine(T0) || S.msg)}</small>`
         + `<small>Your best: ${save.darts ? save.darts + ' darts' : 'none yet'} · ${others(T0)}</small><small>Right stick / mouse: aim · hold R2 / left mouse, let go in the green · ${S.D.done ? '△ new game · ' : ''}○ leave</small>`);
-      return {camera: camAt(st.toW(0, .02, -1.3), st.toW(0, 0, 0))};
+      return {camera: camAt(st.toW(0, .02, -.95), st.toW(0, 0, 0))};
     }
     function landed(S, h) {
       const st = S.st, b = st.built, sc = PG.dartScore(h.x, h.y), r = S.D.throw(sc);
@@ -315,6 +315,7 @@
       if (b.anim) {
         const A = b.anim, fr = A.sim.frames, k = Math.min(fr.length - 1, Math.floor(A.t * 30)), f = fr[k];A.t += dt;
         const list = [...S.list.map((w, i) => ({p: w.p, x: f[1 + i * 2], d: f[2 + i * 2]})), {p: 0, x: f[1 + S.list.length * 2], d: f[2 + S.list.length * 2]}];weightsAt(b, list);
+        const wd = list[list.length - 1].d === 99 ? TB.len : list[list.length - 1].d;S.follow = Math.min(TB.len - 1.4, Math.max(S.follow || 0, wd - 1.1));S.viewT = 1.8;
         if (A.t * 30 > fr.length + 15) {
           b.anim = null;S.list = A.sim.weights;weightsAt(b, S.list);
           const mineNow = S.list.filter(w => w.p === 0).map(w => PG.zoneOf(w.d)), z = A.sim.weights.length ? PG.zoneOf(A.sim.weights[A.sim.weights.length - 1].d) : 0;
@@ -329,7 +330,10 @@
       if (done && inp.triangle) {S.list = [];S.thrown = 0;S.inRound = 0;S.score = 0;weightsAt(b, []);S.msg = 'A new game';S.n = T0.ps.length ? Math.min(...T0.ps.map(p => p.n)) : 0;}
       show(`<b>Shuffleboard · ${esc(st.P.name)}</b><span>${S.score} of 15 · weight ${S.inRound + 1} of 4 this round · ${S.thrown} thrown</span>${!busy && T0.mine && !done ? meter(inp.charge || 0, [.4, .58]) : ''}`
         + `<small>${esc(turnLine(T0) || S.msg)}</small><small>Your best: ${save.shuffle ? save.shuffle + ' weights to 15' : 'none yet'} · ${others(T0)}</small><small>Left stick / A D: where you let go · right stick / mouse: aim · hold R2 / left mouse, let go in the green · ${done ? '△ new game · ' : ''}○ leave</small>`);
-      return {camera: camAt(st.toW(S.x0 * .4, .62, -.75), st.toW(0, 0, TB.len * .62))};
+      let cam = camAt(st.toW(S.x0 * .4, .95, -.7), st.toW(0, 0, TB.len * .7));
+      if (b.anim && S.follow) cam = camAt(st.toW(0, .55, S.follow), st.toW(0, 0, S.follow + 1.6));
+      else if (S.viewT > 0) {S.viewT -= dt;S.follow = 0;cam = camAt(st.toW(0, .9, TB.len - 1.5), st.toW(0, 0, TB.len - .35));}
+      return {camera: cam};
     }
 
     // ---- Quiz night ----
@@ -370,7 +374,7 @@
       else if (ph.phase === 'board') {g.font = '26px Arial, sans-serif';g.fillText('Scores in your quiz panel', 18, 80);}
       else {
         g.fillStyle = '#b9c6e8';g.font = '16px Arial, sans-serif';g.fillText(`Question ${ph.q + 1} of 8`, 18, 48);g.fillStyle = '#fff';g.font = 'bold 21px Arial, sans-serif';let y = wrap(q.q, 18, 72, w - 36, 26) + 6;
-        g.font = '19px Arial, sans-serif';order.forEach((ai, k) => {g.fillStyle = ph.phase === 'reveal' ? (ai === 0 ? '#7ee787' : '#6b7a99') : '#ffffff';g.fillText(`${KEYS[k][2]}  ${q.a[ai]}`, 18 + (k % 2) * (w / 2), y + Math.floor(k / 2) * 30);});
+        g.font = '19px Arial, sans-serif';order.forEach((ai, k) => {g.fillStyle = ph.phase === 'reveal' ? (ai === 0 ? '#7ee787' : '#6b7a99') : '#ffffff';g.fillText(`${KEYS[k][2]}  ${q.a[ai]}`, 28, y + k * 25);});
       }
       b.tex.needsUpdate = true;
     }
