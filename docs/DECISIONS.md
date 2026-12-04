@@ -8,10 +8,10 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet):
-- Performance round 2 (issue #272, branch `perf/round-2`): fewer stand-stills while map pieces are built, and what is left of the memory and draw-call work. Its own entry comes with its pull request.
+In pull requests (not merged yet): nothing right now.
 
 On `main`:
+- Performance round 2 (issue #272, PR #PRNUM): no long stand-stills at the start, when you walk or drive off or reach the far west (the start went from 15–20 s still to a few seconds with an empty shader cache); less memory; the sea reflects the sky, and the white rectangle in the water is gone.
 - Geocaching, paragliding and A day in Oslo (issue #263, ideas 20, 30 and 50, PR #297, merged and live 4 Dec 2026): 57 geocaches at real spots all over the map, with a Geocaching app on the phone (hints, a warm / cold meter) and a log to sign; paragliding from the Grefsenkollen viewpoint to a landing target on Disenjordet by Storo, with thermals, ridge lift and the real wind; Mia's story chain "A day in Oslo" that shows a new player the best places in 17 short paid stops (start, pause or leave it from the pause menu or the phone).
 - Fornebu, the old airport (issue #250, ideas 10 and 24, PR #295, merged and live 4 Dec 2026): a quarter-mile drag strip on the old runway's line with a light tree, split times, two lanes for two players and a ghost of your best run; a drift school with four lessons, an exam and a diploma on the Telenor Arena gravel car park; a stunt ground with a long jump, ramps and a gymkhana.
 - The fjord (issue #252, ideas 2, 9, 14 and 29, PR #291, merged and live 4 Dec 2026): a badge for the sunset from the top of the Opera roof; a sauna raft at Langkaia (heat meter, jump into the fjord, climb back up); a boat taxi between seven real jetties that others can ride along in; ferry B1 to Hovedøya and Gressholmen on a shared timetable, both islands built from OpenStreetMap and Kartverket; kayak hire in Bjørvika; a 500 m rowing race on Bestumkilen and a dinghy race off KNS with the real wind.
@@ -149,6 +149,52 @@ On `main`:
 Live site: runs `main` (commit c5b7851, build hash 8acd6f67b174f35f, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Performance round 2: no long stand-stills at the start or on the way, less memory, the sea reflects the sky (issue #272)
+- **What the owner asked:** measure first (memory at home after a forced clean-up, draw calls, triangles, ms per frame, what each feature batch added); cut the stand-stills at the start, walking off, driving off and in the far west (target: no frame over 250 ms after the start screen); texture memory round 2; share one collision grid if safe; then remove the white rectangle in the water's reflection. Same look, before / after pictures from the same spots.
+- **What was found:** the long stand-stills were mostly shader compiles. three.js builds every lit material's shader for the number of lamps it sees, and the game's lamps (shops, halls, the flat, fires, the light orb …) show and hide with their buildings: 26 lamps on the start screen, 12 after it, so every lit material was compiled again (20–50 s at the start), and again when walking or driving changed the count. The rest: the far ground tiles of the old square (up to 1.2 s each), reading a painting back from the graphics card (up to 0.8 s), the vehicle collision worlds built at the first drive (0.8 s), and a 64 MB ground painting kept alive by mistake.
+- **What is new:**
+  - The main scene has 12 lamps of its own; each frame the 12 lit lamps that matter most lend them their place, colour and strength. The shaders always see 12 lamps, so they are never compiled again for that (`light-pool.js`).
+  - Every material is compiled behind the loading screen (`shader-warm.js`, about 10 s with an empty shader cache, much less when the browser has its own cache).
+  - The far ground tiles are built in small steps, about 5 ms a frame (`road-surface.js` `tileSteps`, `surroundings.js`).
+  - The vehicle collision worlds share one base (floors, edges, grids) with the walking world; `setModSolids` and `transitDynamic` work as before (`walk-collision.js`).
+  - Library pictures (`materials.js`) and the big near ground painting let go of their canvases after the upload and paint again if needed; painting read-backs use `willReadFrequently`.
+  - The sea, lakes' far water and the west sea reflect the sky dome itself (sun, clouds, dusk, night, stars, moon) instead of the flat's grey room with its bright window panel: the white rectangle is gone (`sky-reflection.js`).
+- **Before / after** (the same CDP script on the built single file; headless Chrome 1280 × 720, pixel ratio 1, a fresh profile = an empty shader cache; the PC was shared with other sessions, so single runs vary). The longest stand-still in each situation, in ms:
+
+  | Situation | d42d0a6 (main before, run full4) | br6 (this branch's speed work, run full4) | c5b7851 (main now, run full6) | br7 (this branch, final code, run full5) |
+  |---|---|---|---|---|
+  | start, 25 s at home | 20,252 | 2,671 | 15,450 | 5,646 (4 s of it a wait on the graphics process) |
+  | walking off, 18 s | 549 | none over 250 (max 222) | 663 | 203 |
+  | first drive | 2,623 | 1,353 | 2,965 | 2,155 |
+  | far west (-1300, 400) | 1,013 | 519 | 865 | 973 |
+  | far west (-2200, 450) | 2,647 | 211 | 2,790 | 275 |
+  | far west (-3100, 500) | 461 | 365 | 400 | 529 |
+  | loading (until the game handle is there) | 62.8 s | 30.7 s | 53.7 s | 35.1 s |
+
+- **Memory at home** (after a forced clean-up; 25 s after the start in the same runs as above, and 90 s after the start in run memlong2):
+
+  | | d42d0a6, 25 s | br6, 25 s | c5b7851, 25 s | br7, 25 s | c5b7851, 90 s | br7, 90 s |
+  |---|---|---|---|---|---|---|
+  | page process | 1,580 MB | 1,223 MB | 1,259 MB | 1,236 MB | 1,254 MB | 1,248 MB |
+  | buffers (array buffers) | 462 MB | 293 MB | 317 MB | 294 MB | 303 MB | 294 MB |
+  | script objects | 393 MB | 376 MB | 368 MB | 376 MB | 371 MB | 377 MB |
+  | graphics process | 1,863 MB | 1,725 MB | 1,896 MB | 1,753 MB | 1,792 MB | 1,690 MB |
+  | canvases kept alive after upload | | | | 0 MB | 128 MB (the near ground painting) | 0 MB |
+
+  The big gap against d42d0a6 is mostly timing (the old build was still catching up after its 20 s stand-still). Measured against `main` now (c5b7851), the real saving is the 128 MB painting, 10–20 MB of buffers and about 100–140 MB in the graphics process; the page process is within the noise.
+- **Frame at home:** d42d0a6 32.3 ms (script 15.2), 985 draw calls, 2.04 M triangles; br6 24.6 ms (script 12.7), 983 calls, 2.03 M (same run, full4). c5b7851 25.1 ms, 989 calls, 2.03 M (full6); br7 39.3 ms, 1,023 calls, 2.03 M (full5, a busier moment of the shared PC). This work does not change draw calls or triangles; frame times on a shared PC move by ±10 ms between runs.
+- **What each feature batch added** (memory at home after 25 s, run mem2, one run each): #271 page 1,544 MB, buffers 482; #274 1,448 / 471; #277 1,540 / 490; #281 1,499 / 480; #284 1,535 / 456; #288 1,464 / 458; #293 1,530 / 491; #296 1,329 / 378; #295 1,416 / 500; this branch (build br4, same run): 1,226 / 294. No batch stands out above the noise (±100 MB page, ±30 MB script objects).
+- **Pictures** (before / after from the same spots, not in the repo): home, Karl Johan by day, Karl Johan and Grefsenkollen at night (hour 23), the far west, the sea. Karl Johan at night: 0.08 % of the pixels differ by more than 20 of 255; Grefsenkollen at night: 0.59 % (moving traffic and lights in the city). The sea: the white rectangle is gone, the water shows the sky. Nothing else looks different.
+- **Left (measured, not done):**
+  - The start can still stand still 1–5.6 s with an empty shader cache: shaders of materials changed by the first world update (the city ground, near trees, flags: 0.4–0.7 s each), the sound's start (about 0.3 s; the sound code was not touched), the near ground tiles (0.3–0.4 s), and once a 4 s wait on the graphics process.
+  - The first drive 1.3–2.2 s: a far ground painting drawn the first time (0.25–0.3 s) and the vehicle's shaders (0.2–0.7 s each).
+  - In the far west, frames of 50–500 ms when big pieces arrive (`scene-matrices`).
+  - About 145 MB of canvases at home without a painter (the west's far ground 14 MB, catacombs 12.7, a merged mesh 11.8, shops 8.8, the arsenal 6.3, metro masts 6.3 …); each module would need its own painter.
+  - Issue points 3–5 (draw calls, mesh data, the night view against render size): not done.
+- **Not checked:** a real graphics card and the browser's own shader cache (the numbers are headless Chrome with an empty cache); a real DualShock 4; the owner's PC.
+- **Where:** new `light-pool.js`, `shader-warm.js`, `sky-reflection.js`, tests `tests/light-pool.test.cjs`, `tests/shader-warm.test.cjs`, `tests/sky-reflection.test.cjs`; changes in `walk-collision.js`, `materials.js`, `surroundings.js`, `road-surface.js`, `game-main.js`, `index.html`, `tests/collision-packed.test.cjs`, `tests/through-streets.test.cjs`, `docs/HANDOFF.md`. The whole suite: 851 tests pass. No Worker change, no sound change, no vehicle numbers moved.
+- **Status:** PR #PRNUM (branch `perf/round-2`), not merged yet.
 
 ### 2026-12-04 · Where the big run of 2 to 4 December ended
 - **What the owner asked (3 Dec 2026, night):** an optional fps display; then the six performance steps of issue #242; then, added during the run and before anything else, the sound fix of issue #244; the map built out to the three places circled in red on the owner's map picture, plus the fill of the fjord (Fornebu, Snarøya, Bygdøy); a face picture for your player; then all of the owner's "50 new ideas".
