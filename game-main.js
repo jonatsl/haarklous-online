@@ -246,6 +246,9 @@
     pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, eat: s => {drunk = Math.max(0, drunk - s);},
     onSolids: (k, l, on) => world.west && world.west.onSolids ? world.west.onSolids(k, l, on) : iceSolids(l, on), onFloors: (k, l, on) => world.west && world.west.onFloors ? world.west.onFloors(k, l, on) : iceFloors(k, l, on),
     onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'museum';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}}) : null;
+  // IKEA Furuset (issue #313, idea 41, game-ikea.js): the real store at Strømsveien 303 in the east map; walk in, buy furniture at the tills.
+  const ikea = window.GameIkea && window.IkeaStore && window.IKEA_FURUSET ? window.GameIkea.create({T, lib, world, scene, notice: (t, s) => notice(t, s), player: () => player, furnish: () => furnish, kr: v => KR(v), sfx: n => audio.sfx(n),
+    onSolids: (k, l, on) => world.west && world.west.onSolids ? world.west.onSolids(k, l, on) : iceSolids(l, on), onFloors: (k, l, on) => world.west && world.west.onFloors ? world.west.onFloors(k, l, on) : iceFloors(k, l, on)}) : null;
   // Ground: the building site's soil (it changes as the machines dig), the paved paintball yard, the terrain elsewhere.
   const siteField = SITE_DATA && window.GameSite ? window.GameSite.fieldFor(SITE_DATA, world) : null;
   const pbCtx = {};// filled in below, once the player, camera and lobby exist
@@ -822,7 +825,7 @@
     {x: OKSEN_AT.x, s: OKSEN_AT.s, color: '#3a4436', label: 'Torshovoksen', glyph: '◉'},
     ...gyms.map(g => ({x: g.local.x, s: g.local.s, color: '#c4161c', label: g.name, glyph: '🧗'})),
     {...world.toLocal(AIR.jump.x, AIR.jump.z), color: '#c8322c', label: 'Skydiving (jump plane)', glyph: '🪂'},
-    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(ice ? ice.poi : []), ...(water ? water.poi : []), ...(museums ? museums.poi() : []), ...(route ? route.poi() : []),
+    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(ice ? ice.poi : []), ...(water ? water.poi : []), ...(museums ? museums.poi() : []), ...(ikea ? ikea.poi() : []), ...(route ? route.poi() : []),
     ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
     ...(courts ? courts.poi() : []), ...(pubGames ? pubGames.poi() : []), ...(pets ? pets.poi() : []),// the dog parks (issue #260)// ball courts, pub games (issue #256)
@@ -932,7 +935,7 @@
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const wn = winter ? winter.prompt(player) : null;if (wn) return wn;}{const hb = harbour ? harbour.prompt(player) : null;if (hb) return hb;}{const wa = water ? water.prompt(player) : null;if (wa) return wa;}{const mu = museums ? museums.prompt(player) : null;if (mu) return mu;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}for (const m of street) {const sp = m.prompt(player);if (sp) return sp;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const wn = winter ? winter.prompt(player) : null;if (wn) return wn;}{const hb = harbour ? harbour.prompt(player) : null;if (hb) return hb;}{const wa = water ? water.prompt(player) : null;if (wa) return wa;}{const mu = museums ? museums.prompt(player) : null;if (mu) return mu;}{const ik = ikea ? ikea.prompt(player) : null;if (ik) return ik;}/* IKEA Furuset's tills and price tags (issue #313) */{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}for (const m of street) {const sp = m.prompt(player);if (sp) return sp;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -2060,7 +2063,7 @@
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (furnish) furnish.tick(dt);if (garage) garage.tick(dt, camera);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (museums) museums.update(camera, dt);if (city) city.update(dt, camera);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);if (harbour) harbour.update(camera, dt, player);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);for (const m of street) m.update(dt, camera);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (furnish) furnish.tick(dt);if (garage) garage.tick(dt, camera);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (museums) museums.update(camera, dt);if (ikea) ikea.update(camera, dt);if (city) city.update(dt, camera);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);if (harbour) harbour.update(camera, dt, player);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);for (const m of street) m.update(dt, camera);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -3599,7 +3602,7 @@
   if (window.GameFurnish && homes) {
     furnish = window.GameFurnish.create({T, homes, xf, store: localStorage, notice, menu: lic.menu, pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, earn, money: () => wallet.money, kr: v => KR(v), sfx: n => audio.sfx(n),
       mine: () => account.user && homeReg.known === homeReg.uid ? homeReg.mine : (account.user ? undefined : null), owned: id => !!homeReg.owners[id], player: () => player, sit: sitDown, sitTaken: id => mp.sitTaken(id),
-      lobby: () => mp ? [...mp.remotes.values()] : [], solids: setModSolids, waypoint: w => {if (w) wpTo(w);}, places: () => places ? places.places() : []});
+      lobby: () => mp ? [...mp.remotes.values()] : [], solids: setModSolids, waypoint: w => {if (w) wpTo(w);}, places: () => places ? places.places() : [], ikea: () => ikea ? ikea.where() : null});
     if (furnish && places) for (const p of places.places()) if (p.kind === 'brukt') p.prompt = furnish.placePrompt;
   }
   if (window.GameGarage) {
@@ -3610,7 +3613,7 @@
       far: v => Math.hypot(v.x - player.x, v.z - player.z) > 60 && !remoteNear(v.x, v.z, 40), solids: setModSolids});
   }
   if (meet && garage) meet.onTune = (i, t) => garage.onTune(i, t);
-  Object.assign(window.haarklousGame, {furnish, garage, setModSolids});
+  Object.assign(window.haarklousGame, {furnish, garage, setModSolids, ikea});
   Object.assign(window.haarklousGame, {pets, fitGym});Object.defineProperty(window.haarklousGame, 'fitFx', {get: () => fitFx});
   Object.assign(window.haarklousGame, {face});// face pictures (issue #246)
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});

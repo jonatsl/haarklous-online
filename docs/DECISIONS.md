@@ -8,7 +8,8 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet): nothing right now.
+In pull requests (not merged yet):
+- IKEA Furuset, a real store you can drive to, walk into and buy furniture in (issue #313, idea 41, PR #314): the blue box at Strømsveien 303 with its yellow sign, a showroom with all 20 pieces in five room sets, and four tills; you pay the IKEA price and carry it home (no delivery fee); the phone's IKEA order still costs 199 kr for delivery.
 
 On `main`:
 - Never stuck inside a building when put down on a slope, and Kon-Tiki's doorway closed (issue #309, PR #311, merged): put down by the game (a teleport, getting out of a car) where a building stands, you are moved out onto the street even on a slope; the doorway has a threshold and sides.
@@ -154,6 +155,38 @@ On `main`:
 Live site: runs `main` (commit 2c73e62, build hash b87a26ad0536c1f5, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · IKEA Furuset: a real store you can drive to, walk into and buy furniture in (issue #313, idea 41)
+- **Why:** the owner's idea 41 says "buy furniture at IKEA Furuset or a second-hand shop". The completion check found no IKEA store to walk into: IKEA was only a phone order, and that order had not been run.
+- **Where the map ended:** IKEA Furuset is **inside** the map. It is in the east region, tile 211 (x 4704..5504, s 0..800), and the building ends 109 m before the tile's east edge. The note in #259 ("outside the map") was wrong. No map part was added. The roads were already there: Strømsveien and the car park's service lanes, 2.3 km by road from Strømsveien at x 4000 (a Node test checks this on the tiles' street graph).
+- **What is new:**
+  - The real building, from OpenStreetMap way 25008786: building=retail, blue. It has its main entrance (node 13416479245, on the north wall to the car park) and three car parks. `tools/make-ikea.cjs` writes `ikea-data.js` (1.5 KB) from one Overpass download, kept in `assets/osm/ikea-osm-2026-12-04.json.gz`.
+  - The tile's own building is left out (`WEST.removed`), and `game-ikea.js` draws the store:
+    - the blue walls with the yellow band;
+    - the IKEA sign on three walls;
+    - the yellow canopy, the glass and the doorway at the real entrance, with a ramp up from the car park;
+    - the tall sign by the way in;
+    - inside, one hall of 52 × 30 m: a welcome sign, the self-serve racks with flat-pack cartons, four tills with two people in yellow, and five room sets along the back wall (Stue, Spisestue, Soverom, Kontor, Hobbyrom, each with a back wall in its own colour). All 20 pieces stand in their new (IKEA) look, each with a price tag.
+  - □ at a till opens the list of all 20 pieces at the IKEA price. □ at a price tag opens that one piece. You carry it home, so there is no delivery fee. The piece goes into the boxes by your flat's door, the same as a second-hand piece, and you place it the same way.
+  - The phone's IKEA order is unchanged: 199 kr delivery, and it arrives in about a minute.
+  - The phone's My flat app has a new row, "IKEA Furuset, Strømsveien 303", that sets the waypoint.
+  - The big map has a marker and a legend line.
+- **Decisions:**
+  - The tills are always open. The real opening hours are shown on the sign over the door.
+  - No new save key, no new controls (□ is the usual action), and no vehicle numbers moved.
+  - The building is built when its map tile is built near you. The things inside are built within 170 m and freed beyond 240 m.
+- **Checks:**
+  - `tests/ikea.test.cjs` (9 tests): the store is the real one; it stands inside the east map with ground under it; the tile's one building there is the store; you can drive there on the street graph; the tall sign stands clear of the streets; the showroom layout (every piece has a tag, nothing overlaps, everything is inside its set); a walk from the door to every till and tag; the walls with the door gap; prices and buying.
+  - In the browser, with a simulated DualShock 4 and a local server (test player Kari):
+    - Kari bought a flat (Dronning Eufemias gate 34, H1801). The phone's IKEA Furuset row set the waypoint.
+    - A car was put on Strømsveien 466 m by road before the car park. It was driven there with R2, L2 and the stick only (483 m in 138 s, at most 12.5 m off the line of the road), stopped in front of the door, and □ got the player out.
+    - The player walked in with the stick. At till 1, □ showed the list, the D-pad chose the armchair and ✕ bought it: 30,900 → 28,410 kr (2,490 kr, no fee), and the boxes went from 0 to 1.
+    - The phone's IKEA order for a floor lamp: 28,410 → 27,612 kr (599 + 199 kr). It arrived in the boxes after about 60 s.
+    - Both pieces were placed in the flat. After a reload of the page, both were still placed, and the online state for others (`st.fu`) carried them.
+  - Draw calls: the store adds 14 draw calls in the hall (87 with it and 73 without, in the same view; fewer triangles with it, because the walls hide the city). From Strømsveien: 136 calls and 328k triangles. Where the game starts, the store is not built.
+  - The game file grows by 44 KB (21,128 KB).
+- **Where:** `ikea.js` (new, pure), `ikea-data.js` (new, generated), `game-ikea.js` (new), `tools/make-ikea.cjs` (new), `assets/osm/ikea-osm-2026-12-04.json.gz` (new), `tests/ikea.test.cjs` (new), `furnish.js` (`cost`, `bought`), `game-furnish.js` (`openIkea`, buy and carry home, the My flat row), `game-main.js` and `index.html` (wiring).
+- **Status:** PR #314 (Closes #313), not merged yet.
 
 ### 2026-12-04 · Never stuck inside a building when put down on a slope; Kon-Tiki's doorway closed (issue #309)
 - **What the tester found:** put down 8 m or 10 m in front of the graffiti wall by Blå, you could not move at all, and nothing seemed to be there. And at Kon-Tiki's door, jagged green ground showed at the bottom of the opening.
