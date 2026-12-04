@@ -478,7 +478,7 @@
       }
       if (gym.run.started && gym.run.t > 150) {gym = null;hud.hidden = true;ctx.notice('Gymkhana: too long, try again.', 3);return;}
       gym.lastT = (gym.lastT || 0) - dt;const best = saved.gym.best;
-      hud.innerHTML = `🔺 Gymkhana · ${gym.run.started ? `<b>${gym.run.time.toFixed(2)} s</b>` : 'drive through the start gate'} · ${gym.run.back ? 'stop in the yellow box' : `slalom ${Math.min(gym.run.next + 1, F.GYM.slalom.length)} / ${F.GYM.slalom.length} (1st cone on its right), then round the far cone`}` +
+      hud.innerHTML = `🔺 Gymkhana · ${gym.run.started ? `<b>${gym.run.time.toFixed(2)} s</b>` : 'through the gate'} · ${gym.run.back ? 'stop in the yellow box' : `slalom ${Math.min(gym.run.next + 1, F.GYM.slalom.length)} / ${F.GYM.slalom.length}, then the far cone`}` +
         (best ? ` · best ${(best / 100).toFixed(2)}` : '') + (gym.lastT > 0 ? ` · <span style="color:#ff7070">${gym.last}</span>` : '');
       hud.hidden = false;
     }

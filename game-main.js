@@ -1173,7 +1173,7 @@
     if (window.GameRaces && window.StreetRaces && window.RACES) races = window.GameRaces.create({T, scene, toWorld, toLocal: world.toLocal, heightAt, audio, store: localStorage, notice, earn, markBadge, map, player: () => player, lobby});
     const tuning = window.CarTuning && fleet ? window.CarTuning.create({T, fleet}) : null;
     if (window.GameFornebu && window.FornebuSport) fornebu = window.GameFornebu.create({T, lib, scene, toWorld, toLocal: world.toLocal, terrain: world.heightWorld, audio, store: localStorage, notice, earn, markBadge, player: () => player, lobby,
-      now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), onSolids: (k, l, on) => world.west ? world.west.onSolids(k, l, on) : iceSolids(l, on), onFloors: (k, l, on) => iceFloors(k, l, on)});// issue #250
+      now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), onSolids: (k, l, on) => world.west ? world.west.onSolids(k, l, on) : iceSolids(l, on), onFloors: (k, l, on) => world.west && world.west.onFloors ? world.west.onFloors(k, l, on) : iceFloors(k, l, on)});// issue #250 (floors in the walking and the vehicle worlds: a car needs a floor under it where the strip or a ramp is over the ground)
     if (tuning && window.GameCarMeet) meet = window.GameCarMeet.create({T, lib, scene, toWorld, toLocal: world.toLocal, heightAt, audio, store: localStorage, notice, earn, markBadge, menu: lic.menu, tuning, fleet, vehicles, lobby, player: () => player,
       pay: kr => {if (!wallet.pay(kr)) return false;walletT = 6;return true;}, onSolids: iceSolids});
   }
