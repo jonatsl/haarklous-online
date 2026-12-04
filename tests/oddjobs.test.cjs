@@ -23,7 +23,8 @@ test('every board is placed, the big screen shows all, every job is on at least 
   assert.deepEqual([...placed].sort(), Object.keys(OJ.BOARDS).sort());
   for (const b of DATA.boards) assert.ok(['poster', 'column', 'board', 'screen'].includes(b[1]), `${b[0]}: kind`);
   const kinds = new Set(DATA.boards.map(b => b[1]));assert.equal(kinds.size, 4, 'posters, columns, park boards and screens');
-  assert.equal(OJ.boardJobs('jernbanetorget').length, 17, 'all fifteen and the two older jobs');
+  assert.equal(OJ.boardJobs('jernbanetorget').length, 20, 'all fifteen, the two older jobs and the three driver jobs (issue #248)');
+  for (const id of ['courier', 'bus', 'tram']) assert.ok(Object.keys(OJ.BOARDS).filter(b => b !== 'jernbanetorget' && OJ.boardJobs(b).includes(id)).length >= 2, `${id} on two boards`);
   for (const j of OJ.JOBS) assert.ok(Object.keys(OJ.BOARDS).filter(b => b !== 'jernbanetorget' && OJ.boardJobs(b).includes(j.id)).length >= 2, `${j.id} on two boards`);
   for (const b of Object.keys(OJ.BOARDS)) for (const id of OJ.boardJobs(b)) assert.ok(OJ.job(id) || OJ.OLD[id], `${b}: ${id}`);
   for (const b of Object.keys(OJ.BOARDS)) if (b !== 'jernbanetorget') assert.ok(OJ.boardJobs(b).length < 9, `${b} shows only some jobs`);
