@@ -20,13 +20,16 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Go up Grefsenkollen, the wooded hill above Storo, for the view over all of Oslo, by day and by night.
 - Jump in Holmenkollbakken, the big ski jump: take the lift up from the ski museum, sit on the start bar and fly. Time the take-off and land in a Telemark for points.
 - Ski down the pistes of Grefsenkleiva, the ski centre on Grefsenkollen, and race the slalom against the clock. The pistes have snow all year.
+- In winter, ride the chairlift at Tryvann and ski its real slopes, or race a toboggan down Korketrekkeren. All year, ski the lit tracks in Nordmarka and try biathlon at Holmenkollen.
 - Skate on real rinks, and on frozen ponds when the real weather is cold enough. Play ice hockey at Frogner stadion, Voldsløkka and Jar, and badminton in Grefsenhallen and Hovseterhallen.
 - Play football and basketball on real pitches and courts, and darts, bowling, shuffleboard and a pub quiz in real pubs, alone or with friends.
+- Play tag, capture the flag or a scavenger hunt with everyone in your lobby (the purple LOBBY GAMES signs), or do the Golden Cat heist together: one cracks the safe, one keeps a lookout, one drives.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
 - Work as a tram or bus driver on a real line, drive a taxi from the rank at Oslo S, or deliver food on a bike or a moped.
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
 - Walk into about 130 real shops, cafés, pubs and churches, at their real addresses in the centre, near home and in the west.
 - Buy new clothes in the clothes shops and get a new haircut, beard or moustache at the barbers. Other players see your look.
+- Get a dog at a pet shop and walk it in the parks, get a tattoo or your nails done, and train in a gym to get stronger and fitter.
 - With an account you can put a picture of your own face on your player (My look → Face picture).
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
 - With the money you earn you can buy a flat: in the stairwells round Haarklous plass or in one of 55 real buildings round the city and in the west (the map shows which are for sale). It is yours alone: nobody else can own it or unlock its door.
