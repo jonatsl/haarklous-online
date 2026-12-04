@@ -136,7 +136,7 @@
     const name = canvasMat(1024, 96, (c, w, h) => {c.fillStyle = '#e9e1cf';c.fillRect(0, 0, w, h);c.fillStyle = '#3a3026';c.font = '600 64px Georgia, Times New Roman, serif';c.textAlign = 'center';c.textBaseline = 'middle';c.fillText('Ø S T B A N E H A L L E N', w / 2, h / 2 + 3);});
     plate(8.5, .8, g0 + 4.7, .25, name.mat, 0xd9d0bc);
     const doors = canvasMat(512, 384, (c, w, h) => {c.fillStyle = '#1d2a30';c.fillRect(0, 0, w, h);c.strokeStyle = '#8c9296';c.lineWidth = 10;for (let k = 0; k < 4; k++) c.strokeRect(10 + k * 123, 10, 115, h - 20);c.fillStyle = 'rgba(255,240,200,.18)';c.fillRect(20, 20, w - 40, h * .35);});
-    plate(5.2, 3.3, g0 + 1.65, .1, doors.mat, 0x3b3f42);
+    if (!API.HALL) plate(5.2, 3.3, g0 + 1.65, .1, doors.mat, 0x3b3f42);// HALL: the real doors into the hall (game-trains.js, issue #254)
     // ---------- The Trafikanten tower: four clock faces near the top, showing the time on this computer ----------
     const tr = TRAFIKANTEN.ring, tc = tr.reduce((a, p) => [a[0] + p[0] / tr.length, a[1] + p[1] / tr.length], [0, 0]);
     const exitDist = (dx, ds) => {let best = 0;for (let i = 0; i < tr.length; i++) {const a = tr[i], b = tr[(i + 1) % tr.length], ex = b[0] - a[0], es = b[1] - a[1], den = dx * es - ds * ex;if (Math.abs(den) < 1e-9) continue;
@@ -268,5 +268,6 @@
     group.updateMatrixWorld(true);
     return {group, obstacles, floors, hitboxes, tick, prompt, poi, people, tiger: {x: t0.x, z: t0.z, top, yaw: tYaw}, get built() {return built;}, get given() {return given;}, build};
   }
-  return {TIGER, SQUARE, STATION, FRONT, TRAFIKANTEN, SEATS, PEOPLE, LINES, prepare, create, along};
+  const API = {TIGER, SQUARE, STATION, FRONT, TRAFIKANTEN, SEATS, PEOPLE, LINES, prepare, create, along, HALL: false};
+  return API;
 });
