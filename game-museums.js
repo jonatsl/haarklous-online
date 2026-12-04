@@ -288,6 +288,11 @@
         if (i === di) {const A = lerp(p, q, (L / 2 - 1.4) / L), B = lerp(p, q, (L / 2 + 1.4) / L), Ai = lerp(pi, qi, (L / 2 - 1.4) / L), Bi = lerp(pi, qi, (L / 2 + 1.4) / L);
           sh.quad(C.kontiOut, [A[0], Y + 3.3, A[1]], [B[0], Y + 3.3, B[1]], [B[0], Y + Hh + .4, B[1]], [A[0], Y + Hh + .4, A[1]]);sh.quad(C.inWall, [Ai[0], Y + 3.3, Ai[1]], [Bi[0], Y + 3.3, Bi[1]], [Bi[0], Y + Hh, Bi[1]], [Ai[0], Y + Hh, Ai[1]]);
           sh.quad(C.kontiOut, [A[0], lo - .3, A[1]], [B[0], lo - .3, B[1]], [B[0], Y - .02, B[1]], [A[0], Y - .02, A[1]]);
+          // the threshold across the wall's thickness (issue #309: the ground's cut edge showed there in 0.5 m pieces)
+          sh.quad(C.kontiOut, [A[0], Y - .02, A[1]], [B[0], Y - .02, B[1]], [Bi[0], Y - .02, Bi[1]], [Ai[0], Y - .02, Ai[1]]);
+          // and the opening's sides and top (the wall is 0.5 m thick: you looked into it)
+          sh.quad(C.kontiOut, [A[0], Y - .02, A[1]], [Ai[0], Y - .02, Ai[1]], [Ai[0], Y + 3.3, Ai[1]], [A[0], Y + 3.3, A[1]]);sh.quad(C.kontiOut, [B[0], Y - .02, B[1]], [Bi[0], Y - .02, Bi[1]], [Bi[0], Y + 3.3, Bi[1]], [B[0], Y + 3.3, B[1]]);
+          sh.quad(C.kontiOut, [A[0], Y + 3.3, A[1]], [B[0], Y + 3.3, B[1]], [Bi[0], Y + 3.3, Bi[1]], [Ai[0], Y + 3.3, Ai[1]]);
           solids.push(wallSolid(F, A[0], A[1], B[0], B[1], .5, Y + 3.3, Y + Hh + 1));}
       }
       const shapeOf = P => new T.Shape(P.map(([a, b]) => new T.Vector2(a, b)));
