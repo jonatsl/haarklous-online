@@ -146,6 +146,269 @@
     return {group, hip, body, headPivot, legs, tail, mouth, setCarry, pose, breed: B, dims: D,
       dispose() {setCarry(null);}};// the geometries and the material are shared (cached per breed and coat)
   }
-  const api = {model, dogGeos};
+  // ---------- Your dog in the game ----------
+  // hooks: player, groundAt(x, z, y), surfaceAt(x, z), indoors(), home() -> {x, y, z} (the street door of 17A), notice(t, s), pay(v),
+  //   money(), kr(v), menu (lic.menu), places(), l1Busy() (L1 is the torch underground), parks (PETS.parks), toWorld(x, s).
+  const AWAY = new Set(['vehicle', 'passenger', 'transit', 'jumpseat', 'skydive', 'kayak']);// the dog waits at home meanwhile
+  function create({T, scene, audio, store = localStorage, hooks = {}}) {
+    const PS = P(), H = hooks;
+    const sfx = (n, g = 1, at) => {if (!audio || !audio.sfx) return;let gain = g;if (at && H.player) {const d = Math.hypot(at.x - H.player.x, at.z - H.player.z);gain *= Math.max(0, 1 - d / 40);if (gain < .03) return;}audio.sfx(n, {gain});};
+    const say = (t, s = 4) => {if (H.notice) H.notice(t, s);};
+    const KR = v => H.kr ? H.kr(v) : `${Math.round(v)} kr`;
+    let saved = PS.newState();
+    const read = () => {let t = null;try {t = store.getItem(PS.KEY);} catch {}saved = PS.load(t);};
+    const write = () => {try {store.setItem(PS.KEY, PS.save(saved));} catch {}};
+    read();
+    const nameOf = d => d ? PS.NAMES[d.name] : '';
+    // The dog parks (pets-data.js): their rings in world x, z.
+    const parks = (H.parks || []).map(([name, cx, cs, ring]) => {const w = [];for (let i = 0; i + 1 < ring.length; i += 2) {const p = H.toWorld(ring[i] / 10, ring[i + 1] / 10);w.push([p.x, p.z]);}const c = H.toWorld(cx, cs);return {name: name || 'Dog park', cx, cs, c, ring: w};});
+    const inRing = (x, z, r) => {let a = false;for (let i = 0, j = r.length - 1; i < r.length; j = i++) {const [xi, zi] = r[i], [xj, zj] = r[j];if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) a = !a;}return a;};
+    const parkAt = (x, z) => parks.find(p => Math.hypot(p.c.x - x, p.c.z - z) < 300 && inRing(x, z, p.ring)) || null;
+
+    // ---------- The dog: its model and where it is ----------
+    const trail = new PS.Trail(.35, 160);
+    const D = {m: null, x: 0, y: 0, z: 0, yaw: 0, speed: 0, phase: 0, ti: 0, mode: 'follow', free: false, freeT: 0, idle: 0, roam: null, sniff: 0, wag: .6, look: 0, home: false, sit: false, zoom: 0, zoomA: 0, bark: 8, carry: null, held: 0};
+    const ballMesh = {ball: null, stick: null};
+    const toy = {kind: 'ball', on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rest: false, t: 0, mesh: null, fetches: 0};
+    function makeDog() {
+      dropDog();const d = saved.dog;if (!d) return;
+      D.m = model(T, d.breed, d.coat);scene.add(D.m.group);D.m.group.visible = false;D.breed = PS.BREEDS[d.breed];
+    }
+    function dropDog() {if (D.m) {scene.remove(D.m.group);D.m.dispose();D.m = null;}}
+    // The lead: a line from your hand to the collar, sagging when slack.
+    const leadGeo = new T.BufferGeometry(), LN = 12;leadGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(LN * 3), 3));
+    const lead = new T.Line(leadGeo, new T.LineBasicMaterial({color: 0xb3261e}));lead.frustumCulled = false;lead.visible = false;scene.add(lead);
+    const V = new T.Vector3(), V2 = new T.Vector3();
+    function placeAt(x, y, z, yaw) {D.x = x;D.y = y;D.z = z;if (yaw !== undefined) D.yaw = yaw;D.speed = 0;trail.clear();D.ti = 0;}
+    function behind(pl, k = 1.4) {const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw);return {x: pl.x - fx * k + fz * .5, z: pl.z - fz * k - fx * .5};}
+    // Toward a point: turn, then run; returns the distance left.
+    function steer(tx, tz, want, dt, run) {
+      const dx = tx - D.x, dz = tz - D.z, d = Math.hypot(dx, dz);
+      const sp = Math.min(run, Math.max(0, (d - want) * 2.4));D.speed += (sp - D.speed) * Math.min(1, dt * (sp > D.speed ? 3 : 6));
+      if (d > .05 && D.speed > .05) {
+        const yaw = Math.atan2(-dx, -dz), turn = PS.angleTo(D.yaw, yaw);D.yaw += turn * Math.min(1, dt * (5 + D.speed));
+        const step = Math.min(d, D.speed * dt) * Math.max(.2, Math.cos(Math.min(1.5, Math.abs(turn))));D.x += -Math.sin(D.yaw) * step;D.z += -Math.cos(D.yaw) * step;
+      }
+      return d;
+    }
+    const ground = (x, z, y) => H.groundAt ? H.groundAt(x, z, y + .6) : y;
+
+    // ---------- Every frame ----------
+    let wasAway = false, homeT = 0, msgT = 0;
+    function tick(dt, {camera, input} = {}) {
+      const pl = H.player;if (!pl || !saved.dog) {lead.visible = false;if (D.m) D.m.group.visible = false;return;}
+      if (!D.m) {makeDog();const b = behind(pl);placeAt(b.x, pl.feet, b.z, pl.yaw);}
+      const B = D.breed, run = B.run, m = pl.mode;
+      // Away (driving, riding, on a tram, in the air, kayaking): the dog runs home and waits there.
+      if (AWAY.has(m)) {
+        if (!D.home) {D.home = true;D.m.group.visible = false;lead.visible = false;toy.on = false;if (toy.mesh) toy.mesh.visible = false;if (!wasAway) say(`${nameOf(saved.dog)} runs home to Haarklous plass 17A and waits for you there.`, 4);}
+        wasAway = true;return;
+      }
+      wasAway = false;
+      if (D.home) {
+        // Back on foot: near home it comes out of the door to you; elsewhere it stays home until you come.
+        const h = H.home ? H.home() : null;homeT -= dt;
+        if (h && Math.hypot(pl.x - h.x, pl.z - h.z) < 45 && m === 'foot') {D.home = false;placeAt(h.x, h.y, h.z);D.mode = 'come';sfx('bark', .8, h);say(`${nameOf(saved.dog)} comes running out of 17A!`, 3);}
+        else {if (homeT <= 0 && input && input.pressed && input.pressed.has('l1') && !(H.l1Busy && H.l1Busy())) {homeT = 1;say(`${nameOf(saved.dog)} is at home (Haarklous plass 17A) – go there to get it.`, 4);}return;}
+      }
+      D.m.group.visible = true;
+      // Lost (a teleport, a lift, a seat far away): it is by you again.
+      const far = Math.hypot(pl.x - D.x, pl.z - D.z);
+      if (far > 45 || Math.abs(pl.feet - D.y) > 8) {const b = behind(pl);placeAt(b.x, pl.feet, b.z, pl.yaw);D.mode = 'follow';toy.on = false;if (toy.mesh) toy.mesh.visible = false;D.m.setCarry(null);D.carry = null;}
+      // Your path (only on foot).
+      if (m === 'foot') {const n0 = trail.length, added = trail.push(pl.x, pl.feet, pl.z);if (added && trail.length === n0) D.ti = Math.max(0, D.ti - 1);else if (added && trail.length === 1 && n0 > 1) D.ti = 0;}
+      // Off the lead on grass and in the dog parks (after a second there), on the lead in the streets and indoors.
+      const park = parkAt(pl.x, pl.z), grass = !(H.indoors && H.indoors()) && (park || (H.surfaceAt && H.surfaceAt(pl.x, pl.z) === 'grass'));
+      D.freeT = Math.max(-1, Math.min(1, D.freeT + (grass ? dt : -dt * 2)));const wasFree = D.free;D.free = D.freeT > .5 ? true : D.freeT < -.3 ? false : D.free;
+      if (wasFree && !D.free) {D.ti = Math.max(0, trail.nearest(D.x, D.z).i);if (D.mode === 'stay') D.mode = 'come';}
+      if (!wasFree && D.free && D.mode === 'follow') say(`${nameOf(saved.dog)} is off the lead · hold L1 and let go: throw the ${toy.kind}`, 3);
+      const moving = Math.hypot(pl.vx || 0, pl.vz || 0) > .3 || (pl.lastX !== undefined && Math.hypot(pl.x - pl.lastX, pl.z - pl.lastZ) > dt * .3);pl.lastX = pl.x;pl.lastZ = pl.z;
+      D.idle = moving ? 0 : D.idle + dt;
+      // Commands: tap L1 sit / come; hold L1 and let go: throw (off the lead).
+      if (input && m === 'foot' && !(H.l1Busy && H.l1Busy())) {
+        const h = !!(input.held && input.held.l1);
+        if (h) D.held += dt;
+        else if (D.held > 0) {
+          if (D.held < .35) {
+            if (D.mode === 'stay' || (D.mode === 'sit')) {D.mode = 'come';sfx('whistle', .5);}
+            else {D.mode = D.free ? 'stay' : 'sit';D.sitAt = {x: pl.x, z: pl.z};say(D.free ? `${nameOf(saved.dog)} sits and stays · tap L1 to call it` : `${nameOf(saved.dog)} sits`, 2);}
+          } else throwToy(Math.min(1, (D.held - .35) / .9), camera, pl);
+          D.held = 0;
+        }
+      }
+      // ---- The toy in the air and on the ground ----
+      if (toy.on) toyTick(dt);
+      // ---- What the dog does ----
+      let tx = D.x, tz = D.z, want = 0, speedCap = run, sit = false, sniff = 0, look = 0;
+      const towardMe = () => {tx = pl.x;tz = pl.z;};
+      if (m !== 'foot') {// you sit, climb, are in a shop's chair, in the gym, at a game: it sits and waits where it is
+        sit = Math.hypot(pl.x - D.x, pl.z - D.z) < 30;if (!sit) {towardMe();want = 2;}
+      } else if (D.mode === 'fetch' && toy.on) {
+        tx = toy.x;tz = toy.z;want = .25;speedCap = run;
+        if (Math.hypot(toy.x - D.x, toy.z - D.z) < .45 && toy.y - ground(toy.x, toy.z, toy.y) < .35) {toy.on = false;toy.mesh.visible = false;D.m.setCarry(toy.kind);D.carry = toy.kind;D.mode = 'return';sfx('pant', .3, D);}
+      } else if (D.mode === 'return') {
+        towardMe();want = .9;speedCap = run * .8;
+        if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.15) {D.m.setCarry(null);D.carry = null;D.mode = 'follow';toy.fetches++;D.wag = 1;sfx('bark', .6, D);
+          if (toy.fetches === 1 || toy.fetches % 10 === 0) say(`${nameOf(saved.dog)} brings the ${toy.kind} back! (${toy.fetches} today) · good dog – □ pats it`, 3);}
+      } else if (D.mode === 'stay' || D.mode === 'sit') {
+        sit = true;if (D.mode === 'sit' && Math.hypot(pl.x - D.x, pl.z - D.z) > 2.2) D.mode = 'follow';
+        if (D.mode === 'stay' && Math.hypot(pl.x - D.x, pl.z - D.z) > 40) D.mode = 'come';
+      } else if (D.mode === 'come') {towardMe();want = 1.2;if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.6) D.mode = 'follow';}
+      else if (D.free) {
+        // Free: close behind you while you walk; when you stand still it sniffs around near you; in a dog park, zoomies now and then.
+        D.zoom -= dt;
+        if (D.zoom > 0) {D.zoomA += dt * 1.25;tx = pl.x + Math.cos(D.zoomA) * 5.5;tz = pl.z + Math.sin(D.zoomA) * 5.5;want = 0;}
+        else if (D.idle > 2.5) {
+          if (park && D.idle > 6 && Math.random() < dt / 14) {D.zoom = 5 + Math.random() * 3;D.zoomA = Math.atan2(D.z - pl.z, D.x - pl.x);sfx('bark', .7, D);}
+          if (!D.roam || Math.hypot(D.roam.x - pl.x, D.roam.z - pl.z) > 7 || D.roam.t <= 0) {const a = Math.random() * 6.283, r = 2 + Math.random() * 4;D.roam = {x: pl.x + Math.cos(a) * r, z: pl.z + Math.sin(a) * r, t: 3 + Math.random() * 4};}
+          D.roam.t -= dt;tx = D.roam.x;tz = D.roam.z;want = .2;speedCap = 1.3;if (Math.hypot(tx - D.x, tz - D.z) < .5) sniff = 1;
+        } else {const b = behind(pl, 1.8);tx = b.x;tz = b.z;want = .3;}
+      }
+      // On the lead (or following in the street): along your path, about 1.3 m behind you.
+      const onPath = m === 'foot' && !D.free && D.mode === 'follow' && trail.length > 1;
+      if (onPath) {
+        D.ti = Math.min(D.ti, trail.length - 1);
+        let q = trail.p[D.ti];while (D.ti < trail.length - 1 && Math.hypot(q.x - D.x, q.z - D.z) < .3) q = trail.p[++D.ti];
+        const left = Math.hypot(q.x - D.x, q.z - D.z) + trail.from(D.ti) + Math.hypot(pl.x - trail.p[trail.length - 1].x, pl.z - trail.p[trail.length - 1].z), keep = 1.3;
+        const sp = Math.min(run, Math.max(0, (left - keep) * 2.6));D.speed += (sp - D.speed) * Math.min(1, dt * (sp > D.speed ? 3 : 6));
+        if (D.speed > .05 && left > keep) {const step = D.speed * dt, dx = q.x - D.x, dz = q.z - D.z, dd = Math.hypot(dx, dz) || 1;
+          const yaw = Math.atan2(-dx, -dz);D.yaw += PS.angleTo(D.yaw, yaw) * Math.min(1, dt * 8);D.x += dx / dd * Math.min(dd, step);D.z += dz / dd * Math.min(dd, step);D.y += (q.y - D.y) * Math.min(1, dt * 8);}
+        else look = PS.angleTo(D.yaw, Math.atan2(-(pl.x - D.x), -(pl.z - D.z)));
+      } else if (!sit) {
+        const d = steer(tx, tz, want, dt, speedCap);if (d <= want + .05) look = PS.angleTo(D.yaw, Math.atan2(-(pl.x - D.x), -(pl.z - D.z)));
+        D.y += (ground(D.x, D.z, D.y) - D.y) * Math.min(1, dt * 10);
+      } else {D.speed += (0 - D.speed) * Math.min(1, dt * 6);look = PS.angleTo(D.yaw, Math.atan2(-(pl.x - D.x), -(pl.z - D.z)));if (Math.abs(look) > 1.2) {D.yaw += look * Math.min(1, dt * 2);look *= .6;}}
+      // Indoors and on stairs the path's own height; outside the ground (a dog never sinks below it).
+      if (!onPath) {const g = ground(D.x, D.z, D.y);if (D.y < g) D.y = g;}
+      // A bark now and then (more in a dog park), panting after running.
+      D.bark -= dt;if (D.bark <= 0) {D.bark = (park ? 9 : 25) + Math.random() * 30;if (!sit || Math.random() < .3) sfx('bark', .45, D);}
+      D.wag = Math.max(.35, D.wag - dt * .1);
+      // ---- The pose ----
+      const gait = sit ? 'stand' : PS.gaitOf(D.speed, B), G = PS.GAITS[gait];
+      if (G) D.phase = (D.phase + D.speed * dt / (G.stride * B.H / .56)) % 1;
+      D.m.group.position.set(D.x, D.y, D.z);D.m.group.rotation.set(0, D.yaw, 0);
+      D.m.pose({gait, phase: D.phase, sit, look: Math.max(-.9, Math.min(.9, look)), lookUp: sit ? .15 : 0, wag: D.mode === 'fetch' || D.mode === 'return' ? 1 : D.wag, dt, sniff: sniff ? Math.min(1, (D.sniffK = (D.sniffK || 0) + dt * 2)) : (D.sniffK = 0), pull: 0});
+      if (sniff && Math.random() < dt / 2.5) sfx('sniff', .25, D);
+      // ---- The lead ----
+      const leadOn = m === 'foot' && !D.free && D.mode !== 'stay' && Math.hypot(pl.x - D.x, pl.z - D.z) < 4;
+      lead.visible = leadOn;
+      if (leadOn) {
+        const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), hx = pl.x + fx * .25 + fz * .22, hz = pl.z + fz * .25 - fx * .22, hy = pl.feet + .92;
+        D.m.headPivot.localToWorld(V.set(0, D.dims.nk * .2, -D.dims.nk * .2));
+        const len = Math.hypot(V.x - hx, V.y - hy, V.z - hz), sag = Math.max(0, 1.9 - len) * .35, a = leadGeo.attributes.position;
+        for (let i = 0; i < LN; i++) {const t = i / (LN - 1);a.setXYZ(i, hx + (V.x - hx) * t, hy + (V.y - hy) * t - Math.sin(t * PI) * sag, hz + (V.z - hz) * t);}
+        a.needsUpdate = true;
+      }
+    }
+    function throwToy(power, camera, pl) {
+      if (!D.free) {say(`Throw where ${nameOf(saved.dog)} can run free: on grass, in a park or a dog park.`, 3);return;}
+      if (D.carry || D.mode === 'fetch') return;
+      if (!toy.mesh) {const K = kitFor(T);ballMesh.ball = new T.Mesh(K.ballGeo, K.ball);ballMesh.stick = new T.Mesh(K.stickGeo, K.stick);for (const k in ballMesh) {ballMesh[k].castShadow = true;ballMesh[k].visible = false;scene.add(ballMesh[k]);}}
+      toy.kind = H.greenery && H.greenery(pl.x, pl.z) > .35 && Math.random() < .5 ? 'stick' : 'ball';for (const k in ballMesh) ballMesh[k].visible = false;toy.mesh = ballMesh[toy.kind];
+      const dir = camera ? camera.getWorldDirection(V2) : V2.set(-Math.sin(pl.yaw), 0, -Math.cos(pl.yaw));
+      const sp = 7 + 10 * power;toy.x = pl.x + dir.x * .4;toy.z = pl.z + dir.z * .4;toy.y = pl.feet + 1.5;toy.vx = dir.x * sp;toy.vz = dir.z * sp;toy.vy = Math.max(dir.y, -.1) * sp + 3.5;toy.on = true;toy.rest = false;toy.t = 0;
+      toy.mesh.visible = true;D.mode = 'fetch';D.sit = false;sfx('whistle', .25);
+    }
+    function toyTick(dt) {
+      toy.t += dt;const r = toy.kind === 'ball' ? .033 : .02;
+      if (!toy.rest) {
+        toy.vy -= 9.8 * dt;toy.x += toy.vx * dt;toy.y += toy.vy * dt;toy.z += toy.vz * dt;
+        const g = ground(toy.x, toy.z, toy.y);
+        if (toy.y < g + r) {toy.y = g + r;const bounce = toy.kind === 'ball' ? .45 : .15;if (Math.abs(toy.vy) > 1) sfx('click', .15, toy);toy.vy = -toy.vy * bounce;const f = toy.kind === 'ball' ? Math.exp(-dt * 1.2) * .9 : .6;toy.vx *= f;toy.vz *= f;}
+        if (toy.y <= g + r + .01 && Math.hypot(toy.vx, toy.vz) < .25 && Math.abs(toy.vy) < .6) toy.rest = true;
+        if (toy.t > 8) toy.rest = true;
+      }
+      toy.mesh.position.set(toy.x, toy.y, toy.z);if (toy.kind === 'stick' && !toy.rest) toy.mesh.rotation.y += dt * 9;
+    }
+
+    // ---------- Patting it, the pet shops ----------
+    function prompt(player) {
+      if (!saved.dog || D.home || !D.m || player.mode !== 'foot') return null;
+      const d = Math.hypot(player.x - D.x, player.z - D.z);if (d > 1.6) return null;
+      if (Math.abs(PS.angleTo(player.yaw, Math.atan2(-(D.x - player.x), -(D.z - player.z)))) > .6 || (player.lookPitch || 0) > .2) return null;// you look at it (down a little)
+      return {text: `□ Pat ${nameOf(saved.dog)}`, act: () => {D.wag = 1;D.mode = D.mode === 'stay' ? 'stay' : 'sit';D.sitAt = {x: player.x, z: player.z};sfx('pant', .4, D);
+        say([`${nameOf(saved.dog)} wags its tail.`, `${nameOf(saved.dog)} leans against your leg.`, `${nameOf(saved.dog)} licks your hand.`][Math.floor(Math.random() * 3)], 2);}};
+    }
+    // In a pet shop: buy a dog at the counter (breed, coat, name); puppies of each breed play in the pen.
+    const shop = {pick: null};
+    function placePrompt(player, place, {a, b}) {
+      if (player.mode !== 'foot' || place.kind !== 'pets') return null;
+      const cu = place.lay.counter.customer;if (Math.hypot(a - cu.a, b - cu.b) > 1.3) {const pen = place.lay.extras.pen;if (pen && a > pen.a0 - .8 && a < pen.a1 + .8 && b > pen.b0 - .8 && b < pen.b1 + .8) return {text: '□ Look at the puppies', act: () => place.say('Er de ikke søte?', 'The puppies: a Labrador, a Border collie, a Dachshund and a Norwegian elkhound – ask at the counter.')};return null;}
+      if (saved.dog) return {text: `□ Talk to the shop · ${nameOf(saved.dog)} is your dog`, act: () => place.say(`Hei! Og hei, ${nameOf(saved.dog)}!`, `"Take ${nameOf(saved.dog)} to the dog parks (🐾 on the map) – it can run free there."`)};
+      return {text: '□ Get a dog · four breeds', act: () => openShop(place)};
+    }
+    function openShop(place) {
+      if (!H.menu) return;
+      if (!place.open()) {sfx('locked', 1);place.say('Beklager, vi har stengt nå.', `${place.name} is closed now (${place.hoursText || ''}).`);return;}
+      shop.pick = {step: 'breed', breed: 0, coat: 0, name: 0};const s = shop.pick;
+      const title = () => `🐕 ${place.name} · ${KR(H.money ? H.money() : 0)}`;
+      H.menu.show({title, note: () => s.step === 'breed' ? 'A dog of your own: it walks with you, sits, fetches and waits at home while you drive' : s.step === 'coat' ? `${PS.BREEDS[s.breed].name}: which colour?` : s.step === 'name' ? 'And its name?' : 'Ready?',
+        items: () => {
+          if (s.step === 'breed') return PS.BREEDS.map((B, i) => ({label: `${B.name} · ${KR(PS.PRICE[B.id])}`, sub: B.id === 'dachs' ? 'small and brave, short legs' : B.id === 'collie' ? 'fast and clever' : B.id === 'lab' ? 'friendly, loves to fetch' : 'Norway\'s own hunting dog', keep: true, act: () => {s.breed = i;s.step = B.coats.length > 1 ? 'coat' : 'name';H.menu.sel = 0;}})).concat([{label: 'Close', act: () => {}}]);
+          if (s.step === 'coat') return PS.BREEDS[s.breed].coats.map((c, i) => ({label: c[0].charAt(0).toUpperCase() + c[0].slice(1), keep: true, act: () => {s.coat = i;s.step = 'name';H.menu.sel = 0;}})).concat([{label: 'Back', keep: true, act: () => {s.step = 'breed';H.menu.sel = 0;}}]);
+          if (s.step === 'name') return PS.NAMES.map((n, i) => ({label: n, keep: true, act: () => {s.name = i;s.step = 'buy';H.menu.sel = 0;}}));
+          const B = PS.BREEDS[s.breed], price = PS.PRICE[B.id];
+          return [{label: `Take ${PS.NAMES[s.name]} home · ${KR(price)}`, sub: `${B.name}, ${B.coats[s.coat][0]}`, act: () => buy(place, s, price)}, {label: 'Back', keep: true, act: () => {s.step = 'breed';H.menu.sel = 0;}}, {label: 'Close', act: () => {}}];
+        }});
+    }
+    function buy(place, s, price) {
+      if (saved.dog) return;
+      if (!H.pay || !H.pay(price)) {sfx('locked', 1);say(`Not enough money: a ${PS.BREEDS[s.breed].name.toLowerCase()} costs ${KR(price)}.`, 4);return;}
+      give(s.breed, s.coat, s.name);sfx('register');place.say('Lykke til – han er så glad allerede!', `${PS.NAMES[s.name]} is your dog! It follows you · tap L1: sit / come · on grass and in dog parks (🐾) it runs free: hold L1 and let go to throw · □ pats it · it waits at home (17A) while you drive.`);
+    }
+    function give(breed, coat, name) {
+      saved.dog = PS.validDog({breed, coat, name, since: Date.now()});write();makeDog();const pl = H.player;if (pl) {const b = behind(pl, 1);placeAt(b.x, pl.feet, b.z, pl.yaw);}D.home = false;D.mode = 'come';
+    }
+    // The puppies in the pen of the pet shop you are in (made when you are inside, gone when you leave).
+    const pups = {place: null, list: []};
+    function pupTick(dt) {
+      const list = H.places ? H.places() : [];let p = pups.place && pups.place.inside ? pups.place : null;
+      if (!p) for (const q of list) if (q.kind === 'pets' && q.inside) {p = q;break;}
+      if (p !== pups.place) {
+        for (const u of pups.list) {scene.remove(u.wrap);u.m.dispose();}pups.list = [];pups.place = p;
+        const pen = p && p.lay.extras.pen;
+        if (pen) PS.BREEDS.forEach((B, i) => {const m = model(T, i, 0, {shadow: false}), wrap = new T.Group();wrap.add(m.group);wrap.scale.setScalar(.55);scene.add(wrap);
+          const a = pen.a0 + (pen.a1 - pen.a0) * (.2 + .6 * ((i % 2) + .5) / 2), b = pen.b0 + (pen.b1 - pen.b0) * (i < 2 ? .3 : .7), [x, y, z] = p.F.W3(a, b, 0);wrap.position.set(x, y, z);wrap.rotation.y = i * 1.7;
+          pups.list.push({m, wrap, t: i * 1.3, a, b});});
+      }
+      for (const u of pups.list) {u.t += dt;const play = Math.sin(u.t * .7) > .3;u.m.pose({gait: play ? 'trot' : 'stand', phase: (u.t * 2.2) % 1, sit: !play && Math.sin(u.t * .3) > 0, wag: .9, dt, look: Math.sin(u.t) * .5});if (play) u.wrap.rotation.y += dt * 1.6;}
+    }
+
+    // ---------- Online: your dog in st.pet, other players' dogs ----------
+    function netState() {
+      if (!saved.dog || !D.m) return null;
+      return PS.netPack({...saved.dog, x: D.x, z: D.z, yaw: D.yaw, act: D.home ? 'home' : D.carry ? 'carry' : (D.mode === 'stay' || D.mode === 'sit') ? 'sit' : 'move'});
+    }
+    const remote = new Map();// player id -> {m, key, x, y, z, yaw, speed, phase}
+    function remoteTick(r, st, dt) {
+      const d = PS.netRead(st && st.pet);let R = remote.get(r.id);
+      if (!d || d.act === 'home') {if (R) R.m.group.visible = false;return;}
+      const key = d.breed + ':' + d.coat;
+      if (!R || R.key !== key) {if (R) {scene.remove(R.m.group);R.m.dispose();}R = {m: model(T, d.breed, d.coat), key, x: d.x, z: d.z, y: r.pos.y, yaw: d.yaw, speed: 0, phase: 0};scene.add(R.m.group);remote.set(r.id, R);}
+      if (Math.hypot(d.x - R.x, d.z - R.z) > 20) {R.x = d.x;R.z = d.z;}
+      const k = 1 - Math.exp(-dt * 6), ox = R.x, oz = R.z;R.x += (d.x - R.x) * k;R.z += (d.z - R.z) * k;R.yaw += PS.angleTo(R.yaw, d.yaw) * k;
+      R.speed += ((dt > 0 ? Math.hypot(R.x - ox, R.z - oz) / dt : 0) - R.speed) * Math.min(1, dt * 5);
+      const near = Math.hypot(R.x - r.pos.x, R.z - r.pos.z) < 4, gy = near ? r.pos.y : ground(R.x, R.z, r.pos.y);R.y += (gy - R.y) * Math.min(1, dt * 8);
+      const B = PS.BREEDS[d.breed], gait = d.act === 'sit' ? 'stand' : PS.gaitOf(R.speed, B), G = PS.GAITS[gait];if (G) R.phase = (R.phase + R.speed * dt / (G.stride * B.H / .56)) % 1;
+      R.m.group.visible = r.av.group.visible !== false;R.m.group.position.set(R.x, R.y, R.z);R.m.group.rotation.set(0, R.yaw, 0);
+      if ((d.act === 'carry') !== !!R.carry) {R.carry = d.act === 'carry';R.m.setCarry(R.carry ? 'ball' : null);}
+      R.m.pose({gait, phase: R.phase, sit: d.act === 'sit', wag: .6, dt});
+    }
+    function drop(id) {const R = remote.get(id);if (R) {scene.remove(R.m.group);R.m.dispose();remote.delete(id);}}
+
+    // ---------- The map: the dog parks ----------
+    const legend = () => {
+      const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.pets-legend')) return;
+      const s = document.createElement('span');s.className = 'pets-legend';s.innerHTML = '<i class="lg" style="background:#6d8b2f"></i>Dog park (🐾): your dog runs free and fetches · pet shops 🐕, tattoo 🖋, nails 💅, gyms 🏋';
+      box.insertBefore(s, box.querySelector('small'));
+    };
+    const poi = () => {legend();return parks.map(p => ({x: p.cx, s: p.cs, color: '#6d8b2f', label: `${p.name} · dog park`, glyph: '🐾', zoomLabel: 2.5}));};
+    function reload() {const had = saved.dog && JSON.stringify(saved.dog);read();if ((saved.dog && JSON.stringify(saved.dog)) !== had) {dropDog();if (saved.dog) {makeDog();const pl = H.player;if (pl) {const b = behind(pl);placeAt(b.x, pl.feet, b.z, pl.yaw);}}}}
+    if (typeof window !== 'undefined') window.addEventListener('haarklous-progress', reload);
+    return {tick(dt, ctx) {tick(dt, ctx);pupTick(dt);}, prompt, placePrompt, netState, remoteTick, drop, poi, reload, give, parks, parkAt,
+      get dog() {return saved.dog;}, get D() {return D;}, get toy() {return toy;}, trail,
+      test: {give, clear() {saved.dog = null;write();dropDog();lead.visible = false;}, remote, pups}};
+  }
+  const api = {model, dogGeos, create};
   return api;
 });

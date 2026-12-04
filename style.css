@@ -344,6 +344,11 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
 /* Clothes shops, barbers and the wardrobe (issue #197): the list on the left, your figure in a frame on the right. */
 #lookMenu{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:min(430px,46%);max-height:calc(100% - 120px);overflow:hidden;padding:12px;border-radius:12px;background:#0b0f14e8;border:1px solid #ffffff2a;pointer-events:none;display:flex;flex-direction:column;gap:3px;color:#fff;font-size:14px}
 #lookMenu[hidden],#lookPreview[hidden]{display:none}
+/* The gym's skill games (issue #260): the machine, a meter with its green zone and your marker, the count. */
+#gymPanel{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);width:min(520px,80%);padding:12px 14px;border-radius:12px;background:#0b0f14e8;border:1px solid #ffffff2a;pointer-events:none;display:flex;flex-direction:column;gap:6px;color:#fff;font-size:14px}
+#gymPanel[hidden]{display:none}#gymPanel > b{font-size:16px}#gymPanel > b em{font-style:normal;font-weight:400;opacity:.75;margin-left:8px;font-size:13px}#gymPanel p{margin:0}
+#gymPanel .meter{position:relative;height:18px;border-radius:9px;background:#ffffff1c;overflow:hidden}#gymPanel .zone{position:absolute;top:0;bottom:0;background:#43a047}#gymPanel .mark{position:absolute;top:-2px;bottom:-2px;width:5px;margin-left:-2px;background:#ffd166;border-radius:2px;box-shadow:0 0 6px #000}
+#gymPanel .info{display:flex;justify-content:space-between;gap:10px;opacity:.9}#gymPanel .help{opacity:.75}
 #lookMenu > b{font-size:16px}#lookMenu > b em,#lookMenu .row em{font-style:normal;font-weight:400;opacity:.75;margin-left:8px;font-size:13px}#lookMenu > small{opacity:.75}
 #lookMenu .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}#lookMenu .tabs span{padding:2px 8px;border-radius:10px;background:#ffffff14;font-size:12px}#lookMenu .tabs span.on{background:#ffd166;color:#111;font-weight:700}
 #lookMenu div{padding:5px 10px;border-radius:7px;display:flex;flex-direction:column;gap:3px}#lookMenu div.sel{background:#ffd166;color:#111;font-weight:700}#lookMenu div.sel em{opacity:.85}

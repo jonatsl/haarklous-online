@@ -35,9 +35,10 @@
   // haarklous-slalom-v1 (issue #194): your slalom and giant slalom runs in Grefsenkleiva (the best, the top 10, how many, today's best).
   // haarklous-ice-v1, haarklous-badminton-v1 (issue #227): your shoot-out best, km skated, hockey wins; badminton games and wins per level.
   // haarklous-courts-v1, haarklous-pubgames-v1 (issue #256): football and basketball records; darts, bowling, shuffleboard and quiz bests.
+  // haarklous-fitness-v1, haarklous-pets-v1 (issue #260): your strength and stamina from the gyms (fitness.js); your dog (pets.js).
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -68,6 +69,8 @@
       if (k === 'haarklous-pubgames-v1') {if (num(obj(t).played) > 0) return true;continue;}
       if (k === 'haarklous-oddjobs-v1') {if (Object.keys(plain(obj(t).done)).length) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
+      if (k === 'haarklous-fitness-v1') {if (num(obj(t).sessions) > 0) return true;continue;}// issue #260
+      if (k === 'haarklous-pets-v1') {if (obj(t).dog) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
       if (k === 'haarklous-licences-v1') {const l = obj(t);if (Object.keys(plain(l.have)).length || Object.keys(plain(l.theory)).length) return true;continue;}
       if (k === 'haarklous-route-v1') {const r = obj(t);if (r.best !== null && r.best !== undefined || num(r.runs) > 0) return true;continue;}
@@ -119,6 +122,9 @@
       const x = obj(a), y = obj(b), union = (p, q) => [...new Set([...(Array.isArray(p) ? p : []), ...(Array.isArray(q) ? q : [])])];
       return JSON.stringify({v: 1, look: x.start || !y.start ? x.look : y.look, own: union(x.own, y.own), start: !!(x.start || y.start)});
     },
+    // Strength and stamina: the higher of each; your dog: the one you got first (fitness.js, pets.js; issue #260).
+    'haarklous-fitness-v1': (a, b) => globalThis.GameFitness ? globalThis.GameFitness.merge(a, b) : a,
+    'haarklous-pets-v1': (a, b) => globalThis.Pets ? globalThis.Pets.merge(a, b) : a,
     // Ski jumping: the longer best jump, the best 10 of both lists, the most jumps, the later day's longest.
     'haarklous-skijump-v1': (a, b) => {
       const x = obj(a), y = obj(b), best = [x.best, y.best].filter(j => j && Number.isFinite(+j.dist)).sort((p, q) => q.dist - p.dist)[0] || null;

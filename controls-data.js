@@ -27,7 +27,7 @@
   const SITUATIONS = {
     foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
@@ -50,7 +50,8 @@
       ['courts', 'Pass the ball the way you face'],
       ['climbing', 'Jump for a far hold · belaying: hold to lower Siri'],
       ['flat', 'On the sofa or a chair: stand up'],
-      ['look', 'Buy, wear what is yours, get the haircut · face picture: do the line (choosing a file needs a click or a tap) · face frame: save the picture'],
+      ['look', 'Buy, wear what is yours, get the haircut, the tattoo or the nails · face picture: do the line (choosing a file needs a click or a tap) · face frame: save the picture'],
+      ['gym', 'Start · when it is done: again'],
       ['menu', 'Choose, answer, take, send · open or close a list · start the game'],
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
@@ -65,12 +66,15 @@
       ['drone', 'Pack the drone away'],
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'], ['courts', 'Quit'], ['pubgames', 'Leave the game'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
-      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair · face frame: cancel'],
+      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s, tattoo or nail chair · face frame: cancel'],
+      ['gym', 'Stop · leave the machine'],
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
+      ['pets', 'Pat your dog (look at it) · in a pet shop at the counter: get a dog'],
+      ['gym', 'At the reception: a day pass · at a treadmill, squat rack or rowing machine: use it'],
       ['board', 'Step off · hold: step off and pick it up'],
       ['camera', 'Open the gallery'],
       ['vehicle', 'Get on / in · get off / out when (nearly) stopped · ride along beside a vehicle someone drives'],
@@ -112,6 +116,7 @@
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
       ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
+      ['pets', 'Tap: your dog sits (off the lead: stays) / comes · hold and let go: throw the ball or stick (off the lead, the longer the farther)'],
       ['site', 'Excavator: left track forward · mobile crane: outriggers down / up'],
       ['drone', 'Angle ↔ acro'],
       ['skydive', 'Canopy: left front riser (diving turn)'],
@@ -132,6 +137,7 @@
     {id: 'l2', glyph: 'L2', name: 'L2', uses: [
       ['oddjobs', 'Air rifle (rat hunt): aim'],
       ['camera', 'Raise the camera or binoculars to your eyes'],
+      ['gym', 'Treadmill: a step (L2 and R2 in turn)'],
       ['vehicle', 'Brake, reverse'],
       ['board', 'Foot brake'],
       ['skijump', 'Out-run: brake'],
@@ -151,6 +157,7 @@
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
       ['foot', 'Hold to run · by the fire: have a beer'],
+      ['gym', 'Treadmill: a step (L2 and R2 in turn) · squats: hold to go down, let go in the green · rowing: press when the marker is in the green'],
       ['camera', 'Take a photo'],
       ['vehicle', 'Throttle, pedal'],
       ['board', 'Push (hold for a steady rhythm)'],
@@ -232,7 +239,7 @@
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['gym', 'Turn the camera a little'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -244,7 +251,7 @@
     Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly'], ['pubgames', 'Quiz: the fourth answer']]},
     Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)'], ['look', 'Face frame: zoom out']]},
     Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)'], ['look', 'Face frame: zoom in']]},
-    KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
+    KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand'], ['pets', 'Tap: your dog sits / comes · hold and let go: throw']]},
     KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive'], ['skijump', 'In the air: lean forward']]},
     KeyE: {label: 'E', pad: 'square'},
     KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['oddjobs', 'Air rifle: reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
@@ -375,6 +382,10 @@
       ['Climbing', 'Look at a hold of a route and □ to start · [[hold L2 + R2 (or L1 + R1)|hold both mouse buttons (or Q + R)]] to grip; let go with one hand, look at the next hold and grip again · left stick moves your body (push up to stand tall) · ✕ jump for a far hold · □ chalk up, on lead: clip the next bolt and the anchor · ○ drop off / take, ○ again to be lowered'],
       ['Belaying Siri', 'With a brattkort, □ when you look at Siri · R2 takes in the rope as she climbs (keep the slack in the green) · L2 is your brake hand – hold it the moment she falls · at the top hold ✕ to lower her · ○ stop'],
       ['Hangboard and Moonwall', 'Hangboard: □, then hold [[L2 + R2|both mouse buttons]] to hang · Moonwall: □ at the control box chooses a problem and lights it up']]},
+    {id: 'pets', title: 'Your dog, gyms, tattoos and nails', items: [
+      ['A dog', 'Pet shops (🐕 on the map: Dyresjappa at Torshov, Dogman and friends): □ at the counter, choose a Labrador, a Border collie, a Dachshund or a Norwegian elkhound, its colour and its name · it follows you on the lead in the streets and runs free on grass and in the dog parks (🐾) · L1 tap: sit / come · hold L1 and let go: throw a ball or a stick, it fetches · □ when you look at it: pat it · it waits at home (17A) while you drive or ride, and comes out when you are back · others in your lobby see your dog'],
+      ['Gyms', 'Real gyms (🏋: EVVO Grünerløkka, Satz Carl Berner, Fitness 25Seven): □ at the reception buys a day pass (129 kr, every gym that day) · □ at a machine: treadmill (L2 and R2 in turn, keep the pace in the green), squats (hold R2 to go down, let go in the green), rowing (R2 when the marker is in the green) · ✕ start, ○ stop · strength and stamina grow slowly (a little a day) and fall back a little after a few days without training · stamina: you run a little faster for a while; strength and stamina: climbing pumps you less; strength: a box slows you less · never slower than before'],
+      ['Tattoos and nails', 'Tattoo studios (🖋) and nail studios (💅) near the barbers: □ sits you in the chair, you see yourself in the mirror · tattoos on the forearms, the hand or the neck (twelve designs, ←→ the ink colour; arm tattoos show with short sleeves; laser removal costs more) · nail polish in many colours · ✕ pays · saved with your look, others see them']]},
     {id: 'magic', title: 'Magic (Sopp-Sigvald)', items: [
       ['Magic', 'The mushroom wizard on the corner by Kniwi Storgata (🍄) teaches four powers, one for each mushroom hunt once enough of Storgata trusts you · R1 casts the chosen power, D-pad ← chooses[[|, keyboard 1–4 casts one directly]] · Svev (levitation): hold to float up to 3 m, let go to sink slowly · Glimt (blink): up to 8 m the way you look · Vindkast (gust): pushes a parked car, motorcycle or e-scooter and scares pigeons · Lyskule (light orb): on / off, lights the dark (the catacombs too) · the bar is your mana; powers work on foot, not in the mission, at paintball, in the timed run or in a vehicle']]},
     {id: 'money', title: 'Jobs, shops and money', items: [
