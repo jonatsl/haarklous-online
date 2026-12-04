@@ -200,7 +200,6 @@
   const nightLights = window.NightLights ? window.NightLights.create({T, world, renderer}) : null;
   // The west's lights (issue #192): a far field for every tile at once, exact windows and lamps for each tile that is built.
   if (nightLights && world.west) world.west.lights = window.WestWorld.attachLights({west: world.west, lights: nightLights, NL: window.NightLights, yAt: world.yLocal});
-  if (nightLights && world.nwView) world.nwView.attachLights(nightLights, window.NightLights);// (the north-west of the Grefsenkollen view, issue #237)
   const light = window.GameLight.director({T, renderer, scene, farScene, sun, sky, sunDir, world, lib, night: nightLights, city: world.city, theta, haze: window.GameWeather.haze,
     setNearFog: d => {nearFog = d;applyNearFog();}, store: window.localStorage, airK: () => 1 - .45 * Math.min(1, Math.max(0, (camera.position.y - world.data.ground - 40) / 260))});
   // Grefsenkollen (issue #189): the spruce forest, the restaurant and its terrace, the viewpoint, the ski slope and its lights.
@@ -508,7 +507,8 @@
     // The west of Oslo's parked vehicles (issue #219, west-parking-data.js): made with the rest, numbered after every older vehicle
     // (below); each place is checked once its west tile is built (its street surface and solids come with the tile).
     const WP = window.WEST_PARKING && world.west && window.WestTiles ? window.WEST_PARKING : null, westIx = WP ? window.WestTiles.index(window.WEST) : null;
-    const extra = WP ? {cars: GP.unpack(WP.cars), small: GP.unpack(WP.small)} : null;
+    // (and the new map regions' after them, issue #245: MAP_PARKING_<REGION>, in the order of MapRegions.NAMES)
+    const extra = WP ? [{cars: GP.unpack(WP.cars), small: GP.unpack(WP.small)}, ...(window.MapRegions ? window.MapRegions.NAMES : []).map(n => window['MAP_PARKING_' + n]).filter(Boolean).map(R => ({cars: GP.unpack(R.cars), small: GP.unpack(R.small)}))] : null;
     const ready = westIx ? (x, z) => {const l = world.toLocal(x, z), k = westIx.at(l.x, l.s);return k < 0 || world.west.level(k) === 2;} : null;
     fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, extra, ready, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
@@ -555,6 +555,9 @@
   // stay; no model until a job uses one. The timetable's own bus or tram is not drawn where a job's stands (transit.skip).
   const drive = window.GameDrivingJobs && window.DrivingJobs && transit && transit.models ? window.GameDrivingJobs.create({T, lib, VH, scene, transit, audio, heightAt, toWorld, toLocal: world.toLocal}) : null;
   if (drive) {for (const v of drive.vehicles) {v.index = vehicles.length;vehicles.push(v);}transit.skip = drive.skip;}
+  // The new map regions' parked vehicles (issue #245): after the driver jobs' pool (12,606 and on), each region's cars, then its
+  // bicycles and mopeds, in the order of MapRegions.NAMES.
+  if (fleet && fleet.regionVehicles) for (const v of fleet.regionVehicles) {v.index = vehicles.length;vehicles.push(v);}
   vehicles.forEach(v => {v.spawn = v.netGet();});
   vehicles.forEach(v => {if (!v.lazy) scene.add(v.group);});// a parked fleet vehicle adds its own when it is built
   vehicles.filter(v => v.kind === 'excavator').forEach(ex => {
@@ -742,7 +745,7 @@
   };})();
   const mapData = !world.west ? mapData0 : Object.defineProperties({...mapData0}, {areas: {get: () => [...mapData0.areas, ...westMap().areas]},
     roads: {get: () => [...mapData0.roads, ...westMap().roads]}, buildings: {get: () => [...mapData0.buildings, ...westMap().buildings]}});
-  const westPoi = world.west ? [...window.WEST.landmarks.map(l => ({x: l.c[0], s: l.c[1], color: '#7b5e2a', label: l.name, glyph: '★'})),
+  const westPoi = world.west ? [...window.WEST.landmarks.filter(l => l.kind !== 'lift').map(l => ({x: l.c[0], s: l.c[1], color: '#7b5e2a', label: l.name, glyph: '★'})),
     ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
