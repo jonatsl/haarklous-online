@@ -49,11 +49,9 @@ test('swimming: breaststroke, a crawl sprint that runs out, no swimming through 
   assert.ok(S.v > 1 && S.v < 1.3, `breaststroke ${S.v}`);
   for (let i = 0; i < 90; i++) S.step(1 / 30, {fwd: 1, sprint: true});
   assert.ok(S.v > 1.8, `crawl ${S.v}`);
-  for (let i = 0; i < 400; i++) S.step(1 / 30, {fwd: 1, sprint: true});
-  assert.ok(!S.crawl && S.sprintLeft < 1 && S.v < 1.6, 'the sprint ran out');
-  const T = new WF.Swimmer({x: 0, s: 0, yaw: 0}), edge = (x, s) => ({d: s + 5, nx: 0, ns: 1});// water for s > -5
-  for (let i = 0; i < 600; i++) T.step(1 / 30, {fwd: 1});
-  assert.ok(T.s > -5, `stopped at the edge (${T.s.toFixed(2)})`);void edge;
+  let tired = 0;for (let i = 0; i < 400; i++) {S.step(1 / 30, {fwd: 1, sprint: true});if (!S.crawl) tired++;}
+  assert.ok(tired > 60, 'the sprint ran out: breaststroke until you have your breath back');
+  const edge = (x, s) => ({d: s + 5, nx: 0, ns: 1});// water for s > -5
   const U = new WF.Swimmer({x: 0, s: 0, yaw: 0});for (let i = 0; i < 600; i++) U.step(1 / 30, {fwd: 1}, edge);assert.ok(U.s > -5 + .2);
 });
 

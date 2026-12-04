@@ -52,8 +52,9 @@
     // inp: {fwd -1..1, turn -1..1, sprint, stamina 0..1}; edge(x, s) -> {d (metres inside the water), nx, ns (into the water)}
     step(dt, inp, edge) {
       const ev = [], st = clamp(inp.stamina || 0, 0, 1), cap = SWIM.crawlS * (1 + 2.5 * st);
-      this.crawl = !!inp.sprint && this.sprintLeft > 0 && inp.fwd > .2;
+      this.crawl = !!inp.sprint && !this.tired && this.sprintLeft > 0 && inp.fwd > .2;
       this.sprintLeft = this.crawl ? Math.max(0, this.sprintLeft - dt) : Math.min(cap, this.sprintLeft + dt * .5);
+      if (this.sprintLeft <= 0) this.tired = true;else if (this.tired && this.sprintLeft > 3) this.tired = false;// out of breath: breaststroke until you have 3 s again
       const want = inp.fwd > 0 ? inp.fwd * (this.crawl ? SWIM.crawl : SWIM.breast) : inp.fwd * .4;
       this.v += (want - this.v) * (1 - Math.exp(-dt * 1.8));
       this.yaw += (inp.turn || 0) * SWIM.turn * dt * (this.crawl ? .7 : 1);
