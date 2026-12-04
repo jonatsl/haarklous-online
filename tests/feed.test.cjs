@@ -1,5 +1,5 @@
 // The feed (issue #184): the server's rules (cloud/src/feed-rules.js beside friends-rules.js, on Node's own SQLite like the
-// Durable Object's) and the game's panel model (game-feed.js).
+// Durable Object's) and the game's side (the feed is the phone's Photos app since issue #247: game-phone.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {DatabaseSync} = require('node:sqlite');
@@ -7,7 +7,7 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 globalThis.window = globalThis;
 const GF = require('../game-friends.js');
-const FD = require('../game-feed.js');
+const FD = require('../game-phone.js');
 const load = f => import(pathToFileURL(path.join(__dirname, '..', 'cloud', 'src', f)).href);
 
 // Kari (k) and Ola (o) are friends; Per (p) is nobody's friend.
@@ -59,11 +59,7 @@ test('likes and deleting', async () => {
   assert.ok(f.remove('k', id).ok);assert.equal(f.list('o').posts.length, 0);assert.equal(f.like('o', id, true).ok, false);
 });
 
-test('the panel: its rows, the time since a post, the size of a posted picture, a post typed with the controller', () => {
-  const R = FD.rows({posts: [{id: 2, mine: true, liked: true, likes: 3}, {id: 1, mine: false, liked: false, likes: 0}], more: true});
-  assert.deepEqual(R.map(r => r.kind), ['new', 'post', 'post', 'more']);
-  assert.deepEqual(R[0].actions.map(a => a.op), ['write', 'album', 'file', 'post']);
-  assert.deepEqual(R[1].actions.map(a => [a.op, a.label]), [['like', '♥ 3'], ['del', 'Delete']]);assert.deepEqual(R[2].actions.map(a => [a.op, a.label]), [['like', '♡']]);
+test('the phone Photos app: the time since a post, the size of a posted picture, a post typed with the controller', () => {
   assert.equal(FD.ago(20e3), 'now');assert.equal(FD.ago(5 * 60e3), '5 min');assert.equal(FD.ago(3 * 3600e3), '3 h');assert.equal(FD.ago(2 * 86400e3), '2 d');assert.equal(FD.ago(30 * 86400e3), null);
   assert.deepEqual(FD.fit(1920, 1080, 960), {w: 960, h: 540});assert.deepEqual(FD.fit(600, 800, 960), {w: 600, h: 800});
   // The on-screen keyboard: a name gets a capital after every space, a post only at its start and after a full stop.

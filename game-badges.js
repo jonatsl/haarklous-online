@@ -76,6 +76,7 @@
     {id: 'tunnel-ducks', icon: '🦆', name: 'Twelve rubber ducks', how: 'Find all twelve rubber ducks hidden in the tunnels under Oslo.', kr: 200, test: f => !!f.records.marks?.['tunnel-ducks']},
     {id: 'moby', icon: '📖', name: 'Call me Ishmael', how: 'Open Moby-Dick at Deichman Grünerløkka.', kr: 50, test: f => !!f.records.marks?.moby},
     {id: 'fire', icon: '🔥', name: 'Keeper of the fire', how: 'Throw a log on the firepit in the park.', kr: 50, test: f => !!f.records.marks?.fire},
+    {id: 'photo-week', icon: '🏆', name: 'Photo of the week', how: 'Win the photo of the week: enter a picture on the phone (Photo of the week) and get the most votes.', kr: 100, test: f => !!f.records.marks?.['photo-week']},
     {id: 'licence', icon: '🪪', name: 'Licensed', how: 'Pass a licence test: a driving licence, a machine or crane certificate, a pilot licence or the drone certificate.', kr: 100, test: f => keys(f.lic && f.lic.have).length > 0},
     {id: 'licences', icon: '🎓', name: 'Every licence', how: `Hold all ${LICENCE_COUNT} licences: classes B, A and C, the machine and crane certificates, PPL(A), PPL(H) and the drone certificate.`, kr: 300, test: f => keys(f.lic && f.lic.have).length >= LICENCE_COUNT},
     {id: 'airborne', icon: '🚁', name: 'Airborne', how: 'Fly the helicopter or the plane 50 m above the ground.', kr: 100, test: f => !!f.records.marks?.airborne},

@@ -147,12 +147,15 @@
     // ---------- The phone (D-pad → / P, or □ at a job sign) ----------
     const phoneEl = document.createElement('div');phoneEl.id = 'phone';phoneEl.hidden = true;root.append(phoneEl);
     const phone = {open: false, sel: 0, stick: false, items: () => [], title: () => ''};
-    phone.show = (items, title) => {phone.items = items;phone.title = title;phone.open = true;phone.sel = 0;phone.render();if (audio) audio.sfx('click');};
-    phone.close = () => {phone.open = false;phoneEl.hidden = true;};
+    // back (issue #247): opened from the phone's home screen, ○ goes back there instead of putting the phone away.
+    phone.show = (items, title, back = null) => {phone.items = items;phone.title = title;phone.back = back;phone.open = true;phone.sel = 0;phone.render();if (audio) audio.sfx('click');};
+    phone.close = () => {phone.open = false;phone.back = null;phoneEl.hidden = true;if (phone.onClose) phone.onClose();};
+    phoneEl.addEventListener('click', e => {const d = e.target.closest('[data-i]');if (!d || !phone.open) return;phone.sel = +d.dataset.i;const it = phone.items()[phone.sel];if (it && !it.off) {if (it.keep) it.act();else {phone.close();it.act();}}phone.render();});
     phone.render = () => {
       phoneEl.hidden = !phone.open;if (!phone.open) return;const items = phone.items();phone.sel = Math.max(0, Math.min(phone.sel, items.length - 1));
       const now = new Date(), hh = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      phoneEl.innerHTML = `<div class="ph-bar"><span>${hh}</span><span>▮▮▮ 4G</span></div><b>${phone.title()}</b>` + items.map((it, i) => `<div class="${i === phone.sel ? 'sel' : ''}${it.off ? ' off' : ''}">${it.text}${it.sub ? `<small>${it.sub}</small>` : ''}</div>`).join('') + '<small class="ph-keys">↑↓ choose · ✕ / Space select · ○ / C close</small>';
+      const h = `<div class="ph-bar"><span>${hh}</span><span>▮▮▮ 4G</span></div><b>${phone.back ? '‹ ' : ''}${phone.title()}</b>` + items.map((it, i) => `<div data-i="${i}" class="${i === phone.sel ? 'sel' : ''}${it.off ? ' off' : ''}">${it.text}${it.sub ? `<small>${it.sub}</small>` : ''}</div>`).join('') + `<small class="ph-keys">↑↓ choose · ✕ / Space select · ○ / C ${phone.back ? 'back' : 'close'}</small>`;
+      if (phoneEl.dataset.sig !== h) {phoneEl.innerHTML = h;phoneEl.dataset.sig = h;}// (drawn every frame: only when it changed, so a click lands)
     };
     phone.input = input => {
       const y = input.move.y, items = phone.items();
@@ -160,7 +163,8 @@
       if (input.pressed.has('down') || (y > .5 && !phone.stick)) phone.sel = Math.min(items.length - 1, phone.sel + 1);
       phone.stick = Math.abs(y) > .5;
       if (input.pressed.has('cross') && items[phone.sel] && !items[phone.sel].off) {const it = items[phone.sel];if (it.keep) it.act();else {phone.close();it.act();}}
-      else if (input.pressed.has('circle') || input.pressed.has('right') || input.pressed.has('phone')) phone.close();
+      else if (input.pressed.has('circle') && phone.back) {const b = phone.back;phone.back = null;phone.open = false;phoneEl.hidden = true;b();}
+      else if (input.pressed.has('circle') || (input.pressed.has('right') && !phone.back) || input.pressed.has('phone')) phone.close();
       phone.render();input.move.x = input.move.y = 0;['cross', 'circle', 'up', 'down', 'square', 'triangle', 'right', 'left', 'phone'].forEach(b => input.pressed.delete(b));
     };
 
