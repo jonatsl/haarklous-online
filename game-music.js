@@ -29,9 +29,12 @@
   function makeKit(ctx) {
     const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;o.frequency.setValueAtTime(f, t);return o;};
+    // Pitches and filter cutoffs are worked out once per 128 samples ('k-rate'), not for every sample: the same sound for much
+    // less work on the sound card's thread (issue #244). Not the electric piano's carrier: its frequency is modulated at audio rate.
+    const kr = p => {try {p.automationRate = 'k-rate';} catch {}};
+    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;kr(o.frequency);o.frequency.setValueAtTime(f, t);return o;};
     const gain = v => {const g = ctx.createGain();g.gain.value = v;return g;};
-    const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
+    const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();kr(b.frequency);kr(b.Q);kr(b.gain);b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
     const noise = (t, dur) => {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.start(t, Math.random() * 1.5);s.stop(t + dur);return s;};
     // Every voice goes to the track's dry bus and, scaled, to its reverb bus.
     function send(node, bus, wet) {node.connect(bus.dry);if (wet) {const g = gain(wet);node.connect(g);g.connect(bus.wet);}}
@@ -41,7 +44,7 @@
       // Rhodes-like electric piano: two-operator FM with a decaying index plus a short tine.
       epiano(bus, t, m, dur, vel = .5) {
         const f = mtof(m), car = osc('sine', f, t), mod = osc('sine', f, t), mg = gain(0), amp = gain(0), tine = osc('sine', f * 4.02, t), tg = gain(0);
-        mg.gain.setValueAtTime(f * (.3 + 1.4 * vel), t);mg.gain.setTargetAtTime(f * .12, t, .35);mod.connect(mg).connect(car.frequency);
+        try {car.frequency.automationRate = 'a-rate';} catch {}mg.gain.setValueAtTime(f * (.3 + 1.4 * vel), t);mg.gain.setTargetAtTime(f * .12, t, .35);mod.connect(mg).connect(car.frequency);
         tg.gain.setValueAtTime(.16 * vel, t);tg.gain.setTargetAtTime(0, t, .05);tine.connect(tg).connect(amp);car.connect(amp);
         const p = amp.gain, pk = .1 * vel;p.setValueAtTime(0, t);p.linearRampToValueAtTime(pk, t + .005);p.setTargetAtTime(pk * .35, t + .005, .5);p.setTargetAtTime(0, t + dur, .12);
         send(amp, bus, .35);const end = t + dur + .9;[car, mod, tine].forEach(o => {o.start(t);o.stop(end);});
