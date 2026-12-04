@@ -293,10 +293,18 @@
         const steps = Math.ceil((ly - deckY) / .2);for (let k = 0; k < steps; k++) boxAt(g, m.deck, 0, -len / 2 - .2 - k * .28, deckY + (k + .5) * (ly - deckY) / steps - .1, 2.2, (ly - deckY) / steps + .02, .3, mid[0], mid[1], out);
       }
       const sg = signMesh([J.ferry ? 'BÅTTAXI · B1' : 'BÅTTAXI', J.name], 1.5, .7);const sp = frameP(mid[0], mid[1], out, 1.6, -len / 2 + .4);sg.position.set(sp[0], deckY, sp[1]);sg.rotation.y = -out - Math.PI / 2;g.add(sg);
+      // the ferry's stop: a floating pontoon along its right side, against the quay (the ferry lies at H.FERRY.berth)
+      let pontoon = null;const B = J.ferry && H.FERRY.berth[J.id];
+      if (B) {
+        const q = frameP(B[0], B[1], B[2], 6.6, 0), py = Math.max(WATER + .6, Math.min(groundL(q[0], q[1]), WATER + 1.2));J.pontoonY = py;
+        boxAt(g, m.deck, 4.9, 0, py - .1, 2.6, .2, 16, B[0], B[1], B[2]);boxAt(g, m.float, 4.9, 0, (py - .2 + WATER - .4) / 2, 2.4, py - .2 - WATER + .4, 15.6, B[0], B[1], B[2]);
+        for (const b of [-7.6, 7.6]) boxAt(g, m.steel, 6.1, b, py + .5, .08, 1, .08, B[0], B[1], B[2]);
+        pontoon = floor('Ferry pontoon ' + J.name, ring4(B[0], B[1], B[2], 3.6, 6.2, -8, 8), py);
+      }
       if (o.lib && o.lib.mergeStatic) o.lib.mergeStatic(g, () => false, {share: true});
       const fl = [floor('Jetty ' + J.name, ring4(mid[0], mid[1], out, -1.3, 1.3, -len / 2 - .6 - (ly > deckY + .3 ? Math.ceil((ly - deckY) / .2) * .28 : 0), len / 2 + .5), p => {
         const l = toL(p.x, p.z), f = frameL(mid[0], mid[1], out, l.x, l.s);if (f.b > -len / 2) return deckY;const k = clamp((-len / 2 - f.b) / Math.max(.3, Math.ceil((ly - deckY) / .2) * .28), 0, 1);return deckY + (ly - deckY) * k;})];
-      J.deckY = deckY;J.mid = mid;J.out = out;J.len = len;
+      J.deckY = deckY;J.mid = mid;J.out = out;J.len = len;if (pontoon) fl.push(pontoon);
       return {obj: g, floors: fl, solids: []};
     }
     for (const J of H.JETTIES) {J.ferry = H.FERRY.stops.includes(J.id);part('jetty:' + J.id, J.land[0], J.land[1], 300, 450, () => buildJetty(J));}
@@ -322,13 +330,13 @@
     function buildIsland(I) {
       const m = mats(), g = new T.Group();g.name = 'Island ' + I.name;
       const nx = I.nx, ns = I.ns, pos = new Float32Array(nx * ns * 3), col = new Float32Array(nx * ns * 3), idx = [];
-      const C = {beach: [.80, .72, .55], wood: [.24, .33, .18], scrub: [.36, .40, .22], rock: [.47, .46, .43], grass: [.38, .50, .24], meadow: [.50, .56, .30], under: [.42, .40, .33], deep: [.25, .28, .27]};
+      const C = {beach: [.70, .64, .50], shore: [.42, .40, .35], wood: [.24, .33, .18], scrub: [.36, .40, .22], rock: [.42, .41, .37], grass: [.38, .50, .24], meadow: [.50, .56, .30], under: [.42, .40, .33], deep: [.25, .28, .27]};
       for (let j = 0; j < ns; j++) for (let i = 0; i < nx; i++) {
         const x = I.x0 + i * I.step, s = I.s0 + j * I.step, k = j * nx + i, hh = I.h[k], y = islandY(I, x, s);
         pos[k * 3] = x;pos[k * 3 + 1] = y;pos[k * 3 + 2] = s;
         let c;
         if (hh < .1) c = hh < -1 ? C.deep : C.under;
-        else if (hh < 1.1) c = C.beach;
+        else if (hh < 1.1) c = I.areas.some(A => A.k === 'beach' && H.inRing(x, s, A.ring)) ? C.beach : C.shore;// (sand only on OSM's beaches; elsewhere stones and rock)
         else {const a = I.areas.find(A => H.inRing(x, s, A.ring));c = a ? C[a.k] : C.grass;
           // steep ground is rock
           const sl = Math.abs(H.heightOn(I, x + 4, s) - H.heightOn(I, x - 4, s)) + Math.abs(H.heightOn(I, x, s + 4) - H.heightOn(I, x, s - 4));if (sl > 4.5) c = C.rock;}
@@ -669,13 +677,16 @@
       const R = ride, p = input.pressed;look(dt, input);
       if (p.has('r3') || p.has('view')) {cam = cam ? 0 : 1;camInit = false;}
       const f = H.ferryAt(ferryNow());ferryPos = f;
-      if (f.dock && f.dock !== R.from && (p.has('square') || p.has('circle'))) {const J = H.JETTIES.find(j => j.id === f.dock);mark('ferry-b1');return done(atL(J.land[0], J.land[1], J.out + Math.PI, J.deckY));}
+      if (f.dock && f.dock !== R.from && (p.has('square') || p.has('circle'))) {const J = H.JETTIES.find(j => j.id === f.dock);mark('ferry-b1');return done(ferryOff(J));}
       if (f.dock && f.dock !== R.from) R.from = null;
       const a = ((R.seat % 4) - 1.5) * 1.1, b = 3 + Math.floor(R.seat / 4) * 2.5, sx = f.x + Math.cos(f.h) * a + Math.sin(f.h) * -b, ss = f.s + Math.sin(f.h) * a - Math.cos(f.h) * -b;
       const next = f.dock ? f.dock : f.to, J = H.JETTIES.find(j => j.id === next);
       showHud(`<div>Ferry B1 (Ruter) · ${f.dock ? `at ${esc(J.name)}: leaving in ${Math.ceil(f.left)} s${f.dock !== R.from ? ' · □ get off here' : ''}` : `next stop ${esc(J.name)} in ${Math.ceil(f.left / 60)} min`}</div><div style="font-size:12px;opacity:.85">right stick look round · R3 / V view</div>`);
       return frame(dt, camera, {x: sx, s: ss, h: f.h + Math.PI / 2 * (R.seat % 2 ? 1 : -1) * .5, eye: WATER + 4.6, feet: WATER + 3.9, back: 22, up: 7});
     }
+    function ferryBoard(J) {const next = nextFerryStop(J.id);return {text: `□ Board the B1 ferry (Ruter, 42 kr)${next ? ' · next stop ' + next : ''}`, act: () => {if (o.pay && !o.pay(42)) {o.notice && o.notice('The ferry costs 42 kr: not enough money', 3);return;}audio.sfx('register');begin({kind: 'ferry', from: J.id, seat: (Math.random() * 12) | 0, cam: 1});}};}
+    // off the ferry: onto its pontoon (or the jetty if the pontoon is not built)
+    const ferryOff = J => {const B = H.FERRY.berth[J.id];if (B && J.pontoonY) {const q = frameP(B[0], B[1], B[2], 5, 0);return atL(q[0], q[1], B[2] + Math.PI / 2, J.pontoonY);}return atL(J.land[0], J.land[1], J.out + Math.PI, J.deckY);};
     function rideTick(dt, input, camera) {
       if (!ride) return {done: true, at: null};o.camera = camera;ride.t = (ride.t || 0);
       if (ride.kind === 'view') {
@@ -708,13 +719,16 @@
         if (rl.b > CAB.b0 + .2 && rl.b < CAB.b1 && Math.abs(rl.a) < CAB.a1) {let bi = 0, bd = Infinity;BENCH.forEach((b, i) => {const d = Math.hypot(b.a - rl.a, b.b - rl.b);if (d < bd) {bd = d;bi = i;}});return {text: `□ Sit in the sauna (about 75 °C)${heat.heat > .7 ? ' · you are warm: try the fjord!' : ''}`, act: () => startSauna(bi)};}
         if (rl.b < -3.8 || rl.a > RB / 2 - 1) return {text: `□ Jump into the fjord${heat.heat > .5 ? ' (from the hot sauna!)' : ''}`, act: () => {const q = RF(RB / 2 + .8, clamp(rl.b, -RL / 2 + .5, CAB.b0 - .5));startSwim(q[0], q[1], RAFT.h + Math.PI / 2, true);}};// (in beside the deck, so ○ climbs straight back up)
       }
+      // the ferry's pontoon: board it when it lies here
+      const PJ = H.JETTIES.find(j => j.pontoonY && (() => {const b = H.FERRY.berth[j.id], l = frameL(b[0], b[1], b[2], x, s);return l.a > 2.5 && l.a < 7.5 && Math.abs(l.b) < 9;})());
+      if (PJ && Math.abs(y - PJ.pontoonY) < 1.2) {const f = H.ferryAt(ferryNow());if (f.dock === PJ.id) return ferryBoard(PJ);return {text: `Ferry B1 · ${esc(PJ.name)} · the next ferry in ${Math.ceil(H.ferryNext(ferryNow(), PJ.id) / 60)} min`, act: () => {}};}
       // jetties: the boat taxi and the ferry
       const J = onJetty(x, s);
       if (J && Math.abs(y - J.deckY) < 1.2) {
         // ride along with someone's taxi that is waiting here
         for (const [id, rt] of remoteTaxis) {const st2 = taxiState(rt.R, rt.T, rt.t0, nowMs());if (rt.R.from.id === J.id && (st2.phase === 'boarding' || st2.phase === 'coming')) return {text: `□ Ride along in ${esc(rt.name)}'s boat taxi to ${rt.R.to.name} (free)`, act: () => callTaxi(rt.R.from, rt.R.to, rt.t0, true, 1 + (hash(id.length * 31 + (id.charCodeAt(0) || 0)) * 4 | 0))};}
         const f = H.ferryAt(ferryNow());
-        if (J.ferry && f.dock === J.id) {const next = nextFerryStop(J.id);return {text: `□ Board the B1 ferry (Ruter, 42 kr)${next ? ' · next stop ' + next : ''}`, act: () => {if (o.pay && !o.pay(42)) {o.notice && o.notice('The ferry costs 42 kr: not enough money', 3);return;}audio.sfx('register');begin({kind: 'ferry', from: J.id, seat: (Math.random() * 12) | 0, cam: 1});}};}
+        if (J.ferry && f.dock === J.id) return ferryBoard(J);
         const ferryTxt = J.ferry ? ` · ferry B1 in ${Math.ceil(H.ferryNext(ferryNow(), J.id) / 60)} min` : '';
         return {text: `□ Call the boat taxi (from ${price(H.route(J.id, J.id === 'aker' ? 'radhus' : 'aker') || {pts: [[0, 0], [1, 1]]})} kr)${ferryTxt}`, act: () => taxiMenu(J)};
       }
@@ -752,7 +766,7 @@
       if (player && !ride && player.mode === 'foot') {
         const l = toL(player.x, player.z), I = islandAt(l.x, l.s);
         // under the island's ground (put there by the map's own ground, or the island was built under you): stand on it
-        if (I && !player.air && parts.some(P => P.key === 'island:' + I.key && P.built)) {const gy = islandY(I, l.x, l.s);if (player.feet < gy - .25 && player.feet > gy - 8) player.feet = gy;}
+        if (I && !player.air && parts.some(P => P.key === 'island:' + I.key && P.built)) {const gy = islandY(I, l.x, l.s);if (player.feet < gy - .25 && player.feet > gy - 60) player.feet = gy;}
         if (I && H.heightOn(I, l.x, l.s) < -.75 && player.feet < WATER - .55 && !player.air) startSwim(l.x, l.s, localHeading(l.x, l.s, player.yaw));
         // the top of the Opera roof
         if (opera && Math.abs(l.x - opera.c[0]) < 200 && Math.abs(l.s - opera.c[1]) < 200) {
@@ -771,7 +785,7 @@
         // at a stop: a gangway from its right side up (or down) to the quay
         if (!ferryObj.userData.gw) {const gw = new T.Group(), pl = new T.Mesh(new T.BoxGeometry(2.8, .1, 1.3), mats().deck);pl.position.x = 1.4;gw.add(pl);for (const z of [-.62, .62]) {const r = new T.Mesh(new T.BoxGeometry(2.8, .05, .05), mats().steel);r.position.set(1.4, .9, z);gw.add(r);}gw.position.set(3.25, 1.05, 1.5);ferryObj.add(gw);ferryObj.userData.gw = gw;}
         const gw = ferryObj.userData.gw;gw.visible = !!f.dock;
-        if (f.dock) {const q = [f.x + Math.cos(f.h) * 6 + Math.sin(f.h) * -1.5, f.s + Math.sin(f.h) * 6 - Math.cos(f.h) * -1.5], dy = groundL(q[0], q[1]) - (ferryObj.position.y + 1.05);gw.rotation.z = Math.atan2(clamp(dy, -1.2, 1.4), 2.8);}}
+        if (f.dock) {const q = [f.x + Math.cos(f.h) * 6 + Math.sin(f.h) * -1.5, f.s + Math.sin(f.h) * 6 - Math.cos(f.h) * -1.5], J0 = H.JETTIES.find(j => j.id === f.dock), dy = (J0 && J0.pontoonY ? J0.pontoonY : groundL(q[0], q[1])) - (ferryObj.position.y + 1.05);gw.rotation.z = Math.atan2(clamp(dy, -1.2, 1.4), 2.8);}}
       else if (ferryObj) {disposeObj(ferryObj);ferryObj = null;}
       // my taxi after the trip: it lingers at the pier, then goes
       if (taxi && taxi.done) {const st = taxiState(taxi.R, taxi.T, taxi.t0, nowMs());if (st.phase === 'gone') taxi = null;}

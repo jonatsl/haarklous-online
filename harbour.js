@@ -38,6 +38,10 @@
         h[j * nx + i] = v / 10;
       }
     }
+    // single cells far above all four neighbours are noise in the terrain model (out in the sea east of Gressholmen): flatten them
+    for (let pass = 0; pass < 2; pass++) for (let j = 1; j < ns - 1; j++) for (let i = 1; i < nx - 1; i++) {const q = j * nx + i, m = Math.max(h[q - 1], h[q + 1], h[q - nx], h[q + nx]);if (h[q] - m > 2.5) h[q] = m;}
+    // and specks of 'land' with sea nearly all round them (5 × 5 cells): sea
+    {const sea0 = [];for (let j = 2; j < ns - 2; j++) for (let i = 2; i < nx - 2; i++) {const q = j * nx + i;if (h[q] < .5) continue;let n = 0;for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (h[q + b * nx + a] < 0) n++;if (n >= 17) sea0.push(q);}for (const q of sea0) h[q] = -1;}
     const P = (a, i) => [raw.x0 + a[i] / 2, raw.s0 + a[i + 1] / 2];
     const paths = [], areas = [], buildings = [];
     {const a = int16(raw.paths);for (let i = 0; i < a.length;) {const n = a[i], wide = a[i + 1];i += 2;const p = [];for (let c = 0; c < n; c++, i += 2) p.push(P(a, i));paths.push({wide: !!wide, p});}}
