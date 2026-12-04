@@ -233,7 +233,7 @@
       const d = Math.hypot(g.pos.x - TW.x, g.pos.z - TW.z), vy = g.vel.y, w = env.wind, ws = Math.hypot(w.x, w.z);
       const tl = world.toLocal(TW.x, TW.z), pl = world.toLocal(g.pos.x, g.pos.z), brg = (Math.atan2(tl.x - pl.x, -(tl.s - pl.s)) * 180 / Math.PI + 360) % 360;
       const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'], rel = ((brg - ((-g.yaw * 180 / Math.PI) % 360)) + 720) % 360;
-      S.hud.innerHTML = g.state === 'fly' ? `<b>🪂 ${Math.round(g.agl)} m up · <span class="${vy >= 0 ? 'up' : 'dn'}">${vy >= 0 ? '↑' : '↓'} ${Math.abs(vy).toFixed(1)} m/s</span></b><span>${Math.round(g.V * 3.6)} km/h through the air · wind ${ws.toFixed(0)} m/s</span><span>Disenjordet ${arrows[Math.round(rel / 45) % 8]} ${d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'} · thermals ${pw > .6 ? 'strong' : pw > .3 ? 'fair' : 'weak'}</span>`
+      S.hud.innerHTML = g.state === 'fly' ? `<b>🪂 ${Math.round(g.agl)} m up · <span class="${vy >= 0 ? 'up' : 'dn'}">${vy >= 0 ? '↑' : '↓'} ${Math.abs(vy).toFixed(1)} m/s</span></b><span>${Math.round(g.V * 3.6)} km/h through the air · wind ${ws.toFixed(0)} m/s</span><span>Disenjordet ${arrows[Math.round(rel / 45) % 8]} ${d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'} · ${pw > .6 ? 'thermals strong' : pw > .3 ? 'thermals fair' : pw > .1 ? 'thermals weak' : 'no thermals'}</span>`
         : g.state === 'run' ? `<b>🪂 Running… the wing ${Math.round(g.inflate * 100)} % up</b><span>[[Stick back|S]]: stop</span>` : `<b>🪂 Ready at Grefsenkollen</b><span>✕ / Space run · ○ / C pack up · wind ${ws.toFixed(0)} m/s</span>`;
     }
     function end() {
