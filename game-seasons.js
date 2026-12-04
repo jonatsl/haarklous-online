@@ -164,9 +164,11 @@
     S.tick = dt => {if ((recalcT -= dt) > 0) return;recalcT = 5;apply(false);};
     S.apply = apply;
     // How dark it is and how much of the northern lights shows now: night weight 0..1 from the light director's state.
+    const AL = {night: 0, clouds: 0, kind: 'clear', on: false, strength: 0};// (reused: called every frame)
     S.auroraNow = () => {
-      const st = light.state, w = weather.state || {};if (!st) return 0;
-      return auroraLevel({night: 1 - st.day, clouds: w.clouds || 0, kind: w.kind || 'clear', on: aur.on, strength: aur.strength});
+      const st = light.state, w = weather.state;if (!st || !aur.on) return 0;
+      AL.night = 1 - st.day;AL.clouds = w ? w.clouds || 0 : 0;AL.kind = w ? w.kind || 'clear' : 'clear';AL.on = aur.on;AL.strength = aur.strength;
+      return auroraLevel(AL);
     };
     S.daylightText = () => {
       const c = cond, d = c.mode === 'real' ? osloDate(Date.now()) : dateOf(c.season), h = daylight(d.month, d.day);
