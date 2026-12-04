@@ -53,7 +53,7 @@
       for (let i = Math.floor(bb[0] / C); i <= Math.floor(bb[2] / C); i++) for (let j = Math.floor(bb[1] / C); j <= Math.floor(bb[3] / C); j++) {const k = i + ',' + j;if (!grid.has(k)) grid.set(k, []);grid.get(k).push({ring: b.ring, bb});}
     }
     const inRing = (x, s, r) => {let o = false;for (let i = 0, j = r.length - 1; i < r.length; j = i++) {const a = r[i], b = r[j];if ((a[1] > s) !== (b[1] > s) && x < (b[0] - a[0]) * (s - a[1]) / (b[1] - a[1]) + a[0]) o = !o;}return o;};
-    return (x, s) => (grid.get(Math.floor(x / C) + ',' + Math.floor(s / C)) || []).some(q => x >= q.bb[0] && x <= q.bb[2] && s >= q.bb[1] && s <= q.bb[3] && inRing(x, s, q.ring));
+    return Object.assign((x, s) => (grid.get(Math.floor(x / C) + ',' + Math.floor(s / C)) || []).some(q => x >= q.bb[0] && x <= q.bb[2] && s >= q.bb[1] && s <= q.bb[3] && inRing(x, s, q.ring)), {release: () => grid.clear()});
   }
   // The old square's terrain (surroundings.js squareTerrain) cannot have a stair cut into it, only the district patches can:
   // an entrance the game places itself keeps out of it (Løren, issue #143).
@@ -70,10 +70,10 @@
         for (let a = Math.floor((Math.min(sg.ax, sg.bx) - sg.h) / C); a <= Math.floor((Math.max(sg.ax, sg.bx) + sg.h) / C); a++) for (let b = Math.floor((Math.min(sg.as, sg.bs) - sg.h) / C); b <= Math.floor((Math.max(sg.as, sg.bs) + sg.h) / C); b++) {const k = a + ',' + b;if (!grid.has(k)) grid.set(k, []);grid.get(k).push(sg);}
       }
     }
-    return (x, s) => (grid.get(Math.floor(x / C) + ',' + Math.floor(s / C)) || []).some(q => {
+    return Object.assign((x, s) => (grid.get(Math.floor(x / C) + ',' + Math.floor(s / C)) || []).some(q => {
       const dx = q.bx - q.ax, ds = q.bs - q.as, l2 = dx * dx + ds * ds || 1, t = Math.max(0, Math.min(1, ((x - q.ax) * dx + (s - q.as) * ds) / l2));
       return Math.hypot(x - q.ax - dx * t, s - q.as - ds * t) < q.h;
-    });
+    }), {release: () => grid.clear()});
   }
   function plan(data, ground, built, road) {
     const TT = window.TransitTimetable, TS = window.TransitStations, N = TT.decode(data);
@@ -145,7 +145,8 @@
     const patchOf = (x, s) => districts.find(d => x >= d.x0 && x <= d.x1 && s >= d.s0 && s <= d.s1);
     const WK = westKit(data);if (WK) WK.west.cuts = [];
     const ground = (x, s) => {const d = patchOf(x, s);if (d) return groundY + heightOf(d, x, s);const w = WK && WK.height(x, s);return groundY + (w === null || !WK ? 0 : w);};
-    PLAN = plan(data, ground, buildingTest(WK ? [...districts, ...WK.buildings] : districts), roadTest(districts));
+    const built = buildingTest(WK ? [...districts, ...WK.buildings] : districts), road = roadTest(districts);
+    PLAN = plan(data, ground, built, road);built.release();road.release();// (issue #242: their grids go after the planning)
     for (const {L} of PLAN) for (const c of L.cuts) {
       const xs = c.map(p => p[0]), ss = c.map(p => p[1]);
       for (const d of districts) if (Math.max(...xs) >= d.x0 && Math.min(...xs) <= d.x1 && Math.max(...ss) >= d.s0 && Math.min(...ss) <= d.s1) d.cuts = (d.cuts || []).concat([c]);
@@ -409,15 +410,21 @@
     }
     const inBuilding = p => (bgrid.get(Math.floor(p.x / 32) + ',' + Math.floor(p.z / 32)) || []).some(q => p.x >= q.b.x0 && p.x <= q.b.x1 && p.z >= q.b.z0 && p.z <= q.b.z1 && inPoly(p.x, p.z, q.pts));
     // Path samples of every bus and tram line in a 6 m grid (to keep shelters off the road and parked cars out of the lanes).
-    const lanes = new Map();
-    for (const d of N.dirs) if (d.line.mode !== 'metro') for (let k = d.start; k <= d.end; k++) {
-      const key = Math.floor(d.X[k] / 6) + ',' + Math.floor(d.S[k] / 6);let a = lanes.get(key);if (!a) lanes.set(key, a = []);a.push(d, k);
-    }
+    // (issue #242: packed: each 6 m cell's samples a run of two typed arrays, the direction's number and the sample's, in sample order)
+    const lanes = (() => {
+      const cellKey = (i, j) => (i + 32768) * 65536 + (j + 32768), count = new Map();
+      N.dirs.forEach(d => {if (d.line.mode !== 'metro') for (let k = d.start; k <= d.end; k++) {const key = cellKey(Math.floor(d.X[k] / 6), Math.floor(d.S[k] / 6));count.set(key, (count.get(key) || 0) + 1);}});
+      const at = new Map(), start = new Int32Array(count.size + 1);let n = 0;
+      for (const [key, c] of count) {at.set(key, n);start[n + 1] = start[n] + c;n++;}
+      const dirOf = new Uint16Array(start[n]), kOf = new Int32Array(start[n]), fill = start.slice(0, n);
+      N.dirs.forEach((d, di) => {if (d.line.mode !== 'metro') for (let k = d.start; k <= d.end; k++) {const q = fill[at.get(cellKey(Math.floor(d.X[k] / 6), Math.floor(d.S[k] / 6)))]++;dirOf[q] = di;kOf[q] = k;}});
+      return {cell: (i, j) => {const c = at.get(cellKey(i, j));return c === undefined ? -1 : c;}, start, dirOf, kOf};
+    })();
     function nearestLane(x, s, r) {// -> {d, k, off (signed, right of travel +)} within r
       let best = null, bd = r;
       for (let i = Math.floor((x - r) / 6); i <= Math.floor((x + r) / 6); i++) for (let j = Math.floor((s - r) / 6); j <= Math.floor((s + r) / 6); j++) {
-        const a = lanes.get(i + ',' + j);if (!a) continue;
-        for (let q = 0; q < a.length; q += 2) {const d = a[q], k = a[q + 1], dd = Math.hypot(d.X[k] - x, d.S[k] - s);if (dd < bd) {bd = dd;const p = TT.pointAt(d, k * TT.STEP);best = {d, k, dist: dd, off: (x - p.x) * -p.hs + (s - p.s) * p.hx, hx: p.hx, hs: p.hs, tram: d.line.mode === 'tram'};}}
+        const c = lanes.cell(i, j);if (c < 0) continue;
+        for (let q = lanes.start[c]; q < lanes.start[c + 1]; q++) {const d = N.dirs[lanes.dirOf[q]], k = lanes.kOf[q], dd = Math.hypot(d.X[k] - x, d.S[k] - s);if (dd < bd) {bd = dd;const p = TT.pointAt(d, k * TT.STEP);best = {d, k, dist: dd, off: (x - p.x) * -p.hs + (s - p.s) * p.hx, hx: p.hx, hs: p.hs, tram: d.line.mode === 'tram'};}}
       }
       return best;
     }
@@ -436,6 +443,7 @@
       obstacles.push({points: sq(c.x, c.z, .08), minY: y - .5, maxY: y + 3, kind: 'stop'});
       if (P.shelter) {const rw = {x: Math.sin(P.yaw), z: Math.cos(P.yaw)}, at = (t, w) => ({x: c.x - rw.x * t + rw.z * w, z: c.z - rw.z * t - rw.x * w});obstacles.push({points: thinW(at(2.25, -.55), at(2.25, -4.05), .06), minY: y - .5, maxY: y + 2.5, kind: 'stop'}, {points: thinW(at(1.1, -4.05), at(2.25, -4.05), .06), minY: y - .5, maxY: y + 2.5, kind: 'stop'});}
     }
+    bgrid.clear();// (issue #242: only the shelters asked it)
     function departuresAt(dirs, place, ms, count) {
       const rows = [];
       for (const d of dirs) {

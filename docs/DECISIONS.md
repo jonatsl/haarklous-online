@@ -9,6 +9,8 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Less memory (issue #242, PR #267, branch `perf/textures`): pictures drawn on canvases are kept only on the graphics card; a district's ground is at full size only near you; far ground, hall signs and city bike signs are painted when first seen; several modules let go of their build lists. About 870 MB less at home (page and graphics process together), near things look the same.
+- Less memory: the walking collision world packed into numbers (issue #242 step "Memory 2", PR #266): about 195 MB less, nothing plays differently.
 - An fps display (issue #243, branch `feat/fps-display`): a small "60 fps · 16.7 ms" in the top-right corner, off at first; the box on the start screen or in the pause menu, the I key, or Share in the pause menu switches it; remembered on this PC.
 
 On `main`:
@@ -119,6 +121,47 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Less memory: pictures kept once, the far ground smaller, build lists let go (issue #242, steps 4 and 5)
+- **What:**
+  - **Pictures are kept once** (`texture-memory.js`, new): the game draws most of its pictures (ground, signs, shop fronts, boards) on canvases. three.js kept each canvas after sending it to the graphics card, so every picture was in memory twice. Now a canvas is let go once the graphics card has it; pictures that are drawn again (scoreboards, the map) keep working.
+  - **Painted when first seen:** the climbing halls' signs and boards, the city bike signs and the district ground far away are painted the first time they are on screen, not at the start. A hall's signs and a far bike dock's sign give their graphics-card copy back when you walk away (they are painted again when you come back).
+  - **The district ground:** a district's ground map is at full size (up to 4096 × 4096) only while you are within about 600 m of it; further away it is half size. The full size is painted in small steps while you walk in (no stop), and given back beyond 900 m. The home square, the ground you stand on, is unchanged.
+  - **The old square:** no spare copies of its ground paintings (they are painted again if you switch the aerial photo off).
+  - **Data packing:** the night lights, the road surface, the transit lines, the road bridges and the catacomb let go of their build-time lists once they are built; the road surface's and transit's look-up tables are packed in typed arrays.
+- **Why:** issue #242: the tab used 2.4 GB and the graphics process 1.9 GB more. The owner's rule: near things look exactly as today, far things more or less the same.
+- **Numbers** (headless Chrome, standing at home after the start, after a forced clean-up; main at 811755c against this branch; the process numbers are a median of 7 samples and move by ±100 MB between runs):
+  - Script objects: 1,059 MB → 909 MB (−150 MB; two earlier runs of the branch: 916 and 937).
+  - Raw buffers: 507 MB → 515 MB (unchanged; that is the buildings builder's part).
+  - Canvases still in memory: 622 MB → 97 MB (on main also 96 MB of spare ground copies not counted in the 622).
+  - Pictures on the graphics card at home: 390 MB → 474 MB (the full-size ground near home is now sent at once instead of when first seen; the far patches that are never seen are no longer painted at all).
+  - Page process: 2,212 MB → 2,006 MB (−206 MB); graphics process: 1,998 MB → 1,332 MB (−666 MB). Together about −870 MB (Chrome keeps 2D canvases in the graphics process, so most of the saving shows there). Two earlier runs of the branch: 2,171 / 1,522 and 2,198 / 1,463 MB.
+- **Where:** `texture-memory.js` (new), `tests/texture-memory.test.cjs` (new), `index.html`, `game-main.js` (one line), `materials.js` (`lib.skipRand`), `surroundings.js` (ground paintings only), `game-climbing.js`, `game-rentals.js`, `game-places.js`, `night-lights.js`, `road-surface.js`, `game-transit.js`, `road-bridges.js`, `game-catacomb.js`, `haarklous-game.html`. No building walls or roofs, no collision, no shadow map, no sound changed.
+- **Checked:** pictures from main and this branch at the same spots (home street close to the ground, an Økern street, the sign of Blomsterpikene, the Grefsenkollen viewpoint by day, in snow and at night, a helicopter 250 m over north Oslo by day, in snow and at night): the home street, the district street, the sign and the helicopter views match (mean pixel difference 0.1–1.4 of 255, the noise of the ground's grain); the Grefsenkollen day and snow views match apart from a small turn of the camera. The Grefsenkollen night view first looked dimmer on the branch; with the same date and the same render size on both (pixel ratio held at 1) it is the same (mean pixel difference 0.9 of 255; the middle band 63.1 against 62.9). The difference came from the game's own resolution drop (game-main.js lowers the pixel ratio after 90 frames under 22 fps): main had dropped it during its slower start, which blurs the far lights into a brighter haze. So on a slow PC the night city can look brighter than on a fast one; that is older than this change. The whole test suite (590 of 590); the load check.
+- **Not checked:** a real PS4 controller; a slow PC (the full-size ground is painted in 4 ms steps; on the test PC Økern's took a few seconds of walking); the aerial photo switched on (the photo goes into whichever painting is current); a climbing hall from inside after walking away and back (its signs are painted again).
+- **Could use later** the buildings builder's `lib.freeAfterUpload` / `lib.uploadStill` (perf/buildings, not merged yet): the shop fronts, the metro masts, the facades of 1C and the catacomb's pictures (canvas textures that are made at the start and never drawn, so their canvases stay until they are first seen).
+- **Status:** PR #267 (https://github.com/jonatsl/haarklous-online/pull/267), branch `perf/textures`, not merged.
+
+### 2026-12-03 · Memory: the walking collision world packed into numbers (issue #242, step "Memory 2")
+- **What:**
+  - The collision world (`walk-collision.js`) kept one script object per solid (about 65,000 buildings, trees, lamps, walls), its own copy in each of the four worlds made at the start (walking, and the vehicle worlds of radius 0.6, 1.25 and 7 m), and a Map of 200,000 cells of lists in each. Now the solids are packed numbers in typed arrays (corners, box, heights, width, flags) and each world has a grid of index lists in typed arrays.
+  - The three vehicle worlds share one packed list (`packSolids(list, like)` gives the earlier list back when the solids are the same); the case game's spawn world shares the walking world's.
+  - Solids that come and go (the west's tiles, the ice rinks), vehicles, parked cars and trams stay objects, as before.
+  - The questions do the same sums in the same order, so every answer is the same to the last bit. Only change for other code: standing on top of a packed solid gives its number as `solid` (nothing reads it).
+- **Why:** issue #242 (the game tab used 2.4 GB); the profile showed about 230 MB of script objects made in `createWorld`.
+- **Numbers** (headless Chrome on the owner's PC, standing at home, after a forced clean-up; `scratchpad/perf/memcheck.mjs`):
+  - Script objects: 1,058 MB on `main` -> 863 MB (195 MB less; a second run with the heap profile read 821 MB).
+  - Raw buffers: 507 MB -> 539 MB (the packed numbers live here now: about 32 MB more).
+  - Heap profile by source file: `walk-collision.js` 166.7 MB -> 9.0 MB, and the `push` lists 340 MB -> 283 MB (the collision's cell lists were about 57 MB of them); sampled total 1,041 MB -> 820 MB. What is left in `walk-collision.js` is the moving vehicles' cells (`hashed`, 4.4 MB) and the floors.
+  - Speed of the questions (Node, real map data of the through-streets test, 92,000 solids, 790,000 questions: canStand, hitsSolid, move, supportAt): old 6.7 s, new 5.0 s (best of 5 runs; 25 % faster); in the game page the same questions took about 30 % less time (for example 833 ms -> 585 ms for 14,000 questions at home). Making a world: 308 ms -> 138 ms (Node, same data).
+- **Checked:**
+  - New test `tests/collision-packed.test.cjs`: the old module (kept only in `tests/fixtures/walk-collision-old.cjs`) and the new one get the same made-up town (floors on a hill, rooms, storeys, ramps, a step slab, 2,000 solids of every kind: thin walls, lintels, slanted, water, no-jump, hollowed rooms, huge ones) plus added, moving and parked solids and added floors; about 6,000 random places and moves at radius 0.18, 0.6, 1.25 and 7 m, every question (supportAt, canStand, hitsSolid, overlapDepth, groundBelow, headroom, ceilingAt, roofAt, floorAt, clampEyeHeight, canPass, move, walk, airMove, climbAt, findSafeSpawn) and 120 long walks with jumps step by step: all the same. Shared lists, west tiles removed and added again, decks added and removed: the same.
+  - Real map data in Node (the through-streets world, 197,503 places along every street, walk + stand + hits + pass): all the same.
+  - In the game page: the walking world was rebuilt with the old code from the packed numbers (68,348 solids, 3,025 floors, 904 moving and 11,890 parked solids) and 196,000 questions (supportAt, canStand, hitsSolid, canPass, walk, clampEyeHeight, groundBelow) were asked at 14 places: home, Edvard Griegs allé at (-126, 116), the stairs of 1C, the Storgata tunnel, the Construction City office and cafe, the Trondheimsveien and Sinsenkrysset bridges, two bedrooms. All the same (9 answers differed only in how the test script wrote down a parked car it stood on).
+  - The whole test suite (584 of 584 after merging main); the load check.
+- **Not checked:** a person walking or driving with a real controller (the answers are the same, so nothing should feel different); the vehicle worlds inside the page (only the walking world was rebuilt with the old code there; the vehicle worlds use the same code, tested in Node).
+- **Where:** `walk-collision.js`, `game-main.js` (`worldFor`: one shared packed list), `tests/collision-packed.test.cjs` (new), `tests/fixtures/walk-collision-old.cjs` (the old module, for the test only).
+- **Status:** PR #266, part of #242, not merged.
 
 ### 2026-12-03 · An optional fps display (issue #243)
 - **What:** a small number in the top-right corner: frames per second and the time of one frame in ms (for example "58 fps · 17.2 ms"), written 4 times a second.

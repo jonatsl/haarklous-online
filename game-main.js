@@ -6,6 +6,7 @@
 (() => {
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
+  if (window.TexMemory) window.TexMemory.install(T);// canvas pictures are kept only on the graphics card once sent there (issue #242, texture-memory.js)
   if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
@@ -303,10 +304,14 @@
   if (world.west) for (const A of world.west.tiles) if (A.level === 2 && A.deckFloors) world.west.onFloors(A.k, A.deckFloors, true);// (tiles built before this)
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
+  let vehicleSolids = null;// the vehicle worlds' static solids, packed (walk-collision.js packSolids)
   function worldFor(r) {
     const key = r.toFixed(2);
     if (!vehicleWorlds.has(key)) {
-      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])], radius: r, clearance: .08});
+      // (the solids are packed once and shared by every vehicle world while they are the same, issue #242)
+      const list = [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])];
+      vehicleSolids = collision.packSolids(list, vehicleSolids);
+      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: vehicleSolids, radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       for (const list of westSolids.values()) collision.addStatic(w, list);

@@ -183,6 +183,7 @@
         const m = new T.Mesh(geo, mat);m.castShadow = m.receiveShadow = true;m.name = 'Road bridges';m.userData.noMerge = true;meshes.push(m);
       }
     }
+    G.pos = G.nor = G.col = null;// (issue #242: the build-time lists go; the meshes have their own arrays)
     const W = ([x, s]) => toWorld(x, s);
     const surface = surfaceOf(streets);
     const floors = G.floors.map(f => ({name: `Bridge${f.deck.n ? ' ' + f.deck.n : ''}`, points: f.points.map(W), ceilingHeight: Infinity, surfaceKind: 'stone',

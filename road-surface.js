@@ -119,16 +119,26 @@
   }
 
   // ---------- Spatial hash of the chains' segments ----------
+  // (issue #242: packed in typed arrays: segs [chain, index] pairs; the cells in an open-addressing table of 32-bit keys, each
+  // cell's segment ids a run of one Int32Array; get(x, s) -> that run (a view) or null. Same ids in the same order as before.)
   function makeHash(chains, cell, pad) {
-    const map = new Map(), add = (i, j, v) => {const k = i * 65536 + j;let a = map.get(k);if (!a) map.set(k, a = []);a.push(v);};
-    const segs = [];// flat: chain, index
-    for (const c of chains) for (let k = 0; k + 1 < c.p.length / 2; k++) {
-      const id = segs.length / 2;segs.push(c.id, k);
-      const ax = c.p[k * 2], as = c.p[k * 2 + 1], bx = c.p[k * 2 + 2], bs = c.p[k * 2 + 3], r = pad(c);
-      for (let i = Math.floor((Math.min(ax, bx) - r) / cell); i <= Math.floor((Math.max(ax, bx) + r) / cell); i++)
-        for (let j = Math.floor((Math.min(as, bs) - r) / cell); j <= Math.floor((Math.max(as, bs) + r) / cell); j++) add(i + 32768, j + 32768, id);
-    }
-    return {segs, get: (x, s) => map.get((Math.floor(x / cell) + 32768) * 65536 + Math.floor(s / cell) + 32768)};
+    const visit = f => {
+      let id = 0;
+      for (const c of chains) for (let k = 0; k + 1 < c.p.length / 2; k++, id++) {
+        const ax = c.p[k * 2], as = c.p[k * 2 + 1], bx = c.p[k * 2 + 2], bs = c.p[k * 2 + 3], r = pad(c);
+        for (let i = Math.floor((Math.min(ax, bx) - r) / cell); i <= Math.floor((Math.max(ax, bx) + r) / cell); i++)
+          for (let j = Math.floor((Math.min(as, bs) - r) / cell); j <= Math.floor((Math.max(as, bs) + r) / cell); j++) f(((i + 32768) << 16) | ((j + 32768) & 65535), id, c, k);
+      }
+      return id;
+    };
+    const count = new Map(), nSeg = visit(key => count.set(key, (count.get(key) || 0) + 1));
+    let bits = 4;while ((1 << bits) < count.size * 2) bits++;
+    const mask = (1 << bits) - 1, tKey = new Int32Array(1 << bits), tCell = new Int32Array(1 << bits).fill(-1), start = new Int32Array(count.size + 1);
+    const find = key => {let h = Math.imul(key, 0x9E3779B1) >>> (32 - bits);while (tCell[h] >= 0) {if (tKey[h] === key) return tCell[h];h = (h + 1) & mask;}return -1 - h;};
+    let n = 0;for (const [key, k] of count) {const f = find(key);tKey[-1 - f] = key;tCell[-1 - f] = n;start[n + 1] = start[n] + k;n++;}
+    const ids = new Int32Array(start[n]), fill = start.slice(0, n), segs = new Int32Array(nSeg * 2);
+    visit((key, id, c, k) => {ids[fill[find(key)]++] = id;segs[id * 2] = c.id;segs[id * 2 + 1] = k;});
+    return {segs, get: (x, s) => {const c = find(((Math.floor(x / cell) + 32768) << 16) | ((Math.floor(s / cell) + 32768) & 65535));return c < 0 ? null : ids.subarray(start[c], start[c + 1]);}};
   }
 
   function create({natural, grids = [], gridFor = () => null, sets = [], slabsAt = null, sigma = SIGMA, bridges = [], paths = [], playHalf = 0, easeFrom = .5}) {
@@ -809,10 +819,11 @@
     }
     // Triangle `tri` of cell (i, j): 0 = (i, j), (i, j + 1), (i + 1, j); 1 = (i + 1, j), (i, j + 1), (i + 1, j + 1) (the mesh's order).
     const triCorners = (i, j, tri) => tri ? [[i + 1, j], [i, j + 1], [i + 1, j + 1]] : [[i, j], [i, j + 1], [i + 1, j]];
-    const cache = new Map();
+    // (issue #242: the cache keeps only what the height and class queries read, not the street entries of the corners)
+    const cache = new Map(), lean = p => p.simple ? {simple: true, cls: p.cls, h: p.h} : {simple: false, verts: p.verts, pieces: p.pieces};
     function triAt(g, i, j, tri) {
       const key = ((g.id * 2097152 + j) * 4096 + i) * 2 + tri;let p = cache.get(key);
-      if (!p) {if (cache.size > 60000) cache.clear();p = pieces(triCorners(i, j, tri).map(([a, b]) => vertex(g, a, b, false)), g);cache.set(key, p);}
+      if (!p) {if (cache.size > 60000) cache.clear();p = lean(pieces(triCorners(i, j, tri).map(([a, b]) => vertex(g, a, b, false)), g));cache.set(key, p);}
       return p;
     }
     // Barycentric coordinates of (u, v) in the cell's triangle.
@@ -846,7 +857,7 @@
           const list = near(X, S, []).filter(o => !chains[o.c].path), f = fieldsAt(X, S, nat, g, list);
           return {x: X, s: S, nat, R: f.R, out: underDeck(X, S, besideTrench(X, S, {h: f.out, dS: f.dS})), list};
         }), g);
-        baseCache.set(key, p);
+        p = lean(p);baseCache.set(key, p);
       }
       return heightIn(p, baseOf(u, v, tri), x, s);
     }
