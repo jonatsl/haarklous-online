@@ -138,7 +138,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Why:** the coordinator's check: a selfie must show the whole face, now that players can upload a face picture (issue #246).
 - **Where:** `game-phone.js` (`SELFIE` = the arm pose and the camera lift and aim, used by `selfieCam`; a `zoom` setter for tests), `game-main.js` (the pose on your figure, the camera looks `aim` ÷ zoom below the eyes).
 - **Checked:** `tests/phone.test.cjs`, the load check; pictures at 1× and 2× with the default face and a drawn test face (not a photo).
-- **Status:** branch `fix/phone-selfie`, pull request open.
+- **Status:** branch `fix/phone-selfie`, PR #280 open.
 
 ### 2026-12-04 · More map, part 2: the east (issue #245)
 - **What:**
