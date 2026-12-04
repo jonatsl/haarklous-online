@@ -15,7 +15,7 @@
  */
 // More regions (issue #245): `--region north` / `--region east` plan the parked vehicles of north-data.js / east-data.js the same
 // way (their own extract assets/osm/<region>-parking-osm.json.gz, their own busy centres and seed) into <region>-parking-data.js
-// (window.MAP_PARKING_<REGION>). The game numbers them after the west's (12,598 and on), the north's first. The west's plan is
+// (window.MAP_PARKING_<REGION>). The game numbers them after the west's and the driver jobs' pool (12,606 and on), the north's first. The west's plan is
 // made on the west's own tiles as before (MapRegions.westOnly), so its numbers do not move.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -198,7 +198,7 @@ function build() {
 `;
   if (REGION !== 'west') {
     const R = REGION.toUpperCase(), rjs = `/* The parked vehicles of the ${REGION} region (issue #245): made by tools/make-west-parking.cjs --region ${REGION} with game-parking.js from ${REGION}-data.js and ${osm.source}. Data (c) OpenStreetMap contributors, ODbL 1.0.
- * The game numbers them after the west's (12,598 and on; the north's, then the east's). Per vehicle four integers (GameParking.unpack). */
+ * The game numbers them after the west's and the driver jobs' pool (12,606 and on; the north's, then the east's). Per vehicle four integers (GameParking.unpack). */
 (function (d) {if (typeof module === 'object' && module.exports) module.exports = d;else window.MAP_PARKING_${R} = d;})(${JSON.stringify(out)});
 `;
     fs.writeFileSync(path.join(ROOT, REGION + '-parking-data.js'), rjs);
