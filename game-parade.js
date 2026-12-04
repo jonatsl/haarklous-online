@@ -77,7 +77,9 @@
       g.add(bodies, heads, cflags, sticks);
       // --- the stands ---
       const standG = new T.Group();g.add(standG);
-      for (const S of stands) standG.add(standMesh(S, flagTex));
+      for (const S of stands) {const m = standMesh(S, flagTex);S.grp = m;standG.add(m);}
+      // the kiosks: one mesh per material for all five (the waving flags stay apart)
+      if (ctx.lib && ctx.lib.mergeStatic) ctx.lib.mergeStatic(standG, o => !!o.userData.keep, {share: true});
       // --- the parade's walkers (filled each frame for the groups near you) ---
       const MAXW = 400, legGeo = new T.CylinderGeometry(.06, .05, .72, 5);legGeo.translate(0, -.36, 0);
       const W = {
@@ -108,15 +110,22 @@
       for (const px of [-.9, .9]) add(new T.CylinderGeometry(.03, .03, 1.2, 6), roof, px, 1.6, .5);
       add(new T.BoxGeometry(2.2, .08, 1.5), roof, 0, 2.22, .1);add(new T.PlaneGeometry(1.4, .44), signM, 0, 2.55, .55);
       const back = add(new T.PlaneGeometry(1.4, .44), signM, 0, 2.55, -.35);back.rotation.y = Math.PI;
-      if (S.kind === 'flagg') {const fm = waving(T, new T.MeshStandardMaterial({map: flagTex, side: T.DoubleSide}), time, .04);for (const px of [-.6, 0, .6]) {const f = new T.Mesh(new T.PlaneGeometry(.4, .29, 4, 1).translate(.2, 0, 0), fm);f.position.set(px, 1.35, .55);grp.add(f);}}
+      if (S.kind === 'flagg') {const fm = waving(T, new T.MeshStandardMaterial({map: flagTex, side: T.DoubleSide}), time, .04);for (const px of [-.6, 0, .6]) {const f = new T.Mesh(new T.PlaneGeometry(.4, .29, 4, 1).translate(.2, 0, 0), fm);f.position.set(px, 1.35, .55);f.userData.keep = true;grp.add(f);}}
       // a seller behind the counter
-      if (ctx.avatars) {const av = ctx.avatars.avatar(S.x | 0, '', 0xf2f2f0);av.group.position.set(0, 0, -.95);av.group.rotation.y = Math.PI;grp.add(av.group);av.pose({stance: 'stand', speed: 0, dt: 0});av.update(0, ctx.camera, false);grp.userData.seller = av;}
       S.front = [S.x + Math.sin(S.yaw) * 1.4, S.s + Math.cos(S.yaw) * 1.4];S.y = grp.position.y;
       return grp;
     }
+    // A seller behind the counter of the stands near you only (a figure is many draw calls).
+    function sellers(cl) {
+      for (const S of stands) {
+        if (!S.grp) continue;const d = Math.hypot(S.x - cl.x, S.s - cl.s);
+        if (d < 35 && !S.seller && ctx.avatars) {const av = ctx.avatars.avatar(S.x | 0, '', 0xf2f2f0);av.group.position.set(0, 0, -.95);av.group.rotation.y = Math.PI;S.grp.add(av.group);av.pose({stance: 'stand', speed: 0, dt: 0});av.update(0, ctx.camera, false);S.seller = av;}
+        else if (d > 50 && S.seller) {S.seller.group.removeFromParent();S.seller.dispose();S.seller = null;}
+      }
+    }
     function drop() {
+      for (const S of stands) {if (S.seller) {S.seller.group.removeFromParent();S.seller.dispose();S.seller = null;}S.grp = null;}
       if (!B) return;B.g.removeFromParent();
-      const sellers = [];B.g.traverse(o => {if (o.userData.seller) sellers.push(o.userData.seller);});for (const av of sellers) {av.group.removeFromParent();av.dispose();}// the sellers first: their materials are the avatars' own
       B.g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();if (o.material) for (const m of [].concat(o.material)) {if (m.map && m.map !== B.flagTex && m.map !== B.bannerTex) m.map.dispose();m.dispose();}});
       B.flagTex.dispose();B.bannerTex.dispose();B = null;stopBand();
     }
@@ -209,7 +218,7 @@
       }
       if (!B) return;
       time.value += dt;const tSec = ctx.now() / 1000;
-      walkers(tSec, cl);band(tSec, cl);
+      walkers(tSec, cl);band(tSec, cl);sellers(cl);
       // the crowd cheers when a group goes by you; walking with a school while you carry a flag counts for the badge
       const P = ctx.player;
       if (P.mode === 'foot') {
