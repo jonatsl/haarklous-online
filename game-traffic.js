@@ -12,6 +12,7 @@
  *   hooks     player(), others() (other players where they are: [{x, z, y, r}]), blockers() (the other vehicles'
  *             footprints), light() (light.state: day, lights), weather() (kind, intensity), quiet() (a race of yours is on),
  *             keepOut() (local boxes with no traffic: a drag strip)
+ *             closed() (streets closed for a while: [{p: flat local x, s, …, hw: half width or a list}], the 17 May parade)
  * Drawing (few draw calls): the cars share the parked fleet's body shapes and its one material (game-fleet.js: paint by instance
  * colour) in three instanced meshes of their own (car and van near you, one far shape), the walkers are one instanced mesh
  * (their legs and arms swing in the vertex shader), the traffic light posts one, and every lamp (head and tail lights, brake
@@ -190,7 +191,7 @@
       meshes.post.count = posts.length;meshes.post.visible = posts.length > 0;meshes.post.instanceMatrix.needsUpdate = true;
     }
     // ---------- obstacles (local frame) ----------
-    let blockT = 0, blockList = [];
+    let blockT = 0, blockList = [], closedT = 0, closedList = [];
     const circlesOf = (pts, y, kind, out, vx = 0, vs = 0) => {
       // a rectangle (4 world points) as circles along its long side
       const a = pts[0], b = pts[1], c = pts[2], d = pts[3], ab = Math.hypot(b.x - a.x, b.z - a.z), bc = Math.hypot(c.x - b.x, c.z - b.z);
@@ -211,6 +212,15 @@
         for (const f of hooks.blockers() || []) {if (!f || !f.points || f.owner === pl.vehicle) continue;const p = f.points[0];if (Math.hypot(p.x - me.x, p.z - me.z) > 200) continue;circlesOf(f.points, f.minY + .2, 'vehicle', blockList);}
       }
       for (const o of blockList) out.push(o);
+      // a street closed for a while (the 17 May parade's route): circles along it near you, so the cars stop before it
+      if ((closedT -= dt) <= 0 && hooks.closed) {
+        closedT = 1;closedList = [];const me = sim.env || {px: 0, ps: 0};
+        for (const c of hooks.closed() || []) for (let i = 0; i + 1 < c.p.length; i += 2) {
+          const x = c.p[i], s = c.p[i + 1];if (Math.hypot(x - me.px, s - me.ps) > 220) continue;
+          const r = Math.max(4, Array.isArray(c.hw) ? c.hw[i >> 1] || 6 : c.hw || 6);closedList.push({x, s, r, vx: 0, vs: 0, kind: 'closed'});
+        }
+      }
+      for (const o of closedList) out.push(o);
       return out;
     }
     // ---------- one frame ----------
