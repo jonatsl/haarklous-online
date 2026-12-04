@@ -42,7 +42,8 @@
   // haarklous-winter-v1 (issue #251): winter sports in the north (best times for Korketrekkeren, the ski rounds, the biathlon; runs; day cards).
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1',
+    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -74,6 +75,9 @@
       if (k === 'haarklous-courts-v1') {const c = obj(t);if (num(plain(c.f).games) + num(plain(c.b).games) + num(plain(c.f).wins) + num(plain(c.b).wins) > 0) return true;continue;}// issue #256
       if (k === 'haarklous-pubgames-v1') {if (num(obj(t).played) > 0) return true;continue;}
       if (k === 'haarklous-lobbygames-v1') {if (num(obj(t).played) > 0) return true;continue;}// issue #257
+      if (k === 'haarklous-races-v1') {if (Object.keys(plain(obj(t).best)).length) return true;continue;}// street races (issue #249)
+      if (k === 'haarklous-skate-v1') {if (Object.keys(plain(obj(t).best)).length || num(obj(t).combos) > 0) return true;continue;}
+      if (k === 'haarklous-tuning-v1') {if (num(obj(t).car) >= 0 && Array.isArray(obj(t).tune) && obj(t).tune.some(n => num(n) > 0)) return true;continue;}
       if (k === 'haarklous-oddjobs-v1') {if (Object.keys(plain(obj(t).done)).length) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-fitness-v1') {if (num(obj(t).sessions) > 0) return true;continue;}// issue #260
@@ -154,6 +158,10 @@
     // Ball courts and pub games (issue #256): ball-games.js and pub-games.js merge them (the better of each record).
     'haarklous-courts-v1': (a, b) => {const BG = (typeof window === 'undefined' ? globalThis : window).BallGames;return JSON.stringify(BG ? BG.merge(obj(a), obj(b)) : obj(b));},
     'haarklous-pubgames-v1': (a, b) => {const PG = (typeof window === 'undefined' ? globalThis : window).PubGames;return JSON.stringify(PG ? PG.merge(obj(a), obj(b)) : num(obj(b).played) > num(obj(a).played) ? obj(b) : obj(a));},
+    // Street races, skate tricks, car tuning (issue #249): each module joins its own two copies.
+    'haarklous-races-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).StreetRaces;return M ? M.merge(a, b) : b || a;},
+    'haarklous-skate-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).SkateTricks;return M ? M.merge(a, b) : b || a;},
+    'haarklous-tuning-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).CarTuning;return M ? M.merge(a, b) : b || a;},
     // Odd jobs (oddjobs.js merge): the better best of each job, the larger counts.
     'haarklous-oddjobs-v1': (a, b) => {
       const OJ = (typeof window === 'undefined' ? globalThis : window).OddJobs, x = obj(a), y = obj(b);
