@@ -1138,7 +1138,7 @@
   // ---------- City places (issue #254, game-city-places.js): Oslo S's trains, the Ullevaal penalties, MUNCH and the Botanical garden, the Akershus ghost walk ----------
   const city = window.GameCityPlaces && window.CityPlaces ? window.GameCityPlaces.create({T, lib, world, audio, store: window.localStorage}) : null;
   if (city) {Object.assign(city.ctx, {get player() {return player;}, camera, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why), pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;},
-    money: () => wallet.money, now: gamesNow, day: () => light.state.day, play: g => startMinigame(g), markBadge: id => markBadge(id), avatars: window.GameAvatars.create({T, lib}), waypoint: (x, s) => {map.waypoint = x === null || x === undefined ? null : {x, s};},
+    money: () => wallet.money, now: gamesNow, day: () => light.state ? light.state.day : 1, play: g => startMinigame(g), markBadge: id => markBadge(id), avatars: window.GameAvatars.create({T, lib}), waypoint: (x, s) => {map.waypoint = x === null || x === undefined ? null : {x, s};},
     travel: (x, s, yaw, y) => {world.buildGround(x, s, 60);const w = world.toWorld(x, s);place(w.x, w.z, yaw, y);updateDynamic();},
     solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)}, floors: (k, l, on) => iceFloors(k, l, on),
     ticket: transit ? {get until() {return transit.ticketUntil;}, set until(v) {transit.ticketUntil = v;}} : null, treeKit: world.treeKit, treeField: world.treeField,

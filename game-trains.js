@@ -17,7 +17,7 @@
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const W_ = () => (typeof window === 'undefined' ? globalThis : window);
-  const HALL = {osm: 'w352083938', edge: [[-1448.5, 2833.2], [-1454.2, 2845.4]], t: [.03, .97], depth: 13, inner: 10.5};
+  const HALL = {osm: 'w352083938', edge: [[-1448.5, 2833.2], [-1454.2, 2845.4]], t: [[.03, .97], [.1, .9], [.16, .84]], depth: 13, inner: 10.5};
   const NEAR = 170, FAR = 260, SIGN_NEAR = 150, SIGN_FAR = 230;
   const near = (p, q, tol = 1.5) => Math.hypot(p[0] - q[0], p[1] - q[1]) < tol;
 
@@ -28,7 +28,9 @@
     let edge = -1, flip = false;
     for (let i = 0; i < b.ring.length; i++) {const p = b.ring[i], q = b.ring[(i + 1) % b.ring.length];if (near(p, HALL.edge[0]) && near(q, HALL.edge[1])) {edge = i;break;}if (near(p, HALL.edge[1]) && near(q, HALL.edge[0])) {edge = i;flip = true;break;}}
     if (edge < 0) return null;
-    const [t0, t1] = flip ? [1 - HALL.t[1], 1 - HALL.t[0]] : HALL.t, nt = S.notchFor(b.ring, edge, t0, t1, HALL.depth);
+    // The bay projects only about 5 m: a narrower hall can reach deeper into the building (the deepest room of at least 9 m wins).
+    let nt = null;
+    for (const tt of HALL.t) {const [t0, t1] = flip ? [1 - tt[1], 1 - tt[0]] : tt, c = S.notchFor(b.ring, edge, t0, t1, HALL.depth);if (!nt || (c.W >= 8.5 && c.depth > nt.depth + .5)) nt = c;}
     b.ring = nt.ring;b.hip = null;
     const left = [-nt.u[1], nt.u[0]], fl = left[0] * nt.n[0] + left[1] * nt.n[1] < 0, u = fl ? [-nt.u[0], -nt.u[1]] : nt.u, o = fl ? nt.P1 : nt.P0;
     const at = (a, bb) => [o[0] + u[0] * a - u[1] * bb, o[1] + u[1] * a + u[0] * bb];
@@ -99,7 +101,7 @@
       for (const a of [e, Wd - e]) {box(st, .12, Hin, D - 2 * e, M.wall, a + (a < 1 ? .06 : -.06), Hin / 2, D / 2);box(st, .16, 1.1, D - 2 * e, M.base, a + (a < 1 ? .08 : -.08), .55, D / 2);}
       box(st, Wd - 2 * e, Hin, .12, M.wall, Wd / 2, Hin / 2, D - e - .06);box(st, Wd - 2 * e, 1.1, .16, M.base, Wd / 2, .55, D - e - .08);
       // the front: the building's face over the room, with the door and a tall arched window (outside: plaster as the building)
-      const fh = top - fy, dw = 4.4, dh = 3.4, side = (Wd - dw) / 2;
+      const fh = top - fy, dw = 4.4, dh = 3.4, side = (Wd - dw) / 2, GB = D - (D >= 8 ? 2.2 : 1.5), MB = Math.max(1.5, Math.min(D * .38, GB - 2.2)), BENCH = D >= 9 ? [D * .45] : [];
       const front = canvasTex(512, 1024, (c, w, h) => {
         c.fillStyle = '#e2d6bf';c.fillRect(0, 0, w, h);for (let i = 0; i < 900; i++) {c.fillStyle = `rgba(120,100,80,${Math.random() * .05})`;c.fillRect(Math.random() * w, Math.random() * h, 3, 3);}
         const px = v => v / Wd * w, py = v => h - v / fh * h;
@@ -131,8 +133,8 @@
       }, .7);
       plane(g, 6, 3, tunnel, Wd / 2, 1.5, D - e - .14, Math.PI);box(st, 6.3, .25, .2, M.dark, Wd / 2, 3.1, D - e - .12);
       const gates = [];
-      for (let k = 0; k < 5; k++) {const a = Wd / 2 - 2.6 + k * 1.3;box(st, .22, 1.05, 1.1, M.steel, a, .53, D - 2.2);const flap = new T.Mesh(new T.BoxGeometry(.5, .5, .03), M.glass);flap.position.set(a + .4, .8, D - 2.2);flap.userData.noMerge = true;g.add(flap);gates.push(a);}
-      box(st, 5.6, .06, .06, M.steel, Wd / 2, 1.05, D - 2.2);
+      for (let k = 0; k < 5; k++) {const a = Wd / 2 - 2.6 + k * 1.3;box(st, .22, 1.05, 1.1, M.steel, a, .53, GB);const flap = new T.Mesh(new T.BoxGeometry(.5, .5, .03), M.glass);flap.position.set(a + .4, .8, GB);flap.userData.noMerge = true;g.add(flap);gates.push(a);}
+      box(st, 5.6, .06, .06, M.steel, Wd / 2, 1.05, GB);
       // the ticket machines: two red ones (Vy and Ruter) on the left, a grey Flytoget machine on the right
       const screen = (title, sub, bg) => label(256, 384, (c, w, h) => {c.fillStyle = bg;c.fillRect(0, 0, w, h);c.fillStyle = '#e9eef3';c.fillRect(24, 60, w - 48, 170);c.fillStyle = '#1b1f24';c.font = 'bold 30px Segoe UI, Arial, sans-serif';c.textAlign = 'center';c.fillText('Billetter', w / 2, 120);c.font = '22px Segoe UI, Arial, sans-serif';c.fillText('Tickets', w / 2, 155);c.fillText(sub, w / 2, 200);c.fillStyle = '#fff';c.font = 'bold 34px Segoe UI, Arial, sans-serif';c.fillText(title, w / 2, 40);c.fillStyle = '#333';c.fillRect(w / 2 - 40, 280, 80, 10);}, .45);
       const machines = [];
@@ -141,21 +143,21 @@
         box(m, .8, 1.85, .5, kind === 'fly' ? M.grey : M.red, 0, .925, 0);const s = new T.Mesh(new T.PlaneGeometry(.66, .99), screen(title, sub, kind === 'fly' ? '#4a5058' : '#c8202a'));s.position.set(0, 1.2, .26);m.add(s);
         machines.push({a, b: bb, kind, title});
       };
-      machine(e + .45, D * .38, Math.PI / 2, 'Vy', 'Lokaltog · Local trains', '#c8202a', 'vy');machine(e + .45, D * .58, Math.PI / 2, 'Ruter', 'Sone 1', '#c8202a', 'vy');
-      machine(Wd - e - .45, D * .48, -Math.PI / 2, 'FLYTOGET', 'Lufthavn · Airport', '#4a5058', 'fly');
+      machine(e + .45, MB, Math.PI / 2, 'Vy', 'Lokaltog · Local trains', '#c8202a', 'vy');machine(e + .45, MB + 1.1, Math.PI / 2, 'Ruter', 'Sone 1', '#c8202a', 'vy');
+      machine(Wd - e - .45, MB + .5, -Math.PI / 2, 'FLYTOGET', 'Lufthavn · Airport', '#4a5058', 'fly');
       // benches and a hanging clock
-      for (const bb of [D * .32, D * .55]) {box(st, 3.2, .1, .55, M.wood, Wd / 2, .46, bb);box(st, 3.2, .45, .08, M.wood, Wd / 2, .72, bb + .27);for (const s of [-1, 1]) box(st, .08, .42, .45, M.steel, Wd / 2 + s * 1.4, .21, bb);}
+      for (const bb of BENCH) {box(st, 3.2, .1, .55, M.wood, Wd / 2, .46, bb);box(st, 3.2, .45, .08, M.wood, Wd / 2, .72, bb + .27);for (const s of [-1, 1]) box(st, .08, .42, .45, M.steel, Wd / 2 + s * 1.4, .21, bb);}
       if (lib && lib.mergeStatic) lib.mergeStatic(st);
       // walk floor and solids (world)
       const pw = (a, bb) => {const p = P.at(a, bb), w = toW(p[0], p[1]);return {x: w.x, z: w.z};};
       const rect = (a0, b0, a1, b1, y0, y1, kind = 'oslo-s-hall') => ({points: [pw(a0, b0), pw(a1, b0), pw(a1, b1), pw(a0, b1)], minY: fy + y0, maxY: fy + y1, kind});
       const floors = [{name: 'Oslo S hall', points: [pw(e, -.6), pw(Wd - e, -.6), pw(Wd - e, D - e), pw(e, D - e)], y: fy, ceilingHeight: Hin - .1, surfaceKind: 'stone'}];
       const solids = [rect(-.2, 0, side, .3, -1, fh + 1), rect(Wd - side, 0, Wd + .2, .3, -1, fh + 1), rect(e - .1, 0, e + .12, D, -1, Hin + 1), rect(Wd - e - .12, 0, Wd - e + .1, D, -1, Hin + 1),
-        rect(0, D - e - .12, Wd, D + .2, -1, Hin + 1), rect(Wd / 2 - 3.2, D - 2.35, Wd / 2 + 3.2, D - 2.05, -1, 1.1),
-        rect(e, D * .38 - .45, e + .75, D * .38 + .45, -1, 2), rect(e, D * .58 - .45, e + .75, D * .58 + .45, -1, 2), rect(Wd - e - .75, D * .48 - .45, Wd - e, D * .48 + .45, -1, 2),
-        rect(Wd / 2 - 1.6, D * .32 - .3, Wd / 2 + 1.6, D * .32 + .32, -1, .5), rect(Wd / 2 - 1.6, D * .55 - .3, Wd / 2 + 1.6, D * .55 + .32, -1, .5)];
+        rect(0, D - e - .12, Wd, D + .2, -1, Hin + 1), rect(Wd / 2 - 3.2, GB - .15, Wd / 2 + 3.2, GB + .15, -1, 1.1),
+        rect(e, MB - .45, e + .75, MB + .45, -1, 2), rect(e, MB + .65, e + .75, MB + 1.55, -1, 2), rect(Wd - e - .75, MB + .05, Wd - e, MB + .95, -1, 2),
+        ...BENCH.map(bb => rect(Wd / 2 - 1.6, bb - .3, Wd / 2 + 1.6, bb + .32, -1, .5))];
       if (ctx.floors) ctx.floors('oslo-s-hall', floors, true);if (ctx.solids) ctx.solids.add(solids);
-      hall = {g, fy, floors, solids, boardTex, boardMat, board, machines, gates, D, Wd, drawn: 0, fm, front};
+      hall = {g, fy, floors, solids, boardTex, boardMat, board, machines, gates, D, Wd, GB, drawn: 0, fm, front};
     }
     function freeHall() {
       if (!hall) return;if (ctx.floors) ctx.floors('oslo-s-hall', hall.floors, false);if (ctx.solids) ctx.solids.remove(hall.solids);
@@ -190,7 +192,7 @@
       return CP.trips(from).map(t => {
         const price = CP.fare(t), free = !t.fly && valid, dep = CP.hhmm(CP.nextFrom(now, t.line, from));
         return {tag: t.name, colour: t.colour, text: `${t.toName}`, sub: `${t.fly ? 'Flytoget' : 'Vy'} · ${dep} · track ${t.track} · ${t.min} min${t.via.length ? ` · via ${t.via.map(fromName).join(', ')}` : ''} · ${free ? 'your Ruter ticket is valid' : kr(price)}`,
-          card: `<h3>${esc(t.name)} to ${esc(t.toName)}</h3><p>${t.fly ? 'Flytoget, the airport express: fast, it stops only at a few stations.' : 'A Vy local train. Ruter\'s zone 1 ticket (Oslo and Bærum) is valid on it, and on the metro, trams and buses for an hour.'}</p><p class="dim">${t.airport ? 'Oslo lufthavn is far outside the map: a short trip there and back.' : `About ${t.min} minutes. You come out on the street by ${esc(t.toName)} station.`}</p><p><b>${free ? 'Free with your ticket' : kr(price)}</b></p>`,
+          card: `<h3><span data-raw>${esc(t.name)}</span> to ${esc(t.toName)}</h3><p>${t.fly ? 'Flytoget, the airport express: fast, it stops only at a few stations.' : 'A Vy local train. Ruter\'s zone 1 ticket (Oslo and Bærum) is valid on it, and on the metro, trams and buses for an hour.'}</p><p class="dim">${t.airport ? 'Oslo lufthavn is far outside the map: a short trip there and back.' : `About ${t.min} minutes. You come out on the street by ${esc(t.toName)} station.`}</p><p><b>${free ? 'Free with your ticket' : kr(price)}</b></p>`,
           act: () => buy(t, after)};
       });
     }
@@ -200,7 +202,7 @@
         if (!ctx.pay || !ctx.pay(price)) {ctx.notice(`The ticket costs ${kr(price)} – you have ${kr(ctx.money ? ctx.money() : 0)}.`, 4);sfx('locked');return;}
         if (!t.fly && ctx.ticket) ctx.ticket.until = now + 60 * 60e3;sfx('register');
       }
-      if (after === 'gates') {ticket = {trip: t, at: now};ctx.notice(`Ticket: ${t.name} to ${t.toName} · track ${t.track}. Go through the gates under the board (□).`, 6);}
+      if (after === 'gates') {ticket = {trip: t, at: now};ctx.notice(`Your ticket: ${t.fly ? 'Flytoget' : 'the local train'} to ${t.toName}, track ${t.track}. Go through the gates under the board (□).`, 6);}
       else startRide(t);
     }
     function openMachine(from, after) {
@@ -338,12 +340,12 @@
       const L = K.me();
       if (hall) {
         for (const m of hall.machines) {const p = hallLocal(m.a + (m.a < hall.Wd / 2 ? .8 : -.8), m.b);if (Math.hypot(L.x - p[0], L.s - p[1]) < 1.3) return {text: `□ Buy a ticket (${m.title})`, act: () => openMachine('oslos', 'gates')};}
-        const gp = hallLocal(hall.Wd / 2, hall.D - 2.9);
+        const gp = hallLocal(hall.Wd / 2, hall.GB - .9);
         if (Math.hypot(L.x - gp[0], L.s - gp[1]) < 3 && Math.abs(pl.feet - hall.fy) < 1.5) {
-          if (ticket) return {text: `□ Go to track ${ticket.trip.track}: ${ticket.trip.name} to ${ticket.trip.toName}`, act: () => {const t = ticket.trip;ticket = null;startRide(t);}};
+          if (ticket) return {text: `□ Go to track ${ticket.trip.track}: ${ticket.trip.fly ? 'Flytoget' : 'the train'} to ${ticket.trip.toName}`, act: () => {const t = ticket.trip;ticket = null;startRide(t);}};
           return {text: '□ The gates: buy a ticket at a machine first (□ there)', act: () => openMachine('oslos', 'gates')};
         }
-        const bp = hallLocal(hall.Wd / 2, hall.D - 4.5);if (Math.hypot(L.x - bp[0], L.s - bp[1]) < 3.5 && Math.abs(pl.feet - hall.fy) < 1.5) return {text: '□ Read the departure board', act: () => openMachine('oslos', 'gates')};
+        const bp = hallLocal(hall.Wd / 2, Math.max(1, hall.GB - 2.6));if (Math.hypot(L.x - bp[0], L.s - bp[1]) < 3.5 && Math.abs(pl.feet - hall.fy) < 1.5) return {text: '□ Read the departure board', act: () => openMachine('oslos', 'gates')};
       }
       for (const S of signs) if (S.built && Math.hypot(L.x - S.s.out[0], L.s - S.s.out[1]) < 2.6) return {text: `□ ${S.s.name} station: buy a ticket and take the train`, act: () => openMachine(S.s.id, 'ride')};
       return null;
@@ -358,7 +360,7 @@
       }
       if (hall) {boardT -= dt;if (boardT <= 0) {boardT = 15;drawBoard(hall.boardTex.image.getContext('2d'), hall.boardTex.image.width, hall.boardTex.image.height);hall.boardTex.needsUpdate = true;}}
       if (ticket && nowMs() - ticket.at > 30 * 60e3) ticket = null;
-      if (ticket && hall) {const gp = hallLocal(hall.Wd / 2, hall.D - 2.9);hud(Math.hypot(L.x - gp[0], L.s - gp[1]) < 40 ? `<b>🎫 ${esc(ticket.trip.name)} to ${esc(ticket.trip.toName)}</b><small>Track ${ticket.trip.track} · go through the gates under the board (□)</small>` : '');}
+      if (ticket && hall) {const gp = hallLocal(hall.Wd / 2, hall.GB - .9);hud(Math.hypot(L.x - gp[0], L.s - gp[1]) < 40 ? `<b>🎫 <span data-raw>${esc(ticket.trip.name)}</span> to ${esc(ticket.trip.toName)}</b><small>Track ${ticket.trip.track} · go through the gates under the board (□)</small>` : '');}
       else if (ticket === null && K.hudOwner === 'trains') hud('');
       K.hudOwner = ticket ? 'trains' : K.hudOwner === 'trains' ? null : K.hudOwner;
     }

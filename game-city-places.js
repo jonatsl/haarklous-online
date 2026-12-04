@@ -40,7 +40,7 @@
     const CP = W.CityPlaces;
     if (CP) {
       PREP.stadium = westCut(west, CP.STADIUM.c[0], CP.STADIUM.c[1], 20000);// Ullevaal stadion: one 6 m block over the pitch
-      PREP.castle = westCut(west, -2262, 3300, 3000);// Akershus slott: one 6 m block over the castle and its yard
+      PREP.castle = westCut(west, -2262, 3300, 2000);// Akershus slott: one 6 m block over the castle and its yard
     }
     return PREP;
   }
@@ -92,7 +92,7 @@
       close() {if (!this.open) return;this.open = false;if (menuEl) menuEl.hidden = true;if (this.spec && this.spec.onClose) this.spec.onClose();if (ctx.lock) ctx.lock();},
       render() {
         if (!menuEl || !this.spec) return;const it = this.items[this.sel] || {};
-        const list = this.items.map((x, i) => `<li class="${i === this.sel ? 'sel' : ''}" data-i="${i}">${x.tag ? `<span class="tag" style="background:${x.colour || '#555'}">${esc(x.tag)}</span>` : ''}${esc(x.text)}${x.sub ? `<br><small class="dim">${esc(x.sub)}</small>` : ''}</li>`).join('');
+        const list = this.items.map((x, i) => `<li class="${i === this.sel ? 'sel' : ''}" data-i="${i}">${x.tag ? `<span class="tag" data-raw style="background:${x.colour || '#555'}">${esc(x.tag)}</span>` : ''}${esc(x.text)}${x.sub ? `<br><small class="dim">${esc(x.sub)}</small>` : ''}</li>`).join('');
         const card = this.spec.card ? this.spec.card(it) : (it.card || '');
         menuEl.innerHTML = `<div class="ar-m"><header>${esc(this.spec.title)}</header><div class="ar-mb"><ul>${list}</ul><section>${card}</section></div><footer>${esc(this.spec.footer || '↑↓ choose · ✕ / Space pick · ○ / C close')}</footer></div>`;
         menuEl.querySelectorAll('li').forEach(li => li.onclick = () => {this.sel = +li.dataset.i;this.pick();});
