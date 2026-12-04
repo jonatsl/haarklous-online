@@ -112,12 +112,50 @@ function main() {
   const [fx, fs2] = centre(folkArea), all = tileBuildings(fx, fs2), roads = roadsNear(fx, fs2, 400);
   const houses = all.filter(b => b.ring.length > 2 && b !== church && !(b.k === church.k && b.i === church.i) && inRing(b.c[0], b.c[1], folkArea) && area(b.ring) >= 12 && area(b.ring) <= 260).map(b => {const R = minRect(b.ring);return {b, R, a: area(b.ring)};});
   houses.sort((p, q) => p.R[1] - q.R[1] || p.R[0] - q.R[0]);
-  // The gate: the area's edge point nearest the car park "Norsk folkemuseum"; the ticket booth 6 m inside, on free ground.
+  // What stands in the game there (issue #303): the west map's buildings the game keeps (the old houses and the church are
+  // left out of it and drawn by game-museums.js as their rectangles), and the trees, on a 0.5 m walking grid.
   const park = (W.spots || []).find(p => p.name === 'Norsk folkemuseum' && p.k === 'parking') || {x: -4975, s: 3184};
-  let gate = null, gd = Infinity;
-  for (let i = 0; i < folkArea.length; i++) {const a = folkArea[i], b = folkArea[(i + 1) % folkArea.length];for (let t = 0; t <= 1; t += .02) {const x = a[0] + (b[0] - a[0]) * t, s = a[1] + (b[1] - a[1]) * t, d = Math.hypot(x - park.x, s - park.s);if (d < gd) {gd = d;gate = [x, s];}}}
+  const cRect = (() => {const [cx, cs, L, Wd, h] = minRect(church.ring), u = [Math.sin(h), -Math.cos(h)], v = [-u[1], u[0]], a = Math.max(9, L) / 2 + .7, b = Math.max(6.5, Wd) / 2 + .7;return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([p, q]) => [cx + u[0] * p + v[0] * q, cs + u[1] * p + v[1] * q]);})();
+  const rectRing = ([cx, cs, L, Wd, h], m = 0) => {const u = [Math.sin(h), -Math.cos(h)], v = [-u[1], u[0]], a = L / 2 + m, b = Wd / 2 + m;return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([p, q]) => [cx + u[0] * p + v[0] * q, cs + u[1] * p + v[1] * q]);};
+  const gone = [...houses.map(o => rectRing(o.R, .3)), church.ring];// (as game-museums.js puts them in WEST.removed)
+  const kept = all.filter(b => b.ring.length > 2 && !gone.some(r => inRing(b.c[0], b.c[1], r)));
+  const trees = [];for (const [k, d] of decoded) {const t = W.tiles[k];if (fx < t.x0 - 400 || fx > t.x1 + 400 || fs2 < t.s0 - 400 || fs2 > t.s1 + 400) continue;for (const q of d.trees.concat(WT.seedTrees(d))) trees.push([q.x, q.s]);}
+  const grid = (() => {
+    let x0 = Infinity, s0 = Infinity, x1 = -Infinity, s1 = -Infinity;for (const [x, s] of [...folkArea, [park.x, park.s]]) {x0 = Math.min(x0, x);s0 = Math.min(s0, s);x1 = Math.max(x1, x);s1 = Math.max(s1, s);}
+    x0 -= 60;s0 -= 60;x1 += 60;s1 += 60;const C = .5, nx = Math.ceil((x1 - x0) / C) + 1, ns = Math.ceil((s1 - s0) / C) + 1, block = new Uint8Array(nx * ns), R = .45;
+    const fill = (ring, m) => {let a0 = Infinity, b0 = Infinity, a1 = -Infinity, b1 = -Infinity;for (const [x, s] of ring) {a0 = Math.min(a0, x);b0 = Math.min(b0, s);a1 = Math.max(a1, x);b1 = Math.max(b1, s);}
+      for (let j = Math.max(0, Math.floor((b0 - m - s0) / C)); j <= Math.min(ns - 1, Math.ceil((b1 + m - s0) / C)); j++) for (let i = Math.max(0, Math.floor((a0 - m - x0) / C)); i <= Math.min(nx - 1, Math.ceil((a1 + m - x0) / C)); i++) {
+        const x = x0 + i * C, s = s0 + j * C;if (inRing(x, s, ring) || ringDist(x, s, ring) < m) block[j * nx + i] = 1;}};
+    for (const b of kept) fill(b.ring, R);for (const o of houses) fill(rectRing(o.R), R);fill(cRect, R);
+    for (const [x, s] of trees) if (x > x0 && x < x1 && s > s0 && s < s1) fill([[x - .28, s - .28], [x + .28, s - .28], [x + .28, s + .28], [x - .28, s + .28]], R);
+    const cell = (x, s) => {const i = Math.round((x - x0) / C), j = Math.round((s - s0) / C);return i < 0 || j < 0 || i >= nx || j >= ns ? -1 : j * nx + i;};
+    const free = (x, s) => {const c = cell(x, s);return c >= 0 && !block[c];};
+    // the walking distance (m) from a point to every free cell (Infinity: no way)
+    function from(x, s) {const D = new Float32Array(nx * ns).fill(Infinity), c0 = cell(x, s);if (c0 < 0 || block[c0]) return null;const q = [c0];D[c0] = 0;
+      for (let h = 0; h < q.length; h++) {const c = q[h], i = c % nx, j = (c - i) / nx;for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {const a = i + di, b = j + dj;if (a < 0 || b < 0 || a >= nx || b >= ns) continue;const k = b * nx + a;if (block[k] || D[k] !== Infinity) continue;D[k] = D[c] + C;q.push(k);}}
+      return {at: (x2, s2) => {const k = cell(x2, s2);return k < 0 ? Infinity : D[k];}};}
+    return {free, from, fill};
+  })();
+  // The gate: on the area's edge, where a 3 m wide way runs straight in for 12 m (open ground, not a building's wall), the
+  // nearest such place to the car park "Norsk folkemuseum" by walking. (Until 4 Dec 2026 it was the edge point nearest the
+  // car park, which opens onto the museum's modern main building: the player could not get in there.)
+  const fromPark = grid.from(park.x, park.s);if (!fromPark) throw new Error('the Folkemuseum car park is not on free ground');
+  let gate = null, gn = null, gd = Infinity;
+  for (let i = 0; i < folkArea.length; i++) {
+    const a = folkArea[i], b = folkArea[(i + 1) % folkArea.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);if (L < 1) continue;
+    const e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];let n = [-e[1], e[0]];const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];if (!inRing(m[0] + n[0], m[1] + n[1], folkArea)) n = [-n[0], -n[1]];
+    for (let t = 2.6; t <= L - 2.6; t += .5) {
+      const g = [a[0] + e[0] * t, a[1] + e[1] * t];let ok = true;
+      for (let d = -4; d <= 12 && ok; d += .5) for (const w of [-1.5, 0, 1.5]) if (!grid.free(g[0] + n[0] * d + e[0] * w, g[1] + n[1] * d + e[1] * w)) {ok = false;break;}
+      for (const w of [-2.4, 2.4]) if (ok && !grid.free(g[0] + e[0] * w, g[1] + e[1] * w)) ok = false;// (the gate's posts)
+      if (!ok) continue;const d = fromPark.at(g[0] - n[0] * 4, g[1] - n[1] * 4);if (d < gd) {gd = d;gate = g;gn = n;}
+    }
+  }
+  if (!gate) throw new Error('no open way into Norsk Folkemuseum');
+  // The ticket booth: inside, near the gate and a path, on free ground, beside the way in (not on it).
   let booth = null;
-  for (let r = 4; r < 40 && !booth; r += 1) for (let k = 0; k < 24 && !booth; k++) {const ang = k / 24 * Math.PI * 2, x = gate[0] + Math.cos(ang) * r, s = gate[1] + Math.sin(ang) * r;if (inRing(x, s, folkArea) && freeAt(x, s, all, 4) && pathDist(x, s, roads) < 6) booth = [x, s];}
+  const lane = (x, s) => segDist(x, s, gate, [gate[0] + gn[0] * 12, gate[1] + gn[1] * 12]);
+  for (let r = 4; r < 40 && !booth; r += 1) for (let k = 0; k < 24 && !booth; k++) {const ang = k / 24 * Math.PI * 2, x = gate[0] + Math.cos(ang) * r, s = gate[1] + Math.sin(ang) * r;if (inRing(x, s, folkArea) && freeAt(x, s, all, 4) && pathDist(x, s, roads) < 6 && lane(x, s) > 3.5 && grid.free(x, s)) booth = [x, s];}
   if (!booth) throw new Error('no free spot for the Folkemuseum ticket booth');
   // The five things to find: the stave church, a storehouse on posts, the turf-roof cabin, the well, the goat. Houses are
   // chosen by size (a small square one is the storehouse, a long one the cabin), spread out (30 m apart at least).
@@ -142,7 +180,11 @@ function main() {
   const goat = yard.find(P => farFrom(P, [...taken, well], 25));
   if (!well || !goat) throw new Error('no free yard for the well and the goat');
   const stamps = [[cSign.x, cSign.s], [sign(stab.R, all).x, sign(stab.R, all).s], [sign(cabin.R, all).x, sign(cabin.R, all).s], well, goat];
-  console.log(`Folkemuseum: ${houses.length} old houses, church ${church.k}:${church.i}, gate ${gate.map(Math.round)}, booth ${booth.map(Math.round)}`);
+  // Every stamp post can be walked to from the gate (the booth, the well and the goat in the way too).
+  for (const [x, s, r] of [[...booth, 1.4], [...well, 1], [...goat, 1]]) grid.fill([[x - r, s - r], [x + r, s - r], [x + r, s + r], [x - r, s + r]], .45);
+  const fromGate = grid.from(gate[0] + gn[0] * 12, gate[1] + gn[1] * 12), far = stamps.map(([x, s]) => {let d = Infinity;for (let a = 0; a < 16; a++) d = Math.min(d, fromGate.at(x + Math.cos(a / 16 * 6.283) * 1.9, s + Math.sin(a / 16 * 6.283) * 1.9));return d;});
+  if (far.some(d => d === Infinity)) throw new Error('a Folkemuseum stamp post cannot be walked to from the gate: ' + far.join(', '));
+  console.log(`Folkemuseum: ${houses.length} old houses, church ${church.k}:${church.i}, gate ${gate.map(Math.round)} (${Math.round(gd)} m walk from the car park), booth ${booth.map(Math.round)}, walks from the gate to the stamps ${far.map(Math.round).join(', ')} m`);
 
   // ---- Vigelandsparken ----
   const art = list.filter(o => o.tags.tourism === 'artwork');
@@ -218,7 +260,7 @@ function main() {
   const out = {
     source: 'OpenStreetMap contributors (ODbL 1.0); places only, every model and text is the game\'s own',
     fram: {ring: flat(fram.ring)}, kontiki: {ring: flat(kon.ring)},
-    folk: {area: flat(folkArea), church: flat(church.ring), gate: flat([gate]), booth: flat([booth]), stamps: flat(stamps),
+    folk: {area: flat(folkArea), church: flat(church.ring), gate: [...flat([gate]), +Math.atan2(-gn[0], gn[1]).toFixed(3)], booth: flat([booth]), stamps: flat(stamps),
       // [cx, cs, long side, short side, heading, kind (1 house, 2 storehouse on posts, 3 turf-roof cabin)]
       houses: houses.flatMap(o => [r1(o.R[0]), r1(o.R[1]), r1(o.R[2]), r1(o.R[3]), +o.R[4].toFixed(3), o.kind || 1])},
     vig: vigOut,
