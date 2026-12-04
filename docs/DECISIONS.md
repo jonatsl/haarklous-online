@@ -135,6 +135,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Checked:** the whole test suite; the load check; the pictures above.
 - **Not checked:** a WebGL context loss (the graphics card dropping the game's data): the freed meshes would come back empty, as the textures already do; a real PS4 controller; digging the soil in a browser (the code path that refills a freed soil tile was read, not run).
 - **Status:** branch `perf/buildings`, PR #265 (https://github.com/jonatsl/haarklous-online/pull/265), part of #242, not merged.
+
 ### 2026-12-03 · Memory: the walking collision world packed into numbers (issue #242, step "Memory 2")
 - **What:**
   - The collision world (`walk-collision.js`) kept one script object per solid (about 65,000 buildings, trees, lamps, walls), its own copy in each of the four worlds made at the start (walking, and the vehicle worlds of radius 0.6, 1.25 and 7 m), and a Map of 200,000 cells of lists in each. Now the solids are packed numbers in typed arrays (corners, box, heights, width, flags) and each world has a grid of index lists in typed arrays.

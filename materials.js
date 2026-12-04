@@ -342,8 +342,10 @@
       const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
       renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
       for (const [r, list] of byRoot) {
+        // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
+        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
         const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
-        for (const o of list) {o.visible = true;o.frustumCulled = false;o.layers.enable(31);}
+        for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
         r.overrideMaterial = up.mat;
         try {renderer.render(r, up.cam);} finally {r.overrideMaterial = over;for (const [o, v, f, m] of saved) {o.visible = v;o.frustumCulled = f;o.layers.mask = m;}}
       }
