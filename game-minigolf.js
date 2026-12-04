@@ -342,6 +342,7 @@
 
   function create({T, lib, world, audio, avatars, root: hudRoot, data, now = () => performance.now() / 1000, hooks = {}}) {
     const group = new T.Group();group.name = 'Minigolf';
+    const still = m => (lib && lib.freeAfterUpload ? lib.freeAfterUpload(m) : m);// (the courses are still: issue #242)
     const floors = [], obstacles = [], hitboxes = [], courses = [], dynamic = [];
     const H = (x, z) => world.heightWorld(x, z);
     if (typeof document !== 'undefined' && !document.getElementById('golfStyle')) {const s = document.createElement('style');s.id = 'golfStyle';s.textContent = STYLE;document.head.append(s);}
@@ -482,7 +483,7 @@
       felt: {plinth: 0x4a3322, rail: 0x8a5a33, block: 0xc77b2d, mill: 0xf3efe2, pyramid: 0x3d6b8f, loop: 0x7a3f9a, post: 0x4a3322, railH: .09}
     };
     function finishCourse(C, G, Gm, Gd, Gg, Gn) {
-      for (const [b, m] of [[G, vc], [Gm, vcMetal], [Gd, decal], [Gg, glow], [Gw, water], [Gn, numMat]]) {const mesh = b.mesh(m, `Minigolf ${C.data.short}`);if (mesh) {if (b === Gd || b === Gg || b === Gw || b === Gn) mesh.castShadow = false;C.group.add(mesh);}}
+      for (const [b, m] of [[G, vc], [Gm, vcMetal], [Gd, decal], [Gg, glow], [Gw, water], [Gn, numMat]]) {const mesh = b.mesh(m, `Minigolf ${C.data.short}`);if (mesh) {if (b === Gd || b === Gg || b === Gw || b === Gn) mesh.castShadow = false;C.group.add(still(mesh));}}
     }
     function lanesFor(C, list, frame) {
       const G = geoBuilder(T), Gm = geoBuilder(T), Gd = geoBuilder(T), Gg = geoBuilder(T, 1), Gn = geoBuilder(T, 1);Gw = geoBuilder(T);
@@ -562,7 +563,7 @@
         C.ticketAt = {x: p.x + dx * .7, z: p.z + dz * .7, y};
         const hb = new T.Mesh(new T.BoxGeometry(1.3, 1.6, 1.0), new T.MeshBasicMaterial({visible: false}));hb.position.set(p.x - G0.x, y + .9 - G0.y, p.z - G0.z);hb.userData = {golfTicket: C, noMerge: true};C.group.add(hb);hitboxes.push(hb);
       }
-      for (const [b, m] of [[G, vc], [Gm, vcMetal]]) {const mesh = b.mesh(m, `Minigolf ${d.short} park`);if (mesh) C.group.add(mesh);}
+      for (const [b, m] of [[G, vc], [Gm, vcMetal]]) {const mesh = b.mesh(m, `Minigolf ${d.short} park`);if (mesh) C.group.add(still(mesh));}
     }
 
     // ---------- Oslo Camping: the bar in Fredshuset, Møllergata 12 ----------

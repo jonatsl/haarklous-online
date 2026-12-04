@@ -7,7 +7,9 @@
  *   occupant(i, seat), remoteDriven(i), sendChat(text), sendDoor(id, open), sendObj(id, v), addWood(), fireLevel(), remotes, nameOf(id),
  *   sitTaken(spotId), setMic(on)}
  * ctx: {T, lib, scene, camera, vehicles, localState(), drivingIndex(), listener(), applyDoor(id, open, instant), applyObj(id, v), resetObjs(), onChat(line, mine),
- *   onStatus(), notice(text, s), fireDecayS, fireMax}
+ *   onStatus(), notice(text, s), fireDecayS, fireMax, faceFor(remote) -> texture | null, faceGone(id)}
+ * Face pictures (issue #246): st.fc = "key.version" (game-face.js); ctx.faceFor fetches it once and gives the texture (or null:
+ *   none, not loaded yet, or not shown by your settings); ctx.faceGone(id) lets it go when the player leaves.
  */
 (function (root, factory) {
   root.GameMultiplayer = factory();
@@ -31,7 +33,7 @@
     }
     // Their look (issue #197): hair, beard, clothes … in st.lk (an older client sends none: the default look in their slot's colour).
     const dressRemote = r => {if (r.av.look) r.av.look(r.st && Array.isArray(r.st.lk) ? r.st.lk : null);};
-    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
+    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (ctx.faceGone) ctx.faceGone(id);if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
     function onMessage(m) {
       switch (m.t) {
         case 'welcome':
@@ -123,6 +125,7 @@
           if (ctx.skyPose) ctx.skyPose(r, st, g);// skydiving: belly-down in freefall, a canopy over them (game-main)
           if (st.sit) stance = 'sit';
         }
+        if (ctx.faceFor) r.av.face(ctx.faceFor(r));// their face picture (issue #246)
         r.seen = true;r.av.pose({stance, speed: stance === 'stand' || stance === 'crouch' || stance === 'prone' || stance === 'climb' || stance === 'cycle' ? r.speed : 0, dt, beer: !!st.b, jump: !!st.j && !anchor, marker: ctx.holdsMarker ? ctx.holdsMarker(r.id) : false});if (ctx.afterPose) ctx.afterPose(r, st, g, dt);r.av.update(dt, cam, ctx.showTag ? ctx.showTag(r.id) : true);
         // Their drone.
         if (st.dr) {if (!r.drone) {r.drone = avatars.drone();scene.add(r.drone);}r.drone.visible = true;r.drone.position.set(st.dr[0], st.dr[1], st.dr[2]);r.drone.quaternion.set(st.dr[3], st.dr[4], st.dr[5], st.dr[6]);}

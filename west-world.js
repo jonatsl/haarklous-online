@@ -401,10 +401,10 @@
           K.farBuilding(farSet, ring, b.hip, look, bottom, top, tint);
           if (b.cut && Number.isFinite(b.cut.fillY)) {b.city = {look, tint, seed: hs};fills.push([b, b.cut.P0, b.cut.P1, b.cut.fillY]);}// the wall above a place's front
         }
-        const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;}
+        const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;if (K.still) K.still(m);}
         yield 'buildings';
       }
-      {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) m.name = 'Buildings (west far)';}
+      {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) {m.name = 'Buildings (west far)';if (K.still) K.still(m);}}
       if (fills.length && K.facadeFills) {const m = K.facadeFills(fills);if (m) {m.removeFromParent();group.add(m);}}
       yield 'meshes';
       // Trees (tree-models.js, issue #229): impostors near and far; the full models round the camera come from the tile's tree

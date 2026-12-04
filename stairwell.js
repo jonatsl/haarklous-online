@@ -64,12 +64,22 @@
     return list;
   }
 
+  // Every tower uses the same materials (issue #242): fewer materials, and game-main can merge the towers into one mesh per material.
+  const SHARED = new WeakMap();
+  function materials(T, lib) {
+    if (SHARED.has(lib)) return SHARED.get(lib);
+    const M = {wallPaint: lib.plaster(0xe7e0cf), dado: lib.paint(0x52685a, .35), trim: lib.paint(0xefece4, .4), stone: lib.terrazzo(), brick: lib.brick(),
+      veneer: lib.wood(0x7a4a2a, .45), brass: lib.metal(0xc8a24a, .3), steel: lib.metal(0x2d3033, .5), handrailWood: lib.wood(0x5a3a22, .4), glass: lib.glass(),
+      panelWood: lib.wood(0x6d4126, .45), matFabric: lib.fabric(0x3c3631), mailMetal: lib.metal(0x6f7d74, .45), roof: lib.roof(), street: lib.wood(0x6b3f22, .4),
+      canopy: lib.concrete(0x9a9890), plate: lib.paint(0x1f3b5a, .5), board: lib.paint(0xc9b48a, .8),
+      globe: new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3}),
+      pick: new T.MeshBasicMaterial({visible: false})};// never drawn: what you aim at
+    SHARED.set(lib, M);return M;
+  }
   function create({T, lib, own = true, id = 'own', wallTop = 3.35, homes = []}) {
     const group = new T.Group();group.name = own ? 'Stairwell (Haarklous plass 17A)' : `Stairwell ${id}`;
     const inspectables = [], doors = [], homeDoors = [];
-    const wallPaint = lib.plaster(0xe7e0cf), dado = lib.paint(0x52685a, .35), trim = lib.paint(0xefece4, .4), stone = lib.terrazzo(), brick = lib.brick();
-    const veneer = lib.wood(0x7a4a2a, .45), brass = lib.metal(0xc8a24a, .3), steel = lib.metal(0x2d3033, .5), handrailWood = lib.wood(0x5a3a22, .4), glass = lib.glass();
-    const panelWood = lib.wood(0x6d4126, .45), matFabric = lib.fabric(0x3c3631), mailMetal = lib.metal(0x6f7d74, .45);
+    const MS = materials(T, lib), {wallPaint, dado, trim, stone, brick, veneer, brass, steel, handrailWood, glass, panelWood, matFabric, mailMetal} = MS;
     const mesh = (geometry, material, x, y, z, parent = group) => {const m = new T.Mesh(geometry, material);m.position.set(x, y, z);m.castShadow = m.receiveShadow = true;parent.add(m);return m;};
     const box = (w, h, d, x, y, z, material, parent = group) => {if (w <= 0 || h <= 0 || d <= 0) return null;const m = mesh(new T.BoxGeometry(w, h, d), material, x, y, z, parent);lib.boxUV(m);return m;};
     const span = (x0, x1, y0, y1, z0, z1, material, parent) => box(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, material, parent);
@@ -108,7 +118,7 @@
     facade(XL, XA, y, wallTop);
     // Ceiling over the top landing (with a loft hatch) and the bay's own roof slab at the eaves.
     span(XL, XA, top, top + .25, ZE, ZF, wallMats());
-    span(XL - .1, XA + .1, wallTop, wallTop + .12, ZF - .1, ZO + .25, lib.roof());
+    span(XL - .1, XA + .1, wallTop, wallTop + .12, ZF - .1, ZO + .25, MS.roof);
     span(-.6, .3, top - .02, top, 5.6, 6.6, trim);
 
     // ---- Landings, half landings, flights.
@@ -155,11 +165,14 @@
         // The leaf is a little larger than the doorway and closes against the wall's flat side, so no gap shows round it.
         const lw = w + .05, hinge = new T.Group();hinge.position.set(flatFace - face * .03, yb, DOOR.z0 - .025);hinge.userData.noMerge = true;group.add(hinge);
         const leaf = new T.Mesh(new T.BoxGeometry(.045, 2.125, lw), veneer);leaf.position.set(0, 1.0625, lw / 2);leaf.castShadow = leaf.receiveShadow = true;lib.boxUV(leaf);hinge.add(leaf);
+        // The panels, handles and plates turn with the leaf: merged into one mesh per material under the hinge (issue #242).
+        const deco = new T.Group();hinge.add(deco);
         for (const f of [1, -1]) {
-          for (let p = 0; p < 3; p++) box(.004, .5, w - .2, f * .0245, .45 + p * .58, lw / 2, panelWood, hinge);
-          const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(f * .05, 1.02, lw - .12);hinge.add(handle);
-          box(.012, .14, .045, f * .029, 1.0, lw - .12, brass, hinge);
+          for (let p = 0; p < 3; p++) box(.004, .5, w - .2, f * .0245, .45 + p * .58, lw / 2, panelWood, deco);
+          const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(f * .05, 1.02, lw - .12);deco.add(handle);
+          box(.012, .14, .045, f * .029, 1.0, lw - .12, brass, deco);
         }
+        lib.mergeStatic(deco);
         const doorId = `home-${home.id}`;leaf.userData = {doorId, home: home.id, partName: `Flat door, floor ${n}`};inspectables.push(leaf);
         const door = {id: doorId, name: 'Flat door', hinge, leaf, open: false, openAngle: -face * Math.PI * .94, sound: 'flat', home: home.id};doors.push(door);
         // The plate beside the door (the owner's name, or the for-sale notice) is put up by game-homes.js.
@@ -170,24 +183,25 @@
       for (let p = 0; p < 3; p++) box(.004, .5, w - .2, face * .054, .45 + p * .58, 0, panelWood, g);
       const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(face * .08, 1.02, -w / 2 + .09);g.add(handle);
       box(.012, .14, .045, face * .056, 1.0, -w / 2 + .09, brass, g);box(.006, .045, .12, face * .056, 1.48, 0, brass, g);
-      // The leaf stays separate (not merged) so aiming at it can report "locked".
+      // The leaf never moves: it is merged with the hall (issue #242); an invisible copy stays so aiming at it can report "locked".
       const leaf = new T.Mesh(new T.BoxGeometry(.045, 2.04, w - .01), veneer);leaf.position.set(face * .03, 1.02, 0);leaf.castShadow = leaf.receiveShadow = true;lib.boxUV(leaf);g.add(leaf);
-      leaf.userData = {lockedDoor: true, partName: `Flat door, floor ${n} · ${names[nameIndex++ % names.length]}`, keep: true};inspectables.push(leaf);
+      const pick = new T.Mesh(leaf.geometry, MS.pick);pick.position.copy(leaf.position);g.add(pick);
+      pick.userData = {lockedDoor: true, partName: `Flat door, floor ${n} · ${names[nameIndex++ % names.length]}`, keep: true};inspectables.push(pick);
       box(.5, .012, .75, side < 0 ? X0 + .3 : X1 - .3, yb + .006, (DOOR.z0 + DOOR.z1) / 2, matFabric);
     }
     for (let n = 1; n <= TOP; n++) {flatDoor(n, -1);if (n < TOP || !own) flatDoor(n, 1);}
 
     // Street door: glazed timber door, hinged at x .3, opening into the stair hall.
     const streetHinge = new T.Group();streetHinge.position.set(STREET.x0 + .04, GROUND, ZW + .02);streetHinge.userData.noMerge = true;group.add(streetHinge);
-    const sw = STREET.x1 - STREET.x0 - .08, streetLeaf = box(sw, 2.05, .055, sw / 2, 1.04, 0, lib.wood(0x6b3f22, .4), streetHinge);
+    const sw = STREET.x1 - STREET.x0 - .08, streetLeaf = box(sw, 2.05, .055, sw / 2, 1.04, 0, MS.street, streetHinge);
     const streetGlass = box(sw - .24, 1.2, .012, sw / 2, 1.3, .0, glass, streetHinge);streetGlass.castShadow = false;
     box(.03, .22, .03, sw - .09, 1.05, .05, brass, streetHinge);box(.03, .22, .03, sw - .09, 1.05, -.05, brass, streetHinge);
     const doorId = `${id}-street-door`;streetLeaf.userData.doorId = streetGlass.userData.doorId = doorId;inspectables.push(streetLeaf, streetGlass);
     doors.push({id: doorId, name: 'Street door', hinge: streetHinge, leaf: streetLeaf, open: false, openAngle: Math.PI / 2 * .95, sound: 'street'});
-    span(STREET.x0 - .35, STREET.x1 + .35, GROUND + 2.55, GROUND + 2.62, ZO, ZO + .7, lib.concrete(0x9a9890));
-    if (own) box(.22, .16, .02, (STREET.x0 + STREET.x1) / 2, GROUND + 2.75, ZO + .012, lib.paint(0x1f3b5a, .5));
+    span(STREET.x0 - .35, STREET.x1 + .35, GROUND + 2.55, GROUND + 2.62, ZO, ZO + .7, MS.canopy);
+    if (own) box(.22, .16, .02, (STREET.x0 + STREET.x1) / 2, GROUND + 2.75, ZO + .012, MS.plate);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {box(.06, .3, .34, X0 + .03, GROUND + 1.1 + j * .32, 9.35 + i * .36, mailMetal);box(.004, .03, .2, X0 + .062, GROUND + 1.22 + j * .32, 9.35 + i * .36, steel);}
-    box(.02, .7, .9, X0 + .01, GROUND + 1.4, 9.1, lib.paint(0xc9b48a, .8));
+    box(.02, .7, .9, X0 + .01, GROUND + 1.4, 9.1, MS.board);
     for (let n = 1; n <= TOP; n++) {
       const yb = levelY(n);
       // The painted band stops at the doorway of a flat you can go into.
@@ -196,7 +210,7 @@
       if (n < TOP || !own) band(X1 - .006, X1, 1);
     }
     for (let n = 0; n < TOP; n++) {const yh = levelY(n) + HALF;span(X0, X0 + .006, yh, yh + 1.1, ZH, ZW, dado);span(X1 - .006, X1, yh, yh + 1.1, ZH, ZW, dado);}
-    const globe = new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3});
+    const globe = MS.globe;
     for (let n = 1; n <= TOP; n++) mesh(new T.SphereGeometry(.11, 14, 10), globe, .1, levelY(n) + 2.45, 6.2);
     for (let n = 0; n < TOP; n++) mesh(new T.SphereGeometry(.11, 14, 10), globe, .1, levelY(n) + HALF + 2.45, 10.0);
     mesh(new T.SphereGeometry(.09, 12, 10), globe, (STREET.x0 + STREET.x1) / 2 + .7, GROUND + 2.35, ZO + .12);

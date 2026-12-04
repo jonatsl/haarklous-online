@@ -383,6 +383,15 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
 #lookMenu .more{text-align:right;opacity:.6}#lookMenu .help{margin-top:6px;color:#ffffffb3}
 #lookPreview{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:min(34vw,420px);height:min(76vh,640px);border-radius:14px;border:2px solid #ffffff40;box-shadow:0 8px 30px #0008;pointer-events:none}
 #lookPreview span{position:absolute;left:12px;top:8px;font:600 12px Segoe UI,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffffffa0}
+/* Face pictures (issue #246): the look screen's clickable section and the face frame. */
+#lookMenu.clicky{pointer-events:auto}#lookMenu.clicky div[data-i]{cursor:pointer}#lookMenu div.dim{opacity:.45}#lookMenu div.sel.dim{opacity:.7}
+#lookMenu .face-note{margin:4px 2px 0;font-size:12px;line-height:1.35;opacity:.85}#lookMenu .warn,#faceEdit .warn{color:#ffb4a8}
+#faceEdit{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:min(320px,46%);padding:12px;border-radius:12px;background:#0b0f14ee;border:1px solid #ffffff2a;display:flex;flex-direction:column;gap:6px;color:#fff;font-size:14px}
+#faceEdit[hidden]{display:none}#faceEdit small{opacity:.8}#faceEdit .face-note{margin:0;font-size:12px;opacity:.85}
+#faceEdit .fe-stage{display:flex;justify-content:center}#faceEdit canvas{width:246px;height:300px;border-radius:10px;touch-action:none;cursor:grab;background:#111}
+#faceEdit .fe-acts{display:flex;gap:8px}#faceEdit button{flex:1;padding:7px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700;cursor:pointer}#faceEdit button+button{background:#ffffff22;color:#fff}
+#faceEdit .fe-msg{margin:0;font-size:12px;color:#ffb4a8;min-height:1em}
+#mpPlayers .mp-face{margin-left:6px;padding:2px 8px;font-size:12px;border-radius:6px}
 </style>
 </head>
 <body>
@@ -1430,7 +1439,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['prophunt', 'Admin: hold to start'],
       ['climbing', 'Jump for a far hold · belaying: hold to lower Siri'],
       ['flat', 'On the sofa or a chair: stand up'],
-      ['look', 'Buy, wear what is yours, get the haircut'],
+      ['look', 'Buy, wear what is yours, get the haircut · face picture: do the line (choosing a file needs a click or a tap) · face frame: save the picture'],
       ['menu', 'Choose, answer, take, send · open or close a list · start the game'],
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
@@ -1445,7 +1454,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['drone', 'Pack the drone away'],
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
-      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair'],
+      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair · face frame: cancel'],
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
@@ -1521,6 +1530,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['minigolf', 'Show the whole lane'], ['tabletennis', 'Smash'],
       ['climbing', 'Grip with the left hand · belaying: brake'],
       ['foot', 'Hangboard: hold L2 + R2 to hang'],
+      ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
@@ -1537,7 +1547,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
-      ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair)']]},
+      ['look', 'Face frame: zoom in'],
+      ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair, your face picture)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
       ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
       ['foot', 'Run on / off (until you stop)'],
@@ -1597,12 +1608,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
+      ['look', 'Face frame: move the picture'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -1612,8 +1624,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     Digit2: {label: '2', uses: [['magic', 'Cast Glimt (blink) directly']]},
     Digit3: {label: '3', uses: [['magic', 'Cast Vindkast (gust) directly']]},
     Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly']]},
-    Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)']]},
-    Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)']]},
+    Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)'], ['look', 'Face frame: zoom out']]},
+    Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)'], ['look', 'Face frame: zoom in']]},
     KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
     KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive'], ['skijump', 'In the air: lean forward']]},
     KeyE: {label: 'E', pad: 'square'},
@@ -1642,9 +1654,9 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     Enter: {label: 'Enter', uses: [['foot', 'Write a chat message (Enter sends, Esc cancels)'], ['weapons', 'Hostage rescue: begin, a new case']]},
     Delete: {label: 'Delete', uses: [['camera', 'Gallery: press twice to delete a photo'], ['map', 'Remove the waypoint'], ['menu', 'On-screen keyboard: delete']]},
     ArrowUp: {label: '↑', pad: 'up'}, ArrowDown: {label: '↓', pad: 'down'}, ArrowLeft: {label: '←', pad: 'left', uses: [['site', 'Arrow keys: the blade, bucket, body or boom (as the right stick)']]}, ArrowRight: {label: '→', pad: 'right'},
-    MouseLeft: {label: 'left mouse', pad: 'r2'},
+    MouseLeft: {label: 'left mouse', pad: 'r2', uses: [['look', 'Face picture: click a line (a file window opens only on a click) · face frame: drag the picture']]},
     MouseRight: {label: 'right mouse', pad: 'l2', uses: [['air', 'Hold: look around (not the brakes)']]},
-    Wheel: {label: 'mouse wheel', uses: [['camera', 'Zoom (raised)'], ['weapons', 'Next weapon'], ['map', 'Zoom']]},
+    Wheel: {label: 'mouse wheel', uses: [['camera', 'Zoom (raised)'], ['look', 'Face frame: zoom'], ['weapons', 'Next weapon'], ['map', 'Zoom']]},
     MouseMove: {label: 'mouse', pad: 'rightStick', uses: [['air', 'Pitch and roll (mouse up = nose down)'], ['drone', 'Tilt (mouse up = nose down)'], ['map', 'Drag the map, click sets a waypoint']]}
   };
   // The "How to play" lists: sections, each [term, text]. Terms and texts use controller names (see game-keynames.js).
@@ -1751,6 +1763,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     {id: 'places', title: 'Places to visit', items: [
       ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
       ['Clothes shops and barbers', 'Eight clothes shops (cheap chain, sports, second-hand, street, one dear designer shop) and six barbers · in a clothes shop □ at a rail or the counter: ↑↓ choose, ←→ colour, L1 / R1 section, what you choose shows on you at once, ✕ buys it (or wears what is yours), ○ leaves and what you did not buy goes back · at a barber □ sits you in a free chair: you see yourself in the mirror; haircut, hair colour, beard, moustache or just a trim, ✕ pays and the barber cuts · R2 / L in the pause menu (or □ at your wardrobe at home): my look – put on what you own, choose your skin tone (and the first time your hair); others see your look'],
+      ['Face picture', 'Logged in: My look (R2 / L in the pause menu) → Face picture (L1 / R1 to the section) · click or tap "Choose a picture" (or take a photo on a phone) · [[left stick moves the picture, right stick ↑↓ or L2 / R2 zooms|drag the picture, the mouse wheel or + − zooms]], your eyes on the line · ✕ saves (others in your lobby see it; up to 5 new pictures a day) · "Remove my face picture" takes it off · "Show other players\' face pictures" on / off · pause menu → Multiplayer: hide or report one player\'s picture'],
       ['Beds', '□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before'],
       ['Tunnels under Oslo', 'The open hatch with a railing on the pavement outside the 7-Eleven in Storgata (⊙ on the map) leads down a steel stair into the service tunnels under the streets of the centre · the map is blank down here and draws the tunnels you see (north is up; green ↑ = a way out, its HUD line says which street you are under and which way you face) · L1 head torch · □ at a ladder: climb up to that hatch – after that □ on the hatch in the street takes you down again · □ turns valves and the break room\'s radio · twelve rubber ducks are hidden down there'],
       ['Police (Grønland)', 'Oslo politihus, Grønlandsleiret 44 (🚔 on the map): walk in through the glass doors, □ talk to the officer at the desk or take a queue ticket · behind the steel door: the glattceller – □ opens a cell door, □ on the hatch opens or closes it · Oslo fengsel (Botsen, 🔒) is behind the police station: □ opens the gates in the outer and inner wall, cross the yard to cell wing A, □ talk to the prison officer, □ open the cells'],
@@ -2493,29 +2506,144 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     // ---------- Static geometry merging (performance) ----------
     // Bakes every static mesh below `group` into one mesh per material (draw calls drop from hundreds to tens).
     // Meshes for which keep(mesh) is true, or under an object with userData.noMerge, stay as they are.
-    function mergeStatic(group, keep = () => false) {
+    // opt.share: opaque materials that are exactly alike (same type, values, colours and textures) share one bucket, so a
+    // group whose parts each made their own material still becomes few meshes (issue #242: the flat had 148 materials).
+    // A mesh marked by freeAfterUpload (below) loses its numbers after its first upload: never merged or read (issue #242).
+    const freed = o => {const P = o.geometry && o.geometry.attributes.position;return !P || !P.array.length || P.onUploadCallback !== T.BufferAttribute.prototype.onUploadCallback;};
+    function mergeStatic(group, keep = () => false, opt = {}) {
       group.updateMatrixWorld(true);
       const inv = new T.Matrix4().copy(group.matrixWorld).invert(), buckets = new Map(), removed = [];
+      const alike = new Map(), canon = mat => {if (!opt.share || !mat || mat.transparent) return mat;const k = materialKey(mat);if (k === null) return mat;if (!alike.has(k)) alike.set(k, mat);return alike.get(k);};
       const skip = o => {for (let p = o; p && p !== group; p = p.parent) if (p.userData.noMerge || !p.visible) return true;return false;};
       group.traverse(o => {
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o)) return;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o) || freed(o)) return;
         const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
         const parts = Array.isArray(o.material) ? (g.groups.length ? g.groups : [{start: 0, count: g.attributes.position.count, materialIndex: 0}]).map(gr => [o.material[gr.materialIndex], gr.start, gr.count]) : [[o.material, 0, g.attributes.position.count]];
-        for (const [mat, start, count] of parts) {
+        for (const [mat0, start, count] of parts) {
+          const mat = canon(mat0);
           if (!mat) continue;
-          if (!buckets.has(mat)) buckets.set(mat, {pos: [], nor: [], uv: [], cast: o.castShadow});
-          const b = buckets.get(mat), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+          // shared materials: things that cast no shadow stay apart from those that do
+          const bk = opt.share ? idOf(mat) + (o.castShadow ? 'c' : 'n') : mat;
+          if (!buckets.has(bk)) buckets.set(bk, {mat, pos: [], nor: [], uv: [], cast: o.castShadow});
+          const b = buckets.get(bk), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
           for (let i = start; i < start + count; i++) {b.pos.push(P.getX(i), P.getY(i), P.getZ(i));if (N) b.nor.push(N.getX(i), N.getY(i), N.getZ(i));else b.nor.push(0, 1, 0);if (U) b.uv.push(U.getX(i), U.getY(i));else b.uv.push(0, 0);}
           b.cast = b.cast || o.castShadow;
         }
         g.dispose();removed.push(o);
       });
       removed.forEach(o => o.parent && o.parent.remove(o));
-      buckets.forEach((b, mat) => {
-        const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));g.computeBoundingSphere();
+      buckets.forEach(b => {
+        const mat = b.mat, g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));g.computeBoundingSphere();
         const m = new T.Mesh(g, mat);m.castShadow = b.cast && !mat.transparent;m.receiveShadow = true;m.userData.merged = true;group.add(m);
       });
       return buckets.size;
+    }
+    // A text that is the same for two materials only when they would draw the same: every own value of the material (numbers,
+    // colours, vectors, plain objects such as defines), with textures, functions and other objects compared by identity.
+    // null when a value cannot be read safely (then the material is not shared).
+    const keyIds = new WeakMap();let keyNext = 1;
+    const idOf = o => {if (!keyIds.has(o)) keyIds.set(o, keyNext++);return keyIds.get(o);};
+    function materialKey(m) {
+      const parts = [m.type];
+      for (const k of Object.keys(m).sort()) {
+        if (k === 'uuid' || k === 'id' || k === 'name' || k === 'version' || k === '_listeners') continue;
+        const v = m[k];
+        if (v === null || v === undefined || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') parts.push(k + '=' + v);
+        else if (v.isColor) parts.push(k + '=' + v.r + ',' + v.g + ',' + v.b);
+        else if (v.isVector2 || v.isVector3 || v.isVector4 || v.isEuler) parts.push(k + '=' + v.toArray().join(','));
+        else if (Array.isArray(v) && v.every(x => x === null || typeof x !== 'object' && typeof x !== 'function')) parts.push(k + '=[' + v.join(',') + ']');
+        else if (typeof v === 'object' && !v.isTexture && Object.getPrototypeOf(v) === Object.prototype) {try {parts.push(k + '=' + JSON.stringify(v));} catch (e) {return null;}}
+        else parts.push(k + '=#' + idOf(v));
+      }
+      return parts.join('|');
+    }
+    // Merge the already merged meshes (mergeStatic's userData.merged children) of several groups into `target`, one mesh per
+    // material (issue #242: the neighbours' stair towers, built alike, become one mesh per material instead of one per tower).
+    // The groups must not move afterwards; their other children (doors …) stay where they are. Returns the number of meshes made.
+    function mergeInto(target, groups) {
+      target.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(target.matrixWorld).invert(), buckets = new Map(), v = new T.Vector3(), nm = new T.Matrix3();
+      for (const grp of groups) {
+        grp.updateMatrixWorld(true);
+        for (const o of [...grp.children]) {
+          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible || freed(o)) continue;
+          if (!buckets.has(o.material)) buckets.set(o.material, {list: [], n: 0, cast: false});
+          const b = buckets.get(o.material);b.list.push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]);b.n += o.geometry.attributes.position.count;b.cast = b.cast || o.castShadow;
+          grp.remove(o);
+        }
+      }
+      buckets.forEach((b, mat) => {
+        const pos = new Float32Array(b.n * 3), nor = new Float32Array(b.n * 3), uv = new Float32Array(b.n * 2);let k = 0;
+        for (const [g, m] of b.list) {
+          nm.getNormalMatrix(m);const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+          for (let i = 0; i < P.count; i++, k++) {
+            v.fromBufferAttribute(P, i).applyMatrix4(m);pos[k * 3] = v.x;pos[k * 3 + 1] = v.y;pos[k * 3 + 2] = v.z;
+            if (N) {v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();nor[k * 3] = v.x;nor[k * 3 + 1] = v.y;nor[k * 3 + 2] = v.z;} else nor[k * 3 + 1] = 1;
+            if (U) {uv[k * 2] = U.getX(i);uv[k * 2 + 1] = U.getY(i);}
+          }
+          g.dispose();
+        }
+        const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('normal', new T.BufferAttribute(nor, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.computeBoundingSphere();
+        const mesh = new T.Mesh(g, mat);mesh.castShadow = b.cast;mesh.receiveShadow = true;mesh.userData.merged = true;target.add(mesh);
+      });
+      return buckets.size;
+    }
+    // Memory (issue #242): once a still mesh's numbers are on the graphics card, three.js keeps the page's copy for nothing.
+    // freeAfterUpload(root) lets every mesh / points / line below root drop it right after its first upload (each attribute's
+    // array becomes an empty array of the same kind; `count` stays, so drawing is unchanged). Only for meshes that are never
+    // read again: no raycast, collision, merge, clone, change or second upload. Their bounds (camera and shadow culling) are
+    // worked out first. Returns root.
+    // three.js uploads a mesh only when it is first drawn (in view), so uploadStill (below) sends the ones still waiting.
+    function dropArray() {this.array = new this.array.constructor(0);}
+    const waiting = new Map();// geometry -> an object that draws it, until the first upload
+    function freeAfterUpload(root) {
+      if (!root || !root.traverse) return root;
+      root.traverse(o => {
+        const g = o.geometry;if (!g || !g.isBufferGeometry || o.isInstancedMesh || o.isSkinnedMesh) return;
+        if (!g.attributes.position || !g.attributes.position.array.length) return;
+        if (Object.values(g.attributes).some(a => a.usage !== T.StaticDrawUsage)) return;// (numbers refilled later stay)// (already dropped, or nothing to keep)
+        if (!g.boundingSphere) g.computeBoundingSphere();if (!g.boundingBox) g.computeBoundingBox();
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.isBufferAttribute) a.onUploadCallback = dropArray;
+        // (the bounds again from the final positions, in case they were changed after this call and before the upload)
+        g.attributes.position.onUploadCallback = function () {g.computeBoundingSphere();g.computeBoundingBox();dropArray.call(this);waiting.delete(g);};
+        waiting.set(g, o);
+      });
+      return root;
+    }
+    // uploadStill(renderer, roots): sends still meshes that wait for their first upload (out of view so far) to the graphics card
+    // now, so the page's copy goes: about maxMB at a time, drawn once into a 1 × 1 target with one plain material. Small steps:
+    // a big one (48 MB) made a frame slow enough that the game's clock (at most 50 ms a frame) fell behind for a moment.
+    // Meshes under a hidden group wait; meshes in none of the roots (scenes) leave the list (their copy still goes when they are
+    // first drawn). The game calls it every few frames; it does nothing once none wait.
+    let up = null, calls = 0;const stillStats = {runs: 0, ms: 0, maxMs: 0, meshes: 0};
+    function uploadStill(renderer, roots, maxMB = 12, every = 10) {
+      if (!waiting.size || !renderer || ++calls % every) return 0;
+      const t0 = performance.now();
+      const byRoot = new Map();let bytes = 0, n = 0;
+      for (const [g, o] of waiting) {
+        const P = g.attributes.position;if (!P || !P.array.length) {waiting.delete(g);continue;}
+        let r = o, shown = true;for (let p = o.parent; p; p = p.parent) {if (!p.visible) shown = false;r = p;}
+        if (!roots.includes(r)) {waiting.delete(g);continue;}// (not in a scene now: its copy still goes when it is first drawn)
+        if (!shown) continue;
+        if (!byRoot.has(r)) byRoot.set(r, []);byRoot.get(r).push(o);n++;
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array) bytes += a.array.byteLength;
+        if (bytes > maxMB * 1048576) break;
+      }
+      if (!n) return 0;
+      if (!up) {up = {target: new T.WebGLRenderTarget(1, 1), mat: new T.MeshBasicMaterial(), cam: new T.PerspectiveCamera()};up.cam.layers.set(31);}
+      const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
+      for (const [r, list] of byRoot) {
+        // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
+        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
+        const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
+        for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
+        r.overrideMaterial = up.mat;
+        try {renderer.render(r, up.cam);} finally {r.overrideMaterial = over;for (const [o, v, f, m] of saved) {o.visible = v;o.frustumCulled = f;o.layers.mask = m;}}
+      }
+      renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate = auto;renderer.shadowMap.needsUpdate = need;
+      const ms = performance.now() - t0;stillStats.runs++;stillStats.ms += ms;stillStats.maxMs = Math.max(stillStats.maxMs, ms);stillStats.meshes += n;
+      return n;
     }
 
     // ---------- Environment ----------
@@ -2532,9 +2660,171 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, rand, skipRand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
   }
   return {create};
+});
+</script><script>/* The sun's shadow map is drawn only when it would look different, and still things are not drawn again for moving ones
+ * (issue #242, speed 2). Before, three.js drew every shadow caster into the shadow map every frame (about 1,300 draw calls at
+ * home). Now:
+ *   - the shadow box follows the player in steps of GRID metres (snap), so standing or walking slowly it does not move;
+ *   - each frame the casters the shadow map would draw are walked (the same choice as three.js: visible, castShadow, inside the
+ *     sun's box) and compared with the last frame: a caster that moved, turned, changed shape, instances or material is
+ *     "moving" for HOLD seconds after its last change; the others are "still";
+ *   - the still casters are drawn into their own map only when that would change: a still caster came, went or started to
+ *     move, a moving one stood still for HOLD seconds, the box or the sun moved, or `every` seconds passed;
+ *   - the moving casters (your car, people, doors that swing, the tram) are drawn into a second map whenever one of them
+ *     changed, and the two maps are joined (the nearer depth of the two, texel by texel) into the map the scene reads. That is
+ *     what drawing all casters together gives, so shadows look as before and moving shadows follow every frame.
+ *   pure:    GRID, HOLD, snap(v, grid), key(x, y, z, dir, reach, size) -> text, matrixSum(elements)
+ *   browser: create({T, renderer, light, every, hold}) -> {frame(scene, camera, centre {x, y, z}, dir, reach, dt) -> what is
+ *            drawn ('' | 'moving' | 'all'), force(), stats {frames, draws, all, still, moving}, count, why}
+ * The caller places the light from centre (snapped) itself; create sets renderer.shadowMap.autoUpdate = false and wraps
+ * renderer.shadowMap.render (three.js calls it inside renderer.render when needsUpdate is set).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameShadowCache = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const GRID = 2, HOLD = 1;
+  const snap = (v, grid = GRID) => Math.round(v / grid) * grid;
+  const key = (x, y, z, dir, reach, size) => [x, y, z, Math.round(dir.x * 2000), Math.round(dir.y * 2000), Math.round(dir.z * 2000), reach, size].join(',');
+  // One number for a world matrix: any move or turn changes it.
+  const W = [1, 1.7, 2.3, 0, 3.1, 3.7, 4.3, 0, 5.3, 5.9, 6.7, 0, 7.1, 7.9, 8.3, 0];
+  const matrixSum = e => {let t = 0;for (let i = 0; i < 15; i++) if (W[i]) t += e[i] * W[i];return t;};
+  // Joins two shadow maps: each texel keeps the nearer depth of the two, copied bit for bit.
+  const JOIN_VS = 'void main(){gl_Position=vec4(position.xy,0.0,1.0);}';
+  const JOIN_FS = `#include <packing>
+    uniform sampler2D a, b; uniform vec2 size;
+    void main(){vec2 uv = gl_FragCoord.xy / size;vec4 ta = texture2D(a, uv), tb = texture2D(b, uv);
+      gl_FragColor = unpackRGBAToDepth(ta) <= unpackRGBAToDepth(tb) ? ta : tb;}`;
+
+  function create({T, renderer, light, every = 2, hold = HOLD}) {
+    const sm = renderer.shadowMap;sm.autoUpdate = false;
+    const seen = new WeakMap(), stats = {frames: 0, draws: 0, all: 0, still: 0, moving: 0};
+    let now = 0, stamp = 0, lastKey = '', since = 0, forced = true, lastStill = -1, lastMoving = -1, lastCount = -1;
+    let cam = null, fr = null, why = null, count = 0, changed = false, stillDirty = false;
+    let still = [], moving = [], mode = '', stockNext = false;
+    function visit(o) {
+      if (o.visible === false) return;
+      if ((o.isMesh || o.isLine || o.isPoints) && o.castShadow && o.layers.test(cam.layers) && (o.frustumCulled === false || fr.intersectsObject(o))) {
+        count++;
+        const g = o.geometry, m = o.material, a = g.attributes.position;
+        let v = (a ? a.version : 0) + (g.index ? g.index.version * 3 : 0) + g.drawRange.start * 7 + (g.drawRange.count === Infinity ? 0 : g.drawRange.count * 11);
+        if (o.isInstancedMesh) v += o.instanceMatrix.version * 13 + o.count * 17;
+        if (Array.isArray(m)) for (let i = 0; i < m.length; i++) v += m[i].id * 19 + m[i].version * 23 + i;
+        else if (m) v += m.id * 19 + m.version * 23;
+        if (o.morphTargetInfluences) for (let i = 0; i < o.morphTargetInfluences.length; i++) v += o.morphTargetInfluences[i] * (29 + i);
+        const t = matrixSum(o.matrixWorld.elements);
+        let r = seen.get(o), moved;
+        if (!r) {r = {t, v, s: stamp, ch: now, still: false};seen.set(o, r);moved = true;}
+        else {moved = r.t !== t || r.v !== v || r.s !== stamp - 1 || o.isSkinnedMesh === true;r.t = t;r.v = v;r.s = stamp;if (moved) r.ch = now;}
+        const isStill = !moved && now - r.ch >= hold;
+        if (moved) {changed = true;why = why || o;}
+        if (isStill !== r.still) {stillDirty = true;r.still = isStill;}// started to move, or stood still long enough
+        (isStill ? still : moving).push(o);
+      }
+      const c = o.children;for (let i = 0; i < c.length; i++) visit(c[i]);
+    }
+    // Call before renderer.render(scene, camera), after the light and its target are placed. Returns what is drawn.
+    function frame(scene, camera, centre, dir, reach, dt = 0) {
+      stats.frames++;stamp++;since += dt;now += dt;
+      mode = '';
+      if (!sm.enabled || !light.castShadow) return mode;
+      const k = key(centre.x, centre.y, centre.z, dir, reach, light.shadow.mapSize.x);
+      light.updateMatrixWorld();light.target.updateMatrixWorld();light.shadow.updateMatrices(light);
+      cam = camera;fr = light.shadow.getFrustum();why = null;count = 0;changed = false;stillDirty = false;still = [];moving = [];
+      visit(scene);
+      const all = forced || k !== lastKey || since >= every || stillDirty || still.length !== lastStill;
+      if (all) mode = 'all';
+      else if (changed || moving.length !== lastMoving || count !== lastCount) mode = 'moving';
+      lastKey = k;lastStill = still.length;lastMoving = moving.length;lastCount = count;
+      stats.still = still.length;stats.moving = moving.length;
+      if (mode) {sm.needsUpdate = true;stats.draws++;if (all) {stats.all++;forced = false;since = 0;}}
+      return mode;
+    }
+
+    // ---- Drawing: the still casters into one map, the moving ones into another, then the two joined into the light's map.
+    const opts = {minFilter: T.NearestFilter, magFilter: T.NearestFilter};
+    let stillRT = null, movingRT = null;
+    const join = new T.ShaderMaterial({uniforms: {a: {value: null}, b: {value: null}, size: {value: new T.Vector2()}}, vertexShader: JOIN_VS, fragmentShader: JOIN_FS,
+      depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false});
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), join);quad.frustumCulled = false;
+    const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const sized = (rt, w, h) => rt && rt.width === w && rt.height === h;
+    const target = (rt, w, h) => {if (sized(rt, w, h)) return rt;if (rt) rt.dispose();const r = new T.WebGLRenderTarget(w, h, opts);r.texture.name = 'Shadow cache';return r;};
+    const orig = sm.render;
+    sm.render = function (lights, scene, camera) {
+      const sh = light.shadow;
+      // a render that wants no shadows (lib.uploadStill's quick upload pass turns needsUpdate off): three.js does nothing
+      if (!this.autoUpdate && !this.needsUpdate) return orig.call(this, lights, scene, camera);
+      // the first frame (three.js makes the map), or nothing chosen by frame() (deep mode): as three.js does it
+      if (stockNext || !mode || !sh.map || lights.indexOf(light) < 0) {if (!sh.map || stockNext) forced = true;stockNext = false;mode = '';return orig.call(this, lights, scene, camera);}
+      const others = lights.filter(l => l !== light), real = sh.map, w = real.width, h = real.height;
+      const rt = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
+      if (!sized(stillRT, w, h)) mode = 'all';// a new map size: the still map is empty
+      stillRT = target(stillRT, w, h);movingRT = target(movingRT, w, h);
+      if (others.length) {this.needsUpdate = true;orig.call(this, others, scene, camera);}
+      const draw = (into, hide) => {for (const o of hide) o.castShadow = false;sh.map = into;this.needsUpdate = true;try {orig.call(this, [light], scene, camera);} finally {sh.map = real;for (const o of hide) o.castShadow = true;}};
+      if (mode === 'all') draw(stillRT, moving);
+      draw(movingRT, still);
+      join.uniforms.a.value = stillRT.texture;join.uniforms.b.value = movingRT.texture;join.uniforms.size.value.set(w, h);
+      renderer.setRenderTarget(real);renderer.renderBufferDirect(quadCam, null, quad.geometry, join, quad, null);
+      renderer.setRenderTarget(rt, face, level);
+      this.needsUpdate = false;mode = '';
+    };
+    // stock(): the next drawing is three.js's own (all casters at once), to compare with (checks)
+    return {frame, force() {forced = true;}, stock() {stockNext = true;sm.needsUpdate = true;}, stats, get count() {return lastCount;}, get why() {return why;},
+      maps: () => ({still: stillRT, moving: movingRT})};
+  }
+  return {GRID, HOLD, snap, key, matrixSum, create};
+});
+</script><script>/* Still things keep their matrices (issue #242, speed 3). three.js recomputes every object's matrix and world matrix every
+ * frame (46,000 objects in the game's scene), although almost all of them never move. install(T) changes
+ * Object3D.updateMatrixWorld so that an object's matrix is composed again only when its position, rotation or scale changed
+ * (a one-number fingerprint of the ten values), and its world matrix only when that or its parent's changed. Moving things
+ * (vehicles, doors, people, lifts, the tram) work as before: changing position / rotation / scale is all they need.
+ * add() marks the added object, so a thing moved to another parent gets its new world matrix.
+ *   install(T) -> true the first time (it patches T.Object3D.prototype once); stats() -> {composed, worlds} since install;
+ *   trace(list | null): while a list is given, every object whose matrix is composed is pushed to it (for checks)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.SceneMatrices = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  let installed = null;
+  const counts = {composed: 0, worlds: 0};let traced = null;
+  // position, quaternion and scale in one number (weights chosen so that no ordinary change cancels out)
+  const print = o => {const p = o.position, q = o.quaternion, s = o.scale;
+    return p.x * 1.0137 + p.y * 1.6180 + p.z * 2.7183 + q._x * 3.1416 + q._y * 4.6692 + q._z * 5.8309 + q._w * 7.3891 + s.x * 11.0723 + s.y * 13.2971 + s.z * 17.9035;};
+  function install(T) {
+    if (installed === T) return false;
+    installed = T;
+    const P = T.Object3D.prototype, add = P.add;
+    P.updateMatrixWorld = function (force) {
+      if (this.matrixAutoUpdate) {
+        const h = print(this);
+        if (h !== this._mPrint) {this._mPrint = h;this.updateMatrix();counts.composed++;if (traced) traced.push(this);}
+      }
+      if (this.matrixWorldNeedsUpdate || force) {
+        if (this.parent === null) this.matrixWorld.copy(this.matrix);
+        else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
+        this.matrixWorldNeedsUpdate = false;force = true;counts.worlds++;
+      }
+      const c = this.children;
+      for (let i = 0, l = c.length; i < l; i++) {const ch = c[i];if (ch.matrixWorldAutoUpdate === true || force === true) ch.updateMatrixWorld(force);}
+    };
+    P.add = function (...objects) {
+      for (const o of objects) if (o && o !== this && o.isObject3D) o.matrixWorldNeedsUpdate = true;
+      return add.apply(this, objects);
+    };
+    return true;
+  }
+  return {install, print, stats: () => ({...counts}), trace(list) {traced = list;}};
 });
 </script><script>/* Furnishing for the realistic view: a generic living room and the bathroom as shown in the FINN listing
  * (white 15 cm wall tiles, wall-hung toilet in front of a tiled cistern box, white two-drawer vanity,
@@ -2783,12 +3073,22 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     return list;
   }
 
+  // Every tower uses the same materials (issue #242): fewer materials, and game-main can merge the towers into one mesh per material.
+  const SHARED = new WeakMap();
+  function materials(T, lib) {
+    if (SHARED.has(lib)) return SHARED.get(lib);
+    const M = {wallPaint: lib.plaster(0xe7e0cf), dado: lib.paint(0x52685a, .35), trim: lib.paint(0xefece4, .4), stone: lib.terrazzo(), brick: lib.brick(),
+      veneer: lib.wood(0x7a4a2a, .45), brass: lib.metal(0xc8a24a, .3), steel: lib.metal(0x2d3033, .5), handrailWood: lib.wood(0x5a3a22, .4), glass: lib.glass(),
+      panelWood: lib.wood(0x6d4126, .45), matFabric: lib.fabric(0x3c3631), mailMetal: lib.metal(0x6f7d74, .45), roof: lib.roof(), street: lib.wood(0x6b3f22, .4),
+      canopy: lib.concrete(0x9a9890), plate: lib.paint(0x1f3b5a, .5), board: lib.paint(0xc9b48a, .8),
+      globe: new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3}),
+      pick: new T.MeshBasicMaterial({visible: false})};// never drawn: what you aim at
+    SHARED.set(lib, M);return M;
+  }
   function create({T, lib, own = true, id = 'own', wallTop = 3.35, homes = []}) {
     const group = new T.Group();group.name = own ? 'Stairwell (Haarklous plass 17A)' : `Stairwell ${id}`;
     const inspectables = [], doors = [], homeDoors = [];
-    const wallPaint = lib.plaster(0xe7e0cf), dado = lib.paint(0x52685a, .35), trim = lib.paint(0xefece4, .4), stone = lib.terrazzo(), brick = lib.brick();
-    const veneer = lib.wood(0x7a4a2a, .45), brass = lib.metal(0xc8a24a, .3), steel = lib.metal(0x2d3033, .5), handrailWood = lib.wood(0x5a3a22, .4), glass = lib.glass();
-    const panelWood = lib.wood(0x6d4126, .45), matFabric = lib.fabric(0x3c3631), mailMetal = lib.metal(0x6f7d74, .45);
+    const MS = materials(T, lib), {wallPaint, dado, trim, stone, brick, veneer, brass, steel, handrailWood, glass, panelWood, matFabric, mailMetal} = MS;
     const mesh = (geometry, material, x, y, z, parent = group) => {const m = new T.Mesh(geometry, material);m.position.set(x, y, z);m.castShadow = m.receiveShadow = true;parent.add(m);return m;};
     const box = (w, h, d, x, y, z, material, parent = group) => {if (w <= 0 || h <= 0 || d <= 0) return null;const m = mesh(new T.BoxGeometry(w, h, d), material, x, y, z, parent);lib.boxUV(m);return m;};
     const span = (x0, x1, y0, y1, z0, z1, material, parent) => box(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, material, parent);
@@ -2827,7 +3127,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     facade(XL, XA, y, wallTop);
     // Ceiling over the top landing (with a loft hatch) and the bay's own roof slab at the eaves.
     span(XL, XA, top, top + .25, ZE, ZF, wallMats());
-    span(XL - .1, XA + .1, wallTop, wallTop + .12, ZF - .1, ZO + .25, lib.roof());
+    span(XL - .1, XA + .1, wallTop, wallTop + .12, ZF - .1, ZO + .25, MS.roof);
     span(-.6, .3, top - .02, top, 5.6, 6.6, trim);
 
     // ---- Landings, half landings, flights.
@@ -2874,11 +3174,14 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         // The leaf is a little larger than the doorway and closes against the wall's flat side, so no gap shows round it.
         const lw = w + .05, hinge = new T.Group();hinge.position.set(flatFace - face * .03, yb, DOOR.z0 - .025);hinge.userData.noMerge = true;group.add(hinge);
         const leaf = new T.Mesh(new T.BoxGeometry(.045, 2.125, lw), veneer);leaf.position.set(0, 1.0625, lw / 2);leaf.castShadow = leaf.receiveShadow = true;lib.boxUV(leaf);hinge.add(leaf);
+        // The panels, handles and plates turn with the leaf: merged into one mesh per material under the hinge (issue #242).
+        const deco = new T.Group();hinge.add(deco);
         for (const f of [1, -1]) {
-          for (let p = 0; p < 3; p++) box(.004, .5, w - .2, f * .0245, .45 + p * .58, lw / 2, panelWood, hinge);
-          const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(f * .05, 1.02, lw - .12);hinge.add(handle);
-          box(.012, .14, .045, f * .029, 1.0, lw - .12, brass, hinge);
+          for (let p = 0; p < 3; p++) box(.004, .5, w - .2, f * .0245, .45 + p * .58, lw / 2, panelWood, deco);
+          const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(f * .05, 1.02, lw - .12);deco.add(handle);
+          box(.012, .14, .045, f * .029, 1.0, lw - .12, brass, deco);
         }
+        lib.mergeStatic(deco);
         const doorId = `home-${home.id}`;leaf.userData = {doorId, home: home.id, partName: `Flat door, floor ${n}`};inspectables.push(leaf);
         const door = {id: doorId, name: 'Flat door', hinge, leaf, open: false, openAngle: -face * Math.PI * .94, sound: 'flat', home: home.id};doors.push(door);
         // The plate beside the door (the owner's name, or the for-sale notice) is put up by game-homes.js.
@@ -2889,24 +3192,25 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       for (let p = 0; p < 3; p++) box(.004, .5, w - .2, face * .054, .45 + p * .58, 0, panelWood, g);
       const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(face * .08, 1.02, -w / 2 + .09);g.add(handle);
       box(.012, .14, .045, face * .056, 1.0, -w / 2 + .09, brass, g);box(.006, .045, .12, face * .056, 1.48, 0, brass, g);
-      // The leaf stays separate (not merged) so aiming at it can report "locked".
+      // The leaf never moves: it is merged with the hall (issue #242); an invisible copy stays so aiming at it can report "locked".
       const leaf = new T.Mesh(new T.BoxGeometry(.045, 2.04, w - .01), veneer);leaf.position.set(face * .03, 1.02, 0);leaf.castShadow = leaf.receiveShadow = true;lib.boxUV(leaf);g.add(leaf);
-      leaf.userData = {lockedDoor: true, partName: `Flat door, floor ${n} · ${names[nameIndex++ % names.length]}`, keep: true};inspectables.push(leaf);
+      const pick = new T.Mesh(leaf.geometry, MS.pick);pick.position.copy(leaf.position);g.add(pick);
+      pick.userData = {lockedDoor: true, partName: `Flat door, floor ${n} · ${names[nameIndex++ % names.length]}`, keep: true};inspectables.push(pick);
       box(.5, .012, .75, side < 0 ? X0 + .3 : X1 - .3, yb + .006, (DOOR.z0 + DOOR.z1) / 2, matFabric);
     }
     for (let n = 1; n <= TOP; n++) {flatDoor(n, -1);if (n < TOP || !own) flatDoor(n, 1);}
 
     // Street door: glazed timber door, hinged at x .3, opening into the stair hall.
     const streetHinge = new T.Group();streetHinge.position.set(STREET.x0 + .04, GROUND, ZW + .02);streetHinge.userData.noMerge = true;group.add(streetHinge);
-    const sw = STREET.x1 - STREET.x0 - .08, streetLeaf = box(sw, 2.05, .055, sw / 2, 1.04, 0, lib.wood(0x6b3f22, .4), streetHinge);
+    const sw = STREET.x1 - STREET.x0 - .08, streetLeaf = box(sw, 2.05, .055, sw / 2, 1.04, 0, MS.street, streetHinge);
     const streetGlass = box(sw - .24, 1.2, .012, sw / 2, 1.3, .0, glass, streetHinge);streetGlass.castShadow = false;
     box(.03, .22, .03, sw - .09, 1.05, .05, brass, streetHinge);box(.03, .22, .03, sw - .09, 1.05, -.05, brass, streetHinge);
     const doorId = `${id}-street-door`;streetLeaf.userData.doorId = streetGlass.userData.doorId = doorId;inspectables.push(streetLeaf, streetGlass);
     doors.push({id: doorId, name: 'Street door', hinge: streetHinge, leaf: streetLeaf, open: false, openAngle: Math.PI / 2 * .95, sound: 'street'});
-    span(STREET.x0 - .35, STREET.x1 + .35, GROUND + 2.55, GROUND + 2.62, ZO, ZO + .7, lib.concrete(0x9a9890));
-    if (own) box(.22, .16, .02, (STREET.x0 + STREET.x1) / 2, GROUND + 2.75, ZO + .012, lib.paint(0x1f3b5a, .5));
+    span(STREET.x0 - .35, STREET.x1 + .35, GROUND + 2.55, GROUND + 2.62, ZO, ZO + .7, MS.canopy);
+    if (own) box(.22, .16, .02, (STREET.x0 + STREET.x1) / 2, GROUND + 2.75, ZO + .012, MS.plate);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {box(.06, .3, .34, X0 + .03, GROUND + 1.1 + j * .32, 9.35 + i * .36, mailMetal);box(.004, .03, .2, X0 + .062, GROUND + 1.22 + j * .32, 9.35 + i * .36, steel);}
-    box(.02, .7, .9, X0 + .01, GROUND + 1.4, 9.1, lib.paint(0xc9b48a, .8));
+    box(.02, .7, .9, X0 + .01, GROUND + 1.4, 9.1, MS.board);
     for (let n = 1; n <= TOP; n++) {
       const yb = levelY(n);
       // The painted band stops at the doorway of a flat you can go into.
@@ -2915,7 +3219,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       if (n < TOP || !own) band(X1 - .006, X1, 1);
     }
     for (let n = 0; n < TOP; n++) {const yh = levelY(n) + HALF;span(X0, X0 + .006, yh, yh + 1.1, ZH, ZW, dado);span(X1 - .006, X1, yh, yh + 1.1, ZH, ZW, dado);}
-    const globe = new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3});
+    const globe = MS.globe;
     for (let n = 1; n <= TOP; n++) mesh(new T.SphereGeometry(.11, 14, 10), globe, .1, levelY(n) + 2.45, 6.2);
     for (let n = 0; n < TOP; n++) mesh(new T.SphereGeometry(.11, 14, 10), globe, .1, levelY(n) + HALF + 2.45, 10.0);
     mesh(new T.SphereGeometry(.09, 12, 10), globe, (STREET.x0 + STREET.x1) / 2 + .7, GROUND + 2.35, ZO + .12);
@@ -6707,10 +7011,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           K.farBuilding(farSet, ring, b.hip, look, bottom, top, tint);
           if (b.cut && Number.isFinite(b.cut.fillY)) {b.city = {look, tint, seed: hs};fills.push([b, b.cut.P0, b.cut.P1, b.cut.fillY]);}// the wall above a place's front
         }
-        const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;}
+        const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;if (K.still) K.still(m);}
         yield 'buildings';
       }
-      {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) m.name = 'Buildings (west far)';}
+      {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) {m.name = 'Buildings (west far)';if (K.still) K.still(m);}}
       if (fills.length && K.facadeFills) {const m = K.facadeFills(fills);if (m) {m.removeFromParent();group.add(m);}}
       yield 'meshes';
       // Trees (tree-models.js, issue #229): impostors near and far; the full models round the camera come from the tile's tree
@@ -8159,6 +8463,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const ground = data.ground, theta = data.geo.theta, cT = Math.cos(theta), sT = Math.sin(theta);
     const geoFrame = parent => {const g = new T.Group();g.rotation.y = theta;g.position.set(data.geo.x, 0, data.geo.z);parent.add(g);return g;};
     const geoNear = geoFrame(near), geoFar = geoFrame(far);
+    // Memory (issue #242): still meshes nobody reads again drop the page's copy of their numbers once on the graphics card.
+    const still = m => (m && lib && lib.freeAfterUpload ? lib.freeAfterUpload(m) : m);
     const toWorld = (x, s) => ({x: x * cT + s * sT + data.geo.x, z: -x * sT + s * cT + data.geo.z});
     const toLocal = (x, z) => {const dx = x - data.geo.x, dz = z - data.geo.z;return {x: dx * cT - dz * sT, s: dx * sT + dz * cT};};
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
@@ -8203,7 +8509,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const passTopOf = (b, top) => {let f = -Infinity;for (const P of b.passages) f = Math.max(f, BP.height(P, yLocal).floor);return Math.min(f + BP.CLEAR, top - 1);};
     // The road bridges' decks, floors and solids (road-bridges.js); heightWorld stays the ground (under the decks).
     const bridges = W.RoadBridges && streets.decks.length ? W.RoadBridges.create({T, streets, ground, toWorld, toLocal}) : null;
-    if (bridges) for (const m of bridges.meshes) geoNear.add(m);
+    if (bridges) for (const m of bridges.meshes) geoNear.add(still(m));
     // A building's walls reach 0.6 m below the lowest real ground at its corners, and another STREET_DROP further (out of sight
     // under the ground), because a street eased below the real ground may lower the ground at a facade by up to ~1.6 m.
     const STREET_DROP = 1.6, lowestAlong = ring => {let m = Infinity;for (const p of ring) m = Math.min(m, naturalLocal(p[0], p[1]));return m - STREET_DROP;};
@@ -8213,7 +8519,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       for (let k = 0; k < n; k++) {t.pos[k * 3 + 1] += ground;const q = uvOf(t.pos[k * 3], t.pos[k * 3 + 2]);uv[k * 2] = q[0];uv[k * 2 + 1] = q[1];}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(t.pos, 3));g.setAttribute('normal', new T.BufferAttribute(t.nor, 3));
       g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setAttribute('aStreet', new T.BufferAttribute(t.street, 4));g.setIndex(new T.BufferAttribute(t.index, 1));g.computeBoundingSphere();
-      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;return m;
+      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;return still(m);
     }
     // Ground tiles are cut from the street surface when the camera first comes near (update(): the ones within 60 m at once, then
     // the nearest missing one within GROUND_REACH, one a frame), not all at the start. buildGround(x, s, r) forces them.
@@ -8258,7 +8564,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setIndex(index);g.computeVertexNormals();
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});if (detail) city.ground(mat);else mat.userData.farGround = true;// (far: streets dark in the snow, issue #228)
-      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);return {mesh: m, tex};
+      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);
+      still(m);// (game-kayak.js sinks its corners under the river at the start, before the first upload)
+      return {mesh: m, tex};
     }
 
     // ---------- Map painting (offline ground texture) and surface classes ----------
@@ -8512,7 +8820,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (!b.pos.length) return null;
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));
       g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));if (b.col.length) g.setAttribute('color', new T.Float32BufferAttribute(b.col, 3));
-      if (b.cell && b.cell.length) {g.setAttribute('aCell', new T.Float32BufferAttribute(b.cell, 3));g.setAttribute('aTint', new T.Float32BufferAttribute(b.tint, 3));}g.setIndex(b.index);g.computeBoundingSphere();return g;
+      if (b.cell && b.cell.length) {g.setAttribute('aCell', new T.Float32BufferAttribute(b.cell, 3));g.setAttribute('aTint', new T.Float32BufferAttribute(b.tint, 3));}g.setIndex(b.index);g.computeBoundingSphere();
+      // The lists go now (issue #242): the district patches' builders stayed reachable from closures made in the same scope
+      // (the ground tiles' build functions), about 300 MB of plain number arrays kept for nothing. A builder is used once.
+      b.pos = b.nor = b.uv = b.col = b.cell = b.tint = b.index = null;
+      return g;
     }
     function quad(b, a, c, y0, y1, u0, u1, v0, v1, color) {
       const dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len, base = b.pos.length / 3;
@@ -8669,8 +8981,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const facadeMat = lib.facade(), plinthMat = lib.plinth(), roofMat = lib.roof();roofMat.side = T.DoubleSide;
     const add = (parent, geometry, material, shadows = true) => {if (!geometry) return null;const m = new T.Mesh(geometry, material);m.castShadow = m.receiveShadow = shadows;parent.add(m);return m;};
     // Near buildings stay in 270 m tiles (not merged together) so the camera and the sun's shadow pass skip tiles out of view.
-    for (const set of nearCells.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (tile)';m.userData.noMerge = true;}}
-    {const m = add(geoFar, finish(farSet), farMat, false);if (m) m.name = 'Buildings (far)';}
+    for (const set of nearCells.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (tile)';m.userData.noMerge = true;still(m);}}
+    {const m = add(geoFar, finish(farSet), farMat, false);if (m) {m.name = 'Buildings (far)';still(m);}}
+    nearCells.clear();
     const ownGroup = new T.Group();ownGroup.name = 'Haarklous plass 17 (own building)';near.add(ownGroup);
     add(ownGroup, finish(ownSet.facade), facadeMat);add(ownGroup, finish(ownSet.plinth), plinthMat);add(ownGroup, finish(ownSet.roof), roofMat);
 
@@ -8962,7 +9275,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (!index.length) return null;
       if (near) return streetMesh({pos: new Float32Array(pos), nor: new Float32Array(nor), street: new Float32Array(street), index: pos.length / 3 > 65535 ? new Uint32Array(index) : new Uint16Array(index)}, material, name, (x, s) => [(x - d.x0) / (d.x1 - d.x0), 1 - (s - d.s0) / (d.s1 - d.s0)]);
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(index);g.computeBoundingSphere();
-      const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return m;
+      const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return still(m);
     }
     const patchMats = {water: new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})};// always in front of the sea-level ground under it
     patchMats.water.userData.noSnow = true;// (issue #191: water takes no snow)
@@ -9017,8 +9330,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         cityWalls(set, ring, look, bottom, g0, top, tint, seed, cut);cityRoof(set, ring, b.hip, top, look, seed);
         farBuilding(f, ring, b.style === 'house' ? b.hip : null, look, bottom, top, tint, cut);// villas keep their roofs far away (seen from Grefsenkollen, issue #189)
       });
-      for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;}}
-      for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) m.name = 'Buildings (district far)';}
+      for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;still(m);}}
+      for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) {m.name = 'Buildings (district far)';still(m);}}
+      nearTiles.clear();farTiles.clear();
       // Trees: impostors in the near pass (400 m tiles), in the far pass 800 m tiles shown only within FAR_TREE_REACH of the camera.
       const mix = /grefsen|holmenkoll|kjels|nordberg|tåsen|taasen|vinderen|slemdal|sogn|villa/i.test(d.name || '') ? 'villa' : 'city';
       const recs = d.trees.map(t => treeRec(t, mix)), farTreeTiles = new Map();
@@ -9050,7 +9364,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (W.NwView && W.NW_VIEW && FL) nwView = W.NwView.create({T, d: W.NwView.decode(W.NW_VIEW), paintSteps: paintPatchSteps, groundY: apronY, landU: nwU, parent: geoFar});
       westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
-        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
+        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, still, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
         plantTrees: (near, far, list, yAt, chunk) => plantTrees(near, far, list.map(t => treeRec(t, 'city', yAt)), chunk, 'Trees (west)'), treeField,
         waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
@@ -9245,7 +9559,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const mat = fenceMat;
       let pos = [], nor = [], uv = [], idx = [];
       const flush = () => {
-        if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(m);}
+        if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(still(m));}
         pos = [];nor = [];uv = [];idx = [];
       };
       // A beam from p to q (local x, y, s) with a w × h cross-section; `side` is the horizontal direction across it.
@@ -9719,7 +10033,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const points = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([x, z]) => {const v = mesh.localToWorld(new T.Vector3(x, 0, z));return {x: v.x, z: v.z};});
       const c = mesh.getWorldPosition(new T.Vector3());return {points, minY: c.y - h / 2, maxY: c.y + h / 2};
     }
-    lib.mergeStatic(group, m => m.userData.doorId || m.userData.keep);
+    lib.mergeStatic(group, m => m.userData.doorId || m.userData.keep, {share: true});// alike materials share a mesh (issue #242)
     const spawnAreas = [...data.rooms.map(r => ({name: r.name, points: pts(r.polygon), ceilingHeight: heights[r.id]})), {name: 'Balcony', points: pts([[578, balTop], [648, balTop], [648, 108], [578, 108]]), ceilingHeight: Infinity}];
     return {group, floors, obstacles, doors, drinks, lights, heights, spawnAreas, xy, meshObstacle, rooms: data.rooms};
   }
@@ -11235,6 +11549,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         this.arms = new T.Group();g.add(this.arms);this.arms.visible = false;
         g.traverse(o => {if (o.isMesh) o.castShadow = true;});
         for (const m of [this.front, this.rw, this.steer]) m.userData.noMerge = true;lib.mergeStatic(g);
+        // The moving parts are merged inside themselves (issue #242): the wheels with their discs, the forks and clamps, the bars.
+        this.fw.userData.noMerge = this.bars.userData.noMerge = true;
+        for (const m of [this.fw, this.rw, this.steer, this.bars]) lib.mergeStatic(m);
       }
       seat() {const f = this.forward(), up = 1.58;return {x: this.x - f.x * .36, y: this.y + up * Math.cos(this.lean) - this.squash, z: this.z - f.z * .36, lateral: Math.sin(this.lean) * up, yaw: this.yaw, pitch: this.pitch, roll: this.lean};}
       enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('starter');this.engine = audio.engine('bike');this.rpm = 1300;}
@@ -11340,6 +11657,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       }
       // Forearms in the car frame, solved each frame from the shoulders to the wrists (they follow the wheel).
       P.arms = new T.Group();P.arms.visible = false;g.add(P.arms);P.forearms = [-1, 1].map(() => mesh(P.arms, new T.CapsuleGeometry(.036, .26, 6, 12), sleeve));
+      lib.mergeStatic(P.steeringWheel);// rim, spokes and hub turn together: one mesh (issue #242); the hidden hands stay
     }
     // The interior on its own, built once; cabin() gives a copy with its moving parts (wheel, hands, forearms) found.
     let cabinP = null;
@@ -12898,6 +13216,275 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     decode, same, key, newState, load, save, owns, wearable, sanitize, canWear, withItem, merge, validKey,
     PROFILES, PROFILE_IDS, profiles, profileOf, shopRange, priceOf, barberMenu, barberPrice, randomLook, hash, rng};
 });
+</script><script>/* Face pictures (issue #246): "Allow players to upload an image (intended to be their own face) which will be their player's face."
+ *
+ * A logged-in player chooses a picture (a file, or the camera on a phone), moves and zooms it inside a face-shaped frame,
+ * sees it on their figure at once and saves it. The game makes it small first (OUT × OUT pixels, a JPEG of a few kB; the
+ * original file is never sent). The server (cloud/src/face-rules.js, in the Friends object beside the feed's pictures)
+ * keeps it with the account and gives it a random key; the player state carries `st.fc = "key.version"`, and other games
+ * fetch /api/face/img/<key>?v=<version> once and keep one small texture per player (disposed when the player leaves).
+ * On the figure (game-avatars.js `av.face(tex)`) the picture is painted on the front of the head by the head's own material
+ * (a shader that maps it from the front and fades it into the skin colour with a soft oval), so it wraps round the cheeks.
+ *
+ * Pure (Node-tested, tests/face.test.cjs):
+ *   ASPECT (the frame's width / height), OUT, MAX_ZOOM, startView(w, h), move(view, dx, dy, w, h), zoomBy(view, k, w, h),
+ *   srcRect(view, w, h) -> {sx, sy, sw, sh} (the part of the picture inside the frame), clampView
+ *   tag(key, ver) -> 'key.ver' | null, parseTag(s) -> {key, ver} | null
+ *   KEY ('haarklous-faces-v1', this browser only): {v, show, hidden: [keys]}; loadSettings(text), saveSettings(s), shows(s, key), hideKey(s, key, on)
+ * Browser: GameFace.create({T, root, account, notice, sound, store, hooks: {changed()}}) -> api (see the end of create()).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameFace = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  // The frame is a face's shape: a little narrower than high. The head's shader maps the square picture onto a box of the
+  // same shape (game-avatars.js FACE_BOX), so what is in the frame is what is on the head.
+  const ASPECT = .82, OUT = 128, MAX_ZOOM = 6, QUALITY = .86, KEY = 'haarklous-faces-v1';
+  const KEY_RE = /^[a-z2-9]{12}$/;
+
+  // ---------- The crop (in the picture's own pixels) ----------
+  // view = {cx, cy, zoom}: the frame's centre in the picture and how far in (1 = the biggest frame that fits).
+  function frameSize(w, h, zoom) {
+    const fw0 = w / h > ASPECT ? h * ASPECT : w, fh0 = fw0 / ASPECT;
+    return {fw: fw0 / zoom, fh: fh0 / zoom};
+  }
+  function clampView(v, w, h) {
+    const zoom = Math.max(1, Math.min(MAX_ZOOM, Number(v.zoom) || 1)), {fw, fh} = frameSize(w, h, zoom);
+    const cx = Math.max(fw / 2, Math.min(w - fw / 2, Number(v.cx) || 0)), cy = Math.max(fh / 2, Math.min(h - fh / 2, Number(v.cy) || 0));
+    return {cx, cy, zoom};
+  }
+  const startView = (w, h) => clampView({cx: w / 2, cy: h / 2, zoom: 1}, w, h);
+  const move = (v, dx, dy, w, h) => clampView({...v, cx: v.cx + dx, cy: v.cy + dy}, w, h);
+  const zoomBy = (v, k, w, h) => clampView({...v, zoom: v.zoom * k}, w, h);
+  function srcRect(v, w, h) {const {fw, fh} = frameSize(w, h, v.zoom);return {sx: v.cx - fw / 2, sy: v.cy - fh / 2, sw: fw, sh: fh};}
+
+  // ---------- The player state ----------
+  const tag = (key, ver) => key && KEY_RE.test(key) && ver > 0 ? `${key}.${ver | 0}` : null;
+  function parseTag(s) {
+    if (typeof s !== 'string') return null;const m = /^([a-z2-9]{12})\.(\d{1,7})$/.exec(s);
+    return m && +m[2] > 0 ? {key: m[1], ver: +m[2]} : null;
+  }
+
+  // ---------- Settings (this browser) ----------
+  function loadSettings(text) {
+    let o = null;try {o = JSON.parse(text);} catch {}
+    const hidden = o && Array.isArray(o.hidden) ? [...new Set(o.hidden.filter(k => typeof k === 'string' && KEY_RE.test(k)))].slice(-500) : [];
+    return {v: 1, show: !(o && o.show === false), hidden};
+  }
+  const saveSettings = s => JSON.stringify({v: 1, show: !!s.show, hidden: s.hidden});
+  const shows = (s, key) => !!s.show && !s.hidden.includes(key);
+  const hideKey = (s, key, on) => ({...s, hidden: on ? [...s.hidden.filter(k => k !== key), key] : s.hidden.filter(k => k !== key)});
+
+  // ---------- The browser part ----------
+  function create({T, root, account, notice, sound, store = typeof localStorage !== 'undefined' ? localStorage : null, hooks = {}, base = ''}) {
+    const say = (t, s = 4) => {if (notice) notice(t, s);};
+    const sfx = n => {if (sound) sound(n);};
+    let settings = loadSettings(store ? (() => {try {return store.getItem(KEY);} catch {return null;}})() : null);
+    const keep = () => {try {if (store) store.setItem(KEY, saveSettings(settings));} catch {}};
+    const loggedIn = () => !!(account && account.user);
+    const online = () => !!(account && account.available);
+    let own = null;// {key, ver, has, hidden, left}
+    let ownTex = null, ownTag = null, busy = false, lastWhy = '';
+    const changed = () => {if (hooks.changed) hooks.changed();};
+
+    // A texture from JPEG bytes (a Blob): decoded off the main thread, no canvas kept; the bitmap is let go once it is on
+    // the graphics card (the texture is never uploaded again).
+    async function texFrom(blob) {
+      const bmp = await createImageBitmap(blob, {imageOrientation: 'none', premultiplyAlpha: 'none'});
+      const tex = new T.Texture(bmp);tex.flipY = false;tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 2;tex.needsUpdate = true;
+      tex.onUpdate = () => {tex.onUpdate = null;try {if (bmp.close) setTimeout(() => bmp.close(), 0);} catch {}};
+      tex.userData.face = true;return tex;
+    }
+    const url = (key, ver) => `${base}/api/face/img/${key}?v=${ver}`;
+
+    // ---------- Your own picture ----------
+    async function refresh() {
+      if (!loggedIn() || !online()) {setOwn(null);return;}
+      try {
+        const r = await fetch(`${base}/api/face`, {credentials: 'same-origin'});const b = await r.json().catch(() => null);
+        if (!r.ok || !b) {setOwn(null);return;}
+        await setOwn(b);
+      } catch {setOwn(null);}
+    }
+    async function setOwn(b, blob) {
+      own = b && b.key ? {key: b.key, ver: b.ver | 0, has: !!b.has, hidden: !!b.hidden, left: b.left ?? null} : b ? {key: null, ver: 0, has: false, hidden: false, left: b.left ?? null} : null;
+      const want = own && own.has && !own.hidden ? tag(own.key, own.ver) : null;
+      if (want !== ownTag) {
+        if (ownTex) {ownTex.dispose();ownTex = null;}ownTag = want;
+        if (want) {
+          try {const bl = blob || await fetch(url(own.key, own.ver), {credentials: 'same-origin'}).then(r => r.ok ? r.blob() : null);if (bl && ownTag === want) ownTex = await texFrom(bl);} catch {}
+        }
+      }
+      changed();renderRows();
+    }
+    // What other players see in your state: only while you are logged in and the picture is shown.
+    const stateTag = () => loggedIn() && own && own.has && !own.hidden ? tag(own.key, own.ver) : null;
+    // The texture for your own figures (while editing: the live one from the frame).
+    const ownTexture = () => (ed && ed.tex) || (loggedIn() ? ownTex : null);
+
+    // ---------- Other players' pictures ----------
+    const cache = new Map();// key -> {ver, tex, users: Set(remote id), loading, failed}
+    const userKey = new Map();// remote id -> key
+    function forRemote(id, fc) {
+      const t = parseTag(fc);
+      if (!t || !settings.show || settings.hidden.includes(t.key) || !online()) {release(id);return null;}
+      if (userKey.get(id) !== t.key) {release(id);userKey.set(id, t.key);}
+      let e = cache.get(t.key);
+      if (e && e.ver !== t.ver && !e.loading) {if (e.tex) e.tex.dispose();e.tex = null;e.failed = false;e.ver = t.ver;}
+      if (!e) {e = {ver: t.ver, tex: null, users: new Set(), loading: false, failed: false};cache.set(t.key, e);}
+      e.users.add(id);
+      if (!e.tex && !e.loading && !e.failed) {
+        e.loading = true;const ver = e.ver;
+        fetch(url(t.key, ver), {credentials: 'same-origin'}).then(r => r.ok ? r.blob() : null).then(b => b && b.size < 60000 ? texFrom(b) : null).then(tex => {
+          e.loading = false;if (!tex) {e.failed = true;return;}
+          if (cache.get(t.key) !== e || e.ver !== ver || !e.users.size) {tex.dispose();return;}e.tex = tex;
+        }).catch(() => {e.loading = false;e.failed = true;});
+      }
+      return e.tex;
+    }
+    function release(id) {
+      const k = userKey.get(id);if (k == null) return;userKey.delete(id);
+      const e = cache.get(k);if (!e) return;e.users.delete(id);
+      if (!e.users.size) {if (e.tex) e.tex.dispose();cache.delete(k);}
+    }
+    // The setting and one player's picture (the lobby list in the pause menu).
+    function setShow(on) {settings = {...settings, show: !!on};keep();changed();renderRows();}
+    function hide(key, on) {if (!KEY_RE.test(key || '')) return;settings = hideKey(settings, key, on);keep();changed();}
+    async function report(key) {
+      if (!loggedIn()) {say('Log in to report a picture (pause menu → Account). You can hide it for yourself without an account.', 5);return false;}
+      try {
+        const r = await fetch(`${base}/api/face/report`, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key, why: 'game'})});
+        const b = await r.json().catch(() => ({}));
+        if (!b.ok) {say(b.why || 'The report could not be sent.', 4);return false;}
+        hide(key, true);say('Thank you – the picture is reported and hidden for you. After reports from several players it is hidden for everyone.', 6);return true;
+      } catch {say('The report could not be sent (no connection).', 4);return false;}
+    }
+
+    // ---------- The rows in the look screen (game-wardrobe.js shows them as the "Face picture" section) ----------
+    const fileEl = document.createElement('input');fileEl.type = 'file';fileEl.accept = 'image/*';fileEl.hidden = true;root.append(fileEl);
+    const camEl = document.createElement('input');camEl.type = 'file';camEl.accept = 'image/*';camEl.setAttribute('capture', 'user');camEl.hidden = true;root.append(camEl);
+    for (const el of [fileEl, camEl]) el.addEventListener('change', () => {const f = el.files && el.files[0];el.value = '';if (f) edit(f);});
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    function rows() {
+      const guest = !loggedIn(), why = !online() ? 'Face pictures need the online game (haarklous-online.no) and an account.' : guest ? 'Log in to use a face picture (pause menu → Account).' : null;
+      const out = [
+        {op: 'file', label: 'Choose a picture from this device…', dim: !!why},
+        ...(touch ? [{op: 'camera', label: 'Take a photo with the camera…', dim: !!why}] : []),
+        {op: 'remove', label: 'Remove my face picture', dim: !!why || !(own && own.has)},
+        {op: 'show', label: `Show other players' face pictures: <b>${settings.show ? 'on' : 'off'}</b>`, dim: false}
+      ];
+      const state = why ? `<span class="warn">${why}</span>` : !own ? 'Loading…' : own.hidden ? '<span class="warn">Your picture was hidden after reports from other players. Choose a new one to show a face again.</span>'
+        : own.has ? 'You have a face picture (others see it).' : 'No face picture: your figure has its drawn face.';
+      const left = own && own.left != null && !why ? ` · ${own.left} new picture${own.left === 1 ? '' : 's'} left today` : '';
+      const note = `<p class="face-note">${state}${left}</p><p class="face-note">Other players in your lobby see your face picture. Only upload a picture of yourself, or one you have the right to use. It is made small (${OUT} × ${OUT}) before it is sent; the file itself is never sent.</p>` +
+        (lastWhy ? `<p class="face-note warn">${esc(lastWhy)}</p>` : '');
+      return {rows: out, note};
+    }
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+    let rowsChanged = null;const renderRows = () => {if (rowsChanged) rowsChanged();};
+    // A row's action. A file window only opens from a click or a tap (the browser's rule): with the controller ✕ says so.
+    function act(op, fromClick) {
+      if (op === 'show') {setShow(!settings.show);sfx('click');return;}
+      if (!online()) {say('Face pictures need the online game (haarklous-online.no) and an account.', 5);return;}
+      if (!loggedIn()) {say('Log in to use a face picture (pause menu → Account).', 5);return;}
+      if (op === 'remove') {removeMine();return;}
+      if (op === 'file' || op === 'camera') {
+        // A key press or a click counts for the browser; a controller button does not (then the line must be clicked or tapped).
+        const ua = typeof navigator !== 'undefined' && navigator.userActivation;
+        if (!fromClick && ua && !ua.isActive) {if (hooks.unlock) hooks.unlock();say('Click or tap the line with the mouse or your finger: the browser opens a file window only on a click or a key.', 6);return;}
+        (op === 'camera' ? camEl : fileEl).click();
+      }
+    }
+    async function removeMine() {
+      if (busy || !own || !own.has) return;busy = true;
+      try {
+        const r = await fetch(`${base}/api/face`, {method: 'DELETE', credentials: 'same-origin'});const b = await r.json().catch(() => null);
+        if (r.ok && b) {lastWhy = '';await setOwn(b);say('Your face picture is removed. Your figure has its drawn face again.', 4);sfx('click');}
+        else say((b && b.why) || 'That did not work.', 4);
+      } catch {say('No connection to the server.', 4);}
+      busy = false;
+    }
+
+    // ---------- The frame: move and zoom (the picture moves under a fixed face-shaped frame) ----------
+    let ed = null;// {img (canvas, at most 1024), w, h, view, tex (the live 128² texture), out (its canvas), dirty, drag}
+    const box = document.createElement('div');box.id = 'faceEdit';box.hidden = true;root.append(box);
+    box.innerHTML = `<b>Face picture</b><small>Move and zoom: put your face inside the oval, your eyes on the line.</small>
+      <div class="fe-stage"><canvas width="246" height="300"></canvas></div>
+      <small class="fe-help">[[Left stick move · right stick ↑↓ or L2 / R2 zoom · right stick ←→ turn your figure|Drag or WASD move · mouse wheel or + − zoom]]</small>
+      <p class="face-note">Other players see this picture. Only use a picture of yourself, or one you have the right to use.</p>
+      <div class="fe-acts"><button type="button" data-fe="save">✕ Save</button><button type="button" data-fe="cancel">○ Cancel</button></div><p class="fe-msg"></p>`;
+    const cv = box.querySelector('canvas'), cx2 = cv.getContext('2d'), msg = box.querySelector('.fe-msg');
+    box.querySelector('[data-fe="save"]').onclick = () => save();box.querySelector('[data-fe="cancel"]').onclick = () => cancel();
+    cv.addEventListener('pointerdown', e => {if (!ed) return;ed.drag = {x: e.clientX, y: e.clientY};cv.setPointerCapture(e.pointerId);});
+    cv.addEventListener('pointermove', e => {if (!ed || !ed.drag) return;const k = srcRect(ed.view, ed.w, ed.h).sw / cv.width;ed.view = move(ed.view, -(e.clientX - ed.drag.x) * k, -(e.clientY - ed.drag.y) * k, ed.w, ed.h);ed.drag = {x: e.clientX, y: e.clientY};ed.dirty = true;});
+    cv.addEventListener('pointerup', () => {if (ed) ed.drag = null;});
+    cv.addEventListener('wheel', e => {if (!ed) return;e.preventDefault();ed.view = zoomBy(ed.view, Math.exp(-e.deltaY * .0015), ed.w, ed.h);ed.dirty = true;}, {passive: false});
+    async function edit(file) {
+      if (!loggedIn()) return;
+      if (!/^image\//.test(file.type || 'image/')) {say('That is not a picture.', 3);return;}
+      if (file.size > 40e6) {say('That file is too large (more than 40 MB).', 4);return;}
+      let bmp = null;try {bmp = await createImageBitmap(file);} catch {say('That picture could not be read. Try a JPEG or PNG.', 4);return;}
+      // A working copy of at most 1024 pixels; the big original goes at once.
+      const s = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), img = document.createElement('canvas');img.width = Math.max(1, Math.round(bmp.width * s));img.height = Math.max(1, Math.round(bmp.height * s));
+      img.getContext('2d').drawImage(bmp, 0, 0, img.width, img.height);if (bmp.close) bmp.close();
+      if (img.width < 32 || img.height < 32) {say('That picture is too small.', 4);return;}
+      const out = document.createElement('canvas');out.width = out.height = OUT;
+      const tex = new T.CanvasTexture(out);tex.userData.keepCanvas = true;tex.flipY = false;tex.colorSpace = T.SRGBColorSpace;
+      if (ed) stopEdit();
+      ed = {img, w: img.width, h: img.height, view: startView(img.width, img.height), out, tex, dirty: true, drag: null, t: 0};
+      lastWhy = '';msg.textContent = '';box.hidden = false;if (hooks.editing) hooks.editing(true);draw();changed();
+    }
+    function draw() {
+      if (!ed) return;const r = srcRect(ed.view, ed.w, ed.h), W = cv.width, H = cv.height;
+      cx2.fillStyle = '#111';cx2.fillRect(0, 0, W, H);cx2.drawImage(ed.img, r.sx, r.sy, r.sw, r.sh, 0, 0, W, H);
+      // Outside the face: darker; the oval; the eye line (the head's eyes sit 38 % down the frame).
+      cx2.save();cx2.fillStyle = 'rgba(8,10,14,.62)';cx2.beginPath();cx2.rect(0, 0, W, H);cx2.ellipse(W / 2, H / 2, W * .44, H * .46, 0, 0, Math.PI * 2, true);cx2.fill('evenodd');
+      cx2.strokeStyle = '#ffd166';cx2.lineWidth = 2;cx2.beginPath();cx2.ellipse(W / 2, H / 2, W * .44, H * .46, 0, 0, Math.PI * 2);cx2.stroke();
+      cx2.setLineDash([6, 6]);cx2.strokeStyle = 'rgba(255,255,255,.55)';cx2.beginPath();cx2.moveTo(W * .2, H * EYE_LINE);cx2.lineTo(W * .8, H * EYE_LINE);cx2.stroke();cx2.restore();
+      // The live picture for your figure.
+      const o = ed.out.getContext('2d');o.drawImage(ed.img, r.sx, r.sy, r.sw, r.sh, 0, 0, OUT, OUT);ed.tex.needsUpdate = true;ed.dirty = false;
+    }
+    // Every frame while the frame is open: the controller and the keys (from the look screen's update).
+    function input(inp, dt) {
+      if (!ed) return false;const p = inp.pressed;
+      if (p.has('cross')) {save();return true;}
+      if (p.has('circle')) {cancel();return true;}
+      const r = srcRect(ed.view, ed.w, ed.h), mx = Math.abs(inp.move.x) > .12 ? inp.move.x : 0, my = Math.abs(inp.move.y) > .12 ? inp.move.y : 0;
+      if (mx || my) {ed.view = move(ed.view, mx * r.sw * .6 * dt, my * r.sh * .6 * dt, ed.w, ed.h);ed.dirty = true;}
+      const ly = Math.abs(inp.look.y) > .15 ? -inp.look.y : 0, trig = (inp.r2 || 0) - (inp.l2 || 0), keys = (inp.held && inp.held.zoomIn ? 1 : 0) - (inp.held && inp.held.zoomOut ? 1 : 0);
+      const z = ly + (Math.abs(trig) > .1 ? trig : 0) + keys;
+      if (z) {ed.view = zoomBy(ed.view, Math.exp(z * 1.2 * dt), ed.w, ed.h);ed.dirty = true;}
+      ed.t += dt;if (ed.dirty && ed.t > 1 / 30) {ed.t = 0;draw();}
+      return true;
+    }
+    function stopEdit() {if (!ed) return;ed.tex.dispose();ed.out.width = ed.out.height = 0;ed.img.width = ed.img.height = 0;ed = null;box.hidden = true;if (hooks.editing) hooks.editing(false);}
+    function cancel() {stopEdit();changed();sfx('click');}
+    // Save: the frame's picture as a small JPEG (smaller again if it is somehow large), sent as bytes.
+    async function save() {
+      if (!ed || busy) return;busy = true;msg.textContent = 'Saving…';draw();
+      let blob = null;for (const q of [QUALITY, .75, .6]) {blob = await new Promise(res => ed.out.toBlob(res, 'image/jpeg', q));if (blob && blob.size < 30000) break;}
+      if (!blob) {busy = false;msg.textContent = 'The picture could not be made.';return;}
+      try {
+        const r = await fetch(`${base}/api/face`, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'image/jpeg'}, body: blob});
+        const b = await r.json().catch(() => null);
+        if (!r.ok || !b || !b.ok) {busy = false;msg.textContent = (b && b.why) || (r.status === 401 ? 'Log in first.' : 'That did not work.');lastWhy = msg.textContent;return;}
+        stopEdit();lastWhy = '';busy = false;await setOwn({...b, has: true, hidden: false}, blob);sfx('ding');
+        say(`Saved: your face picture (${Math.round(blob.size / 100) / 10} kB). Other players see it now.`, 5);
+      } catch {busy = false;msg.textContent = 'No connection to the server.';}
+    }
+    const EYE_LINE = .38;
+
+    return {
+      refresh, userChanged: () => refresh(), stateTag, ownTexture, forRemote, release, setShow, hide, report, rows, act, input, cancel, edit,
+      get settings() {return settings;}, get own() {return own;}, get editing() {return !!ed;}, get loggedIn() {return loggedIn();},
+      shows: key => shows(settings, key), set onRows(f) {rowsChanged = f;},
+      debug: {cache, userKey, view: () => ed && ed.view, draw}
+    };
+  }
+  return {ASPECT, OUT, MAX_ZOOM, KEY, KEY_RE, startView, move, zoomBy, srcRect, clampView, tag, parseTag, loadSettings, saveSettings, shows, hideKey, create};
+});
 </script><script>/* Other players: a jointed humanoid (jacket colour per player slot) with walk, crouch, prone, sit, drive and ride poses,
  * a beer bottle when drinking, a name tag and a chat bubble; plus a small FPV quad for players flying their drone.
  * GameAvatars.create({T, lib}) -> {avatar(slot, name, color) -> Avatar, drone() -> Group, SLOT_COLORS, looks}
@@ -12909,6 +13496,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
  * look(arr) (issue #197): a look from GameLook (hair style and colour, beard, moustache, skin, top, bottom, shoes, hat, glasses);
  * null = the default (the figure as it always was, the jacket in the avatar's colour). It only swaps shared geometries and
  * cached materials on the figure's meshes and shows or hides a few: nothing is built per frame.
+ * face(tex) (issue #246): a face picture (a texture from game-face.js, or null) painted on the front of the head by the head's
+ *   own material (FACE_BOX: a front projection that wraps round the cheeks, faded into the skin colour with a soft oval); the
+ *   drawn eyes and nose hide while it shows. Hair, beards, moustaches, hats and glasses stay on top. The material is the
+ *   figure's own (disposed with it); the texture belongs to the caller.
  * Geometries are shared by every figure (made once per three.js), materials are cached per colour (looks.material(...)).
  * The group's origin is between the feet and it faces -z (like the camera at yaw 0). For seated poses the origin is the hip.
  */
@@ -13058,7 +13649,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       eye: () => memo('eye', () => std({color: 0x222222})),
       glass: () => memo('bottle', () => std({color: 0x5a3a12, roughness: .15, metalness: .1, transparent: true, opacity: .85}))
     };
-    const S = {T, G, merge, hairGeo, hatHairGeo, beardGeo, tacheGeo, hatGeo, glassesGeo, topExtraGeo, topDetailGeo, hipGeo, shoeGeo, cuff, shortLeg, M};
+    // A face picture (issue #246): the head's material with the picture mapped from the front in the head sphere's own
+    // coordinates (r .112, the face looks along -z). FACE_BOX = the picture's box there: its width, height and centre height,
+    // the shape of game-face.js's frame (ASPECT .82 once the head's scale .92 × 1.08 is applied), the eyes 38 % down it
+    // (where the drawn eyes are). The figure's right (+x) is the picture's left, as when you look at a face. Outside a soft oval, and towards the back, the skin colour (the material's colour) shows.
+    const FACE_BOX = {w: .1925, h: .2, y: -.015};
+    function faceMaterial() {
+      const mat = new T.MeshStandardMaterial({color: 0xd9a988, roughness: .7}), u = {value: null};mat.userData.faceMap = u;
+      const f = v => v.toFixed(4);
+      mat.onBeforeCompile = sh => {
+        sh.uniforms.faceMap = u;
+        sh.vertexShader = 'varying vec3 vFaceP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFaceP = position;');
+        sh.fragmentShader = 'uniform sampler2D faceMap;\nvarying vec3 vFaceP;\n' + sh.fragmentShader.replace('#include <map_fragment>', ['#include <map_fragment>',
+          '{vec2 fuv = vec2(.5 - vFaceP.x / ' + f(FACE_BOX.w) + ', .5 - (vFaceP.y - (' + f(FACE_BOX.y) + ')) / ' + f(FACE_BOX.h) + ');',
+          'float a = (1. - smoothstep(.8, 1., length((fuv - .5) * 2.))) * smoothstep(.1, .4, -vFaceP.z / .112);',
+          'vec4 fc = texture2D(faceMap, clamp(fuv, 0., 1.));',
+          'diffuseColor.rgb = mix(diffuseColor.rgb, fc.rgb, a);}'].join('\n'));
+      };
+      mat.customProgramCacheKey = () => 'avatar-face-1';
+      return mat;
+    }
+    const S = {T, G, merge, faceMaterial, FACE_BOX, hairGeo, hatHairGeo, beardGeo, tacheGeo, hatGeo, glassesGeo, topExtraGeo, topDetailGeo, hipGeo, shoeGeo, cuff, shortLeg, M};
     SHARED.set(lib, S);return S;
   }
 
@@ -13086,7 +13697,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       P.head = m(head, G.head, skin, 0, .02, 0, 'skin');P.head.scale.set(.92, 1.08, 1);
       P.hair = m(head, S.hairGeo.short, hair, 0, 0, 0, 'hair');
       P.nose = m(head, G.nose, skin, 0, 0, -.11, 'skin');
-      for (const s of [-1, 1]) m(head, G.eye, M.eye(), s * .04, .03, -.1).castShadow = false;
+      P.eyes = [-1, 1].map(s => {const e = m(head, G.eye, M.eye(), s * .04, .03, -.1);e.castShadow = false;return e;});
       P.beard = m(head, G.nose, hair, 0, 0, 0, 'hair');P.beard.visible = false;P.tache = m(head, G.nose, hair, 0, 0, 0, 'hair');P.tache.visible = false;P.tache.castShadow = false;
       P.hat = m(head, G.nose, jacket, 0, 0, 0, 'acc');P.hat.visible = false;P.glasses = m(head, G.nose, M.plain(0x111111), 0, 0, 0, 'acc');P.glasses.visible = false;P.glasses.castShadow = false;
       P.topExtra = m(torso, G.nose, jacket, 0, 0, 0, 'cloth');P.topExtra.visible = false;P.topDetail = m(torso, G.nose, jacket, 0, 0, 0, 'cloth');P.topDetail.visible = false;P.topDetail.castShadow = false;
@@ -13195,18 +13806,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         const d = camera.position.distanceTo(g.getWorldPosition(tmp));tag.s.visible = showTag && !!nameNow && d < 90;const k = Math.max(1, d / 14);tag.s.scale.set(1.3 * k, .26 * k, 1);bubble.s.scale.set(2.4 * Math.max(1, d / 18), .7 * Math.max(1, d / 18), 1);
       }
       // ---- The look (issue #197) ----
-      let lookKey = '', worn = null, eyes = null, wornClothes = false;
+      let lookKey = '', worn = null, eyes = null, wornClothes = false, skinNow = skin, faceTex = null, faceMat = null;
       const cover = [];g.traverse(o => {if (o.isMesh && o.userData.role) cover.push(o);});
       // A changeable part: its shared geometry (null = not there) and its own material; hats and glasses remember whether the
       // look shows them (a suit hides them for a while).
       const setMesh = (o, geo, mat) => {if (geo) o.geometry = geo;o.visible = !!geo;o.userData.on = !!geo;o.userData.own = mat;};
       function look(arr) {
         const A = L ? L.decode(arr || null) : null, k = A ? A.join(',') : '';if (k === lookKey) return;lookKey = k;
-        if (!A) {paint();return;}
+        if (!A) {skinNow = skin;for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skin;faceOn();paint();return;}
         const F = L.F, hex = i => i ? L.CLOTH[i][1] : base, hairHex = L.HAIR_COLOURS[A[F.hairCol]][1], faceHex = A[F.faceCol] ? L.HAIR_COLOURS[A[F.faceCol] - 1][1] : hairHex;
         const top = L.TOPS[A[F.top]], bottom = L.BOTTOMS[A[F.bottom]], shoe = L.SHOES[A[F.shoes]], hat = L.HATS[A[F.hat]], gl = L.GLASSES[A[F.glasses]], hairId = L.HAIR[A[F.hair]].id;
         const skinM = M.skin(L.SKINS[A[F.skin]][1]), topM = M.cloth(hex(A[F.topCol]), top.print), botM = M.cloth(hex(A[F.bottomCol]), bottom.print), hairM = M.hair(hairHex), faceM = M.hair(faceHex);
-        for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skinM;
+        for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skinM;skinNow = skinM;faceOn();
         P.torso.userData.own = topM;P.upper.forEach(o => {o.userData.own = topM;});P.fore.forEach(o => {o.userData.own = top.short ? skinM : topM;});
         const puff = top.shape === 'puffer' ? 1.13 : top.shape === 'coat' || top.shape === 'jacket' ? 1.04 : 1;P.torso.scale.set(puff, 1 + (puff - 1) * .3, .72 * puff);P.upper.forEach(o => o.scale.setScalar(puff > 1 ? 1 + (puff - 1) * 1.1 : 1));
         setMesh(P.topExtra, S.topExtraGeo[top.shape], topM);setMesh(P.topDetail, S.topDetailGeo[top.shape], top.shape === 'hoodie' ? M.cloth(new T.Color(hex(A[F.topCol])).multiplyScalar(.75).getHex()) : top.shape === 'shirt' || top.shape === 'coat' ? M.plain(0xf1efe8, .5) : top.shape === 'bunad' ? M.plain(0xd8d8d8, .25, .9) : M.plain(0x9aa0a6, .35, .8));
@@ -13234,19 +13845,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           if (o.userData.role === 'acc') {o.material = o.userData.own;o.visible = !!o.userData.on && !worn;continue;}
           o.material = worn && (!wornClothes || o.userData.role === 'cloth') ? worn : o.userData.own;
         }
-        if (eyes) eyes.visible = !!worn && !wornClothes;
+        const masked = !!worn && !wornClothes;
+        if (eyes) eyes.visible = masked;
+        // A face picture has its own eyes and nose; under a balaclava the drawn ones show again.
+        for (const e of P.eyes) e.visible = !faceMat || masked;
+      }
+      // The face picture (issue #246): the head's own material becomes the face material, in the skin's colour.
+      function faceOn() {
+        if (faceMat) faceMat.color.copy(skinNow.color);
+        P.head.userData.own = faceMat || skinNow;P.nose.userData.own = skinNow;P.nose.visible = !faceMat;
+      }
+      function face(tex) {
+        tex = tex || null;if (tex === faceTex) return;faceTex = tex;
+        if (!tex && faceMat) {faceMat.dispose();faceMat = null;}
+        if (tex) {if (!faceMat) faceMat = S.faceMaterial();faceMat.userData.faceMap.value = tex;}
+        faceOn();paint();
       }
       // A whole-body suit (issue #182): every mesh in the clothes, the skin or the hair takes the suit's material.
       function wear(mat, {clothes = false} = {}) {
         mat = mat || null;if (mat === worn && clothes === wornClothes) return;worn = mat;wornClothes = !!clothes;
         // The balaclava's eye opening: a flat band of skin round the eyes, just in front of the face.
-        if (worn && !eyes) {eyes = m(head, G.eyeBand, P.head.userData.own || skin, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
-        if (eyes) eyes.material = P.head.userData.own || skin;
+        if (worn && !eyes) {eyes = m(head, G.eyeBand, skinNow, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
+        if (eyes) eyes.material = skinNow;
         paint();
       }
       setName(name);pose({});look(null);
-      return {group: g, joints: {head, L: Lf.arm, R: R.arm, hips, torso, neck, legs: {L: Lf.leg, R: R.leg}}, parts: P, setName, say, pose, update, wear, look, get lookKey() {return lookKey;},
-        dispose() {g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();}};
+      return {group: g, joints: {head, L: Lf.arm, R: R.arm, hips, torso, neck, legs: {L: Lf.leg, R: R.leg}}, parts: P, setName, say, pose, update, wear, look, face, get lookKey() {return lookKey;}, get faceTex() {return faceTex;},
+        dispose() {g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();if (faceMat) {faceMat.dispose();faceMat = null;}}};
     }
     const tmp = new T.Vector3();
     function drone() {
@@ -13386,7 +14011,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
  *   occupant(i, seat), remoteDriven(i), sendChat(text), sendDoor(id, open), sendObj(id, v), addWood(), fireLevel(), remotes, nameOf(id),
  *   sitTaken(spotId), setMic(on)}
  * ctx: {T, lib, scene, camera, vehicles, localState(), drivingIndex(), listener(), applyDoor(id, open, instant), applyObj(id, v), resetObjs(), onChat(line, mine),
- *   onStatus(), notice(text, s), fireDecayS, fireMax}
+ *   onStatus(), notice(text, s), fireDecayS, fireMax, faceFor(remote) -> texture | null, faceGone(id)}
+ * Face pictures (issue #246): st.fc = "key.version" (game-face.js); ctx.faceFor fetches it once and gives the texture (or null:
+ *   none, not loaded yet, or not shown by your settings); ctx.faceGone(id) lets it go when the player leaves.
  */
 (function (root, factory) {
   root.GameMultiplayer = factory();
@@ -13410,7 +14037,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     }
     // Their look (issue #197): hair, beard, clothes … in st.lk (an older client sends none: the default look in their slot's colour).
     const dressRemote = r => {if (r.av.look) r.av.look(r.st && Array.isArray(r.st.lk) ? r.st.lk : null);};
-    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
+    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (ctx.faceGone) ctx.faceGone(id);if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
     function onMessage(m) {
       switch (m.t) {
         case 'welcome':
@@ -13502,6 +14129,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           if (ctx.skyPose) ctx.skyPose(r, st, g);// skydiving: belly-down in freefall, a canopy over them (game-main)
           if (st.sit) stance = 'sit';
         }
+        if (ctx.faceFor) r.av.face(ctx.faceFor(r));// their face picture (issue #246)
         r.seen = true;r.av.pose({stance, speed: stance === 'stand' || stance === 'crouch' || stance === 'prone' || stance === 'climb' || stance === 'cycle' ? r.speed : 0, dt, beer: !!st.b, jump: !!st.j && !anchor, marker: ctx.holdsMarker ? ctx.holdsMarker(r.id) : false});if (ctx.afterPose) ctx.afterPose(r, st, g, dt);r.av.update(dt, cam, ctx.showTag ? ctx.showTag(r.id) : true);
         // Their drone.
         if (st.dr) {if (!r.drone) {r.drone = avatars.drone();scene.add(r.drone);}r.drone.visible = true;r.drone.position.set(st.dr[0], st.dr[1], st.dr[2]);r.drone.quaternion.set(st.dr[3], st.dr[4], st.dr[5], st.dr[6]);}
@@ -13586,6 +14214,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     mesh(crate, new T.BoxGeometry(.42, .3, .3), crateM, 0, .15, 0);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {mesh(crate, new T.CylinderGeometry(.028, .03, .2, 10), bottleM, -.15 + i * .1, .36, -.09 + j * .09);mesh(crate, new T.CylinderGeometry(.014, .014, .02, 8), capM, -.15 + i * .1, .47, -.09 + j * .09);}
     obstacles.push(rect(cx, cz, ca, .5, .4, 0, .5));
+    // The stones, logs, benches, woodpile and crate never move: one mesh per material (issue #242: about 100 draw calls fewer).
+    // The flames, embers, smoke and the light stay as they are; the beer bottles keep their shadow.
+    if (lib.mergeStatic) {lib.mergeStatic(group, o => flames.includes(o));group.children.forEach(o => {if (o.userData.merged && o.material === bottleM) o.castShadow = true;});}
     // A log flying into the fire.
     const flying = [];
     function throwLog(from) {
@@ -15338,6 +15969,7 @@ window.CLIMBING_GYMS=[{"id":"lokka","name":"Klatreverket Løkka","address":"Thor
     // The bronze is solid: a 12-sided ring round the shoulder plate, up to the crown.
     const ring = [];for (let k = 0; k < 12; k++) {const a = k / 12 * Math.PI * 2, s = Math.sin(a);ring.push(toW(Math.cos(a) * (SHOULDER.rx + .05), SHOULDER.forward + s * (SHOULDER.rz + .05) * (s < 0 ? SHOULDER.back : 1)));}
     obstacles.push({points: ring, minY: base - .5, maxY: base + HEIGHT, kind: 'sculpture'});
+    if (lib.mergeStatic) lib.mergeStatic(group);// the head and the 28 steps never move: two draw calls (issue #242)
     group.updateMatrixWorld(true);
     return {group, obstacles, floors, at, yaw, base};
   }
@@ -16831,6 +17463,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
 
   function create({T, lib, world, audio, avatars, root: hudRoot, data, now = () => performance.now() / 1000, hooks = {}}) {
     const group = new T.Group();group.name = 'Minigolf';
+    const still = m => (lib && lib.freeAfterUpload ? lib.freeAfterUpload(m) : m);// (the courses are still: issue #242)
     const floors = [], obstacles = [], hitboxes = [], courses = [], dynamic = [];
     const H = (x, z) => world.heightWorld(x, z);
     if (typeof document !== 'undefined' && !document.getElementById('golfStyle')) {const s = document.createElement('style');s.id = 'golfStyle';s.textContent = STYLE;document.head.append(s);}
@@ -16971,7 +17604,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
       felt: {plinth: 0x4a3322, rail: 0x8a5a33, block: 0xc77b2d, mill: 0xf3efe2, pyramid: 0x3d6b8f, loop: 0x7a3f9a, post: 0x4a3322, railH: .09}
     };
     function finishCourse(C, G, Gm, Gd, Gg, Gn) {
-      for (const [b, m] of [[G, vc], [Gm, vcMetal], [Gd, decal], [Gg, glow], [Gw, water], [Gn, numMat]]) {const mesh = b.mesh(m, `Minigolf ${C.data.short}`);if (mesh) {if (b === Gd || b === Gg || b === Gw || b === Gn) mesh.castShadow = false;C.group.add(mesh);}}
+      for (const [b, m] of [[G, vc], [Gm, vcMetal], [Gd, decal], [Gg, glow], [Gw, water], [Gn, numMat]]) {const mesh = b.mesh(m, `Minigolf ${C.data.short}`);if (mesh) {if (b === Gd || b === Gg || b === Gw || b === Gn) mesh.castShadow = false;C.group.add(still(mesh));}}
     }
     function lanesFor(C, list, frame) {
       const G = geoBuilder(T), Gm = geoBuilder(T), Gd = geoBuilder(T), Gg = geoBuilder(T, 1), Gn = geoBuilder(T, 1);Gw = geoBuilder(T);
@@ -17051,7 +17684,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
         C.ticketAt = {x: p.x + dx * .7, z: p.z + dz * .7, y};
         const hb = new T.Mesh(new T.BoxGeometry(1.3, 1.6, 1.0), new T.MeshBasicMaterial({visible: false}));hb.position.set(p.x - G0.x, y + .9 - G0.y, p.z - G0.z);hb.userData = {golfTicket: C, noMerge: true};C.group.add(hb);hitboxes.push(hb);
       }
-      for (const [b, m] of [[G, vc], [Gm, vcMetal]]) {const mesh = b.mesh(m, `Minigolf ${d.short} park`);if (mesh) C.group.add(mesh);}
+      for (const [b, m] of [[G, vc], [Gm, vcMetal]]) {const mesh = b.mesh(m, `Minigolf ${d.short} park`);if (mesh) C.group.add(still(mesh));}
     }
 
     // ---------- Oslo Camping: the bar in Fredshuset, Møllergata 12 ----------
@@ -19954,28 +20587,46 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     const sfx = (n, gain) => audio.sfx(n, gain === undefined ? {} : {gain});
     const ground = (x, z) => groundAt(x, z);
 
-    // ---- Soil mesh: 32 x 32-cell tiles, only changed tiles rebuilt (a few a frame), plus a skirt along the fence. ----
+    // ---- Soil mesh: 32 x 32-cell tiles, only changed tiles rebuilt (a few a frame), drawn in blocks; plus a skirt along the fence. ----
     const soilTex = lib.concrete(0xffffff);
     const soilMat = new T.MeshStandardMaterial({vertexColors: true, map: soilTex.map, normalMap: soilTex.normalMap, roughness: 1, metalness: 0});
     const cT = Math.cos(world.data ? world.data.geo.theta : 0), sT = Math.sin(world.data ? world.data.geo.theta : 0);
     const EX = {x: cT, z: -sT}, ES = {x: sT, z: cT};// world directions of local +x and +s
     const COL = {firm: [.5, .37, .24], loose: [.36, .25, .15], deep: [.64, .46, .29]};
-    const tiles = [];
-    function buildTile(ti, tj) {
-      const F = field, i0 = ti * TILE, j0 = tj * TILE, i1 = Math.min(F.nx - 1, i0 + TILE), j1 = Math.min(F.ns - 1, j0 + TILE), cw = i1 - i0 + 1, ch = j1 - j0 + 1;
-      let tile = tiles[tj * F.tilesX + ti];
-      if (!tile) {
-        const g = new T.BufferGeometry(), n = cw * ch;
-        g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3));
-        g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3));g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
-        const idx = [];for (let j = 0; j < ch - 1; j++) for (let i = 0; i < cw - 1; i++) {const a = j * cw + i, b = a + 1, c = a + cw, d = c + 1;idx.push(a, c, b, b, c, d);}
-        g.setIndex(idx);
-        const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
-        tile = tiles[tj * F.tilesX + ti] = {mesh: m, g, cw, ch, i0, j0};
+    // Soil tiles are drawn as blocks of BLK x BLK tiles, one mesh each (issue #242: 210 draw calls at home became about 15);
+    // a changed tile rewrites only its own part of the block's buffers (addUpdateRange).
+    const BLK = 4, blocks = new Map();
+    const tileSize = (ti, tj) => {const F = field, i0 = ti * TILE, j0 = tj * TILE, i1 = Math.min(F.nx - 1, i0 + TILE), j1 = Math.min(F.ns - 1, j0 + TILE);return {i0, j0, i1, j1, cw: i1 - i0 + 1, ch: j1 - j0 + 1};};
+    function blockOf(ti, tj) {
+      const F = field, bi = Math.floor(ti / BLK), bj = Math.floor(tj / BLK), key = bj * 4096 + bi;
+      let b = blocks.get(key);if (b) return b;
+      const offs = new Map(), idx = [];let nv = 0;
+      for (let y = bj * BLK; y < Math.min(F.tilesS, (bj + 1) * BLK); y++) for (let x = bi * BLK; x < Math.min(F.tilesX, (bi + 1) * BLK); x++) {
+        const t = tileSize(x, y);t.off = nv;offs.set(y * F.tilesX + x, t);
+        for (let j = 0; j < t.ch - 1; j++) for (let i = 0; i < t.cw - 1; i++) {const q = nv + j * t.cw + i, c = q + t.cw;idx.push(q, c, q + 1, q + 1, c, c + 1);}
+        nv += t.cw * t.ch;
       }
-      const P = tile.g.attributes.position.array, N = tile.g.attributes.normal.array, C = tile.g.attributes.color.array, U = tile.g.attributes.uv.array, H = F.H;
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(nv * 3), 3));g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nv * 3), 3));
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(nv * 3), 3));g.setAttribute('uv', new T.BufferAttribute(new Float32Array(nv * 2), 2));
+      g.setIndex(idx);
+      const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
+      b = {mesh: m, g, offs, bounds: true};blocks.set(key, b);return b;
+    }
+    // After the first upload the page's copy of a block goes (lib.freeAfterUpload, issue #242 memory); a dug tile then makes
+    // the block's arrays again and fills all its tiles (the whole block is sent once more, and kept from then on).
+    function buildTile(ti, tj) {
+      const blk = blockOf(ti, tj);
+      if (!blk.g.attributes.position.array.length) {
+        for (const a of Object.values(blk.g.attributes)) a.array = new Float32Array(a.count * a.itemSize);
+        for (const t of blk.offs.values()) fillTile(blk, t);
+      } else fillTile(blk, blk.offs.get(tj * field.tilesX + ti));
+    }
+    function fillTile(blk, tile) {
+      const F = field, {i0, j0, i1, j1, cw} = tile, base = tile.off;
+      const A = blk.g.attributes, P = A.position.array, N = A.normal.array, C = A.color.array, U = A.uv.array, H = F.H;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const k = j * F.nx + i, o = (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
+        const k = j * F.nx + i, o = base + (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
         P[o * 3] = w.x;P[o * 3 + 1] = H[k];P[o * 3 + 2] = w.z;
         const gx = (H[j * F.nx + Math.min(F.nx - 1, i + 1)] - H[j * F.nx + Math.max(0, i - 1)]) / (2 * F.cell), gs = (H[Math.min(F.ns - 1, j + 1) * F.nx + i] - H[Math.max(0, j - 1) * F.nx + i]) / (2 * F.cell);
         let nx = -EX.x * gx - ES.x * gs, ny = 1, nz = -EX.z * gx - ES.z * gs;const l = Math.hypot(nx, ny, nz);nx /= l;ny /= l;nz /= l;
@@ -19984,11 +20635,13 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
         const loose = clamp((H[k] - F.Firm[k]) / .3, 0, 1), deep = clamp((F.Base[k] - H[k] - .3) / 2, 0, 1);
         for (let c = 0; c < 3; c++) C[o * 3 + c] = (COL.firm[c] + (COL.loose[c] - COL.firm[c]) * loose) * (1 - deep) + COL.deep[c] * deep;
       }
-      for (const a of ['position', 'normal', 'color', 'uv']) tile.g.attributes[a].needsUpdate = true;
-      tile.g.computeBoundingSphere();tile.g.computeBoundingBox();
+      for (const a of ['position', 'normal', 'color', 'uv']) {const at = A[a];at.addUpdateRange(base * at.itemSize, tile.cw * tile.ch * at.itemSize);at.needsUpdate = true;}
+      blk.bounds = true;
     }
+    const soilBounds = () => {for (const b of blocks.values()) if (b.bounds) {b.g.computeBoundingSphere();b.g.computeBoundingBox();b.bounds = false;}};
     for (let tj = 0; tj < field.tilesS; tj++) for (let ti = 0; ti < field.tilesX; ti++) buildTile(ti, tj);
-    field.dirty.clear();
+    field.dirty.clear();soilBounds();
+    for (const b of blocks.values()) {for (const at of Object.values(b.g.attributes)) at.clearUpdateRanges();if (lib.freeAfterUpload) lib.freeAfterUpload(b.mesh);}// the first upload sends it all
     {
       // Skirt: hides the step down to the coarse far terrain along the fence.
       const pos = [], col = [], idx = [];
@@ -20004,11 +20657,14 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
 
     // ---- Furniture: fence panels (walk and vehicle obstacles; the gate is a gap), offices, toilet, signs, pallets, lights. ----
     const obstacles = fenceObstacles(field, ground);
+    // The fence, offices, signs, lights and tracks never move: one merged mesh per material (issue #242: about 700 draw calls fewer).
+    const props = new T.Group();props.name = 'Site props (merged)';group.add(props);
     for (const p of field.props) {
       const g = models.prop(p.kind, p.len || 3.5);if (!g) continue;
-      g.position.set(p.x, ground(p.x, p.z) - .02, p.z);g.rotation.y = p.yaw;group.add(g);
+      g.position.set(p.x, ground(p.x, p.z) - .02, p.z);g.rotation.y = p.yaw;props.add(g);
     }
-    for (const tr of field.tracks) if (tr.length && models.track) {const m = models.track(tr);if (m) group.add(m);}
+    for (const tr of field.tracks) if (tr.length && models.track) {const m = models.track(tr);if (m) props.add(m);}
+    if (lib.mergeStatic) lib.mergeStatic(props);
 
     // ---- Machines ----
     const machines = [], loads = [];
@@ -20463,7 +21119,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     function update(dt) {
       field.step(dt);
       let budget = 6;for (const t of [...field.dirty]) {if (budget-- <= 0) break;buildTile(t % field.tilesX, Math.floor(t / field.tilesX));field.dirty.delete(t);}
-      syncLoads();
+      soilBounds();syncLoads();
     }
     return {field, group, machines, loads, obstacles, update, contains: (x, z, m) => field.contains(x, z, m), surface: (x, z) => field.surface(x, z)};
   }
@@ -29278,9 +29934,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const yAt = (x, s) => world.yLocal(x, s), toW = (x, s) => world.toWorld(x, s);// yLocal is a world height (ground included)
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
     const area = ring => ring.reduce((a, p, i) => {const q = ring[(i + 1) % ring.length];return a + p[0] * q[1] - q[0] * p[1];}, 0) / 2;
+    // The far copies go into one group, merged at the end into one mesh per material (issue #242: 130 draw calls fewer).
+    const far = new T.Group();far.name = 'Landmark (far)';
     const put = (geo, mat, shadow = true) => {
       const m = new T.Mesh(geo, mat);m.castShadow = m.receiveShadow = shadow;m.userData.noMerge = true;m.name = 'Landmark';world.geoNear.add(m);
-      const f = new T.Mesh(geo, mat);f.name = 'Landmark (far)';world.geoFar.add(f);return m;
+      const f = new T.Mesh(geo, mat);f.name = 'Landmark (far)';far.add(f);return m;
     };
     const canvasTex = (w, h, draw, mw, mh) => {const c = document.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.wrapS = t.wrapT = T.RepeatWrapping;if (mw) t.repeat.set(1 / mw, 1 / mh);t.anisotropy = 8;return t;};
     // Geometry helpers in the local frame (x east, s south; y up). Walls carry uv in metres (u along, v up from vBase).
@@ -29446,6 +30104,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         obstacle([[x - r0, s - r0], [x + r0, s - r0], [x + r0, s + r0], [x - r0, s + r0]], y - 1, y + h);
       }
     }
+    if (lib.mergeStatic) lib.mergeStatic(far, () => false, {share: true});
+    far.traverse(o => {if (o.isMesh) {o.castShadow = false;o.receiveShadow = false;}});// as the copies were
+    world.geoFar.add(far);
     return {obstacles, vehicleObstacles, floors, poi};
   }
   return {create};
@@ -33098,6 +33759,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const handRacket = av => {if (!av) return null;const r = racketGeo.clone();r.position.set(0, -.33, -.05);r.rotation.set(-1.4, 0, 0);av.joints.R.el.add(r);return r;};
     for (const av of [npc, me]) if (av) {av.group.visible = false;av.group.userData.noMerge = true;group.add(av.group);handRacket(av);}
     if (lib.mergeStatic) lib.mergeStatic(hall, o => !!o.userData.noMerge);
+    if (lib.freeAfterUpload) hall.traverse(o => {if (o.userData.merged) lib.freeAfterUpload(o);});// (still: the page's copy goes, issue #242)
     group.updateMatrixWorld(true);
 
     // ---------------- Play ----------------
@@ -38059,6 +38721,10 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
  *   'wardrobe' (at home or from the pause menu: what you own, free; skin tone; the first time also hair style and colour, free),
  *   'barber' (sitting in a barber's chair: the camera looks at you in the mirror; haircut, hair colour, beard, beard colour,
  *   moustache, just a trim; ✕ pays, the barber snips for a moment, then the new look is yours).
+ * Face picture (issue #246, hooks.face = a GameFace): a "Face picture" section in the wardrobe screen (choose a picture, the
+ *   camera on a phone, remove it, show other players' pictures); the preview looks at your head while it is open, and the
+ *   face frame (GameFace's editor) takes the controls while you move and zoom. The rows can be clicked or tapped (a file
+ *   window only opens on a click). hooks.unlock() / hooks.lock() free and catch the mouse pointer for that.
  */
 (function (root, factory) {
   root.GameWardrobe = factory();
@@ -38079,7 +38745,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     // ---------- The screen ----------
     const panel = document.createElement('div');panel.id = 'lookMenu';panel.hidden = true;root.append(panel);
     const frame = document.createElement('div');frame.id = 'lookPreview';frame.hidden = true;root.append(frame);
-    const ui = {open: false, kind: null, place: null, cats: [], cat: 0, row: 0, col: 0, base: null, preview: null, yaw: 0, spin: true, stick: {x: false, y: false}, snip: 0, chair: null, cut: null};
+    const ui = {faceCat: false, open: false, kind: null, place: null, cats: [], cat: 0, row: 0, col: 0, base: null, preview: null, yaw: 0, spin: true, stick: {x: false, y: false}, snip: 0, chair: null, cut: null};
     const swatch = hex => `<i class="sw" style="background:#${new T.Color(hex).getHexString()}"></i>`;
     const clothHex = (i, slotHex) => i === 0 ? slotHex : L.CLOTH[i][1];
     const slotHex = () => window.GameAvatars.slotColor(hooks.slot ? hooks.slot() : 0);
@@ -38104,6 +38770,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
         out.push({label: 'Hair colour (free now)', rows: L.HAIR_COLOURS.map(([n, hex], i) => ({label: `${swatch(hex)} ${cap(n)}`, price: 0, colours: null, owned: () => true, apply: look => set(look, F.hairCol, i), act: () => wearIt(look => set(look, F.hairCol, i))}))});
       }
       out.push({label: 'Skin tone', rows: L.SKINS.map(([n, hex], i) => ({label: `${swatch(hex)} ${cap(n)}`, price: 0, colours: null, owned: () => true, apply: look => set(look, F.skin, i), act: () => wearIt(look => set(look, F.skin, i))}))});
+      if (hooks.face) {const fr = hooks.face.rows();out.push({label: 'Face picture', face: true, note: fr.note, rows: fr.rows.map(r => ({label: r.label, dim: r.dim, price: 0, colours: null, owned: () => true, apply: look => look, act: (c, click) => hooks.face.act(r.op, click)}))});}
       for (const slot of L.SLOT_IDS) {
         const S = L.SLOTS[slot], have = new Map();
         for (const k of state.own) {const [s, it, c] = k.split(':');if (s === slot) {if (!have.has(+it)) have.set(+it, []);have.get(+it).push(+c);}}
@@ -38195,6 +38862,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       if (!ui.open) return;
       if (ui.kind === 'wardrobe' && !state.start) {state.start = true;write();}
       if (ui.kind === 'barber') standUp();
+      if (hooks.face && hooks.face.editing) hooks.face.cancel();
+      if (ui.faceCat) {ui.faceCat = false;panel.classList.remove('clicky');if (hooks.lock) hooks.lock();}
       ui.open = false;panel.hidden = true;frame.hidden = true;
       if (hooks.player && hooks.player.mode === 'look') hooks.player.mode = 'foot';
       if (hooks.onLook) hooks.onLook(state.look);// what you tried on goes back: you wear what you own
@@ -38206,7 +38875,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       const av = selfAvatar(), p = ui.place, F3 = p.F, fd = [Math.sin(ch.c.face), Math.cos(ch.c.face)], d = F3.dir(fd[0], fd[1]);
       ui.chair = ch;ch.yaw = Math.atan2(-d[0], -d[2]);ch.dir = d;
       const [x, y, z] = F3.W3(ch.c.a, ch.c.b, ch.c.h + .05);ch.hip = {x, y, z};
-      av.group.position.set(x, y, z);av.group.rotation.set(0, ch.yaw, 0);av.group.visible = true;av.look(state.look);av.pose({stance: 'sit'});
+      av.group.position.set(x, y, z);av.group.rotation.set(0, ch.yaw, 0);av.group.visible = true;av.look(state.look);av.pose({stance: 'sit'});if (hooks.face) av.face(hooks.face.ownTexture());
       // The barber behind the chair, facing the mirror.
       p.staffAt(ch.c.a - fd[0] * .62, ch.c.b - fd[1] * .62, Math.atan2(-fd[0], -F3.sb * fd[1]));
       const m = p.mirrors[ch.k] || p.mirrors[0];ch.mirror = m;
@@ -38226,6 +38895,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       ui.preview = r.apply(ui.base, r.colours ? r.colours[ui.col] : 0);
       if (ui.cut) ui.preview = ui.cut.next;
       if (ui.kind === 'barber') {if (self) self.look(ui.preview);} else previewAvatar().look(ui.preview);
+      // The face picture's section: the mouse is free to click its lines (a file window opens only on a click).
+      const fc = !!cat.face;if (fc !== ui.faceCat) {ui.faceCat = fc;panel.classList.toggle('clicky', fc);if (fc && hooks.unlock) hooks.unlock();else if (!fc && hooks.lock) hooks.lock();}
       render();
     }
     function render() {
@@ -38241,12 +38912,13 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
           const price = ui.kind === 'wardrobe' ? '' : r.price === 0 ? (ui.kind === 'barber' ? '<em>now</em>' : '<em>free</em>') : `<em>${KR(r.price)}</em>`;
           const cols = r.colours ? `<span class="cols">${r.colours.map((ci, j) => `<i class="sw${sel && j === ui.col ? ' on' : ''}${r.owned(ci) && ui.kind === 'shop' ? ' own' : ''}" style="background:#${new T.Color(clothHex(ci, sh)).getHexString()}"></i>`).join('')}</span>` : '';
           const sub = sel && r.colours ? `<small>${cap(colName(c))}${ui.kind === 'shop' && own ? ' · yours already' : ''}</small>` : '';
-          rows += `<div class="${sel ? 'sel' : ''}"><span class="row"><span>${r.label}</span>${price}</span>${cols}${sub}</div>`;
+          rows += `<div class="${sel ? 'sel' : ''}${r.dim ? ' dim' : ''}" data-i="${i}"><span class="row"><span>${r.label}</span>${price}</span>${cols}${sub}</div>`;
         });
+        if (cat.note) rows += cat.note;
         if (cat.rows.length > 9) rows += `<small class="more">${ui.row + 1} of ${cat.rows.length}</small>`;
       }
       const r = cat && cat.rows[ui.row], c = r && r.colours ? r.colours[ui.col] : 0;
-      const what = !r ? '' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
+      const what = !r ? '' : cat.face ? '✕ Do it (or click / tap the line)' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
       const help = ui.kind === 'barber' ? `${what} · ↑↓ choose · L1 / R1 section · right stick look · ○ stand up`
         : `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 section · right stick turn · ○ ${ui.kind === 'shop' ? 'leave (what you tried on goes back)' : 'done'}`;
       panel.innerHTML = `<b>${title}</b><small>${KR(money)}${ui.kind === 'shop' ? ' · What you try on shows on you at once' : ui.kind === 'barber' ? ' · You see the new look in the mirror before you pay' : ' · Free: everything here is yours'}</small>` +
@@ -38254,12 +38926,20 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       frame.innerHTML = ui.kind === 'shop' ? '<span>Mirror</span>' : '<span>You</span>';
     }
 
+    // A click or a tap on a line: choose it and do it (the face picture's lines need this: a file window opens only on a click).
+    panel.addEventListener('click', e => {
+      const el = e.target.closest && e.target.closest('[data-i]');if (!el || !ui.open || ui.cut) return;const cat = ui.cats[ui.cat];if (!cat) return;
+      ui.row = +el.dataset.i;const r = cat.rows[ui.row];if (!r) return;refresh();r.act(r.colours ? r.colours[ui.col] : 0, true);
+    });
+    if (hooks.face) hooks.face.onRows = () => {if (ui.open && ui.kind === 'wardrobe') {ui.cats = wardrobeCats();refresh();}};
     // ---------- Every frame while open (player.mode 'look') ----------
     const edge = (v, k) => {const on = Math.abs(v) > .55, e = on && !ui.stick[k] ? Math.sign(v) : 0;ui.stick[k] = on;return e;};
     function update(dt, input, camera) {
       if (!ui.open) return;
-      ui.cam = camera;const p = input.pressed, cat = ui.cats[ui.cat];
-      if (!ui.cut) {
+      ui.cam = camera;const p = input.pressed, cat = ui.cats[ui.cat], faceEd = !!(hooks.face && hooks.face.editing);
+      panel.hidden = faceEd;// the face frame (GameFace) stands where the list was, and takes the controls
+      if (faceEd) hooks.face.input(input, dt);
+      else if (!ui.cut) {
         let dr = edge(input.move.y, 'y'), dc = edge(input.move.x, 'x');
         if (p.has('up')) dr = -1;if (p.has('down')) dr = 1;if (p.has('left')) dc = -1;if (p.has('right')) dc = 1;
         let dcat = (p.has('r1') || p.has('cast') ? 1 : 0) - (p.has('l1') ? 1 : 0);
@@ -38273,7 +38953,15 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       const turn = (input.look.x || 0) * 2.4 * dt + (input.mouse ? input.mouse.dx : 0) * .006;
       if (Math.abs(turn) > 1e-4) ui.spin = false;ui.yaw += turn + (ui.spin ? dt * .5 : 0);
       if (ui.kind === 'barber') barberTick(dt, camera);
-      else if (pv.av) {pv.av.group.rotation.y = ui.yaw;pv.av.pose({stance: 'stand', dt});}
+      else if (pv.av) {
+        // Your face picture's section and frame: the camera close on your head; it turns from side to side by itself to show
+        // how the picture wraps round, until you turn it.
+        const faceView = faceEd || !!(cat && cat.face);ui.faceT = (ui.faceT || 0) + dt;
+        pv.av.group.rotation.y = faceView && ui.spin ? Math.PI + Math.sin(ui.faceT * .9) * 1.1 : faceView ? Math.PI + ui.yaw : ui.yaw;pv.av.pose({stance: 'stand', dt});
+        if (hooks.face) pv.av.face(hooks.face.ownTexture());
+        const k = 1 - Math.exp(-dt * 6);ui.camK = (ui.camK || 0) + ((faceView ? 1 : 0) - (ui.camK || 0)) * k;const c = ui.camK;
+        pv.cam.position.set(0, 1.02 + (1.71 - 1.02) * c, 4.4 + (1.2 - 4.4) * c);pv.cam.lookAt(0, .93 + (1.69 - .93) * c, 0);
+      }
     }
     function barberTick(dt, camera) {
       const ch = ui.chair, av = self;if (!ch || !av) return;
@@ -44727,6 +45415,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
   if (window.TexMemory) window.TexMemory.install(T);// canvas pictures are kept only on the graphics card once sent there (issue #242, texture-memory.js)
+  if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
   let caseGame = null;
@@ -44745,6 +45434,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const sun = new T.DirectionalLight(0xfff3e0, 3.4);sun.castShadow = true;sun.shadow.mapSize.set(2048, 2048);sun.shadow.bias = -.0004;
   // normalBias removes the striped "shadow acne" that flickered on interior walls.
   sun.shadow.normalBias = .035;scene.add(sun, sun.target);
+  // The shadow map is drawn only when something in it changed (issue #242, shadow-cache.js); the scene's matrices are updated once a frame in renderFrame.
+  const shadowCache = window.GameShadowCache.create({T, renderer, light: sun});scene.matrixWorldAutoUpdate = false;
   const sky = new T.HemisphereLight(0xe3f4ff, 0xb9b09c, 1.7);scene.add(sky);
   const towerLamp = new T.PointLight(0xffe9c8, 0, 7, 1.6);scene.add(towerLamp);
 
@@ -45042,6 +45733,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const shootTargets = [];[apt.group, ownStair.group].forEach(g => g.traverse(o => {if (o.isMesh && !(o.material.transparent) && o.visible) shootTargets.push(o);}));
   const interactables = [];[apt.group, ...towers.map(t => t.stair.group)].forEach(g => g.traverse(o => {if (o.isMesh && (o.userData.doorId || o.userData.lockedDoor)) interactables.push(o);}));
   apt.drinks.forEach(d => d.object.traverse(o => {if (o.isMesh) {o.userData.drink = d;interactables.push(o);}}));
+  // The neighbours' stair towers never move: their walls, stairs and rails become one mesh per material for all of them (issue #242).
+  {const sg = new T.Group();sg.name = 'Stair towers (merged)';scene.add(sg);lib.mergeInto(sg, towers.filter(t => !t.own).map(t => t.stair.group));}
   interactables.push(...stash.hitboxes, ...shops.hitboxes, ...gyms.flatMap(g => g.hitboxes), ...(storgata ? storgata.hitboxes : []));
   interactables.push(...grl.flatMap(m => m.hitboxes || []), ...(homes ? homes.hitboxes : []));
   // Beds and your spawn point (issue #185, game-beds.js). A flat's bed counts as yours once the server's list says so.
@@ -45679,6 +46372,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (ownAv && ownAv.slot !== slot) {scene.remove(ownAv.group);ownAv.dispose();ownAv = null;}// online you got a new slot (jacket colour)
     if (!ownAv) {ownAv = window.GameAvatars.create({T, lib}).avatar(slot, '');ownAv.slot = slot;ownAv.group.visible = false;scene.add(ownAv.group);}
     if (wardrobe) ownAv.look(wardrobe.look);// your look (issue #197; the figure only changes when the look does)
+    if (face) ownAv.face(face.ownTexture());// your face picture (issue #246)
     return ownAv;
   }
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
@@ -46427,7 +47121,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
   const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
   startNav.reset();
-  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
+  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && mp) renderMp();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
@@ -46453,7 +47147,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   $('imagery').onchange = e => {try {localStorage.setItem('haarklous-aerial-imagery-v1', e.target.checked ? 'on' : 'off');} catch {}world.setImagery(e.target.checked);};
   let quality = 1;try {quality = +(localStorage.getItem('haarklous-quality') ?? 1);} catch {}
   $('quality').onchange = e => {quality = +e.target.value;try {localStorage.setItem('haarklous-quality', String(quality));} catch {}applyQuality();};
-  function applyQuality() {sun.castShadow = quality > 0;sun.shadow.mapSize.set(quality > 1 ? 4096 : 2048, quality > 1 ? 4096 : 2048);if (sun.shadow.map) {sun.shadow.map.dispose();sun.shadow.map = null;}pixelRatio = Math.min(window.devicePixelRatio || 1, [.8, 1.25, 2][quality]);renderer.setPixelRatio(pixelRatio);resize();}
+  function applyQuality() {sun.castShadow = quality > 0;sun.shadow.mapSize.set(quality > 1 ? 4096 : 2048, quality > 1 ? 4096 : 2048);if (sun.shadow.map) {sun.shadow.map.dispose();sun.shadow.map = null;}shadowCache.force();pixelRatio = Math.min(window.devicePixelRatio || 1, [.8, 1.25, 2][quality]);renderer.setPixelRatio(pixelRatio);resize();}
 
   // ---------- Frame update ----------
   const clock = new T.Clock();let fpsAvg = 30, lowFrames = 0, ambienceTimer = 0, promptTimer = 0, cullT = 0, remoteDyn = false, fireSoundT = 0;
@@ -47018,6 +47712,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (!skyd.canopy) {const av = window.GameAvatars.create({T, lib});skyd.canopy = SKY.canopy(T, av.SLOT_COLORS[mySeat() % 12]);skyd.canopy.visible = false;scene.add(skyd.canopy);
       skyd.body = av.avatar(mySeat(), '');skyd.body.group.visible = false;scene.add(skyd.body.group);}// your own body, seen in the outside view
     if (skyd.body && wardrobe) skyd.body.look(wardrobe.look);// in your look (issue #197)
+    if (skyd.body && face && skyd.body.face) skyd.body.face(face.ownTexture());// and your face picture (issue #246)
     if (SKY.tooLow(agl)) {notice(`Too low (${Math.round(agl)} m): the parachute may not open in time – pull now: ✕ / Space!`, 4);return;}
     notice('Freefall! W / stick ↑ lean forward and track, S / ↓ lean back, A/D turn · tricks: □ / E front loop, ○ / C back loop, △ / F barrel roll · ✕ / Space pulls at about 1000 m · R3 / V outside view', 8);
   }
@@ -47213,6 +47908,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const r = v => Math.round(v * 100) / 100, q = v => Math.round(v * 1000) / 1000;
     const s = {p: [r(player.x), r(player.feet + (player.jumpY || 0)), r(player.z)], y: r(player.yaw), st: player.stance, b: beerT > 0 ? 1 : 0};
     if (wardrobe) {s.lk = wardrobe.look;const ws = wardrobe.netState();if (ws) Object.assign(s, ws);}// your look; in the barber's chair (issue #197)
+    if (face) {const fc = face.stateTag();if (fc) s.fc = fc;}// your face picture: "key.version", others fetch it once (issue #246)
     if (player.air && player.mode === 'foot') s.j = 1;// in the air: others see the jump pose (issue #144)
     if (player.mode === 'transit' && transit && transit.ride) {Object.assign(s, transit.localState());s.st = transit.ride.standing ? 'stand' : 'sit';}// standing: walking through the vehicle (issue #142)
     if ((player.mode === 'vehicle' || player.mode === 'passenger') && player.vehicle) {s.v = vehicles.indexOf(player.vehicle);s.s = player.mode === 'vehicle' ? 'd' : player.seat || 'p';}
@@ -47270,14 +47966,18 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     input.move.x = input.move.y = 0;['cross', 'circle', 'up', 'down', 'square', 'triangle'].forEach(b => input.pressed.delete(b));void moved;
   }
   // ---------- Lobby (pause menu) ----------
-  let codePad = null;
+  let codePad = null, face = null;// face: face pictures (issue #246, game-face.js), made beside the feed
   function renderMp() {
     const n = mp.net, el = $('mpStatus');if (!el) return;
     el.textContent = n.online ? `Online · lobby ${n.code} · ${n.players.size}/${n.max} players` : n.status === 'connecting' ? `Connecting to lobby ${n.code || ''}…` : n.status === 'full' ? `That lobby is full (${n.max} players).` : 'Offline – single player (no connection to the lobby server).';
     $('mpOwnCode').textContent = n.ownCode;$('mpHome').hidden = !n.code || n.code === n.ownCode;
     $('mpWhere').textContent = n.code && n.code !== n.ownCode ? `You are in lobby ${n.code}.` : 'You are in your own lobby – friends join with your code.';
     $('mpLink').textContent = `${location.protocol === 'https:' ? location.origin : 'https://' + n.base.replace(/^wss?:\/\//, '')}/?lobby=${n.code || n.ownCode}`;
-    $('mpPlayers').innerHTML = [...n.players.values()].sort((a, b) => a.slot - b.slot).map(p => `<li><i style="background:${window.GameAvatars.slotCss(p.slot)}"></i>${p.name.replace(/[<>&]/g, '')}${p.id === n.you ? ' (you)' : ''}${p.mic ? ' 🎙' : ''}</li>`).join('');
+    // A player with a face picture (issue #246): hide it for yourself, or report it.
+    const faceBtns = p => {const t = face && p.id !== n.you && window.GameFace.parseTag((mp.remotes.get(p.id)?.st || {}).fc);if (!t) return '';const on = face.settings.hidden.includes(t.key);
+      return ` <button type="button" class="mp-face" data-fh="${t.key}">${on ? 'Show their face picture' : 'Hide their face picture'}</button><button type="button" class="mp-face" data-fr="${t.key}" data-name="${p.name.replace(/[<>&"]/g, '')}">Report the picture</button>`;};
+    const ph = [...n.players.values()].sort((a, b) => a.slot - b.slot).map(p => `<li><i style="background:${window.GameAvatars.slotCss(p.slot)}"></i>${p.name.replace(/[<>&]/g, '')}${p.id === n.you ? ' (you)' : ''}${p.mic ? ' 🎙' : ''}${faceBtns(p)}</li>`).join('');
+    if ($('mpPlayers').innerHTML !== ph) $('mpPlayers').innerHTML = ph;
     if (document.activeElement !== $('mpName')) $('mpName').value = n.name;$('mpMic').checked = mp.voice.mic;
     const pad = $('codePad');pad.hidden = !codePad;if (codePad) pad.innerHTML = '<b>Join lobby</b><div class="slots">' + codePad.chars.map((c, i) => `<span class="${i === codePad.pos ? 'sel' : ''}">${c}</span>`).join('') + '</div><small>←→ move · ↑↓ change · ✕ join · ○ cancel</small>';
   }
@@ -47313,6 +48013,17 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // The feed (issue #184): posts with pictures for your friends (game-feed.js, cloud/src/feed-rules.js).
   const feed = window.GameFeed.create({root: $('game'), button: $('feedOpen'), account, notice, photos: () => photo.photos, keyboard: window.GameFriends, sound: () => audio.sfx('beep', {gain: .4})});
   $('feedOpen').onclick = () => feed.open();
+  // Face pictures (issue #246): your own (saved with the account, chosen in My look → Face picture) and the other players'.
+  if (window.GameFace) {
+    face = window.GameFace.create({T, root: $('game'), account, notice, sound: n => audio.sfx(n === 'ding' ? 'ding' : 'click', {gain: .5}), hooks: {
+      changed: () => {const tex = face.ownTexture();if (ownAv) ownAv.face(tex);if (skyd.body && skyd.body.face) skyd.body.face(tex);if (mp) renderMp();},
+      unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused) lockPointer();}}});
+    $('mpPlayers').addEventListener('click', async e => {
+      const b = e.target.closest && e.target.closest('button');if (!b || !face) return;
+      if (b.dataset.fh) {const on = !face.settings.hidden.includes(b.dataset.fh);face.hide(b.dataset.fh, on);notice(on ? 'That face picture is hidden for you (the drawn face shows).' : 'That face picture shows again.', 3);renderMp();}
+      if (b.dataset.fr && await ask(`Report ${b.dataset.name}'s face picture? It is hidden for you at once. After reports from several players it is hidden for everyone.`)) {await face.report(b.dataset.fr);renderMp();}
+    });
+  }
   // A yes / no question over everything (✕ / ○ on the controller, or the buttons).
   let asking = null;
   function ask(text) {
@@ -47461,7 +48172,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     } catch {notice('The server did not answer – try again in a moment.', 4);}
     homeReg.busy = false;return done;
   }
-  const acctDone = err => {$('acctError').textContent = err;if (err) setNote('');if (!err) {$('acctPassword').value = '';if (account.user) {mp.net.setName(account.user.name);renderMp();}progress.userChanged(account.user);}friends.userChanged();feed.userChanged();renderAccount();};
+  const acctDone = err => {$('acctError').textContent = err;if (err) setNote('');if (!err) {$('acctPassword').value = '';if (account.user) {mp.net.setName(account.user.name);renderMp();}progress.userChanged(account.user);}friends.userChanged();feed.userChanged();if (face) face.userChanged();renderAccount();};
   $('acctMode').onclick = () => {acctMode = acctMode === 'signup' ? 'login' : 'signup';if (!$('acctName').value) $('acctName').value = mp.net.name;$('acctError').textContent = '';setNote('');renderAccount();};
   $('acctForm').onsubmit = async e => {
     e.preventDefault();const email = $('acctEmail').value, pw = $('acctPassword').value, signup = acctMode === 'signup';
@@ -47511,6 +48222,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const p = d.leaf.getWorldPosition(new T.Vector3()), dist = Math.hypot(p.x - player.x, p.z - player.z);if (dist < 25) audio.sfx(open ? 'doorOpen' : 'doorClose', {gain: Math.max(.1, 1 - dist / 25)});
   }
   mp = window.GameMultiplayer.create({T, lib, scene, camera, vehicles, fireDecayS: fire.DECAY_S, fireMax: fire.MAX, localState, notice, audioContext: () => audio.context,
+    faceFor: r => face ? face.forRemote(r.id, r.st && r.st.fc) : null, faceGone: id => {if (face) face.release(id);},// face pictures (issue #246)
     drivingIndex: () => player.mode === 'vehicle' && player.vehicle ? vehicles.indexOf(player.vehicle) : gp ? caravanIndex() : -1,
     listener: () => ({x: player.x, y: player.feet + 1.5, z: player.z}), applyDoor, onChat: chatLine, onStatus: () => {renderMp();onLobbyChange();friends.lobby(mp.net.online ? mp.net.code : null, mp.net.players.size, mp.net.max);},
     applyObj: (id, v) => {if (/^skydoor[01]$/.test(id)) applySkyDoor(id, v);else if (living) living.apply(id, v, true);},
@@ -47567,7 +48279,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       scene.fog.color.setHex(tDeep ? 0x1d1f22 : inTunnels ? 0x0c0d0e : 0x0a0807);scene.fog.density = tDeep ? .009 : inTunnels ? .03 : .045;
     } else if (deepSaved) {deepSaved = null;light.apply();}
     // Eyes get used to the dark: more exposure deep down.
-    if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;renderer.shadowMap.autoUpdate = !deep;renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : light.exposure;}
+    if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;shadowCache.force();if (deep) renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : light.exposure;}
   }
   // Climbing a ladder between the tunnels and a hatch in the street (issue #188): you can look round on the way.
   function tunnelClimb(dt, input) {
@@ -47619,10 +48331,14 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function renderFrame(dt, t, forPhoto = false) {
     // Sun shadow frustum follows the player (wide outdoors, tight indoors for crisp shadows).
     const flying = player.mode === 'drone' || player.vehicle?.aircraft, indoor = !flying && (inApartment() || towerAt(player.x, player.z, player.feet) || !!(mgl && mgl.inside(player.x, player.z, player.feet)) || !!(homes && homes.inside(player.x, player.z, player.feet)) || !!gym.zoneAt(player, player.feet) || catacomb?.state.inside || tunnels?.state.inside || !!(rathkes && rathkes.inside(player.x, player.z, player.feet)) || !!(police && police.inside(player.x, player.z, player.feet)) || !!(places && places.inside(player.x, player.z, player.feet))), reach = indoor ? 16 : 42;
-    if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
+    if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);
+    {const p = sun.target.position, snap = window.GameShadowCache.snap;p.set(snap(p.x), snap(p.y), snap(p.z));}// in 2 m steps: the shadow map is drawn again only when needed (issue #242)
+    sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
     if (sun.shadow.camera.right !== reach) {Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: indoor ? 100 : 240});sun.shadow.camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
+    if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
+    scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
@@ -47905,7 +48621,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
   Object.assign(window.haarklousGame, {badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
@@ -47937,11 +48653,13 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   if (window.GameWardrobe && window.GameLook) {
     wardrobe = window.GameWardrobe.create({T, lib, scene, root: view, audio, avatars: window.GameAvatars.create({T, lib}), hooks: {
       pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, slot: mySeat, sitTaken: id => mp.sitTaken(id), player,
-      places: () => places ? places.places() : [], onLook: dressMe}});
+      places: () => places ? places.places() : [], onLook: dressMe, face,
+      unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused) lockPointer();}}});
     if (places) {for (const p of places.places()) if (p.kind === 'clothes' || p.kind === 'barber') p.prompt = wardrobe.placePrompt;placesHooks.dress = wardrobe.dress;}
     dressMe(wardrobe.look);
     Object.assign(window.haarklousGame, {wardrobe, lib, openLook});
   }
+  Object.assign(window.haarklousGame, {face});// face pictures (issue #246)
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});
   // Real light and snow (issues #190, #191): the outdoor materials get snow on what faces up, the lamp pools and the headlights'
@@ -47949,8 +48667,11 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
   lightPatch();
   Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
+  // Memory (issue #242): the night light fields made so far are still; their numbers leave the page once on the graphics card.
+  if (nightLights && lib.freeAfterUpload) for (const f of nightLights.fields) lib.freeAfterUpload(f);
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
   Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();
