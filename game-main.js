@@ -1022,7 +1022,7 @@
     }
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
     g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});
-    if (selfie && ownAv.joints) {const R = ownAv.joints.R, A = window.GamePhone.SELFIE_ARM;R.sh.rotation.set(A.sh[0], A.sh[1], A.sh[2]);R.el.rotation.set(A.el, 0, 0);}
+    if (selfie && ownAv.joints) {const R = ownAv.joints.R, A = window.GamePhone.SELFIE;R.sh.rotation.set(A.sh[0], A.sh[1], A.sh[2]);R.el.rotation.set(A.el, 0, 0);}
     ownAv.update(dt, camera, false);
   }
   function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
@@ -2086,7 +2086,7 @@
     camera.rotation.set(0, 0, 0, 'YXZ');camera.rotation.order = 'YXZ';camera.rotation.y = player.yaw + sway.y;camera.rotation.x = player.pitch + sway.p;camera.rotation.z = sway.r;
     if (phone && phone.selfie) {// the selfie (issue #247): the camera at arm's length in front of your face, looking back
       const hx = camera.position.x, hy = camera.position.y - .04, hz = camera.position.z, c = window.GamePhone.selfieCam(camera.position, player.yaw, player.pitch);
-      camera.position.set(c.x, c.y, c.z);camera.up.set(0, 1, 0);camera.lookAt(hx, hy, hz);
+      camera.position.set(c.x, c.y, c.z);camera.up.set(0, 1, 0);camera.lookAt(hx, hy - window.GamePhone.SELFIE.aim / phone.zoom, hz);
     }
     const fov = phone && phone.camOn ? 70 / phone.zoom : photo.active && photo.raised > .5 ? 70 / photo.zoom : caseGame?.active ? camera.fov : pbArmed() ? 70 / (1 + .45 * (prophunt && prophunt.armed ? prophunt.aim : paintball.aim)) : arsenal && arsenal.armed ? 70 / arsenal.zoom : oddJobs && oddJobs.zoom > 1 ? 70 / oddJobs.zoom : boostIs('speed') ? 82 : 70 + magicKick * 16;if (Math.abs(camera.fov - fov) > .01 && !caseGame?.active) {camera.fov = fov;camera.updateProjectionMatrix();}
   }

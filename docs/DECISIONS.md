@@ -154,6 +154,13 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Checked:** `node --test tests/*.cjs` (674 pass, after merging main with the phone and the east map; new `tests/fitness.test.cjs`: training, the daily cap, decay, effects that are exactly 1 for an untrained player, the sprint never below 1, the three gym games, the account progress merge). The headless load check (no page errors) saw: all 11 new places with their prompts; the dog following on the lead in the street at about 2 m; off the lead in a dog park, a thrown stick fetched and brought back; the gym's treadmill, squat and rowing poses with the panel; the tattoo chair with a forearm tattoo on the figure and the nail table with the mirror; the dog standing, walking, sitting, from behind and galloping in a model viewer. Only believed (not seen with a real controller or with two players online): the L1 hold-and-throw feel on a DualShock, another player seeing your dog and tattoos (the `st` fields were checked in the page, not between two games).
 - **Status:** branch `feat/pets-tattoos-gym`, PR #281, closes #260, not merged.
 
+### 2026-12-04 · The phone's selfie: the whole face always shows (part of issue #247)
+- **What:** in a selfie the arm that holds the phone reaches forward, out and down, so it leaves the picture at the bottom corner (at 2× zoom only the upper arm shows). The camera sits a little above eye height and looks at the face, so the head is in the upper middle with the place behind you round it. Nothing of the body crosses the face at either zoom step (1× and 2×).
+- **Why:** the coordinator's check: a selfie must show the whole face, now that players can upload a face picture (issue #246).
+- **Where:** `game-phone.js` (`SELFIE` = the arm pose and the camera lift and aim, used by `selfieCam`; a `zoom` setter for tests), `game-main.js` (the pose on your figure, the camera looks `aim` ÷ zoom below the eyes).
+- **Checked:** `tests/phone.test.cjs`, the load check; pictures at 1× and 2× with the default face and a drawn test face (not a photo).
+- **Status:** branch `fix/phone-selfie`, PR #280 open.
+
 ### 2026-12-04 · More map, part 2: the east (issue #245)
 - **What:**
   - The map now goes east and south-east (area 3 the owner circled): Årvoll's east side, Tonsenhagen, Linderud, Veitvet, Kalbakken, Ammerud, Bjerke, Økern's east, Alnabru and Alna, Haugerud, Trosterud, Hellerud, Bryn, Helsfyr's east, Teisen, Tveita, Godlia, Oppsal, Ulsrud, Østensjøvannet, Manglerud, Ryen, Brattlikollen, Simensbråten, Ekeberg and Ekebergparken, down to below the old map's south edge. Streets, paths, houses, forests, lakes, parks, the ground's real heights, street names and place names, like the west and the north.
