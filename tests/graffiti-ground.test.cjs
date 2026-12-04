@@ -93,11 +93,15 @@ test('in front of each wall: street or a building that is drawn; you walk to eac
         if (Math.hypot(p.x - t.x, p.z - t.z) > .05) continue;const r = {...t, feet: y, i, j};q.push(r);if (Math.hypot(t.x - x, t.z - s) >= 15) {far = r;break;}}}
     assert.ok(far, `${name}: a walk on the street from 15 m away to the wall`);
   }
-  // the spot the tester was put on: 8 m out from the wall by Blå, inside the building across the street
-  const [, bx, bs, by] = DATA.graffiti[1], P8 = {x: bx + Math.sin(by) * 8, z: bs + Math.cos(by) * 8};
-  assert.ok(near.some(q => inRing(q.ring, P8.x, P8.z)), '8 m out is inside the building across the street');
-  assert.equal(WC.findSafeSpawn(wd, P8, 1.65, {y: yLocal(P8.x, P8.z), maxDistance: 6}), null, 'with one height for every place tried, no free place is found (the street is more than a step higher)');
-  const sp = WC.findSafeSpawn(wd, P8, 1.65, {y: yLocal(P8.x, P8.z), yAt: p => yLocal(p.x, p.z), maxDistance: 6});
-  assert.ok(sp && !near.some(q => inRing(q.ring, sp.x, sp.z)), 'each place at its own ground: a free place on the street');
-  const m = WC.move(wd, sp, {x: -Math.sin(by) * .5, z: -Math.cos(by) * .5}, 1.65, sp.y);assert.ok(Math.hypot(m.x - sp.x, m.z - sp.z) > .3, 'and you can walk from there');
+  // the spots the tester was put on: 8 m and 10 m out from the wall by Blå, inside the building across the street
+  const [, bx, bs, by] = DATA.graffiti[1];
+  for (const o of [8, 10]) {
+    const P8 = {x: bx + Math.sin(by) * o, z: bs + Math.cos(by) * o};
+    assert.ok(near.some(q => inRing(q.ring, P8.x, P8.z)), o + ' m out is inside the building across the street');
+    assert.equal(WC.findSafeSpawn(wd, P8, 1.65, {y: yLocal(P8.x, P8.z), maxDistance: 6}), null, o + ' m out: with one height for every place tried, no free place is found (the street is more than a step higher)');
+    const sp = WC.spawnOnGround(wd, P8, 1.65, p => yLocal(p.x, p.z), 6);// (as game-main's place and getting out of a vehicle)
+    assert.ok(sp && !near.some(q => inRing(q.ring, sp.x, sp.z)), o + ' m out: put on the street instead');
+    let m = sp;for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {const n = WC.move(wd, sp, {x: d[0] * .5, z: d[1] * .5}, 1.65, sp.y);if (Math.hypot(n.x - sp.x, n.z - sp.z) > .3) m = n;}
+    assert.ok(m !== sp, o + ' m out: and you can walk from there');
+  }
 });

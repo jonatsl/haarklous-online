@@ -622,8 +622,8 @@
   const WALK_SPEED = 2.5, RUN_SPEED = 6.0;// issue #88 (5 Nov 2026): a walk and a clearly faster run (were 3.5 and 3.6)
   const stanceSpeed = () => player.stance === 'prone' ? .28 : player.stance === 'crouch' ? .55 : 1;
   // A free place near p on the ground (or near height y when given): with no height given, each place tried is taken at its own
-  // ground (issue #309: on a slope you were left inside a building, unable to move).
-  function spawnNear(p, eye, y, maxDistance) {return collision.findSafeSpawn(walkWorld, p, eye, y === undefined ? {y: heightAt(p.x, p.z), yAt: q => heightAt(q.x, q.z), maxDistance} : {y, maxDistance});}
+  // ground, and if none is near, further out (issue #309: on a slope or deep in a building you were left inside it, unable to move).
+  function spawnNear(p, eye, y, maxDistance) {return y === undefined ? collision.spawnOnGround(walkWorld, p, eye, q => heightAt(q.x, q.z), maxDistance) : collision.findSafeSpawn(walkWorld, p, eye, {y, maxDistance});}
   function place(x, z, yaw, y) {
     const sp = spawnNear({x, z}, stanceEye('stand'), y ?? undefined, 6);
     player.x = sp ? sp.x : x;player.z = sp ? sp.z : z;player.feet = sp ? sp.y : (y ?? heightAt(x, z));if (yaw !== undefined) player.yaw = yaw;player.pitch = 0;player.stance = 'stand';player.eyeNow = player.eye;player.jumpY = player.jumpV = 0;player.floating = false;player.air = null;

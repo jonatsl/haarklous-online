@@ -814,6 +814,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
  * overlapDepth(world, point, y0, y1, n, owner) -> metres the circle round point is inside moving solids (vehicles); adds the push-out direction to n
  * move(world, point, delta, eyeHeight, y=0) -> {x,z,y} (swept/substepped, with sliding; y follows ramps)
  * findSafeSpawn(world, requested, eyeHeight, {maxDistance=20,step=.08,y=0,yAt}={}) -> {x,z,y}|null  (yAt(p): each place tried at its own height)
+ * spawnOnGround(world, p, eyeHeight, yAt, maxDistance=6, wide=30) -> {x,z,y}|null  (findSafeSpawn at the ground, then a coarser search out to wide)
  * ceilingAt(world, point, y=0) -> lowest clearance above the feet touched by the person's footprint
  * roofAt(world, point, y=0) -> the height of the lowest floor or room ceiling above y at the point (Infinity in the open)
  * floorAt(world, point, y=0) -> the height of the highest floor at or below y at the point (-Infinity where there is none)
@@ -1419,6 +1420,11 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     }
     return null;
   }
+  // Put down on the ground near p (yAt: the ground's height): the nearest free place within maxDistance; if there is none (deep
+  // inside a big building), a coarser search out to `wide` m, so you are never left inside a solid (issue #309).
+  function spawnOnGround(world,p,eyeHeight,yAt,maxDistance=6,wide=30) {
+    return findSafeSpawn(world,p,eyeHeight,{y:yAt(p),yAt,maxDistance}) || findSafeSpawn(world,p,eyeHeight,{y:yAt(p),yAt,maxDistance:wide,step:.3});
+  }
   // ---------- The jump (issue #144) ----------
   // A tap lifts the feet TAP m; holding the button for the first HOLD s lowers gravity to HOLD_G, so a full press peaks at APEX m.
   // In the air you keep your speed and steer with AIR m/s²; running into a ledge you cannot clear but can reach (its top no more
@@ -1506,7 +1512,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     if (s2) return canStand(world,a,eyeHeight,s2.y) ? {x:a.x,z:a.z,y:s2.y,fall:false} : {...r,fall:false};
     return {x:a.x,z:a.z,y,fall:true};
   }
-  return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
+  return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,spawnOnGround,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
     groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
 });
 </script><script>/* Pure gamepad reading for the first-person walkthrough (PS4 DualShock 4 and
@@ -64798,8 +64804,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const WALK_SPEED = 2.5, RUN_SPEED = 6.0;// issue #88 (5 Nov 2026): a walk and a clearly faster run (were 3.5 and 3.6)
   const stanceSpeed = () => player.stance === 'prone' ? .28 : player.stance === 'crouch' ? .55 : 1;
   // A free place near p on the ground (or near height y when given): with no height given, each place tried is taken at its own
-  // ground (issue #309: on a slope you were left inside a building, unable to move).
-  function spawnNear(p, eye, y, maxDistance) {return collision.findSafeSpawn(walkWorld, p, eye, y === undefined ? {y: heightAt(p.x, p.z), yAt: q => heightAt(q.x, q.z), maxDistance} : {y, maxDistance});}
+  // ground, and if none is near, further out (issue #309: on a slope or deep in a building you were left inside it, unable to move).
+  function spawnNear(p, eye, y, maxDistance) {return y === undefined ? collision.spawnOnGround(walkWorld, p, eye, q => heightAt(q.x, q.z), maxDistance) : collision.findSafeSpawn(walkWorld, p, eye, {y, maxDistance});}
   function place(x, z, yaw, y) {
     const sp = spawnNear({x, z}, stanceEye('stand'), y ?? undefined, 6);
     player.x = sp ? sp.x : x;player.z = sp ? sp.z : z;player.feet = sp ? sp.y : (y ?? heightAt(x, z));if (yaw !== undefined) player.yaw = yaw;player.pitch = 0;player.stance = 'stand';player.eyeNow = player.eye;player.jumpY = player.jumpV = 0;player.floating = false;player.air = null;

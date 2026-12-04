@@ -8,7 +8,8 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet): nothing right now.
+In pull requests (not merged yet):
+- Never stuck inside a building when put down on a slope, and Kon-Tiki's doorway closed (issue #309, branch `fix/bla-stuck-spot`): put down by the game (a teleport, getting out of a car) where a building stands, you are moved out onto the street even on a slope; the doorway has a threshold and sides.
 
 On `main`:
 - Museums and graffiti walls fixed (issue #303, ideas 1 and 21, PR #308, merged and live 4 Dec 2026): you walk into the Bygdøy museums through the door (Kon-Tiki at floor level, Folkemuseum's gate clear, Fram's deck stair) and stamp the plates; every graffiti wall at Blå stands on the ground and gives its prompt.
@@ -153,6 +154,14 @@ On `main`:
 Live site: runs `main` (commit ed89e52, build hash 72ccb33fc5d749f4, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Never stuck inside a building when put down on a slope; Kon-Tiki's doorway closed (issue #309)
+- **What the tester found:** put down 8 m or 10 m in front of the graffiti wall by Blå, you could not move at all, and nothing seemed to be there. And at Kon-Tiki's door, jagged green ground showed at the bottom of the opening.
+- **What it was:** the street by Blå is only 4 m wide: 4 m out from the wall stands a real building (OpenStreetMap way 112352866, 9.5 m high). It is drawn and solid; from inside it you see nothing, because a wall is only drawn from outside. Putting you down there (`place`, and getting out of a vehicle) looks for the nearest free place, but tried every place at the height of the spot you were put on; the street round that building is 0.5 m higher, more than a step, so no place was found and you were left inside it. A walking player cannot get in. It was there before #308 (#308 did not move the wall by Blå or change the building or the search). At Kon-Tiki, the door gap across the 0.5 m thick wall had no floor and no sides, so the ground's cut edge showed in it.
+- **What is new:** `walk-collision.js` `findSafeSpawn` takes `yAt(p)`, the ground's height at each place it tries, and `spawnOnGround` uses it, then searches further out (to 30 m, coarser) when nothing is free within 6 m (10 m out from the wall you are 6 m inside the building); game-main's `spawnNear` uses it when no height is given (`place`, the penny board's safe spot, getting out of a vehicle on both sides). Kon-Tiki's doorway has a threshold at the floor and its sides and top closed.
+- **Checks:** `tests/walk-collision.test.cjs` (a safe place on a slope), `tests/graffiti-ground.test.cjs` (in front of each wall, out to 12 m across its width: street you can stand on, or a building the game draws; a walk with real moves from 15 m away to each wall; put down 8 m out from the wall by Blå you are moved out onto the street and can walk), `tests/museums-ground.test.cjs` (the doorway's threshold and sides). Each fails without its fix. In the browser (a simulated DualShock 4), before and after: put down 8 m and 10 m out from the wall by Blå (before: left inside the building, 0 m moved; after: on the street and walking); a walk with the stick from 15 m away to each of the three walls (the prompt at each); Kon-Tiki's doorway from 2.5 m and 0.6 m outside.
+- **Where:** `walk-collision.js`, `game-main.js`, `game-museums.js`, the three tests.
+- **Status:** branch `fix/bla-stuck-spot`, PR (Closes #309), not merged yet.
 
 ### 2026-12-04 · Every one of the 50 ideas was checked in the game, and the six that fell short were fixed
 

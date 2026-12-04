@@ -12,6 +12,7 @@
  * overlapDepth(world, point, y0, y1, n, owner) -> metres the circle round point is inside moving solids (vehicles); adds the push-out direction to n
  * move(world, point, delta, eyeHeight, y=0) -> {x,z,y} (swept/substepped, with sliding; y follows ramps)
  * findSafeSpawn(world, requested, eyeHeight, {maxDistance=20,step=.08,y=0,yAt}={}) -> {x,z,y}|null  (yAt(p): each place tried at its own height)
+ * spawnOnGround(world, p, eyeHeight, yAt, maxDistance=6, wide=30) -> {x,z,y}|null  (findSafeSpawn at the ground, then a coarser search out to wide)
  * ceilingAt(world, point, y=0) -> lowest clearance above the feet touched by the person's footprint
  * roofAt(world, point, y=0) -> the height of the lowest floor or room ceiling above y at the point (Infinity in the open)
  * floorAt(world, point, y=0) -> the height of the highest floor at or below y at the point (-Infinity where there is none)
@@ -617,6 +618,11 @@
     }
     return null;
   }
+  // Put down on the ground near p (yAt: the ground's height): the nearest free place within maxDistance; if there is none (deep
+  // inside a big building), a coarser search out to `wide` m, so you are never left inside a solid (issue #309).
+  function spawnOnGround(world,p,eyeHeight,yAt,maxDistance=6,wide=30) {
+    return findSafeSpawn(world,p,eyeHeight,{y:yAt(p),yAt,maxDistance}) || findSafeSpawn(world,p,eyeHeight,{y:yAt(p),yAt,maxDistance:wide,step:.3});
+  }
   // ---------- The jump (issue #144) ----------
   // A tap lifts the feet TAP m; holding the button for the first HOLD s lowers gravity to HOLD_G, so a full press peaks at APEX m.
   // In the air you keep your speed and steer with AIR m/s²; running into a ledge you cannot clear but can reach (its top no more
@@ -704,6 +710,6 @@
     if (s2) return canStand(world,a,eyeHeight,s2.y) ? {x:a.x,z:a.z,y:s2.y,fall:false} : {...r,fall:false};
     return {x:a.x,z:a.z,y,fall:true};
   }
-  return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
+  return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,spawnOnGround,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
     groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
 });

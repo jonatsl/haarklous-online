@@ -119,3 +119,9 @@ test('a safe place on a slope is found at its own ground height (issue #309: put
   close(sp.y,at(sp),.01);
   assert.ok(Math.hypot(C.move(world,sp,{x:sp.x<0?-.5:.5,z:0},1.65,sp.y).x-sp.x,0)>.4,'and you can walk from it');
 });
+
+test('put down deep inside a big solid, you are put on the ground outside it (issue #309)',()=>{
+  const world=C.createWorld({floors:[{points:rect(-40,-40,80,80),y:0,slope:{x:.1,z:0,origin:{x:0,z:0}},ceilingHeight:Infinity}],obstacles:[obstacle(-10,-10,20,20,-5,20)]});
+  const at=p=>.1*p.x,sp=C.spawnOnGround(world,{x:1,z:0},1.65,at,6);
+  assert.ok(sp && (Math.abs(sp.x)>10.1 || Math.abs(sp.z)>10.1),'outside the 20 m block');close(sp.y,at(sp),.01);
+});
