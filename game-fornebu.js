@@ -149,7 +149,7 @@
       const cols = [-6, -4, -2, 0, 2, 4, 6], pos = [], uv = [], idx = [];
       const vtx = (f, w, y, uu) => {const [x, s] = F.at(S.F, f, w), p = Wp(x, s);pos.push(p.x, y, p.z);uv.push(uu, f / S.len);return pos.length / 3 - 1;};
       for (let i = 0; i < n; i++) for (const w of cols) {const f = i * STEP, [x, s] = F.at(S.F, f, w), p = Wp(x, s);vtx(f, w, stripSurface(f, p.x, p.z) + .045, (w + S.half) / (2 * S.half));}
-      const C = cols.length;for (let i = 0; i + 1 < n; i++) for (let j = 0; j + 1 < C; j++) {const a = i * C + j, b = a + 1, c = a + C, d = c + 1;idx.push(a, c, b, b, c, d);}
+      const C = cols.length;for (let i = 0; i + 1 < n; i++) for (let j = 0; j + 1 < C; j++) {const a = i * C + j, b = a + 1, c = a + C, d = c + 1;idx.push(a, b, c, b, d, c);}// (w is to the right of f: this winding faces up)
       for (const side of [0, C - 1]) {
         const base = pos.length / 3;for (let i = 0; i < n; i++) {const f = i * STEP, w = cols[side], [x, s] = F.at(S.F, f, w), p = Wp(x, s);vtx(f, w, stripSurface(f, p.x, p.z) + .045, .01);vtx(f, w, terrain(p.x, p.z) - .4, .01);}
         for (let i = 0; i + 1 < n; i++) {const a = base + i * 2, b = a + 1, c = a + 2, d = a + 3;if (side) idx.push(a, b, c, c, b, d);else idx.push(a, c, b, c, d, b);}
@@ -324,7 +324,7 @@
       if (!drag) return;
       // HUD
       const L = drag.lane ? 'right lane' : 'left lane', dot = on => on ? '<span style="color:#ffe680">●</span>' : '<span style="opacity:.35">○</span>';
-      let h = `🚦 Drag strip · ${L} · pre-stage ${dot(drag.pre)} stage ${dot(drag.staged || (drag.locked && !drag.finished && drag.run.moved === null))}`;
+      const rolling = drag.locked && drag.run.moved !== null;let h = `🚦 Drag strip · ${L}` + (rolling ? '' : ` · pre-stage ${dot(drag.pre)} stage ${dot(drag.staged || (drag.locked && drag.run.moved === null))}`);
       if (opp) h += ` · ${esc(opp.r.name)}: ${opp.staged ? 'staged' : opp.pre ? 'pre-staged' : 'rolling in'}`;else if (drag.ghost && drag.locked) h += ' · 👻 your best';
       if (!drag.locked && !drag.staged) h += st.out ? ' · <b>too far: back up a little</b>' : ' · roll forward to the line';
       else if (drag.locked && drag.run.moved !== null && !drag.finished) h += ` · <b>${drag.run.elapsed(t).toFixed(2)} s</b> · ${Math.round(Math.abs(v.speed) * 3.6)} km/h`;
@@ -432,7 +432,8 @@
         const wall = (f0, f1, w0, w1, top2) => stunt.solids.push({points: [[f0, w0], [f1, w0], [f1, w1], [f0, w1]].map(([a, b]) => {const [qx, qs] = F.at(r.F, a, b), q = Wp(qx, qs);return {x: q.x, z: q.z};}), minY: r.base - .5, maxY: r.base + top2, kind: 'ramp'});
         const hi = P.filter(q => q[1] >= .5);
         if (hi.length > 1) {const f0 = hi[0][0], f1 = hi[hi.length - 1][0];for (const w of [-r.W / 2 - .05, r.W / 2 - .05]) wall(f0, f1, w, w + .1, top - .2);}
-        if (P[P.length - 1][1] > .3) wall(P[P.length - 1][0], P[P.length - 1][0] + .08, -r.W / 2, r.W / 2, top - .15);
+        // (no wall behind a kicker's lip: the game's vehicles test the ground at the front circle, which is already past the lip
+        // while the car is still on the ramp, so any wall there stopped a car at the lip)
         for (let i = 1; i < P.length; i++) {
           const a = P[i - 1], b = P[i], k = (b[1] - a[1]) / (b[0] - a[0]), pts2 = [[a[0], -r.W / 2], [b[0], -r.W / 2], [b[0], r.W / 2], [a[0], r.W / 2]].map(([ff, ww]) => {const [qx, qs] = F.at(r.F, ff, ww), q = Wp(qx, qs);return {x: q.x, z: q.z};});
           stunt.floors.push({name: r.id, points: pts2, ceilingHeight: 30, height: q => {const l = toLocal(q.x, q.z), rr = F.fw(r.F, l.x, l.s);return Math.max(terrain(q.x, q.z), r.base + a[1] + k * (rr.f - a[0]));}, surfaceKind: 'tile'});
