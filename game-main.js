@@ -1966,6 +1966,7 @@
     if (map.open) {
       if (input.pressed.has('circle')) map.toggle();
       if (input.pressed.has('cross')) map.markCentre();if (input.pressed.has('square')) map.clearWaypoint();
+      if (input.pressed.has('triangle') && map.toggleLegend) map.toggleLegend();// (△ / F: the legend)
       map.pan(input.move.x * 400 * dt, input.move.y * 400 * dt);if (input.look.y) map.zoom(Math.exp(-input.look.y * dt * 2));
       // The map's "up" is north (-s); facing (-sin yaw, -cos yaw) in the world is -(yaw - theta) on the map (issue #21: it was 180° off).
       map.draw({x: player.x, z: player.z, headingLocal: -(player.yaw - theta), others: lobbyArrows()});renderFrame(dt, t);return;
@@ -3139,6 +3140,7 @@
     if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
     scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
+    if (world.setFarWater) world.setFarWater(scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
