@@ -35,7 +35,7 @@
         .filter(b => b[2] > R[0] && b[0] < R[2] && b[3] > R[1] && b[1] < R[3]);
       const r = SL.freeRect(R, blocks, {min: 1}) || [R[0] + .8, R[3] - 1.3, R[2] - .5, R[3] - .2];
       const floorY = A.floors.includes(f) ? 0 : 0, ceil = (A.heights && A.heights.living) || 2.48;
-      return {name: 'Haarklous plass 17A', cx: (r[0] + r[2]) / 2, cz: (r[1] + r[3]) / 2, ang: 0, w: r[2] - r[0], d: r[3] - r[1], y: floorY, ceil, area: R, inArea: (x, z, feet) => x > R[0] && x < R[2] && z > R[1] && z < R[3] && feet > -.5 && feet < 2.2};
+      return {name: 'Haarklous plass 17A', cx: (r[0] + r[2]) / 2, cz: (r[1] + r[3]) / 2, ang: 0, w: r[2] - r[0], d: r[3] - r[1], y: floorY, ceil, area: R, mid: {x: (R[0] + R[2]) / 2, z: (R[1] + R[3]) / 2}, inArea: (x, z, feet) => x > R[0] && x < R[2] && z > R[1] && z < R[3] && feet > -.5 && feet < 2.2};
     }
     function roomFlat(id) {
       const H = ctx.homes, GH = ctx.GH;if (!H || !GH) return null;const h = H.byId.get(id), F = h && H.frames && H.frames.get(id);if (!F) return null;
@@ -43,8 +43,8 @@
       const R = [lr.u0, lr.v0, lr.u1, lr.v1], blocks = P.furniture.filter(f => f.y0 < 1.2 && f.u1 > R[0] && f.u0 < R[2] && f.v1 > R[1] && f.v0 < R[3]).map(f => [f.u0, f.v0, f.u1, f.v1]);
       const r = SL.freeRect(R, blocks, {min: 1.2});if (!r) return null;
       const W = (u, v) => {const p = GH.toTower(h, u, v);const q = new T.Vector3(p.x, 0, p.z).applyMatrix4(F.matrix);return {x: q.x, z: q.z};};
-      const c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), e = W((r[0] + r[2]) / 2 + 1, (r[1] + r[3]) / 2);
-      return {name: GH.address(h), cx: c.x, cz: c.z, ang: Math.atan2(-(e.z - c.z), e.x - c.x), w: r[2] - r[0], d: r[3] - r[1], y: F.y, ceil: P.ceil || 2.6,
+      const c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), e = W((r[0] + r[2]) / 2 + 1, (r[1] + r[3]) / 2), mid = W((R[0] + R[2]) / 2, (R[1] + R[3]) / 2);
+      return {name: GH.address(h), cx: c.x, cz: c.z, ang: Math.atan2(-(e.z - c.z), e.x - c.x), w: r[2] - r[0], d: r[3] - r[1], y: F.y, ceil: P.ceil || 2.6, mid,
         inArea: (x, z, feet) => {const a = H.inside(x, z, feet);return !!a && a.home === h && a.room && a.room.id === 'living';}};
     }
     function roomOf(place) {if (!rooms.has(place)) rooms.set(place, place === '17a' ? room17a() : roomFlat(place));return rooms.get(place);}
@@ -172,15 +172,17 @@
     const D = {k: 0, S: null, pose: null, t: 0};
     const dance = {
       name: 'dance', walk: null, music: null,
-      start() {D.k = 0;D.t = 0;save.danced++;persist();return null;},
+      start() {D.k = 0;D.t = 0;D.turn = 0;save.danced++;persist();return null;},
       update(dt, a) {
         const P = ctx.player, raw = a.raw || {}, Pr = raw.pressed || new Set(), S = D.S;
         if (!S || !shown.has(S.key) || Pr.has('circle')) {Pr.delete('circle');return {done: 'You stop dancing.'};}
         if (Pr.has('cross')) D.k = (D.k + 1) % SL.DANCES.length;for (const b of ['cross', 'square', 'triangle']) Pr.delete(b);
-        D.t += dt;P.yaw -= (raw.move ? raw.move.x : 0) * dt * 2.2;
-        const R = S.props.R, cx = R.cx + Math.cos(R.ang) * 0, yaw = P.yaw;
-        const cam = {x: P.x + Math.sin(yaw) * -1.6 + Math.cos(yaw) * .4, z: P.z + Math.cos(yaw) * -1.6 - Math.sin(yaw) * .4};void cx;
-        D.pose = {x: P.x, y: P.feet, z: P.z, yaw: yaw + Math.PI};
+        D.t += dt;D.turn = (D.turn || 0) - (raw.move ? raw.move.x : 0) * dt * 2.2;
+        // the camera stands toward the middle of the room (never out in the hall), looking at you; the left stick turns you
+        const R = S.props.R;let vx = R.mid.x - P.x, vz = R.mid.z - P.z, L = Math.hypot(vx, vz);
+        if (L < .6) {vx = -Math.sin(P.yaw);vz = -Math.cos(P.yaw);L = 1;}
+        const k = Math.min(2.1, Math.max(1.3, L + .4)) / L, cam = {x: P.x + vx * k, z: P.z + vz * k};
+        D.pose = {x: P.x, y: P.feet, z: P.z, yaw: Math.atan2(-(cam.x - P.x), -(cam.z - P.z)) + D.turn};
         if (ctx.notice && D.t < .1) ctx.notice(`💃 ${SL.DANCES[D.k].name} · ✕ the next dance · left stick turn · ○ stop`, 4);
         return {camera: {x: cam.x, y: P.feet + Math.min(1.85, R.ceil - .3), z: cam.z, lookAt: new T.Vector3(P.x, P.feet + 1.1, P.z)}};
       },

@@ -39676,11 +39676,11 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
   const BTN = ['cross', 'circle', 'square', 'triangle'];
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   // The notes of a tune as button presses: low notes on ✕, higher ones on ○, □, △ (the pitch's rank among the tune's notes).
-  function buskSong(id, {lead = 2, bpm} = {}) {
+  function buskSong(id, {lead = 2, bpm, times = 1} = {}) {
     const T = TUNES[id] || TUNES.bae, beat = 60 / (bpm || T.bpm), pitches = [...new Set(T.notes.map(n => n[0]))].sort((a, b) => a - b);
     const btnOf = m => BTN[Math.min(3, Math.floor(pitches.indexOf(m) * 4 / pitches.length))];
     const out = [];let t = lead;
-    T.notes.forEach(([m, b], i) => {out.push({t: Math.round(t * 1000) / 1000, b: btnOf(m), f: Math.round(hz(m) * 100) / 100, d: b * beat, i});t += b * beat;});
+    for (let k = 0; k < times; k++) {T.notes.forEach(([m, b], i) => {out.push({t: Math.round(t * 1000) / 1000, b: btnOf(m), f: Math.round(hz(m) * 100) / 100, d: b * beat, i});t += b * beat;});t += beat;}
     return out;
   }
   const judge = off => OJ_() ? OJ_().judge(off) : Math.abs(off) <= .09 ? 'perfect' : Math.abs(off) <= .18 ? 'good' : 'miss';
@@ -40243,7 +40243,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     const game = {
       name: 'busking', walk: null, music: null,
       start() {
-        Object.assign(S, {on: true, song: SL.buskSong(S.tune), t: -1, combo: 0, best: 0, hits: 0, kr: 0, grade: '', gradeT: 0, last: -1, holdO: 0, spawnT: 1, k: 0});
+        Object.assign(S, {on: true, song: SL.buskSong(S.tune, {times: 2}), t: -1, combo: 0, best: 0, hits: 0, kr: 0, grade: '', gradeT: 0, last: -1, holdO: 0, spawnT: 0, k: 0});
         synthOn();if (synth) S.src = synth.source();if (S.src) S.src.set(1);
         // the case in front of you, toward the street
         const fx = Math.sin(BYAW), fs = Math.cos(BYAW);S.case = props(T).case();S.case.position.set(BX + fx * .9, ground(BX + fx * .9, BS + fs * .9) + .005, BS + fs * .9);S.case.rotation.y = BYAW + Math.PI / 2;geo.add(S.case);
@@ -40289,7 +40289,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     const NAMES = ['Kari', 'Ole', 'Ingrid', 'Ahmed', 'Sofie', 'Lars', 'Maja', 'Jonas', 'Nora', 'Emil', 'Aisha', 'Henrik', 'Leah', 'Tobias', 'Fatima', 'Sindre'];
     const SHIRTS = [0x6d4c41, 0x37474f, 0x8e2430, 0x2e5d4b, 0x4a5a8c, 0xa0703a, 0x5b3e7a, 0x2b2b2b, 0xc2185b, 0x00796b];
     function spawnWalker() {
-      const dir = Math.random() < .5 ? 1 : -1, off = (Math.random() < .5 ? -1 : 1) * (2.2 + Math.random() * 3.5), d0 = dBusk - dir * (28 + Math.random() * 6);
+      const dir = Math.random() < .5 ? 1 : -1, off = (Math.random() < .5 ? -1 : 1) * (2.2 + Math.random() * 3.5), d0 = dBusk - dir * (12 + Math.random() * 12);
       const seed = Math.floor(Math.random() * 1e6), av = ctx.avatars.avatar(seed % 12, NAMES[seed % NAMES.length], SHIRTS[seed % SHIRTS.length]);
       const w = {av, d: d0, dir, off, speed: 1.15 + Math.random() * .4, p: new SL.Passer(), state: 'walk', t: 0, stopT: 0};geo.add(av.group);S.walkers.push(w);
     }
@@ -40302,7 +40302,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       }
     }
     function walkersTick(dt) {
-      if ((S.spawnT -= dt) <= 0 && S.walkers.length < 6) {spawnWalker();S.spawnT = 1.6 + Math.random() * 2;}
+      if ((S.spawnT -= dt) <= 0 && S.walkers.length < 7) {spawnWalker();S.spawnT = 1.2 + Math.random() * 1.6;}
       for (const w of S.walkers.slice()) {
         let P = route.at(w.d), x = P.x + P.nx * w.off, s = P.s + P.ns * w.off, yaw = Math.atan2(-P.ux * w.dir, -P.us * w.dir), speed = 0;
         if (w.state === 'walk' || w.state === 'gone') {w.d += w.dir * w.speed * dt;speed = w.speed;}
@@ -40458,7 +40458,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       g.add(bodies, heads, cflags, sticks);
       // --- the stands ---
       const standG = new T.Group();g.add(standG);
-      for (const S of stands) standG.add(standMesh(S));
+      for (const S of stands) standG.add(standMesh(S, flagTex));
       // --- the parade's walkers (filled each frame for the groups near you) ---
       const MAXW = 400, legGeo = new T.CylinderGeometry(.06, .05, .72, 5);legGeo.translate(0, -.36, 0);
       const W = {
@@ -40479,7 +40479,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       B = {g, flagTex, bannerTex, W, banners, names, cheer: 0};
       return B;
     }
-    function standMesh(S) {
+    function standMesh(S, flagTex) {
       const K = STANDS[S.kind], grp = new T.Group();grp.position.set(S.x, ground(S.x, S.s), S.s);grp.rotation.y = S.yaw;
       const c = document.createElement('canvas');c.width = 256;c.height = 80;const x = c.getContext('2d');x.fillStyle = '#fff';x.fillRect(0, 0, 256, 80);x.fillStyle = K.color;x.font = '900 52px Arial Black, Arial';x.textAlign = 'center';x.fillText(K.sign, 128, 60);
       const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;const signM = new T.MeshStandardMaterial({map: tex, roughness: .6});
@@ -40489,7 +40489,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       for (const px of [-.9, .9]) add(new T.CylinderGeometry(.03, .03, 1.2, 6), roof, px, 1.6, .5);
       add(new T.BoxGeometry(2.2, .08, 1.5), roof, 0, 2.22, .1);add(new T.PlaneGeometry(1.4, .44), signM, 0, 2.55, .55);
       const back = add(new T.PlaneGeometry(1.4, .44), signM, 0, 2.55, -.35);back.rotation.y = Math.PI;
-      if (S.kind === 'flagg') {const fm = waving(T, new T.MeshStandardMaterial({map: B.flagTex, side: T.DoubleSide}), time, .04);for (const px of [-.6, 0, .6]) {const f = new T.Mesh(new T.PlaneGeometry(.4, .29, 4, 1).translate(.2, 0, 0), fm);f.position.set(px, 1.35, .55);grp.add(f);}}
+      if (S.kind === 'flagg') {const fm = waving(T, new T.MeshStandardMaterial({map: flagTex, side: T.DoubleSide}), time, .04);for (const px of [-.6, 0, .6]) {const f = new T.Mesh(new T.PlaneGeometry(.4, .29, 4, 1).translate(.2, 0, 0), fm);f.position.set(px, 1.35, .55);grp.add(f);}}
       // a seller behind the counter
       if (ctx.avatars) {const av = ctx.avatars.avatar(S.x | 0, '', 0xf2f2f0);av.group.position.set(0, 0, -.95);av.group.rotation.y = Math.PI;grp.add(av.group);av.pose({stance: 'stand', speed: 0, dt: 0});av.update(0, ctx.camera, false);grp.userData.seller = av;}
       S.front = [S.x + Math.sin(S.yaw) * 1.4, S.s + Math.cos(S.yaw) * 1.4];S.y = grp.position.y;
@@ -40497,7 +40497,8 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     }
     function drop() {
       if (!B) return;B.g.removeFromParent();
-      B.g.traverse(o => {if (o.userData.seller) o.userData.seller.dispose();if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();if (o.material) for (const m of [].concat(o.material)) {if (m.map && m.map !== B.flagTex && m.map !== B.bannerTex) m.map.dispose();m.dispose();}});
+      const sellers = [];B.g.traverse(o => {if (o.userData.seller) sellers.push(o.userData.seller);});for (const av of sellers) {av.group.removeFromParent();av.dispose();}// the sellers first: their materials are the avatars' own
+      B.g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();if (o.material) for (const m of [].concat(o.material)) {if (m.map && m.map !== B.flagTex && m.map !== B.bannerTex) m.map.dispose();m.dispose();}});
       B.flagTex.dispose();B.bannerTex.dispose();B = null;stopBand();
     }
     // ---------- The walkers, each frame ----------
@@ -40677,7 +40678,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
         .filter(b => b[2] > R[0] && b[0] < R[2] && b[3] > R[1] && b[1] < R[3]);
       const r = SL.freeRect(R, blocks, {min: 1}) || [R[0] + .8, R[3] - 1.3, R[2] - .5, R[3] - .2];
       const floorY = A.floors.includes(f) ? 0 : 0, ceil = (A.heights && A.heights.living) || 2.48;
-      return {name: 'Haarklous plass 17A', cx: (r[0] + r[2]) / 2, cz: (r[1] + r[3]) / 2, ang: 0, w: r[2] - r[0], d: r[3] - r[1], y: floorY, ceil, area: R, inArea: (x, z, feet) => x > R[0] && x < R[2] && z > R[1] && z < R[3] && feet > -.5 && feet < 2.2};
+      return {name: 'Haarklous plass 17A', cx: (r[0] + r[2]) / 2, cz: (r[1] + r[3]) / 2, ang: 0, w: r[2] - r[0], d: r[3] - r[1], y: floorY, ceil, area: R, mid: {x: (R[0] + R[2]) / 2, z: (R[1] + R[3]) / 2}, inArea: (x, z, feet) => x > R[0] && x < R[2] && z > R[1] && z < R[3] && feet > -.5 && feet < 2.2};
     }
     function roomFlat(id) {
       const H = ctx.homes, GH = ctx.GH;if (!H || !GH) return null;const h = H.byId.get(id), F = h && H.frames && H.frames.get(id);if (!F) return null;
@@ -40685,8 +40686,8 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       const R = [lr.u0, lr.v0, lr.u1, lr.v1], blocks = P.furniture.filter(f => f.y0 < 1.2 && f.u1 > R[0] && f.u0 < R[2] && f.v1 > R[1] && f.v0 < R[3]).map(f => [f.u0, f.v0, f.u1, f.v1]);
       const r = SL.freeRect(R, blocks, {min: 1.2});if (!r) return null;
       const W = (u, v) => {const p = GH.toTower(h, u, v);const q = new T.Vector3(p.x, 0, p.z).applyMatrix4(F.matrix);return {x: q.x, z: q.z};};
-      const c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), e = W((r[0] + r[2]) / 2 + 1, (r[1] + r[3]) / 2);
-      return {name: GH.address(h), cx: c.x, cz: c.z, ang: Math.atan2(-(e.z - c.z), e.x - c.x), w: r[2] - r[0], d: r[3] - r[1], y: F.y, ceil: P.ceil || 2.6,
+      const c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), e = W((r[0] + r[2]) / 2 + 1, (r[1] + r[3]) / 2), mid = W((R[0] + R[2]) / 2, (R[1] + R[3]) / 2);
+      return {name: GH.address(h), cx: c.x, cz: c.z, ang: Math.atan2(-(e.z - c.z), e.x - c.x), w: r[2] - r[0], d: r[3] - r[1], y: F.y, ceil: P.ceil || 2.6, mid,
         inArea: (x, z, feet) => {const a = H.inside(x, z, feet);return !!a && a.home === h && a.room && a.room.id === 'living';}};
     }
     function roomOf(place) {if (!rooms.has(place)) rooms.set(place, place === '17a' ? room17a() : roomFlat(place));return rooms.get(place);}
@@ -40814,15 +40815,17 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     const D = {k: 0, S: null, pose: null, t: 0};
     const dance = {
       name: 'dance', walk: null, music: null,
-      start() {D.k = 0;D.t = 0;save.danced++;persist();return null;},
+      start() {D.k = 0;D.t = 0;D.turn = 0;save.danced++;persist();return null;},
       update(dt, a) {
         const P = ctx.player, raw = a.raw || {}, Pr = raw.pressed || new Set(), S = D.S;
         if (!S || !shown.has(S.key) || Pr.has('circle')) {Pr.delete('circle');return {done: 'You stop dancing.'};}
         if (Pr.has('cross')) D.k = (D.k + 1) % SL.DANCES.length;for (const b of ['cross', 'square', 'triangle']) Pr.delete(b);
-        D.t += dt;P.yaw -= (raw.move ? raw.move.x : 0) * dt * 2.2;
-        const R = S.props.R, cx = R.cx + Math.cos(R.ang) * 0, yaw = P.yaw;
-        const cam = {x: P.x + Math.sin(yaw) * -1.6 + Math.cos(yaw) * .4, z: P.z + Math.cos(yaw) * -1.6 - Math.sin(yaw) * .4};void cx;
-        D.pose = {x: P.x, y: P.feet, z: P.z, yaw: yaw + Math.PI};
+        D.t += dt;D.turn = (D.turn || 0) - (raw.move ? raw.move.x : 0) * dt * 2.2;
+        // the camera stands toward the middle of the room (never out in the hall), looking at you; the left stick turns you
+        const R = S.props.R;let vx = R.mid.x - P.x, vz = R.mid.z - P.z, L = Math.hypot(vx, vz);
+        if (L < .6) {vx = -Math.sin(P.yaw);vz = -Math.cos(P.yaw);L = 1;}
+        const k = Math.min(2.1, Math.max(1.3, L + .4)) / L, cam = {x: P.x + vx * k, z: P.z + vz * k};
+        D.pose = {x: P.x, y: P.feet, z: P.z, yaw: Math.atan2(-(cam.x - P.x), -(cam.z - P.z)) + D.turn};
         if (ctx.notice && D.t < .1) ctx.notice(`💃 ${SL.DANCES[D.k].name} · ✕ the next dance · left stick turn · ○ stop`, 4);
         return {camera: {x: cam.x, y: P.feet + Math.min(1.85, R.ceil - .3), z: cam.z, lookAt: new T.Vector3(P.x, P.feet + 1.1, P.z)}};
       },

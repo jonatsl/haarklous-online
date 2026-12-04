@@ -72,11 +72,11 @@
   const BTN = ['cross', 'circle', 'square', 'triangle'];
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   // The notes of a tune as button presses: low notes on ✕, higher ones on ○, □, △ (the pitch's rank among the tune's notes).
-  function buskSong(id, {lead = 2, bpm} = {}) {
+  function buskSong(id, {lead = 2, bpm, times = 1} = {}) {
     const T = TUNES[id] || TUNES.bae, beat = 60 / (bpm || T.bpm), pitches = [...new Set(T.notes.map(n => n[0]))].sort((a, b) => a - b);
     const btnOf = m => BTN[Math.min(3, Math.floor(pitches.indexOf(m) * 4 / pitches.length))];
     const out = [];let t = lead;
-    T.notes.forEach(([m, b], i) => {out.push({t: Math.round(t * 1000) / 1000, b: btnOf(m), f: Math.round(hz(m) * 100) / 100, d: b * beat, i});t += b * beat;});
+    for (let k = 0; k < times; k++) {T.notes.forEach(([m, b], i) => {out.push({t: Math.round(t * 1000) / 1000, b: btnOf(m), f: Math.round(hz(m) * 100) / 100, d: b * beat, i});t += b * beat;});t += beat;}
     return out;
   }
   const judge = off => OJ_() ? OJ_().judge(off) : Math.abs(off) <= .09 ? 'perfect' : Math.abs(off) <= .18 ? 'good' : 'miss';

@@ -114,7 +114,7 @@
     const game = {
       name: 'busking', walk: null, music: null,
       start() {
-        Object.assign(S, {on: true, song: SL.buskSong(S.tune), t: -1, combo: 0, best: 0, hits: 0, kr: 0, grade: '', gradeT: 0, last: -1, holdO: 0, spawnT: 1, k: 0});
+        Object.assign(S, {on: true, song: SL.buskSong(S.tune, {times: 2}), t: -1, combo: 0, best: 0, hits: 0, kr: 0, grade: '', gradeT: 0, last: -1, holdO: 0, spawnT: 0, k: 0});
         synthOn();if (synth) S.src = synth.source();if (S.src) S.src.set(1);
         // the case in front of you, toward the street
         const fx = Math.sin(BYAW), fs = Math.cos(BYAW);S.case = props(T).case();S.case.position.set(BX + fx * .9, ground(BX + fx * .9, BS + fs * .9) + .005, BS + fs * .9);S.case.rotation.y = BYAW + Math.PI / 2;geo.add(S.case);
@@ -160,7 +160,7 @@
     const NAMES = ['Kari', 'Ole', 'Ingrid', 'Ahmed', 'Sofie', 'Lars', 'Maja', 'Jonas', 'Nora', 'Emil', 'Aisha', 'Henrik', 'Leah', 'Tobias', 'Fatima', 'Sindre'];
     const SHIRTS = [0x6d4c41, 0x37474f, 0x8e2430, 0x2e5d4b, 0x4a5a8c, 0xa0703a, 0x5b3e7a, 0x2b2b2b, 0xc2185b, 0x00796b];
     function spawnWalker() {
-      const dir = Math.random() < .5 ? 1 : -1, off = (Math.random() < .5 ? -1 : 1) * (2.2 + Math.random() * 3.5), d0 = dBusk - dir * (28 + Math.random() * 6);
+      const dir = Math.random() < .5 ? 1 : -1, off = (Math.random() < .5 ? -1 : 1) * (2.2 + Math.random() * 3.5), d0 = dBusk - dir * (12 + Math.random() * 12);
       const seed = Math.floor(Math.random() * 1e6), av = ctx.avatars.avatar(seed % 12, NAMES[seed % NAMES.length], SHIRTS[seed % SHIRTS.length]);
       const w = {av, d: d0, dir, off, speed: 1.15 + Math.random() * .4, p: new SL.Passer(), state: 'walk', t: 0, stopT: 0};geo.add(av.group);S.walkers.push(w);
     }
@@ -173,7 +173,7 @@
       }
     }
     function walkersTick(dt) {
-      if ((S.spawnT -= dt) <= 0 && S.walkers.length < 6) {spawnWalker();S.spawnT = 1.6 + Math.random() * 2;}
+      if ((S.spawnT -= dt) <= 0 && S.walkers.length < 7) {spawnWalker();S.spawnT = 1.2 + Math.random() * 1.6;}
       for (const w of S.walkers.slice()) {
         let P = route.at(w.d), x = P.x + P.nx * w.off, s = P.s + P.ns * w.off, yaw = Math.atan2(-P.ux * w.dir, -P.us * w.dir), speed = 0;
         if (w.state === 'walk' || w.state === 'gone') {w.d += w.dir * w.speed * dt;speed = w.speed;}
