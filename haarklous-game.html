@@ -43007,7 +43007,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
   // ---------- Your dog in the game ----------
   // hooks: player, groundAt(x, z, y), surfaceAt(x, z), indoors(), home() -> {x, y, z} (the street door of 17A), notice(t, s), pay(v),
   //   money(), kr(v), menu (lic.menu), places(), l1Busy() (L1 is the torch underground), parks (PETS.parks), toWorld(x, s),
-  //   hits(x, z, y0, y1) (a wall or a solid there: no room beside you), traffic(x, z) (world.trafficDistance: under 1 is on the road).
+  //   room(x0, z0, x1, z1, y) (a dog can walk from you to the spot: no wall, no big step; the walking collision), traffic(x, z) (world.trafficDistance: under 1 is on the road).
   const AWAY = new Set(['vehicle', 'passenger', 'transit', 'jumpseat', 'skydive', 'kayak']);// the dog waits at home meanwhile
   function create({T, scene, audio, store = localStorage, hooks = {}}) {
     const PS = P(), H = hooks;
@@ -43026,7 +43026,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
 
     // ---------- The dog: its model and where it is ----------
     const trail = new PS.Trail(.35, 160);
-    const D = {m: null, x: 0, y: 0, z: 0, yaw: 0, speed: 0, phase: 0, ti: 0, mode: 'follow', free: false, freeT: 0, idle: 0, roam: null, sniff: 0, wag: .6, look: 0, home: false, sit: false, zoom: 0, zoomA: 0, bark: 8, carry: null, held: 0, pvx: 0, pvz: 0, lpx: null, lpz: 0, side: 1, sideT: 0, heelT: 0, glance: 3, sitGo: null};
+    const D = {m: null, x: 0, y: 0, z: 0, yaw: 0, speed: 0, phase: 0, ti: 0, mode: 'follow', free: false, freeT: 0, idle: 0, roam: null, sniff: 0, wag: .6, look: 0, home: false, sit: false, zoom: 0, zoomA: 0, bark: 8, carry: null, held: 0, pvx: 0, pvz: 0, lpx: null, lpz: 0, side: 1, sideT: 0, heelT: 0, roomT: 0, blocked: false, glance: 3, sitGo: null};
     const ballMesh = {ball: null, stick: null};
     const toy = {kind: 'ball', on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rest: false, t: 0, mesh: null, fetches: 0};
     function makeDog() {
@@ -43068,7 +43068,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     // Sit (on the lead) / sit and stay (off it): close by, a little ahead of you and to the side (1.2–1.5 m), then it sits.
     function sitDown(pl) {
       D.mode = D.free ? 'stay' : 'sit';D.sitAt = {x: pl.x, z: pl.z};
-      const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), lx = -Math.cos(pl.yaw) * D.side, lz = Math.sin(pl.yaw) * D.side, s = {x: pl.x + fx * 1.2 + lx * .7, z: pl.z + fz * 1.2 + lz * .7};
+      const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), lx = -Math.cos(pl.yaw) * D.side, lz = Math.sin(pl.yaw) * D.side, s = {x: pl.x + fx * 1.1 + lx * .65, z: pl.z + fz * 1.1 + lz * .65};
       D.sitGo = Math.hypot(s.x - D.x, s.z - D.z) > .35 && Math.hypot(pl.x - D.x, pl.z - D.z) < 25 ? s : null;
     }
 
@@ -43136,7 +43136,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
         if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.15) {D.m.setCarry(null);D.carry = null;toFollow();toy.fetches++;D.wag = 1;sfx('bark', .6, D);
           if (toy.fetches === 1 || toy.fetches % 10 === 0) say(`${nameOf(saved.dog)} brings the ${toy.kind} back! (${toy.fetches} today) · good dog – □ pats it`, 3);}
       } else if (D.mode === 'stay' || D.mode === 'sit') {
-        if (D.sitGo) {tx = D.sitGo.x;tz = D.sitGo.z;want = .05;speedCap = Math.min(run, 3);if (Math.hypot(tx - D.x, tz - D.z) < .25) D.sitGo = null;}
+        if (D.sitGo) {tx = D.sitGo.x;tz = D.sitGo.z;want = .05;speedCap = Math.min(run, 3);if (Math.hypot(tx - D.x, tz - D.z) < .12) D.sitGo = null;}
         sit = !D.sitGo;if (D.mode === 'sit' && !D.sitGo && Math.hypot(pl.x - D.x, pl.z - D.z) > 2.2) toFollow();
         if (D.mode === 'stay' && Math.hypot(pl.x - D.x, pl.z - D.z) > 40) D.mode = 'come';
       } else if (D.mode === 'come') {towardMe();want = 1.2;if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.6) toFollow();}
@@ -43157,16 +43157,18 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       const hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: pl.eye || 1.65, free: D.free});
       const onLead = m === 'foot' && !D.free && D.mode === 'follow', wasHeel = D.heelT > .6;
       if (onLead) {
-        const y0 = pl.feet + .15, y1 = pl.feet + .7, mx = (pl.x + hp.x) / 2, mz = (pl.z + hp.z) / 2, back = trail.length > 6 ? trail.p[trail.length - 7] : null;
-        const blocked = !!(H.hits && (H.hits(hp.x, hp.z, y0, y1) || H.hits(mx, mz, y0, y1))) || Math.abs(ground(hp.x, hp.z, pl.feet) - pl.feet) > .3;
-        const stairs = !!back && Math.abs(back.y - pl.feet) > .25;
-        D.heelT = PS.leadPlace({blocked, stairs}) === 'heel' ? Math.min(2, D.heelT + dt) : 0;
+        D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;D.blocked = !!(H.room && !H.room(pl.x, pl.z, hp.x, hp.z, pl.feet)) || Math.abs(ground(hp.x, hp.z, pl.feet) - pl.feet) > .3;}
+        const back = trail.length > 6 ? trail.p[trail.length - 7] : null, stairs = !!back && Math.abs(back.y - pl.feet) > .25;
+        D.heelT = PS.leadPlace({blocked: D.blocked, stairs}) === 'heel' ? Math.min(2, D.heelT + dt) : 0;
       } else D.heelT = 1;
       const leadHeel = onLead && D.heelT > .6;if (leadHeel) heelGo = true;
       if (onLead && wasHeel && !leadHeel) D.ti = Math.max(0, trail.nearest(D.x, D.z).i);// no room: it falls in behind you on your path
       const onPath = onLead && !leadHeel && trail.length > 1;
       if (heelGo) {
-        const still = pSpeed < .25, e = heelTo(hp.x, hp.z, D.pvx, D.pvz, dt, run, still);
+        // Coming up from behind: past your side, never through you.
+        let gx = hp.x, gz = hp.z;{const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), lx = -Math.cos(pl.yaw) * D.side, lz = Math.sin(pl.yaw) * D.side, dx = D.x - pl.x, dz = D.z - pl.z;
+          if (dx * fx + dz * fz < .3 && dx * lx + dz * lz < .8) {gx = pl.x + lx * 1 + fx * .4;gz = pl.z + lz * 1 + fz * .4;}}
+        const still = pSpeed < .25, e0 = heelTo(gx, gz, D.pvx, D.pvz, dt, run, still && gx === hp.x), e = gx === hp.x ? e0 : 9;
         D.y += (ground(D.x, D.z, D.y) - D.y) * Math.min(1, dt * 10);
         if (still && D.speed < .3) {D.yaw += PS.angleTo(D.yaw, pl.yaw) * Math.min(1, dt * 1.5);if (!D.free && D.idle > 1.2 && e < .7) sit = true;}// you stop: it sits beside-and-ahead
         D.glance -= dt;if (D.glance < 0) look = PS.angleTo(D.yaw, Math.atan2(-(pl.x - D.x), -(pl.z - D.z)));if (D.glance < -.9) D.glance = 3 + Math.random() * 3;// it looks back at you now and then
@@ -54106,7 +54108,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       indoors: () => !!(places && places.inside(player.x, player.z, player.feet)) || inApartment() || !!towerAt(player.x, player.z, player.feet) || !!(homes && homes.inside(player.x, player.z, player.feet)),
       home: () => {const p = world.toWorld(0, 0);return {x: p.x, y: groundAt(p.x, p.z), z: p.z};}, notice, pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v),
       menu: lic.menu, places: () => places ? places.places() : [], l1Busy: () => !!(catacomb?.state.inside || tunnels?.state.inside), parks: (window.PETS && window.PETS.parks) || [], toWorld: (x, s) => world.toWorld(x, s),
-      hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1), traffic: (x, z) => world.trafficDistance ? world.trafficDistance(x, z) : Infinity}});
+      room: (x0, z0, x1, z1, y) => {const r = collision.move(walkWorld, {x: x0, z: z0}, {x: x1 - x0, z: z1 - z0}, .7, y);return Math.hypot(r.x - x1, r.z - z1) < .2 && Math.abs(r.y - y) < .35;}, traffic: (x, z) => world.trafficDistance ? world.trafficDistance(x, z) : Infinity}});
     if (places) for (const p of places.places()) if (p.kind === 'pets') p.prompt = pets.placePrompt;
   }
   Object.assign(window.haarklousGame, {pets, fitGym});Object.defineProperty(window.haarklousGame, 'fitFx', {get: () => fitFx});
