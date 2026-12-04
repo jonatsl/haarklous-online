@@ -10,9 +10,11 @@
  *   kick (L2 and R2 in turn); double poling is both poles (✕). Each stroke gives speed by how well it keeps the rhythm (the time
  *   since the last stroke against RHYTHM[kind].ideal): too quick gives little, too slow loses the glide. Striding is strong
  *   uphill and slow on the flat; double poling is fast on the flat and weak uphill. heart(N, dt, effort) -> beats a minute.
- * - Toboggan: sled() -> state, sledStep(S, dt, inp, track) -> events. One metre after another down the run's line: gravity
+ * - Toboggan: sledTrack(line, ground(x, s), lift) -> track; sled() -> state, sledStep(S, dt, inp, track) -> events. One metre after another down the run's line: gravity
  *   along it, runner friction, air, the brake (heels in the snow), and sideways: the banks hold a turn up to HOLD m/s²; faster
- *   than that you slide out unless you lean into it (steer); over the edge at speed you crash into the snow bank.
+ *   than that you slide out unless you lean into it (steer); over the edge at speed you crash into the snow bank. The run has
+ *   gentle stretches (330–470 m from the top: about 1 %, with a 1 m rise): with SLED.mu = 0.03 a rider who only steers and
+ *   brakes in the bends carries speed through them; if you stop there, ✕ (push) gets you going again.
  *   track {L, h(a) height, k(a) curvature 1/m (+ = turning right), half (m)}.
  * - Rounds: lap(L, closed) -> tracker {prog, laps, tick(a, o) -> 'lap' | 'finish' | null}: forward progress along a line,
  *   counted only near it and in small steps (no short cuts).
@@ -68,7 +70,19 @@
   function heart(N, dt, effort) {const want = 70 + 115 * clamp01(effort);N.hr += (want - N.hr) * (1 - Math.exp(-dt / (want > N.hr ? 9 : 14)));return N.hr;}
 
   // ---------------- The toboggan ----------------
-  const SLED = {mu: .05, muSummer: .3, cdA: .42, cdTuck: .3, mass: 85, brake: 3.4, hold: 2.4, holdTuck: 1.7, steer: 3.0, half: 2.1};
+  // mu: steel runners on the iced, groomed run (0.03; it was 0.05, the skis' figure, and then the toboggan stopped dead on the
+  // run's long gentle stretches below Frognerseteren, issue #304); muSummer: on gravel and grass.
+  const SLED = {mu: .03, muSummer: .3, cdA: .42, cdTuck: .3, mass: 85, brake: 3.4, hold: 2.4, holdTuck: 1.7, steer: 3.0, half: 2.1};
+  // the run's track from its line (SkiSlope.line) and the ground (x, s) -> m: heights every metre smoothed ±3 m (+ lift: the snow),
+  // bends = the heading's change over ±3 m
+  function sledTrack(ln, ground, lift = 0) {
+    const L = ln.L, n = Math.ceil(L) + 1, h = new Float32Array(n), hs = new Float32Array(n);
+    for (let i = 0; i < n; i++) {const p = ln.at(i);h[i] = ground(p.x, p.s);}
+    for (let i = 0; i < n; i++) {let a = 0;for (let k = -3; k <= 3; k++) a += h[clamp(i + k, 0, n - 1)];hs[i] = a / 7 + lift;}
+    const head = a => {const p = ln.at(a);return Math.atan2(p.ux, -p.us);};
+    const wrap = a => {while (a > Math.PI) a -= 2 * Math.PI;while (a < -Math.PI) a += 2 * Math.PI;return a;};
+    return {L, half: SLED.half, h: a => {const f = clamp(a, 0, n - 1.001), i = Math.floor(f), t = f - i;return hs[i] + (hs[i + 1] - hs[i]) * t;}, k: a => wrap(head(a + 3) - head(a - 3)) / 6};
+  }
   function sled() {return {a: 0, o: 0, v: 0, vo: 0, fall: 0, t: 0, top: 0, crashes: 0, scrape: 0};}
   function sledStep(S, dt, inp, T) {
     const ev = [], steer = clamp(inp.steer || 0, -1, 1), brake = clamp01(inp.brake || 0), tuck = clamp01(inp.tuck || 0), half = T.half || SLED.half;
@@ -209,5 +223,5 @@
   }
   const fmt = t => {if (!(t >= 0)) return '–';const m = Math.floor(t / 60), s = t - m * 60;return m ? `${m}:${s.toFixed(1).padStart(4, '0')}` : s.toFixed(1);};
 
-  return {GRADES, season, osloMonth, RHYTHM, nordic, stroke, heart, SLED, sled, sledStep, lap, DISC, RACE, discX, hitDisc, sway, range, STORE, readSave, record, merge, PAR, prize, badgesFor, fmt};
+  return {GRADES, season, osloMonth, RHYTHM, nordic, stroke, heart, SLED, sledTrack, sled, sledStep, lap, DISC, RACE, discX, hitDisc, sway, range, STORE, readSave, record, merge, PAR, prize, badgesFor, fmt};
 });
