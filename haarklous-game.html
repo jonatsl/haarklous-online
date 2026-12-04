@@ -35066,13 +35066,13 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
         b.darts = [0, 1, 2].map(i => {const d = new T.Group();d.add(new T.Mesh(L.dartGeo, L.dartMat));for (const fg of L.flightGeo) d.add(new T.Mesh(fg, L.flightMat[i]));d.visible = false;grp.add(d);return d;});
         const mark = new T.Mesh(new T.RingGeometry(.004, .009, 16), L.markMat);mark.position.z = .004;mark.visible = false;grp.add(mark);b.mark = mark;b.own.push(mark.geometry);
       } else if (S.k === 'b') {
-        b.pins = new T.InstancedMesh(L.pinGeo, L.pinMat, 10);grp.add(b.pins);
+        b.pins = new T.InstancedMesh(L.pinGeo, L.pinMat, 10);b.pins.frustumCulled = false;grp.add(b.pins);
         b.ball = new T.Mesh(L.ballGeo, L.ballMat);b.ball.visible = false;grp.add(b.ball);
         b.guide = new T.Mesh(new T.PlaneGeometry(.025, 6), L.guideMat);b.guide.rotation.x = -Math.PI / 2;b.guide.visible = false;grp.add(b.guide);b.own.push(b.guide.geometry);
         b.standing = PG.ALL;b.anim = null;pinsAt(S, b, null, PG.ALL);
       } else if (S.k === 's') {
         const TB = PG.TABLE, top = new T.Mesh(new T.PlaneGeometry(TB.w, TB.len), mk({map: tableTex(), roughness: .25, metalness: .05}));top.rotation.x = -Math.PI / 2;top.position.set(0, .005, -TB.len / 2);grp.add(top);b.own.push(top.geometry, top.material);
-        b.weights = new T.InstancedMesh(L.weightGeo, L.weightMat, 12);b.weights.count = 0;grp.add(b.weights);b.list = [];b.anim = null;
+        b.weights = new T.InstancedMesh(L.weightGeo, L.weightMat, 12);b.weights.count = 0;b.weights.frustumCulled = false;// (its bounds were taken while empty)grp.add(b.weights);b.list = [];b.anim = null;
       } else if (S.k === 'q') {
         b.tex = canvasTex(512, 288, () => {}, true);const scr = new T.Mesh(new T.PlaneGeometry(S.g.w - .08, S.g.h - .08), new T.MeshBasicMaterial({map: b.tex, toneMapped: false}));grp.add(scr);b.own.push(scr.geometry, scr.material, b.tex);b.drawn = '';
       }
