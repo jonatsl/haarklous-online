@@ -36928,7 +36928,9 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
       let best = null;for (const q of outs) {const d = Math.hypot(q.p[0] - x, q.p[1] - s);if (!best || d < best.d) best = {...q, d};}
       return best ? {x: best.p[0], s: best.p[1], y: best.y ?? groundL(best.p[0], best.p[1]) + .05, h: h || 0} : null;
     }
-    const FJORD = {id: 'fjord', name: 'The fjord', kind: 'fjord', site: 'fjord', y: WATER - .05, ring: [], holes: [], edge: fjordEdge, out: fjordOut};
+    // in the shallows off an island's beach you can stand up (○) as at an edge
+    const fjordEdgeOrShallow = (x, s) => {const e = fjordEdge(x, s), I = islandAt(x, s);if (I && e.d > 1.2 && H.heightOn(I, x, s) > -.5) return {...e, d: 1.2};return e;};
+    const FJORD = {id: 'fjord', name: 'The fjord', kind: 'fjord', site: 'fjord', y: WATER - .05, ring: [], holes: [], edge: fjordEdgeOrShallow, out: fjordOut};
     let swimT = 0, swimArmed = false;
     function startSwim(x, s, h, dive = false) {
       if (!o.swim || !o.swim(FJORD, x, s, h, dive ? 'Splash! Into the fjord' : '')) {o.notice && o.notice('No swimming here', 2);return;}
