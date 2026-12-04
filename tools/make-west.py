@@ -326,6 +326,45 @@ for e in osm:
             if l['kind'] == 'palace':
                 l['statue'] = [round(v, 1) for v in local(e)]
         break
+# Tryvannstårnet (the north region, issue #245): a point landmark (west-landmarks.js 'tower'), 118 m with its aerial; its OSM
+# outline (if any) is left out of the ordinary buildings.
+if REGION['name'] == 'north':
+    tower = None
+    for e in osm:
+        if tag(e).get('name') == 'Tryvannstårnet':
+            if e['type'] == 'node':
+                tower = local(e)
+            else:
+                polys = rings_of(e)
+                if polys:
+                    c = max(polys, key=lambda g: g.area).centroid; tower = (c.x, c.y)
+            if tower:
+                landmark_ids.add(e['id'])
+                if e['type'] == 'node':
+                    break
+    if tower is None:
+        tower = local({'lat': 59.98478, 'lon': 10.66925})
+    landmarks.append({'kind': 'tower', 'name': 'Tryvannstårnet', 'c': [round(tower[0], 1), round(tower[1], 1)], 'top': 92, 'cabin': 54, 'mast': 118})
+    print('landmark Tryvannstårnet', round(tower[0]), round(tower[1]))
+# Ski lifts (the new regions, issue #245: Tryvann's winter park, Wyllerløypa): a line landmark each (west-landmarks.js 'lift':
+# pylons, the cable, a hut at each end; chairs on a chair lift).
+LIFTS = {'chair_lift': 'chair', 'gondola': 'chair', 'mixed_lift': 'chair', 't-bar': 'drag', 'j-bar': 'drag', 'platter': 'drag', 'drag_lift': 'drag', 'rope_tow': 'drag'}
+if not IS_WEST:
+    for e in osm:
+        t = tag(e)
+        if e['type'] != 'way' or t.get('aerialway') not in LIFTS:
+            continue
+        pts = [local(p) for p in e.get('geometry', []) if p]
+        if len(pts) < 2:
+            continue
+        ln = LineString(pts)
+        if ln.length < 40:
+            continue
+        m = ln.interpolate(.5, normalized=True)
+        if not any(r[0] <= m.x < r[2] and r[1] <= m.y < r[3] for r in rects):   # (on the old map: Holmenkollen's own)
+            continue
+        landmarks.append({'kind': 'lift', 'name': t.get('name', ''), 'c': [round(m.x, 1), round(m.y, 1)], 'p': [round(v, 1) for q in pts for v in q], 'lift': LIFTS[t['aerialway']]})
+    print('ski lifts', sum(1 for l in landmarks if l['kind'] == 'lift'))
 # Nationaltheatret's front faces Karl Johans gate (its nearest point); the City Hall's towers stand on the side facing the
 # theatre (the city side; Rådhusplassen and the fjord are on the other).
 theatre = next((l for l in landmarks if l['kind'] == 'theatre'), None)
@@ -438,7 +477,7 @@ def tile_of(x, s_):
     return -1
 
 
-T = [{'b': [], 'r': [], 'a': [], 't': [], 'bpolys': [], 'nb': 0, 'areas_raw': [], 'br': []} for _ in rects]
+T = [{'b': [], 'r': [], 'a': [], 't': [], 'bpolys': [], 'nb': 0, 'areas_raw': [], 'br': [], 'lit': []} for _ in rects]
 counts = {'kept': 0, 'old': 0, 'hip': 0}
 for e in osm:
     t = tag(e)
@@ -483,6 +522,20 @@ ROAD_WIDTH = {'motorway': 12, 'motorway_link': 7, 'trunk': 12, 'trunk_link': 7, 
               'footway': 2.4, 'path': 2, 'cycleway': 2.5, 'steps': 2, 'track': 3, 'bridleway': 2}
 ROAD_KINDS = list(ROAD_WIDTH) + ['tram', 'rail']
 names, name_ix = [], {}
+DARKABLE = {'footway', 'path', 'cycleway', 'pedestrian', 'steps', 'track', 'bridleway'}
+LAMPLESS = {'steps', 'track', 'bridleway'}   # (no lamps unless tagged lit)
+LIT_YES = {'yes', 'limited', 'automatic', '24/7', 'sunset-sunrise', 'interval'}
+house_trees = {}
+
+
+def far_from_houses(k, part, d=70):
+    if k not in house_trees:
+        house_trees[k] = STRtree(T[k]['bpolys']) if T[k]['bpolys'] else None
+    tr = house_trees[k]
+    m = part.interpolate(.5, normalized=True)
+    return tr is None or len(tr.query(m, predicate='dwithin', distance=d)) == 0
+
+
 tile_boxes = [box(*r) for r in rects]
 tile_index = STRtree(tile_boxes)
 area_items = []
@@ -511,12 +564,20 @@ for e in osm:
         kind = 'tram'
     elif rw in ('rail', 'light_rail', 'subway', 'narrow_gauge'):
         kind = 'rail'
+    elif not IS_WEST and t.get('piste:type') == 'nordic' and t.get('lit') == 'yes':
+        kind = 'track'   # (a lit ski track off the paths, issue #245)
     else:
         continue
     pts = [local(p) for p in e.get('geometry', []) if p]
     if len(pts) < 2:
         continue
     ln = LineString(pts)
+    # Lamps (the new regions, issue #245, night-lights.js): a lit track gets path lamps; a path that is not lit (lit=no, a ski
+    # track, or 70 m or more from any house: the forest) gets none. 1 lit, 2 dark (tile field `lit`).
+    lit_tag = t.get('lit')
+    lit_of = None
+    if not IS_WEST and kind in DARKABLE:
+        lit_of = lambda k, part: (1 if kind in LAMPLESS else 0) if lit_tag in LIT_YES else 2 if lit_tag == 'no' or 'piste:type' in t or kind in LAMPLESS or far_from_houses(k, part) else 0
     nm = t.get('name') if kind not in ('tram', 'rail') else None
     # A car street on a bridge (issue #219): its pieces become decks in the game (road-surface.js / road-bridges.js).
     bridge_layer = None
@@ -534,6 +595,9 @@ for e in osm:
             if nm and nm not in name_ix:
                 name_ix[nm] = len(names); names.append(nm)
             T[k]['r'].append((ROAD_KINDS.index(kind), name_ix[nm] + 1 if nm else 0, list(part.coords)))
+            flag = lit_of(k, part) if lit_of else 0
+            if flag:
+                T[k]['lit'].append((len(T[k]['r']) - 1, flag))
             if bridge_layer is not None:
                 bridge_parts.append((k, len(T[k]['r']) - 1, bridge_layer, part, e['id']))
 
@@ -606,6 +670,22 @@ for e in osm:
                 break
             area_items.append((mp[t[key]], e))
             break
+# The downhill slopes (the new regions, issue #245: Tryvann's winter park): open grass 30 m wide along each piste's line.
+SLOPES = []
+if not IS_WEST:
+    for e in osm:
+        t = tag(e)
+        if e['type'] == 'way' and t.get('piste:type') == 'downhill' and 'highway' not in t:
+            pts = [local(p) for p in e.get('geometry', []) if p]
+            if len(pts) >= 2:
+                SLOPES.append(LineString(pts).buffer(15, cap_style=1, join_style=1))
+    print('downhill slopes', len(SLOPES))
+SLOPE_U = unary_union(SLOPES).simplify(2) if SLOPES else None
+if SLOPES:
+    for poly in getattr(SLOPE_U, 'geoms', [SLOPE_U]):
+        area_items.append(('grass', {'type': 'slope', 'poly': poly}))
+
+
 def no_holes(poly, depth=0):
     """A polygon with holes cut into pieces without (along the x of a hole's middle): the format keeps only outlines."""
     if poly.is_empty or poly.geom_type != 'Polygon':
@@ -623,7 +703,7 @@ def no_holes(poly, depth=0):
 
 
 for kind, e in area_items:
-    for poly in rings_of(e):
+    for poly in ([e['poly']] if e['type'] == 'slope' else rings_of(e)):
         for k in tile_index.query(poly):
             g = poly.intersection(tile_boxes[k])
             parts = getattr(g, 'geoms', [g])
@@ -766,6 +846,17 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
     item = {'x0': x0, 's0': s0, 'x1': x1, 's1': s1, 'h': b64(bits.b), 'b': b64(bb), 'r': b64(rb), 'a': b64(ab), 't': b64(tb), 'sea': sea, 'nb': len(T[k]['b'])}
     if T[k]['br']:
         item['br'] = T[k]['br']
+    if SLOPE_U is not None:   # (the downhill slopes over the tile: no trees grow there, west-tiles.js seedTrees)
+        g = SLOPE_U.intersection(box(x0, s0, x1, s1))
+        ski = [[round(v, 1) for p in q.exterior.coords[:-1] for v in p] for part in getattr(g, 'geoms', [g]) for q in no_holes(part) if q.area > 50]
+        if ski:
+            item['ski'] = ski
+    if not IS_WEST:   # (lit 1 / dark 2 paths: road index steps and flags, issue #245)
+        lb, prev = bytearray(), 0
+        for i, f in T[k]['lit']:
+            varint(lb, i - prev); varint(lb, f); prev = i
+        item['lit'] = b64(lb)
+        sizes['lit'] = sizes.get('lit', 0) + len(item['lit'])
     for key in ('h', 'b', 'r', 'a', 't'):
         sizes[key] += len(item[key])
     sizes['sea'] += len(json.dumps(sea))
@@ -782,6 +873,7 @@ if IS_WEST:
            '(typeof window === \'undefined\' ? globalThis : window).WEST = ' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + ';\n')
 else:
     data['region'] = REGION['name']; data['rects'] = [list(r) for r in REGION['rects']]
+    data['atlasM'] = REGION.get('atlas_m') or [3.125] * len(REGION['rects'])   # (metres a pixel of each part's high-view map texture)
     out = (f'/* Generated by tools/make-west.py --region {REGION["name"]} (issue #245: {REGION["rects"]}, {len(tiles_out)} tiles; joins window.WEST in the game, map-regions.js). ' + data['attribution'] + ' */\n'
            f'(typeof window === \'undefined\' ? globalThis : window).MAP_{REGION["var"]} = ' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + ';\n')
 with open(os.path.join(ROOT, REGION['out']), 'w', encoding='utf-8', newline='\n') as f:

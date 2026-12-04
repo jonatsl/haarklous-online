@@ -14,9 +14,11 @@ REGIONS = {
              'osm': 'west-osm.json.gz', 'dtm': 'west-dtm-4m', 'out': 'west-data.js', 'var': 'WEST', 'cache': 'haarklous-west-chunks'},
     # The north and the north-west (issue #245, areas 1 and 2): Eiksmarka, Voksen, Bogstad, Sørkedalen's mouth, Tryvann,
     # Frognerseteren, Vettakollen, Sognsvann, Kringsjå, Korsvoll, Nordberg, Tåsen, the first lit ski tracks of Nordmarka and the
-    # south of Maridalsvannet (round the Holmenkollen and Grefsenkollen patches).
-    'north': {'rects': [(-11200, -6400, -800, -1200), (-800, -4800, 2304, -3504)], 'lattice': (-11200, -6400),
-              'osm': 'north-osm.json.gz', 'dtm': 'north-dtm-4m', 'out': 'north-data.js', 'var': 'NORTH', 'cache': 'haarklous-north-chunks', 'chunk': 950, 'atlas_m': [4, 3.125]},
+    # south of Maridalsvannet (round the Holmenkollen and Grefsenkollen patches); the third part is the foot of Tryvann's winter park.
+    'north': {'rects': [(-11200, -6400, -800, -1200), (-800, -4800, 2304, -3504), (-8800, -7200, -4800, -6400)], 'lattice': (-11200, -7200),
+              'osm': 'north-osm.json.gz', 'dtm': 'north-dtm-4m', 'out': 'north-data.js', 'var': 'NORTH', 'cache': 'haarklous-north-chunks', 'chunk': 950, 'atlas_m': [4, 3.125, 3.125],
+              'ski': (-8800, -7200, -800, -2400),
+              'fetch_boxes': [(-11232, -6432, 2336, -1168), (-8832, -7232, -4768, -6368)]},   # (fetched in two goes: the first box, then the third part)   # (the ski tracks and lifts are fetched over this part: Tryvann to Sognsvann)
     # The east (issue #245, area 3): Lillomarka's edge, Årvoll, Linderud, Veitvet, Bjerke, Økern, Alnabru, Hovin, Helsfyr,
     # Bryn, Teisen, Østensjø, Manglerud, Ryen, Ekeberg and the shore below it.
     'east': {'rects': [(2304, -4000, 5504, 1648), (1792, 1648, 5504, 4000), (-1600, 4000, 5504, 5600)], 'lattice': (-96, -4000),

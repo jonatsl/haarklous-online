@@ -4,7 +4,7 @@
  * the player comes near and dropped again when far) and the old tile numbers never move.
  * MapRegions.join(W, R, name): R's tiles get `region` (the region's name), `nameBase` (where R's street names start in
  *   W.names) and `atlas` (the high view's map texture they are painted into: one per part of the region); R's names, place
- *   names, stations and landmarks are added to W's. W.regions lists [{name, from, to}] (tile numbers).
+ *   names, stations and landmarks are added to W's; `atlasM` (metres a pixel of that texture) comes from R.atlasM. W.regions lists [{name, from, to}] (tile numbers).
  * MapRegions.joinAll(root): joins every MAP_<NAME> of NAMES found on root into root.WEST (once). In the page this runs when
  *   the file loads; Node tools and tests call it themselves.
  * MapRegions.westOnly(W): a view of W with only the west's own tiles (the west's parked vehicles are planned on it, so their
@@ -27,7 +27,7 @@
     W.names.push(...R.names);
     for (const t of R.tiles) {
       const mx = (t.x0 + t.x1) / 2, ms = (t.s0 + t.s1) / 2, r = rects.findIndex(q => mx >= q[0] && mx <= q[2] && ms >= q[1] && ms <= q[3]);
-      t.region = name;t.nameBase = base;t.atlas = name + ':' + Math.max(0, r);W.tiles.push(t);
+      t.region = name;t.nameBase = base;t.atlas = name + ':' + Math.max(0, r);if (R.atlasM) t.atlasM = R.atlasM[Math.max(0, r)];W.tiles.push(t);
     }
     W.landmarks.push(...(R.landmarks || []));W.places.push(...(R.places || []));W.stations.push(...(R.stations || []));
     W.regions.push({name, from, to: W.tiles.length});

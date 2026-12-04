@@ -17,6 +17,7 @@ MR.joinAll(window);
 const W = window.WEST, D = window.SURROUNDINGS, Ds = window.DISTRICTS.map(d => District.decode(d)), half = D.terrain.half;
 const others = (x, s) => (Math.abs(x) <= half && Math.abs(s) <= half) || Ds.some(d => District.covers(d, x, s));
 const ter = WW.terrain(W, WT), ix = ter.ix;
+const HG = new Map(), hgt = t => {if (!HG.has(t)) HG.set(t, WT.heights(t, W.step));return HG.get(t);};
 const regionAt = (x, s) => {const k = ix.at(x, s);return k < 0 ? null : W.tiles[k].region || 'west';};
 
 test('joining: a region\'s tiles come after the west\'s (old tile numbers never move), names and places follow', () => {
@@ -79,13 +80,13 @@ for (const name of REGIONS) {
   test(`${name}: the ground meets the map that was there on every shared edge (no step)`, () => {
     let n = 0, worst = 0;
     for (const t of tiles) {
-      const g = WT.heights(t, W.step);
+      const g = hgt(t);
       const sides = [[t.x0, t.s0, 1, 0, 0, -1], [t.x0, t.s1, 1, 0, 0, 1], [t.x0, t.s0, 0, 1, -1, 0], [t.x1, t.s0, 0, 1, 1, 0]];
       for (const [x0, s0, ux, us, ox, os] of sides) {
         const L = ux ? t.x1 - t.x0 : t.s1 - t.s0;
         for (let m = 8; m < L - 8; m += 16) {
           const x = x0 + ux * m, s = s0 + us * m, k = ix.at(x + ox * 2, s + os * 2);
-          if (k >= 0 && W.tiles[k] !== t) {const o = WT.heights(W.tiles[k], W.step), d = Math.abs(WT.heightOn(o, x, s) - WT.heightOn(g, x, s));worst = Math.max(worst, d);n++;}
+          if (k >= 0 && W.tiles[k] !== t) {const o = hgt(W.tiles[k]), d = Math.abs(WT.heightOn(o, x, s) - WT.heightOn(g, x, s));worst = Math.max(worst, d);n++;}
         }
       }
     }
@@ -104,4 +105,21 @@ if (REGIONS.includes('north')) test('north: Sognsvann (all of it), Tryvann, Frog
 if (REGIONS.includes('east')) test('east: Årvoll, Bjerke, Alnabru, Bryn, Helsfyr\'s east, Østensjø, Manglerud, Ryen, Ekeberg are on the map', () => {
   const pts = {Arvoll: [2400, -1300], Alnabru: [3600, 1000], Bryn: [2200, 3000], Manglerud: [2030, 4330], Ryen: [1580, 4500], Ekebergsletta: [-150, 4830], Ostensjovannet: [3140, 5280]};
   for (const [k, [x, s]] of Object.entries(pts)) assert.notEqual(regionAt(x, s), null, k);
+});
+
+if (REGIONS.includes('north')) test('north: the forest paths are dark at night, the lit ski tracks have lamps; Tryvann\'s lifts and slopes', () => {
+  const NL = require(path.join(ROOT, 'night-lights.js'));
+  let dark = 0, lit = 0, slopes = 0, lampsLit = 0;
+  for (const t of W.tiles.filter(q => q.region === 'north')) {
+    const d = WT.decode(W, t);dark += d.roads.filter(r => r.dark).length;slopes += (d.slopes || []).length;
+    const L = d.roads.filter(r => r.lit);lit += L.length;lampsLit += NL.roadLamps(L).length;
+    assert.equal(NL.roadLamps(d.roads.filter(r => r.dark)).length, 0, 'no lamps on a dark path');
+    if (d.slopes) for (const tr of WT.seedTrees(d)) for (const o of d.slopes) assert.ok(!WT.inFlat(tr.x, tr.s, o), "no tree on a slope");
+  }
+  assert.ok(dark > 500, `${dark} dark paths`);assert.ok(lit > 50, `${lit} lit tracks`);assert.ok(lampsLit > 300, `${lampsLit} lamps on lit tracks`);
+  assert.ok(slopes > 3, `${slopes} slope pieces`);
+  const lifts = W.landmarks.filter(l => l.kind === 'lift');
+  assert.ok(lifts.length >= 6, `${lifts.length} lifts`);
+  for (const l of lifts) assert.notEqual(regionAt(l.c[0], l.c[1]), null, l.name);
+  assert.ok(W.landmarks.some(l => l.kind === 'tower' && Math.hypot(l.c[0] + 5990, l.c[1] + 5385) < 60), 'Tryvannstårnet');
 });

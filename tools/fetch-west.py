@@ -39,7 +39,8 @@ AGENT = 'haarklous-online/1.0 (game map build)'
 X0, S0, X1, S1 = REGION['box'][0] - 32, REGION['box'][1] - 32, REGION['box'][2] + 32, REGION['box'][3] + 32
 KEEP = {'place', 'station', 'subway', 'building', 'building:levels', 'roof:levels', 'height', 'min_height', 'name', 'highway', 'footway', 'service', 'tunnel', 'layer',
         'location', 'railway', 'landuse', 'leisure', 'natural', 'amenity', 'waterway', 'water', 'man_made', 'bridge', 'area', 'covered', 'type', 'parking',
-        'roof:shape', 'building:colour', 'roof:colour', 'building:material', 'tourism', 'historic', 'oneway', 'lanes', 'width'}
+        'roof:shape', 'building:colour', 'roof:colour', 'building:material', 'tourism', 'historic', 'oneway', 'lanes', 'width',
+        'lit', 'piste:type', 'piste:grooming', 'aerialway'}   # (lit paths and ski tracks, ski lifts: the new regions, issue #245)
 
 src = open(os.path.join(ROOT, 'surroundings-data.js'), encoding='utf-8').read()
 origin = json.loads(src[src.index('{'):src.rindex('}') + 1])['origin']
@@ -150,7 +151,9 @@ osm_path = os.path.join(ROOT, 'assets/osm', REGION['osm'])
 if '--dtm-only' not in sys.argv:
     seen, elements = set(), []
     r7 = lambda v: round(v, 7)
-    for (x0, s0, x1, s1) in chunks(X0, S0, X1, S1, REGION.get('chunk', 1900)):
+    # (a region that grew keeps the chunks of its first box, so the cache still serves them; the new part is fetched on its own)
+    boxes = REGION.get('fetch_boxes') or [(X0, S0, X1, S1)]
+    for (x0, s0, x1, s1) in [c for bx in boxes for c in chunks(*bx, REGION.get('chunk', 1900))]:
         osm = fetch_chunk(x0, s0, x1, s1)
         n0 = len(elements)
         for e in osm['elements']:
@@ -170,6 +173,42 @@ if '--dtm-only' not in sys.argv:
                 e.pop(k, None)
             elements.append(e)
         print(f'chunk x {x0:.0f}..{x1:.0f} s {s0:.0f}..{s1:.0f}: {len(osm["elements"])} elements, {len(elements) - n0} new', flush=True)
+    # The ski tracks and lifts (a region with `ski`, issue #245: Tryvann's winter park, the lit tracks of Nordmarka): one more
+    # small request over the region's first part; ways already fetched get the ski tags added.
+    if REGION.get('ski'):
+        a, b, c, d = REGION['ski']
+        name = os.path.join(CACHE, f'ski_{a}_{b}_{c}_{d}.json.gz')
+        if os.path.exists(name):
+            with gzip.open(name, 'rt', encoding='utf-8') as f:
+                ski = json.load(f)
+        elif FROM_CACHE:
+            ski = {'elements': []}
+        else:
+            bbox = f'{LAT0 - d / 111320:.5f},{LON0 + a / KX:.5f},{LAT0 - b / 111320:.5f},{LON0 + c / KX:.5f}'
+            ski = overpass(f'[out:json][timeout:180][bbox:{bbox}];(way["piste:type"];rel["piste:type"];way[aerialway];);out geom;')
+            if ski is None:
+                raise RuntimeError('Overpass failed (ski tracks)')
+            with gzip.open(name, 'wt', encoding='utf-8') as f:
+                json.dump(ski, f)
+        by_key = {(e['type'], e['id']): e for e in elements}
+        n0 = len(elements)
+        for e in ski['elements']:
+            tags = {k: v for k, v in e.get('tags', {}).items() if k in KEEP}
+            key = (e['type'], e['id'])
+            if key in by_key:
+                by_key[key].setdefault('tags', {}).update(tags)
+                continue
+            e['tags'] = tags
+            if 'geometry' in e:
+                e['geometry'] = [{'lat': r7(p['lat']), 'lon': r7(p['lon'])} for p in e['geometry'] if p]
+            for m in e.get('members', []):
+                m.pop('ref', None)
+                if 'geometry' in m:
+                    m['geometry'] = [{'lat': r7(p['lat']), 'lon': r7(p['lon'])} for p in m['geometry'] if p]
+            for k in ('nodes', 'bounds', 'timestamp', 'version', 'changeset', 'user', 'uid'):
+                e.pop(k, None)
+            elements.append(e)
+        print(f'ski tracks and lifts: {len(ski["elements"])} elements, {len(elements) - n0} new', flush=True)
     what = 'the west of Oslo (issue #192)' if REGION['name'] == 'west' else f"the {REGION['name']} region of issue #245"
     out = {'note': f'OpenStreetMap extract for {what}, local box {(X0, S0, X1, S1)} (Overpass, in chunks). Data (c) OpenStreetMap contributors, ODbL 1.0.',
            'missing': MISSING, 'elements': elements}
