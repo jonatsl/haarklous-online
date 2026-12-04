@@ -197,3 +197,26 @@ test('wiring: the scripts in index.html once each, the hooks in game-main, the c
   const C = src('controls-data.js');
   for (const w of ['graffiti', 'Busk', 'party', 'Dance']) assert.match(C, new RegExp(w, 'i'), w);
 });
+
+test('a rude piece does not stay: the roller paints over it, old strokes go after 14 days, the owner can buff a wall', async () => {
+  const w = await server(), {g, R} = w;
+  // the roller: the widest size in the wall's own grey, valid for the game and the server
+  const roll = SL.packStroke({c: SL.GREY, w: SL.ROLLER, p: [100, 50, 400, 50]});
+  assert.ok(SL.unpackStroke(roll) && R.checkStroke(roll));
+  assert.equal(SL.WIDTH_NAMES[SL.ROLLER], 'roller');assert.ok(SL.WIDTHS[SL.ROLLER] >= .4);
+  assert.match(src('game-graffiti.js'), new RegExp(`fillStyle = '${SL.PALETTE[SL.GREY]}'`), 'the grey is the wall\'s own base colour');
+  assert.equal(R.checkStroke(SL.packStroke({c: SL.GREY, w: SL.ROLLER, p: [1, 1]}).replace(/^../, 'AE')), false, 'no size after the roller');
+  // expiry: a stroke older than `days` is gone when the wall is read or written
+  const a = g.add('u1', 0, stroke(2));w.t += (R.GRAFFITI.days - 1) * 86400000;const b = g.add('u2', 0, stroke(3));
+  assert.deepEqual(g.list(0, 0).strokes.map(x => x[0]), [a.id, b.id]);
+  w.t += 2 * 86400000;
+  assert.deepEqual(g.list(0, 0).strokes.map(x => x[0]), [b.id], 'the first one is older than 14 days now');
+  w.t += R.GRAFFITI.days * 86400000;g.add('u3', 1, stroke(4));
+  assert.deepEqual(g.list(0, 0).strokes, [], 'all gone');
+  // the buff: every stroke of that wall from before the time is dropped at once
+  const c = g.add('u1', 2, stroke(5));assert.equal(g.list(2, 0).strokes.length, 1);
+  R.GRAFFITI.buffed[2] = w.t + 1;
+  try {assert.deepEqual(g.list(2, 0).strokes, []);assert.equal(g.list(1, 0).strokes.length, 1, 'another wall is not buffed');} finally {R.GRAFFITI.buffed[2] = 0;}
+  void c;
+  assert.deepEqual(R.GRAFFITI.buffed, [0, 0, 0], 'no wall is buffed in the code');
+});

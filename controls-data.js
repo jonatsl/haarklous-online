@@ -116,7 +116,7 @@
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
-      ['street', 'Graffiti: the nozzle (thin, medium, fat) · busking: play the △ note'],
+      ['street', 'Graffiti: the nozzle (thin, medium, fat, a roller in the grey of the wall to paint over a piece) · busking: play the △ note'],
       ['cityplaces', 'At the easel: undo'],
       ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
       ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
@@ -465,7 +465,7 @@
       ['Scavenger hunt', 'Six real places within 1 km of the sign, the same for everyone (on the right and on the big map, 🔎) · walk, run, ride or drive there · first to visit all six wins · alone: against the clock'],
       ['The Golden Cat heist', 'Roles in the order you join: safe-cracker, lookout, driver · lookout: □ at the yellow ring, look round, ✕ / R2 when the police car comes · safe-cracker: □ at the safe, right stick / mouse turns the dial (left stick slowly), a click is the number, ✕ / R2 sets it (right, left, right); stop turning when the lookout warns · driver: a car to the blue ring, then everyone to Birkelunden before the time runs out, round the two police checks · alone you do the roles one after another']]},
     {id: 'street', title: 'Street life: graffiti, busking, 17 May and house parties', items: [
-      ['Graffiti', 'The legal wall in Brenneriveien by Blå (🎨 on the map): □ in front of it · left stick or right stick moves the can, hold R2 to spray, L1 / R1 the colour, △ the nozzle, ○ stop · logged in, your painting stays on the wall for everyone'],
+      ['Graffiti', 'The legal wall in Brenneriveien by Blå (🎨 on the map): □ in front of it · left stick or right stick moves the can, hold R2 to spray, L1 / R1 the colour, △ the nozzle (the last is a roller in the grey of the wall: paint over a piece you do not like), ○ stop · logged in, your painting stays on the wall for everyone for 14 days'],
       ['Busking', 'Egertorget on Karl Johan (🪗 on the map and on some job boards): □ at the chalk sign, choose an instrument and a tune · press ✕ ○ □ △ when a note reaches the line · people stop, listen and throw coins in your case · hold ○ to stop'],
       ['17 May', 'With Real conditions on 17 May (9:00–19:00), or any day with "17 May" in My own conditions: flags, the parade of children and school bands up Karl Johan to the palace (🇳🇴 on the map) · □ at the stands: ice cream, a hot dog, a flag to wave'],
       ['House parties', 'In the living room at Haarklous plass 17A or in the flat you own: □ throws a party (□ again: the music, the guest list, invite friends, end it) · your guests get a 🎉 on the map · □ on the dance floor dances (✕ the next dance, left stick turns, ○ stops) · nothing in the flat changes: the party things go away after']

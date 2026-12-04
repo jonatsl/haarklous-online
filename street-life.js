@@ -31,9 +31,10 @@
   let oj = null;const OJ_ = () => oj || (oj = root.OddJobs || (typeof require === 'function' ? (() => {try {return require('./oddjobs.js');} catch {return null;}})() : null));
 
   // ================================================== Graffiti ==================================================
-  const PALETTE = ['#151515', '#f4f4f0', '#e53935', '#ff8f00', '#fdd835', '#76c043', '#00a383', '#1e88e5', '#3d3fb8', '#8e24aa', '#ec407a', '#7b4a2d'];
-  const COLOUR_NAMES = ['black', 'white', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'indigo', 'purple', 'pink', 'brown'];
-  const WIDTHS = [.04, .09, .18], WIDTH_NAMES = ['thin', 'medium', 'fat'];
+  const PALETTE = ['#151515', '#f4f4f0', '#e53935', '#ff8f00', '#fdd835', '#76c043', '#00a383', '#1e88e5', '#3d3fb8', '#8e24aa', '#ec407a', '#7b4a2d', '#8f8b84'];// the last: the wall's own grey, to cover a piece
+  const COLOUR_NAMES = ['black', 'white', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'indigo', 'purple', 'pink', 'brown', 'wall grey'];
+  const WIDTHS = [.04, .09, .18, .5], WIDTH_NAMES = ['thin', 'medium', 'fat', 'roller'];// the roller: paint over a piece
+  const ROLLER = 3, GREY = 12;
   const MAX_PTS = 64, U = 1024, V = 256;
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const IDX = {};for (let i = 0; i < 64; i++) IDX[B64[i]] = i;
@@ -215,7 +216,7 @@
   }
   const guestOk = (p, id) => !!p && (p.open || p.guests.includes(id));
 
-  return {PALETTE, COLOUR_NAMES, WIDTHS, WIDTH_NAMES, MAX_PTS, U, V, packStroke, unpackStroke, addPoint,
+  return {PALETTE, COLOUR_NAMES, WIDTHS, WIDTH_NAMES, ROLLER, GREY, MAX_PTS, U, V, packStroke, unpackStroke, addPoint,
     TUNES, TUNE_IDS, INSTRUMENTS, BTN, hz, buskSong, judge, Passer,
     isMay17, paradeOn, Route, GROUPS, SPEED, ROW, GAP, groupLayout, groupLen, paradeAt, MARCH, marchBar,
     DANCES, dancePose, playPose, sprayPose, flagPose, PARTY_TRACKS, freeRect, partyNet, partyRead, guestOk};

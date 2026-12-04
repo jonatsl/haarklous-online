@@ -28,8 +28,9 @@
       const g = B.g2, col = SL.PALETTE[st.c], lw = SL.WIDTHS[st.w] / W.w * CW, p = st.p;
       g.lineCap = 'round';g.lineJoin = 'round';g.strokeStyle = col;
       const path = () => {g.beginPath();const k0 = Math.max(0, from - 1) * 2;g.moveTo(px(W, p[k0]), py(W, p[k0 + 1]));if (p.length === 2) g.lineTo(px(W, p[0]) + .1, py(W, p[1]));for (let k = k0 + 2; k < p.length; k += 2) g.lineTo(px(W, p[k]), py(W, p[k + 1]));g.stroke();};
-      g.globalAlpha = .16;g.lineWidth = lw * 2.1;path();// the soft overspray
-      g.globalAlpha = .95;g.lineWidth = lw;path();g.globalAlpha = 1;
+      if (st.w === SL.ROLLER) {g.globalAlpha = 1;g.lineWidth = lw;path();}// the roller: solid, no overspray (covers a piece)
+      else {g.globalAlpha = .16;g.lineWidth = lw * 2.1;path();g.globalAlpha = .95;g.lineWidth = lw;path();}// the soft overspray, then the core
+      g.globalAlpha = 1;
       B.tex.needsUpdate = true;
     }
     // The wall as it was before anybody in the game painted it: concrete, old pieces faded under a grey roller coat.
@@ -124,7 +125,7 @@
         const raw = a.raw || {}, P = raw.pressed || new Set(), mv = raw.move || {x: 0, y: 0}, lk = raw.look || {x: 0, y: 0}, ms = raw.mouse || {dx: 0, dy: 0};
         if (P.has('circle')) {stop();return {done: S.strokes ? 'Nice piece! Others see it on the wall.' : 'You put the can away.'};}
         if (P.has('r1')) {S.c = (S.c + 1) % SL.PALETTE.length;panel(true);}if (P.has('l1')) {S.c = (S.c + SL.PALETTE.length - 1) % SL.PALETTE.length;panel(true);}
-        if (P.has('triangle')) {S.w = (S.w + 1) % SL.WIDTHS.length;panel(true);}
+        if (P.has('triangle')) {S.w = (S.w + 1) % SL.WIDTHS.length;if (S.w === SL.ROLLER) {S.cBefore = S.c;S.c = SL.GREY;} else if (S.c === SL.GREY && S.cBefore !== undefined) S.c = S.cBefore;panel(true);}// the roller takes the wall's grey
         for (const b of ['circle', 'r1', 'l1', 'triangle', 'cross', 'square']) P.delete(b);
         // the nozzle: 1.4 m/s with the stick, the mouse 1 px = 3 mm
         const sx = mv.x + lk.x * .8, sy = -mv.y - lk.y * .8, sp = 1.4 * dt;
@@ -166,7 +167,7 @@
       panelEl.hidden = false;
       const sw = SL.PALETTE.map((c, i) => `<span style="display:inline-block;width:${i === S.c ? 24 : 16}px;height:${i === S.c ? 24 : 16}px;margin:0 2px;vertical-align:middle;border-radius:50%;background:${c};border:${i === S.c ? '3px solid #fff' : '1px solid #0006'}"></span>`).join('');
       const KN = root.GameKeyNames, tr = t => KN && KN.device ? KN.translate(t, KN.device) : t;
-      panelEl.innerHTML = `<div style="margin-bottom:5px">${sw}</div><b>${SL.COLOUR_NAMES[S.c]}</b> · ${SL.WIDTH_NAMES[S.w]} nozzle<br><small>${tr('Left stick move the can · hold R2 spray · L1 / R1 colour · △ nozzle · ○ stop')}</small>`;
+      panelEl.innerHTML = `<div style="margin-bottom:5px">${sw}</div><b>${SL.COLOUR_NAMES[S.c]}</b> · ${SL.WIDTH_NAMES[S.w]} nozzle<br><small>${tr('Left stick move the can · hold R2 spray · L1 / R1 colour · △ nozzle (the last: a roller to paint over) · ○ stop')}</small>`;
     }
     // ---------- Arms and the can ----------
     function applyArms(av, P) {
