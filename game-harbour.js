@@ -330,7 +330,7 @@
     function buildIsland(I) {
       const m = mats(), g = new T.Group();g.name = 'Island ' + I.name;
       const nx = I.nx, ns = I.ns, pos = new Float32Array(nx * ns * 3), col = new Float32Array(nx * ns * 3), idx = [];
-      const C = {beach: [.70, .64, .50], shore: [.42, .40, .35], wood: [.24, .33, .18], scrub: [.36, .40, .22], rock: [.42, .41, .37], grass: [.38, .50, .24], meadow: [.50, .56, .30], under: [.42, .40, .33], deep: [.25, .28, .27]};
+      const C = {beach: [.70, .64, .50], shore: [.34, .33, .29], wood: [.24, .33, .18], scrub: [.36, .40, .22], rock: [.36, .35, .31], grass: [.38, .50, .24], meadow: [.50, .56, .30], under: [.42, .40, .33], deep: [.25, .28, .27]};
       for (let j = 0; j < ns; j++) for (let i = 0; i < nx; i++) {
         const x = I.x0 + i * I.step, s = I.s0 + j * I.step, k = j * nx + i, hh = I.h[k], y = islandY(I, x, s);
         pos[k * 3] = x;pos[k * 3 + 1] = y;pos[k * 3 + 2] = s;
@@ -767,7 +767,7 @@
         const l = toL(player.x, player.z), I = islandAt(l.x, l.s);
         // under the island's ground (put there by the map's own ground, or the island was built under you): stand on it
         if (I && !player.air && parts.some(P => P.key === 'island:' + I.key && P.built)) {const gy = islandY(I, l.x, l.s);if (player.feet < gy - .25 && player.feet > gy - 60) player.feet = gy;}
-        if (I && H.heightOn(I, l.x, l.s) < -.75 && player.feet < WATER - .55 && !player.air) startSwim(l.x, l.s, localHeading(l.x, l.s, player.yaw));
+        if (I && H.heightOn(I, l.x, l.s) < -.55 && player.feet < WATER - .45 && !player.air) startSwim(l.x, l.s, localHeading(l.x, l.s, player.yaw));
         // the top of the Opera roof
         if (opera && Math.abs(l.x - opera.c[0]) < 200 && Math.abs(l.s - opera.c[1]) < 200) {
           sunT -= dt;if (sunT <= 0) {sunT = 1;
