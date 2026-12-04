@@ -178,8 +178,17 @@
       const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
       b = {mesh: m, g, offs, bounds: true};blocks.set(key, b);return b;
     }
+    // After the first upload the page's copy of a block goes (lib.freeAfterUpload, issue #242 memory); a dug tile then makes
+    // the block's arrays again and fills all its tiles (the whole block is sent once more, and kept from then on).
     function buildTile(ti, tj) {
-      const F = field, blk = blockOf(ti, tj), tile = blk.offs.get(tj * F.tilesX + ti), {i0, j0, i1, j1, cw} = tile, base = tile.off;
+      const blk = blockOf(ti, tj);
+      if (!blk.g.attributes.position.array.length) {
+        for (const a of Object.values(blk.g.attributes)) a.array = new Float32Array(a.count * a.itemSize);
+        for (const t of blk.offs.values()) fillTile(blk, t);
+      } else fillTile(blk, blk.offs.get(tj * field.tilesX + ti));
+    }
+    function fillTile(blk, tile) {
+      const F = field, {i0, j0, i1, j1, cw} = tile, base = tile.off;
       const A = blk.g.attributes, P = A.position.array, N = A.normal.array, C = A.color.array, U = A.uv.array, H = F.H;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const k = j * F.nx + i, o = base + (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
@@ -197,7 +206,7 @@
     const soilBounds = () => {for (const b of blocks.values()) if (b.bounds) {b.g.computeBoundingSphere();b.g.computeBoundingBox();b.bounds = false;}};
     for (let tj = 0; tj < field.tilesS; tj++) for (let ti = 0; ti < field.tilesX; ti++) buildTile(ti, tj);
     field.dirty.clear();soilBounds();
-    for (const b of blocks.values()) for (const at of Object.values(b.g.attributes)) at.clearUpdateRanges();// the first upload sends it all
+    for (const b of blocks.values()) {for (const at of Object.values(b.g.attributes)) at.clearUpdateRanges();if (lib.freeAfterUpload) lib.freeAfterUpload(b.mesh);}// the first upload sends it all
     {
       // Skirt: hides the step down to the coarse far terrain along the fence.
       const pos = [], col = [], idx = [];

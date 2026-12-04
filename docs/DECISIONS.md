@@ -9,6 +9,8 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Less memory for buildings and still meshes (issue #242, part, branch `perf/buildings`): the game tab keeps far fewer numbers in memory after the city is built; nothing looks or plays differently.
+- Continuous sound (issue #244, PR #268, branch `fix/sound`): the music is planned 8 s ahead, so a page that stands still makes no hole; a sound device that comes or goes makes no cut; silent sounds are taken off; less sound work.
 - Less memory (issue #242, PR #267, branch `perf/textures`): pictures drawn on canvases are kept only on the graphics card; a district's ground is at full size only near you; far ground, hall signs and city bike signs are painted when first seen; several modules let go of their build lists. About 870 MB less at home (page and graphics process together), near things look the same.
 - Less memory: the walking collision world packed into numbers (issue #242 step "Memory 2", PR #266): about 195 MB less, nothing plays differently.
 - An fps display (issue #243, branch `feat/fps-display`): a small "60 fps · 16.7 ms" in the top-right corner, off at first; the box on the start screen or in the pause menu, the I key, or Share in the pause menu switches it; remembered on this PC.
@@ -121,6 +123,46 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Less memory: building lists and still mesh data (issue #242, steps "Memory 1" and "Memory 3")
+- **What:**
+  - **Building lists go after the mesh is made** (`surroundings.js` `finish`): the number lists used to build walls and roofs (district patches, the old square, the west's tiles) are dropped once the mesh exists. Why they stayed: each district patch is built inside one function, and the ground tiles' build functions made there keep that function's variables alive for the whole game, the tile builders with them (about 300 MB of plain number arrays). The tile maps are cleared too. Same fix in `road-bridges.js` (its lists were kept alive by the deck look-up functions).
+  - **Still meshes drop the page's copy of their data** once it is on the graphics card: `lib.freeAfterUpload(root)` in `materials.js` (next to `mergeStatic`): each attribute's array becomes an empty array of the same kind right after its first upload; the bounds are worked out first (camera and shadow culling need them). Used for: building tiles near and far (old square, districts, west), the street-surface ground tiles (near terrain of the old square, the districts and the west), the far terrain grids, the edge fence, the road bridges, the construction site's soil (made again when you dig a tile), the night light fields, the badminton halls (their merged meshes) and the minigolf courses.
+  - **Meshes out of view get sent too** (`lib.uploadStill`, called every 10 frames from `renderFrame`): three.js only uploads what the camera has seen, so the meshes still waiting are drawn once into a 1 × 1 picture with one plain material (about 12 MB at a time) and their page copy goes. Meshes under a hidden group (minigolf courses far away) wait until they are shown. Cost in a test run: 26 steps of about 33 ms (52 ms at most) in the first 15 seconds, then nothing.
+  - Meshes whose numbers are refilled later (not static, like the vehicles' night lights) keep their page copy.
+- **Why:** issue #242 (the game tab used 2.4 GB). The owner's rule for this run: keep no build-time lists after a mesh is made.
+- **Not freed on purpose:** meshes that are read or changed later: the west's coarse far land (its UVs change when the high view is painted), vehicles, anything raycast (the apartment, doors, the case game), instanced meshes.
+- **Measured** (headless Chrome, standing at home, after a forced clean-up, `perf/memcheck.mjs --wait 25`): main (811755c, the coordinator's numbers from issue #242, not measured again here) 1,058 MB script objects and 507 MB buffers; this branch (one run) 770 MB script objects (−288 MB) and 384 MB buffers (−123 MB). The page copies of mesh data in both scenes are now 138.6 MB in all (main: 326 MB in the near scene alone), spread over many small meshes; the biggest left are the minigolf courses far from home (about 5 MB each, freed when you come near), the far land and apron terrain (8 MB, read again by the west's high view) and the Grefsenkollen / Holmenkollen forests. The targets (−300 MB, −200 MB) were missed by a little: the rest of the buffers is not mesh data (map and collision data, textures' pixels).
+- **Pictures** at home, a district street (Grünerløkka), the Grefsenkollen viewpoint by day and night, and a helicopter 250 m over the city, before and after: the same picture (the camera sits a few pixels higher or lower with its bob at home and in the street; the night view differs in 0.04 % of the pixels, the day view and the helicopter in 0.3–0.4 %).
+- **A difference found on the way, and fixed:** the first version sent 48 MB at a time and its 1 × 1 picture did not see the scene's lights (so every lit material checked its program again). Frames at the start got slow, the game's clock (at most 50 ms a frame) fell behind, and pictures taken at a fixed time were a moment behind: once a street block without its window grid, once the night view without lit windows on the near blocks, a different picture in each run. The mesh data was not lost. Now the lights are in that picture and the steps are small (12 MB), and all five pictures match main.
+- **Where:** `materials.js`, `surroundings.js`, `west-world.js`, `road-bridges.js`, `game-site.js`, `game-badminton.js`, `game-minigolf.js`, `game-main.js` (two lines).
+- **Checked:** the whole test suite; the load check; the pictures above.
+- **Not checked:** a WebGL context loss (the graphics card dropping the game's data): the freed meshes would come back empty, as the textures already do; a real PS4 controller; digging the soil in a browser (the code path that refills a freed soil tile was read, not run).
+- **Status:** branch `perf/buildings`, PR #265 (https://github.com/jonatsl/haarklous-online/pull/265), part of #242, not merged.
+
+### 2026-12-04 · Continuous sound: no holes in the music, no cut when a sound device changes (issue #244)
+- **What:**
+  - The music is planned 8 s ahead on the sound card's own clock (it was 1.2 s). A page that stands still for up to about 8 s (map pieces loading, a busy moment) no longer makes a hole in the music. After a longer stand-still the music goes on at once, without a burst of missed notes. The record player keeps its bar lines (in step with the lobby). The plan is a small pure function `due()` in `game-music.js`.
+  - A sound device that comes or goes (a USB controller, headphones, Bluetooth) no longer stops and starts the sound (that made a cut of 0.1-0.5 s each time). The game only wakes the sound up if it is not running. The stop-and-start is kept only for a sound card error, with a 3 s guard.
+  - Every second the game checks that the sound is running (while the tab is in front) and wakes it if not.
+  - Sounds that loop forever but are silent (fire, water, rush, hiss, siren, room tone, kitchen hum, rain) are taken off the output after 3 s of silence and come back at once when they sound. A music part that has faded out is taken off too. Less sound work every moment.
+  - Glides of engines, wind, filters and the music's instruments are worked out once per 128 samples instead of once per sample ("k-rate"). It sounds the same; it costs less (about 10-15 % less for the music alone).
+- **Why:** the owner: the sound "lags/jitters" and "disappears completely for longer periods". Found with a listening test (`scratchpad/sound/`): a tap on the game's sound output, the page's stand-stills, the sound clock against the wall clock, notes started late, and the music's own counters.
+  - The page stood still for 1.3-6.2 s at times (loading, building). With 1.2 s planned ahead the music ran out: holes of 2.7 s (city walk) and 3.7 s (going west), and notes 11 ms late.
+  - Each device change stopped and started the sound: 4 cuts in one run.
+  - The sound clock fell behind the wall clock by up to 4-7 s over 80 s while the game was busy (sound work not done in time = crackle and drop-outs); a page with only the sound did not fall behind. The game's CPU load is the main part, and less sound work helps.
+  - Ruled out: a second sound context (all sound shares one), wrong numbers (no NaN seen), sounds piling up (20-240 live, they fall back), a volume stuck at 0, the context suspended in normal play.
+- **Numbers** (headless Chrome, muted, on the owner's busy PC; several short runs of 60-90 s):
+  - City walk + car + a place + pause: music holes 1 (2.68 s) -> 0; late notes 4 -> 0; clock behind 3.95 s -> 1.32 s.
+  - The same walk without the tap (final code): sound clock behind at the end 7.7 s -> 0.11 s; on `main` it fell behind from the walk-in place on (3.4 s there), now 0.08 s there.
+  - Going west: hole 3.69 s -> 0 (with a 4.35 s stand-still in the run).
+  - Device changes: 4 stop-and-starts -> 0.
+  - Engines and filters for 30 s: clock behind 3.4-4.4 s -> 0-1.5 s (noisy: it changes with what else the PC does).
+  - The output was never fully silent in any run, before or after (0 gaps under -80 dB).
+- **Checked:** new test `tests/sound.test.cjs` (6 tests: the music plan with stand-stills, the old 1.2 s plan's holes, a long stand-still, the record player's bar lines, silent beds off and back, a device change makes no cut); the listening test before and after; the whole test suite; the load check.
+- **Not checked:** real ears on real speakers; a real controller or headset plugged in and out; a tab in the background for a long time; sessions longer than a few minutes; weather changes. The check after the other memory and speed steps of issue #242 is still to come.
+- **Where:** `game-music.js` (`due`, `AHEAD`, `stats`, `wire`, k-rate), `game-audio.js` (device change, `wake`, beds, k-rate), `game-main.js` (`haarklousGame.audio` for tests), `tests/sound.test.cjs` (new).
+- **Status:** PR #268 (https://github.com/jonatsl/haarklous-online/pull/268), branch `fix/sound`, not merged.
 
 ### 2026-12-04 · Less memory: pictures kept once, the far ground smaller, build lists let go (issue #242, steps 4 and 5)
 - **What:**

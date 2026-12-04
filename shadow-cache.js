@@ -92,6 +92,8 @@
     const orig = sm.render;
     sm.render = function (lights, scene, camera) {
       const sh = light.shadow;
+      // a render that wants no shadows (lib.uploadStill's quick upload pass turns needsUpdate off): three.js does nothing
+      if (!this.autoUpdate && !this.needsUpdate) return orig.call(this, lights, scene, camera);
       // the first frame (three.js makes the map), or nothing chosen by frame() (deep mode): as three.js does it
       if (stockNext || !mode || !sh.map || lights.indexOf(light) < 0) {if (!sh.map || stockNext) forced = true;stockNext = false;mode = '';return orig.call(this, lights, scene, camera);}
       const others = lights.filter(l => l !== light), real = sh.map, w = real.width, h = real.height;

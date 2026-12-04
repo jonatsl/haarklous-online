@@ -2909,6 +2909,7 @@
     sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
     if (sun.shadow.camera.right !== reach) {Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: indoor ? 100 : 240});sun.shadow.camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
+    if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
     scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
@@ -3237,8 +3238,11 @@
   // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
   lightPatch();
   Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
+  // Memory (issue #242): the night light fields made so far are still; their numbers leave the page once on the graphics card.
+  if (nightLights && lib.freeAfterUpload) for (const f of nightLights.fields) lib.freeAfterUpload(f);
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
-  Object.assign(window.haarklousGame, {renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

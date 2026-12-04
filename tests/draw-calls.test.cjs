@@ -154,3 +154,17 @@ test('mergeStatic share: alike opaque materials share a mesh; different, glass o
   const g2 = new T.Group();for (let i = 0; i < 3; i++) g2.add(new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({color: 0xff0000})));
   assert.equal(lib.mergeStatic(g2), 3, 'without share every material keeps its own mesh, as before');
 });
+
+test('merging leaves meshes marked by freeAfterUpload alone (their numbers go after the first upload)', () => {
+  const RM = require('../materials.js');
+  const lib = (globalThis.RealMaterials || RM).create(T, {capabilities: {getMaxAnisotropy: () => 1}});
+  const g = new T.Group(), mat = new T.MeshStandardMaterial();
+  const a = new T.Mesh(new T.BoxGeometry(1, 1, 1), mat), b = new T.Mesh(new T.BoxGeometry(1, 1, 1), mat), c = new T.Mesh(new T.BoxGeometry(1, 1, 1), mat);
+  g.add(a, b, c);
+  if (lib.freeAfterUpload) lib.freeAfterUpload(b);
+  c.geometry.attributes.position.array = new Float32Array(0);// already dropped
+  assert.equal(lib.mergeStatic(g), 1);
+  assert.ok(lib.freeAfterUpload ? g.children.includes(b) : true, 'the marked mesh stays as it is');
+  assert.ok(g.children.includes(c), 'the dropped mesh stays as it is');
+  assert.equal(g.children.filter(m => m.userData.merged).length, 1);
+});

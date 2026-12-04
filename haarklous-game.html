@@ -2495,13 +2495,15 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     // Meshes for which keep(mesh) is true, or under an object with userData.noMerge, stay as they are.
     // opt.share: opaque materials that are exactly alike (same type, values, colours and textures) share one bucket, so a
     // group whose parts each made their own material still becomes few meshes (issue #242: the flat had 148 materials).
+    // A mesh marked by freeAfterUpload (below) loses its numbers after its first upload: never merged or read (issue #242).
+    const freed = o => {const P = o.geometry && o.geometry.attributes.position;return !P || !P.array.length || P.onUploadCallback !== T.BufferAttribute.prototype.onUploadCallback;};
     function mergeStatic(group, keep = () => false, opt = {}) {
       group.updateMatrixWorld(true);
       const inv = new T.Matrix4().copy(group.matrixWorld).invert(), buckets = new Map(), removed = [];
       const alike = new Map(), canon = mat => {if (!opt.share || !mat || mat.transparent) return mat;const k = materialKey(mat);if (k === null) return mat;if (!alike.has(k)) alike.set(k, mat);return alike.get(k);};
       const skip = o => {for (let p = o; p && p !== group; p = p.parent) if (p.userData.noMerge || !p.visible) return true;return false;};
       group.traverse(o => {
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o)) return;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o) || freed(o)) return;
         const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
         const parts = Array.isArray(o.material) ? (g.groups.length ? g.groups : [{start: 0, count: g.attributes.position.count, materialIndex: 0}]).map(gr => [o.material[gr.materialIndex], gr.start, gr.count]) : [[o.material, 0, g.attributes.position.count]];
         for (const [mat0, start, count] of parts) {
@@ -2551,7 +2553,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       for (const grp of groups) {
         grp.updateMatrixWorld(true);
         for (const o of [...grp.children]) {
-          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible) continue;
+          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible || freed(o)) continue;
           if (!buckets.has(o.material)) buckets.set(o.material, {list: [], n: 0, cast: false});
           const b = buckets.get(o.material);b.list.push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]);b.n += o.geometry.attributes.position.count;b.cast = b.cast || o.castShadow;
           grp.remove(o);
@@ -2573,6 +2575,63 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       });
       return buckets.size;
     }
+    // Memory (issue #242): once a still mesh's numbers are on the graphics card, three.js keeps the page's copy for nothing.
+    // freeAfterUpload(root) lets every mesh / points / line below root drop it right after its first upload (each attribute's
+    // array becomes an empty array of the same kind; `count` stays, so drawing is unchanged). Only for meshes that are never
+    // read again: no raycast, collision, merge, clone, change or second upload. Their bounds (camera and shadow culling) are
+    // worked out first. Returns root.
+    // three.js uploads a mesh only when it is first drawn (in view), so uploadStill (below) sends the ones still waiting.
+    function dropArray() {this.array = new this.array.constructor(0);}
+    const waiting = new Map();// geometry -> an object that draws it, until the first upload
+    function freeAfterUpload(root) {
+      if (!root || !root.traverse) return root;
+      root.traverse(o => {
+        const g = o.geometry;if (!g || !g.isBufferGeometry || o.isInstancedMesh || o.isSkinnedMesh) return;
+        if (!g.attributes.position || !g.attributes.position.array.length) return;
+        if (Object.values(g.attributes).some(a => a.usage !== T.StaticDrawUsage)) return;// (numbers refilled later stay)// (already dropped, or nothing to keep)
+        if (!g.boundingSphere) g.computeBoundingSphere();if (!g.boundingBox) g.computeBoundingBox();
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.isBufferAttribute) a.onUploadCallback = dropArray;
+        // (the bounds again from the final positions, in case they were changed after this call and before the upload)
+        g.attributes.position.onUploadCallback = function () {g.computeBoundingSphere();g.computeBoundingBox();dropArray.call(this);waiting.delete(g);};
+        waiting.set(g, o);
+      });
+      return root;
+    }
+    // uploadStill(renderer, roots): sends still meshes that wait for their first upload (out of view so far) to the graphics card
+    // now, so the page's copy goes: about maxMB at a time, drawn once into a 1 × 1 target with one plain material. Small steps:
+    // a big one (48 MB) made a frame slow enough that the game's clock (at most 50 ms a frame) fell behind for a moment.
+    // Meshes under a hidden group wait; meshes in none of the roots (scenes) leave the list (their copy still goes when they are
+    // first drawn). The game calls it every few frames; it does nothing once none wait.
+    let up = null, calls = 0;const stillStats = {runs: 0, ms: 0, maxMs: 0, meshes: 0};
+    function uploadStill(renderer, roots, maxMB = 12, every = 10) {
+      if (!waiting.size || !renderer || ++calls % every) return 0;
+      const t0 = performance.now();
+      const byRoot = new Map();let bytes = 0, n = 0;
+      for (const [g, o] of waiting) {
+        const P = g.attributes.position;if (!P || !P.array.length) {waiting.delete(g);continue;}
+        let r = o, shown = true;for (let p = o.parent; p; p = p.parent) {if (!p.visible) shown = false;r = p;}
+        if (!roots.includes(r)) {waiting.delete(g);continue;}// (not in a scene now: its copy still goes when it is first drawn)
+        if (!shown) continue;
+        if (!byRoot.has(r)) byRoot.set(r, []);byRoot.get(r).push(o);n++;
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array) bytes += a.array.byteLength;
+        if (bytes > maxMB * 1048576) break;
+      }
+      if (!n) return 0;
+      if (!up) {up = {target: new T.WebGLRenderTarget(1, 1), mat: new T.MeshBasicMaterial(), cam: new T.PerspectiveCamera()};up.cam.layers.set(31);}
+      const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
+      for (const [r, list] of byRoot) {
+        // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
+        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
+        const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
+        for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
+        r.overrideMaterial = up.mat;
+        try {renderer.render(r, up.cam);} finally {r.overrideMaterial = over;for (const [o, v, f, m] of saved) {o.visible = v;o.frustumCulled = f;o.layers.mask = m;}}
+      }
+      renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate = auto;renderer.shadowMap.needsUpdate = need;
+      const ms = performance.now() - t0;stillStats.runs++;stillStats.ms += ms;stillStats.maxMs = Math.max(stillStats.maxMs, ms);stillStats.meshes += n;
+      return n;
+    }
 
     // ---------- Environment ----------
     // A soft daylit room: bright sky-coloured panels above and to one side, warm floor bounce.
@@ -2588,7 +2647,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, rand, skipRand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
   }
   return {create};
 });
@@ -2686,6 +2745,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     const orig = sm.render;
     sm.render = function (lights, scene, camera) {
       const sh = light.shadow;
+      // a render that wants no shadows (lib.uploadStill's quick upload pass turns needsUpdate off): three.js does nothing
+      if (!this.autoUpdate && !this.needsUpdate) return orig.call(this, lights, scene, camera);
       // the first frame (three.js makes the map), or nothing chosen by frame() (deep mode): as three.js does it
       if (stockNext || !mode || !sh.map || lights.indexOf(light) < 0) {if (!sh.map || stockNext) forced = true;stockNext = false;mode = '';return orig.call(this, lights, scene, camera);}
       const others = lights.filter(l => l !== light), real = sh.map, w = real.width, h = real.height;
@@ -6937,10 +6998,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           K.farBuilding(farSet, ring, b.hip, look, bottom, top, tint);
           if (b.cut && Number.isFinite(b.cut.fillY)) {b.city = {look, tint, seed: hs};fills.push([b, b.cut.P0, b.cut.P1, b.cut.fillY]);}// the wall above a place's front
         }
-        const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;}
+        const m = K.add(group, K.finish(set), K.cityMat);if (m) {m.name = 'Buildings (west tile)';m.userData.noMerge = true;if (K.still) K.still(m);}
         yield 'buildings';
       }
-      {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) m.name = 'Buildings (west far)';}
+      {const m = K.add(farGroup, K.finish(farSet), K.farMat, false);if (m) {m.name = 'Buildings (west far)';if (K.still) K.still(m);}}
       if (fills.length && K.facadeFills) {const m = K.facadeFills(fills);if (m) {m.removeFromParent();group.add(m);}}
       yield 'meshes';
       // Trees (tree-models.js, issue #229): impostors near and far; the full models round the camera come from the tile's tree
@@ -8389,6 +8450,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const ground = data.ground, theta = data.geo.theta, cT = Math.cos(theta), sT = Math.sin(theta);
     const geoFrame = parent => {const g = new T.Group();g.rotation.y = theta;g.position.set(data.geo.x, 0, data.geo.z);parent.add(g);return g;};
     const geoNear = geoFrame(near), geoFar = geoFrame(far);
+    // Memory (issue #242): still meshes nobody reads again drop the page's copy of their numbers once on the graphics card.
+    const still = m => (m && lib && lib.freeAfterUpload ? lib.freeAfterUpload(m) : m);
     const toWorld = (x, s) => ({x: x * cT + s * sT + data.geo.x, z: -x * sT + s * cT + data.geo.z});
     const toLocal = (x, z) => {const dx = x - data.geo.x, dz = z - data.geo.z;return {x: dx * cT - dz * sT, s: dx * sT + dz * cT};};
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
@@ -8433,7 +8496,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const passTopOf = (b, top) => {let f = -Infinity;for (const P of b.passages) f = Math.max(f, BP.height(P, yLocal).floor);return Math.min(f + BP.CLEAR, top - 1);};
     // The road bridges' decks, floors and solids (road-bridges.js); heightWorld stays the ground (under the decks).
     const bridges = W.RoadBridges && streets.decks.length ? W.RoadBridges.create({T, streets, ground, toWorld, toLocal}) : null;
-    if (bridges) for (const m of bridges.meshes) geoNear.add(m);
+    if (bridges) for (const m of bridges.meshes) geoNear.add(still(m));
     // A building's walls reach 0.6 m below the lowest real ground at its corners, and another STREET_DROP further (out of sight
     // under the ground), because a street eased below the real ground may lower the ground at a facade by up to ~1.6 m.
     const STREET_DROP = 1.6, lowestAlong = ring => {let m = Infinity;for (const p of ring) m = Math.min(m, naturalLocal(p[0], p[1]));return m - STREET_DROP;};
@@ -8443,7 +8506,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       for (let k = 0; k < n; k++) {t.pos[k * 3 + 1] += ground;const q = uvOf(t.pos[k * 3], t.pos[k * 3 + 2]);uv[k * 2] = q[0];uv[k * 2 + 1] = q[1];}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(t.pos, 3));g.setAttribute('normal', new T.BufferAttribute(t.nor, 3));
       g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setAttribute('aStreet', new T.BufferAttribute(t.street, 4));g.setIndex(new T.BufferAttribute(t.index, 1));g.computeBoundingSphere();
-      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;return m;
+      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;return still(m);
     }
     // Ground tiles are cut from the street surface when the camera first comes near (update(): the ones within 60 m at once, then
     // the nearest missing one within GROUND_REACH, one a frame), not all at the start. buildGround(x, s, r) forces them.
@@ -8488,7 +8551,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setIndex(index);g.computeVertexNormals();
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});if (detail) city.ground(mat);else mat.userData.farGround = true;// (far: streets dark in the snow, issue #228)
-      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);return {mesh: m, tex};
+      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);
+      still(m);// (game-kayak.js sinks its corners under the river at the start, before the first upload)
+      return {mesh: m, tex};
     }
 
     // ---------- Map painting (offline ground texture) and surface classes ----------
@@ -8742,7 +8807,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (!b.pos.length) return null;
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));
       g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));if (b.col.length) g.setAttribute('color', new T.Float32BufferAttribute(b.col, 3));
-      if (b.cell && b.cell.length) {g.setAttribute('aCell', new T.Float32BufferAttribute(b.cell, 3));g.setAttribute('aTint', new T.Float32BufferAttribute(b.tint, 3));}g.setIndex(b.index);g.computeBoundingSphere();return g;
+      if (b.cell && b.cell.length) {g.setAttribute('aCell', new T.Float32BufferAttribute(b.cell, 3));g.setAttribute('aTint', new T.Float32BufferAttribute(b.tint, 3));}g.setIndex(b.index);g.computeBoundingSphere();
+      // The lists go now (issue #242): the district patches' builders stayed reachable from closures made in the same scope
+      // (the ground tiles' build functions), about 300 MB of plain number arrays kept for nothing. A builder is used once.
+      b.pos = b.nor = b.uv = b.col = b.cell = b.tint = b.index = null;
+      return g;
     }
     function quad(b, a, c, y0, y1, u0, u1, v0, v1, color) {
       const dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len, base = b.pos.length / 3;
@@ -8899,8 +8968,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     const facadeMat = lib.facade(), plinthMat = lib.plinth(), roofMat = lib.roof();roofMat.side = T.DoubleSide;
     const add = (parent, geometry, material, shadows = true) => {if (!geometry) return null;const m = new T.Mesh(geometry, material);m.castShadow = m.receiveShadow = shadows;parent.add(m);return m;};
     // Near buildings stay in 270 m tiles (not merged together) so the camera and the sun's shadow pass skip tiles out of view.
-    for (const set of nearCells.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (tile)';m.userData.noMerge = true;}}
-    {const m = add(geoFar, finish(farSet), farMat, false);if (m) m.name = 'Buildings (far)';}
+    for (const set of nearCells.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (tile)';m.userData.noMerge = true;still(m);}}
+    {const m = add(geoFar, finish(farSet), farMat, false);if (m) {m.name = 'Buildings (far)';still(m);}}
+    nearCells.clear();
     const ownGroup = new T.Group();ownGroup.name = 'Haarklous plass 17 (own building)';near.add(ownGroup);
     add(ownGroup, finish(ownSet.facade), facadeMat);add(ownGroup, finish(ownSet.plinth), plinthMat);add(ownGroup, finish(ownSet.roof), roofMat);
 
@@ -9192,7 +9262,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (!index.length) return null;
       if (near) return streetMesh({pos: new Float32Array(pos), nor: new Float32Array(nor), street: new Float32Array(street), index: pos.length / 3 > 65535 ? new Uint32Array(index) : new Uint16Array(index)}, material, name, (x, s) => [(x - d.x0) / (d.x1 - d.x0), 1 - (s - d.s0) / (d.s1 - d.s0)]);
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(index);g.computeBoundingSphere();
-      const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return m;
+      const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return still(m);
     }
     const patchMats = {water: new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})};// always in front of the sea-level ground under it
     patchMats.water.userData.noSnow = true;// (issue #191: water takes no snow)
@@ -9247,8 +9317,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         cityWalls(set, ring, look, bottom, g0, top, tint, seed, cut);cityRoof(set, ring, b.hip, top, look, seed);
         farBuilding(f, ring, b.style === 'house' ? b.hip : null, look, bottom, top, tint, cut);// villas keep their roofs far away (seen from Grefsenkollen, issue #189)
       });
-      for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;}}
-      for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) m.name = 'Buildings (district far)';}
+      for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;still(m);}}
+      for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) {m.name = 'Buildings (district far)';still(m);}}
+      nearTiles.clear();farTiles.clear();
       // Trees: impostors in the near pass (400 m tiles), in the far pass 800 m tiles shown only within FAR_TREE_REACH of the camera.
       const mix = /grefsen|holmenkoll|kjels|nordberg|tåsen|taasen|vinderen|slemdal|sogn|villa/i.test(d.name || '') ? 'villa' : 'city';
       const recs = d.trees.map(t => treeRec(t, mix)), farTreeTiles = new Map();
@@ -9280,7 +9351,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (W.NwView && W.NW_VIEW && FL) nwView = W.NwView.create({T, d: W.NwView.decode(W.NW_VIEW), paintSteps: paintPatchSteps, groundY: apronY, landU: nwU, parent: geoFar});
       westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
-        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
+        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, still, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
         plantTrees: (near, far, list, yAt, chunk) => plantTrees(near, far, list.map(t => treeRec(t, 'city', yAt)), chunk, 'Trees (west)'), treeField,
         waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
@@ -9475,7 +9546,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const mat = fenceMat;
       let pos = [], nor = [], uv = [], idx = [];
       const flush = () => {
-        if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(m);}
+        if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(still(m));}
         pos = [];nor = [];uv = [];idx = [];
       };
       // A beam from p to q (local x, y, s) with a w × h cross-section; `side` is the horizontal direction across it.
@@ -9968,7 +10039,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
  * Steady sound (issue #150): one context with a large output buffer ('playback'), one master limiter, at most MAX_VOICES
  * one-shot sounds at once (the oldest gives way), engines glide (smoother when the frame rate is low) and only write a value
  * that changed, nothing non-finite reaches an AudioParam, and the sound starts again by itself after the browser or a
- * device change paused it.
+ * device change paused it (issue #244: a device change no longer stops and starts the output).
  */
 (function (root, factory) {
   root.GameAudio = factory();
@@ -10005,20 +10076,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       try {const r = ctx.resume();if (r && r.catch) r.catch(() => {});} catch {}
     }
     function resume() {if (!init()) return;wake();}
-    // A sound device came or went (a PS4 controller on USB has its own speaker; a Bluetooth headset changes to its
-    // hands-free mode when a microphone opens): stop and start the output, so it opens again on the device Windows uses now.
+    // The output device failed ('error', newer browsers): stop and start the output, so it opens again on the device Windows
+    // uses now. (A device that only came or went is not a reason: the browser moves the sound to the new default device by
+    // itself, and stopping the output for it made a cut of 0.1-0.5 s at every 'devicechange', issue #244.)
     function restart() {
       if (!ctx || ctx.state !== 'running' || restarting) return;restarting = true;
-      ctx.suspend().then(() => ctx.resume()).catch(() => {}).then(() => {restarting = false;if (ctx.state !== 'running') wake(true);});
+      // A device that is gone can leave suspend() or resume() unanswered: after 3 s wake() may try again (it used to wait for ever).
+      const done = () => {if (!restarting) return;restarting = false;if (ctx.state !== 'running') wake(true);};setTimeout(done, 3000);
+      ctx.suspend().then(() => ctx.resume()).catch(() => {}).then(done);
     }
     function watch() {
       ctx.onstatechange = () => {if (ctx.state !== 'running') wake(true);};
-      if (ctx.addEventListener) ctx.addEventListener('error', restart);// the output device failed (newer browsers)
+      if (ctx.addEventListener) ctx.addEventListener('error', restart);
       document.addEventListener('visibilitychange', () => {if (!document.hidden) wake(true);});
       for (const e of ['focus', 'pageshow', 'gamepadconnected']) window.addEventListener(e, () => wake(true));
       for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
+      // A resume the browser turned down is tried again every second (before, only a click, key or focus tried again).
+      setInterval(() => {if (!document.hidden) wake();}, 1000);
       const md = navigator.mediaDevices;
-      if (md && md.addEventListener) md.addEventListener('devicechange', () => {clearTimeout(devTimer);devTimer = setTimeout(() => {restart();if (api.ondevicechange) try {api.ondevicechange();} catch {}}, 1200);});
+      if (md && md.addEventListener) md.addEventListener('devicechange', () => {clearTimeout(devTimer);devTimer = setTimeout(() => {wake(true);if (api.ondevicechange) try {api.ondevicechange();} catch {}}, 1200);});
     }
     const now = () => ctx.currentTime;
     function noise(loop = true) {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.loop = loop;s.loopStart = Math.random();return s;}
@@ -10030,7 +10106,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (!Number.isFinite(v)) return;const last = param._to;
       if (last !== undefined && Math.abs(v - last) <= 1e-4 + Math.abs(last) * 2e-3) return;
       param._to = v;param.setTargetAtTime(v, t, tau);
+      const b = param._bed;if (b) {if (v > 1e-6) {b.zeroT = -1;if (!b.on) {b.on = true;b.node.connect(dry);}} else if (b.zeroT < 0) b.zeroT = t;}
     }
+    // Sounds that glide all the time (engines, beds, the ambience) work out their values once per 128 samples ('k-rate')
+    // instead of for every sample: a filter whose cutoff glides worked out its coefficients 48,000 times a second, an
+    // oscillator whose pitch glides left its fast path. At 20 fps a glide is never shorter than a frame (0.05-0.3 s), so these
+    // were gliding nearly all the time (issue #244). Steps of 2.7 ms are not heard. Not for audio-rate modulation (am.gain).
+    function kr(...ps) {for (const p of ps) try {p.automationRate = 'k-rate';} catch {}}
+    // Beds: sounds that loop for ever (room tone, rain, a fire, the river, the jump plane's door, skis, a siren). A bed whose
+    // level has been 0 for 3 s is taken off the output, so the sound card's thread does no work for it while it is silent;
+    // it is put back the moment its level rises (issue #244: less work on that thread when the PC is busy).
+    const beds = [];
+    function bed(g, node = g) {kr(g.gain);const b = {node, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
+    function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(dry);} catch {}}}
     // One-shot sounds are voices with their own gain. When more than MAX_VOICES play at once, the oldest fades out in
     // 30 ms and its sources stop (a storm of paintballs or footsteps cannot overload the sound).
     const MAX_VOICES = 40, voices = [];
@@ -10061,10 +10149,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function startAmbience() {
       const wind = noise(), windF = ctx.createBiquadFilter(), windG = ctx.createGain();windF.type = 'lowpass';windF.frequency.value = 420;windG.gain.value = 0;wind.connect(windF).connect(windG);out(windG);wind.start();
       const traffic = noise(), trafF = ctx.createBiquadFilter(), trafG = ctx.createGain();trafF.type = 'lowpass';trafF.frequency.value = 260;trafG.gain.value = 0;traffic.connect(trafF).connect(trafG);out(trafG);traffic.start();
-      const room = noise(), roomF = ctx.createBiquadFilter(), roomG = ctx.createGain();roomF.type = 'lowpass';roomF.frequency.value = 140;roomG.gain.value = 0;room.connect(roomF).connect(roomG);out(roomG);room.start();
-      const hum = ctx.createOscillator(), humG = ctx.createGain();hum.frequency.value = 100;hum.type = 'sine';humG.gain.value = 0;hum.connect(humG);out(humG);hum.start();
+      const room = noise(), roomF = ctx.createBiquadFilter(), roomG = ctx.createGain();roomF.type = 'lowpass';roomF.frequency.value = 140;roomG.gain.value = 0;room.connect(roomF).connect(roomG);out(bed(roomG));room.start();
+      const hum = ctx.createOscillator(), humG = ctx.createGain();hum.frequency.value = 100;hum.type = 'sine';humG.gain.value = 0;hum.connect(humG);out(bed(humG));hum.start();
       // Rain (real weather, issue #23): a soft hiss, louder in heavier rain, muffled indoors.
-      const rain = noise(), rainF = ctx.createBiquadFilter(), rainG = ctx.createGain();rainF.type = 'bandpass';rainF.frequency.value = 2600;rainF.Q.value = .5;rainG.gain.value = 0;rain.connect(rainF).connect(rainG);out(rainG);rain.start();
+      const rain = noise(), rainF = ctx.createBiquadFilter(), rainG = ctx.createGain();rainF.type = 'bandpass';rainF.frequency.value = 2600;rainF.Q.value = .5;rainG.gain.value = 0;rain.connect(rainF).connect(rainG);out(bed(rainG));rain.start();
+      kr(windG.gain, windF.frequency, trafG.gain, rainF.frequency, reverbSend.gain);
       amb = {windG, windF, trafG, roomG, humG, rainG, rainF, state: {indoor: 0, green: .5, traffic: 0, height: 0, stair: false, kitchen: false, rain: 0, windSpeed: 4}, birdTimer: 0, carTimer: 3, last: now()};
       setInterval(tickAmbience, 120);// a timer, not the frame loop: the ambience goes on at any frame rate
     }
@@ -10079,7 +10168,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       amb.windF.frequency.setTargetAtTime(300 + 260 * (.5 + .5 * Math.sin(t * .23)) + 200 * Math.sin(t * .071), t, .8);
       const tr = Math.max(0, 1 - s.traffic / 70);set(amb.trafG.gain, (.012 + .05 * tr * tr) * (outdoors + .25 * s.indoor));
       set(amb.roomG.gain, .03 * s.indoor);set(amb.humG.gain, s.kitchen ? .006 : 0);
-      glide(reverbSend.gain, s.stair ? .6 : s.indoor * .12, t, .3);
+      glide(reverbSend.gain, s.stair ? .6 : s.indoor * .12, t, .3);tendBeds(t);
       // Birds: more frequent near trees and in the park, rare indoors.
       amb.birdTimer -= dt;
       // Indoors only an occasional faint, muffled call through the windows.
@@ -10108,7 +10197,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     let fireNode = null;const fireState = {level: 0, gain: 0};
     function fire(level, gain) {
       if (!ctx || ctx.state !== 'running') return;
-      if (!fireNode) {const n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain();lp.type = 'lowpass';lp.frequency.value = 500;g.gain.value = 0;n.connect(lp).connect(g);out(g);n.start();fireNode = {g, lp};}
+      if (!fireNode) {const n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain();lp.type = 'lowpass';lp.frequency.value = 500;g.gain.value = 0;n.connect(lp).connect(g);out(bed(g));n.start();kr(lp.frequency);fireNode = {g, lp};}
       level = fin(level);gain = fin(gain);fireState.level = level;fireState.gain = gain;const t = now();glide(fireNode.g.gain, .05 * gain * Math.min(1.4, level / 3), t, .3);glide(fireNode.lp.frequency, 320 + level * 110, t, .3);
     }
     function crackle(gain) {
@@ -10126,7 +10215,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     let waterNode = null;
     function water(level) {
       if (!ctx || ctx.state !== 'running') return;
-      if (!waterNode) {const n = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'highpass';bp.frequency.value = 300;lp.type = 'lowpass';lp.frequency.value = 1200;g.gain.value = 0;n.connect(bp).connect(lp).connect(g);out(g);n.start();waterNode = {g, lp};}
+      if (!waterNode) {const n = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'highpass';bp.frequency.value = 300;lp.type = 'lowpass';lp.frequency.value = 1200;g.gain.value = 0;n.connect(bp).connect(lp).connect(g);out(bed(g));n.start();kr(lp.frequency);waterNode = {g, lp};}
       level = fin(level);const t = now();glide(waterNode.g.gain, .07 * level, t, .3);glide(waterNode.lp.frequency, 900 + level * 2600, t, .3);
     }
 
@@ -10135,7 +10224,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function rush(level) {
       if (!ctx || ctx.state !== 'running') return;
       level = Math.max(0, Math.min(1, fin(level)));
-      if (!rushNode) {if (!(level > 0)) return;const n = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'highpass';bp.frequency.value = 90;lp.type = 'lowpass';lp.frequency.value = 700;g.gain.value = 0;n.connect(bp).connect(lp).connect(g);out(g);n.start();rushNode = {g, lp};}
+      if (!rushNode) {if (!(level > 0)) return;const n = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'highpass';bp.frequency.value = 90;lp.type = 'lowpass';lp.frequency.value = 700;g.gain.value = 0;n.connect(bp).connect(lp).connect(g);out(bed(g));n.start();kr(lp.frequency);rushNode = {g, lp};}
       const t = now(), gust = .85 + .15 * Math.sin(t * 1.7) * Math.sin(t * .63);glide(rushNode.g.gain, .16 * level * gust, t, .25);glide(rushNode.lp.frequency, 500 + 1500 * level * gust, t, .3);
     }
 
@@ -10144,7 +10233,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function skiHiss(level) {
       if (!ctx || ctx.state !== 'running') return;
       level = Math.max(0, Math.min(1, fin(level)));
-      if (!hissNode) {if (!(level > 0)) return;const n = noise(), hp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), g = ctx.createGain();hp.type = 'highpass';hp.frequency.value = 1800;bp.type = 'bandpass';bp.frequency.value = 4200;bp.Q.value = .6;g.gain.value = 0;n.connect(hp).connect(bp).connect(g);out(g);n.start();hissNode = {g, bp};}
+      if (!hissNode) {if (!(level > 0)) return;const n = noise(), hp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), g = ctx.createGain();hp.type = 'highpass';hp.frequency.value = 1800;bp.type = 'bandpass';bp.frequency.value = 4200;bp.Q.value = .6;g.gain.value = 0;n.connect(hp).connect(bp).connect(g);out(bed(g));n.start();kr(bp.frequency);hissNode = {g, bp};}
       const t = now();glide(hissNode.g.gain, .09 * level, t, .12);glide(hissNode.bp.frequency, 2600 + 3400 * level, t, .2);
     }
 
@@ -10157,7 +10246,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         if (!(level > 0)) return;
         const o = ctx.createOscillator(), o2 = ctx.createOscillator(), m2 = ctx.createGain(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), P = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         o.type = 'sawtooth';o2.type = 'square';m2.gain.value = .3;lp.type = 'lowpass';lp.frequency.value = 2400;g.gain.value = 0;
-        o.connect(lp);o2.connect(m2).connect(lp);lp.connect(g);if (P) {g.connect(P);out(P);} else out(g);o.start();o2.start();sirenNode = {o, o2, lp, g, P};
+        o.connect(lp);o2.connect(m2).connect(lp);lp.connect(g);if (P) {g.connect(P);out(P);bed(g, P);} else out(bed(g));o.start();o2.start();kr(o.frequency, o2.frequency, lp.frequency);if (P) kr(P.pan);sirenNode = {o, o2, lp, g, P};
       }
       const t = now(), l = Math.max(0, Math.min(1, fin(level))), f = Math.floor(t / .6) % 2 ? 622 : 466;
       glide(sirenNode.o.frequency, f, t, .012);glide(sirenNode.o2.frequency, f * 1.004, t, .012);
@@ -10324,7 +10413,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const n = noise(), nf = ctx.createBiquadFilter(), nG = ctx.createGain(), am = ctx.createGain();nf.type = 'bandpass';nf.frequency.value = 900;nf.Q.value = .7;nG.gain.value = .25;n.connect(nf).connect(am).connect(nG).connect(mix);
       const amOsc = ctx.createOscillator();amOsc.type = 'square';const amDepth = ctx.createGain();amDepth.gain.value = .5;amOsc.connect(amDepth).connect(am.gain);am.gain.value = .5;
       mix.connect(shaper).connect(lp).connect(g);out(g);
-      [saw, sq, sub, amOsc].forEach(o => o.start(t));n.start(t);
+      kr(saw.frequency, sq.frequency, sub.frequency, amOsc.frequency, lp.frequency, g.gain);[saw, sq, sub, amOsc].forEach(o => o.start(t));n.start(t);
       let hyd = null;const pace = pacer();
       const api = {
         set(rpm, throttle = 0) {
@@ -10334,7 +10423,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           glide(g.gain, spec.gain * (.35 + .65 * throttle) * (.7 + .3 * rpm / spec.max), tt, q);
         },
         hydraulics(flow) {
-          if (!hyd) {const o = ctx.createOscillator(), hg = ctx.createGain(), hn = noise(), hf = ctx.createBiquadFilter();o.type = 'sawtooth';hf.type = 'bandpass';hf.frequency.value = 1400;hf.Q.value = 2;hg.gain.value = 0;o.connect(hg);hn.connect(hf).connect(hg);out(hg);o.start();hn.start();hyd = {o, hn, hg};}
+          if (!hyd) {const o = ctx.createOscillator(), hg = ctx.createGain(), hn = noise(), hf = ctx.createBiquadFilter();o.type = 'sawtooth';hf.type = 'bandpass';hf.frequency.value = 1400;hf.Q.value = 2;hg.gain.value = 0;o.connect(hg);hn.connect(hf).connect(hg);out(hg);o.start();hn.start();kr(o.frequency, hg.gain);hyd = {o, hn, hg};}
           const tt = now();glide(hyd.o.frequency, 380 + 260 * flow, tt, .05);glide(hyd.hg.gain, .05 * flow, tt, .08);
         },
         // Stop: fade out, then stop every source (the hydraulics' noise too: it used to run on, silent, for ever) and let go.
@@ -10352,7 +10441,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const rumble = noise(), rlp = ctx.createBiquadFilter(), rG = ctx.createGain();rlp.type = 'lowpass';rlp.frequency.value = 110;rG.gain.value = 0;rumble.connect(rlp).connect(rG);out(rG);
       const tur = ctx.createOscillator(), tur2 = ctx.createOscillator(), tG = ctx.createGain();tur.type = 'sine';tur2.type = 'triangle';tG.gain.value = 0;tur.connect(tG);tur2.connect(tG);out(tG);
       const tail = ctx.createOscillator(), tlp = ctx.createBiquadFilter(), tailG = ctx.createGain();tail.type = 'sawtooth';tlp.type = 'lowpass';tlp.frequency.value = 420;tailG.gain.value = 0;tail.connect(tlp).connect(tailG);out(tailG);
-      [lfo, tur, tur2, tail].forEach(o => o.start(t));n.start(t);rumble.start(t);const pace = pacer();
+      kr(lfo.frequency, tail.frequency, tur.frequency, tur2.frequency, slapG.gain, rG.gain, tG.gain, tailG.gain);[lfo, tur, tur2, tail].forEach(o => o.start(t));n.start(t);rumble.start(t);const pace = pacer();
       return {
         set(rpm, load = 0) {
           const tt = now(), k = pace(), a = Math.max(.1, k), b = Math.max(.2, k), blade = 3 * 6.4 * rpm;
@@ -10369,7 +10458,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const t = now(), n = noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), of = ctx.createBiquadFilter(), og = ctx.createGain();
       bp.type = 'bandpass';bp.frequency.value = 1500;bp.Q.value = 7;g.gain.value = 0;n.connect(bp).connect(g);
       o.type = 'sawtooth';o.frequency.value = 780;lfo.frequency.value = 6.5;depth.gain.value = 35;lfo.connect(depth).connect(o.frequency);of.type = 'bandpass';of.frequency.value = 1600;of.Q.value = 2;og.gain.value = .35;o.connect(of).connect(og).connect(g);
-      out(g);n.start(t);o.start(t);lfo.start(t);const pace = pacer();
+      kr(g.gain, bp.frequency, o.frequency);out(g);n.start(t);o.start(t);lfo.start(t);const pace = pacer();
       return {
         set(level, speed = 0) {const tt = now(), k = Math.max(.05, pace()), l = Math.max(0, Math.min(1, fin(level)));glide(g.gain, .085 * l * Math.min(1, .4 + l), tt, k);glide(bp.frequency, 1150 + Math.min(900, fin(speed) * 35), tt, k);glide(o.frequency, 700 + Math.min(300, fin(speed) * 12), tt, k);},
         stop() {const tt = now();glide(g.gain, 0, tt, .08);setTimeout(() => {try {n.stop();o.stop();lfo.stop();} catch {}try {g.disconnect();} catch {}}, 700);}
@@ -10381,7 +10470,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const t = now(), n = noise(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
       lp.type = 'lowpass';lp.frequency.value = 300;lp.Q.value = .8;g.gain.value = 0;am.gain.value = .7;lfo.type = 'square';lfo.frequency.value = 3;depth.gain.value = .25;lfo.connect(depth).connect(am.gain);n.connect(lp).connect(am).connect(g);out(g);
       const s = noise(), hp = ctx.createBiquadFilter(), sg = ctx.createGain();hp.type = 'bandpass';hp.frequency.value = 2200;hp.Q.value = .6;sg.gain.value = 0;s.connect(hp).connect(sg);out(sg);
-      n.start(t);s.start(t);lfo.start(t);const pace = pacer();
+      kr(lp.frequency, g.gain, lfo.frequency, sg.gain);n.start(t);s.start(t);lfo.start(t);const pace = pacer();
       return {
         set(speed, rough = 0, brake = 0) {const tt = now(), k = Math.max(.05, pace()), v = Math.max(0, fin(speed)), r = Math.max(0, Math.min(1, fin(rough)));glide(lp.frequency, 180 + v * 45 + r * 900, tt, k);glide(g.gain, Math.min(.16, v * .018) * (1 + r * 1.4), tt, k);glide(lfo.frequency, 1 + v * 1.6, tt, k);glide(sg.gain, Math.min(1, fin(brake)) * Math.min(1, v / 2) * .07, tt, k);},
         stop() {const tt = now();glide(g.gain, 0, tt, .1);glide(sg.gain, 0, tt, .1);setTimeout(() => {try {n.stop();s.stop();lfo.stop();} catch {}try {g.disconnect();sg.disconnect();} catch {}}, 700);}
@@ -10392,7 +10481,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function eMotor() {
       const t = now(), o = ctx.createOscillator(), o2 = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();o.type = 'triangle';o2.type = 'sine';bp.type = 'bandpass';bp.frequency.value = 900;bp.Q.value = 1.2;g.gain.value = 0;
       o.connect(bp);o2.connect(bp);bp.connect(g);out(g);o.start(t);o2.start(t);
-      const hiss = noise(), hf = ctx.createBiquadFilter(), hG = ctx.createGain();hf.type = 'highpass';hf.frequency.value = 2500;hG.gain.value = 0;hiss.connect(hf).connect(hG);out(hG);hiss.start(t);
+      const hiss = noise(), hf = ctx.createBiquadFilter(), hG = ctx.createGain();hf.type = 'highpass';hf.frequency.value = 2500;hG.gain.value = 0;hiss.connect(hf).connect(hG);out(hG);hiss.start(t);kr(o.frequency, o2.frequency, bp.frequency, g.gain, hG.gain);
       const pace = pacer();
       return {
         set(level, power = 0) {const tt = now(), k = pace(), l = Math.max(0, Math.min(1.4, level));glide(o.frequency, 180 + 900 * l, tt, Math.max(.05, k));glide(o2.frequency, 360 + 1800 * l, tt, Math.max(.05, k));glide(bp.frequency, 500 + 1400 * l, tt, Math.max(.08, k));glide(g.gain, (.004 + .03 * power) * Math.min(1, l * 3 + .2), tt, Math.max(.06, k));glide(hG.gain, .012 * Math.min(1, l), tt, Math.max(.1, k));},
@@ -10402,7 +10491,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     function droneMotors() {
       const t = now(), bp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'bandpass';bp.frequency.value = 1400;bp.Q.value = .5;g.gain.value = 0;bp.connect(g);out(g);
       const motors = [1, 1.013, .987, 1.021].map(k => {const o = ctx.createOscillator();o.type = 'sawtooth';o.connect(bp);o.start(t);return {o, k};});
-      const wash = noise(), wf = ctx.createBiquadFilter(), wG = ctx.createGain();wf.type = 'bandpass';wf.frequency.value = 2600;wf.Q.value = .6;wG.gain.value = 0;wash.connect(wf).connect(wG);out(wG);wash.start(t);
+      const wash = noise(), wf = ctx.createBiquadFilter(), wG = ctx.createGain();wf.type = 'bandpass';wf.frequency.value = 2600;wf.Q.value = .6;wG.gain.value = 0;wash.connect(wf).connect(wG);out(wG);wash.start(t);kr(g.gain, wG.gain, ...motors.map(m => m.o.frequency));
       const pace = pacer();
       return {
         set(thrust, level = 1) {const tt = now(), k = pace(), f = Math.max(.04, k), q = Math.max(.05, k);for (let i = 0; i < motors.length; i++) glide(motors[i].o.frequency, (150 + 560 * thrust) * motors[i].k, tt, f);glide(g.gain, (.02 + .07 * thrust) * level, tt, q);glide(wG.gain, .05 * thrust * level, tt, q);},
@@ -10421,7 +10510,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   return {create};
 });
 </script><script>/* Procedural soundtrack (Web Audio API, no sound files). Every track is composed here as notes and synthesised live,
- * scheduled bar by bar a little ahead of time, and loops seamlessly.
+ * scheduled bar by bar 8 s ahead on the audio clock (see `due`), and loops seamlessly.
  *   main      "Torshov Evening" – calm lo-fi / ambient (electric piano, pad, soft bass, brushed drums, bells), D major,
  *                                  72 bpm, 45 bars = exactly 150 s (2.5 minutes)
  *   discgolf  "Fairway Breeze"  – breezy acoustic guitar picking, shaker, claps, whistled tune, G major, 96 bpm, 32 bars = 80 s
@@ -10451,9 +10540,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
   function makeKit(ctx) {
     const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;o.frequency.setValueAtTime(f, t);return o;};
+    // Pitches and filter cutoffs are worked out once per 128 samples ('k-rate'), not for every sample: the same sound for much
+    // less work on the sound card's thread (issue #244). Not the electric piano's carrier: its frequency is modulated at audio rate.
+    const kr = p => {try {p.automationRate = 'k-rate';} catch {}};
+    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;kr(o.frequency);o.frequency.setValueAtTime(f, t);return o;};
     const gain = v => {const g = ctx.createGain();g.gain.value = v;return g;};
-    const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
+    const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();kr(b.frequency);kr(b.Q);kr(b.gain);b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
     const noise = (t, dur) => {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.start(t, Math.random() * 1.5);s.stop(t + dur);return s;};
     // Every voice goes to the track's dry bus and, scaled, to its reverb bus.
     function send(node, bus, wet) {node.connect(bus.dry);if (wet) {const g = gain(wet);node.connect(g);g.connect(bus.wet);}}
@@ -10463,7 +10555,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       // Rhodes-like electric piano: two-operator FM with a decaying index plus a short tine.
       epiano(bus, t, m, dur, vel = .5) {
         const f = mtof(m), car = osc('sine', f, t), mod = osc('sine', f, t), mg = gain(0), amp = gain(0), tine = osc('sine', f * 4.02, t), tg = gain(0);
-        mg.gain.setValueAtTime(f * (.3 + 1.4 * vel), t);mg.gain.setTargetAtTime(f * .12, t, .35);mod.connect(mg).connect(car.frequency);
+        try {car.frequency.automationRate = 'a-rate';} catch {}mg.gain.setValueAtTime(f * (.3 + 1.4 * vel), t);mg.gain.setTargetAtTime(f * .12, t, .35);mod.connect(mg).connect(car.frequency);
         tg.gain.setValueAtTime(.16 * vel, t);tg.gain.setTargetAtTime(0, t, .05);tine.connect(tg).connect(amp);car.connect(amp);
         const p = amp.gain, pk = .1 * vel;p.setValueAtTime(0, t);p.linearRampToValueAtTime(pk, t + .005);p.setTargetAtTime(pk * .35, t + .005, .5);p.setTargetAtTime(0, t + dur, .12);
         send(amp, bus, .35);const end = t + dur + .9;[car, mod, tine].forEach(o => {o.start(t);o.stop(end);});
@@ -10841,11 +10933,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     return {master, reverb};
   }
 
+  // ---------- The music's clock (issue #244) ----------
+  // Bars are put on the audio clock (ctx.currentTime, which the sound card keeps) AHEAD seconds before they sound, by a timer.
+  // The page can stand still for a long moment (a big memory clean-up, a map piece being built, a very slow frame: up to
+  // 6 s measured); the sound card plays on what is already on the clock, so a stand-still shorter than AHEAD is not heard.
+  // It used to be 1.2 s, so every longer stand-still made a hole. After a still longer one the music goes on at once, never with a burst of late notes.
+  // s = {nextT, bar} (changed in place); keepGrid: skip the missed bars and stay on the bar lines (the record: in step with
+  // the lobby). -> {list: [[bar, t], ...] to render, lost: seconds of music that were not played (0 = no hole)}
+  const AHEAD = 8;
+  function due(s, now, barLen, bars, ahead = AHEAD, keepGrid = false) {
+    let lost = 0;
+    if (s.nextT < now) {
+      if (keepGrid) {const n = Math.ceil((now - s.nextT) / barLen);s.nextT += n * barLen;s.bar = (s.bar + n) % bars;lost = n * barLen;}
+      else {lost = now + .05 - s.nextT;s.nextT = now + .05;}
+    }
+    const list = [];
+    while (s.nextT < now + ahead) {list.push([s.bar, s.nextT]);s.nextT += barLen;s.bar = (s.bar + 1) % bars;}
+    return {list, lost};
+  }
+
   function create() {
     let ctx = null, kit = null, out = null, current = null, volume = .5, duckK = 1;
     const loadVolume = () => {try {const v = localStorage.getItem('haarklous-music-volume-v1');if (v !== null && v !== '') volume = Math.max(0, Math.min(1, +v));} catch {}};
     loadVolume();
     const lanes = {};
+    // Test handle: bars scheduled, times the look-ahead ran out (the music had a hole), seconds of music lost that way.
+    const stats = {bars: 0, skips: 0, lostS: 0};
     const level = () => volume * .8 * duckK;
     // The record player (issue #116): its own lane into `recOut` (not the soundtrack's master), which the game routes through
     // the room (volume by distance, pan, walls); a small room reverb of its own.
@@ -10855,7 +10968,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       if (ctx || !c) return;ctx = c;kit = makeKit(ctx);out = chain(ctx, level(), dest || ctx.destination);
       recOut = ctx.createGain();recVerb = ctx.createConvolver();
       {const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);for (let ch = 0; ch < 2; ch++) {const d = ir.getChannelData(ch);for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * (i < 300 ? i / 300 : 1);}recVerb.buffer = ir;const wet = ctx.createGain();wet.gain.value = .35;recVerb.connect(wet).connect(recOut);}
-      setInterval(tick, 60);const want = current;current = undefined;play(want);
+      // The timer only tops up what is on the audio clock; coming back to the tab or the sound starting again tops up at once.
+      setInterval(tick, 100);ctx.addEventListener('statechange', tick);
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {if (!document.hidden) tick();});
+      const want = current;current = undefined;play(want);
     }
     // Put a record on: `pos` = seconds into it (it loops); a negative pos = seconds until the music starts, with the needle's
     // thump and crackle from `needle` seconds before that. The music starts on a bar line, so every player is in step.
@@ -10867,7 +10983,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       let bar = 0, startT = now - pos;
       if (pos >= 0) {const p = pos % len;bar = Math.ceil(p / barLen - 1e-6);startT = now + bar * barLen - p;bar %= def.bars;}
       else {const rnd = mulberry32(7), from = Math.max(now, startT - needle);if (startT - needle >= now - .05) kit.kick(bus, from + .02, .18);for (let t = from; t < startT; t += .5) kit.crackle(bus, t, .5, rnd, 1.6);}
-      rec = {name, def, bus, bar, nextT: startT, barLen};return true;
+      rec = {name, def, bus, bar, nextT: startT, barLen};tick();return true;
     }
     function recordStop(fadeS = .35) {
       if (!rec || !ctx) {rec = null;return;}
@@ -10878,32 +10994,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     // The soundtrack steps back (0..1) while a record or the TV is heard.
     function duck(k) {k = Math.max(0, Math.min(1, k));if (Math.abs(k - duckK) < .01) return;duckK = k;if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .4);}
     function lane(name) {
-      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;dry.connect(out.master);wet.connect(out.reverb);lanes[name] = {name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0};}
+      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;lanes[name] = {name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0, on: false};}
       return lanes[name];
     }
+    // A lane that has faded out is taken off the output, so the bars it had already put on the clock cost nothing.
+    function wire(L, on) {if (L.on === on) return;L.on = on;try {if (on) {L.bus.dry.connect(out.master);L.bus.wet.connect(out.reverb);} else {L.bus.dry.disconnect();L.bus.wet.disconnect();}} catch {}}
     function fade(L, to, dur) {const now = ctx.currentTime;for (const g of [L.bus.dry.gain, L.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(to, now + dur);}}
-    // Crossfade to a track (null = silence). A track that comes back continues where it left off.
+    // Crossfade to a track (null = silence). A track that comes back continues where it left off (after the bars it had
+    // already put on the clock, so two bars never play over each other).
     function play(name) {
       if (name !== null && !TRACKS[name]) name = null;
       if (name === current) return;current = name;if (!ctx) return;
       for (const L of Object.values(lanes)) if (L.name !== name && L.active && !L.until) {fade(L, 0, 2.5);L.until = ctx.currentTime + 2.6;}
-      if (name) {const L = lane(name);if (!L.active) {L.active = true;L.nextT = ctx.currentTime + .12;}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
+      if (name) {const L = lane(name);wire(L, true);if (!L.active) {L.active = true;L.nextT = Math.max(L.nextT, ctx.currentTime + .12);}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
+      tick();
     }
     function tick() {
       if (!ctx || ctx.state !== 'running') return;
       const now = ctx.currentTime;
       for (const L of Object.values(lanes)) {
         if (!L.active) continue;
-        if (L.until && now > L.until) {L.active = false;L.until = 0;continue;}
-        const beat = 60 / L.def.bpm, barLen = beat * L.def.beats;
-        if (L.nextT < now) L.nextT = now + .05;
-        while (L.nextT < now + 1.2) {L.def.render(kit, L.bus, L.bar, L.nextT, beat, barSeed(L.name, L.bar));L.nextT += barLen;L.bar = (L.bar + 1) % L.def.bars;}
+        if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);continue;}
+        const beat = 60 / L.def.bpm, d = due(L, now, beat * L.def.beats, L.def.bars);
+        if (d.lost > 0) {stats.skips++;stats.lostS += d.lost;}
+        for (const [bar, t] of d.list) {stats.bars++;L.def.render(kit, L.bus, bar, t, beat, barSeed(L.name, bar));}
       }
-      // The record keeps its own clock: bars missed while the tab slept are skipped, not squeezed in.
-      if (rec) {
-        while (rec.nextT < now) {rec.nextT += rec.barLen;rec.bar = (rec.bar + 1) % rec.def.bars;}
-        while (rec.nextT < now + 1.2) {rec.def.render(kit, rec.bus, rec.bar, rec.nextT, 60 / rec.def.bpm, barSeed(rec.name, rec.bar));rec.nextT += rec.barLen;rec.bar = (rec.bar + 1) % rec.def.bars;}
-      }
+      // The record keeps its own clock (in step with the lobby): bars missed while the page stood still are skipped, not squeezed in.
+      if (rec) {const beat = 60 / rec.def.bpm, d = due(rec, now, rec.barLen, rec.def.bars, AHEAD, true);for (const [bar, t] of d.list) rec.def.render(kit, rec.bus, bar, t, beat, barSeed(rec.name, bar));}
     }
     function setVolume(v) {
       volume = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;try {localStorage.setItem('haarklous-music-volume-v1', String(volume));} catch {}
@@ -10913,7 +11030,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);});
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
     return {attach, play, setVolume, position, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
-      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}};
+      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats};
   }
 
   // Renders a track without the game (tests / previews): every bar is scheduled up front on an offline context.
@@ -10925,7 +11042,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     for (let t = .05, bar = startBar % def.bars; t < seconds; t += barLen, bar = (bar + 1) % def.bars) def.render(kit, bus, bar, t, beat, barSeed(name, bar));
     return c.startRendering();
   }
-  return {create, tracks: info, records: RECORDS, renderOffline};
+  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD};
 });
 </script><script>/* Car drifting (issue #196): an arcade slide model on top of the cars' old kinematic steering, and its smoke, skid marks,
  * score and controller rumble.
@@ -17023,6 +17140,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
 
   function create({T, lib, world, audio, avatars, root: hudRoot, data, now = () => performance.now() / 1000, hooks = {}}) {
     const group = new T.Group();group.name = 'Minigolf';
+    const still = m => (lib && lib.freeAfterUpload ? lib.freeAfterUpload(m) : m);// (the courses are still: issue #242)
     const floors = [], obstacles = [], hitboxes = [], courses = [], dynamic = [];
     const H = (x, z) => world.heightWorld(x, z);
     if (typeof document !== 'undefined' && !document.getElementById('golfStyle')) {const s = document.createElement('style');s.id = 'golfStyle';s.textContent = STYLE;document.head.append(s);}
@@ -17163,7 +17281,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
       felt: {plinth: 0x4a3322, rail: 0x8a5a33, block: 0xc77b2d, mill: 0xf3efe2, pyramid: 0x3d6b8f, loop: 0x7a3f9a, post: 0x4a3322, railH: .09}
     };
     function finishCourse(C, G, Gm, Gd, Gg, Gn) {
-      for (const [b, m] of [[G, vc], [Gm, vcMetal], [Gd, decal], [Gg, glow], [Gw, water], [Gn, numMat]]) {const mesh = b.mesh(m, `Minigolf ${C.data.short}`);if (mesh) {if (b === Gd || b === Gg || b === Gw || b === Gn) mesh.castShadow = false;C.group.add(mesh);}}
+      for (const [b, m] of [[G, vc], [Gm, vcMetal], [Gd, decal], [Gg, glow], [Gw, water], [Gn, numMat]]) {const mesh = b.mesh(m, `Minigolf ${C.data.short}`);if (mesh) {if (b === Gd || b === Gg || b === Gw || b === Gn) mesh.castShadow = false;C.group.add(still(mesh));}}
     }
     function lanesFor(C, list, frame) {
       const G = geoBuilder(T), Gm = geoBuilder(T), Gd = geoBuilder(T), Gg = geoBuilder(T, 1), Gn = geoBuilder(T, 1);Gw = geoBuilder(T);
@@ -17243,7 +17361,7 @@ window.MUSELUNDEN={"name":"Muselunden DiscGolfPark","layout":"Muselunden 12 hull
         C.ticketAt = {x: p.x + dx * .7, z: p.z + dz * .7, y};
         const hb = new T.Mesh(new T.BoxGeometry(1.3, 1.6, 1.0), new T.MeshBasicMaterial({visible: false}));hb.position.set(p.x - G0.x, y + .9 - G0.y, p.z - G0.z);hb.userData = {golfTicket: C, noMerge: true};C.group.add(hb);hitboxes.push(hb);
       }
-      for (const [b, m] of [[G, vc], [Gm, vcMetal]]) {const mesh = b.mesh(m, `Minigolf ${d.short} park`);if (mesh) C.group.add(mesh);}
+      for (const [b, m] of [[G, vc], [Gm, vcMetal]]) {const mesh = b.mesh(m, `Minigolf ${d.short} park`);if (mesh) C.group.add(still(mesh));}
     }
 
     // ---------- Oslo Camping: the bar in Fredshuset, Møllergata 12 ----------
@@ -20172,8 +20290,17 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
       const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
       b = {mesh: m, g, offs, bounds: true};blocks.set(key, b);return b;
     }
+    // After the first upload the page's copy of a block goes (lib.freeAfterUpload, issue #242 memory); a dug tile then makes
+    // the block's arrays again and fills all its tiles (the whole block is sent once more, and kept from then on).
     function buildTile(ti, tj) {
-      const F = field, blk = blockOf(ti, tj), tile = blk.offs.get(tj * F.tilesX + ti), {i0, j0, i1, j1, cw} = tile, base = tile.off;
+      const blk = blockOf(ti, tj);
+      if (!blk.g.attributes.position.array.length) {
+        for (const a of Object.values(blk.g.attributes)) a.array = new Float32Array(a.count * a.itemSize);
+        for (const t of blk.offs.values()) fillTile(blk, t);
+      } else fillTile(blk, blk.offs.get(tj * field.tilesX + ti));
+    }
+    function fillTile(blk, tile) {
+      const F = field, {i0, j0, i1, j1, cw} = tile, base = tile.off;
       const A = blk.g.attributes, P = A.position.array, N = A.normal.array, C = A.color.array, U = A.uv.array, H = F.H;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const k = j * F.nx + i, o = base + (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
@@ -20191,7 +20318,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     const soilBounds = () => {for (const b of blocks.values()) if (b.bounds) {b.g.computeBoundingSphere();b.g.computeBoundingBox();b.bounds = false;}};
     for (let tj = 0; tj < field.tilesS; tj++) for (let ti = 0; ti < field.tilesX; ti++) buildTile(ti, tj);
     field.dirty.clear();soilBounds();
-    for (const b of blocks.values()) for (const at of Object.values(b.g.attributes)) at.clearUpdateRanges();// the first upload sends it all
+    for (const b of blocks.values()) {for (const at of Object.values(b.g.attributes)) at.clearUpdateRanges();if (lib.freeAfterUpload) lib.freeAfterUpload(b.mesh);}// the first upload sends it all
     {
       // Skirt: hides the step down to the coarse far terrain along the fence.
       const pos = [], col = [], idx = [];
@@ -33309,6 +33436,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const handRacket = av => {if (!av) return null;const r = racketGeo.clone();r.position.set(0, -.33, -.05);r.rotation.set(-1.4, 0, 0);av.joints.R.el.add(r);return r;};
     for (const av of [npc, me]) if (av) {av.group.visible = false;av.group.userData.noMerge = true;group.add(av.group);handRacket(av);}
     if (lib.mergeStatic) lib.mergeStatic(hall, o => !!o.userData.noMerge);
+    if (lib.freeAfterUpload) hall.traverse(o => {if (o.userData.merged) lib.freeAfterUpload(o);});// (still: the page's copy goes, issue #242)
     group.updateMatrixWorld(true);
 
     // ---------------- Play ----------------
@@ -47840,6 +47968,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
     if (sun.shadow.camera.right !== reach) {Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: indoor ? 100 : 240});sun.shadow.camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
+    if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
     scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
@@ -48168,8 +48297,11 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
   lightPatch();
   Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
+  // Memory (issue #242): the night light fields made so far are still; their numbers leave the page once on the graphics card.
+  if (nightLights && lib.freeAfterUpload) for (const f of nightLights.fields) lib.freeAfterUpload(f);
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
-  Object.assign(window.haarklousGame, {renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

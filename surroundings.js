@@ -110,6 +110,8 @@
     const ground = data.ground, theta = data.geo.theta, cT = Math.cos(theta), sT = Math.sin(theta);
     const geoFrame = parent => {const g = new T.Group();g.rotation.y = theta;g.position.set(data.geo.x, 0, data.geo.z);parent.add(g);return g;};
     const geoNear = geoFrame(near), geoFar = geoFrame(far);
+    // Memory (issue #242): still meshes nobody reads again drop the page's copy of their numbers once on the graphics card.
+    const still = m => (m && lib && lib.freeAfterUpload ? lib.freeAfterUpload(m) : m);
     const toWorld = (x, s) => ({x: x * cT + s * sT + data.geo.x, z: -x * sT + s * cT + data.geo.z});
     const toLocal = (x, z) => {const dx = x - data.geo.x, dz = z - data.geo.z;return {x: dx * cT - dz * sT, s: dx * sT + dz * cT};};
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
@@ -154,7 +156,7 @@
     const passTopOf = (b, top) => {let f = -Infinity;for (const P of b.passages) f = Math.max(f, BP.height(P, yLocal).floor);return Math.min(f + BP.CLEAR, top - 1);};
     // The road bridges' decks, floors and solids (road-bridges.js); heightWorld stays the ground (under the decks).
     const bridges = W.RoadBridges && streets.decks.length ? W.RoadBridges.create({T, streets, ground, toWorld, toLocal}) : null;
-    if (bridges) for (const m of bridges.meshes) geoNear.add(m);
+    if (bridges) for (const m of bridges.meshes) geoNear.add(still(m));
     // A building's walls reach 0.6 m below the lowest real ground at its corners, and another STREET_DROP further (out of sight
     // under the ground), because a street eased below the real ground may lower the ground at a facade by up to ~1.6 m.
     const STREET_DROP = 1.6, lowestAlong = ring => {let m = Infinity;for (const p of ring) m = Math.min(m, naturalLocal(p[0], p[1]));return m - STREET_DROP;};
@@ -164,7 +166,7 @@
       for (let k = 0; k < n; k++) {t.pos[k * 3 + 1] += ground;const q = uvOf(t.pos[k * 3], t.pos[k * 3 + 2]);uv[k * 2] = q[0];uv[k * 2 + 1] = q[1];}
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(t.pos, 3));g.setAttribute('normal', new T.BufferAttribute(t.nor, 3));
       g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setAttribute('aStreet', new T.BufferAttribute(t.street, 4));g.setIndex(new T.BufferAttribute(t.index, 1));g.computeBoundingSphere();
-      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;return m;
+      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;return still(m);
     }
     // Ground tiles are cut from the street surface when the camera first comes near (update(): the ones within 60 m at once, then
     // the nearest missing one within GROUND_REACH, one a frame), not all at the start. buildGround(x, s, r) forces them.
@@ -209,7 +211,9 @@
       const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.setIndex(index);g.computeVertexNormals();
       const tex = new T.CanvasTexture(canvas);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 8;
       const mat = new T.MeshStandardMaterial({map: tex, color: 0xa6a6a6, roughness: .97, metalness: 0, envMapIntensity: .35});if (detail) city.ground(mat);else mat.userData.farGround = true;// (far: streets dark in the snow, issue #228)
-      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);return {mesh: m, tex};
+      const m = new T.Mesh(g, mat);m.receiveShadow = true;m.name = name;m.userData.grid = {x0: -extent, s0: -extent, step: res, nx: count, ns: count};parent.add(m);
+      still(m);// (game-kayak.js sinks its corners under the river at the start, before the first upload)
+      return {mesh: m, tex};
     }
 
     // ---------- Map painting (offline ground texture) and surface classes ----------
@@ -463,7 +467,11 @@
       if (!b.pos.length) return null;
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));
       g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));if (b.col.length) g.setAttribute('color', new T.Float32BufferAttribute(b.col, 3));
-      if (b.cell && b.cell.length) {g.setAttribute('aCell', new T.Float32BufferAttribute(b.cell, 3));g.setAttribute('aTint', new T.Float32BufferAttribute(b.tint, 3));}g.setIndex(b.index);g.computeBoundingSphere();return g;
+      if (b.cell && b.cell.length) {g.setAttribute('aCell', new T.Float32BufferAttribute(b.cell, 3));g.setAttribute('aTint', new T.Float32BufferAttribute(b.tint, 3));}g.setIndex(b.index);g.computeBoundingSphere();
+      // The lists go now (issue #242): the district patches' builders stayed reachable from closures made in the same scope
+      // (the ground tiles' build functions), about 300 MB of plain number arrays kept for nothing. A builder is used once.
+      b.pos = b.nor = b.uv = b.col = b.cell = b.tint = b.index = null;
+      return g;
     }
     function quad(b, a, c, y0, y1, u0, u1, v0, v1, color) {
       const dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len, base = b.pos.length / 3;
@@ -620,8 +628,9 @@
     const facadeMat = lib.facade(), plinthMat = lib.plinth(), roofMat = lib.roof();roofMat.side = T.DoubleSide;
     const add = (parent, geometry, material, shadows = true) => {if (!geometry) return null;const m = new T.Mesh(geometry, material);m.castShadow = m.receiveShadow = shadows;parent.add(m);return m;};
     // Near buildings stay in 270 m tiles (not merged together) so the camera and the sun's shadow pass skip tiles out of view.
-    for (const set of nearCells.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (tile)';m.userData.noMerge = true;}}
-    {const m = add(geoFar, finish(farSet), farMat, false);if (m) m.name = 'Buildings (far)';}
+    for (const set of nearCells.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (tile)';m.userData.noMerge = true;still(m);}}
+    {const m = add(geoFar, finish(farSet), farMat, false);if (m) {m.name = 'Buildings (far)';still(m);}}
+    nearCells.clear();
     const ownGroup = new T.Group();ownGroup.name = 'Haarklous plass 17 (own building)';near.add(ownGroup);
     add(ownGroup, finish(ownSet.facade), facadeMat);add(ownGroup, finish(ownSet.plinth), plinthMat);add(ownGroup, finish(ownSet.roof), roofMat);
 
@@ -913,7 +922,7 @@
       if (!index.length) return null;
       if (near) return streetMesh({pos: new Float32Array(pos), nor: new Float32Array(nor), street: new Float32Array(street), index: pos.length / 3 > 65535 ? new Uint32Array(index) : new Uint16Array(index)}, material, name, (x, s) => [(x - d.x0) / (d.x1 - d.x0), 1 - (s - d.s0) / (d.s1 - d.s0)]);
       const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(index);g.computeBoundingSphere();
-      const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return m;
+      const m = new T.Mesh(g, material);m.receiveShadow = true;m.name = name;m.userData.noMerge = true;m.userData.grid = {x0, s0, step: res, nx: ni + 1, ns: nj + 1, ownNormals: true};return still(m);
     }
     const patchMats = {water: new T.MeshStandardMaterial({color: 0x3e5d70, roughness: .15, metalness: .2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})};// always in front of the sea-level ground under it
     patchMats.water.userData.noSnow = true;// (issue #191: water takes no snow)
@@ -968,8 +977,9 @@
         cityWalls(set, ring, look, bottom, g0, top, tint, seed, cut);cityRoof(set, ring, b.hip, top, look, seed);
         farBuilding(f, ring, b.style === 'house' ? b.hip : null, look, bottom, top, tint, cut);// villas keep their roofs far away (seen from Grefsenkollen, issue #189)
       });
-      for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;}}
-      for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) m.name = 'Buildings (district far)';}
+      for (const set of nearTiles.values()) {const m = add(geoNear, finish(set), cityMat);if (m) {m.name = 'Buildings (district tile)';m.userData.noMerge = true;still(m);}}
+      for (const set of farTiles.values()) {const m = add(geoFar, finish(set), farMat, false);if (m) {m.name = 'Buildings (district far)';still(m);}}
+      nearTiles.clear();farTiles.clear();
       // Trees: impostors in the near pass (400 m tiles), in the far pass 800 m tiles shown only within FAR_TREE_REACH of the camera.
       const mix = /grefsen|holmenkoll|kjels|nordberg|tåsen|taasen|vinderen|slemdal|sogn|villa/i.test(d.name || '') ? 'villa' : 'city';
       const recs = d.trees.map(t => treeRec(t, mix)), farTreeTiles = new Map();
@@ -1001,7 +1011,7 @@
       if (W.NwView && W.NW_VIEW && FL) nwView = W.NwView.create({T, d: W.NwView.decode(W.NW_VIEW), paintSteps: paintPatchSteps, groundY: apronY, landU: nwU, parent: geoFar});
       westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
-        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
+        geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, still, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
         plantTrees: (near, far, list, yAt, chunk) => plantTrees(near, far, list.map(t => treeRec(t, 'city', yAt)), chunk, 'Trees (west)'), treeField,
         waterMat: patchMats.water, fence: (edges, parent, yAt, wet) => fenceAlong(edges, parent, yAt, wet),
         landmarks: W.WestLandmarks ? (A, list) => W.WestLandmarks.build({T, lib, ground, height: (x, s) => relLocal(x, s), toWorld, city, CT}, list) : null});
@@ -1196,7 +1206,7 @@
       const mat = fenceMat;
       let pos = [], nor = [], uv = [], idx = [];
       const flush = () => {
-        if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(m);}
+        if (idx.length) {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeBoundingSphere();const m = new T.Mesh(g, mat);m.receiveShadow = true;m.userData.noMerge = true;fence.add(still(m));}
         pos = [];nor = [];uv = [];idx = [];
       };
       // A beam from p to q (local x, y, s) with a w × h cross-section; `side` is the horizontal direction across it.

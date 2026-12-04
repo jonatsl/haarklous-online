@@ -154,6 +154,7 @@
     const handRacket = av => {if (!av) return null;const r = racketGeo.clone();r.position.set(0, -.33, -.05);r.rotation.set(-1.4, 0, 0);av.joints.R.el.add(r);return r;};
     for (const av of [npc, me]) if (av) {av.group.visible = false;av.group.userData.noMerge = true;group.add(av.group);handRacket(av);}
     if (lib.mergeStatic) lib.mergeStatic(hall, o => !!o.userData.noMerge);
+    if (lib.freeAfterUpload) hall.traverse(o => {if (o.userData.merged) lib.freeAfterUpload(o);});// (still: the page's copy goes, issue #242)
     group.updateMatrixWorld(true);
 
     // ---------------- Play ----------------

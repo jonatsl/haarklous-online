@@ -280,13 +280,15 @@
     // Meshes for which keep(mesh) is true, or under an object with userData.noMerge, stay as they are.
     // opt.share: opaque materials that are exactly alike (same type, values, colours and textures) share one bucket, so a
     // group whose parts each made their own material still becomes few meshes (issue #242: the flat had 148 materials).
+    // A mesh marked by freeAfterUpload (below) loses its numbers after its first upload: never merged or read (issue #242).
+    const freed = o => {const P = o.geometry && o.geometry.attributes.position;return !P || !P.array.length || P.onUploadCallback !== T.BufferAttribute.prototype.onUploadCallback;};
     function mergeStatic(group, keep = () => false, opt = {}) {
       group.updateMatrixWorld(true);
       const inv = new T.Matrix4().copy(group.matrixWorld).invert(), buckets = new Map(), removed = [];
       const alike = new Map(), canon = mat => {if (!opt.share || !mat || mat.transparent) return mat;const k = materialKey(mat);if (k === null) return mat;if (!alike.has(k)) alike.set(k, mat);return alike.get(k);};
       const skip = o => {for (let p = o; p && p !== group; p = p.parent) if (p.userData.noMerge || !p.visible) return true;return false;};
       group.traverse(o => {
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o)) return;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o) || freed(o)) return;
         const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
         const parts = Array.isArray(o.material) ? (g.groups.length ? g.groups : [{start: 0, count: g.attributes.position.count, materialIndex: 0}]).map(gr => [o.material[gr.materialIndex], gr.start, gr.count]) : [[o.material, 0, g.attributes.position.count]];
         for (const [mat0, start, count] of parts) {
@@ -336,7 +338,7 @@
       for (const grp of groups) {
         grp.updateMatrixWorld(true);
         for (const o of [...grp.children]) {
-          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible) continue;
+          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible || freed(o)) continue;
           if (!buckets.has(o.material)) buckets.set(o.material, {list: [], n: 0, cast: false});
           const b = buckets.get(o.material);b.list.push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]);b.n += o.geometry.attributes.position.count;b.cast = b.cast || o.castShadow;
           grp.remove(o);
@@ -358,6 +360,63 @@
       });
       return buckets.size;
     }
+    // Memory (issue #242): once a still mesh's numbers are on the graphics card, three.js keeps the page's copy for nothing.
+    // freeAfterUpload(root) lets every mesh / points / line below root drop it right after its first upload (each attribute's
+    // array becomes an empty array of the same kind; `count` stays, so drawing is unchanged). Only for meshes that are never
+    // read again: no raycast, collision, merge, clone, change or second upload. Their bounds (camera and shadow culling) are
+    // worked out first. Returns root.
+    // three.js uploads a mesh only when it is first drawn (in view), so uploadStill (below) sends the ones still waiting.
+    function dropArray() {this.array = new this.array.constructor(0);}
+    const waiting = new Map();// geometry -> an object that draws it, until the first upload
+    function freeAfterUpload(root) {
+      if (!root || !root.traverse) return root;
+      root.traverse(o => {
+        const g = o.geometry;if (!g || !g.isBufferGeometry || o.isInstancedMesh || o.isSkinnedMesh) return;
+        if (!g.attributes.position || !g.attributes.position.array.length) return;
+        if (Object.values(g.attributes).some(a => a.usage !== T.StaticDrawUsage)) return;// (numbers refilled later stay)// (already dropped, or nothing to keep)
+        if (!g.boundingSphere) g.computeBoundingSphere();if (!g.boundingBox) g.computeBoundingBox();
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.isBufferAttribute) a.onUploadCallback = dropArray;
+        // (the bounds again from the final positions, in case they were changed after this call and before the upload)
+        g.attributes.position.onUploadCallback = function () {g.computeBoundingSphere();g.computeBoundingBox();dropArray.call(this);waiting.delete(g);};
+        waiting.set(g, o);
+      });
+      return root;
+    }
+    // uploadStill(renderer, roots): sends still meshes that wait for their first upload (out of view so far) to the graphics card
+    // now, so the page's copy goes: about maxMB at a time, drawn once into a 1 × 1 target with one plain material. Small steps:
+    // a big one (48 MB) made a frame slow enough that the game's clock (at most 50 ms a frame) fell behind for a moment.
+    // Meshes under a hidden group wait; meshes in none of the roots (scenes) leave the list (their copy still goes when they are
+    // first drawn). The game calls it every few frames; it does nothing once none wait.
+    let up = null, calls = 0;const stillStats = {runs: 0, ms: 0, maxMs: 0, meshes: 0};
+    function uploadStill(renderer, roots, maxMB = 12, every = 10) {
+      if (!waiting.size || !renderer || ++calls % every) return 0;
+      const t0 = performance.now();
+      const byRoot = new Map();let bytes = 0, n = 0;
+      for (const [g, o] of waiting) {
+        const P = g.attributes.position;if (!P || !P.array.length) {waiting.delete(g);continue;}
+        let r = o, shown = true;for (let p = o.parent; p; p = p.parent) {if (!p.visible) shown = false;r = p;}
+        if (!roots.includes(r)) {waiting.delete(g);continue;}// (not in a scene now: its copy still goes when it is first drawn)
+        if (!shown) continue;
+        if (!byRoot.has(r)) byRoot.set(r, []);byRoot.get(r).push(o);n++;
+        for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array) bytes += a.array.byteLength;
+        if (bytes > maxMB * 1048576) break;
+      }
+      if (!n) return 0;
+      if (!up) {up = {target: new T.WebGLRenderTarget(1, 1), mat: new T.MeshBasicMaterial(), cam: new T.PerspectiveCamera()};up.cam.layers.set(31);}
+      const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
+      for (const [r, list] of byRoot) {
+        // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
+        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
+        const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
+        for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
+        r.overrideMaterial = up.mat;
+        try {renderer.render(r, up.cam);} finally {r.overrideMaterial = over;for (const [o, v, f, m] of saved) {o.visible = v;o.frustumCulled = f;o.layers.mask = m;}}
+      }
+      renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate = auto;renderer.shadowMap.needsUpdate = need;
+      const ms = performance.now() - t0;stillStats.runs++;stillStats.ms += ms;stillStats.maxMs = Math.max(stillStats.maxMs, ms);stillStats.meshes += n;
+      return n;
+    }
 
     // ---------- Environment ----------
     // A soft daylit room: bright sky-coloured panels above and to one side, warm floor bounce.
@@ -373,7 +432,7 @@
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, rand, skipRand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
   }
   return {create};
 });
