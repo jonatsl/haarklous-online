@@ -127,3 +127,21 @@ test('saves: load, log a fish, merge two copies, badges; the online pose', () =>
   assert.equal(WF.readPose(['x']), null);assert.equal(WF.readPose(null), null);
   assert.deepEqual(WF.readPose(WF.netPose('f', [2, 1, 2, 3, .5])).bob, [1, 2, 3]);
 });
+
+test('the game round it: badges, the fishing rod in the shops, the hook into the hall, the controls', () => {
+  const fs = require('node:fs'), B = require(path.join(ROOT, 'game-badges.js')), GP = require(path.join(ROOT, 'game-places.js')), C = require(path.join(ROOT, 'controls-data.js'));
+  const full = WF.newSave();full.lap = {foot: 800, bike: 400, n: 2};full.swim.ice = 1;full.dive.best = {10: 70};full.slides = 1;full.grill.perfect = 1;
+  for (const f of WF.FISH) full.fish.log[f.id] = {n: 1, kg: 6};full.fish.n = 7;
+  const ids = WF.badges(full);assert.equal(ids.length, 10);
+  for (const id of ids) assert.ok(B.BADGES.some(b => b.id === id), `game-badges.js lists ${id}`);
+  assert.ok(GP.KINDS.sports.menu.some(it => it.bag === 'stang') && GP.PRODUCTS.some(p => p.id === 'stang' && p.use === 'rod'), 'sports shops sell a rod');
+  assert.ok(GP.KINDS.swim.menu.some(it => it.hook === 'swim'), 'the swimming hall ticket opens the hall');
+  assert.ok(W.toyen.place.startsWith('swim-'));
+  assert.ok(C.SITUATIONS.water && C.GUIDE.some(g => g.id === 'water'));
+  // game-water.js loads in Node and stays out of the way without three.js
+  const GW = require(path.join(ROOT, 'game-water.js'));assert.equal(GW.create({}), null);
+  // index.html names each new script once, in order: the data, the rules, the game
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), at = f => html.indexOf(`src="${f}"`);
+  for (const f of ['water-data.js', 'water-fun.js', 'game-water.js']) assert.equal(html.split(`src="${f}"`).length, 2, f);
+  assert.ok(at('water-data.js') < at('water-fun.js') && at('water-fun.js') < at('game-water.js') && at('game-water.js') < at('game-main.js'));
+});

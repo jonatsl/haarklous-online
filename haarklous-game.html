@@ -1405,12 +1405,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2', fps: 'share'};
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
-    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
+    board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['water', 'Dive tower: climb up · start the run-up, then ✕ again in the green to jump · fishing: strike when the float goes under · grill: turn the chosen sausage'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
       ['camera', 'In the gallery: press twice to delete the photo'],
@@ -1435,6 +1436,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
       ['foot', 'Tap: crouch · hold: lie prone'],
       ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
@@ -1450,6 +1452,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
       ['board', 'Step off · hold: step off and pick it up'],
@@ -1532,6 +1535,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['water', 'Swimming: hold to crawl · fishing: hold to wind up, let go to cast; hold to reel in · in the air off a board: hold to tuck · grill: put on a pack of sausages'],
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
       ['foot', 'Hold to run · by the fire: have a beer'],
       ['camera', 'Take a photo'],
@@ -1551,6 +1555,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['phone', 'Camera: take a picture'],
       ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair, your face picture)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
+      ['water', 'Swimming: hold to crawl (fast, it tires you)'],
       ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
       ['foot', 'Run on / off (until you stop)'],
       ['kayak', 'Hold: sprint'],
@@ -1559,6 +1564,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['ski', 'Hold: tuck (as R2)'],
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
+      ['water', 'Swimming, the slide, fishing: chase camera ↔ first person'],
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
       ['air', 'Chase camera, other views'],
@@ -1588,16 +1594,19 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['phone', 'Move · Camera: zoom out'],
       ['look', 'The next item'], ['oddjobs', 'Hot dog stand: start the hot dog again'], ['menu', 'Move down']]},
     {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
+      ['water', 'Dive tower: a lower board · grill: the sausage to the left'],
       ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'], ['pubgames', 'Quiz: the answer marked ←'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
       ['phone', 'Move · Camera: the filter before'],
       ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
     {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
+      ['water', 'Dive tower: a higher board · grill: the sausage to the right'],
       ['foot', 'Take out the phone: map, messages, camera, photos, album, the photo of the week, jobs, taxi, rides, licences'], ['vehicle', 'The phone (taxi and the other jobs)'], ['camera', 'Gallery: the next photo'], ['pubgames', 'Quiz: the answer marked →'],
       ['phone', 'Move · Camera: the next filter'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
+      ['water', 'Swim (↑ forward, ←→ turn) · fishing: ←→ aim the cast · dive tower and grill: ←→ choose'],
       ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
       ['vehicle', 'Steer'],
       ['site', 'Steer · excavator: swing and stick · cranes: slew, telescope / trolley'],
@@ -1618,6 +1627,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
@@ -1647,7 +1657,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     KeyF: {label: 'F', pad: 'triangle'},
     KeyG: {label: 'G', uses: [['camera', 'Open the gallery (as □)']]},
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
-    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
+    ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['skate', 'Hold: sprint'], ['water', 'Swimming: hold to crawl'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
     KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
@@ -1755,6 +1765,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Skating', '□ at the hut or the edge puts on skates (free) · left stick ↑ skate, ←→ turn · L3 sprint · L2 stop (fast: a hockey stop) · L1 backwards · ✕ jump · △ spin · hit the boards fast and you fall · ○ skates off · R3 camera'],
       ['Ice hockey', 'Frogner stadion, Voldsløkka and Jar have goals: □ by the rink takes a stick · skate onto the puck to carry it · hold R2, let go to shoot (full power lifts it) · □ a shoot-out: 5 pucks against the goalie · others with a stick on the same rink play with you (teams by lobby colour, first to 3)'],
       ['At night', 'The rinks are floodlit']]},
+    {id: 'water', title: 'Swimming, diving, fishing, grilling', items: [
+      ['Swimming', 'Walk into a lake or a pool and you swim: left stick ↑ forward, ←→ turn · hold L3 or R2: crawl (fast, it tires you) · ○ by the edge or a jetty: climb out · Sognsvann is cold outside summer: a short ice bath'],
+      ['Sognsvann rundt', 'The lap round the lake (🏃 on the map): start under the arch at the south end, on foot or by bike – the clock starts when you go; best times on foot and by bike are kept'],
+      ['Diving', 'Tøyenbadet (1, 3, 5 m) and Frognerbadet (1 to 10 m, summer only): □ at the tower · ←→ choose the height · ✕ climb up · ✕ start the run-up and ✕ again in the green · hold R2 (or ✕) to tuck and turn fast, let go to open up · enter straight: five judges give points'],
+      ['Tøyenbadet', 'Pay at the reception (Bading voksen) and you are in the pool hall: the 50 m pool, the diving boards, the water slide (□ at the stairs) · □ by the door: out again'],
+      ['Fishing', 'Buy a rod (Fiskestang) at Torshov Sportsfiske or a sports shop · □ at a fishing spot (🎣: Akerselva, the fjord, Sognsvann) · hold R2, let go to cast (←→ aim) · a little dip is a nibble: wait · ✕ strike when the float goes under · hold R2 to reel, let go when the fish pulls · your fish log: the phone (Fish log)'],
+      ['Grilling', 'Bring an Engangsgrill (disposable grill) and Grillpølser from a grocery shop to a grill place at Sognsvann (🔥) · □ lights it · R2 sausages on · ←→ choose · ✕ turn · □ take off and eat · friends can grill on your grill']]},
     {id: 'badminton', title: 'Badminton', items: [
       ['Halls', 'Grefsenhallen and Hovseterhallen (🏸 on the map): walk in, □ by a court takes a racket · against Ingrid (△ before the first point: Easy, Club player, Elite) or another player on the same court'],
       ['Play', 'R2 swing (timing!) and serve · when you hit: stick ↑ a clear, ↓ a drop, nothing a drive · L2 on a high shuttle: smash · ←→ aim · you run to the shuttle by yourself, the stick helps · first to 11 (two clear, 15 at most) · ○ quit']]},
@@ -13077,7 +13094,8 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     {id: 'jobs', icon: '🛵', label: 'Jobs', bg: '#41c7b9,#1f7f77'},
     {id: 'taxi', icon: '🚕', label: 'Taxi', bg: '#ffe04d,#c9a400'},
     {id: 'rides', icon: '🛴', label: 'Rides', bg: '#7ad3ff,#2e86b8'},
-    {id: 'licences', icon: '🪪', label: 'Licences', bg: '#c3c9d3,#7b8494'}
+    {id: 'licences', icon: '🪪', label: 'Licences', bg: '#c3c9d3,#7b8494'},
+    {id: 'fish', icon: '🎣', label: 'Fish log', bg: '#4fb38a,#1f6e52'}
   ];
   const FILTERS = [
     {id: 'none', name: 'Normal', css: ''},
@@ -13419,7 +13437,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (ui.app === 'camera' && app !== 'camera') H.unlock();
       ui.app = app;ui.view = view;ui.sel = 0;ui.act = 0;ui.osk = null;ui.msg = '';ui.confirm = null;ui.sig = '';screen.scrollTop = 0;
       if (app === 'map') {H.openMap();close();return;}
-      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
+      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
       if (app === 'camera') {const why = H.canCamera();if (why) {ui.app = 'home';say(why);return;}camS.held = true;H.lock();}
       if (app === 'photos') {data.fresh = 0;loadFeed();loadWeek();}
       if (app === 'week') loadWeek();
@@ -13669,11 +13687,12 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   // haarklous-look-v1 (issue #197): your look (hair, beard, clothes …) and the clothes you have bought (game-look.js).
   // haarklous-skijump-v1 (issue #193): your ski jumps in Holmenkollbakken (the longest, the top 10, how many, today's longest).
   // haarklous-slalom-v1 (issue #194): your slalom and giant slalom runs in Grefsenkleiva (the best, the top 10, how many, today's best).
+  // haarklous-water-v1 (issue #253): Sognsvann laps, dives, slides, the fish log, sausages grilled, metres swum.
   // haarklous-ice-v1, haarklous-badminton-v1 (issue #227): your shoot-out best, km skated, hockey wins; badminton games and wins per level.
   // haarklous-courts-v1, haarklous-pubgames-v1 (issue #256): football and basketball records; darts, bowling, shuffleboard and quiz bests.
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -13699,6 +13718,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
       if (k === 'haarklous-ice-v1') {const o = obj(t);if (num(o.rounds) > 0 || num(o.km) > 0) return true;continue;}// skating and hockey (issue #227)
+      if (k === 'haarklous-water-v1') {const w = obj(t);if (num(plain(w.lap).n) + num(plain(w.dive).n) + num(w.slides) + num(plain(w.fish).n) + num(plain(w.grill).n) + num(plain(w.swim).m) > 0) return true;continue;}// by and in the water (issue #253)
       if (k === 'haarklous-badminton-v1') {if (num(obj(t).games) > 0) return true;continue;}
       if (k === 'haarklous-courts-v1') {const c = obj(t);if (num(plain(c.f).games) + num(plain(c.b).games) + num(plain(c.f).wins) + num(plain(c.b).wins) > 0) return true;continue;}// issue #256
       if (k === 'haarklous-pubgames-v1') {if (num(obj(t).played) > 0) return true;continue;}
@@ -13768,6 +13788,8 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       return JSON.stringify(SS ? SS.merge(x, y) : num(y.runs) > num(x.runs) ? y : x);
     },
     // Ice skating and hockey, badminton (issue #227): their own merges (ice-rules.js, badminton.js): the better of each number.
+    // By and in the water (issue #253): water-fun.js merges (the best lap times, the best dives, the fish log).
+    'haarklous-water-v1': (a, b) => {const WF = (typeof window === 'undefined' ? globalThis : window).WaterFun;return JSON.stringify(WF ? WF.merge(obj(a), obj(b)) : num(plain(obj(b).fish).n) > num(plain(obj(a).fish).n) ? obj(b) : obj(a));},
     'haarklous-ice-v1': (a, b) => {const IR = (typeof window === 'undefined' ? globalThis : window).IceRules;return JSON.stringify(IR ? IR.merge(obj(a), obj(b)) : num(obj(b).rounds) > num(obj(a).rounds) ? obj(b) : obj(a));},
     'haarklous-badminton-v1': (a, b) => {const BD = (typeof window === 'undefined' ? globalThis : window).Badminton;return JSON.stringify(BD ? BD.merge(obj(a), obj(b)) : num(obj(b).games) > num(obj(a).games) ? obj(b) : obj(a));},
     // Ball courts and pub games (issue #256): ball-games.js and pub-games.js merge them (the better of each record).
@@ -25954,6 +25976,17 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     {id: 'hockey-hattrick', icon: '🎩', name: 'Hat trick', how: 'Score 3 of 5 in a shoot-out against the goalie.', kr: 100, test: f => !!f.records.marks?.['hockey-hattrick']},
     {id: 'hockey-perfect', icon: '🥅', name: 'Perfect shoot-out', how: 'Score all 5 in a shoot-out.', kr: 250, test: f => !!f.records.marks?.['hockey-perfect']},
     {id: 'hockey-win', icon: '🏆', name: 'Pick-up champions', how: 'Win an ice hockey match (first to 3) with your team against other players in your lobby.', kr: 150, test: f => !!f.records.marks?.['hockey-win']},
+    // by and in the water (issue #253, game-water.js)
+    {id: 'sognsvann-lap', icon: '🏃', name: 'Sognsvann rundt', how: 'Go once round Sognsvann on the lap (start under the arch at the south end), on foot or by bike.', kr: 60, test: f => !!f.records.marks?.['sognsvann-lap']},
+    {id: 'sognsvann-run', icon: '⏱️', name: 'Under 15 minutes', how: 'Run the lap round Sognsvann on foot in under 15 minutes.', kr: 150, test: f => !!f.records.marks?.['sognsvann-run']},
+    {id: 'ice-bath', icon: '🥶', name: 'Ice bath', how: 'Stay 10 seconds in ice-cold water (6 °C or colder): Sognsvann outside summer.', kr: 80, test: f => !!f.records.marks?.['ice-bath']},
+    {id: 'dive-10', icon: '🤿', name: 'Ten metres', how: 'Dive from the 10 m tower at Frognerbadet (open in summer).', kr: 120, test: f => !!f.records.marks?.['dive-10']},
+    {id: 'dive-judges', icon: '🏅', name: 'The judges liked it', how: 'Get 60 points or more for one dive (more turns from higher up, and a straight entry).', kr: 120, test: f => !!f.records.marks?.['dive-judges']},
+    {id: 'water-slide', icon: '🌀', name: 'Down the slide', how: 'Go down the water slide at Tøyenbadet.', kr: 40, test: f => !!f.records.marks?.['water-slide']},
+    {id: 'fish-first', icon: '🎣', name: 'First fish', how: 'Catch a fish: Akerselva, the fjord or Sognsvann (a rod from Torshov Sportsfiske or a sports shop).', kr: 50, test: f => !!f.records.marks?.['fish-first']},
+    {id: 'fish-all', icon: '🐟', name: 'Full fish log', how: 'Catch every kind of fish in the fish log: trout, salmon, sea trout, cod, mackerel, perch and pike.', kr: 300, test: f => !!f.records.marks?.['fish-all']},
+    {id: 'fish-big', icon: '🐋', name: 'A big one', how: 'Catch a fish of 5 kg or more.', kr: 150, test: f => !!f.records.marks?.['fish-big']},
+    {id: 'grill-perfect', icon: '🌭', name: 'Perfect sausage', how: 'Grill a sausage brown on both sides (not raw, not burnt) at a grill place at Sognsvann.', kr: 60, test: f => !!f.records.marks?.['grill-perfect']},
     {id: 'badminton-win', icon: '🏸', name: 'Shuttle time', how: 'Beat Ingrid at badminton in Grefsenhallen or Hovseterhallen (first to 11).', kr: 50, test: f => !!f.records.marks?.['badminton-win']},
     {id: 'badminton-elite', icon: '🥇', name: 'Elite smash', how: 'Beat Ingrid at badminton on her Elite level (△ before the first point).', kr: 200, test: f => !!f.records.marks?.['badminton-elite']},
     {id: 'badminton-love', icon: '🧹', name: 'Eleven–love', how: 'Win a badminton game against Ingrid without losing a point.', kr: 200, test: f => !!f.records.marks?.['badminton-love']},
@@ -34487,6 +34520,1192 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
   }
   return {create};
 });
+</script><script>/* Generated by tools/make-water.cjs (issue #253): Sognsvann (the lap, the jetties, the grill places), Frognerbadet, Tøyenbadet,
+ * the fishing spots and the fishing shop. Map data (c) OpenStreetMap contributors (ODbL 1.0). Local metres: x east, s south. */
+window.WATER={"attribution":"OpenStreetMap contributors (ODbL 1.0), Overpass API 2026-12-04; Akerselva and its path as in akerselva-data.js / river-path-data.js","lake":{"name":"Sognsvann","ring":[-2858,-4376.4,-2859.6,-4391.1,-2859.1,-4408.9,-2863.4,-4429.8,-2867.8,-4441.7,-2870.7,-4462.5,-2869.7,-4470.5,-2861.2,-4493.2,-2862.6,-4498.8,-2864.9,-4499.7,-2869.2,-4499.6,-2878.8,-4504.7,-2883.2,-4510.6,-2899.9,-4526.1,-2921.5,-4559.4,-2926,-4575.6,-2926.5,-4580.5,-2925,-4582.1,-2920,-4582.6,-2915.9,-4586,-2909.1,-4585.6,-2906.5,-4586.5,-2898.3,-4596.7,-2881.1,-4624.9,-2879.7,-4631.1,-2868.4,-4646.4,-2864.1,-4661.9,-2859.1,-4666.4,-2855.1,-4673,-2854.9,-4683.4,-2855.8,-4688.2,-2859.3,-4696.1,-2860.2,-4703.4,-2863.7,-4712.3,-2863.8,-4714.9,-2861,-4730,-2860.2,-4746.6,-2852.7,-4790,-2850.8,-4799.4,-2848.3,-4804,-2828.3,-4817.5,-2816.8,-4820,-2808.6,-4824.2,-2804.2,-4825,-2801.1,-4826.8,-2798.2,-4831.4,-2793.2,-4832,-2789.2,-4830.2,-2785.7,-4830.4,-2782.8,-4839.5,-2780.3,-4840.2,-2779.3,-4842.5,-2778.1,-4846.8,-2778.6,-4850.1,-2785.7,-4858.2,-2786,-4864.3,-2785,-4868.8,-2785.9,-4876.1,-2792.4,-4887.4,-2791.8,-4894.2,-2794.2,-4899.4,-2792.9,-4907.4,-2791.9,-4908.8,-2787.1,-4908,-2783.6,-4903,-2774.8,-4899.6,-2774.1,-4898.4,-2777.4,-4893.1,-2776.9,-4891,-2775.2,-4889.3,-2764.2,-4884.6,-2756.3,-4885.2,-2747.9,-4883.9,-2725.7,-4883,-2723.5,-4881.9,-2720.8,-4877.3,-2718.8,-4869.2,-2717.5,-4867.8,-2703,-4865.3,-2693.7,-4856.9,-2680.9,-4839.9,-2667.4,-4828.2,-2665.3,-4822.6,-2660.1,-4817.5,-2652.2,-4806.4,-2651.8,-4803.7,-2652.6,-4800.1,-2649.2,-4794,-2646,-4791.8,-2639.7,-4784.4,-2636.1,-4783.7,-2635.6,-4781.8,-2633.4,-4779.9,-2633.5,-4778.6,-2632.4,-4778.5,-2632.4,-4777,-2623.7,-4772.2,-2620.8,-4768.4,-2618.7,-4761.3,-2611.7,-4757.4,-2612,-4756.1,-2609.1,-4753.8,-2609.2,-4747.5,-2608.4,-4746.7,-2605.6,-4747.5,-2604.2,-4743.4,-2601.5,-4741.2,-2599.6,-4736.3,-2597.8,-4735.4,-2591.4,-4721.2,-2591.5,-4715.7,-2586.6,-4711.9,-2587.1,-4707.8,-2588.9,-4706.3,-2588.6,-4703.8,-2584.9,-4701.3,-2582.6,-4697.8,-2583.7,-4691.9,-2582.2,-4689.6,-2578.1,-4687.9,-2575.9,-4684.8,-2569.2,-4680.8,-2564.2,-4679.6,-2557.9,-4676.4,-2555.5,-4672.1,-2555.8,-4664,-2554.1,-4662.8,-2553.9,-4659.1,-2551.5,-4658.4,-2550.5,-4659.8,-2551.2,-4661.5,-2546.6,-4666.7,-2536.3,-4666.9,-2529.6,-4669,-2517.1,-4676.3,-2512.4,-4676.7,-2506.3,-4675.4,-2501.8,-4674,-2499.5,-4672.2,-2491.8,-4645.5,-2490.7,-4637.3,-2484.4,-4617,-2482,-4602.8,-2475.2,-4584.9,-2474.8,-4579.1,-2472.8,-4573.2,-2466.9,-4560.1,-2462,-4557.7,-2461.5,-4555.4,-2451.4,-4549.4,-2447.3,-4542.3,-2441,-4536.7,-2440.2,-4533.8,-2433.7,-4528.4,-2431.4,-4521.9,-2424.3,-4511.4,-2422.2,-4507,-2422.7,-4493.7,-2424.8,-4481.7,-2427.6,-4475.1,-2432.9,-4465.5,-2448.3,-4443,-2457.4,-4421.6,-2469.2,-4410.1,-2469.2,-4406.8,-2471.2,-4404.1,-2469.1,-4389,-2469.8,-4379,-2467.5,-4369.9,-2470.2,-4351.4,-2473,-4340.4,-2473.5,-4330.9,-2475.4,-4324.4,-2477.2,-4301.2,-2473.5,-4286.2,-2473.2,-4266,-2476.9,-4260,-2477.4,-4257.6,-2476.5,-4255.9,-2479,-4251.8,-2479.1,-4245.5,-2483.6,-4238.8,-2486.2,-4238.5,-2489.1,-4234.6,-2488.8,-4233,-2492,-4225.6,-2492,-4215.1,-2496.3,-4201,-2495.9,-4194.2,-2491.6,-4184.9,-2488,-4182.5,-2485.8,-4179.2,-2480.5,-4167.3,-2475,-4159,-2474.1,-4152.2,-2470.5,-4143.3,-2470.6,-4140.2,-2469.4,-4136.6,-2468.8,-4130.5,-2469.9,-4119.7,-2472.2,-4104.4,-2475.3,-4096.2,-2479.1,-4088.6,-2485.1,-4082.3,-2488.2,-4080.3,-2495.5,-4064.5,-2499.3,-4061.3,-2509.5,-4041.5,-2509.6,-4037.7,-2515,-4021.6,-2515.2,-4018.3,-2511,-4012.1,-2512.4,-3992.7,-2514,-3985.5,-2522.2,-3965.5,-2531.2,-3920.2,-2533.3,-3917.4,-2533.9,-3902.9,-2533.1,-3897,-2535.5,-3892.6,-2542.8,-3892.8,-2545.2,-3890.7,-2546.5,-3887.5,-2548.8,-3887.6,-2547.6,-3878.3,-2548.2,-3875.2,-2539.2,-3856.9,-2539.3,-3852.5,-2540.7,-3848.8,-2542.4,-3847.2,-2560.9,-3839.6,-2562.7,-3839.9,-2569.1,-3844.4,-2570.8,-3842.7,-2575.1,-3841,-2579.4,-3841.4,-2579.3,-3843.3,-2580.4,-3843.6,-2581.7,-3841.5,-2584.5,-3841.3,-2587.3,-3837.6,-2587.6,-3834.2,-2591.1,-3833,-2593.2,-3830.3,-2597.2,-3828.5,-2606.8,-3825.9,-2617.7,-3824.7,-2619.8,-3827.4,-2620.8,-3827.1,-2624.8,-3820.6,-2629.6,-3816.9,-2634,-3810.5,-2634.8,-3802,-2634.3,-3797,-2634.9,-3794.8,-2642.6,-3784.8,-2642.7,-3781.7,-2644.9,-3780.6,-2647.4,-3761.1,-2646.5,-3756.7,-2652,-3745.2,-2661.5,-3743.2,-2671.2,-3743.3,-2675.6,-3744.5,-2744,-3731.8,-2772,-3745.2,-2777.2,-3746.6,-2781.2,-3752.9,-2782.7,-3759.4,-2785.4,-3761.3,-2789.8,-3761.8,-2797,-3764.6,-2801.6,-3764,-2805.1,-3761.8,-2811.9,-3763.3,-2815,-3762.3,-2819.5,-3757.9,-2830.9,-3755.3,-2842.9,-3751.2,-2851.4,-3750,-2863,-3752.3,-2870.8,-3751.1,-2876.3,-3752.4,-2885.5,-3750.5,-2891.8,-3750.7,-2902.3,-3741.1,-2907.7,-3741.6,-2928.4,-3749.8,-2938.9,-3760.1,-2945.8,-3769.2,-2946.3,-3773.7,-2945.5,-3779.8,-2948.6,-3782.3,-2948.3,-3784.7,-2941.7,-3798.4,-2941.3,-3806.6,-2944.3,-3812.1,-2945,-3815.9,-2944.3,-3822.1,-2946.1,-3828.8,-2953.7,-3830.4,-2958.1,-3836.4,-2956.4,-3839,-2956,-3846.9,-2958.2,-3849.5,-2956.3,-3854,-2954.4,-3855.6,-2953.5,-3861.8,-2951.3,-3863.1,-2949,-3873.1,-2952,-3879,-2951.6,-3882.8,-2947,-3880.5,-2944.9,-3881,-2944.3,-3883.3,-2941.4,-3883.4,-2941.4,-3885.3,-2939.2,-3886.5,-2939,-3889,-2941.4,-3891.6,-2947.3,-3890.1,-2952.8,-3896.8,-2953.2,-3901.4,-2956.5,-3907.4,-2956.4,-3911.2,-2955.2,-3912.5,-2951,-3912.1,-2948.2,-3921.8,-2948.4,-3924.8,-2952.6,-3928.7,-2956,-3928,-2957.8,-3931.7,-2957.4,-3933.2,-2955.7,-3934.4,-2949.3,-3935.1,-2953.8,-3940.2,-2956.4,-3940.8,-2957.4,-3946.3,-2961.7,-3947.9,-2963.2,-3949.3,-2963.2,-3953.4,-2960.7,-3956.5,-2962.1,-3960.4,-2963.7,-3961.4,-2970.1,-3971.1,-2967.3,-3973,-2967.2,-3974.7,-2971.9,-3977.3,-2971.2,-3979.6,-2973.6,-3980.6,-2976.2,-3980.3,-2976.8,-3981.9,-2972.7,-3984.7,-2965.3,-3984.4,-2963.9,-3985.9,-2959.2,-3983.6,-2953.3,-3984.4,-2937.4,-3991.4,-2933,-3996.2,-2927.9,-3998.5,-2927,-4000.8,-2925.2,-4001.5,-2921.6,-4000.6,-2911.2,-4004.7,-2905.8,-4009.7,-2900.7,-4024.4,-2896.8,-4027.8,-2892.9,-4035.1,-2885.5,-4040.9,-2868.6,-4062.8,-2841.5,-4127.2,-2829.7,-4141.1,-2822.2,-4145.3,-2808.6,-4155.6,-2803.5,-4164.6,-2803.3,-4171.9,-2793.3,-4179.4,-2785.8,-4187.5,-2779.9,-4191,-2779,-4195,-2779.9,-4196.9,-2784.5,-4198.8,-2786.4,-4210.2,-2786.3,-4220,-2780.4,-4252.7,-2783.4,-4275.1,-2782.1,-4308.7,-2786.3,-4311,-2799.3,-4311.8,-2807.5,-4310.4,-2811.7,-4310.9,-2832,-4320.6,-2842.8,-4329.8,-2846.7,-4331.9,-2851.2,-4345.8,-2856.6,-4351.9],"holes":[[-2685.6,-3805.7,-2682.8,-3807.8,-2681.3,-3814.2,-2672,-3839.8,-2672.6,-3847.1,-2669.9,-3854.3,-2670,-3859.6,-2666.7,-3869,-2661.7,-3873.8,-2663.2,-3883.1,-2662,-3885,-2661.6,-3889.6,-2663.5,-3892.7,-2665.1,-3893.4,-2670.5,-3887.5,-2671.4,-3879.7,-2674.5,-3875.4,-2674.5,-3871.5,-2676,-3867.4,-2678.4,-3864.7,-2676,-3859.8,-2691.3,-3829.8,-2690.4,-3819.6,-2691.4,-3812.9,-2689.5,-3807.2]],"lap":[-2831.7,-3747.6,-2893.6,-3736.3,-2919.8,-3736.5,-2935,-3740.7,-2944.1,-3744.9,-2959.5,-3754.6,-2967.8,-3761.6,-2980.4,-3779.9,-2991.5,-3804.3,-2998.9,-3856.5,-3012.1,-3911.8,-2998.8,-3977.6,-2994.1,-3992.6,-2984.8,-4008.7,-2970.9,-4021.5,-2953.6,-4042.6,-2948.4,-4046.1,-2935.1,-4072.6,-2914.9,-4104.6,-2913.5,-4112,-2913.6,-4137.8,-2900.2,-4164.8,-2897.7,-4174.4,-2902.4,-4183.9,-2905.2,-4215.3,-2908.9,-4234.5,-2917.4,-4255.7,-2924.6,-4290.3,-2939.2,-4322.6,-2942.1,-4368.9,-2925.9,-4390,-2911.1,-4404.7,-2904.3,-4414.9,-2901.6,-4424.4,-2897,-4489.3,-2892.9,-4502.5,-2915.4,-4532.2,-2928.1,-4557.4,-2932.5,-4575.2,-2931.8,-4591.6,-2923.7,-4624.7,-2907.5,-4714.3,-2893.2,-4754.4,-2886.4,-4798.9,-2881.3,-4810.7,-2835.1,-4870.4,-2831.4,-4886.5,-2831.7,-4917.3,-2815.4,-4944.7,-2809.2,-4951.4,-2802.8,-4952.9,-2795.6,-4949.2,-2744.8,-4910.3,-2725.8,-4900.4,-2709.1,-4888.8,-2698.6,-4878.2,-2687.8,-4861.4,-2671.1,-4841.4,-2628.5,-4783.8,-2600.3,-4754.4,-2583.3,-4746.3,-2556.6,-4716.8,-2538.8,-4707.9,-2524.4,-4704.3,-2517,-4707.1,-2512.1,-4705.6,-2508,-4702.2,-2501,-4693.6,-2495.2,-4682.2,-2492.3,-4657.4,-2486.7,-4635.2,-2465.4,-4576.3,-2458.9,-4565.3,-2439.4,-4543.3,-2421,-4515.2,-2418,-4507.7,-2417.4,-4499.8,-2420.2,-4477.4,-2441.7,-4425.8,-2453,-4407.8,-2456.7,-4398.2,-2459.3,-4344,-2467.8,-4302.5,-2474.3,-4197.2,-2474.4,-4186.3,-2472.5,-4177.3,-2463.8,-4154.5,-2462.1,-4125.6,-2464.4,-4112.8,-2469.8,-4097.1,-2474.3,-4088.5,-2488.1,-4072.2,-2493.9,-4058,-2505.1,-4022,-2508.5,-3988.8,-2521.8,-3946.6,-2527.8,-3922,-2532.2,-3878.5,-2528,-3848.1,-2522.1,-3820.8,-2529.8,-3813.3,-2542,-3797.1,-2551.9,-3787.8,-2578.8,-3768.8,-2596.1,-3750.3,-2611.5,-3742.9,-2657.4,-3736.4,-2671.3,-3740,-2682.3,-3740.5,-2746.3,-3728.7,-2808.4,-3748,-2821.2,-3748.8,-2831.7,-3747.6],"lapL":3119,"jetties":[[-2861.5,-3751.2,-2860.3,-3760.4,-2850.2,-3758.8,-2851.4,-3750],[-2851.3,-3783.5,-2854.6,-3759.5,-2852.1,-3759.1,-2848.8,-3783.1],[-2805.3,-4160.5,-2806.6,-4158.8,-2807.2,-4157.9,-2802.2,-4154.5,-2799.3,-4158.4,-2804.2,-4161.9],[-2807.5,-4159.4,-2806.9,-4160.3,-2806.4,-4161.2,-2805.3,-4160.5,-2806.6,-4158.8],[-2507.1,-4043.8,-2506,-4046.4,-2509.8,-4046.7,-2510.3,-4044.7],[-2507.2,-4680.3,-2505.6,-4678.6,-2522.9,-4661.9,-2524.6,-4663.6],[-2551.7,-4662,-2552.9,-4659.3,-2553.5,-4659.6,-2559.6,-4654.6,-2559.2,-4654.1,-2569.7,-4646.1,-2565.8,-4640.8,-2568.5,-4638.8,-2578,-4651.4,-2575.3,-4653.5,-2571.3,-4648.4,-2560.9,-4656.3,-2560.6,-4655.9,-2554.3,-4660.8,-2554.7,-4661.2,-2554,-4662.9],[-2608,-4703.4,-2608,-4706.1,-2596.9,-4706.3,-2596.9,-4705.9,-2588.2,-4705.6,-2588.2,-4707.5,-2584.8,-4707.7,-2584.4,-4703.3,-2587.9,-4703.1,-2588,-4704,-2596.9,-4704.2,-2596.9,-4703.6]],"grills":[[-2938.9,-3755.2,0.8],[-2490.7,-4014.6,-1.7],[-2785.3,-4307.2,0.5],[-2808.8,-4836.4,2.1],[-2481.4,-4192.7,-2.6],[-2899.9,-4609.6,2.1],[-2859.3,-4684.8,1.4]],"centre":[-2718.8,-4276.7]},"frogner":{"name":"Frognerbadet","area":[-3934.2,901.4,-3878.7,888.6,-3859.9,887.6,-3850.7,894.3,-3851.3,895.1,-3838.4,904.3,-3837.4,903.5,-3816.6,918.7,-3817,919.3,-3814.7,921,-3815.6,922.4,-3808.5,928.4,-3795,938.4,-3796.8,940.7,-3792.7,943.8,-3788.8,949.4,-3811.4,956.9,-3809.7,965,-3821.3,975.3,-3830,990.2,-3833.5,1009.1,-3843.1,1009.2,-3846.2,1012.6,-3845.7,1025.9,-3840.7,1055.1,-3845.3,1074.6,-3856,1114.1,-3867.5,1127.8,-3875.8,1133.7,-3882.2,1135.9,-3895.8,1134,-3904.3,1131.1,-3918.7,1124.9,-3948.5,1110.4,-3973.8,1102.1,-3964.5,1082.8,-3960.7,1059.6,-3961.6,991,-3958.5,979.9,-3939.8,961.8,-3932,943.7],"pools":[[-3890,1019,-3869.8,1021.3,-3875.3,1070.8,-3895.5,1068.5],[-3912,1014.7,-3895,1016.6,-3900.6,1067.1,-3917.6,1065.2],[-3913.2,1079,-3906.8,1079.7,-3908.5,1094.6,-3914.9,1093.9],[-3896.5,1079.3,-3890.7,1075.9,-3883.1,1076.5,-3878.5,1079.5,-3876.6,1082.2,-3878,1091.4,-3882.5,1093.8,-3887.8,1094.4,-3892.4,1093.1,-3897.5,1088.5]],"tower":[-3892.6,1098.4,-3886.2,1099.1,-3885.9,1096.2,-3885.5,1092.6,-3891.9,1092,-3892.4,1096.4],"gate":[-3796.8,937.1]},"toyen":{"name":"Tøyenbadet","building":[155.3,1837.4,104.7,1833.2,92.5,1897.3,93.2,1942.6,115.6,1938.9,144.9,1943.1,157.4,1862.3],"bid":"gamle-oslo:w1347930048","hall":[112,1856,143.5,1933],"place":"swim-w1347930048"},"shop":{"name":"Torshov Sportsfiske","x":-739.7,"s":319.2,"door":[-736.9,320.4,2],"hours":"Mo-We 10:00-18:00; Th 10:00-19:00; Fr 10:00-18:00; Sa 09:00-16:00"},"spots":[["thranes","Akerselva by Marcus Thranes gate","r",-1113.8,288.5,1.6,11.1],["voien","Akerselva below Vøienfallet","r",-1322.7,1211.7,1.9,18.4],["nedrefoss","Akerselva below Nedre Foss","r",-1297.9,1518.1,-1.2,10.4],["ankerbrua","Akerselva by Ankerbrua","r",-1171.8,1880.8,-2.8,14.5],["vippetangen","Vippetangen","f",-1660.8,3287.8,2.4,0],["akerbrygge","Aker Brygge (Tingvalla-utstikkeren)","f",-2829,3060,1.6,0],["honnor","Honnørbrygga","f",-2433.2,2863.5,2.8,0],["sorenga","Sørenga","f",-1464.7,3875.2,-0.8,0],["sognsvann","Sognsvann (the fishing jetty)","l",-2804.2,-4158.1,0.6,0]]};
+</script><script>/* By and in the water (issue #253): the pure rules (Node-tested in tests/water.test.cjs). The game round them is game-water.js.
+ * - Seasons: seasonOf(cond, date) (the Conditions setting: Real conditions = the date, My choice = the chosen season),
+ *   waterTemp(kind, season, month), frognerOpen(cond, date) (Frognerbadet is an outdoor pool: open in summer only).
+ * - Swimming: Swimmer (breaststroke, crawl when you hold L3), cold(temp) -> seconds you can stay in cold water.
+ * - The lap round Sognsvann: Lap(loop) -> tick(x, s, how, now) -> events (start, split, finish, off), progress, time.
+ * - Diving: Dive(height, base) -> run-up (a timing bar), take-off, somersaults (hold to tuck), entry; judge(d) -> five judges.
+ * - The slide: helix(opts) (the flume's path), Slide(path) -> step(dt) (speed down the flume).
+ * - Fishing: FISH (the real fish of each water), pick(kind, month, rnd), Fishing (cast, wait, bite, strike, reel, caught / lost).
+ * - The grill: Grill (a disposable grill: lit, ready, burnt out), Sausage (two sides, turn, done / burnt), quality(sausage).
+ * - Saved: KEY 'haarklous-water-v1' = {v, lap {foot, bike, n}, dive {best {height: points}, n}, slides, fish {log {id: {n, kg}},
+ *   n}, grill {n, perfect}, swim {m, ice}}; load(text), merge(a, b) (account progress), badges(save) -> ids.
+ * - Online: netPose(...) / readPose(arr) for st.wf (what others see: swimming, a dive, the slide, fishing); grill state st.gr.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.WaterFun = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const G = 9.81, TAU = Math.PI * 2;
+  const num = v => Number.isFinite(+v) ? +v : 0;
+
+  // ---------------- Seasons and water ----------------
+  const MONTH_SEASON = ['winter', 'winter', 'winter', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+  function seasonOf(cond, date = new Date()) {
+    if (cond && cond.mode === 'mine' && cond.season) return cond.season === 'christmas' ? 'winter' : cond.season;
+    return MONTH_SEASON[date.getMonth()];
+  }
+  // Sognsvann's surface temperature by month (about: ice-cold in winter, 18–20 °C at the end of July).
+  const LAKE_T = [1, 1, 2, 5, 11, 16, 19, 18, 14, 9, 5, 2], SEA_T = [4, 3, 3, 5, 9, 14, 18, 18, 15, 11, 8, 5];
+  const SEASON_MONTH = {winter: 1, spring: 4, summer: 7, autumn: 9};
+  function waterTemp(kind, season, month) {
+    if (kind === 'pool') return 27;// Tøyenbadet indoors
+    if (kind === 'outdoor') return 25;// Frognerbadet is heated
+    const m = month ?? SEASON_MONTH[season] ?? 6;
+    return (kind === 'fjord' ? SEA_T : LAKE_T)[clamp(m | 0, 0, 11)];
+  }
+  // Frognerbadet: an outdoor pool, open from late May to mid August (Real conditions); My choice: open when you choose summer.
+  function frognerOpen(cond, date = new Date()) {
+    if (cond && cond.mode === 'mine') return seasonOf(cond, date) === 'summer' ? {open: true, why: 'summer (your choice)'} : {open: false, why: 'open in summer only (choose summer in Conditions)'};
+    const m = date.getMonth(), d = date.getDate(), day = m * 31 + d, from = 4 * 31 + 24, to = 7 * 31 + 20;
+    return day >= from && day <= to ? {open: true, why: 'the summer season'} : {open: false, why: 'closed until late May (an outdoor pool)'};
+  }
+  // How long you stay in cold water (seconds) before you must get out; Infinity when it is warm enough.
+  function cold(temp, stamina = 0) {return temp >= 14 ? Infinity : temp >= 9 ? 240 : Math.round((temp <= 4 ? 25 : 60) * (1 + .6 * clamp(stamina, 0, 1)));}
+
+  // ---------------- Swimming ----------------
+  const SWIM = {breast: 1.15, crawl: 2.1, turn: 1.6, crawlS: 10};
+  class Swimmer {
+    constructor(o = {}) {this.x = o.x || 0;this.s = o.s || 0;this.yaw = o.yaw || 0;this.v = 0;this.phase = 0;this.crawl = false;this.sprintLeft = SWIM.crawlS;this.dist = 0;}
+    // inp: {fwd -1..1, turn -1..1, sprint, stamina 0..1}; edge(x, s) -> {d (metres inside the water), nx, ns (into the water)}
+    step(dt, inp, edge) {
+      const ev = [], st = clamp(inp.stamina || 0, 0, 1), cap = SWIM.crawlS * (1 + 2.5 * st);
+      this.crawl = !!inp.sprint && !this.tired && this.sprintLeft > 0 && inp.fwd > .2;
+      this.sprintLeft = this.crawl ? Math.max(0, this.sprintLeft - dt) : Math.min(cap, this.sprintLeft + dt * .5);
+      if (this.sprintLeft <= 0) this.tired = true;else if (this.tired && this.sprintLeft > 3) this.tired = false;// out of breath: breaststroke until you have 3 s again
+      const want = inp.fwd > 0 ? inp.fwd * (this.crawl ? SWIM.crawl : SWIM.breast) : inp.fwd * .4;
+      this.v += (want - this.v) * (1 - Math.exp(-dt * 1.8));
+      this.yaw += (inp.turn || 0) * SWIM.turn * dt * (this.crawl ? .7 : 1);
+      const ph = this.phase;this.phase += dt * (this.crawl ? 1.4 : .9) * (Math.abs(this.v) > .1 ? 1 : .35);
+      if (Math.floor(this.phase) !== Math.floor(ph) && Math.abs(this.v) > .2) ev.push({type: 'stroke', crawl: this.crawl});
+      let nx = this.x + Math.sin(this.yaw) * this.v * dt, ns = this.s - Math.cos(this.yaw) * this.v * dt;
+      if (edge) {const e = edge(nx, ns);if (e && e.d < .35) {nx += e.nx * (.35 - e.d);ns += e.ns * (.35 - e.d);if (Math.abs(this.v) > .5) ev.push({type: 'wall'});this.v *= .5;}}
+      this.dist += Math.hypot(nx - this.x, ns - this.s);this.x = nx;this.s = ns;
+      return ev;
+    }
+  }
+
+  // ---------------- The lap round the lake ----------------
+  // loop: flat [x, s, ...] closed (last = first). Both ways round count. how: 'foot' | 'bike' | 'other' (time on each is kept).
+  class Lap {
+    constructor(loop, o = {}) {
+      const n = loop.length / 2;this.P = loop;this.n = n;this.cum = new Float64Array(n);
+      for (let k = 1; k < n; k++) this.cum[k] = this.cum[k - 1] + Math.hypot(loop[2 * k] - loop[2 * k - 2], loop[2 * k + 1] - loop[2 * k - 1]);
+      this.L = this.cum[n - 1];this.bins = o.bins || 64;this.startR = o.startR || 9;this.offR = o.offR || 55;
+      this.state = 'idle';this.t0 = 0;this.got = new Uint8Array(this.bins);this.how = {foot: 0, bike: 0, other: 0};this.last = 0;this.splits = 0;
+    }
+    nearest(x, s) {
+      let best = {d: Infinity, a: 0};
+      for (let k = 0; k + 1 < this.n; k++) {
+        const ax = this.P[2 * k], as = this.P[2 * k + 1], bx = this.P[2 * k + 2], bs = this.P[2 * k + 3], dx = bx - ax, ds = bs - as, L2 = dx * dx + ds * ds || 1e-9;
+        const t = clamp(((x - ax) * dx + (s - as) * ds) / L2, 0, 1), d = Math.hypot(x - ax - dx * t, s - as - ds * t);
+        if (d < best.d) best = {d, a: this.cum[k] + Math.sqrt(L2) * t};
+      }
+      return best;
+    }
+    get covered() {let c = 0;for (const b of this.got) c += b;return c / this.bins;}
+    time(now) {return this.state === 'run' ? now - this.t0 : 0;}
+    tick(x, s, how, now) {
+      const ev = [], dStart = Math.hypot(x - this.P[0], s - this.P[1]), q = this.nearest(x, s), dt = this.last ? clamp(now - this.last, 0, 1) : 0;this.last = now;
+      if (this.state === 'idle') {if (dStart < this.startR) {this.state = 'ready';ev.push({type: 'ready'});}}
+      else if (this.state === 'ready') {
+        if (dStart > this.startR * 4) {this.state = 'idle';}
+        else if (dStart > this.startR && q.d < this.offR) {this.state = 'run';this.t0 = now;this.got.fill(0);this.how = {foot: 0, bike: 0, other: 0};this.splits = 0;ev.push({type: 'start'});}
+      } else if (this.state === 'run') {
+        this.how[how in this.how ? how : 'other'] += dt;
+        if (q.d > this.offR) {this.state = 'idle';ev.push({type: 'off', why: 'You left the path round the lake: the lap is off.'});return ev;}
+        if (now - this.t0 > 7200) {this.state = 'idle';ev.push({type: 'off', why: 'Two hours: the lap is off.'});return ev;}
+        if (q.d < 30) this.got[Math.min(this.bins - 1, Math.floor(q.a / this.L * this.bins))] = 1;
+        const quarter = Math.floor(this.covered * 4);if (quarter > this.splits && quarter < 4) {this.splits = quarter;ev.push({type: 'split', part: quarter, t: now - this.t0});}
+        if (dStart < this.startR && this.covered >= .9 && now - this.t0 > 60) {
+          const t = now - this.t0, h = this.how, tot = h.foot + h.bike + h.other || 1, mode = h.bike / tot > .5 ? 'bike' : h.foot / tot > .5 ? 'foot' : 'other';
+          ev.push({type: 'finish', t, mode});this.state = 'ready';
+        }
+      }
+      return ev;
+    }
+  }
+  const clock = t => {t = Math.max(0, t);const m = Math.floor(t / 60), s = t - m * 60;return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`;};
+
+  // ---------------- Diving ----------------
+  // Phases: 'stand' (on the board: ✕ starts the run-up), 'run' (a marker runs along the board: ✕ again in the green at the edge),
+  // 'air' (hold R2 to tuck: you turn fast; let go to open up and turn slowly), 'in' (under water) -> judged.
+  const DIVE = {runT: 1.15, green: [.8, .96], tuck: 2.6 * TAU / 2, open: .38 * TAU / 2, ten: 10};
+  class Dive {
+    constructor(height, o = {}) {this.h = height;this.phase = 'stand';this.run = 0;this.take = 0;this.t = 0;this.y = height;this.f = 0;this.vy = 0;this.vf = 0;this.th = 0;this.tuck = false;this.springy = !!o.springboard;this.rot = 0;this.result = null;}
+    get somersaults() {return Math.round(this.th / TAU * 2) / 2;}
+    step(dt, inp) {// inp: {go (✕ pressed), hold (R2 / ✕ held)}
+      const ev = [];
+      if (this.phase === 'stand') {if (inp.go) {this.phase = 'run';this.run = 0;ev.push({type: 'run'});}return ev;}
+      if (this.phase === 'run') {
+        this.run += dt / DIVE.runT;
+        if (inp.go || this.run >= 1.08) {
+          const r = this.run, [g0, g1] = DIVE.green, mid = (g0 + g1) / 2;
+          this.take = r > 1.05 ? .15 : r >= g0 && r <= g1 ? 1 - Math.abs(r - mid) / (g1 - g0) * .3 : clamp(1 - Math.abs(r - mid) * 2.6, .1, .85);
+          this.phase = 'air';this.t = 0;this.vy = (this.springy ? 3.6 : 2.4) * (.55 + .45 * this.take);this.vf = 1.3;this.y = this.h;this.f = 0;
+          ev.push({type: 'jump', take: this.take});
+        }
+        return ev;
+      }
+      if (this.phase === 'air') {
+        this.t += dt;this.tuck = !!inp.hold;
+        const w = (this.tuck ? DIVE.tuck : DIVE.open) * (.75 + .25 * this.take);this.th += w * dt;this.rot = w;
+        this.vy -= G * dt;this.y += this.vy * dt;this.f += this.vf * dt;
+        if (this.y <= 0) {this.phase = 'in';this.result = judge(this);ev.push({type: 'enter', result: this.result});}
+      }
+      return ev;
+    }
+  }
+  // The judges: the entry angle (head first: straight down; feet first: straight up), the take-off, the turns, how open you were.
+  // Five judges score 0–10 in halves; the best and the worst go; the three left × the difficulty.
+  function judge(d, rnd = Math.random) {
+    const a = ((d.th % TAU) + TAU) % TAU, head = Math.abs(a - Math.PI), feet = Math.min(a, TAU - a), headFirst = head < feet, err = Math.min(head, feet) * 180 / Math.PI;
+    const turns = Math.round(d.th / TAU * 2) / 2, open = !d.tuck;
+    const flop = err > 55;
+    const dd = Math.round((1 + .18 * d.h + .45 * Math.max(0, Math.floor(d.th / TAU + .25)) + (headFirst ? .2 : 0)) * 10) / 10;
+    const base = flop ? 1.5 : 10 - err / 5.5 - (1 - d.take) * 3 - (open ? 0 : 1.6);
+    const scores = [];for (let i = 0; i < 5; i++) scores.push(clamp(Math.round((base + (rnd() - .5) * 1.4) * 2) / 2, 0, 10));
+    const kept = scores.slice().sort((x, y) => x - y).slice(1, 4), points = Math.round(kept.reduce((s, v) => s + v, 0) * dd * 10) / 10;
+    const label = flop ? 'Belly flop!' : err < 8 ? (headFirst ? 'Rip entry!' : 'Clean entry!') : err < 20 ? 'Good entry' : 'Splashy entry';
+    return {scores, kept, dd, points, err: Math.round(err), turns, headFirst, flop, label};
+  }
+
+  // ---------------- The slide ----------------
+  // A helix flume: from the top (centre cx, cs, radius r, height y0) down turns × 2π to y1, then a straight run-out of `out` m.
+  function helix(o) {
+    const {cx, cs, r = 3.5, y0 = 7, y1 = .6, turns = 2.25, a0 = 0, dir = 1, out = 6, step = .5} = o, pts = [];
+    const arc = turns * TAU * r, n = Math.max(8, Math.ceil(arc / step));
+    for (let k = 0; k <= n; k++) {const u = k / n, a = a0 + dir * u * turns * TAU;pts.push([cx + Math.cos(a) * r, cs + Math.sin(a) * r, y0 + (y1 - y0) * u]);}
+    const [ex, es, ey] = pts[pts.length - 1], a1 = a0 + dir * turns * TAU, tx = -Math.sin(a1) * dir, ts = Math.cos(a1) * dir;
+    for (let k = 1; k <= Math.ceil(out / step); k++) {const u = k * step;pts.push([ex + tx * u, es + ts * u, ey - .12 * Math.min(u, out) / out]);}
+    return pts;
+  }
+  class Slide {
+    constructor(pts) {this.P = pts;this.cum = [0];for (let k = 1; k < pts.length; k++) this.cum.push(this.cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]));this.L = this.cum[this.cum.length - 1];this.d = 0;this.v = 1.2;this.done = false;this.top = 0;}
+    at(d) {
+      d = clamp(d, 0, this.L);let k = 1;while (k < this.cum.length - 1 && this.cum[k] < d) k++;
+      const a = this.P[k - 1], b = this.P[k], u = (d - this.cum[k - 1]) / ((this.cum[k] - this.cum[k - 1]) || 1);
+      return {x: a[0] + (b[0] - a[0]) * u, s: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u, dx: b[0] - a[0], ds: b[1] - a[1], dy: b[2] - a[2]};
+    }
+    step(dt) {
+      const p = this.at(this.d), L = Math.hypot(p.dx, p.ds, p.dy) || 1, sinA = -p.dy / L;
+      this.v = Math.max(.8, this.v + (G * sinA - .06 * this.v * this.v - .35) * dt);this.top = Math.max(this.top, this.v);
+      this.d += this.v * dt;if (this.d >= this.L) {this.d = this.L;this.done = true;}
+      return this.done ? [{type: 'splash', v: this.v}] : [];
+    }
+  }
+
+  // ---------------- Fishing ----------------
+  // where: r = Akerselva, f = the fjord, l = Sognsvann. kg: [small, usual, big]; months it bites well (0 = January).
+  const FISH = [
+    {id: 'orret', no: 'Ørret', en: 'Brown trout', where: 'rl', kg: [.2, .6, 3.5], fight: .5, months: [4, 5, 6, 7, 8, 9]},
+    {id: 'laks', no: 'Laks', en: 'Atlantic salmon', where: 'r', kg: [2, 4.5, 12], fight: .95, months: [5, 6, 7, 8], rare: .18},
+    {id: 'sjoorret', no: 'Sjøørret', en: 'Sea trout', where: 'rf', kg: [.5, 1.4, 6], fight: .7, months: [2, 3, 4, 5, 8, 9, 10]},
+    {id: 'torsk', no: 'Torsk', en: 'Cod', where: 'f', kg: [.5, 1.8, 9], fight: .6, months: [0, 1, 2, 3, 9, 10, 11, 4, 5, 6, 7, 8]},
+    {id: 'makrell', no: 'Makrell', en: 'Mackerel', where: 'f', kg: [.2, .45, 1.1], fight: .55, months: [5, 6, 7, 8]},
+    {id: 'abbor', no: 'Abbor', en: 'Perch', where: 'l', kg: [.08, .25, 1.4], fight: .35, months: [3, 4, 5, 6, 7, 8, 9]},
+    {id: 'gjedde', no: 'Gjedde', en: 'Pike', where: 'l', kg: [1, 3, 12], fight: .85, months: [2, 3, 4, 5, 6, 7, 8, 9, 10], rare: .25}
+  ];
+  const FISH_BY = Object.fromEntries(FISH.map(f => [f.id, f]));
+  // A fish for this water and month: in season more often; a rare kind less often. rnd() in [0, 1).
+  function pick(kind, month, rnd = Math.random) {
+    const list = FISH.filter(f => f.where.includes(kind));if (!list.length) return null;
+    const w = list.map(f => (f.months.includes(month) ? 1 : .15) * (f.rare || 1));let tot = w.reduce((a, b) => a + b, 0), r = rnd() * tot, i = 0;
+    while (i < list.length - 1 && r > w[i]) {r -= w[i];i++;}
+    const f = list[i], u = rnd(), [a, m, b] = f.kg;// most near the usual size, now and then a big one
+    const kg = u < .8 ? a + (m - a) * Math.sqrt(u / .8) * 1.35 : m + (b - m) * Math.pow((u - .8) / .2, 2.2);
+    return {id: f.id, kg: Math.round(clamp(kg, a, b) * 100) / 100};
+  }
+  // How long until a bite (s): shorter in season, in the morning and evening; winter slow.
+  function biteWait(kind, month, hour, rnd = Math.random) {
+    const winter = [11, 0, 1].includes(month), dusk = (hour >= 5 && hour <= 9) || (hour >= 18 && hour <= 22);
+    return (5 + rnd() * 14) * (winter ? 1.8 : 1) * (dusk ? .7 : 1) * (kind === 'f' ? .85 : 1);
+  }
+  // The fishing round: 'ready' (hold R2 to wind up) -> 'charge' -> 'fly' -> 'wait' -> 'nibble' (do not strike yet!) -> 'bite'
+  // (✕ to strike within the window) -> 'reel' (hold R2 to reel: keep the line tension out of the red) -> 'caught' | 'lost'.
+  const ROD = {maxCast: 26, minCast: 5, chargeT: 1.1, strikeT: .95, snap: 1};
+  class Fishing {
+    constructor(o = {}) {this.kind = o.kind || 'r';this.month = o.month ?? 6;this.hour = o.hour ?? 12;this.rnd = o.rnd || Math.random;this.state = 'ready';this.power = 0;this.t = 0;this.dist = 0;this.fish = null;this.tension = 0;this.line = 0;this.surge = 0;this.why = '';this.maxCast = o.maxCast || ROD.maxCast;}
+    step(dt, inp) {// inp: {hold (R2), strike (✕ pressed)}
+      const ev = [], S = this.state;this.t += dt;
+      if (S === 'ready') {if (inp.hold) {this.state = 'charge';this.power = 0;}}
+      else if (S === 'charge') {
+        if (inp.hold) this.power = Math.min(1, this.power + dt / ROD.chargeT);
+        else {this.dist = ROD.minCast + (this.maxCast - ROD.minCast) * this.power;this.state = 'fly';this.t = 0;ev.push({type: 'cast', dist: this.dist});}
+      } else if (S === 'fly') {if (this.t > .45 + this.dist / 40) {this.state = 'wait';this.t = 0;this.wait = biteWait(this.kind, this.month, this.hour, this.rnd);this.nibbles = this.rnd() < .6 ? 1 + Math.floor(this.rnd() * 2) : 0;ev.push({type: 'land'});}}
+      else if (S === 'wait') {
+        if (inp.strike) {ev.push({type: 'early'});this.reset();this.why = 'Too soon: nothing there.';return ev;}
+        if (inp.hold) {this.dist = Math.max(0, this.dist - dt * 3);if (this.dist < 2) {this.reset();ev.push({type: 'in'});return ev;}}
+        if (this.t > this.wait * (this.nibbles ? .55 : 1)) {this.state = this.nibbles ? 'nibble' : 'bite';this.t = 0;ev.push({type: this.nibbles ? 'nibble' : 'bite'});}
+      } else if (S === 'nibble') {
+        if (inp.strike) {ev.push({type: 'early'});this.reset();this.why = 'Too soon: the fish was only nibbling.';return ev;}
+        if (this.t > .7) {this.nibbles--;this.state = this.nibbles > 0 ? 'nibble' : 'bite';this.t = 0;ev.push({type: this.nibbles > 0 ? 'nibble' : 'bite'});}
+      } else if (S === 'bite') {
+        if (inp.strike) {this.fish = pick(this.kind, this.month, this.rnd);const F = FISH_BY[this.fish.id];this.state = 'reel';this.t = 0;this.line = this.dist;this.tension = .35;this.energy = 4 + F.fight * 8 + this.fish.kg * 1.2;ev.push({type: 'hooked'});}
+        else if (this.t > ROD.strikeT) {ev.push({type: 'missed'});this.reset();this.why = 'Too late: the fish took the bait and went.';}
+      } else if (S === 'reel') {
+        const F = FISH_BY[this.fish.id], pull = F.fight * (.6 + Math.min(1.5, this.fish.kg / 4));
+        this.surge -= dt;if (this.surge <= 0) this.surge = this.energy > 0 ? 1.2 + this.rnd() * 2.2 : 3;
+        const surging = this.surge < .9 && this.energy > 0;
+        if (inp.hold) {this.line -= dt * (surging ? .4 : 2.4);this.tension += dt * (surging ? 1.15 * pull + .25 : .18 * pull - .05);}
+        else {this.line += dt * (surging ? 2.2 * pull : .1);this.tension -= dt * (surging ? .15 : .55);}
+        this.energy -= dt * (surging ? 1.4 : .6) * (inp.hold ? 1.2 : 1);
+        this.tension = clamp(this.tension, 0, 1.2);
+        if (this.tension >= ROD.snap) {ev.push({type: 'snap'});this.state = 'lost';this.why = 'Snap! The line broke: let go of R2 when the fish pulls.';this.t = 0;}
+        else if (this.line > this.maxCast + 12) {ev.push({type: 'away'});this.state = 'lost';this.why = 'The fish ran off with all the line.';this.t = 0;}
+        else if (this.line <= .5) {this.state = 'caught';this.t = 0;ev.push({type: 'caught', fish: this.fish});}
+        this.surging = surging;
+      } else if (S === 'caught' || S === 'lost') {if (this.t > 3 || inp.strike) {this.reset();}}
+      return ev;
+    }
+    reset() {this.state = 'ready';this.t = 0;this.power = 0;this.dist = 0;this.fish = null;this.tension = 0;this.line = 0;}
+  }
+
+  // ---------------- The grill ----------------
+  // A disposable grill: white coals after READY s, burns for LIFE s. A sausage cooks one side at a time: 1.0 = just right.
+  const GRILL = {READY: 25, LIFE: 9 * 60, side: 32};
+  const grillHeat = (age) => age < GRILL.READY ? 0 : age > GRILL.LIFE ? 0 : age > GRILL.LIFE - 60 ? (GRILL.LIFE - age) / 60 : 1;
+  class Sausage {
+    constructor() {this.side = [0, 0];this.down = 0;}
+    step(dt, heat) {this.side[this.down] += dt * heat / GRILL.side;}
+    turn() {this.down = 1 - this.down;}
+    get look() {const m = Math.max(...this.side), lo = Math.min(...this.side);return m > 1.7 ? 'burnt' : lo >= .8 && m <= 1.35 ? 'done' : lo < .35 ? 'raw' : 'half';}
+  }
+  function quality(z) {const [a, b] = z.side, lo = Math.min(a, b), hi = Math.max(a, b);if (hi > 1.7) return 'burnt';if (lo >= .8 && hi <= 1.3) return 'perfect';if (lo >= .6 && hi <= 1.55) return 'good';return 'raw';}
+
+  // ---------------- Saved ----------------
+  const KEY = 'haarklous-water-v1';
+  const newSave = () => ({v: 1, lap: {foot: 0, bike: 0, n: 0}, dive: {best: {}, n: 0}, slides: 0, fish: {log: {}, n: 0}, grill: {n: 0, perfect: 0}, swim: {m: 0, ice: 0}});
+  function load(text) {
+    let o = null;try {o = JSON.parse(text || 'null');} catch (e) {o = null;}
+    const s = newSave();if (!o || typeof o !== 'object') return s;
+    s.lap.foot = num(o.lap?.foot);s.lap.bike = num(o.lap?.bike);s.lap.n = num(o.lap?.n);
+    for (const [h, p] of Object.entries(o.dive?.best || {})) s.dive.best[h] = num(p);s.dive.n = num(o.dive?.n);s.slides = num(o.slides);
+    for (const [id, e] of Object.entries(o.fish?.log || {})) if (FISH_BY[id]) s.fish.log[id] = {n: num(e?.n), kg: num(e?.kg)};s.fish.n = num(o.fish?.n);
+    s.grill.n = num(o.grill?.n);s.grill.perfect = num(o.grill?.perfect);s.swim.m = num(o.swim?.m);s.swim.ice = num(o.swim?.ice);
+    return s;
+  }
+  const best = (a, b) => (a && b ? Math.min(a, b) : a || b);// lap times: the lower one that is not 0
+  function merge(a, b) {
+    const A = load(JSON.stringify(a)), B = load(JSON.stringify(b)), s = newSave();
+    s.lap = {foot: best(A.lap.foot, B.lap.foot), bike: best(A.lap.bike, B.lap.bike), n: Math.max(A.lap.n, B.lap.n)};
+    for (const h of new Set([...Object.keys(A.dive.best), ...Object.keys(B.dive.best)])) s.dive.best[h] = Math.max(A.dive.best[h] || 0, B.dive.best[h] || 0);
+    s.dive.n = Math.max(A.dive.n, B.dive.n);s.slides = Math.max(A.slides, B.slides);
+    for (const id of new Set([...Object.keys(A.fish.log), ...Object.keys(B.fish.log)])) {const x = A.fish.log[id] || {n: 0, kg: 0}, y = B.fish.log[id] || {n: 0, kg: 0};s.fish.log[id] = {n: Math.max(x.n, y.n), kg: Math.max(x.kg, y.kg)};}
+    s.fish.n = Math.max(A.fish.n, B.fish.n);s.grill = {n: Math.max(A.grill.n, B.grill.n), perfect: Math.max(A.grill.perfect, B.grill.perfect)};
+    s.swim = {m: Math.max(A.swim.m, B.swim.m), ice: Math.max(A.swim.ice, B.swim.ice)};
+    return s;
+  }
+  function logFish(save, fish) {const e = save.fish.log[fish.id] || (save.fish.log[fish.id] = {n: 0, kg: 0}), isNew = !e.n, big = fish.kg > e.kg;e.n++;if (big) e.kg = fish.kg;save.fish.n++;return {isNew, biggest: big};}
+  // The badges this save has earned (game-badges.js lists them; the game marks them with records.marks).
+  function badges(save) {
+    const out = [];if (save.lap.n > 0) out.push('sognsvann-lap');if (save.lap.foot && save.lap.foot < 15 * 60) out.push('sognsvann-run');
+    if (save.swim.ice > 0) out.push('ice-bath');if (save.dive.best['10']) out.push('dive-10');if (Object.values(save.dive.best).some(p => p >= 60)) out.push('dive-judges');
+    if (save.slides > 0) out.push('water-slide');if (save.fish.n > 0) out.push('fish-first');if (FISH.every(f => save.fish.log[f.id]?.n)) out.push('fish-all');
+    if (Object.values(save.fish.log).some(e => e.kg >= 5)) out.push('fish-big');if (save.grill.perfect > 0) out.push('grill-perfect');
+    return out;
+  }
+
+  // ---------------- Online: what others see ----------------
+  // st.wf = [kind, ...]: 's' swimming [s, phase, crawl 0/1]; 'd' a dive [d, angle, tuck 0/1]; 'l' the slide [l];
+  // 'f' fishing [f, rod state 0 ready 1 out 2 fighting, bobber x, y, z (world), bend 0..1]; 'b' on a diving board [b].
+  const r2 = v => Math.round(v * 100) / 100;
+  function netPose(kind, a = []) {return [kind, ...a.map(v => typeof v === 'number' ? r2(v) : v)];}
+  function readPose(arr) {
+    if (!Array.isArray(arr) || typeof arr[0] !== 'string') return null;const k = arr[0], n = i => num(arr[i]);
+    if (k === 's') return {kind: 'swim', phase: n(1), crawl: !!n(2)};
+    if (k === 'd') return {kind: 'dive', th: n(1), tuck: !!n(2)};
+    if (k === 'l') return {kind: 'slide'};
+    if (k === 'b') return {kind: 'board'};
+    if (k === 'f') return {kind: 'fish', state: n(1), bob: arr.length >= 5 ? [n(2), n(3), n(4)] : null, bend: n(5)};
+    return null;
+  }
+  // st.gr = [grill place index, lit at (lobby clock, s), sausages on it (0–4), how done 0..1 each (×10, rounded)]
+  function grillNet(spot, litAt, sausages) {return [spot, Math.round(litAt), sausages.length, ...sausages.map(z => Math.round(Math.min(2, Math.max(...z.side)) * 10))];}
+  function readGrill(arr) {if (!Array.isArray(arr) || arr.length < 3) return null;const n = clamp(num(arr[2]) | 0, 0, 4);return {spot: num(arr[0]) | 0, litAt: num(arr[1]), sausages: Array.from({length: n}, (_, i) => num(arr[3 + i]) / 10)};}
+
+  return {MONTH_SEASON, seasonOf, waterTemp, frognerOpen, cold, SWIM, Swimmer, Lap, clock, DIVE, Dive, judge, helix, Slide, FISH, FISH_BY, pick, biteWait, ROD, Fishing,
+    GRILL, grillHeat, Sausage, quality, KEY, newSave, load, merge, logFish, badges, netPose, readPose, grillNet, readGrill};
+});
+</script><script>/* By and in the water (issue #253): Sognsvann (the lap, swimming from the shore and the jetties, the grill places), Tøyenbadet
+ * (the indoor pool hall: a 50 m pool, diving boards 1, 3 and 5 m, a water slide; pay at the reception) and Frognerbadet (the
+ * outdoor pools and the 10 m tower; summer only), and fishing in Akerselva, the fjord and Sognsvann. The places are in
+ * water-data.js (tools/make-water.cjs, OpenStreetMap); the rules are pure in water-fun.js (WaterFun); this is the game round them.
+ * - A place is built when you come near (Sognsvann 900 m, Frognerbadet 450 m, the Tøyenbadet hall 160 m) and freed further off.
+ * - Mode 'water' (game-main sets player.mode in onStart): ride(dt, input, camera) -> {x, y, z, yaw} | {done, at}. What you do in
+ *   it: 'swim', 'board' (on a diving tower), 'dive', 'slide', 'fish', 'grill'.
+ * - You swim when you walk into a lake or a pool; ○ by the edge climbs out. Cold water (Sognsvann outside summer) sends you out.
+ * - Others see you: st.wf (WaterFun.netPose) and your lit grill st.gr (WaterFun.grillNet); poseRemote / drop for afterPose.
+ * Browser only: GameWater.create(o) -> {update(camera, dt, light), prompt(player), ride, poseOwn(av), netState(), poseRemote,
+ *   drop, end, poi, products, voids(bid), special(hook, place), logItems(), logTitle(), useItem(p), test}.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameWater = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const TAU = Math.PI * 2;
+  const pairs = f => {const out = [];for (let i = 0; i + 1 < f.length; i += 2) out.push([f[i], f[i + 1]]);return out;};
+  function inRing(P, x, s) {let c = false;for (let i = 0, j = P.length - 1; i < P.length; j = i++) {const [xi, si] = P[i], [xj, sj] = P[j];if ((si > s) !== (sj > s) && x < (xj - xi) * (s - si) / (sj - si) + xi) c = !c;}return c;}
+  function nearestOn(P, x, s) {
+    let best = {d: Infinity, x: 0, s: 0};
+    for (let i = 0; i < P.length; i++) {
+      const [ax, as] = P[i], [bx, bs] = P[(i + 1) % P.length], dx = bx - ax, ds = bs - as, L2 = dx * dx + ds * ds || 1e-9, t = clamp(((x - ax) * dx + (s - as) * ds) / L2, 0, 1), px = ax + dx * t, ps = as + ds * t, d = Math.hypot(x - px, s - ps);
+      if (d < best.d) best = {d, x: px, s: ps};
+    }
+    return best;
+  }
+  // The edge of a water body: d (metres inside the water, negative outside), n (into the water). holes: islands.
+  function edgeFn(P, holes = []) {
+    return (x, s) => {
+      let b = nearestOn(P, x, s);for (const h of holes) {const q = nearestOn(h, x, s);if (q.d < b.d) b = q;}
+      const inside = inRing(P, x, s) && !holes.some(h => inRing(h, x, s)), dx = x - b.x, ds = s - b.s, L = Math.hypot(dx, ds) || 1e-6;
+      return inside ? {d: L, nx: dx / L, ns: ds / L, px: b.x, ps: b.s} : {d: -L, nx: -dx / L, ns: -ds / L, px: b.x, ps: b.s};
+    };
+  }
+  const centreOf = P => {let x = 0, s = 0;for (const p of P) {x += p[0];s += p[1];}return [x / P.length, s / P.length];};
+  const BUILD = {lake: 900, frogner: 450, toyen: 160, spot: 260}, FREE = {lake: 1300, frogner: 700, toyen: 260, spot: 400};
+
+  function create(o) {
+    const {T, lib, world} = o, W = typeof window === 'undefined' ? globalThis : window, F = W.WaterFun, D = W.WATER;
+    if (!F || !D || !T || !world) return null;
+    const audio = o.audio || {sfx() {}}, store = o.store || null, notice = (t, s) => o.notice && o.notice(t, s);
+    const toW = (x, s) => world.toWorld(x, s), toL = (x, z) => world.toLocal(x, z);
+    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    const root = world.geoNear;
+    let save = F.load(store ? store.getItem(F.KEY) : null);
+    const persist = () => {try {if (store) store.setItem(F.KEY, JSON.stringify(save));} catch (e) {/* private mode */}};
+    const markAll = () => {if (o.markBadge) for (const id of F.badges(save)) o.markBadge(id);};
+    const nowS = () => (o.now ? o.now() : Date.now()) / 1000;
+    const month = () => {const c = o.cond ? o.cond() : null;if (c && c.mode === 'mine') return {winter: 1, spring: 4, summer: 6, autumn: 9}[F.seasonOf(c)] ?? new Date().getMonth();return new Date().getMonth();};
+    const season = () => F.seasonOf(o.cond ? o.cond() : null);
+    const worldYaw = (x, s, h) => {const a = toW(x, s), b = toW(x + Math.sin(h), s - Math.cos(h));return Math.atan2(-(b.x - a.x), -(b.z - a.z));};
+    const localHeading = (x, s, yaw) => {const w0 = toW(x, s), a = toL(w0.x - Math.sin(yaw), w0.z - Math.cos(yaw));return Math.atan2(a.x - x, -(a.s - s));};
+    const tp = (x, s, h, y) => {const w = toW(x, s);if (o.place) o.place(w.x, w.z, h == null ? undefined : worldYaw(x, s, h), y ?? ground(x, s) + .02);};
+    const KRt = v => (o.kr ? o.kr(v) : `${Math.round(v)} kr`);
+
+    // ---------------- Materials and textures (drawn once) ----------------
+    const doc = typeof document !== 'undefined' ? document : null;
+    const canvasTex = (w, h, draw, rep) => {if (!doc) return null;const c = doc.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;if (rep) {t.wrapS = t.wrapT = T.RepeatWrapping;t.repeat.set(rep[0], rep[1]);}t.anisotropy = 4;return t;};
+    const ripples = (g, w, h, base, hi, n) => {g.fillStyle = base;g.fillRect(0, 0, w, h);for (let i = 0; i < n; i++) {g.strokeStyle = hi.replace('A', (.08 + Math.random() * .22).toFixed(2));g.lineWidth = 1 + Math.random() * 2;g.beginPath();const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * 30;g.ellipse(x, y, r * 2.2, r * .35, 0, 0, TAU);g.stroke();}};
+    const lakeTex = canvasTex(256, 256, (g, w, h) => ripples(g, w, h, '#244a4c', 'rgba(190,225,225,A)', 140), [1 / 14, 1 / 14]);
+    // pool water: turquoise with the dark lane lines on the bottom seen through it (one lane = 2.5 m = the texture's width)
+    const poolTex = canvasTex(128, 256, (g, w, h) => {const gr = g.createLinearGradient(0, 0, w, 0);gr.addColorStop(0, '#2fb4cf');gr.addColorStop(.5, '#3cc4dc');gr.addColorStop(1, '#2fb4cf');g.fillStyle = gr;g.fillRect(0, 0, w, h);g.fillStyle = 'rgba(16,40,90,.45)';g.fillRect(w / 2 - 5, 0, 10, h);for (let i = 0; i < 70; i++) {g.strokeStyle = `rgba(230,255,255,${(.1 + Math.random() * .25).toFixed(2)})`;g.lineWidth = 1;g.beginPath();const x = Math.random() * w, y = Math.random() * h;g.moveTo(x, y);g.bezierCurveTo(x + 10, y - 8, x + 18, y + 8, x + 26, y);g.stroke();}}, [1 / 2.5, 1 / 5]);
+    const tileTex = canvasTex(128, 128, (g, w, h) => {g.fillStyle = '#e4ecee';g.fillRect(0, 0, w, h);g.strokeStyle = '#b9c6ca';g.lineWidth = 2;for (let i = 0; i <= 4; i++) {g.beginPath();g.moveTo(i * w / 4, 0);g.lineTo(i * w / 4, h);g.stroke();g.beginPath();g.moveTo(0, i * h / 4);g.lineTo(w, i * h / 4);g.stroke();}}, [1, 1]);
+    const fenceTex = canvasTex(64, 64, (g, w, h) => {g.clearRect(0, 0, w, h);g.strokeStyle = 'rgba(70,80,75,.95)';g.lineWidth = 2.2;for (let i = -4; i < 8; i++) {g.beginPath();g.moveTo(i * 16, 0);g.lineTo(i * 16 + 64, 64);g.stroke();g.beginPath();g.moveTo(i * 16 + 64, 0);g.lineTo(i * 16, 64);g.stroke();}}, [1, 1]);
+    const ropeTex = canvasTex(8, 64, (g, w, h) => {for (let i = 0; i < 8; i++) {g.fillStyle = ['#d32f2f', '#f5f5f5', '#1565c0', '#f5f5f5'][i % 4];g.fillRect(0, i * 8, w, 8);}}, [1, 1]);
+    const mk = (p, glow = 0) => {const m = new T.MeshStandardMaterial(p);m.userData.noSnow = true;if (glow) {m.emissive = new T.Color(p.color);m.emissiveIntensity = glow;}return m;};
+    const lakeMat = mk({color: 0x6b9a9a, map: lakeTex, roughness: .12, metalness: .25});
+    const poolMat = mk({color: 0xffffff, map: poolTex, roughness: .08, metalness: .1});
+    const hallPoolMat = mk({color: 0xffffff, map: poolTex, roughness: .08, metalness: .1, emissive: 0x2aa8c0, emissiveIntensity: .35});
+    const coverMat = mk({color: 0x34495e, roughness: .8});
+    const copeMat = mk({color: 0xe8e8e2, roughness: .7}), concMat = mk({color: 0xbdbdb5, roughness: .85}), steelMat = mk({color: 0x9aa3a8, roughness: .4, metalness: .6});
+    const woodMat = lib && lib.wood ? lib.wood(0x8a6a48) : mk({color: 0x8a6a48, roughness: .8});
+    const fenceMat = mk({map: fenceTex, transparent: true, alphaTest: .4, side: T.DoubleSide, color: 0xffffff, roughness: .6});
+    const ropeMat = mk({map: ropeTex, roughness: .6});
+    const blueMat = mk({color: 0x1d5fa8, roughness: .5}), redMat = mk({color: 0xc62828, roughness: .5}), darkMat = mk({color: 0x2a2c2e, roughness: .8});
+    // the hall: lit from inside (emissive), not by the sun through the roof
+    const H = {
+      floor: mk({color: 0xd9e3e6, map: tileTex, roughness: .35}, .55), wallTile: mk({color: 0xcfe0e6, map: tileTex, roughness: .4, side: T.DoubleSide}, .5), wall: mk({color: 0xe9ecef, roughness: .8, side: T.DoubleSide}, .5),
+      ceil: mk({color: 0xc5ccd2, roughness: .9, side: T.DoubleSide}, .45), sky: mk({color: 0xeaf6ff, roughness: .9}, 1.1), window: mk({color: 0x9fd0f0, roughness: .2}, .9),
+      blue: mk({color: 0x1d5fa8, roughness: .5}, .45), slide: mk({color: 0xf6a21a, roughness: .35, side: T.DoubleSide}, .45), pole: mk({color: 0xb0b6ba, roughness: .4, metalness: .5}, .35),
+      board: mk({color: 0xf2f2ee, roughness: .5}, .5), red: mk({color: 0xd32f2f, roughness: .5}, .45), conc: mk({color: 0xc8ccd0, roughness: .85}, .45)};
+    const shared = new Set([lakeMat, poolMat, hallPoolMat, coverMat, copeMat, concMat, steelMat, woodMat, fenceMat, ropeMat, blueMat, redMat, darkMat, ...Object.values(H)]);
+
+    // ---------------- Geometry helpers (local frame: x east, y up (world), s south) ----------------
+    function flatGeo(P, y, holes = []) {
+      const shape = new T.Shape(P.map(([x, s]) => new T.Vector2(x, -s)));for (const h of holes) shape.holes.push(new T.Path(h.map(([x, s]) => new T.Vector2(x, -s))));
+      const g = new T.ShapeGeometry(shape);g.rotateX(-Math.PI / 2);g.translate(0, y, 0);return g;
+    }
+    // a vertical strip along a path [[x, s], …] from y0(x, s) to y1(x, s) (closed: back to the first point)
+    function stripGeo(P, y0, y1, closed = true) {
+      const pos = [], idx = [], uv = [], n = P.length, m = closed ? n : n - 1;let u = 0;
+      for (let k = 0; k < n; k++) {const [x, s] = P[k];if (k) u += Math.hypot(x - P[k - 1][0], s - P[k - 1][1]);const a = typeof y0 === 'function' ? y0(x, s) : y0, b = typeof y1 === 'function' ? y1(x, s) : y1;pos.push(x, a, s, x, b, s);uv.push(u / 2.2, 0, u / 2.2, (b - a) / 2.2);}
+      if (closed) {const [x, s] = P[0];u += Math.hypot(x - P[n - 1][0], s - P[n - 1][1]);const a = typeof y0 === 'function' ? y0(x, s) : y0, b = typeof y1 === 'function' ? y1(x, s) : y1;pos.push(x, a, s, x, b, s);uv.push(u / 2.2, 0, u / 2.2, (b - a) / 2.2);}
+      for (let k = 0; k < m; k++) {const a = 2 * k, b = 2 * (k + 1);idx.push(a, b, a + 1, a + 1, b, b + 1);}
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));g.setIndex(idx);g.computeVertexNormals();return g;
+    }
+    const area = P => {let a = 0;for (let i = 0; i < P.length; i++) {const [x0, s0] = P[i], [x1, s1] = P[(i + 1) % P.length];a += x0 * s1 - x1 * s0;}return a / 2;};
+    function offsetRing(P, d) {// grows the ring by d (outwards)
+      const sg = area(P) > 0 ? 1 : -1, n = P.length, out = [];
+      for (let i = 0; i < n; i++) {
+        const [px, ps] = P[(i + n - 1) % n], [x, s] = P[i], [nx2, ns2] = P[(i + 1) % n];
+        const n1 = norm(x - px, s - ps), n2 = norm(nx2 - x, ns2 - s), a = [n1[1] * sg * -1, -n1[0] * sg * -1], b = [n2[1] * sg * -1, -n2[0] * sg * -1];
+        let mx = a[0] + b[0], ms = a[1] + b[1];const ml = Math.hypot(mx, ms) || 1;mx /= ml;ms /= ml;const k = 1 / Math.max(.35, mx * a[0] + ms * a[1]);
+        out.push([x + mx * d * k, s + ms * d * k]);
+      }
+      return out;
+    }
+    const norm = (x, s) => {const L = Math.hypot(x, s) || 1;return [x / L, s / L];};
+    function box(parent, mat, w, h, d, x, y, s, rotY = 0) {const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);m.position.set(x, y + h / 2, s);m.rotation.y = rotY;parent.add(m);return m;}
+    function rod3(parent, mat, a, b, r) {const v = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = v.length(), m = new T.Mesh(new T.CylinderGeometry(r, r, L, 6), mat);m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize());parent.add(m);return m;}
+    function signTex(lines, bg = '#0d4f8b', w = 512, h = 128) {return canvasTex(w, h, (g) => {g.fillStyle = bg;g.fillRect(0, 0, w, h);g.fillStyle = '#fff';g.textAlign = 'center';const n = lines.length;lines.forEach((t, i) => {g.font = `${i ? '' : 'bold '}${Math.round(h / (n + .6) * (i ? .62 : .8))}px Arial`;g.fillText(t, w / 2, h * (i + .78) / (n + .15));});});}
+    function signMesh(parent, tex, w, h, x, y, s, heading) {const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({map: tex, roughness: .6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .25}));m.position.set(x, y, s);m.rotation.y = -heading + Math.PI;m.userData.noMerge = true;parent.add(m);const back = new T.Mesh(new T.PlaneGeometry(w, h), darkMat);back.position.set(x - Math.sin(heading) * .02, y, s + Math.cos(heading) * .02);back.rotation.y = -heading;parent.add(back);return m;}
+    function dispose(g) {g.traverse(m => {if (m.geometry) m.geometry.dispose();if (m.material && !shared.has(m.material)) {if (m.material.map) m.material.map.dispose();m.material.dispose();}});}
+    const worldPts = P => P.map(([x, s]) => {const w = toW(x, s);return {x: w.x, z: w.z};});
+    function poolGeoFrame(P) {// the long side of a pool: u along it, v across
+      let best = 0, bl = 0;for (let i = 0; i < P.length; i++) {const [ax, as] = P[i], [bx, bs] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bs - as);if (L > bl) {bl = L;best = i;}}
+      const [ax, as] = P[best], [bx, bs] = P[(best + 1) % P.length], u = norm(bx - ax, bs - as);return {u, v: [-u[1], u[0]], L: bl};
+    }
+    // a pool's water with its lane texture turned along the pool
+    function poolWater(P, y, mat) {
+      const g = flatGeo(P, y), {u} = poolGeoFrame(P), uv = g.attributes.uv, pos = g.attributes.position;
+      for (let i = 0; i < uv.count; i++) {const x = pos.getX(i), s = pos.getZ(i);uv.setXY(i, x * u[1] - s * u[0], x * u[0] + s * u[1]);}
+      return new T.Mesh(g, mat);
+    }
+    function laneRopes(parent, P, y, lane = 2.5, mat = ropeMat) {
+      const {u, v} = poolGeoFrame(P);let v0 = Infinity, v1 = -Infinity, u0 = Infinity, u1 = -Infinity;
+      for (const [x, s] of P) {const a = x * u[0] + s * u[1], b = x * v[0] + s * v[1];u0 = Math.min(u0, a);u1 = Math.max(u1, a);v0 = Math.min(v0, b);v1 = Math.max(v1, b);}
+      const n = Math.floor((v1 - v0) / lane);if (n < 2) return;const pad = (v1 - v0 - n * lane) / 2;
+      for (let k = 1; k < n; k++) {const b = v0 + pad + k * lane, A = [u[0] * (u0 + .3) + v[0] * b, u[1] * (u0 + .3) + v[1] * b], B = [u[0] * (u1 - .3) + v[0] * b, u[1] * (u1 - .3) + v[1] * b];const m = rod3(parent, mat, [A[0], y + .03, A[1]], [B[0], y + .03, B[1]], .055);m.geometry.attributes.uv.array.forEach((_, i, a) => {if (i % 2 === 1) a[i] *= (u1 - u0) / .5;});}
+    }
+
+    // ---------------- The water bodies ----------------
+    const LK = D.lake, lakeRing = pairs(LK.ring), lakeHoles = (LK.holes || []).map(pairs), jetties = (LK.jetties || []).map(pairs);
+    const bodies = [];// {id, name, ring, holes, y, kind 'lake' | 'pool' | 'outdoor', edge, site, deckY(x, s)}
+    const lake = {id: 'lake', name: LK.name, ring: lakeRing, holes: lakeHoles, y: null, kind: 'lake', edge: edgeFn(lakeRing, lakeHoles), site: 'lake'};
+    bodies.push(lake);
+    const FR = D.frogner, frPools = FR.pools.map(pairs), frArea = pairs(FR.area), frTower = pairs(FR.tower);
+    const frBodies = frPools.map((P, i) => ({id: `fp${i}`, name: 'Frognerbadet', ring: P, holes: [], y: null, kind: 'outdoor', edge: edgeFn(P), site: 'frogner', round: P.length > 6}));
+    bodies.push(...frBodies);
+    const TY = D.toyen, [hx0, hs0, hx1, hs1] = TY.hall;
+    const rect = (x0, s0, x1, s1) => [[x0, s0], [x1, s0], [x1, s1], [x0, s1]];
+    let FY = null;// the hall's floor (world y)
+    const hallFloorY = () => {if (FY === null) {let m = -Infinity;for (let x = hx0; x <= hx1; x += 4) for (let s = hs0; s <= hs1; s += 4) m = Math.max(m, ground(x, s));FY = m + .35;}return FY;};
+    const TP = {big: rect(116, 1860, 131, 1910), dive: rect(116, 1914, 131, 1930), splash: rect(136, 1879, 143, 1889)};
+    const tyBodies = [['tb', TP.big], ['td', TP.dive], ['ts', TP.splash]].map(([id, P]) => ({id, name: 'Tøyenbadet', ring: P, holes: [], y: null, kind: 'pool', edge: edgeFn(P), site: 'toyen'}));
+    bodies.push(...tyBodies);
+    const bodyAt = (x, s, list = bodies) => list.find(B => B.y !== null && inRing(B.ring, x, s) && !B.holes.some(h => inRing(h, x, s))) || null;
+
+    // ---------------- Sites (built near you) ----------------
+    const sites = {lake: {id: 'lake', c: LK.centre, built: null}, frogner: {id: 'frogner', c: centreOf(frArea), built: null}, toyen: {id: 'toyen', c: [(hx0 + hx1) / 2, (hs0 + hs1) / 2], built: null}};
+    let frStatus = F.frognerOpen(null);
+
+    function buildLake() {
+      const g = new T.Group();g.name = 'Water: Sognsvann';root.add(g);
+      const hs = [];for (let i = 0; i < lakeRing.length; i += 3) {const [x, s] = lakeRing[i], c = LK.centre;hs.push(ground(x + (c[0] - x) * .25, s + (c[1] - s) * .25));}
+      for (let k = 0; k < 40; k++) {const [x, s] = lakeRing[(k * 37) % lakeRing.length];hs.push(ground((x * 2 + LK.centre[0]) / 3, (s * 2 + LK.centre[1]) / 3));}
+      hs.sort((a, b) => a - b);const y = hs[Math.floor(hs.length / 2)] + .4;lake.y = y;
+      const water = new T.Mesh(flatGeo(lakeRing, y, lakeHoles), lakeMat);water.name = 'Sognsvann water (swimming)';water.receiveShadow = true;water.userData.noMerge = true;g.add(water);
+      // the jetties (wood, 0.7 m over the water) and their posts
+      const deckY = y + .7, floors = [];
+      jetties.forEach((P, i) => {
+        const top = new T.Mesh(flatGeo(P, deckY), woodMat);top.receiveShadow = true;top.castShadow = true;g.add(top);
+        g.add(new T.Mesh(stripGeo(P, deckY - .25, deckY), woodMat));
+        for (const [x, s] of P) rod3(g, woodMat, [x, Math.min(ground(x, s), y) - .3, s], [x, deckY - .2, s], .09);
+        floors.push({name: `Sognsvann jetty ${i + 1}`, points: worldPts(P), height: () => deckY, ceilingHeight: 30});
+      });
+      // the grill places: a concrete stand with a steel plate for a disposable grill
+      (LK.grills || []).forEach(([x, s, h]) => {
+        const gy = ground(x, s), gr = new T.Group();gr.position.set(x, gy, s);gr.rotation.y = -h;g.add(gr);
+        box(gr, concMat, 1.1, .78, .7, 0, -.1, 0);box(gr, steelMat, .9, .04, .55, 0, .68, 0);
+        for (const sx of [-1, 1]) box(gr, woodMat, 1.6, .06, .32, sx * 1.6, .42, 0, Math.PI / 2), box(gr, concMat, .25, .42, .25, sx * 1.6, 0, .5), box(gr, concMat, .25, .42, .25, sx * 1.6, 0, -.5);
+      });
+      // the lap's start and finish: an arch over the path
+      const L0 = LK.lap, sx = L0[0], ss = L0[1], dh = Math.atan2(L0[2] - sx, -(L0[3] - ss)), px = Math.cos(dh), ps = Math.sin(dh), ay = ground(sx, ss);
+      for (const k of [-1, 1]) rod3(g, blueMat, [sx + px * 3.2 * k, ground(sx + px * 3.2 * k, ss + ps * 3.2 * k) - .2, ss + ps * 3.2 * k], [sx + px * 3.2 * k, ay + 3.4, ss + ps * 3.2 * k], .09);
+      const ban = signTex(['SOGNSVANN RUNDT', `${(LK.lapL / 1000).toFixed(1).replace('.', ',')} km · start / mål`], '#0d4f8b', 512, 112);
+      signMesh(g, ban, 6, 1.3, sx, ay + 3.0, ss, dh);signMesh(g, ban, 6, 1.3, sx - Math.sin(dh) * .05, ay + 3.0, ss + Math.cos(dh) * .05, dh + Math.PI);
+      if (lib && lib.mergeStatic) lib.mergeStatic(g);
+      if (o.onFloors) o.onFloors('water-jetties', floors, true);
+      return {g, floors, deckY};
+    }
+    function freeLake(B) {if (o.onFloors) o.onFloors('water-jetties', B.floors, false);root.remove(B.g);dispose(B.g);lake.y = null;}
+
+    // Frognerbadet: the pools on the slope (each at its own level), a coping round each, the 10 m tower, the fence and the gate.
+    let frTowerInfo = null;
+    function towerFor(P, poolB, heights) {// heights: [[h, len, side, springboard]]; dir: from the tower to the pool's middle
+      const [tx, ts] = centreOf(P), [cx, cs] = centreOf(poolB.ring), d = norm(cx - tx, cs - ts), heading = Math.atan2(d[0], -d[1]), side = [-d[1], d[0]];
+      let edge = 0;while (edge < 40 && !inRing(poolB.ring, tx + d[0] * edge, ts + d[1] * edge)) edge += .1;
+      const boards = heights.map(([h, len, off, spring]) => {const reach = Math.max(1.25 + len, edge + (h < 4 ? 1.7 : 2.4)), base = 1.25;
+        const tip = [tx + d[0] * reach + side[0] * off, ts + d[1] * reach + side[1] * off], back = [tx + d[0] * base + side[0] * off, ts + d[1] * base + side[1] * off];
+        return {h, tip, back, len: reach - base, spring: !!spring, off};});
+      return {x: tx, s: ts, d, heading, side, boards, body: poolB, foot: [tx - d[0] * 3.2, ts - d[1] * 3.2]};
+    }
+    function buildTower(g, TW, y0, mats) {// the concrete core behind the boards, the boards and their rails
+      const {x, s, d, side, boards} = TW, top = Math.max(...boards.map(b => b.h)), M = mats || {conc: concMat, board: copeMat, rail: blueMat};
+      const core = new T.Mesh(new T.BoxGeometry(2.5, top + 1.2 - (y0 - TW.body.y) + .4, 2.5), M.conc);core.position.set(x, (TW.body.y + top + 1.2 + y0 - .4) / 2, s);core.rotation.y = -TW.heading;g.add(core);
+      for (const b of boards) {
+        const by = TW.body.y + b.h, cx = (b.tip[0] + b.back[0]) / 2, cs = (b.tip[1] + b.back[1]) / 2, w = b.spring ? .55 : b.h >= 7 ? 2.6 : 1.8;
+        const slab = new T.Mesh(new T.BoxGeometry(w, b.spring ? .08 : .3, b.len), b.spring ? M.board : M.conc);slab.position.set(cx, by - (b.spring ? .04 : .15), cs);slab.rotation.y = -TW.heading;g.add(slab);
+        if (!b.spring) for (const k of [-1, 1]) {const a = [b.back[0] + side[0] * w / 2 * k, by + 1.0, b.back[1] + side[1] * w / 2 * k], e = [b.tip[0] - d[0] * .6 + side[0] * w / 2 * k, by + 1.0, b.tip[1] - d[1] * .6 + side[1] * w / 2 * k];rod3(g, M.rail, a, e, .03);rod3(g, M.rail, [e[0], by, e[2]], e, .03);}
+        else {const st = [b.back[0] + d[0] * .6, b.back[1] + d[1] * .6];rod3(g, M.rail, [st[0], y0, st[1]], [st[0], by - .05, st[1]], .1);}
+        if (b.h < 1.5 || b.spring) {const fx = b.back[0], fs = b.back[1];box(g, M.conc, 1.2, by - y0 - .05, 1.0, fx, y0, fs, -TW.heading);}
+        else if (b.off) rod3(g, M.conc, [b.back[0] + d[0] * .4, y0, b.back[1] + d[1] * .4], [b.back[0] + d[0] * .4, by - .2, b.back[1] + d[1] * .4], .3);
+      }
+    }
+    function buildFrogner() {
+      const g = new T.Group();g.name = 'Water: Frognerbadet';root.add(g);const waters = new T.Group();waters.name = 'Frognerbadet water';g.add(waters);
+      for (const B of frBodies) {
+        let top = -Infinity, low = Infinity;for (const [x, s] of B.ring) {top = Math.max(top, ground(x, s));low = Math.min(low, ground(x, s));}
+        const [cx, cs] = centreOf(B.ring);top = Math.max(top, ground(cx, cs));B.y = top + .08;
+        waters.add(poolWater(B.ring, B.y, frStatus.open ? poolMat : coverMat));
+        const out = offsetRing(B.ring, .55);
+        g.add(new T.Mesh(flatGeo(out, B.y + .12, [B.ring.slice().reverse()]), copeMat));
+        g.add(new T.Mesh(stripGeo(out, (x, s) => ground(x, s) - .3, B.y + .12), copeMat));
+        g.add(new T.Mesh(stripGeo(B.ring, B.y - .02, B.y + .12), copeMat));
+        if (!B.round && poolGeoFrame(B.ring).L > 30) laneRopes(g, B.ring, B.y);
+      }
+      const diveB = frBodies.find(B => B.round) || frBodies[0];
+      frTowerInfo = towerFor(frTower, diveB, [[10, 0, 0], [7.5, 0, 2.2], [5, 0, -2.2], [3, 0, 3.4], [1, 0, -3.4, true]]);
+      buildTower(g, frTowerInfo, ground(frTowerInfo.x, frTowerInfo.s));
+      // the fence round the bath, with the gate
+      const fy = (x, s) => ground(x, s), solids = [];
+      g.add(new T.Mesh(stripGeo(frArea, (x, s) => fy(x, s) + .05, (x, s) => fy(x, s) + 2.2), fenceMat));
+      for (let i = 0; i < frArea.length; i++) {
+        const [ax, as] = frArea[i], [bx, bs] = frArea[(i + 1) % frArea.length], L = Math.hypot(bx - ax, bs - as), n = Math.max(1, Math.round(L / 3));
+        for (let k = 0; k < n; k++) {const x = ax + (bx - ax) * k / n, s = as + (bs - as) * k / n;rod3(g, steelMat, [x, fy(x, s) - .2, s], [x, fy(x, s) + 2.25, s], .035);}
+        const nx = -(bs - as) / (L || 1) * .1, ns = (bx - ax) / (L || 1) * .1;
+        solids.push({points: worldPts([[ax - nx, as - ns], [bx - nx, bs - ns], [bx + nx, bs + ns], [ax + nx, as + ns]]), minY: Math.min(fy(ax, as), fy(bx, bs)) - 1, maxY: Math.max(fy(ax, as), fy(bx, bs)) + 2.2, kind: 'fence'});
+      }
+      const [gx, gs] = FR.gate, q = nearestOn(frArea, gx, gs), inward = inRing(frArea, gx + (q.x - gx) * 0 + 1, gs) ? 1 : 1;void inward;
+      const gn = gateNormal(), gy = ground(gx, gs), kiosk = new T.Group();kiosk.position.set(gx - gn[0] * 2.2, gy, gs - gn[1] * 2.2);kiosk.rotation.y = -Math.atan2(gn[0], -gn[1]);g.add(kiosk);
+      box(kiosk, mk({color: 0x2e6e8e, roughness: .7}), 2.4, 2.6, 1.8, 2.2, 0, 0);box(kiosk, darkMat, 2.6, .15, 2.0, 2.2, 2.6, 0);box(kiosk, steelMat, .1, 1.0, 1.2, -.3, 0, 0);
+      const st = signTex(['FROGNERBADET', frStatus.open ? 'Åpent · open' : 'Stengt · closed'], frStatus.open ? '#0d4f8b' : '#8e1c1c', 512, 128);
+      const sign = signMesh(g, st, 3.2, .8, gx - gn[0] * 1.2, gy + 3.1, gs - gn[1] * 1.2, Math.atan2(-gn[0], gn[1]));
+      if (lib && lib.mergeStatic) {lib.mergeStatic(g, m => waters.children.includes(m));lib.mergeStatic(waters);}
+      if (o.onSolids) o.onSolids('water-frogner', solids, true);
+      return {g, waters, solids, sign, open: frStatus.open};
+    }
+    function gateNormal() {// into the bath at the gate
+      const [gx, gs] = FR.gate, q = nearestOn(frArea, gx, gs);let best = null;
+      for (let i = 0; i < frArea.length; i++) {const [ax, as] = frArea[i], [bx, bs] = frArea[(i + 1) % frArea.length], L = Math.hypot(bx - ax, bs - as) || 1, dx = bx - ax, ds = bs - as, t = clamp(((q.x - ax) * dx + (q.s - as) * ds) / (L * L), 0, 1), d = Math.hypot(q.x - ax - dx * t, q.s - as - ds * t);if (!best || d < best.d) best = {d, n: [-ds / L, dx / L]};}
+      let n = best.n;if (!inRing(frArea, q.x + n[0] * 2, q.s + n[1] * 2)) n = [-n[0], -n[1]];return [n[0], n[1], q.x, q.s];
+    }
+    function freeFrogner(B) {if (o.onSolids) o.onSolids('water-frogner', B.solids, false);root.remove(B.g);dispose(B.g);for (const b of frBodies) b.y = null;}
+    function frognerStatus() {
+      const st = F.frognerOpen(o.cond ? o.cond() : null, new Date()), B = sites.frogner.built, changed = st.open !== frStatus.open;frStatus = st;
+      if (B && changed) {B.waters.traverse(m => {if (m.isMesh) m.material = st.open ? poolMat : coverMat;});const c = B.sign.material.map.image, g = c.getContext('2d');g.fillStyle = st.open ? '#0d4f8b' : '#8e1c1c';g.fillRect(0, 64, c.width, 64);g.fillStyle = '#fff';g.font = '38px Arial';g.textAlign = 'center';g.fillText(st.open ? 'Åpent · open' : 'Stengt · closed', c.width / 2, 108);B.sign.material.map.needsUpdate = true;}
+    }
+
+    // Tøyenbadet's pool hall, inside the real building (its own frame: lit from inside, not by the sun).
+    let tyTower = null, tySlide = null;
+    function slidePath() {const y = hallFloorY();return F.helix({cx: 138.5, cs: 1874, r: 3.0, y0: y + 6.5, y1: y + .9, turns: 2.25, a0: -Math.PI / 2, dir: 1, out: 4.5, step: .4});}
+    function buildToyen() {
+      const Y = hallFloorY(), hall = new T.Group();hall.name = 'Water: Tøyenbadet pool hall';root.updateWorldMatrix(true, false);root.matrixWorld.decompose(hall.position, hall.quaternion, hall.scale);o.scene.add(hall);
+      const WY = Y - .3;for (const B of tyBodies) B.y = WY;
+      const R = rect(hx0, hs0, hx1, hs1), holes = [TP.big, TP.dive, TP.splash].map(P => P.slice().reverse());
+      const floor = new T.Mesh(flatGeo(R, Y, holes), H.floor);hall.add(floor);
+      for (const P of [TP.big, TP.dive, TP.splash]) {hall.add(new T.Mesh(stripGeo(P, WY - .05, Y), H.wallTile));hall.add(poolWater(P, WY, hallPoolMat));}
+      laneRopes(hall, TP.big, WY, 2.5, H.red);
+      // walls (tiles below, paint above, windows high on the long sides), the ceiling with skylights and lamps
+      const wall = (x0, s0, x1, s1) => {const P = [[x0, s0], [x1, s1]];hall.add(new T.Mesh(stripGeo(P, Y, Y + 2.4, false), H.wallTile));hall.add(new T.Mesh(stripGeo(P, Y + 2.4, Y + 9, false), H.wall));};
+      wall(hx0, hs1, hx0, hs0);wall(hx0, hs0, hx1, hs0);wall(hx1, hs0, hx1, hs1);wall(hx1, hs1, hx0, hs1);
+      for (let s = hs0 + 6; s < hs1 - 4; s += 9) for (const x of [hx0 + .04, hx1 - .04]) {const m = new T.Mesh(new T.PlaneGeometry(6.5, 3.2), H.window);m.position.set(x, Y + 5.6, s);m.rotation.y = x < 120 ? Math.PI / 2 : -Math.PI / 2;hall.add(m);}
+      hall.add(new T.Mesh(flatGeo(R, Y + 9), H.ceil));
+      for (let s = hs0 + 5; s < hs1 - 3; s += 8) {const m = new T.Mesh(new T.PlaneGeometry(hx1 - hx0 - 6, 2.2), H.sky);m.rotation.x = Math.PI / 2;m.position.set((hx0 + hx1) / 2, Y + 8.97, s);hall.add(m);}
+      const banner = signTex(['TØYENBADET', '50 m · stupetårn 1, 3, 5 m · sklie'], '#0d4f8b', 512, 112);
+      const bm = new T.Mesh(new T.PlaneGeometry(9, 1.9), new T.MeshBasicMaterial({map: banner}));bm.position.set((hx0 + hx1) / 2, Y + 6.2, hs0 + .06);hall.add(bm);
+      // the diving tower on the east side of the diving pool: 1 m and 3 m springboards, the 5 m platform
+      const dB = tyBodies[1];tyTower = towerFor(rect(133, 1919, 135.5, 1925), dB, [[5, 0, 0], [3, 0, -3.2, true], [1, 0, 3.2, true]]);
+      buildTower(hall, tyTower, Y, {conc: H.conc, board: H.board, rail: H.blue});
+      // the slide: an open flume round a pole from a platform 6.5 m up, down into the splash pool
+      const P = slidePath();tySlide = {P, top: P[0], foot: [138.2, 1859.4]};
+      hall.add(flumeMesh(P));
+      rod3(hall, H.pole, [138.5, Y, 1874], [138.5, Y + 7.2, 1874], .3);
+      for (let k = 4; k < P.length - 12; k += 9) {const [x, s, y] = P[k];rod3(hall, H.pole, [x, Y, s], [x, y - .1, s], .07);}
+      const [tx, ts, ty] = P[0];box(hall, H.conc, 2.2, .25, 2.2, tx, ty - .25, ts - .9);
+      for (let k = 0; k < 26; k++) {const s = 1860 + k * .35, h = (k + 1) * (ty - Y) / 26;box(hall, H.conc, 1.1, .2, .35, 138.2, Y + h - .2, s);}
+      rod3(hall, H.pole, [137.6, Y, 1860], [137.6, ty + 1, 1869.5], .04);rod3(hall, H.pole, [138.8, Y, 1860], [138.8, ty + 1, 1869.5], .04);
+      // benches by the wall
+      for (let s = hs0 + 4; s < 1910; s += 12) box(hall, H.blue, .5, .45, 3.2, hx0 + .5, Y, s);
+      if (lib && lib.mergeStatic) lib.mergeStatic(hall, m => m === bm);
+      hall.traverse(m => {if (m.isMesh) {m.receiveShadow = false;m.castShadow = false;}});
+      const floors = [{name: 'Tøyenbadet pool hall', points: worldPts(R), height: () => Y, ceilingHeight: 9}];
+      const solids = [{points: worldPts(rect(132.9, 1918.9, 135.6, 1925.1)), minY: Y - .5, maxY: Y + 7, kind: 'tower'}, {points: worldPts(rect(137.4, 1859.8, 139, 1869.4)), minY: Y - .5, maxY: Y + .4, kind: 'stairs'}];
+      if (o.onFloors) o.onFloors('water-toyen', floors, true);if (o.onSolids) o.onSolids('water-toyen', solids, true);
+      return {g: hall, floors, solids};
+    }
+    function freeToyen(B) {if (o.onFloors) o.onFloors('water-toyen', B.floors, false);if (o.onSolids) o.onSolids('water-toyen', B.solids, false);B.g.parent && B.g.parent.remove(B.g);dispose(B.g);for (const b of tyBodies) b.y = null;}
+    function flumeMesh(P) {// an open half-pipe (radius 0.55) along the path; the rider sits on its bottom
+      const r = .55, segs = 10, pos = [], idx = [];
+      for (let k = 0; k < P.length; k++) {
+        const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], tx = b[0] - a[0], ts = b[1] - a[1], L = Math.hypot(tx, ts) || 1, sx = -ts / L, ss = tx / L, [x, s, y] = P[k];
+        for (let j = 0; j <= segs; j++) {const f = j / segs * Math.PI;pos.push(x + sx * Math.cos(f) * r, y + r - .05 - Math.sin(f) * r, s + ss * Math.cos(f) * r);}
+      }
+      for (let k = 0; k + 1 < P.length; k++) for (let j = 0; j < segs; j++) {const a = k * (segs + 1) + j, b = a + segs + 1;idx.push(a, b, a + 1, a + 1, b, b + 1);}
+      const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));g.setIndex(idx);g.computeVertexNormals();
+      return new T.Mesh(g, H.slide);
+    }
+    // The hall is hollowed out of the building's solid (game-main's worldSolids asks voids(bid)).
+    function voids(bid) {if (bid !== TY.bid) return null;const Y = hallFloorY();return [{points: worldPts(rect(hx0, hs0, hx1, hs1)), minY: Y - 2.5, maxY: Y + 9}];}
+
+    // Fishing spots: a small sign at each, and the fishing shop's sign.
+    const SPOTS = D.spots.map(([id, name, kind, x, s, h, rd]) => ({id, name, kind, x, s, h, rd, built: null}));
+    const shop = D.shop, shopWeek = W.GamePlaces && shop.hours ? W.GamePlaces.hours(shop.hours) : null;
+    const spotTex = signTex(['🎣 FISKE', 'fishing spot'], '#1b5e20', 256, 96), shopTex = signTex([shop.name, '🎣 fiskestenger · rods'], '#1b3a5e', 512, 128);
+    function buildSign(x, s, h, tex, w, ht) {const g = new T.Group(), y = ground(x, s);root.add(g);rod3(g, steelMat, [x, y - .2, s], [x, y + 1.6 + ht, s], .04);const m = signMesh(g, tex, w, ht, x, y + 1.6 + ht / 2, s, h);m.material.map = tex;return g;}
+    const shopSign = {built: null};
+
+    // ---------------- HUD ----------------
+    const css = 'position:fixed;left:50%;transform:translateX(-50%);z-index:30;font:600 15px/1.35 system-ui,Segoe UI,Arial,sans-serif;color:#fff;pointer-events:none;';
+    const hud = doc ? Object.assign(doc.createElement('div'), {id: 'waterHud'}) : null, board = doc ? Object.assign(doc.createElement('div'), {id: 'waterBoard'}) : null;
+    if (hud) {hud.style.cssText = css + 'top:14px;text-align:center;background:rgba(6,30,45,.66);border-radius:10px;padding:8px 16px;min-width:320px;max-width:min(720px,94vw);';hud.hidden = true;doc.body.appendChild(hud);}
+    if (board) {board.style.cssText = css + 'top:12%;width:min(520px,92vw);background:rgba(5,22,36,.92);border:2px solid #2fb4cf;border-radius:12px;padding:14px 20px;text-align:center;';board.hidden = true;doc.body.appendChild(board);}
+    const esc = s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
+    let boardT = 0;const showBoard = (html, t = 6) => {if (!board) return;board.innerHTML = html;board.hidden = false;boardT = t;};
+
+    // splashes: one small point cloud
+    const NP = 90, spPos = new Float32Array(NP * 3).fill(-1e4), spVel = new Float32Array(NP * 3), spLife = new Float32Array(NP);let spNext = 0;
+    const spGeo = new T.BufferGeometry();spGeo.setAttribute('position', new T.BufferAttribute(spPos, 3));
+    const spray = new T.Points(spGeo, new T.PointsMaterial({color: 0xeaf8ff, size: .12, transparent: true, opacity: .85, depthWrite: false}));spray.frustumCulled = false;spray.name = 'Water splash';spray.userData.noSnow = true;root.add(spray);
+    function splash(x, y, s, n = 30, up = 3) {for (let k = 0; k < n; k++) {const i = spNext++ % NP, a = Math.random() * TAU, v = .5 + Math.random() * 1.6;spPos.set([x, y + .05, s], i * 3);spVel.set([Math.cos(a) * v, up * (.5 + Math.random() * .7), Math.sin(a) * v], i * 3);spLife[i] = .5 + Math.random() * .6;}}
+    function sprayTick(dt) {let any = false;for (let i = 0; i < NP; i++) {if (spLife[i] <= 0) continue;any = true;spLife[i] -= dt;if (spLife[i] <= 0) {spPos[i * 3 + 1] = -1e4;continue;}spVel[i * 3 + 1] -= 9.81 * dt;for (let a = 0; a < 3; a++) spPos[i * 3 + a] += spVel[i * 3 + a] * dt;}if (any) spGeo.attributes.position.needsUpdate = true;}
+
+    // ---------------- The figure: swimming, diving, the slide, fishing (your own and the others') ----------------
+    const fishTex = {};
+    function fishMat(id) {
+      if (fishTex[id]) return fishTex[id];
+      const col = {orret: ['#5d5a3a', '#c9b37a', '#f3ead2', '#7a1f1f'], laks: ['#4c5c6c', '#b9c4cc', '#f4f6f8', '#222'], sjoorret: ['#55626a', '#c3cbd0', '#f2f2ee', '#222'], torsk: ['#6b5a3a', '#b8a57a', '#efe8d8', '#4a3a22'], makrell: ['#1d5a6e', '#8fc4c8', '#f4f8f6', '#0b2530'], abbor: ['#4c6a2a', '#a9b45a', '#e9e2c0', '#1f2a10'], gjedde: ['#3f5a2c', '#8a9a4a', '#ece6c6', '#d8d090']}[id] || ['#556', '#99a', '#eee', '#222'];
+      const t = canvasTex(128, 64, (g, w, h) => {const gr = g.createLinearGradient(0, 0, 0, h);gr.addColorStop(0, col[0]);gr.addColorStop(.5, col[1]);gr.addColorStop(1, col[2]);g.fillStyle = gr;g.fillRect(0, 0, w, h);
+        g.fillStyle = col[3];for (let i = 0; i < (id === 'makrell' ? 0 : 26); i++) {g.beginPath();g.arc(Math.random() * w, Math.random() * h * .55, 1.5 + Math.random() * 2.2, 0, TAU);g.fill();}
+        if (id === 'makrell') {g.strokeStyle = col[3];g.lineWidth = 3;for (let x = 0; x < w; x += 12) {g.beginPath();g.moveTo(x, 0);g.quadraticCurveTo(x + 6, h * .2, x, h * .4);g.stroke();}}
+        if (id === 'abbor') {g.fillStyle = 'rgba(20,30,10,.55)';for (let x = 10; x < w; x += 22) g.fillRect(x, 0, 8, h * .6);}});
+      return (fishTex[id] = new T.MeshStandardMaterial({map: t, roughness: .35, metalness: .2}));
+    }
+    function fishMesh(f) {
+      const g = new T.Group(), L = .22 + .24 * Math.cbrt(f.kg), body = new T.Mesh(new T.SphereGeometry(.5, 14, 8), fishMat(f.id));body.scale.set(.2 * L, .34 * L, L);g.add(body);
+      const tail = new T.Mesh(new T.ConeGeometry(.17 * L, .3 * L, 4), fishMat(f.id));tail.rotation.x = -Math.PI / 2;tail.scale.set(.25, 1, 1);tail.position.z = .6 * L;g.add(tail);
+      const eye = new T.Mesh(new T.SphereGeometry(.018 * Math.max(1, L * 2), 6, 4), darkMat);eye.position.set(.06 * L, .05 * L, -.36 * L);g.add(eye);const eye2 = eye.clone();eye2.position.x *= -1;g.add(eye2);
+      return g;
+    }
+    const rodMat = mk({color: 0x1b1b1b, roughness: .4}), reelMat = mk({color: 0xc0c4c8, roughness: .3, metalness: .7});shared.add(rodMat);shared.add(reelMat);
+    function gear(av) {
+      const J = av.joints, parts = [];
+      // the rod in the right hand: three pieces that bend, a reel; the line and the float are drawn apart (world)
+      const rod = new T.Group();rod.position.set(0, -.27, -.02);rod.rotation.x = -1.2;J.R.el.add(rod);parts.push([J.R.el, rod]);
+      const segs = [];let parent = rod;for (let i = 0; i < 3; i++) {const sg = new T.Group();sg.position.y = i ? .8 : -.25;const m = new T.Mesh(new T.CylinderGeometry(.006 + (2 - i) * .004, .01 + (2 - i) * .004, .8, 5), rodMat);m.position.y = .4;sg.add(m);parent.add(sg);segs.push(sg);parent = sg;}
+      const tip = new T.Object3D();tip.position.y = .8;parent.add(tip);const reel = new T.Mesh(new T.CylinderGeometry(.035, .035, .04, 10), reelMat);reel.rotation.z = Math.PI / 2;reel.position.set(.04, .05, 0);rod.add(reel);rod.visible = false;
+      const held = new T.Group();held.position.set(0, -.3, -.05);J.L.el.add(held);parts.push([J.L.el, held]);let heldId = '';
+      const set = (ob, x = 0, y = 0, z = 0) => ob.rotation.set(x, y, z);
+      function pose(p, dt = 0) {
+        rod.visible = p.kind === 'fish';
+        if (p.fish && heldId !== p.fish.id + p.fish.kg) {while (held.children.length) {const c = held.children.pop();dispose(c);}const fm = fishMesh(p.fish);fm.rotation.set(Math.PI / 2, 0, Math.PI / 2);held.add(fm);heldId = p.fish.id + p.fish.kg;}
+        held.visible = !!p.fish;
+        if (p.kind === 'swim') {
+          av.pose({stance: 'stand', speed: 0, dt: 0});const ph = p.phase * TAU, c = p.crawl;
+          J.hips.position.y = 1.05;set(J.torso, -.05);set(J.neck, -.75);
+          for (const [leg, k] of [[J.legs.L, 0], [J.legs.R, Math.PI]]) {if (c) {set(leg.hip, .15 * Math.sin(ph * 3 + k));set(leg.kn, -.2);} else {const b = Math.max(0, Math.sin(ph));set(leg.hip, .6 * b, 0, (k ? 1 : -1) * .35 * b);set(leg.kn, -1.6 * b);}}
+          if (c) {set(J.L.sh, ph % TAU, 0, .15);set(J.R.sh, (ph + Math.PI) % TAU, 0, -.15);set(J.L.el, .2);set(J.R.el, .2);}
+          else {const a = Math.sin(ph);set(J.L.sh, 2.7 - .9 * Math.max(0, a), 0, .3 + .9 * Math.max(0, a));set(J.R.sh, 2.7 - .9 * Math.max(0, a), 0, -.3 - .9 * Math.max(0, a));set(J.L.el, .3 + .6 * Math.max(0, -a));set(J.R.el, .3 + .6 * Math.max(0, -a));}
+          const yaw = av.group.rotation.y;av.group.rotation.set(-1.25, yaw, 0, 'YXZ');return;
+        }
+        if (p.kind === 'dive') {
+          av.pose({stance: 'stand', speed: 0, dt: 0});
+          if (p.tuck) {J.hips.position.y = .75;set(J.torso, -.5);set(J.neck, .3);for (const leg of [J.legs.L, J.legs.R]) {set(leg.hip, 2.3);set(leg.kn, -2.4);}set(J.L.sh, 1.4, 0, .2);set(J.R.sh, 1.4, 0, -.2);set(J.L.el, 1.2);set(J.R.el, 1.2);}
+          else {J.hips.position.y = 1.05;set(J.torso, 0);set(J.neck, 0);for (const leg of [J.legs.L, J.legs.R]) {set(leg.hip, .05);set(leg.kn, -.05);}set(J.L.sh, 3.05, 0, .12);set(J.R.sh, 3.05, 0, -.12);set(J.L.el, 0);set(J.R.el, 0);}
+          const yaw = av.group.rotation.y;av.group.rotation.set(-p.th, yaw, 0, 'YXZ');return;
+        }
+        if (p.kind === 'slide') {
+          av.pose({stance: 'stand', speed: 0, dt: 0});J.hips.position.y = 1.0;set(J.torso, .2);set(J.neck, -.9);for (const leg of [J.legs.L, J.legs.R]) {set(leg.hip, .1);set(leg.kn, -.05);}
+          set(J.L.sh, .6, 0, .9);set(J.R.sh, .6, 0, -.9);set(J.L.el, .8);set(J.R.el, .8);const yaw = av.group.rotation.y;av.group.rotation.set(1.3, yaw, 0, 'YXZ');return;
+        }
+        if (p.kind === 'board') {av.pose({stance: 'stand', speed: p.run ? 3.5 : 0, dt});const yaw = av.group.rotation.y;av.group.rotation.set(0, yaw, 0, 'YXZ');if (!p.run) {set(J.L.sh, .1, 0, .15);set(J.R.sh, .1, 0, -.15);}return;}
+        if (p.kind === 'grill') {av.pose({stance: 'crouch', speed: 0, dt: 0});set(J.R.sh, 1.1, 0, -.1);set(J.R.el, .9);return;}
+        if (p.kind === 'fish') {
+          av.pose({stance: 'stand', speed: 0, dt: 0});const yaw = av.group.rotation.y;av.group.rotation.set(0, yaw, 0, 'YXZ');
+          const st = p.state | 0, wind = p.wind || 0, bend = clamp(p.bend || 0, 0, 1);
+          set(J.R.sh, st === 0 ? .7 + wind * 2.2 : .85 + bend * .25, 0, -.25);set(J.R.el, .5);set(J.L.sh, st === 2 ? 1.0 : .6, 0, .35);set(J.L.el, 1.2);
+          rod.rotation.x = st === 0 ? -1.15 - wind * .6 : -.95;segs[1].rotation.x = .25 * bend;segs[2].rotation.x = .55 * bend;
+          if (p.fish) {set(J.L.sh, 1.2, 0, .15);set(J.L.el, .4);}
+        }
+      }
+      function dispose2() {for (const [par, ob] of parts) {par.remove(ob);dispose(ob);}}
+      return {pose, dispose: dispose2, tip};
+    }
+
+    // ---------------- What you are doing ----------------
+    let ride = null;// {kind, B body, K swimmer, …}
+    let lookYaw = 0, lookPitch = 0, camInit = false, cam1 = false;
+    const camPos = new T.Vector3(), tmp = new T.Vector3();
+    let ownAvRef = null, ownGear = null;
+    const line = new T.Line(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(16 * 3), 3)), new T.LineBasicMaterial({color: 0xeeeeee, transparent: true, opacity: .8}));
+    line.frustumCulled = false;line.visible = false;line.name = 'Fishing line';
+    const bobber = new T.Mesh(new T.SphereGeometry(.05, 10, 6), new T.MeshStandardMaterial({color: 0xff3d00, roughness: .4}));bobber.visible = false;bobber.name = 'Fishing float';
+    (o.scene || root.parent || root).add(line);(o.scene || root.parent || root).add(bobber);
+
+    function start(r) {ride = r;camInit = false;lookYaw = lookPitch = 0;if (hud) hud.hidden = false;if (o.onStart) o.onStart();}
+    function startSwim(B, x, s, yaw, msg) {
+      const e = B.edge(x, s);if (e.d < .8) {x += e.nx * (.8 - e.d);s += e.ns * (.8 - e.d);}
+      const temp = F.waterTemp(B.kind, season(), month()), limit = F.cold(temp, o.stamina ? o.stamina() : 0);
+      const r = {kind: 'swim', B, K: new F.Swimmer({x, s, yaw}), temp, limit, inT: 0, msg: msg || '', msgT: msg ? 3 : 0, help: 6, dist: 0, iceDone: false};
+      if (ride && ride.kind !== 'swim') {ride = r;camInit = false;} else start(r);
+      audio.sfx('splash', {gain: .6});const w = B.y;splash(x, w, s, 18, 2);
+      if (limit < Infinity) {r.msg = temp <= 6 ? `Ice cold! ${temp} °C – an ice bath: you can stay ${limit} s` : `Cold water: ${temp} °C`;r.msgT = 4;}
+    }
+    function swimTick(dt, input) {
+      const R = ride, K = R.K, B = R.B, p = input.pressed, mv = input.move || {x: 0, y: 0};
+      const inp = {fwd: -mv.y, turn: mv.x, sprint: !!(input.held && input.held.l3) || input.r2 > .5, stamina: o.stamina ? o.stamina() : 0};
+      const x0 = K.x, s0 = K.s, evs = K.step(dt, inp, B.edge);R.dist += Math.hypot(K.x - x0, K.s - s0);
+      if (R.dist > 25) {save.swim.m = Math.round(save.swim.m + R.dist);R.dist = 0;persist();}
+      for (const e of evs) if (e.type === 'stroke') audio.sfx('paddle', {gain: e.crawl ? .35 : .22});
+      R.inT += dt;
+      if (R.limit < Infinity) {
+        if (R.temp <= 6 && R.inT >= 10 && !R.iceDone) {R.iceDone = true;save.swim.ice++;persist();markAll();R.msg = 'Ice bath done! 10 seconds in ice-cold water';R.msgT = 3;audio.sfx('ding');}
+        if (R.inT >= R.limit) {notice(`Too cold (${R.temp} °C): you climb out, shivering. Brrr!`, 4);return climbOut(true);}
+      }
+      const e = B.edge(K.x, K.s), nearJ = B.id === 'lake' ? jettyNear(K.x, K.s) : null, canOut = e.d < 1.4 || nearJ;
+      if (p.has('circle')) {if (canOut) return climbOut(false);R.msg = 'Swim to the edge to climb out';R.msgT = 2;}
+      if (p.has('square') && tyTower && B.id === 'td' && Math.hypot(K.x - tyTower.foot[0], K.s - tyTower.foot[1]) < 9) return climbOut(false);
+      R.msgT = Math.max(0, R.msgT - dt);R.help = Math.max(0, R.help - dt);
+      const left = R.limit < Infinity ? Math.max(0, R.limit - R.inT) : null;
+      hudText(`${esc(B.name)} · ${R.temp} °C${left !== null ? ` · <span style="color:${left < 8 ? '#ef5350' : '#ffd54f'}">${Math.ceil(left)} s left in the cold</span>` : ''}${K.crawl ? ' · crawl' : ''}${K.tired ? ' · out of breath' : ''}`,
+        R.help > 0 ? 'left stick swim (↑ forward, ←→ turn) · hold L3 or R2: crawl (fast, tiring) · ○ by the edge: climb out · R3 camera' : canOut ? '○ climb out' : '', R);
+      const y = B.y;return {x: K.x, s: K.s, y, yaw: K.yaw, cam: {back: 3.4, up: 1.4, look: .2}};
+    }
+    function jettyNear(x, s) {if (!sites.lake.built) return null;for (const P of jetties) {const q = nearestOn(P, x, s);if (q.d < 1.3 || inRing(P, x, s)) return {P, q};}return null;}
+    function climbOut(cold) {
+      const R = ride, K = R.K, B = R.B, e = B.edge(K.x, K.s), j = B.id === 'lake' ? jettyNear(K.x, K.s) : null;
+      let x, s, y;
+      if (j) {const [cx, cs] = centreOf(j.P), d = norm(cx - j.q.x, cs - j.q.s);x = j.q.x + d[0] * .7;s = j.q.s + d[1] * .7;y = sites.lake.built.deckY;}
+      else {x = e.px - e.nx * 1.0;s = e.ps - e.ns * 1.0;y = B.site === 'toyen' ? hallFloorY() : Math.max(ground(x, s), B.site === 'frogner' ? B.y + .12 : -Infinity);}
+      if (cold) audio.sfx('splash', {gain: .3});else audio.sfx('splash', {gain: .4});
+      const yaw = worldYaw(x, s, K.yaw + Math.PI);return finish({x, s, y: y + .03, yaw});
+    }
+    function finish(at) {end();if (!at) return {done: true, at: null};const w = toW(at.x, at.s);return {done: true, at: {x: w.x, z: w.z, y: at.y, yaw: at.yaw}};}
+
+    // Diving: up the tower, a height, the run-up, the turns, the entry, the judges.
+    const towers = () => [frTowerInfo && sites.frogner.built && frStatus.open ? {T: frTowerInfo, name: 'Frognerbadet'} : null, tyTower && sites.toyen.built ? {T: tyTower, name: 'Tøyenbadet'} : null].filter(Boolean);
+    function startBoard(TW, name, hi = null) {
+      const n = TW.boards.length, i = hi ?? TW.boards.reduce((b, x, k) => x.h === 3 ? k : b, 0);
+      const r = {kind: 'board', TW, name, i: clamp(i, 0, n - 1), stage: 'pick', dive: null, msg: '', msgT: 0};
+      if (ride) {ride = r;camInit = false;} else start(r);
+    }
+    function boardTick(dt, input) {
+      const R = ride, TW = R.TW, b = TW.boards[R.i], p = input.pressed, B = TW.body;
+      if (R.stage === 'pick') {
+        if (p.has('left') || p.has('l1') || (input.move.x < -.6 && !R.stick)) R.i = (R.i + TW.boards.length - 1) % TW.boards.length;
+        if (p.has('right') || p.has('r1') || (input.move.x > .6 && !R.stick)) R.i = (R.i + 1) % TW.boards.length;R.stick = Math.abs(input.move.x) > .6;
+        if (p.has('circle')) {const [fx, fs] = TW.foot;return finish({x: fx, s: fs, y: B.site === 'toyen' ? hallFloorY() : ground(fx, fs), yaw: worldYaw(fx, fs, TW.heading)});}
+        if (p.has('cross')) {R.stage = 'stand';R.dive = new F.Dive(b.h, {springboard: b.spring});camInit = false;audio.sfx('click');}
+        const bb = TW.boards[R.i];hudText(`${esc(R.name)} · dive tower`, `←→ choose: ${TW.boards.map((x, k) => k === R.i ? `<b style="color:#ffd54f">[${x.h} m${x.spring ? ' springboard' : ''}]</b>` : `${x.h} m`).join(' · ')} · ✕ climb up · ○ step away${save.dive.best[bb.h] ? ` · your best from ${bb.h} m: ${save.dive.best[bb.h]} points` : ''}`, R);
+        const [fx, fs] = TW.foot, y = B.site === 'toyen' ? hallFloorY() : ground(fx, fs);return {x: fx, s: fs, y, yaw: TW.heading, pose: {kind: 'board'}, cam: {side: 9, at: [TW.x, TW.s, B.y + bb.h * .6], fov: 60}};
+      }
+      const d = R.dive, hold = input.r2 > .5 || !!(input.held && input.held.cross), go = p.has('cross');
+      if (d.phase === 'stand' && p.has('circle')) {R.stage = 'pick';camInit = false;return boardTick(0, {pressed: new Set(), move: {x: 0, y: 0}});}
+      const evs = d.step(dt, {go, hold});
+      for (const e of evs) {if (e.type === 'jump') audio.sfx(b.spring ? 'boardPop' : 'jump', {gain: .6});if (e.type === 'enter') return entered(e.result);}
+      const dx = TW.d[0], ds = TW.d[1];let x, s, y = B.y + b.h, th = 0;
+      if (d.phase === 'stand' || d.phase === 'run') {const f = Math.min(1, d.run) * (b.len - .4);x = b.back[0] + dx * (f + .2);s = b.back[1] + ds * (f + .2);}
+      else {x = b.tip[0] + dx * d.f;s = b.tip[1] + ds * d.f;y = B.y + d.y;th = d.th;}
+      const bar = d.phase === 'run' ? runBar(d.run) : '';
+      hudText(`${b.h} m${b.spring ? ' springboard' : ' platform'} · ${esc(R.name)}`, d.phase === 'stand' ? '✕ start the run-up · ○ back' : d.phase === 'run' ? `${bar} ✕ jump in the green` : `hold R2 (or ✕) to tuck and turn fast · let go to open up: enter straight! · ${d.somersaults} turns`, R);
+      return {x, s, y, yaw: TW.heading, pose: d.phase === 'air' ? {kind: 'dive', th, tuck: d.tuck} : {kind: 'board', run: d.phase === 'run'}, cam: {side: Math.max(7, b.h * 1.25), at: [b.tip[0], b.tip[1], B.y + b.h * .55], fov: 60}, th};
+    }
+    const runBar = r => {const n = 20, k = Math.round(clamp(r, 0, 1) * n), [g0, g1] = F.DIVE.green;let t = '';for (let i = 0; i < n; i++) {const u = i / n;t += `<span style="color:${i === k ? '#fff' : u >= g0 && u <= g1 ? '#43a047' : '#555'}">${i === k ? '▲' : '▮'}</span>`;}return t;};
+    function entered(res) {
+      const R = ride, TW = R.TW, b = TW.boards[R.i], d = R.dive, B = TW.body, x = b.tip[0] + TW.d[0] * d.f, s = b.tip[1] + TW.d[1] * d.f;
+      splash(x, B.y, s, res.flop ? 60 : res.err < 8 ? 10 : 35, res.flop ? 4 : 2.5);audio.sfx('splash', {gain: res.flop ? 1 : res.err < 8 ? .35 : .7});if (res.flop) audio.sfx('thud', {gain: .5});
+      const key = String(b.h), was = save.dive.best[key] || 0, isBest = res.points > was;save.dive.n++;if (isBest) save.dive.best[key] = res.points;persist();markAll();
+      if (isBest && res.points >= 10 && o.earn) o.earn(Math.round(res.points / 2), `A new best dive from ${b.h} m: ${res.points} points`);
+      audio.sfx(res.points >= 50 ? 'cheer' : 'crowd', {gain: .5});
+      const sc = res.scores.map(v => res.kept.includes(v) ? `<b>${v.toFixed(1)}</b>` : `<s style="opacity:.5">${v.toFixed(1)}</s>`);
+      // the dropped scores: the lowest and the highest (strike the first of each)
+      const sorted = res.scores.map((v, i) => [v, i]).sort((a, c) => a[0] - c[0]), drop = new Set([sorted[0][1], sorted[4][1]]);
+      showBoard(`<div style="font-size:13px;opacity:.8">${esc(R.name).toUpperCase()} · ${b.h} M${b.spring ? ' SPRINGBOARD' : ''}</div><div style="font-size:24px;font-weight:800;color:${res.flop ? '#ef5350' : '#69f0ae'}">${res.label}</div>
+        <div style="margin:6px 0">Judges: ${res.scores.map((v, i) => drop.has(i) ? `<s style="opacity:.5">${v.toFixed(1)}</s>` : `<b>${v.toFixed(1)}</b>`).join(' · ')}</div>
+        <div>${res.turns} turn${res.turns === 1 ? '' : 's'} · ${res.headFirst ? 'head first' : 'feet first'} · ${res.err}° off straight · difficulty ${res.dd}</div>
+        <div style="font-size:34px;font-weight:800">${res.points} points ${isBest ? '<span style="color:#ffd54f;font-size:16px">your best!</span>' : ''}</div><div style="font-size:13px;opacity:.85">swim to the tower and □ to dive again · ○ by the edge climbs out</div>`, 7);
+      void sc;startSwim(B, x, s, TW.heading + Math.PI, '');ride.fromDive = true;return null;
+    }
+
+    // The slide (Tøyenbadet): from the top, down the flume, splash.
+    function startSlide() {const S = new F.Slide(tySlide.P);start({kind: 'slide', S, msg: '', msgT: 0});cam1 = false;audio.sfx('click');}
+    function slideTick(dt, input) {
+      const R = ride, S = R.S;if (input.pressed.has('r3') || input.pressed.has('view')) {cam1 = !cam1;camInit = false;}
+      const evs = S.step(dt), q = S.at(S.d), h = Math.atan2(q.dx, -q.ds);
+      if (evs.length) {save.slides++;persist();markAll();const B = tyBodies[2];splash(q.x, B.y, q.s, 40, 3);audio.sfx('splash', {gain: .9});notice(`Splash! ${S.L.toFixed(0)} m of slide, top speed ${(S.top * 3.6).toFixed(0)} km/h`, 3);startSwim(B, q.x, q.s + 1.2, h, '');return null;}
+      if (Math.random() < dt * 4) audio.sfx('swish', {gain: .15 + S.v * .03});
+      hudText(`The water slide · ${(S.v * 3.6).toFixed(0)} km/h`, 'R3 camera', R);
+      return {x: q.x, s: q.s, y: q.y, yaw: h, pose: {kind: 'slide'}, cam: cam1 ? {first: true} : {back: 2.6, up: 1.1, look: 0}};
+    }
+
+    // Fishing: cast (hold R2, let go), wait, strike (✕) on the bite, not on a nibble, reel (hold R2, let go when it pulls).
+    const RV = W.GameKayak && W.AKERSELVA ? W.GameKayak.river(W.AKERSELVA) : null, G0 = W.SURROUNDINGS ? W.SURROUNDINGS.ground : world.ground || 0;
+    const seaY = () => (world.ground ?? G0) + (W.WEST ? W.WEST.seaRel : -84.85) + .25;
+    function waterAt(kind, x, s) {
+      if (kind === 'r' && RV) {const q = RV.locate(x, s), c = q.c, n = clamp(q.n, -Math.max(1, (c.wl || 6) - 1.2), Math.max(1, (c.wr || 6) - 1.2));return {x: c.x + -c.ds * n, s: c.s + c.dx * n, y: G0 + RV.level(q.t) + .02};}
+      if (kind === 'l') return {x, s, y: lake.y ?? ground(x, s)};
+      return {x, s, y: seaY()};
+    }
+    const hasRod = () => !!(o.hasBag && o.hasBag('stang'));
+    function startFish(S) {
+      const hour = new Date().getHours(), Fi = new F.Fishing({kind: S.kind, month: month(), hour, maxCast: S.kind === 'r' ? clamp(S.rd + 6, 10, 24) : F.ROD.maxCast});
+      start({kind: 'fish', S, Fi, aim: 0, bob: null, msg: '', msgT: 0, help: 8, caughtShown: null, wobble: 0});
+      if (o.markBadge) void 0;audio.sfx('click');
+    }
+    function fishTick(dt, input) {
+      const R = ride, S = R.S, Fi = R.Fi, p = input.pressed, hold = input.r2 > .5, strike = p.has('cross');
+      if (p.has('circle') && (Fi.state === 'ready' || Fi.state === 'wait' || Fi.state === 'caught' || Fi.state === 'lost')) return finish({x: S.x, s: S.s, y: ground(S.x, S.s) + .02, yaw: worldYaw(S.x, S.s, S.h)});
+      if (Fi.state === 'ready' || Fi.state === 'charge') R.aim = clamp(R.aim + input.move.x * dt * .8, -.55, .55);
+      const was = Fi.state, evs = Fi.step(dt, {hold, strike});
+      const h = S.h + R.aim, rx = S.x + Math.sin(h) * .4, rs = S.s - Math.cos(h) * .4;
+      for (const e of evs) {
+        if (e.type === 'cast') {audio.sfx('swish', {gain: .6});const tx = S.x + Math.sin(h) * e.dist, ts = S.s - Math.cos(h) * e.dist, w = waterAt(S.kind, tx, ts);R.bob = {x0: rx, s0: rs, y0: ground(S.x, S.s) + 2.6, x: w.x, s: w.s, y: w.y, t: 0, T: .45 + e.dist / 40};}
+        else if (e.type === 'land') {audio.sfx('splash', {gain: .12});if (R.bob) splash(R.bob.x, R.bob.y, R.bob.s, 6, 1);}
+        else if (e.type === 'nibble') audio.sfx('pluck', {gain: .25});
+        else if (e.type === 'bite') {audio.sfx('pluck', {gain: .7});R.msg = 'A bite! ✕ strike now!';R.msgT = 1;}
+        else if (e.type === 'hooked') {audio.sfx('scrape', {gain: .5});R.msg = 'Hooked! Hold R2 to reel · let go when the fish pulls';R.msgT = 3;}
+        else if (e.type === 'early' || e.type === 'missed') {R.msg = Fi.why;R.msgT = 2.5;R.bob = null;}
+        else if (e.type === 'snap' || e.type === 'away') {R.msg = Fi.why;R.msgT = 3;R.bob = null;audio.sfx('smash', {gain: .3});}
+        else if (e.type === 'caught') caught(e.fish);
+        else if (e.type === 'in') {R.bob = null;R.msg = 'Line in';R.msgT = 1;}
+      }
+      if (was === 'reel' && Fi.state === 'reel' && hold && Math.random() < dt * 8) audio.sfx('click', {gain: .12});
+      if ((Fi.state === 'ready' || Fi.state === 'charge') && R.bob && !R.caughtShown) R.bob = null;
+      if (Fi.state === 'ready' && R.caughtShown) R.caughtShown = null;
+      // the float: flying, bobbing, dipping, pulled under, coming in with the fish
+      if (R.bob) {
+        const b = R.bob;b.t += dt;
+        if (Fi.state === 'reel') {const L = Math.max(.6, Fi.line), d0 = Math.hypot(b.x - rx, b.s - rs) || 1, k = Math.min(1, L / d0);R.wobble += dt * (Fi.surging ? 9 : 3);const side = Math.sin(R.wobble) * (Fi.surging ? .9 : .3);b.x = rx + (b.x - rx) * k + Math.cos(h) * side * dt;b.s = rs + (b.s - rs) * k + Math.sin(h) * side * dt;}
+      }
+      R.msgT = Math.max(0, R.msgT - dt);R.help = Math.max(0, R.help - dt);
+      const ten = Fi.tension || 0, bar = Fi.state === 'reel' ? `<div style="margin-top:4px;height:10px;width:240px;margin-left:auto;margin-right:auto;background:#333;border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.round(clamp(ten, 0, 1) * 100)}%;background:${ten > .8 ? '#ef5350' : ten > .55 ? '#ffb300' : '#43a047'}"></div></div><div style="font-size:12px">line tension · ${Fi.line.toFixed(1)} m out${Fi.surging ? ' · <b style="color:#ef5350">it pulls – let go!</b>' : ''}</div>` : '';
+      const what = {ready: 'hold R2 to wind up, let go to cast · ←→ aim · ○ stop fishing', charge: `power ${'▮'.repeat(Math.round(Fi.power * 10))}${'▯'.repeat(10 - Math.round(Fi.power * 10))} · let go of R2 to cast`, fly: '', wait: 'wait for a bite: watch the float · a little dip is only a nibble · ✕ strike when it goes under · hold R2 to reel in', nibble: 'a nibble… wait…', bite: '✕ STRIKE!', reel: 'hold R2 to reel in · let go when the fish pulls (red) or the line snaps', caught: '', lost: ''}[Fi.state];
+      hudText(`🎣 ${esc(S.name)} · ${{r: 'river', f: 'the fjord', l: 'lake'}[S.kind]}`, `${what || ''}${bar}`, R);
+      const y = ground(S.x, S.s);return {x: S.x, s: S.s, y, yaw: h, pose: {kind: 'fish', state: Fi.state === 'ready' || Fi.state === 'charge' ? 0 : Fi.state === 'reel' ? 2 : 1, wind: Fi.state === 'charge' ? Fi.power : 0, bend: Fi.state === 'reel' ? ten : Fi.state === 'bite' ? .4 : .05, fish: R.caughtShown}, cam: {back: 3.2, up: 1.9, look: .4, yawOff: -.35}};
+    }
+    function caught(f) {
+      const R = ride, FI = F.FISH_BY[f.id], r = F.logFish(save, f);persist();markAll();R.caughtShown = f;R.bob = null;audio.sfx('ding');splash(R.S.x + Math.sin(R.S.h) * 1.5, waterAt(R.S.kind, R.S.x, R.S.s).y, R.S.s - Math.cos(R.S.h) * 1.5, 10, 1.5);
+      if (r.isNew && o.earn) o.earn(30, `A new kind in your fish log: ${FI.en}`);
+      const n = F.FISH.filter(x => save.fish.log[x.id]?.n).length;
+      showBoard(`<div style="font-size:13px;opacity:.8">CAUGHT · ${esc(R.S.name).toUpperCase()}</div><div style="font-size:28px;font-weight:800">${FI.en} <span style="opacity:.75;font-size:18px">(${FI.no})</span></div><div style="font-size:24px">${f.kg.toFixed(2)} kg ${r.isNew ? '<span style="color:#69f0ae;font-size:15px">new kind!</span>' : r.biggest ? '<span style="color:#ffd54f;font-size:15px">your biggest!</span>' : ''}</div><div style="font-size:13px;opacity:.85">Fish log: ${n} of ${F.FISH.length} kinds · ${save.fish.n} fish · you let it go again</div>`, 5);
+    }
+
+    // The grill places: a disposable grill (lit, white coals, burns out), sausages you turn; friends can stand round it.
+    const GR = (LK.grills || []).map(([x, s, h], i) => ({i, x, s, h, mesh: null}));
+    let mine = null;// your grill: {spot, litAt, sz [Sausage], guest}
+    function grillsAt(i) {// every lit grill at a place: yours and the others' (st.gr)
+      const out = [];if (mine && mine.spot === i) out.push({litAt: mine.litAt, sz: mine.sz.map(z => Math.max(...z.side)), me: true});
+      for (const r of (o.lobby ? o.lobby() : [])) {const g = r.st && F.readGrill(r.st.gr);if (g && g.spot === i) out.push({litAt: g.litAt, sz: g.sausages, me: false});}
+      return out;
+    }
+    const heatOf = litAt => F.grillHeat(nowS() - litAt);
+    const lit = i => {const l = grillsAt(i).filter(g => nowS() - g.litAt < F.GRILL.LIFE);return l.length ? l.reduce((a, b) => (a.litAt < b.litAt ? a : b)) : null;};
+    const trayMat = mk({color: 0xc9ccd0, roughness: .3, metalness: .8}), coalMat = mk({color: 0x2a2a2a, roughness: .9, emissive: 0xff5a14, emissiveIntensity: 0});shared.add(trayMat);
+    const szGeo = new T.CapsuleGeometry(.017, .11, 3, 8);szGeo.rotateZ(Math.PI / 2);
+    function grillMesh(G) {
+      const g = new T.Group(), y = ground(G.x, G.s) + .6 + .1;g.position.set(G.x, y, G.s);g.rotation.y = -G.h;root.add(g);
+      box(g, trayMat, .32, .05, .25, 0, 0, 0);const coals = new T.Mesh(new T.BoxGeometry(.29, .012, .22), coalMat.clone());coals.position.y = .045;g.add(coals);
+      for (let k = -5; k <= 5; k++) {const w = new T.Mesh(new T.BoxGeometry(.005, .005, .25), steelMat);w.position.set(k * .028, .065, 0);g.add(w);}
+      const sz = [];for (let k = 0; k < 12; k++) {const m = new T.Mesh(szGeo, new T.MeshStandardMaterial({color: 0xd88a7a, roughness: .5}));m.position.set(-.12 + (k % 4) * .08, .085, -.08 + Math.floor(k / 4) * .08);m.visible = false;g.add(m);sz.push(m);}
+      const sp = new Float32Array(24 * 3), sv = new Float32Array(24);for (let k = 0; k < 24; k++) {sp[k * 3 + 1] = Math.random() * 1.6;sv[k] = .25 + Math.random() * .3;}
+      const sg = new T.BufferGeometry();sg.setAttribute('position', new T.BufferAttribute(sp, 3));const smoke = new T.Points(sg, new T.PointsMaterial({color: 0xd9d9d9, size: .22, transparent: true, opacity: .35, depthWrite: false}));smoke.frustumCulled = false;g.add(smoke);
+      return {g, coals, sz, smoke, sp, sv};
+    }
+    const szColour = (c, d) => {const raw = [.85, .54, .48], done = [.55, .29, .15], burnt = [.13, .09, .07];const k = clamp(d, 0, 2), a = k < 1 ? raw : done, b = k < 1 ? done : burnt, u = k < 1 ? k : k - 1;c.setRGB(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u);};
+    function grillsTick(dt, l) {
+      if (mine) {const heat = heatOf(mine.litAt);for (const z of mine.sz) z.step(dt, heat);if (nowS() - mine.litAt > F.GRILL.LIFE || Math.hypot(l.x - GR[mine.spot].x, l.s - GR[mine.spot].s) > 400) {if (ride && ride.kind === 'grill') {/* it went out under you */}mine = null;}}
+      for (const G of GR) {
+        const near = Math.hypot(l.x - G.x, l.s - G.s) < 120, L = near ? lit(G.i) : null;
+        if (L && !G.mesh) G.mesh = grillMesh(G);else if (!L && G.mesh) {root.remove(G.mesh.g);dispose(G.mesh.g);G.mesh = null;}
+        if (!G.mesh) continue;
+        const M = G.mesh, heat = heatOf(L.litAt), age = nowS() - L.litAt;M.coals.material.emissiveIntensity = age < F.GRILL.READY ? .3 + .9 * age / F.GRILL.READY : 1.3 * heat + .1;M.coals.material.color.setHex(age < F.GRILL.READY ? 0x2a2a2a : 0x8a8580);
+        let k = 0;for (const g of grillsAt(G.i)) for (let j = 0; j < g.sz.length && k < 12; j++, k++) {const m = M.sz[k];m.visible = true;szColour(m.material.color, g.sz[j]);m.material.emissive.setHex(g.me && ride && ride.kind === 'grill' && ride.sel === j ? 0x553311 : 0x000000);m.rotation.x = g.me && mine.sz[j].down ? Math.PI : 0;}
+        for (; k < 12; k++) M.sz[k].visible = false;
+        for (let q = 0; q < 24; q++) {M.sp[q * 3 + 1] += M.sv[q] * dt;M.sp[q * 3] += Math.sin(q + M.sp[q * 3 + 1] * 2) * .05 * dt;if (M.sp[q * 3 + 1] > 1.8) {M.sp[q * 3 + 1] = .1;M.sp[q * 3] = (Math.random() - .5) * .15;M.sp[q * 3 + 2] = (Math.random() - .5) * .12;}}
+        M.smoke.geometry.attributes.position.needsUpdate = true;M.smoke.material.opacity = .12 + .3 * (heat || (age < F.GRILL.READY ? .6 : 0));
+      }
+    }
+    function grillTick(dt, input) {
+      const R = ride, G = GR[R.G], p = input.pressed;
+      if (!mine || mine.spot !== R.G) {notice('The grill has gone out.', 3);return finish({x: R.x, s: R.s, y: ground(R.x, R.s) + .02, yaw: worldYaw(R.x, R.s, G.h)});}
+      const n = mine.sz.length, age = nowS() - mine.litAt;
+      if (p.has('circle')) return finish({x: R.x, s: R.s, y: ground(R.x, R.s) + .02, yaw: worldYaw(R.x, R.s, R.yaw)});
+      if (n && (p.has('left') || (input.move.x < -.6 && !R.stick))) R.sel = (R.sel + n - 1) % n;
+      if (n && (p.has('right') || (input.move.x > .6 && !R.stick))) R.sel = (R.sel + 1) % n;R.stick = Math.abs(input.move.x) > .6;R.sel = clamp(R.sel, 0, Math.max(0, n - 1));
+      if (p.has('r2') || (input.r2 > .5 && !R.r2)) {
+        if (n >= 4) {R.msg = 'The grill is full (4 sausages)';R.msgT = 2;}
+        else if (!(o.hasBag && o.hasBag('polser'))) {R.msg = 'No sausages: Grillpølser are in any grocery shop';R.msgT = 3;}
+        else {o.takeBag('polser');for (let k = n; k < 4; k++) mine.sz.push(new F.Sausage());audio.sfx('scrape', {gain: .4});R.msg = 'A pack of sausages on the grill';R.msgT = 2;}
+      }
+      R.r2 = input.r2 > .5;
+      const z = mine.sz[R.sel];
+      if (z && p.has('cross')) {z.turn();audio.sfx('scrape', {gain: .25});}
+      if (z && p.has('square')) {
+        const qy = F.quality(z);mine.sz.splice(R.sel, 1);save.grill.n++;if (qy === 'perfect') save.grill.perfect++;persist();markAll();
+        if (o.eat) o.eat(qy === 'burnt' ? 5 : 25);
+        R.msg = {perfect: 'Perfect! Brown on both sides. Mmm.', good: 'A good sausage.', raw: 'Hmm, a bit raw inside…', burnt: 'Burnt! Charcoal with mustard.'}[qy];R.msgT = 3;audio.sfx('gulp');
+      }
+      R.msgT = Math.max(0, R.msgT - dt);
+      const state = age < F.GRILL.READY ? `lighting: white coals in ${Math.ceil(F.GRILL.READY - age)} s` : age > F.GRILL.LIFE - 60 ? `burning out (${Math.ceil(F.GRILL.LIFE - age)} s)` : `hot · ${Math.ceil((F.GRILL.LIFE - age) / 60)} min left`;
+      const list = mine.sz.map((q, i) => `<span style="${i === R.sel ? 'color:#ffd54f;font-weight:800' : ''}">${i + 1}: ${q.look}${q.down ? ' ↻' : ''}</span>`).join(' · ') || 'no sausages on it';
+      hudText(`🔥 Grill place · ${state}`, `${list}<br>R2 put on sausages (a pack: 4) · ←→ choose · ✕ turn · □ take off and eat · ○ step back`, R);
+      const y = ground(R.x, R.s);return {x: R.x, s: R.s, y, yaw: R.yaw, pose: {kind: 'grill'}, cam: {back: 1.9, up: 1.6, look: -.6, toward: [G.x, G.s, ground(G.x, G.s) + .7]}};
+    }
+    function startGrill(G, player) {
+      const l = toL(player.x, player.z);let x = l.x, s = l.s;const d = Math.hypot(x - G.x, s - G.s);if (d < .8 || d > 2.5) {const a = Math.atan2(x - G.x, s - G.s);x = G.x + Math.sin(a) * 1.1;s = G.s + Math.cos(a) * 1.1;}
+      start({kind: 'grill', G: G.i, x, s, yaw: Math.atan2(G.x - x, -(G.s - s)), sel: 0, msg: '', msgT: 0});
+    }
+
+    // ---------------- Prompts on foot ----------------
+    function inHall(l, feet) {return sites.toyen.built && l.x > hx0 && l.x < hx1 && l.s > hs0 && l.s < hs1 && Math.abs(feet - hallFloorY()) < 2.5;}
+    function prompt(player) {
+      if (ride || player.mode !== 'foot') return null;
+      const l = toL(player.x, player.z);
+      // Tøyenbadet's hall: the tower, the slide, the way out
+      if (inHall(l, player.feet)) {
+        if (tyTower && Math.hypot(l.x - tyTower.foot[0], l.s - tyTower.foot[1]) < 2.6) return {text: '□ Diving boards: 1 m, 3 m (springboards), 5 m', act: () => startBoard(tyTower, 'Tøyenbadet')};
+        if (tySlide && Math.hypot(l.x - tySlide.foot[0], l.s - tySlide.foot[1]) < 2.2) return {text: '□ Up the stairs: the water slide', act: () => startSlide()};
+        if (Math.hypot(l.x - (hx0 + 1), l.s - 1882) < 2.4) return {text: '□ Out to the reception', act: () => leaveHall()};
+        return null;
+      }
+      // Frognerbadet: the gate, the tower
+      if (sites.frogner.built) {
+        const [nx, ns, qx, qs] = gateNormal(), dg = Math.hypot(l.x - qx, l.s - qs);
+        if (dg < 4) {
+          const inside = inRing(frArea, l.x, l.s);
+          if (inside) return {text: '□ Out through the gate', act: () => tp(qx - nx * 2.5, qs - ns * 2.5, Math.atan2(-nx, ns))};
+          if (!frStatus.open) return {text: `Frognerbadet: closed · ${frStatus.why}`, act: () => notice(`Frognerbadet is an outdoor pool: ${frStatus.why}. Tøyenbadet (indoor) is open all year.`, 5)};
+          return {text: '□ Frognerbadet: a ticket, 120 kr', act: () => {if (!(o.pay && o.pay(120))) {notice('Not enough money: a ticket is 120 kr.', 3);audio.sfx('locked');return;}audio.sfx('register');notice('Welcome to Frognerbadet! The 10 m tower is by the round diving pool.', 4);tp(qx + nx * 2.5, qs + ns * 2.5, Math.atan2(nx, -ns));}};
+        }
+        if (frTowerInfo && frStatus.open && Math.hypot(l.x - frTowerInfo.foot[0], l.s - frTowerInfo.foot[1]) < 3) return {text: '□ The diving tower: 1, 3, 5, 7.5 and 10 m', act: () => startBoard(frTowerInfo, 'Frognerbadet')};
+      }
+      // Sognsvann's grill places
+      for (const G of GR) {
+        if (Math.hypot(l.x - G.x, l.s - G.s) > 2.6) continue;
+        const L = lit(G.i);
+        if (L && nowS() - L.litAt < F.GRILL.LIFE) {
+          if (!mine || mine.spot !== G.i) return {text: '□ Grill on this disposable grill', act: () => {mine = {spot: G.i, litAt: L.litAt, sz: [], guest: !L.me};startGrill(G, player);}};
+          return {text: '□ Grill sausages', act: () => startGrill(G, player)};
+        }
+        if (o.hasBag && o.hasBag('grill')) return {text: '□ Light your disposable grill here', act: () => {o.takeBag('grill');mine = {spot: G.i, litAt: nowS(), sz: [], guest: false};audio.sfx('puff');notice('You light the disposable grill: white coals in about 25 s. Got Grillpølser?', 4);startGrill(G, player);}};
+        return {text: 'Grill place · bring an Engangsgrill (disposable grill) and Grillpølser from a grocery shop', act: () => notice('Grill place: a disposable grill (Engangsgrill) and sausages (Grillpølser) are in grocery shops.', 4)};
+      }
+      // fishing spots
+      for (const S of SPOTS) {
+        if (Math.hypot(l.x - S.x, l.s - S.s) > 6) continue;
+        if (!hasRod()) return {text: `🎣 ${S.name}: fishing needs a fishing rod`, act: () => notice(`You need a fishing rod (Fiskestang): ${shop.name} or a sports shop.`, 4)};
+        if (S.kind === 'l' && lake.y === null) return null;
+        return {text: `□ Fish here: ${S.name}`, act: () => startFish(S)};
+      }
+      // the fishing shop
+      if (Math.hypot(l.x - shop.door[0], l.s - shop.door[1]) < 3.5) {
+        const open = !shopWeek || W.GamePlaces.openAt(shopWeek, new Date());
+        if (!open) return {text: `${shop.name}: closed now (${shop.hours})`, act: () => notice(`${shop.name} is closed now (${shop.hours}).`, 4)};
+        return {text: `□ ${shop.name}: a fishing rod, ${KRt(ROD_PRICE)}${hasRod() ? ' (you have one)' : ''}`, act: () => buyRod()};
+      }
+      return null;
+    }
+    const ROD_PRICE = 399;
+    function buyRod() {if (!(o.pay && o.pay(ROD_PRICE))) {notice(`Not enough money: a fishing rod costs ${KRt(ROD_PRICE)}.`, 3);audio.sfx('locked');return;}audio.sfx('register');o.addBag && o.addBag('stang');notice('A fishing rod (Fiskestang) is in your bag. Fishing spots: 🎣 on the map – Akerselva, the fjord, Sognsvann.', 5);}
+    // Into the hall from the reception (game-places: 'Bading voksen' at Tøyenbadet), and back out.
+    function special(hook, place) {
+      if (hook !== 'swim' || !place || place.id !== TY.place) return false;
+      if (!sites.toyen.built) sites.toyen.built = buildToyen();
+      const Y = hallFloorY();tp(hx0 + 2.2, 1882, Math.PI / 2, Y + .02);
+      notice('Tøyenbadet: the 50 m pool, the diving boards (1, 3, 5 m) and the water slide. Walk into the water to swim.', 5);return true;
+    }
+    function leaveHall() {
+      const P = o.places ? o.places() : null, R = P && P.rooms ? P.rooms.find(r => r.id === TY.place || (r.p && r.p.id === TY.place)) : null;
+      if (R && R.F) {const [x, y, z] = R.F.W3(R.plan.aDoor, 2.2, 0), l = toL(x, z);tp(l.x, l.s, null, y + .02);return;}
+      if (R && R.prep) {const [x, s] = R.prep.at(R.plan.aDoor, 1.5);tp(x, s, null);return;}
+      tp(98, 1882, -Math.PI / 2);
+    }
+
+    // ---------------- The ride ----------------
+    function rideTick(dt, input, camera) {
+      if (!ride) return {done: true, at: null};
+      const p = input.pressed;if ((p.has('r3') || p.has('view')) && ride.kind !== 'slide') {cam1 = !cam1;camInit = false;notice(`Camera: ${cam1 ? 'first person' : 'chase'}`, 1.5);}
+      lookYaw = clamp(lookYaw - (input.look ? input.look.x : 0) * 2 * dt - (input.mouse ? input.mouse.dx * .0024 : 0), -2.6, 2.6);lookPitch = clamp(lookPitch - (input.look ? input.look.y : 0) * 1.2 * dt - (input.mouse ? input.mouse.dy * .0024 : 0), -.8, .6);
+      if (!(input.look && (input.look.x || input.look.y)) && !(input.mouse && (input.mouse.dx || input.mouse.dy))) {lookYaw *= Math.max(0, 1 - dt * 1.5);lookPitch *= Math.max(0, 1 - dt * 1.5);}
+      if (board && !board.hidden && (boardT -= dt) <= 0) board.hidden = true;
+      if (ride.kind === 'board' && p.has('square') === false) void 0;
+      let r = null;
+      if (ride.kind === 'swim') {
+        if (ride.B.id === 'td' && tyTower && p.has('square') && Math.hypot(ride.K.x - tyTower.foot[0], ride.K.s - tyTower.foot[1]) < 12) {startBoard(tyTower, 'Tøyenbadet');r = boardTick(0, {pressed: new Set(), move: {x: 0, y: 0}, r2: 0});}
+        else if (frTowerInfo && ride.B === frTowerInfo.body && p.has('square')) {startBoard(frTowerInfo, 'Frognerbadet');r = boardTick(0, {pressed: new Set(), move: {x: 0, y: 0}, r2: 0});}
+        else r = swimTick(dt, input);
+      } else if (ride.kind === 'board') r = boardTick(dt, input);
+      else if (ride.kind === 'slide') r = slideTick(dt, input);
+      else if (ride.kind === 'fish') r = fishTick(dt, input);
+      else if (ride.kind === 'grill') r = grillTick(dt, input);
+      if (!r) r = ride ? (ride.kind === 'swim' ? swimTick(0, {pressed: new Set(), move: {x: 0, y: 0}, r2: 0}) : null) : null;// (just went into the water)
+      if (!r || r.done) return r || {done: true, at: null};
+      sprayTick(dt);
+      ride.pose = r.pose || {kind: ride.kind, phase: ride.K ? ride.K.phase : 0, crawl: ride.K ? ride.K.crawl : false};
+      ride.at = r;return frameOut(dt, camera, r);
+    }
+    // where the figure's feet are (the group's origin) for a pose at (x, s, y) with heading h
+    function figure(r) {
+      const P = ride.pose, h = r.yaw, fx = Math.sin(h), fs = -Math.cos(h);
+      if (P.kind === 'swim') return {x: r.x - fx * 1.15, s: r.s - fs * 1.15, y: r.y - .62};
+      if (P.kind === 'dive') {const a = P.th, c = 1.0;return {x: r.x - fx * Math.sin(a) * c, s: r.s - fs * Math.sin(a) * c, y: r.y + c - Math.cos(a) * c};}
+      if (P.kind === 'slide') return {x: r.x + fx * .75, s: r.s + fs * .75, y: r.y + .12};
+      return {x: r.x, s: r.s, y: r.y};
+    }
+    function frameOut(dt, camera, r) {
+      const f = figure(r), w = toW(f.x, f.s), c = r.cam || {}, wy = worldYaw(r.x, r.s, r.yaw);ride.fig = {x: f.x, s: f.s, y: f.y, yaw: wy};
+      const fov = c.fov || 70;if (camera.fov !== fov) {camera.fov = fov;camera.updateProjectionMatrix();}
+      if ((cam1 && ride.kind !== 'board') || c.first) {
+        const hw = toW(r.x, r.s);camera.position.set(hw.x, r.y + (ride.kind === 'swim' ? .25 : ride.kind === 'slide' ? .8 : 1.62), hw.z);camera.rotation.order = 'YXZ';camera.rotation.set(-.1 + lookPitch, wy + lookYaw, 0);camInit = false;ride.own = false;
+      } else {
+        ride.own = true;let want, look;
+        if (c.side) {const [ax, as, ay] = c.at, sx = ride.TW.side[0], ss = ride.TW.side[1], k = c.side;const p = toW(ax + sx * k - ride.TW.d[0] * 2, as + ss * k - ride.TW.d[1] * 2);want = tmp.set(p.x, ay + 1.2, p.z);const lk = toW(ax + ride.TW.d[0] * 1.5, as + ride.TW.d[1] * 1.5);look = [lk.x, ay, lk.z];}
+        else if (c.toward) {const [gx, gs, gy] = c.toward, d = norm(r.x - gx, r.s - gs), p = toW(r.x + d[0] * c.back, r.s + d[1] * c.back), g = toW(gx, gs);want = tmp.set(p.x, r.y + c.up, p.z);look = [g.x, gy, g.z];}
+        else {const yc = r.yaw + (c.yawOff || 0) + lookYaw, bx = r.x - Math.sin(yc) * c.back, bs = r.s + Math.cos(yc) * c.back, bw = toW(bx, bs);want = tmp.set(bw.x, r.y + c.up + lookPitch * 3, bw.z);const ah = toW(r.x + Math.sin(yc) * 4, r.s - Math.cos(yc) * 4);look = [ah.x, r.y + (c.look || 0) + .8, ah.z];}
+        if (!camInit) {camPos.copy(want);camInit = true;} else camPos.lerp(want, 1 - Math.exp(-dt * 6));
+        camera.position.copy(camPos);camera.lookAt(look[0], look[1], look[2]);
+      }
+      return {x: w.x, y: f.y, z: w.z, yaw: wy};
+    }
+    function hudText(line1, help, R) {
+      if (!hud) return;hud.hidden = false;
+      const msg = R && R.msgT > 0 && R.msg ? `<div style="font-size:19px;color:${/Snap|Too|cold|Burnt|raw|ran off/.test(R.msg) ? '#ef5350' : /Perfect|Hooked|done|bite/.test(R.msg) ? '#69f0ae' : '#ffd54f'}">${esc(R.msg)}</div>` : '';
+      hud.innerHTML = `${msg}<div>${line1}</div>${help ? `<div style="font-size:13px;opacity:.88;margin-top:3px">${help}</div>` : ''}`;
+    }
+    function end() {
+      if (ownGear) {ownGear.dispose();ownGear = null;}if (ownAvRef) {ownAvRef.group.visible = false;ownAvRef.group.rotation.x = 0;ownAvRef.group.rotation.z = 0;}
+      ride = null;cam1 = false;if (hud) hud.hidden = true;line.visible = false;bobber.visible = false;
+    }
+    function poseOwn(av) {
+      if (!ride || !ride.fig) {if (ownGear) {ownGear.dispose();ownGear = null;}return false;}
+      if (ownAvRef !== av) {if (ownGear) ownGear.dispose();ownGear = null;ownAvRef = av;}
+      if (!ownGear) ownGear = gear(av);
+      const f = ride.fig, w = toW(f.x, f.s);av.group.visible = ride.own !== false;av.group.position.set(w.x, f.y, w.z);av.group.rotation.set(0, f.yaw, 0);
+      ownGear.pose(poseOf(), 1 / 60);rodLine(ownGear, ride.kind === 'fish' ? ride.R2bob || ride.bob : null, ride.kind === 'fish' ? ride.Fi : null);return true;
+    }
+    function poseOf() {const P = ride.pose || {};if (P.kind === 'swim' || ride.kind === 'swim') return {kind: 'swim', phase: ride.K ? ride.K.phase : 0, crawl: ride.K ? ride.K.crawl : false};return P;}
+    // the line from the rod tip to the float
+    function rodLine(G, bob, Fi) {
+      if (!bob) {line.visible = false;bobber.visible = false;return;}
+      G.tip.updateWorldMatrix(true, false);const a = G.tip.getWorldPosition(tmp), w = toW(bob.x, bob.s), u = clamp(bob.t / bob.T, 0, 1);
+      let bx = w.x, bz = w.z, by = bob.y;
+      if (u < 1) {const w0 = toW(bob.x0, bob.s0);bx = w0.x + (w.x - w0.x) * u;bz = w0.z + (w.z - w0.z) * u;by = bob.y0 + (bob.y - bob.y0) * u + Math.sin(u * Math.PI) * (2 + bob.T * 2);}
+      else if (Fi) {const t = performance.now() / 1000;by += Math.sin(t * 2.2) * .015;if (Fi.state === 'nibble') by -= Math.max(0, Math.sin(Fi.t * 18)) * .04;if (Fi.state === 'bite') by -= .12;if (Fi.state === 'reel') by -= .08;}
+      bobber.position.set(bx, by + .03, bz);bobber.visible = true;
+      const P = line.geometry.attributes.position, sag = u < 1 ? 0 : Fi && Fi.state === 'reel' ? .05 : .5;
+      for (let i = 0; i < 16; i++) {const k = i / 15;P.setXYZ(i, a.x + (bx - a.x) * k, a.y + (by - a.y) * k - Math.sin(k * Math.PI) * sag, a.z + (bz - a.z) * k);}
+      P.needsUpdate = true;line.visible = true;
+    }
+
+    // ---------------- Online ----------------
+    function netState() {
+      const out = {};
+      if (mine && nowS() - mine.litAt < F.GRILL.LIFE) out.gr = F.grillNet(mine.spot, mine.litAt, mine.sz);
+      if (!ride || !ride.fig) return out;
+      const f = ride.fig, w = toW(f.x, f.s), r = v => Math.round(v * 100) / 100, P = poseOf();
+      out.p = [r(w.x), r(f.y), r(w.z)];out.y = r(f.yaw);out.st = 'stand';
+      if (P.kind === 'swim') out.wf = F.netPose('s', [P.phase, P.crawl ? 1 : 0]);
+      else if (P.kind === 'dive') out.wf = F.netPose('d', [P.th, P.tuck ? 1 : 0]);
+      else if (P.kind === 'slide') out.wf = F.netPose('l');
+      else if (P.kind === 'board') out.wf = F.netPose('b');
+      else if (P.kind === 'grill') out.st = 'crouch';
+      else if (P.kind === 'fish') {const b = ride.bob, bw = b ? toW(b.x, b.s) : null;out.wf = F.netPose('f', bw ? [P.state, bw.x, b.y, bw.z, P.bend || 0] : [P.state]);}
+      return out;
+    }
+    const remote = new Map();
+    function poseRemote(av, st, g, dt, key) {
+      let r = remote.get(key);const p = st && F.readPose(st.wf);
+      if (!p) {if (r) {r.G.dispose();if (r.line) {r.line.parent && r.line.parent.remove(r.line);r.line.geometry.dispose();}remote.delete(key);}return false;}
+      if (!r) {r = {G: gear(av), line: null};remote.set(key, r);}
+      r.G.pose(p, dt);
+      if (p.kind === 'fish' && p.bob) {
+        if (!r.line) {r.line = new T.Line(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3)), line.material);r.line.frustumCulled = false;line.parent.add(r.line);}
+        r.G.tip.updateWorldMatrix(true, false);const a = r.G.tip.getWorldPosition(tmp), P = r.line.geometry.attributes.position;P.setXYZ(0, a.x, a.y, a.z);P.setXYZ(1, p.bob[0], p.bob[1], p.bob[2]);P.needsUpdate = true;r.line.visible = true;
+      } else if (r.line) r.line.visible = false;
+      return true;
+    }
+    function dropRemote(key) {const r = remote.get(key);if (r) {r.G.dispose();if (r.line) {r.line.parent && r.line.parent.remove(r.line);r.line.geometry.dispose();}remote.delete(key);}}
+
+    // ---------------- Every frame ----------------
+    const lap = new F.Lap(LK.lap);let lapMsgT = 0, statusT = 0;
+    function lapTick(player, l) {
+      if (ride || Math.hypot(l.x - LK.centre[0], l.s - LK.centre[1]) > 1400) {if (lap.state !== 'idle' && !ride) lap.state = 'idle';return;}
+      const how = player.mode === 'foot' ? 'foot' : player.mode === 'vehicle' && player.vehicle && player.vehicle.kind === 'bicycle' ? 'bike' : 'other';
+      for (const e of lap.tick(l.x, l.s, how, performance.now() / 1000)) {
+        if (e.type === 'ready') notice(`Sognsvann rundt: ${(LK.lapL / 1000).toFixed(1)} km round the lake. On foot or by bike – the clock starts when you go.`, 5);
+        else if (e.type === 'start') audio.sfx('beep');
+        else if (e.type === 'split') {notice(`${e.part} / 4 of the lap · ${F.clock(e.t)}`, 2.5);audio.sfx('beep', {gain: .4});}
+        else if (e.type === 'off') notice(e.why, 4);
+        else if (e.type === 'finish') {
+          audio.sfx('cheer', {gain: .6});const t = Math.round(e.t * 10) / 10, m = e.mode;save.lap.n++;let best = false;
+          if (m === 'foot' || m === 'bike') {best = !save.lap[m] || t < save.lap[m];if (best) save.lap[m] = t;}
+          persist();markAll();if (best && o.earn) o.earn(save.lap.n === 1 ? 40 : 60, `Sognsvann rundt ${m === 'bike' ? 'by bike' : 'on foot'}: ${F.clock(t)} – your best`);
+          showBoard(`<div style="font-size:13px;opacity:.8">SOGNSVANN RUNDT · ${(LK.lapL / 1000).toFixed(1)} KM</div><div style="font-size:38px;font-weight:800">${F.clock(t)}</div><div>${m === 'bike' ? 'by bike' : m === 'foot' ? 'on foot' : 'mixed (not counted as a best)'}${best ? ' · <b style="color:#ffd54f">your best!</b>' : ''}</div><div style="font-size:13px;opacity:.85">Best on foot: ${save.lap.foot ? F.clock(save.lap.foot) : '–'} · by bike: ${save.lap.bike ? F.clock(save.lap.bike) : '–'} · laps: ${save.lap.n}</div>`, 7);
+        }
+      }
+      if (hud && !ride) {
+        if (lap.state === 'run') {hud.hidden = false;hud.innerHTML = `<div>Sognsvann rundt · ${F.clock(lap.time(performance.now() / 1000))} · ${Math.round(lap.covered * 100)} %</div>`;lapMsgT = .5;}
+        else if (lap.state === 'ready') {hud.hidden = false;hud.innerHTML = `<div>Sognsvann rundt · ${(LK.lapL / 1000).toFixed(1)} km · go!</div><div style="font-size:13px;opacity:.85">on foot or by bike · best: ${save.lap.foot ? F.clock(save.lap.foot) : '–'} on foot, ${save.lap.bike ? F.clock(save.lap.bike) : '–'} by bike</div>`;lapMsgT = .5;}
+        else if (lapMsgT > 0) {lapMsgT = 0;hud.hidden = true;}
+      }
+    }
+    let lightK = 0;
+    function update(camera, dt = 0, light) {
+      lightK = light && light.state ? light.state.lights || 0 : 0;
+      statusT -= dt;if (statusT <= 0) {statusT = 5;frognerStatus();}
+      if (lakeTex) {lakeTex.offset.x += dt * .004;lakeTex.offset.y += dt * .002;}if (poolTex) poolTex.offset.y += dt * .01;
+      const l = toL(camera.position.x, camera.position.z), dist = S => Math.hypot(l.x - S.c[0], l.s - S.c[1]);
+      const SL = sites.lake, SF = sites.frogner, ST = sites.toyen, busy = id => ride && ((ride.B && ride.B.site === id) || (ride.TW && ride.TW.body.site === id) || (id === 'toyen' && ride.kind === 'slide'));
+      if (!SL.built && dist(SL) < BUILD.lake) SL.built = buildLake();else if (SL.built && dist(SL) > FREE.lake && !busy('lake')) {freeLake(SL.built);SL.built = null;}
+      if (!SF.built && dist(SF) < BUILD.frogner) SF.built = buildFrogner();else if (SF.built && dist(SF) > FREE.frogner && !busy('frogner')) {freeFrogner(SF.built);SF.built = null;}
+      if (!ST.built && dist(ST) < BUILD.toyen) ST.built = buildToyen();else if (ST.built && dist(ST) > FREE.toyen && !busy('toyen')) {freeToyen(ST.built);ST.built = null;}
+      for (const S of SPOTS) {const d = Math.hypot(l.x - S.x, l.s - S.s);if (!S.built && d < BUILD.spot) S.built = buildSign(S.x - Math.sin(S.h) * .6 + Math.cos(S.h) * 1.4, S.s + Math.cos(S.h) * .6 + Math.sin(S.h) * 1.4, S.h + Math.PI, spotTex, 1.1, .42);else if (S.built && d > FREE.spot) {root.remove(S.built);dispose(S.built);S.built = null;}}
+      {const d = Math.hypot(l.x - shop.door[0], l.s - shop.door[1]);if (!shopSign.built && d < BUILD.spot) shopSign.built = buildSign(shop.door[0] + Math.cos(shop.door[2]) * 1.6, shop.door[1] + Math.sin(shop.door[2]) * 1.6, shop.door[2], shopTex, 1.8, .45);else if (shopSign.built && d > FREE.spot) {root.remove(shopSign.built);dispose(shopSign.built);shopSign.built = null;}}
+      const player = o.player ? o.player() : null;
+      if (player) {
+        const pl = toL(player.x, player.z);
+        lapTick(player, pl);
+        // walking into the water: you swim
+        if (!ride && player.mode === 'foot' && !player.air) {const B = bodyAt(pl.x, pl.s);if (B && player.feet < B.y + .5 && (B.site !== 'frogner' || frStatus.open)) startSwim(B, pl.x, pl.s, localHeading(pl.x, pl.s, player.yaw), B.site === 'toyen' ? '' : '');}
+        grillsTick(dt, pl);
+      }
+      if (!ride) sprayTick(dt);
+      if (board && !board.hidden && !ride && (boardT -= dt) <= 0) board.hidden = true;
+    }
+
+    // ---------------- The map, the bag, the fish log ----------------
+    const poi = [
+      {x: LK.lap[0], s: LK.lap[1], label: `Sognsvann rundt: the lap (${(LK.lapL / 1000).toFixed(1)} km, on foot or by bike) · swim from the shore and the jetties`, glyph: '🏃', color: '#0d4f8b', kind: 'water', zoomLabel: 2},
+      ...GR.map((G, i) => ({x: G.x, s: G.s, label: `Grill place ${i + 1} (Sognsvann): a disposable grill and sausages`, glyph: '🔥', color: '#e65100', kind: 'water', zoomLabel: 3})),
+      {x: sites.frogner.c[0], s: sites.frogner.c[1], label: 'Frognerbadet: outdoor pools and the 10 m diving tower (summer only, 120 kr)', glyph: '🏊', color: '#0277bd', kind: 'water', zoomLabel: 2},
+      {x: (hx0 + hx1) / 2, s: (hs0 + hs1) / 2, label: 'Tøyenbadet: 50 m pool, diving boards and a water slide (pay at the reception)', glyph: '🏊', color: '#0277bd', kind: 'water', zoomLabel: 2},
+      ...SPOTS.map(S => ({x: S.x, s: S.s, label: `Fishing: ${S.name} (${S.kind === 'r' ? 'trout, salmon, sea trout' : S.kind === 'f' ? 'cod, mackerel, sea trout' : 'perch, pike, trout'})`, glyph: '🎣', color: '#2e7d32', kind: 'water', zoomLabel: 3})),
+      {x: shop.door[0], s: shop.door[1], label: `${shop.name}: fishing rods`, glyph: '🎣', color: '#1b3a5e', kind: 'water', zoomLabel: 3}];
+    const legend = () => {
+      const box2 = doc && doc.querySelector('.map-legend');if (!box2 || box2.querySelector('.water-legend')) return;
+      const s = doc.createElement('span');s.className = 'water-legend';s.innerHTML = '<i class="lg" style="background:#0277bd"></i>Swimming (🏊 pools, 🏃 Sognsvann rundt), 🔥 grill places and 🎣 fishing spots';box2.insertBefore(s, box2.querySelector('small'));
+    };
+    const products = [
+      {id: 'stang', name: 'Fiskestang', price: ROD_PRICE, color: 0x1b5e20, use: 'rod'},
+      {id: 'grill', name: 'Engangsgrill', price: 49.9, color: 0x9e9e9e, use: 'grill', where: 'shelf'}];
+    function useItem(p) {
+      if (p.use === 'rod') {notice('Take the rod to a fishing spot (🎣 on the map): Akerselva, the fjord or Sognsvann. □ there to fish.', 4);return true;}
+      if (p.use === 'grill') {notice('Light it at a grill place at Sognsvann (🔥 on the map). Bring Grillpølser!', 4);return true;}
+      return false;
+    }
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function logItems() {
+      const items = F.FISH.map(f => {const e = save.fish.log[f.id], where = [...f.where].map(c => ({r: 'Akerselva', f: 'the fjord', l: 'Sognsvann'})[c]).join(', ');
+        return {text: `${e && e.n ? '🐟' : '·'} ${f.en} (${f.no})${e && e.n ? ` · ${e.n} caught · biggest ${e.kg.toFixed(2)} kg` : ' · not caught yet'}`, sub: `${where} · bites best: ${f.months.length > 10 ? 'all year' : f.months.slice().sort((a, b) => a - b).map(m => MONTHS[m]).join(' ')}`, act: () => {const S = SPOTS.find(q => f.where.includes(q.kind));if (S && o.waypoint) o.waypoint(S.x, S.s);}};});
+      items.push({text: `Laps of Sognsvann: ${save.lap.n} · best on foot ${save.lap.foot ? F.clock(save.lap.foot) : '–'} · by bike ${save.lap.bike ? F.clock(save.lap.bike) : '–'}`, sub: `Dives: ${save.dive.n} · best: ${Object.entries(save.dive.best).map(([h, p]) => `${h} m ${p}`).join(', ') || '–'} · slides: ${save.slides} · sausages: ${save.grill.n} (${save.grill.perfect} perfect)`, act: () => {}});
+      items.push({text: 'Close', act: () => {}});return items;
+    }
+    const logTitle = () => `🎣 Fish log · ${F.FISH.filter(f => save.fish.log[f.id]?.n).length} of ${F.FISH.length} kinds · ${save.fish.n} fish`;
+    markAll();
+    return {update, prompt, ride: rideTick, poseOwn, netState, poseRemote, drop: dropRemote, end, poi, products, voids, special, logItems, logTitle, useItem, legend,
+      get active() {return !!ride;}, get save() {return save;},
+      test: {get ride() {return ride;}, get mine() {return mine;}, sites, bodies, lake, SPOTS, GR, lap, F, hallFloorY, tyTower: () => tyTower, frTower: () => frTowerInfo, tySlide: () => tySlide, frStatus: () => frStatus,
+        build: id => {const S = sites[id];if (!S.built) S.built = id === 'lake' ? buildLake() : id === 'frogner' ? buildFrogner() : buildToyen();return S.built;},
+        swim: (id, x, s, yaw = 0) => {const B = bodies.find(b => b.id === id);if (!B || B.y === null) return null;startSwim(B, x, s, yaw);return ride;},
+        board: (where, i) => {const TW = where === 'frogner' ? frTowerInfo : tyTower;if (!TW) return null;startBoard(TW, where === 'frogner' ? 'Frognerbadet' : 'Tøyenbadet', i);return ride;},
+        slide: () => {if (!tySlide) return null;startSlide();return ride;},
+        fish: id => {const S = SPOTS.find(q => q.id === id);if (!S) return null;startFish(S);return ride;},
+        grill: (i, player) => {const G = GR[i];mine = {spot: i, litAt: nowS() - 60, sz: [new F.Sausage(), new F.Sausage(), new F.Sausage()], guest: false};mine.sz[0].side = [1, .9];mine.sz[1].side = [.5, 0];startGrill(G, player);return ride;},
+        enter: () => special('swim', {id: TY.place}), setStatus(open) {frStatus = {open, why: open ? 'test' : 'test closed'};}, prompt}};
+  }
+  return {create};
+});
 </script><script>/* Badminton (issue #227): the pure parts, Node-tested in tests/badminton.test.cjs. The halls and the play are game-badminton.js.
  * Court frame: u along the court (you at u < 0, the other side at u > 0, the net at u = 0), v across, y up from the floor (m).
  * - COURT: a singles court 13.4 × 5.18 m (the doubles lines are drawn too), the net 1.524 m high in the middle, the short service
@@ -40261,7 +41480,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     books: {label: 'Book shop', glyph: '📚', colour: '#1f4f8f', W: 9, D: 10, front: 'glass', staff: 'Bokhandler',
       menu: [M('roman', 'Roman (pocket)', 179, {bag: 'roman'}), M('krim', 'Krimbok', 199, {bag: 'krim'}), M('kart', 'Oslo-kart', 129, {bag: 'kart'}), M('tegneserie', 'Tegneserie', 149, {bag: 'tegneserie'})]},
     sports: {label: 'Sports shop', glyph: '⚽', colour: '#0d47a1', W: 11, D: 11, front: 'glass', staff: 'Selger',
-      menu: [M('fotball', 'Fotball', 299, {bag: 'fotball'}), M('lue', 'Lue', 199, {bag: 'lue'}), M('sokker', 'Ullsokker', 149, {bag: 'sokker'}), M('flaske', 'Drikkeflaske', 99, {bag: 'flaske'})]},
+      menu: [M('fotball', 'Fotball', 299, {bag: 'fotball'}), M('lue', 'Lue', 199, {bag: 'lue'}), M('sokker', 'Ullsokker', 149, {bag: 'sokker'}), M('flaske', 'Drikkeflaske', 99, {bag: 'flaske'}), M('stang', 'Fiskestang', 399, {bag: 'stang'})]},
     flowers: {label: 'Flower shop', glyph: '💐', colour: '#c2185b', W: 7, D: 7, front: 'glass', staff: 'Florist',
       menu: [M('roser', 'Bukett roser', 299, {bag: 'roser'}), M('tulipaner', 'Tulipaner', 149, {bag: 'tulipaner'}), M('potteplante', 'Potteplante', 199, {bag: 'potteplante'})]},
     hardware: {label: 'Hardware shop', glyph: '🔨', colour: '#e65100', W: 11, D: 11, front: 'glass', staff: 'Selger',
@@ -40273,7 +41492,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     cinema: {label: 'Cinema', glyph: '🎬', colour: '#b71c1c', W: 12, D: 11, front: 'glass', staff: 'Kino',
       menu: [M('popcorn', 'Popcorn (stor)', 89, {eat: 15, line: 'Salty, buttery popcorn. The film starts in an hour.'}), M('brus', 'Brus 0,5 l', 49, {eat: 5}), M('billett', 'Billett', 165, {line: 'A ticket for tonight. The salon opens when the film starts.'})]},
     swim: {label: 'Swimming hall', glyph: '🏊', colour: '#0277bd', W: 13, D: 11, front: 'glass', staff: 'Resepsjonen',
-      menu: [M('voksen', 'Bading voksen', 120, {line: 'Wristband on. The pool hall is closed for the evening clean today, but the showers are warm.'}), M('svomme', 'Svømmebriller', 149, {bag: 'briller'}), M('vaffel', 'Vaffel', 35, {eat: 10})]},
+      menu: [M('voksen', 'Bading voksen', 120, {hook: 'swim', line: 'Wristband on. The pool hall is closed for the evening clean today, but the showers are warm.'}), M('svomme', 'Svømmebriller', 149, {bag: 'briller'}), M('vaffel', 'Vaffel', 35, {eat: 10})]},
     library: {label: 'Library', glyph: '📖', colour: '#004d40', W: 12, D: 12, front: 'glass', staff: 'Bibliotekar',
       menu: [M('lane', 'Borrow a book', 0, {line: 'You borrow a book for three weeks. Free, as libraries are.'}), M('kaffe', 'Kaffe fra automaten', 10, {eat: 10})]},
     post: {label: 'Post office', glyph: '📦', colour: '#c62828', W: 9, D: 9, front: 'glass', staff: 'Posten', post: true,
@@ -40301,7 +41520,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     {id: 'lyspare', name: 'Lyspære', price: 49, color: 0xfff59d, use: 'keep'}, {id: 'lp', name: 'LP (brukt)', price: 199, color: 0x212121, use: 'keep'},
     {id: 'lpny', name: 'LP (ny)', price: 349, color: 0x212121, use: 'keep'}, {id: 'singel', name: 'Singel 7"', price: 99, color: 0x212121, use: 'keep'},
     {id: 'briller', name: 'Svømmebriller', price: 149, color: 0x00838f, use: 'keep'}, {id: 'pakke', name: 'A parcel', price: 0, color: 0xa1887f, use: 'parcel'},
-    {id: 'grovbrod', name: 'Grovbrød', price: 59, color: 0x8d5a2b, use: 'food', sober: 20}
+    {id: 'grovbrod', name: 'Grovbrød', price: 59, color: 0x8d5a2b, use: 'food', sober: 20},
+    {id: 'stang', name: 'Fiskestang', price: 399, color: 0x1b5e20, use: 'rod'}// fishing (issue #253, game-water.js)
   ];
   const PARCEL = ['a rubber duck', 'a pair of woolly socks from your aunt', 'a phone case that does not fit your phone', 'a jar of brown cheese', 'a postcard from Bergen', 'a book about trams'];
 
@@ -41162,6 +42382,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       }
       if (it.price > 0 && !(hooks.pay && hooks.pay(it.price))) {say(R, 'Kortet ble avvist.', `Card declined: ${it.name} costs ${KR(it.price)}.`);sfx('locked');return;}
       sfx(it.price ? 'register' : 'click');
+      if (it.hook && hooks.special && hooks.special(it.hook, R.p)) {if (hooks.menu && hooks.menu.close) hooks.menu.close();return;}// Tøyenbadet: into the pool hall (issue #253)
       if (it.bag) {if (hooks.bag) hooks.bag(it.bag);say(R, 'Takk skal du ha!', `${it.name} is in your bag (D-pad ↓).`);return;}
       if (it.drunk) {if (hooks.drink) hooks.drink({name: it.name, drunk: it.drunk, group: it.group});say(R, 'Skål!');return;}
       if (it.eat && hooks.eat) hooks.eat(it.name, it.eat);
@@ -48741,7 +49962,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const towerObstacles = t => t.stair.obstacles().map(o => ({points: o.points.map(p => xf(t.matrix, p.x, p.z)), minY: o.minY + t.matrix.elements[13], maxY: o.maxY + t.matrix.elements[13], kind: 'tower'}));
   const homes = HOME_LIST.length ? GH.create({T, lib, homes: HOME_LIST, towers: towers.filter(t => !t.own), xf, city: HOME_PREP && {world, prep: HOME_PREP, theta, geo: {x: D.geo.x, z: D.geo.z}}}) : null;if (homes) scene.add(homes.group);
   // The flats lie inside their buildings' solid outlines: the walk world hollows them out.
-  const worldSolids = () => world.obstacles().map(o => homes && o.enter !== undefined ? {...o, voids: homes.voids(o.enter)} : homes && o.bid && homes.cityVoids(o.bid) ? {...o, voids: [...(o.voids || []), ...homes.cityVoids(o.bid)]} : o);// (keeps a street passage's void, issue #231)
+  const worldSolids = () => world.obstacles().map(o => homes && o.enter !== undefined ? {...o, voids: homes.voids(o.enter)} : homes && o.bid && homes.cityVoids(o.bid) ? {...o, voids: [...(o.voids || []), ...homes.cityVoids(o.bid)]} : o).map(o => o.bid && water && water.voids(o.bid) ? {...o, voids: [...(o.voids || []), ...water.voids(o.bid)]} : o);// (Tøyenbadet's pool hall, issue #253)// (keeps a street passage's void, issue #231)
   // Firepit with five benches in the park in front of the building (the fire level is shared in multiplayer).
   const FIRE_POS = {x: -2.7, z: 34.7}, fire = window.GameFire.create({T, lib, heightAt: world.heightWorld, x: FIRE_POS.x, z: FIRE_POS.z});scene.add(fire.group);
   // Three hidden stashes (issue #2): the top landing of a neighbour's stairwell, the courtyard behind the building and the
@@ -48811,6 +50032,13 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const ice = window.GameIce && window.IceRules && window.SPORTS ? window.GameIce.create({T, lib, world, nightLights, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
     lobby: () => mp ? [...mp.remotes.values()] : [], mySlot: () => mySeat(), now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), weather: () => weather.state, onSolids: (k, l, on) => iceSolids(l, on), onFloors: (k, l, on) => iceFloors(k, l, on),
     onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'skate';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}}) : null;
+  // By and in the water (issue #253, game-water.js): Sognsvann (the lap, swimming, the grill places), Tøyenbadet and Frognerbadet, fishing.
+  const water = window.GameWater && window.WaterFun && window.WATER ? window.GameWater.create({T, lib, world, scene, audio, store: window.localStorage, notice: (t, s) => notice(t, s), earn: (a, w) => earn(a, w), markBadge: id => markBadge(id),
+    lobby: () => mp ? [...mp.remotes.values()] : [], now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), cond: () => seasons ? seasons.cond : null, player: () => player, place: (x, z, yaw, y) => place(x, z, yaw, y),
+    onSolids: (k, l, on) => iceSolids(l, on), onFloors: (k, l, on) => iceFloors(k, l, on), places: () => places, kr: v => KR(v), waypoint: (x, s) => wpTo(world.toWorld(x, s)),
+    pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, hasBag: id => (wallet.bag[id] || 0) > 0, takeBag: id => {wallet.take(id);walletT = 4;}, addBag: id => {wallet.add(id);walletT = 6;}, eat: s => {drunk = Math.max(0, drunk - s);},
+    stamina: () => {const f = window.haarklousGame && window.haarklousGame.fitness;return f && Number.isFinite(+f.stamina) ? +f.stamina : 0;},// GameFitness (stamina 0..1) when it lands: longer crawl, longer in cold water
+    onStart: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'water';player.air = null;player.jumpY = 0;player.lookYaw = player.lookPitch = 0;}}) : null;
   // Ground: the building site's soil (it changes as the machines dig), the paved paintball yard, the terrain elsewhere.
   const siteField = SITE_DATA && window.GameSite ? window.GameSite.fieldFor(SITE_DATA, world) : null;
   const pbCtx = {};// filled in below, once the player, camera and lobby exist
@@ -49360,7 +50588,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     {x: OKSEN_AT.x, s: OKSEN_AT.s, color: '#3a4436', label: 'Torshovoksen', glyph: '◉'},
     ...gyms.map(g => ({x: g.local.x, s: g.local.s, color: '#c4161c', label: g.name, glyph: '🧗'})),
     {...world.toLocal(AIR.jump.x, AIR.jump.z), color: '#c8322c', label: 'Skydiving (jump plane)', glyph: '🪂'},
-    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(ice ? ice.poi : []), ...(route ? route.poi() : []),
+    ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(ice ? ice.poi : []), ...(water ? water.poi : []), ...(route ? route.poi() : []),
     ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
     ...(courts ? courts.poi() : []), ...(pubGames ? pubGames.poi() : []),// ball courts, pub games (issue #256)
@@ -49451,7 +50679,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (player.mode === 'look') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197)
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
-    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate') return null;
+    if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate' || player.mode === 'water') return null;
     if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
@@ -49463,7 +50691,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
-    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}// Holmenkollen: the lift, the start bar (issue #193)
+    {const sj = skijump ? skijump.prompt(player) : null;if (sj) return sj;}{const sk = ski ? ski.prompt(player) : null;if (sk) return sk;}{const ic = ice ? ice.prompt(player) : null;if (ic) return ic;}{const wa = water ? water.prompt(player) : null;if (wa) return wa;}{const xm = xmas ? xmas.prompt(player) : null;if (xm) return xm;}// Holmenkollen: the lift, the start bar (issue #193)
     if (Math.hypot(player.x - MISSION_MARK.x, player.z - MISSION_MARK.z) < 1.6 && Math.abs(player.feet - world.heightWorld(MISSION_MARK.x, MISSION_MARK.z)) < 2) return {text: '□ Start mission: rescue the hostage (4th floor)', act: () => startMission()};
     // Arsenalet: the weapon counter, the camouflage rail, the mission board; and what a mission asks for (the vault, a truck's doors, a customer).
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
@@ -49572,7 +50800,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
   function thirdPersonTick(dt) {
     const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0, kick = 0;
-    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}if (m === 'skate' && ice) {if (ownDrone) ownDrone.visible = false;ice.poseOwn(ownAvatar());return;}// the skater (issue #227)// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
+    if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}if (m === 'skate' && ice) {if (ownDrone) ownDrone.visible = false;ice.poseOwn(ownAvatar());return;}if (m === 'water' && water) {if (ownDrone) ownDrone.visible = false;water.poseOwn(ownAvatar());return;}// the skater (issue #227)// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
     if (m === 'passenger' && v) {player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw + (player.lookYaw || 0);if (!third) passengerView(v);}
     if (third && (m === 'vehicle' || m === 'passenger') && v) {
       const a = v.hipAnchor(m === 'vehicle' ? 'd' : player.seat || 'p');
@@ -49879,6 +51107,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (id === 'licences') jobs.phone.show(licPhoneItems, () => `🪪 Licences · ${lic.count} of ${lic.total}`, back);
     else if (id === 'taxi') jobs.phone.show(taxiItems, () => `🚕 Taxi · ${KR(wallet.money)}`, back);
     else if (id === 'rides') jobs.phone.show(rideItems, () => '🛴 Rides', back);
+    else if (id === 'fish' && water) jobs.phone.show(water.logItems, water.logTitle, back);// the fish log (issue #253)
     else jobs.phone.show(jobItems, () => `🛵 Jobs · ${KR(wallet.money)}`, back);
   }
   // Takes out the phone on its home screen, or straight into an app ('jobs', 'taxi', 'photos', …).
@@ -49941,7 +51170,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   }
   // The bag: what you have bought (D-pad ↓ / ↓ key on foot).
   if (places) for (const pr of window.GamePlaces.PRODUCTS) if (!shops.products.some(q => q.id === pr.id)) shops.products.push(pr);// the places' goods (issue #200)
-  const USE = {wine: 'drink some: +45 s drunk', read: 'read a bit', keep: 'look at it', parcel: 'open it', beer: 'drink: +30 s drunk, a bottle for the deposit', soda: 'drink: a bottle for the deposit', energy: 'drink: 15 s of 3× speed', food: 'eat: sobers you up', coffee: 'drink: hot, sobers you up a little', wood: 'empty onto the firepit (+3)', board: 'put it down and ride it'};
+  if (water) for (const pr of water.products) if (!shops.products.some(q => q.id === pr.id)) shops.products.push(pr);// a fishing rod, a disposable grill on the grocery shelves (issue #253)
+  const USE = {wine: 'drink some: +45 s drunk', read: 'read a bit', keep: 'look at it', parcel: 'open it', beer: 'drink: +30 s drunk, a bottle for the deposit', soda: 'drink: a bottle for the deposit', energy: 'drink: 15 s of 3× speed', food: 'eat: sobers you up', coffee: 'drink: hot, sobers you up a little', wood: 'empty onto the firepit (+3)', board: 'put it down and ride it', rod: 'go fishing (🎣 on the map)', grill: 'light it at a grill place (🔥 Sognsvann)'};
   const bagItems = () => [...Object.entries(wallet.bag).map(([id, n]) => ({p: shops.products.find(x => x.id === id), n})).filter(e => e.p), ...(penny && penny.inBag() ? [{p: penny.item, n: 1}] : [])];
   function openBag() {bag = {sel: 0, stick: false};watch.hide();renderBag();}
   function renderBag() {
@@ -49960,6 +51190,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     renderBag();input.move.x = input.move.y = 0;['cross', 'circle', 'up', 'down', 'square', 'triangle'].forEach(b => input.pressed.delete(b));
   }
   function useItem(p) {
+    if (water && water.useItem(p)) {bag = null;renderBag();return;}// a fishing rod, a disposable grill (issue #253)
     if (p.use === 'board') {bag = null;renderBag();if (player.mode !== 'foot' || player.air || !penny.use(player)) notice('Stand on the ground first.', 2);return;}
     if (p.use === 'wood') {
       if (Math.hypot(player.x - FIRE_POS.x, player.z - FIRE_POS.z) > 8) {notice('Take the firewood to the firepit in the park first.', 3);return;}
@@ -50223,6 +51454,12 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // Ice skating and hockey (issue #227): game-ice.js moves you and the camera, here you go back on foot.
   function updateSkate(dt, input) {
     const r = ice.ride(dt, input, camera);
+    if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
+    player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
+  }
+  // Swimming, diving, the slide, fishing, grilling (issue #253): game-water.js moves you and the camera.
+  function updateWater(dt, input) {
+    const r = water.ride(dt, input, camera);
     if (r.done) {player.mode = 'foot';player.lookYaw = player.lookPitch = 0;if (r.at) place(r.at.x, r.at.z, r.at.yaw, r.at.y);return;}
     player.x = r.x;player.z = r.z;player.feet = r.y;player.yaw = r.yaw;
   }
@@ -50515,7 +51752,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -50536,6 +51773,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     else if (player.mode === 'skijump') updateSkiJump(dt, input);
     else if (player.mode === 'ski') updateSki(dt, input);
     else if (player.mode === 'skate') updateSkate(dt, input);
+    else if (player.mode === 'water') updateWater(dt, input);
     else if (player.mode === 'hatch') tunnelClimb(dt, input);
     else if (player.mode === 'look') wardrobe.update(dt, input, camera);// clothes shops, barbers, the wardrobe (issue #197)
     else updateFoot(dt, input, dl);
@@ -51175,7 +52413,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Kayaking (issue #45): sitting in a kayak on Akerselva; running (the librarian in Deichman shushes runners, issue #47).
     if (player.mode === 'kayak' && kayak && kayak.pose) {const k = kayak.pose;s.st = 'sit';s.p = [r(k.x), r(k.y + .28), r(k.z)];s.y = r(k.yaw);s.ky = [r(k.x), r(k.y), r(k.z), r(k.yaw)];}
     if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}
-    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (ice) Object.assign(s, ice.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
+    if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (ice) Object.assign(s, ice.netState());if (water) Object.assign(s, water.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
@@ -51498,7 +52736,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
     onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)) || (!!oddJobs && oddJobs.holdsGun(id)),
-    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (ice) ice.poseRemote(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (ice) ice.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
+    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (ice) ice.poseRemote(r.av, st, g, dt, r.id);if (water) water.poseRemote(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (ice) ice.drop(id);if (water) water.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
     showTag: id => (!paintball || !paintball.rules.inGame() || !paintball.rules.memberPlaying(id) || paintball.rules.teamOfMember(id) === paintball.rules.myTeam()) && (!arsenal || arsenal.showTag(id))});
@@ -51903,7 +53141,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {courts, pubGames, badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
@@ -51926,7 +53164,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   if (places) {
     Object.assign(placesHooks, {pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, menu: lic.menu, drunk: () => drunk,
       drink: it => {audio.sfx('bottleOpen');audio.sfx('gulp');drunk += it.drunk;beerT = 20;notice(`${it.name} (+${it.drunk} s drunk)`, 3);},
-      eat: (name, s) => {audio.sfx('gulp');drunk = Math.max(0, drunk - s);void name;}, bag: id => {wallet.add(id);walletT = 6;}, hasBag: id => (wallet.bag[id] || 0) > 0, pant: () => wallet.addPant(1),
+      eat: (name, s) => {audio.sfx('gulp');drunk = Math.max(0, drunk - s);void name;}, special: (hook, pl) => !!water && water.special(hook, pl), bag: id => {wallet.add(id);walletT = 6;}, hasBag: id => (wallet.bag[id] || 0) > 0, pant: () => wallet.addPant(1),
       sit: sitDown, sitTaken: id => mp.sitTaken(id), take: (shop, pr, price) => takeProduct(shop, pr, price), payAt, basket: s => basket.filter(b => b.shop === s), products: () => shops.products,
       lights: () => light.state ? light.state.lights : 0, visited: (pl, n, of) => notice(`New place: ${pl.name} · ${n} of ${of} places visited`, 4)});
     Object.assign(window.haarklousGame, {places});
