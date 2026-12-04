@@ -50,13 +50,15 @@ test('the record player keeps its bar lines (in step with the lobby) after a sta
 function fakeAudio() {
   const log = {disconnects: 0, connects: 0, suspends: 0, resumes: 0}, timers = [], listeners = {};
   const param = () => ({value: 0, setTargetAtTime(v) {if (!Number.isFinite(v)) throw new TypeError('non-finite');}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {}});
-  const node = o => Object.assign(o, {connect(d) {log.connects++;return d;}, disconnect() {log.disconnects++;}});
+  const sources = [];
+  const node = o => Object.assign(o, {connect(d) {log.connects++;return d;}, disconnect() {log.disconnects++;}, addEventListener(e, f) {if (e === 'ended') (this.ended ||= []).push(f);}});
+  const src = o => {const n = node(o);n.addEventListener = function (e, f) {if (e === 'ended') (this.ended ||= []).push(f);};sources.push(n);return n;};
   class Ctx {
     constructor() {this.state = 'running';this.currentTime = 0;this.sampleRate = 8000;this.destination = {};}
     createGain() {return node({gain: param()});} createBiquadFilter() {return node({frequency: param(), Q: param(), gain: param()});}
     createDynamicsCompressor() {return node({threshold: param(), knee: param(), ratio: param(), attack: param(), release: param()});}
     createConvolver() {return node({});} createBuffer(c, l) {return {getChannelData: () => new Float32Array(l)};}
-    createBufferSource() {return node({start() {}, stop() {}});} createOscillator() {return node({frequency: param(), start() {}, stop() {}});}
+    createBufferSource() {return src({start() {}, stop() {}});} createOscillator() {return src({frequency: param(), start() {}, stop() {}});}
     createStereoPanner() {return node({pan: param()});} createWaveShaper() {return node({});}
     resume() {log.resumes++;this.state = 'running';return Promise.resolve();} suspend() {log.suspends++;this.state = 'suspended';return Promise.resolve();}
     addEventListener() {}
@@ -69,7 +71,9 @@ function fakeAudio() {
   delete require.cache[require.resolve('../game-audio.js')];require('../game-audio.js');
   const A = globalThis.window.GameAudio.create();A.resume();
   globalThis.setTimeout = st;globalThis.setInterval = si;
-  return {A, ctx: A.context, log, run: () => timers.forEach(f => f()), listeners};
+  // end(): every source made so far has ended (the browser's 'ended' event).
+  const end = () => {for (const s of sources.splice(0)) for (const f of s.ended || []) f();};
+  return {A, ctx: A.context, log, run: () => timers.forEach(f => f()), listeners, end};
 }
 
 test('a silent bed (fire, siren, rain, room tone) is taken off the output after 3 s and comes back when it sounds', () => {
@@ -87,4 +91,33 @@ test('a sound device that comes or goes does not stop and start the output (it m
   const {ctx, log, run, listeners} = fakeAudio();
   listeners.devicechange();run();run();
   assert.strictEqual(log.suspends, 0);assert.strictEqual(ctx.state, 'running');
+});
+
+test('a one-shot sound is taken off the output when it has ended (finished sounds made the sound fall behind)', () => {
+  const {A, log, end} = fakeAudio();
+  for (let i = 0; i < 20; i++) A.footstep('gravel');
+  for (let i = 0; i < 10; i++) A.sfx('doorClose', {pan: .5});
+  const d = log.disconnects;end();
+  // A footstep is one gain; an effect from a direction a gain and a panner.
+  assert.strictEqual(log.disconnects - d, 20 + 10 * 2);
+});
+
+test('the music takes each note off its bus when the note has ended, so they do not pile up', () => {
+  const log = {connects: 0, disconnects: 0}, timers = [];
+  const param = () => ({value: 0, automationRate: 'a-rate', setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {}});
+  const node = o => Object.assign(o, {connect(d) {log.connects++;return d;}, disconnect() {log.disconnects++;}});
+  const ctx = {state: 'running', currentTime: 0, sampleRate: 4000, destination: {}, addEventListener() {},
+    createGain: () => node({gain: param()}), createBiquadFilter: () => node({frequency: param(), Q: param(), gain: param()}),
+    createOscillator: () => node({frequency: param(), start() {}, stop() {}}), createBufferSource: () => node({start() {}, stop() {}}),
+    createBuffer: (c, l) => ({getChannelData: () => new Float32Array(l)}), createConvolver: () => node({}),
+    createDynamicsCompressor: () => node({threshold: param(), knee: param(), ratio: param(), attack: param(), release: param()})};
+  globalThis.document = {hidden: false, addEventListener() {}};
+  const si = globalThis.setInterval;globalThis.setInterval = f => {timers.push(f);return 0;};
+  const m = M.create();try {m.attach(ctx, node({}));} finally {globalThis.setInterval = si;}
+  m.play('main');
+  const at = s => {while (ctx.currentTime < s) {ctx.currentTime += .1;timers.forEach(f => f());}return m.notesPending;};
+  const p30 = at(30), d30 = log.disconnects, p300 = at(300);
+  assert.ok(p30 > 0, 'notes are planned ahead');
+  assert.ok(log.disconnects - d30 > 500, 'ended notes are taken off');
+  assert.ok(p300 < p30 * 2, `the notes waiting stay about the same (${p30} at 30 s, ${p300} at 300 s), they do not pile up`);
 });

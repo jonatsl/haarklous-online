@@ -208,27 +208,40 @@ def to_utm33(lat, lon):                     # the same formula as generate-surro
     return x, y
 
 
-DTM = json.load(open(os.path.join(ROOT, 'assets/osm', REGION['dtm'] + '.json'), encoding='utf-8'))
-raw = np.array(Image.open(os.path.join(ROOT, 'assets/osm', REGION['dtm'] + '.png')), dtype=float) / 100 - 10
-# The terrain model has bad values over the sea (spots up to 194 m in the fjord: dark spikes in the far view). A cell over
-# 3 m with at least 70 % sea-level cells within 20 m round it is set to sea level (twice, for small clusters).
-for _ in range(2):
-    wet = (raw <= .05).astype(float); K_ = 5; pad_ = np.pad(wet, K_, mode='edge'); acc_ = np.zeros_like(wet)
-    for dy in range(-K_, K_ + 1):
-        for dx in range(-K_, K_ + 1):
-            acc_ += pad_[K_ + dy:K_ + dy + wet.shape[0], K_ + dx:K_ + dx + wet.shape[1]]
-    spikes = (raw > 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)
-    print('terrain model: sea spikes cleared', int(spikes.sum()))
-    raw[spikes] = 0.0
-# Low noise over the sea (cells a few cm to 3 m) cut notches into a tile's sea where it meets the tile's edge: green specks on
-# the water along the seam to the fjord region (issue #245, part 3). Only for the sea polygons (the ground keeps its heights).
-sea_raw = raw.copy(); sea_raw[(raw > .05) & (raw <= 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)] = 0.0
+def load_dtm(name):
+    D_ = json.load(open(os.path.join(ROOT, 'assets/osm', name + '.json'), encoding='utf-8'))
+    raw_ = np.array(Image.open(os.path.join(ROOT, 'assets/osm', name + '.png')), dtype=float) / 100 - 10
+    # The terrain model has bad values over the sea (spots up to 194 m in the fjord: dark spikes in the far view). A cell over
+    # 3 m with at least 70 % sea-level cells within 20 m round it is set to sea level (twice, for small clusters).
+    for _ in range(2):
+        wet = (raw_ <= .05).astype(float); K_ = 5; pad_ = np.pad(wet, K_, mode='edge'); acc_ = np.zeros_like(wet)
+        for dy in range(-K_, K_ + 1):
+            for dx in range(-K_, K_ + 1):
+                acc_ += pad_[K_ + dy:K_ + dy + wet.shape[0], K_ + dx:K_ + dx + wet.shape[1]]
+        spikes = (raw_ > 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)
+        print('terrain model', name + ': sea spikes cleared', int(spikes.sum()))
+        raw_[spikes] = 0.0
+    # Low noise over the sea (cells a few cm to 3 m) cut notches into a tile's sea where it meets the tile's edge: green specks
+    # on the water along the seam to the fjord region (issue #245, part 3). Only for the sea polygons (the ground keeps its heights).
+    sea_ = raw_.copy(); sea_[(raw_ > .05) & (raw_ <= 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)] = 0.0
+    return D_, raw_, sea_
 
 
-def dtm_at(x, s_, grid=None):
-    g = raw if grid is None else grid
+# The region's own terrain model, and (dtm_more) others for the places it does not reach: the fjord's two open-sea tiles
+# by the west (fix/map-sea-and-legend) take the west's, which covers them.
+DTMS = [load_dtm(REGION['dtm'])] + [load_dtm(n) for n in REGION.get('dtm_more', [])]
+DTM, raw, sea_raw = DTMS[0]
+
+
+def dtm_at(x, s_, sea=False):
     ux, uy = to_utm33(LAT0 - s_ / 111320, LON0 + x / KX)
-    c, r = (ux - DTM['x0']) / DTM['res'] - .5, (DTM['y1'] - uy) / DTM['res'] - .5
+    for D_, raw_, sea_ in DTMS:   # (the first that holds the point; else the region's own, at its edge)
+        if D_['x0'] <= ux <= D_['x1'] and D_['y0'] <= uy <= D_['y1']:
+            break
+    else:
+        D_, raw_, sea_ = DTMS[0]
+    g = sea_ if sea else raw_
+    c, r = (ux - D_['x0']) / D_['res'] - .5, (D_['y1'] - uy) / D_['res'] - .5
     c = min(max(c, 0), g.shape[1] - 1.001); r = min(max(r, 0), g.shape[0] - 1.001)
     c0, r0 = int(c), int(r); fc, fr = c - c0, r - r0
     return g[r0, c0] * (1 - fc) * (1 - fr) + g[r0, c0 + 1] * fc * (1 - fr) + g[r0 + 1, c0] * (1 - fc) * fr + g[r0 + 1, c0 + 1] * fc * fr
@@ -918,7 +931,7 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
         run = None; sc = s0 + jj * 4 + 2
         for ii in range(int((x1 - x0) / 4) + 1):
             xc = x0 + ii * 4 + 2
-            wet = xc < x1 and dtm_at(xc, sc, sea_raw) <= .05
+            wet = xc < x1 and dtm_at(xc, sc, True) <= .05
             if wet and run is None:
                 run = xc - 2
             elif not wet and run is not None:

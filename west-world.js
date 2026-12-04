@@ -417,7 +417,7 @@
       // Sea, landmarks, the fence along the edge of the world.
       for (const flat of d.sea) {
         const shape = new T.Shape(WT.pairs(flat).map(([x, s]) => new T.Vector2(x, -s))), geo = new T.ShapeGeometry(shape);geo.rotateX(-Math.PI / 2);
-        for (const parent of [group, farGroup]) {const m = new T.Mesh(geo, K.waterMat);m.position.y = ground + W.seaRel + .25;m.receiveShadow = parent === group;m.name = 'Sea (west)';m.userData.noMerge = true;parent.add(m);}
+        for (const parent of [group, farGroup]) {const m = new T.Mesh(geo, parent === farGroup && K.farWaterMat ? K.farWaterMat : K.waterMat);m.position.y = ground + W.seaRel + .25;m.receiveShadow = parent === group;m.name = 'Sea (west)';m.userData.noMerge = true;parent.add(m);}
       }
       const marks = K.landmarks ? K.landmarks(A, d.landmarks.concat(W.landmarks.filter(l => !l.ring && ix.at(l.c[0], l.c[1]) === A.k))) : null;
       if (marks) {group.add(marks.near);farGroup.add(marks.far);}
