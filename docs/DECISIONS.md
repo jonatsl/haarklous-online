@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Face pictures (issue #246, branch `feat/face-upload`): with an account, put your own picture on your player's face (My look → Face picture): choose a picture (or the camera on a phone), move and zoom it in a face frame, save; others in the lobby see it. A setting to show or hide other players' pictures; hide or report one player's picture in the pause menu; 5 new pictures a day.
+- Face pictures (issue #246, pull request #269): with an account, put your own picture on your player's face (My look → Face picture): choose a picture (or the camera on a phone), move and zoom it in a face frame, save; others in the lobby see it. A setting to show or hide other players' pictures; hide or report one player's picture in the pause menu; 5 new pictures a day.
 - Less memory for buildings and still meshes (issue #242, part, branch `perf/buildings`): the game tab keeps far fewer numbers in memory after the city is built; nothing looks or plays differently.
 - Continuous sound (issue #244, PR #268, branch `fix/sound`): the music is planned 8 s ahead, so a page that stands still makes no hole; a sound device that comes or goes makes no cut; silent sounds are taken off; less sound work.
 - Less memory (issue #242, PR #267, branch `perf/textures`): pictures drawn on canvases are kept only on the graphics card; a district's ground is at full size only near you; far ground, hall signs and city bike signs are painted when first seen; several modules let go of their build lists. About 870 MB less at home (page and graphics process together), near things look the same.
@@ -136,7 +136,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Checked:** `tests/face.test.cjs` (6 tests: the server's JPEG check and refusals, keys and versions, 5 a day, remove, reports and hiding, a reporter's limit, the crop maths, the player-state tag, the settings, the wiring); the whole test suite; the load check; pictures in a headless Chrome against `wrangler dev` with two test accounts (see the PR).
 - **Not checked:** a real phone and its camera; a real DualShock 4 (the controls were driven by a test script); two full game windows at once (the second player was a plain lobby client from the same page, see the PR); the live server.
 - **Where:** `game-face.js` (new), `cloud/src/face-rules.js` (new), `cloud/src/friends.js`, `cloud/src/index.js`, `game-avatars.js`, `game-wardrobe.js`, `game-multiplayer.js`, `game-main.js`, `controls-data.js`, `style.css`, `index.html`, `tests/face.test.cjs` (new).
-- **Status:** branch `feat/face-upload`, pull request open, not merged.
+- **Status:** branch `feat/face-upload`, pull request #269, not merged.
 ### 2026-12-04 · Less memory: building lists and still mesh data (issue #242, steps "Memory 1" and "Memory 3")
 - **What:**
   - **Building lists go after the mesh is made** (`surroundings.js` `finish`): the number lists used to build walls and roofs (district patches, the old square, the west's tiles) are dropped once the mesh exists. Why they stayed: each district patch is built inside one function, and the ground tiles' build functions made there keep that function's variables alive for the whole game, the tile builders with them (about 300 MB of plain number arrays). The tile maps are cleared too. Same fix in `road-bridges.js` (its lists were kept alive by the deck look-up functions).
