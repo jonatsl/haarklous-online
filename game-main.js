@@ -687,7 +687,7 @@
     if (mp) vehicles.forEach((v, i) => {if (v !== player.vehicle && mp.remoteDriven(i)) {key = (key * 31 + i + 1) % 1e9;remoteSolids.push(...[].concat(v.footprint()));}});
     // Somebody got in or out: the hashed list takes the car out or back (it stands still again).
     if (key !== remoteKey) {remoteKey = key;updateDynamic();}
-    const t = [...(transit ? transit.footprints() : []), ...(prophunt ? prophunt.solids() : []), ...(arsenal ? arsenal.solids() : []), ...(grefsen ? grefsen.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : []), ...(skijump ? skijump.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : [])];
+    const t = [...(transit ? transit.footprints() : []), ...(traffic ? traffic.solids() : []), ...(prophunt ? prophunt.solids() : []), ...(arsenal ? arsenal.solids() : []), ...(grefsen ? grefsen.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : []), ...(skijump ? skijump.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : [])];
     if (!t.length && !transitSolidsOn && !remoteSolids.length && !remoteSolidsOn) return;
     transitSolidsOn = t.length > 0;remoteSolidsOn = remoteSolids.length > 0;
     const vt = transit ? (remoteSolids.length ? t.concat(remoteSolids) : t) : remoteSolids;
@@ -764,6 +764,7 @@
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
   let races = null, meet = null;// street races and the car meet (issue #249; made below, once the wallet and the fleet exist)
+  let traffic = null;// moving cars and walkers on the main streets (issue #261, game-traffic.js; made below)
   let seasons = null, xmas = null, aurora = null, condUI = [], winter = null;// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)
@@ -1172,6 +1173,13 @@
     if (tuning && window.GameCarMeet) meet = window.GameCarMeet.create({T, lib, scene, toWorld, toLocal: world.toLocal, heightAt, audio, store: localStorage, notice, earn, markBadge, menu: lic.menu, tuning, fleet, vehicles, lobby, player: () => player,
       pay: kr => {if (!wallet.pay(kr)) return false;walletT = 6;return true;}, onSolids: iceSolids});
   }
+  // Moving traffic and people on the main streets (issue #261, traffic.js + game-traffic.js): off / some / a lot in the settings.
+  if (window.GameTraffic && window.Traffic && fleet) traffic = window.GameTraffic.create({T, scene, world, fleet, transit, collision, audio,
+    vehicleWorld: () => worldFor(1.25), walkWorld: () => walkWorld, clock: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(),
+    ground: (x, z, hx, hz) => {if (hx !== undefined && world.bridges) {const y = world.bridges.alongAt(x, z, hx, hz);if (y !== null) return y;}return groundAt(x, z);},
+    roads: [D.roads, ...DISTRICTS.map(d => d.roads)], selects: [$('trafficStart'), $('trafficPause')], storage: (() => {try {return localStorage;} catch {return null;}})(),
+    hooks: {player: () => player, light: () => light.state, weather: () => weather.state, quiet: () => !!(races && races.race), blockers: () => vehicleBlockers,
+      others: () => mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, r: .6})) : []}});
   for (const [k, at] of Object.entries(LIC_SIGNS)) {
     const lines = {school: ['TRAFIKKSKOLE', 'Soria Moria', 'Førerkort B · A', '□ teori og oppkjøring'], airfield: ['FLYSKOLE', 'Torshovdalen', 'PPL(A) · PPL(H)', '□ teori og flyprøve'], site: ['ANLEGG', 'Kompetansebevis', 'M · G · klasse C', '□ teori og prøve']}[k];
     const g = lic.sign(lines);g.position.set(at.x, groundAt(at.x, at.z), at.z);g.rotation.y = at.yaw;scene.add(g);lib.mergeStatic(g);
@@ -2033,6 +2041,7 @@
     cullT -= dt;if (cullT <= 0) {cullT = .4;for (const v of vehicles) {const near = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < (v.cullDistance || 170);v.group.visible = near || v === player.vehicle;}remoteDyn = vehicles.some((v, i) => mp.remoteDriven(i));}
     vehicles.forEach((v, i) => {if (v === player.vehicle && player.mode === 'vehicle') return;if (mp.remoteDriven(i) || (gp && v === caravan)) return;if (!v.group.visible && Math.abs(v.speed || 0) < .01 && !v.aircraft) return;v.update(wdt, {});});
     if (fleet) fleet.tick(dt, camera, i => mp.occupied(i), player.vehicle);
+    if (traffic) traffic.update(dt, camera);
     if (driftFx) driftFx.update(dt, camera);
     beerT = Math.max(0, beerT - dt);mp.update(dt);if (remoteDyn) {remoteDyn = false;updateDynamic();}updatePilotAvatar(dt);thirdPersonTick(dt);if (player.mode === 'jumpseat' && skyd.ride) seatCamera();
     if (pets) pets.tick(dt, {camera, input});if (fitGym) fitGym.tick(dt);// your dog; the bars and seats of the gym you are in (issue #260)
@@ -3059,7 +3068,7 @@
   // moving ones near you (driven by others, pushed, rolling).
   const litVehicles = [];
   // Outdoor places outside the city tiles: snow and lamp pools ('lamps' only where there is a roof you can walk under).
-  const LIGHT_GROUPS = {'Construction site': {lamps: true}, 'Storgata': {lamps: true}, 'Akerselva (kayaking)': {lamps: true}, 'Construction City': {lamps: true, snow: false}, 'Minigolf': {lamps: true, snow: false}};
+  const LIGHT_GROUPS = {'Construction site': {lamps: true}, 'Storgata': {lamps: true}, 'Akerselva (kayaking)': {lamps: true}, 'Construction City': {lamps: true, snow: false}, 'Minigolf': {lamps: true, snow: false}, 'Traffic and people (issue #261)': {lamps: true, snow: false}};
   let lightPatchT = .5;
   // Conditions (issue #262, game-seasons.js): real conditions in Oslo now, or my choice of season, weather and time of day; the
   // season's leaves and grass, Christmas (game-xmas.js: the street lights, lit trees, Jul i Vinterland) and the northern lights.
@@ -3404,7 +3413,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.assign(window.haarklousGame, {get city() {return city;}});// issue #254
