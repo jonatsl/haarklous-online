@@ -577,7 +577,7 @@
       // a mirror wall, rubber floor (the floor colour); extras.machines [{k: 'tread' | 'row' | 'bench', a, b, face}] for game-gym.js.
       extras.machines = [];const far = doorLeft ? W - IN : IN, s = doorLeft ? -1 : 1;
       const ta0 = doorLeft ? aDoor + 1.4 : aDoor - 2.8;cnt = counter(clamp(ta0, IN + .6, W - IN - 2.0), clamp(ta0, IN + .6, W - IN - 2.0) + 1.4, 1.0, 1.55, C.dark, 'b+');
-      // Treadmills: in a row 2.6 m in, facing the street (face = toward b 0).
+      // Treadmills: in a row 2.9 m in, facing the street (face = toward b 0).
       const tb = 2.9;for (let k = 0, a = doorLeft ? IN + 1.0 : W - IN - 1.0; k < 3 && Math.abs(a - aDoor) > 1.3 && (doorLeft ? a < aDoor - 1.2 : a > aDoor + 1.2); k++, a += (doorLeft ? 1 : -1) * 1.15) {
         box(a - .38, a + .38, tb - .85, tb + .85, 0, .18, C.dark, 1);box(a - .27, a + .27, tb - .8, tb + .8, .18, .2, 0x202225, 0);// the deck and the belt
         for (const e of [-1, 1]) box(a + e * .36 - .03, a + e * .36 + .03, tb - .85, tb - .75, .18, 1.25, C.steel, 0);box(a - .4, a + .4, tb - .9, tb - .7, 1.2, 1.35, C.dark, 0);// the posts and the console
@@ -588,12 +588,11 @@
         const a0 = far + s * .4, a1 = far + s * 2.6;box(a0, a1, b - .1, b + .1, .12, .2, C.steel, 1);box(a0 - s * .05, a0 + s * .35, b - .28, b + .28, 0, .55, C.dark, 0);// the rail and the flywheel
         box(a1 - s * .12, a1, b - .08, b + .08, 0, .12, C.steel, 0);extras.machines.push({k: 'row', a: (a0 + a1) / 2 + s * .35, b, face: doorLeft ? -Math.PI / 2 : Math.PI / 2, s});
       }
-      // Benches at the back with a rack and a bar.
-      const bb = D - 2.0;for (let k = 0, a = W / 2 - 1.3; k < 2 && a < W - IN - 1; k++, a += 2.6) {
-        box(a - .16, a + .16, bb - .7, bb + .55, .38, .46, C.leather, 1);box(a - .06, a + .06, bb - .6, bb + .45, 0, .38, C.steel, 0);
-        for (const e of [-1, 1]) box(a + e * .55 - .04, a + e * .55 + .04, bb - .85, bb - .77, 0, 1.25, C.steel, 1);// the rack
-        box(a - .9, a + .9, bb - .83, bb - .79, 1.08, 1.12, C.metal, 0);for (const e of [-1, 1]) box(a + e * .8 - .03, a + e * .8 + .03, bb - .95, bb - .67, .89, 1.31, C.black, 0);// bar and plates
-        extras.machines.push({k: 'bench', a, b: bb, face: Math.PI});
+      // Squat racks at the back: a lifting platform, two posts, the bar with its plates (game-gym.js lifts the bar onto you).
+      const bb = D - 2.2;for (let k = 0, a = W / 2 - 1.3; k < 2 && a < W - IN - 1; k++, a += 2.6) {
+        box(a - .9, a + .9, bb - .7, bb + .7, 0, .03, 0x5a4030, 0);
+        for (const e of [-1, 1]) {box(a + e * .62 - .04, a + e * .62 + .04, bb + .25, bb + .33, 0, 1.9, C.steel, 1);box(a + e * .62 - .04, a + e * .62 + .04, bb + .2, bb + .33, 1.36, 1.4, C.steel, 0);}// the rack
+        extras.machines.push({k: 'squat', a, b: bb, face: Math.PI, bar: 1.42});
       }
       box(IN, W - IN, D - IN - .02, D - IN, .4, 2.2, C.mirror, 0);// the mirror wall
       for (let x = IN + .3; x < W / 2 - 2.6; x += .32) goods.push([x, D - IN - .3, .02, .2, .2, .2, 0x2a2c2f]);// dumbbells on the floor
