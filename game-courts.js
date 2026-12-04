@@ -172,8 +172,9 @@
     function newTouch(B, held = false) {S.touch = [nowS(), B.u, B.y, B.v, B.vu, B.vy, B.vv];S.held = held;S.mine = true;}
     game.update = (dt, inp, camera) => {
       if (!S) return {done: 'Ball game over.'};
-      const C = S.C, F = C.F, b = C.built, raw = inp.raw || {pressed: new Set(), held: {}, released: new Set()}, t = nowS(), p = inp.at;
-      if (!b) build(C);
+      const C = S.C, F = C.F, raw = inp.raw || {pressed: new Set(), held: {}, released: new Set()}, t = nowS(), p = inp.at;
+      if (!C.built) build(C);const b = C.built;
+      {const q = wToC(C, p.x, p.z);if (!BG.inField(F, q.u, q.v, 20) || Math.abs(p.y - C.Y0) > 6) {game.stop();return {done: 'You left the court.'};}}
       if (inp.cancel) {const m = S.solo ? (S.solo.goals ? `Stopped at ${S.solo.goals} of ${BG.TARGET}.` : 'Ball game over.') : 'You left the match.';game.stop();return {done: m};}
       // my speed (for the kick and the avatar's legs)
       const vx = (p.x - S.px) / Math.max(dt, 1e-3), vz = (p.z - S.pz) / Math.max(dt, 1e-3);S.speed = S.speed * .8 + Math.hypot(vx, vz) * .2;S.px = p.x;S.pz = p.z;
@@ -196,7 +197,7 @@
       if (!S.held && S.cool <= 0 && !S.goalT && !S.outT) {
         const reach = C.kind === 'f' ? .75 : .85, low = C.kind === 'f' ? .5 : 1.6;
         const ok = holder ? dh < .7 && t - theirs.touch[0] > .8 : dh < reach && B.y < low;
-        if (ok) {const h = heldBall(C, p.x, p.z, inp.yaw, t);Object.assign(B, h, {vu: 0, vv: 0, vy: 0, inNet: 0, out: false});newTouch(B, true);sfx(C.kind === 'f' ? 'kick' : 'bounce', {gain: .3});if (holder) S.msg = `You took the ball from ${holder.name}`;}
+        if (ok) {const h = heldBall(C, p.x, p.z, inp.yaw, t);Object.assign(B, h, {vu: 0, vv: 0, vy: 0, inNet: 0, out: false});newTouch(B, true);sfx(C.kind === 'f' ? 'hit' : 'thud', {gain: .3});if (holder) S.msg = `You took the ball from ${holder.name}`;}
       }
       // kick, shoot, pass
       const end = S.solo ? (yawToC(C, p.x, p.z, inp.yaw).du >= 0 ? 1 : -1) : BG.attackEnd(S.team);
@@ -233,8 +234,8 @@
     function stepAll(B, dt, F, mine) {
       let n = Math.max(1, Math.ceil(dt * 120));const h = dt / n;
       for (; n > 0; n--) for (const e of BG.stepBall(B, h, F)) {
-        if (e.type === 'bounce' && e.v > 1.5) sfx(B.kind === 'b' ? 'bounce' : 'thud', {gain: Math.min(.5, e.v / 10)});
-        if (e.type === 'post') sfx('clang', {gain: .5});if (e.type === 'rim') sfx('clang', {gain: .35});if (e.type === 'board') sfx('thud', {gain: .4});
+        if (e.type === 'bounce' && e.v > 1.5) sfx('thud', {gain: Math.min(.5, e.v / 10)});
+        if (e.type === 'post') sfx('pole', {gain: .5});if (e.type === 'rim') sfx('pole', {gain: .35});if (e.type === 'board') sfx('thud', {gain: .4});
         if (!mine || !S) continue;
         if (e.type === 'goal' || e.type === 'basket') scored(e);
         if (e.type === 'out' && !S.goalT && !S.outT) S.outT = 1.2;
@@ -256,7 +257,7 @@
         let a = Math.atan2(f.dv, f.du);const want = Math.atan2(dv / dn, du / dn);if (Math.abs(((want - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < .35 && dn < 40) a = a * .55 + want * .45;
         if (!S.held) {B.u = me.u + f.du * .5;B.v = me.v + f.dv * .5;}B.y = C.F.ball.r + .01;
         BG.kick(B, Math.cos(a), Math.sin(a), power * (1 - (inp.drunk || 0) * .2), inp.alt ? .75 : power * .22);
-        sfx('kick', {gain: .4 + power * .5});S.msg = inp.alt ? 'Chip!' : power > .8 ? 'A hard shot!' : 'Shot';
+        sfx('hit', {gain: .4 + power * .5});S.msg = inp.alt ? 'Chip!' : power > .8 ? 'A hard shot!' : 'Shot';
       } else {
         const me = wToC(C, p.x, p.z), hoopEnd = S.solo ? (Math.abs(me.u - C.F.hoops.rimU) < Math.abs(me.u + C.F.hoops.rimU) ? 1 : -1) : end;
         const m = BG.shotMeter(S.meterT), err = BG.meterError(m, Math.random, inp.drunk || 0);
@@ -267,8 +268,8 @@
     }
     function pass(C, p, inp) {
       const b = C.built, B = b.B, f = yawToC(C, p.x, p.z, inp.yaw), me = wToC(C, p.x, p.z);
-      if (C.kind === 'f') {if (!S.held) {B.u = me.u + f.du * .5;B.v = me.v + f.dv * .5;}BG.kick(B, f.du, f.dv, .2, .03);sfx('kick', {gain: .35});}
-      else {B.u = me.u + f.du * .5;B.v = me.v + f.dv * .5;B.y = 1.3;B.vu = f.du * 8;B.vv = f.dv * 8;B.vy = 1.6;B.inNet = 0;B.out = false;B.from = null;sfx('bounce', {gain: .3});}
+      if (C.kind === 'f') {if (!S.held) {B.u = me.u + f.du * .5;B.v = me.v + f.dv * .5;}BG.kick(B, f.du, f.dv, .2, .03);sfx('hit', {gain: .35});}
+      else {B.u = me.u + f.du * .5;B.v = me.v + f.dv * .5;B.y = 1.3;B.vu = f.du * 8;B.vv = f.dv * 8;B.vy = 1.6;B.inNet = 0;B.out = false;B.from = null;sfx('thud', {gain: .3});}
       newTouch(B, false);S.cool = .5;S.msg = 'Pass';
     }
     const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -317,6 +318,7 @@
     };
     game.test = {get S() {return S;}, courts, save: () => save, build, free, toC, fromC, wToC, cToW, court: name => courts.find(C => C.name.includes(name)),
       // put the ball where you like (for tests): u, v in the court frame, and a kick
+      shoot: (u, v, end = 1, err = {}) => {if (!S) return null;const b = S.C.built, B = BG.ball(S.C.kind, {u, v}), w = BG.shotFor(S.C.F, {u, v, y: 2.15}, end, err);Object.assign(B, {y: 2.15, vu: w.vu, vv: w.vv, vy: w.vy, from: {u, v}});b.B = B;newTouch(B, false);return w;},
       ball: (u, v, vu = 0, vv = 0, vy = 0) => {if (!S) return;const b = S.C.built;b.B = BG.ball(S.C.kind, {u, v});Object.assign(b.B, {vu, vv, vy});if (vy) b.B.y = .5;newTouch(b.B, false);}};
     return game;
   }

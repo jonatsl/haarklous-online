@@ -414,7 +414,7 @@
         for (let i = 0, x = 1.5; i < 3 && x < W - 4.2; i++, x += 2.1) {
           bx(x - .42, x + .42, fy - .02, D - IN, 1.3, 2.16, 0x2a1c12, 0);bx(x - .6, x + .6, fy - .02, D - IN, .2, 1.24, 0x22252a, 0);// cabinet, a dark panel under it
           bx(x - .45, x + .45, fy - 2.37 - .04, fy - 2.37, 0, .03, C.gold, 0);
-          extras.games.push({k: 'd', i, a: X(x), b: fy, y: 1.73, n: [0, -1], at: {a: X(x), b: fy - 2.37 - .3}, sx});
+          extras.games.push({k: 'd', i, a: X(x), b: fy - .02, y: 1.73, n: [0, -1], at: {a: X(x), b: fy - 2.37 - .3}, sx});
         }
         keep.push((x, b) => b > D - 3.9);
       } else {
@@ -891,7 +891,7 @@
     function prompt(player) {
       const R = roomAt(player.x, player.z, player.feet);if (!R) return null;
       const {a, b} = R.F.ab(player.x, player.z), lay = R.lay, cu = lay.counter.customer, K = R.K, near = (p, r) => Math.hypot(a - p.a, b - p.b) < r;
-      if (K.hook && typeof R.place.prompt === 'function') {const t = R.place.prompt(player, R.place, {a, b});if (t) return t;}
+      if (typeof R.place.prompt === 'function') {const t = R.place.prompt(player, R.place, {a, b});if (t) return t;}
       if (near(cu, 1.15)) {
         if (K.shop) {
           const s = shopOf(R), mine = hooks.basket ? hooks.basket(s) : [], total = mine.reduce((t, x) => t + x.price, 0);
