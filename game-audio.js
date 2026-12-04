@@ -313,6 +313,9 @@
         case 'splash': burst(500, .6, .55, .01, .7, 'lowpass');for (let i = 0; i < 8; i++) burst(rand(1500, 5000), 1.5, .18, .002, rand(.05, .2), 'bandpass', t + .03 + i * rand(.02, .07));break;
         case 'unlock': tone(1700, 1700, .07, .004, .07, 'square');tone(2300, 2300, .07, .004, .09, 'square', t + .1);burst(1200, 3, .25, .002, .06, 'bandpass', t + .25);break;
         case 'bell': for (let i = 0; i < 2; i++) {tone(3100, 3080, .12, .002, .6, 'sine', t + i * .14);tone(4650, 4600, .05, .002, .4, 'sine', t + i * .14);}break;
+        // The driver jobs (issue #248): the tram's bell (two strokes of a deep gong-like bell) and a city bus's horn.
+        case 'tramBell': for (let i = 0; i < 2; i++) {tone(1050, 1040, .22, .002, 1.1, 'sine', t + i * .32);tone(2630, 2600, .07, .002, .5, 'sine', t + i * .32);tone(1575, 1570, .06, .002, .7, 'triangle', t + i * .32);}break;
+        case 'horn': tone(330, 330, .12, .02, .5, 'square');tone(415, 415, .1, .02, .5, 'square');break;
         case 'paddle': burst(900, .8, .12, .04, .28);burst(2600, 1.2, .05, .02, .15, 'bandpass', t + .05);break;
         // KIWI Storgata (issue #65): the people, the wizard and the four magic powers.
         case 'hm': tone(180, 150, .05, .03, .25, 'triangle');tone(240, 200, .04, .03, .2, 'triangle', t + .18);break;

@@ -53,28 +53,32 @@
   const job = id => BY_ID[id] || null;
   // The two older jobs (issue #56) can be taken from the boards too.
   const OLD = {delivery: {id: 'delivery', icon: '🛵', name: 'Food delivery', where: 'Cafés and shops round Torshov', pay: '35 kr + 7 kr per 100 m', text: 'Pick up orders and bring them to street doors before the time runs out.'},
-    taxi: {id: 'taxi', icon: '🚕', name: 'Taxi driver', where: 'Any car (class B)', pay: 'the fare + tips', text: 'Turn on taxi in a car and drive people where they want to go. Smooth driving earns tips.'}};
+    taxi: {id: 'taxi', icon: '🚕', name: 'Taxi driver', where: 'The taxi rank at Oslo S, or any car (class B)', pay: 'the fare + tips', text: 'Sit in a taxi at the rank by Jernbanetorget (or turn on taxi in any car) and drive people where they want to go. Smooth, quick driving earns tips; crashes cost them.'}};
+  // The driver jobs (issue #248, driving-jobs.js): the bike courier, the bus driver and the tram driver.
+  {const DJ = (typeof window === 'undefined' ? globalThis : window).DrivingJobs || (typeof require === 'function' ? (() => {try {return require('./driving-jobs.js');} catch {return null;}})() : null);
+    if (DJ) for (const j of DJ.JOBS) OLD[j.id] = j;}
+  const DRIVE = ['courier', 'bus', 'tram'];
   // ---------- The boards (places in oddjobs-data.js) ----------
   // jobs: what the board offers ('all' = every job). Some jobs are only on some boards, so it pays to look around.
   const BOARDS = {
-    home: {name: 'Haarklous plass', jobs: ['clear', 'cat', 'dog', 'paper', 'rat-rifle', 'delivery', 'taxi']},
-    torshov: {name: 'Torshov (tram stop)', jobs: ['paper', 'dog', 'cat', 'removal', 'rat-shovel', 'delivery']},
+    home: {name: 'Haarklous plass', jobs: ['clear', 'cat', 'dog', 'paper', 'rat-rifle', 'delivery', 'taxi', 'courier']},
+    torshov: {name: 'Torshov (tram stop)', jobs: ['paper', 'dog', 'cat', 'removal', 'rat-shovel', 'delivery', 'tram', 'courier']},
     torshovparken: {name: 'Torshovparken', jobs: ['dog', 'cat', 'clear', 'pant']},
     sandaker: {name: 'Sandaker senter', jobs: ['removal', 'paper', 'warden', 'river']},
     akerselva: {name: 'Akerselva – turvei', jobs: ['rat-rifle', 'rat-shovel', 'river', 'pant']},
     birkelunden: {name: 'Birkelunden', jobs: ['xmas', 'warden', 'music', 'rat-shovel']},
-    olafryes: {name: 'Olaf Ryes plass (tram stop)', jobs: ['music', 'warden', 'graffiti', 'rat-rifle', 'xmas']},
+    olafryes: {name: 'Olaf Ryes plass (tram stop)', jobs: ['music', 'warden', 'graffiti', 'rat-rifle', 'xmas', 'tram', 'courier']},
     schous: {name: 'Schous plass', jobs: ['graffiti', 'music', 'flyers', 'rat-shovel']},
     sofienberg: {name: 'Sofienbergparken', jobs: ['pant', 'graffiti', 'dog', 'xmas']},
-    carlberner: {name: 'Carl Berners plass', jobs: ['removal', 'pant', 'warden', 'delivery', 'taxi']},
+    carlberner: {name: 'Carl Berners plass', jobs: ['removal', 'pant', 'warden', 'delivery', 'taxi', 'bus', 'tram']},
     youngstorget: {name: 'Youngstorget', jobs: ['flyers', 'music', 'graffiti', 'hotdog']},
     jernbanetorget: {name: 'Jernbanetorget (big screen)', jobs: 'all'},
-    storo: {name: 'Storo', jobs: ['removal', 'river', 'hotdog', 'taxi']},
+    storo: {name: 'Storo', jobs: ['removal', 'river', 'hotdog', 'taxi', 'bus', 'tram']},
     nydalen: {name: 'Nydalen', jobs: ['river', 'rat-rifle', 'paper', 'music']},
-    majorstuen: {name: 'Majorstuen', jobs: ['hotdog', 'flyers', 'music', 'taxi']},
-    bekkestua: {name: 'Bekkestua', jobs: ['hotdog', 'rat-rifle', 'xmas', 'taxi']}
+    majorstuen: {name: 'Majorstuen', jobs: ['hotdog', 'flyers', 'music', 'taxi', 'bus', 'tram']},
+    bekkestua: {name: 'Bekkestua', jobs: ['hotdog', 'rat-rifle', 'xmas', 'taxi', 'bus']}
   };
-  const boardJobs = id => {const b = BOARDS[id];if (!b) return [];return b.jobs === 'all' ? [...JOBS.map(j => j.id), 'delivery', 'taxi'] : b.jobs.slice();};
+  const boardJobs = id => {const b = BOARDS[id];if (!b) return [];return (b.jobs === 'all' ? [...JOBS.map(j => j.id), 'delivery', 'taxi', ...DRIVE] : b.jobs).filter(j => BY_ID[j] || OLD[j]);};
   // Christmas trees are sold from the 1st to the 24th of December.
   const inSeason = (j, date = new Date()) => !j.season || (date.getMonth() === 11 && date.getDate() <= 24);
 
@@ -256,5 +260,5 @@
     const over = d - L, k = Math.min(max, over * 2.2);return {tight: Math.min(1, over / .8), px: dx / d * k, ps: ds / d * k, d};
   }
 
-  return {KEY, JOBS, OLD, BOARDS, TREES, PAY, job, boardJobs, inSeason, Shift, fresh, load, record, merge, marks, RatPack, song, judge, coins, BTN, Order, TOPS, Grid, lead};
+  return {KEY, JOBS, OLD, DRIVE, BOARDS, TREES, PAY, job, boardJobs, inSeason, Shift, fresh, load, record, merge, marks, RatPack, song, judge, coins, BTN, Order, TOPS, Grid, lead};
 });

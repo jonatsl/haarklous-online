@@ -284,7 +284,7 @@
         else if (it.id) {
           const s = siteOf(it.id), far = s ? Math.round(Math.hypot(s.x - L.x, s.s - L.s)) : null, j = OJ.job(it.id);
           card = `<h3>${it.icon} ${esc(it.name)}</h3><p><b>${esc(it.where)}</b>${far !== null ? ` · ${far < 1000 ? far + ' m' : (far / 1000).toFixed(1) + ' km'} from here` : ''}</p><p>${esc(it.text)}</p><p>Pay: ${esc(it.pay)}${j ? ` · time: ${clock(j.time)}` : ''}</p>`
-            + (j ? `<p class="dim">${!OJ.inSeason(j) ? 'Christmas trees are sold from the 1st to the 24th of December.' : `✕ sets a waypoint to the job sign; □ there starts the job.${save.done[it.id] ? ` You have done it ${save.done[it.id]} time${save.done[it.id] === 1 ? '' : 's'}; your best shift: ${save.best[it.id] || 0} kr.` : ''}`}</p>` : `<p class="dim">${it.id === 'taxi' ? '✕ opens the phone: sit in a car as the driver and turn on taxi.' : '✕ starts the delivery shift now.'}</p>`);
+            + (j ? `<p class="dim">${!OJ.inSeason(j) ? 'Christmas trees are sold from the 1st to the 24th of December.' : `✕ sets a waypoint to the job sign; □ there starts the job.${save.done[it.id] ? ` You have done it ${save.done[it.id]} time${save.done[it.id] === 1 ? '' : 's'}; your best shift: ${save.best[it.id] || 0} kr.` : ''}`}</p>` : `<p class="dim">${it.id === 'taxi' ? '✕ sets a waypoint to the taxi rank at Oslo S (or use the phone in any car).' : it.id === 'bus' || it.id === 'tram' ? '✕ sets a waypoint to the nearest terminus; □ at the blue ring there starts it.' : it.id === 'courier' ? '✕ starts the courier shift now: take a bicycle or a moped.' : '✕ starts the delivery shift now.'}${save.best[it.id] ? ` Your best shift: ${save.best[it.id]} kr.` : ''}</p>`);
         }
         menuEl.innerHTML = `<div class="ar-m"><header>JOBB · ${esc(this.board.meta.name.toUpperCase())}</header><div class="ar-mb"><ul>${list}</ul><section>${card}</section></div><footer>↑↓ choose · ✕ / Space ${it.stop ? 'stop' : 'take the job'} · ○ / C close</footer></div>`;
         const s = menuEl.querySelector('li.sel');if (s && s.scrollIntoView) s.scrollIntoView({block: 'nearest'});
@@ -293,6 +293,7 @@
         const it = this.items[this.sel];if (!it) return;this.close();
         if (it.stop) {stop('stop');return;}
         if (it.id === 'delivery') {if (ctx.jobs) ctx.jobs.startDelivery(P());return;}
+        if (ctx.startDrive && (it.id === 'taxi' || OJ.DRIVE.includes(it.id))) {ctx.startDrive(it.id);return;}// the driver jobs (issue #248)
         if (it.id === 'taxi') {if (ctx.openPhone) ctx.openPhone();return;}
         const j = OJ.job(it.id);if (!OJ.inSeason(j)) {ctx.notice('Christmas trees are sold from the 1st to the 24th of December.', 4);return;}
         const s = siteOf(it.id);if (!s) return;pending = it.id;waypoint(s.x, s.s);
@@ -402,7 +403,9 @@
       const s = document.createElement('span');s.className = 'oddjobs-legend';s.innerHTML = '<i class="lg" style="background:#c99a1a"></i>Job boards: posters and screens with odd jobs (□ there)';box.insertBefore(s, box.querySelector('small'));
     }
     function localState() {if (!cur) return null;return {oj: {k: cur.id, g: cur.gear || '', n: cur.sack || 0}};}
-    return {group, ctx, poi, prompt, input, update, localState, stop, start, menu, boards, save,
+    // A shift of another job (delivery, taxi and the driver jobs, issue #248) goes into the same record: the best shift, the count.
+    function recordOther(r) {if (!r || !r.id) return null;const rec = OJ.record(save, {id: r.id, n: r.n | 0, kr: Math.round(r.kr) || 0});writeSave();for (const m of OJ.marks(save)) ctx.mark && ctx.mark(m);return rec;}
+    return {group, ctx, poi, prompt, input, update, localState, stop, start, menu, boards, save, recordOther,
       holdsGun: id => {const e = remoteGear.get(id);return !!e && e.key[0] === 'r';},
       get cur() {return cur;}, get pending() {return pending;},
       get armed() {return !!cur && !!HELD[cur.gear] && P().mode === 'foot';},

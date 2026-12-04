@@ -549,6 +549,10 @@
   if (fleet && fleet.smallVehicles) {fleet.smallVehicles.forEach((v, k) => {v.index = vehicles.length + k;});vehicles.push(...fleet.smallVehicles);}
   // The west of Oslo's parked vehicles (issue #219): after every older vehicle (9232 and on), the cars first, then the bicycles and mopeds.
   if (fleet && fleet.extraCars) {for (const v of [...fleet.extraCars, ...fleet.extraSmallVehicles]) {v.index = vehicles.length;vehicles.push(v);}if (world.west) world.west.onTile(() => fleet.touch());}
+  // The driver jobs' buses and trams (issue #248, game-driving-jobs.js): a small pool after every older vehicle so their numbers
+  // stay; no model until a job uses one. The timetable's own bus or tram is not drawn where a job's stands (transit.skip).
+  const drive = window.GameDrivingJobs && window.DrivingJobs && transit && transit.models ? window.GameDrivingJobs.create({T, lib, VH, scene, transit, audio, heightAt, toWorld, toLocal: world.toLocal}) : null;
+  if (drive) {for (const v of drive.vehicles) {v.index = vehicles.length;vehicles.push(v);}transit.skip = drive.skip;}
   vehicles.forEach(v => {v.spawn = v.netGet();});
   vehicles.forEach(v => {if (!v.lazy) scene.add(v.group);});// a parked fleet vehicle adds its own when it is built
   vehicles.filter(v => v.kind === 'excavator').forEach(ex => {
@@ -671,7 +675,7 @@
     collision.setMoving(walkWorld, t);vehicleWorlds.forEach(w => collision.setMoving(w, vt));if (!transit) return;
     // A tram or bus that comes up against you pushes you aside (it does not stop for you).
     if (player.mode === 'foot') {const p = transit.pushOut(player.x, player.z, player.feet, .3);if (p) {player.x = p.x;player.z = p.z;}}
-    if (player.mode === 'vehicle' && player.vehicle && !player.vehicle.aircraft) {const v = player.vehicle, p = transit.pushOut(v.x, v.z, v.y, (v.width || 1.8) / 2 + .2);if (p) {v.x = p.x;v.z = p.z;v.speed *= .5;}}
+    if (player.mode === 'vehicle' && player.vehicle && !player.vehicle.aircraft && !player.vehicle.noPush) {const v = player.vehicle, p = transit.pushOut(v.x, v.z, v.y, (v.width || 1.8) / 2 + .2);if (p) {v.x = p.x;v.z = p.z;v.speed *= .5;}}
   }
   updateDynamic();
 
@@ -777,6 +781,7 @@
     ...(homes ? homeSalePoi() : []),
     ...(rentals ? rentals.poi() : []),
     ...(oddJobs ? oddJobs.poi() : []),
+    ...(drive ? drive.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
     ...westPoi,
   ]});
@@ -873,6 +878,7 @@
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
     // Jobs (issue #56): the order's pickup and the street door, and the job signs.
     {const op = oddJobs ? oddJobs.prompt(player) : null;if (op) return op;}// the odd jobs' boards, start signs and what a job asks for (issue #225)
+    {const dp = drive ? drive.prompt(player) : null;if (dp) return dp;}// a bus or tram terminus (issue #248)
     {const jp = player.mode === 'foot' ? jobs.prompt(player, lookTarget()) : null;if (jp) return jp;}
     const cp = gymPrompt();if (cp) return cp;
     {const rp = route && route.prompt(player);if (rp) return rp;}
@@ -1071,13 +1077,24 @@
   rentals = rides ? rides.manager({wallet, kr: KR, notice, audio, vehicles, toLocal: world.toLocal, drive: v => rentDrive(v), onPaid: () => {walletT = 6;}, lockedByOthers,
     inUse: v => {const i = vehicles.indexOf(v);return !!mp.occupant(i, 'd') || lockedByOthers().has(i);}}) : null;
   // ---------- Jobs: food delivery and taxi (issue #56), from the phone (D-pad → / P) or the job signs ----------
-  jobs = window.GameJobs.create({T, lib, scene, data: window.JOBS || {doors: [], pickups: []}, toWorld, toLocal: world.toLocal, heightAt, avatars: window.GameAvatars.create({T, lib}), audio, notice, earn, map, root: view});
+  jobs = window.GameJobs.create({T, lib, scene, data: window.JOBS || {doors: [], pickups: []}, toWorld, toLocal: world.toLocal, heightAt, avatars: window.GameAvatars.create({T, lib}), audio, notice, earn, map, root: view,
+    onShiftEnd: r => oddJobs && oddJobs.recordOther ? oddJobs.recordOther(r) : null});// the best shift is saved with the odd jobs' (issue #248)
   scene.add(jobs.group);for (const j of JOB_SIGNS) {jobs.addSign(j.x, j.z, j.yaw);jobs.addPickup(j.pickup);}interactables.push(...jobs.hitboxes);
+  // Driver jobs (issue #248): the walk-in cafés and takeaways near home are pickups too; every walk-in place and every bus and tram
+  // stop is a taxi destination (so the rank at Oslo S has fares).
+  if (places) for (const R of places.rooms) {
+    const at = b => toWorld(...R.prep.at(R.plan.aDoor, b)), d = R.prep.at(R.plan.aDoor, -2);
+    if (['cafe', 'bakery', 'fastfood', 'kiosk'].includes(R.p.kind) && Math.abs(d[0]) < 740 && Math.abs(d[1]) < 740) jobs.addPickup({x: d[0], s: d[1], name: R.p.name, kind: R.p.kind === 'fastfood' ? 'fast_food' : 'café', cuisine: R.K.label});
+    jobs.addPlace({a: R.p.name, w: at(-1.5), c: at(-6)});
+  }
+  if (transit) for (const P of transit.timetable.places) {const q = P.poles[0];if (q && !P.metro) {const w = toWorld(q.x, q.s);jobs.addPlace({a: `${P.name} (stop)`, w, c: w});}}
+  if (drive) Object.assign(drive.ctx, {get player() {return player;}, camera, map, jobs, vehicles, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why), tryDrive: v => tryDrive(v),
+    occupied: i => !!mp && mp.occupied(i), changed: () => updateDynamic(), record: r => oddJobs && oddJobs.recordOther ? oddJobs.recordOther(r) : null, stopOdd: () => {if (oddJobs && oddJobs.cur) oddJobs.stop('switch');}});
   // ---------- Odd jobs (issue #225, game-oddjobs.js): job boards round the city and fifteen small jobs ----------
   if (window.GameOddJobs && window.OddJobs && window.GameWeapons) {
     oddJobs = window.GameOddJobs.create({T, lib, scene, overlay: overlayScene, view, data: window.ODDJOBS, audio, W: window.GameWeapons, store: window.localStorage});
     Object.assign(oddJobs.ctx, {get player() {return player;}, camera, groundAt, toWorld, toLocal: world.toLocal, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why), map, mark: id => markBadge(id),
-      cars: () => vehicles, avatars: window.GameAvatars.create({T, lib}), kayak, jobs, openPhone: () => openPhone(), addPant: n => wallet.addPant(n), snowy: () => (light ? light.snow : 0) > .2,
+      cars: () => vehicles, avatars: window.GameAvatars.create({T, lib}), kayak, jobs, openPhone: () => openPhone(), startDrive: id => drive && drive.startFromBoard(id), addPant: n => wallet.addPant(n), snowy: () => (light ? light.snow : 0) > .2,
       stopOld: () => {if (jobs.shift) jobs.stop('quit');}, kick: (pitch, yaw) => {player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch + pitch));player.yaw += yaw;},
       solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)},
       clear: (x, z) => collision.canStand(walkWorld, {x, z}, 1.6, groundAt(x, z)),
@@ -1227,6 +1244,15 @@
     else items.push({text: '🛵 Deliver food', sub: 'Pick up orders at cafés, restaurants, Joker and Kiwi and take them to street doors before the time runs out – walk, run, ride or drive', act: () => jobs.startDelivery(player)});
     if (s && s.kind === 'taxi') items.push({text: '🚕 Turn the taxi off', sub: `${s.n} fare${s.n === 1 ? '' : 's'} · ${Math.round(s.total)} kr this shift`, act: () => jobs.stop('phone')});
     else items.push({text: '🚕 Turn on taxi', sub: !lic.has('B') ? 'Taxi driving needs førerkort klasse B (Soria Moria Trafikkskole)' : car ? 'Pick up passengers and drive them where they want to go – smooth, fast driving earns tips' : 'Sit in a car as the driver first', off: !car || !lic.has('B'), act: () => jobs.startTaxi(car, vehicles.indexOf(car))});
+    if (drive) {// the driver jobs (issue #248)
+      const dj = drive.job;
+      if (dj) items.push({text: `${dj.mode === 'tram' ? '🚋' : '🚌'} Stop the ${dj.mode} job`, sub: `${dj.n} stops · ${Math.round(dj.kr)} kr this shift`, act: () => drive.stop('phone')});
+      else {
+        if (!(s && s.courier)) items.push({text: '🚲 Bike courier', sub: 'Food on a bicycle or a moped – stop at the café and at the door, fast = tips', act: () => drive.startFromBoard('courier')});
+        items.push({text: '🚌 Bus driver', sub: 'A real Ruter line stop by stop – the waypoint shows the nearest terminus', act: () => drive.startFromBoard('bus')});
+        items.push({text: '🚋 Tram driver', sub: 'The SL18 on its rails – keep the timetable', act: () => drive.startFromBoard('tram')});
+      }
+    }
     if (rentals) {
       const t = rentals.trip;if (t && t.locked) items.push({text: `🔒 Your locked city bike · ${window.GameRentals.clock(t.t)}`, sub: `Set the waypoint to it – return it to a dock within ${window.GameRentals.NOT_RETURNED.afterS / 60} min of locking it`, act: () => wpTo(t.v)});
       const sc = rentals.nearestScooter(player);if (sc) items.push({text: `🛴 Nearest e-scooter · ${dist(sc.dist)}`, sub: `Set the waypoint · ${rentals.priceText('scooter')}`, act: () => wpTo(sc.v)});
@@ -1250,8 +1276,8 @@
     return {name: r.name, jb};
   }
   function renderJobHud(c) {
-    const h = jobs.hud();let html = '';
-    if (h) html = `<b>${esc(h.title)}</b><span class="${h.late ? 'late' : ''}">${esc(h.line)}</span>${h.mood !== null ? `<i class="meter mood"><u style="width:${h.mood}%"></u></i>` : ''}<small>Phone: D-pad → / P</small>`;
+    const h = (drive && drive.hud()) || jobs.hud();let html = '';
+    if (h) html = `<b>${esc(h.title)}</b><span class="${h.late ? 'late' : ''}">${esc(h.line)}</span>${h.last ? `<small>${esc(h.last)}</small>` : ''}${h.mood !== null ? `<i class="meter mood"><u style="width:${h.mood}%"></u></i>` : ''}<small>${esc(h.help || 'Phone: D-pad → / P')}</small>`;
     else if (c) html = `<b>With ${esc(c.name)} · ${c.jb.k === 'taxi' ? '🚕 taxi' : '🛵 delivery'}</b><span>${esc(c.jb.t)}</span><small>You get half of each payment while you ride along</small>`;
     if (html !== jobHudKey) {jobHudKey = html;const el = $('jobHud');el.innerHTML = html;el.hidden = !html;}
   }
@@ -1893,7 +1919,7 @@
     if (driftFx) driftFx.update(dt, camera);
     beerT = Math.max(0, beerT - dt);mp.update(dt);if (remoteDyn) {remoteDyn = false;updateDynamic();}updatePilotAvatar(dt);thirdPersonTick(dt);if (player.mode === 'jumpseat' && skyd.ride) seatCamera();
     if (living) living.tick(dt, input, player, camera);// flat 501: chair in your hands, record player, TV, lava lamp, their sound
-    if (rentals) rentals.tick(dt, player);jobs.tick(dt, {player, drunk: dl, camera});jobs.remoteTick(mp.remotes, vehicles, dt, camera);renderJobHud(crewTick());licTick(dt);if (jobs.phone.open) jobs.phone.render();
+    if (rentals) rentals.tick(dt, player);jobs.tick(dt, {player, drunk: dl, camera});jobs.remoteTick(mp.remotes, vehicles, dt, camera);if (drive) {drive.tick(dt);drive.remoteTick(mp.remotes.values());}renderJobHud(crewTick());licTick(dt);if (jobs.phone.open) jobs.phone.render();
     if (site) site.update(wdt);
     if (paintball) {
       const foot = player.mode === 'foot', p = foot ? input.pressed : new Set(), h = foot ? input.held : {};
@@ -2057,7 +2083,7 @@
     const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
     // Construction machines: the arrow keys work as the right stick on a keyboard.
     const arrows = v.site || v.kind === 'excavator' || v.rightStickTool, kb = (a, b) => (input.held[a] ? 1 : 0) - (input.held[b] ? 1 : 0), rx = Math.max(-1, Math.min(1, input.look.x + (arrows ? kb('right', 'left') : 0))), ry = Math.max(-1, Math.min(1, input.look.y + (arrows ? kb('down', 'up') : 0)));
-    v.update(dt, {throttle: input.r2, brake: input.l2, steer, handbrake: !!input.held.cross, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1 || input.held.cast, r2: input.r2, cross: input.pressed.has('cross'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
+    v.update(dt, {throttle: input.r2, brake: input.l2, steer, handbrake: !!input.held.cross, drunk: dl, l1: input.held.l1, l2: input.l2, r1: input.held.r1 || input.held.cast, r2: input.r2, cross: input.pressed.has('cross'), triangle: input.pressed.has('triangle'), lx: input.move.x, ly: input.move.y, rx, ry, sticks: {lx: input.move.x, ly: input.move.y, rx: input.look.x, ry: input.look.y}});
     // Look around from the seat (right stick / mouse); the excavators use the right stick for the boom, so mouse only there.
     const tool = v.kind === 'excavator' || v.rightStickTool, lookX = tool ? 0 : input.look.x, lookY = tool ? 0 : input.look.y;
     // R3 / V: first ↔ third person (the construction-site machines cycle their own views in siteMachineView).
@@ -2533,6 +2559,7 @@
     if (rentals) {const lb = rentals.locked();if (lb >= 0) s.cb = lb;}
     {const js = jobs.localState();if (js) Object.assign(s, js);}
     {const os = oddJobs && oddJobs.localState();if (os) Object.assign(s, os);}// your odd job's tool and sack (issue #225)
+    {const ds = drive && drive.localState();if (ds) Object.assign(s, ds);}// the bell or horn of your bus or tram (issue #248)
     return s;
   }
   // ---------- Chat ----------
@@ -3220,7 +3247,7 @@
     badges.check();
   }
   window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
-  Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
+  Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {courts, pubGames, badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
