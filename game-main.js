@@ -781,7 +781,6 @@
   let races = null, meet = null;// street races and the car meet (issue #249; made below, once the wallet and the fleet exist)
   let seasons = null, xmas = null, aurora = null, condUI = [], winter = null, harbour = null;// harbour: the fjord (issue #252)// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let traffic = null;// moving cars and walkers on the main streets (issue #261, game-traffic.js; made below)
-  let seasons = null, xmas = null, aurora = null, condUI = [], winter = null;// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   let street = [], party = null;// street life (issue #258): the graffiti wall, busking, the 17 May parade, house parties (made at the end)
   let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)

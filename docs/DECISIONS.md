@@ -147,6 +147,13 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 
 ## Log
 
+### 2026-12-04 · A test that every game script parses (after a bad merge stopped the game from starting)
+
+- **What:** `tests/scripts-parse.test.cjs` reads the script list from `index.html` (the same way `build.py` does) and compiles every file. It fails on a syntax error or on merge conflict marks. One doubled line in `game-main.js` is removed (`let seasons …` was there twice).
+- **Why:** the fjord pull request (#291) merged main several times; the last merge kept both sides of one line, so `seasons` was declared twice. The Node tests passed and the build worked, but the page stopped with a SyntaxError and the game did not start. The load check before the deploy caught it, so this build never went live. The same kind of fault (conflict marks in `game-main.js`) had happened once before on the traffic branch.
+- **Where:** `tests/scripts-parse.test.cjs`, `game-main.js`.
+- **Status:** pull request `fix/seasons-twice`.
+
 ### 2026-12-04 · The fjord: the Opera roof at sunset, a sauna raft, the boat taxi and ferry B1, Hovedøya and Gressholmen, regattas (issue #252, ideas 2, 9, 14 and 29)
 - **What was there already:** the Opera with its walkable roof and the map label (game-landmarks.js: a roof floor that rises from the plaza to the plateau); the quays of Bjørvika, Aker Brygge and Tjuvholmen (the district patch and the west's tiles); the north half of Hovedøya (a west tile with its buildings and woods); the kayak on Akerselva (river only). No sauna, no boats on the fjord, no ferry, no regattas; the south of Hovedøya and Gressholmen were only the coarse far land.
 - **What is new:**
