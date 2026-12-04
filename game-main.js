@@ -87,6 +87,8 @@
   const HOME_PREP = window.GameHomes && window.HOMES && window.GameShops && DISTRICTS.length ? window.GameHomes.prepare(DISTRICTS, window.GameShops.notchFor, window.HOMES, window.WEST && window.WestTiles ? {W: window.WEST, WT: window.WestTiles} : null) : null;
   // Badminton (issue #227): Grefsenhallen and Hovseterhallen become halls with courts (game-badminton.js); their blocks go.
   const BAD_PREP = window.GameBadminton && window.SPORTS && window.District && DISTRICTS.length ? window.GameBadminton.prepare(DISTRICTS, window.SPORTS.halls, window.District) : [];
+  // Four city places (issue #254): the hall cut into Oslo S, MUNCH's door, the plain blocks of Ullevaal stadion, Akershus slott and Palmehuset go.
+  if (window.GameCityPlaces && DISTRICTS.length) window.GameCityPlaces.prepare(DISTRICTS, window.WEST && window.WestTiles ? {W: window.WEST, WT: window.WestTiles} : null);
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -514,8 +516,8 @@
     // The west of Oslo's parked vehicles (issue #219, west-parking-data.js): made with the rest, numbered after every older vehicle
     // (below); each place is checked once its west tile is built (its street surface and solids come with the tile).
     const WP = window.WEST_PARKING && world.west && window.WestTiles ? window.WEST_PARKING : null, westIx = WP ? window.WestTiles.index(window.WEST) : null;
-    // (and the new map regions' after them, issue #245: MAP_PARKING_<REGION>, in the order of MapRegions.NAMES)
-    const extra = WP ? [{cars: GP.unpack(WP.cars), small: GP.unpack(WP.small)}, ...(window.MapRegions ? window.MapRegions.NAMES : []).map(n => window['MAP_PARKING_' + n]).filter(Boolean).map(R => ({cars: GP.unpack(R.cars), small: GP.unpack(R.small)}))] : null;
+    // (and the new map regions' after them, issue #245: MAP_PARKING_<NAME>, in the order of MapRegions.PARKING)
+    const extra = WP ? [{cars: GP.unpack(WP.cars), small: GP.unpack(WP.small)}, ...(window.MapRegions ? window.MapRegions.PARKING : []).map(n => window['MAP_PARKING_' + n]).filter(Boolean).map(R => ({cars: GP.unpack(R.cars), small: GP.unpack(R.small)}))] : null;
     const ready = westIx ? (x, z) => {const l = world.toLocal(x, z), k = westIx.at(l.x, l.s);return k < 0 || world.west.level(k) === 2;} : null;
     fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, extra, ready, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
@@ -563,7 +565,7 @@
   const drive = window.GameDrivingJobs && window.DrivingJobs && transit && transit.models ? window.GameDrivingJobs.create({T, lib, VH, scene, transit, audio, heightAt, toWorld, toLocal: world.toLocal}) : null;
   if (drive) {for (const v of drive.vehicles) {v.index = vehicles.length;vehicles.push(v);}transit.skip = drive.skip;}
   // The new map regions' parked vehicles (issue #245): after the driver jobs' pool (12,606 and on), each region's cars, then its
-  // bicycles and mopeds, in the order of MapRegions.NAMES.
+  // bicycles and mopeds, in the order of MapRegions.PARKING (the north, the east, then the west's fjord fill).
   if (fleet && fleet.regionVehicles) for (const v of fleet.regionVehicles) {v.index = vehicles.length;vehicles.push(v);}
   vehicles.forEach(v => {v.spawn = v.netGet();});
   vehicles.forEach(v => {if (!v.lazy) scene.add(v.group);});// a parked fleet vehicle adds its own when it is built
@@ -802,6 +804,7 @@
     ...(rentals ? rentals.poi() : []),
     ...(oddJobs ? oddJobs.poi() : []),
     ...(lobbyGames ? lobbyGames.poi() : []),// lobby games (issue #257)
+    ...(city ? city.poi() : []),// Oslo S's trains, Ullevaal, MUNCH, the Botanical garden, Akershus (issue #254)
     ...(drive ? drive.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
     ...(skatepark ? skatepark.poi() : []), ...(races ? races.poi() : []), ...(meet ? meet.poi() : []),
@@ -903,6 +906,7 @@
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
     // Jobs (issue #56): the order's pickup and the street door, and the job signs.
     {const op = oddJobs ? oddJobs.prompt(player) : null;if (op) return op;}// the odd jobs' boards, start signs and what a job asks for (issue #225)
+    {const cp = city ? city.prompt(player) : null;if (cp) return cp;}// the city places: the station's machines and gates, the penalty spot, the easel, the lantern (issue #254)
     {const lp = lobbyGames ? lobbyGames.prompt(player) : null;if (lp) return lp;}// the lobby games signs, the heist's lookout spot and safe (issue #257)
     {const dp = drive ? drive.prompt(player) : null;if (dp) return dp;}// a bus or tram terminus (issue #248)
     {const jp = player.mode === 'foot' ? jobs.prompt(player, lookTarget()) : null;if (jp) return jp;}
@@ -1147,6 +1151,15 @@
       move: (p, dx, dz) => {const r = collision.move(walkWorld, {x: p.x, z: p.z}, {x: dx, z: dz}, 1.6, p.y);return {x: r.x, z: r.z, y: r.y};}, solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)},
       waypoint: (x, s) => {map.waypoint = {x, s};}, play: g => startMinigame(g), inWorld: (x, s) => lgRects.some(r => x >= r.x0 && x <= r.x1 && s >= r.s0 && s <= r.s1)});lobbyGames.mountUi(view);}
   }
+  // ---------- City places (issue #254, game-city-places.js): Oslo S's trains, the Ullevaal penalties, MUNCH and the Botanical garden, the Akershus ghost walk ----------
+  const city = window.GameCityPlaces && window.CityPlaces ? window.GameCityPlaces.create({T, lib, world, audio, store: window.localStorage}) : null;
+  if (city) {Object.assign(city.ctx, {get player() {return player;}, camera, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why), pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;},
+    money: () => wallet.money, now: gamesNow, day: () => light.state ? light.state.day : 1, play: g => startMinigame(g), markBadge: id => markBadge(id), avatars: window.GameAvatars.create({T, lib}), waypoint: (x, s) => {map.waypoint = x === null || x === undefined ? null : {x, s};},
+    travel: (x, s, yaw, y) => {world.buildGround(x, s, 60);const w = world.toWorld(x, s);place(w.x, w.z, yaw, y);updateDynamic();},
+    solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)}, floors: (k, l, on) => iceFloors(k, l, on),
+    ticket: transit ? {get until() {return transit.ticketUntil;}, set until(v) {transit.ticketUntil = v;}} : null, treeKit: world.treeKit, treeField: world.treeField,
+    phone: {shoot: (c, where) => phone && phone.shoot(c, where), open: app => openPhone(app)},
+    unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused && !map.open) lockPointer();}});city.mountUi(view);}
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const wpTo = w => {const l = world.toLocal(w.x, w.z);map.waypoint = {x: l.x, s: l.s};notice('Waypoint set – the purple pin and the minimap show the way.', 3);};
   // ---------- Licences (issue #59): tests at the driving school, the airstrip and the site office; the drone test on the phone ----------
@@ -1935,6 +1948,7 @@
     if (lic.menu.open) lic.menu.input(input);
     if (arsenal && arsenal.menu.open) arsenal.menu.input(input);
     if (oddJobs && player.mode !== 'minigame') oddJobs.input(dt, input);
+    if (city && player.mode !== 'minigame') city.input(dt, input);// the station's ticket menu and the city places' menus (issue #254)
     if (lobbyGames && player.mode !== 'minigame') lobbyGames.input(dt, input);// the lobby games sign's menu (issue #257)
     if (transit && transit.panel.open) transit.panel.input(input);
     if (storgata && storgata.talking) storgata.input(input, storgataCtx(), storgataResult);
@@ -1992,7 +2006,7 @@
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);if (harbour) harbour.update(camera, dt, player);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (city) city.update(dt, camera);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);if (harbour) harbour.update(camera, dt, player);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -2053,7 +2067,7 @@
     for (const d of doors) if (d.anim) {d.anim.t = Math.min(1, d.anim.t + dt * 2.2);const e = d.anim.t < .5 ? 2 * d.anim.t * d.anim.t : 1 - Math.pow(-2 * d.anim.t + 2, 2) / 2;setDoor(d, d.anim.from + (d.anim.to - d.anim.from) * e);if (d.anim.t >= 1) {d.open = d.anim.to === 1;d.anim = null;doorsChanged = true;}}
     if (doorsChanged || caseGame?.active) updateDynamic();
     if (oddJobs) oddJobs.update(dt, input, {remotes: [...mp.remotes.values()], promptFree: !promptAction, blocked: !!(caseGame?.active || photo.active || gear?.open || bag || gymMenu || lic.menu.open || phoneUp() || quick || (arsenal && arsenal.armed) || pbBusy())});
-    promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || (lobbyGames && lobbyGames.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || phoneUp() || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
+    promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || (lobbyGames && lobbyGames.menu.open) || (city && city.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || phoneUp() || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
     weather.update(dt, camera, {indoor: weatherIndoor, windWorld: weatherWind});
     lightTick(dt, t);
     ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(musicTrack());}
@@ -3408,6 +3422,7 @@
   window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
+  Object.assign(window.haarklousGame, {get city() {return city;}});// issue #254
   Object.assign(window.haarklousGame, {courts, pubGames, badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
@@ -3455,7 +3470,10 @@
     pets = window.GamePets.create({T, scene, audio, hooks: {player, groundAt, surfaceAt: (x, z) => world.surfaceAt(x, z), greenery: (x, z) => world.greenery ? world.greenery(x, z) : 0,
       indoors: () => !!(places && places.inside(player.x, player.z, player.feet)) || inApartment() || !!towerAt(player.x, player.z, player.feet) || !!(homes && homes.inside(player.x, player.z, player.feet)),
       home: () => {const p = world.toWorld(0, 0);return {x: p.x, y: groundAt(p.x, p.z), z: p.z};}, notice, pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v),
-      menu: lic.menu, places: () => places ? places.places() : [], l1Busy: () => !!(catacomb?.state.inside || tunnels?.state.inside), parks: (window.PETS && window.PETS.parks) || [], toWorld: (x, s) => world.toWorld(x, s)}});
+      menu: lic.menu, places: () => places ? places.places() : [], l1Busy: () => !!(catacomb?.state.inside || tunnels?.state.inside), parks: (window.PETS && window.PETS.parks) || [], toWorld: (x, s) => world.toWorld(x, s),
+      room: (x0, z0, x1, z1, y) => {// a floor within a step at the spot and half way there, and no solid on the way (a wall, a post, a parked car)
+        for (const t of [.5, 1]) {const p = {x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t}, s = collision.supportAt(walkWorld, p, y);if (!s || Math.abs(s.y - y) > .3 || collision.hitsSolid(walkWorld, p, s.y + .1, s.y + .7)) return false;}
+        return true;}, traffic: (x, z) => world.trafficDistance ? world.trafficDistance(x, z) : Infinity}});
     if (places) for (const p of places.places()) if (p.kind === 'pets') p.prompt = pets.placePrompt;
   }
   Object.assign(window.haarklousGame, {pets, fitGym});Object.defineProperty(window.haarklousGame, 'fitFx', {get: () => fitFx});

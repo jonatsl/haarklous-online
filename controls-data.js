@@ -27,7 +27,7 @@
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', harbour: 'The fjord (sauna raft, boat taxi, ferry B1, kayak, rowing, sailing)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
@@ -36,6 +36,7 @@
       ['water', 'Dive tower: climb up · start the run-up, then ✕ again in the green to jump · fishing: strike when the float goes under · grill: turn the chosen sausage'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['lobbygames', 'Sign menu: start or join · lookout: warn "Police!" · the safe: set the number'],
+      ['cityplaces', 'Ticket menu: buy the ticket · in goal: dive (to the side you push the left stick; alone: stay in the middle) · at the easel: save the picture to your phone · at the airport: Flytoget back to Oslo S'],
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
       ['camera', 'In the gallery: press twice to delete the photo'],
       ['vehicle', 'Car: hold for the handbrake – steer and the back slides out (drift) · bus and tram job: open / close the doors at a stop'],
@@ -73,7 +74,7 @@
       ['skate', 'Slow: skates off (with a stick: off the rink) · in a shoot-out: stop it'],
       ['board', 'In the air: heelflip · rolling: hold for a manual (balance with ↑↓)'],
       ['drone', 'Pack the drone away'],
-      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'], ['courts', 'Quit'], ['pubgames', 'Leave the game'], ['lobbygames', 'Close the sign menu · leave the lookout spot or the safe'],
+      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'], ['courts', 'Quit'], ['pubgames', 'Leave the game'], ['lobbygames', 'Close the sign menu · leave the lookout spot or the safe'], ['cityplaces', 'Close the ticket menu · skip the train ride · leave the shoot-out or the easel'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
       ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s, tattoo or nail chair · face frame: cancel'],
       ['gym', 'Stop · leave the machine'],
@@ -102,6 +103,7 @@
       ['courts', 'On a pitch or court: play · hold, then let go: shoot (basketball: let go in the green)'],
       ['pubgames', 'At a dart board, bowling lane, shuffleboard table or quiz screen: play'],
       ['lobbygames', 'At a lobby games sign: start or join tag, capture the flag or a scavenger hunt · at the red ring: the Golden Cat heist · in the heist: take the lookout spot, crack the safe'],
+      ['cityplaces', 'Oslo S: a ticket machine, the departure board, the gates to your train · a station sign: tickets · Ullevaal: at the penalty spot, a shoot-out · MUNCH: at the easel, paint · Akershus: at the lantern stand, the walk · at the easel: clear the picture'],
       ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
       ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
       ['paintball', 'Reload'],
@@ -114,6 +116,7 @@
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['cityplaces', 'At the easel: undo'],
       ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
       ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
       ['camera', 'Put it away'],
@@ -183,6 +186,7 @@
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
       ['harbour', 'Sauna: water on the stones (löyly) · kayak: sprint · rowing: the right oar (L2 + R2 together: a stroke) · sailing: sheet in'],
       ['water', 'Swimming: hold to crawl · fishing: hold to wind up, let go to cast; hold to reel in · in the air off a board: hold to tuck · grill: put on a pack of sausages'],
+      ['cityplaces', 'Penalty: hold, then let go in the green · at the easel: paint'],
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
       ['foot', 'Hold to run · by the fire: have a beer'],
       ['gym', 'Treadmill: a step (L2 and R2 in turn) · squats: hold to go down, let go in the green · rowing: press when the marker is in the green'],
@@ -237,23 +241,27 @@
     {id: 'touchpad', glyph: 'Touchpad', name: 'Touchpad (press it)', uses: [
       ['foot', 'Open the map'], ['map', 'Close the map'], ['weapons', 'Hostage rescue, paused: a new case']]},
     {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
+      ['cityplaces', 'At the easel: the brush before'],
       ['foot', 'Look at your wristwatch'], ['camera', 'Zoom in (raised)'],
       ['paintball', 'Choose your team'], ['prophunt', 'Admin: more rounds'], ['pubgames', 'Quiz: the answer marked ↑'],
       ['phone', 'Move · Camera: zoom in'],
       ['look', 'The item before'], ['menu', 'Move up']]},
     {id: 'down', glyph: 'D-pad ↓', name: 'D-pad down', uses: [
+      ['cityplaces', 'At the easel: the next brush'],
       ['foot', 'Your bag'], ['camera', 'Zoom out (raised)'],
       ['paintball', 'Choose your team'], ['prophunt', 'Admin: fewer rounds'], ['pubgames', 'Quiz: the answer marked ↓'],
       ['phone', 'Move · Camera: zoom out'],
       ['look', 'The next item'], ['oddjobs', 'Hot dog stand: start the hot dog again'], ['menu', 'Move down']]},
     {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
       ['water', 'Dive tower: a lower board · grill: the sausage to the left'],
+      ['cityplaces', 'At the easel: the colour before'],
       ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'], ['pubgames', 'Quiz: the answer marked ←'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
       ['phone', 'Move · Camera: the filter before'],
       ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
     {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
       ['water', 'Dive tower: a higher board · grill: the sausage to the right'],
+      ['cityplaces', 'At the easel: the next colour'],
       ['foot', 'Take out the phone: map, messages, camera, photos, album, the photo of the week, jobs, taxi, rides, licences'], ['vehicle', 'The phone (taxi and the other jobs)'], ['camera', 'Gallery: the next photo'], ['pubgames', 'Quiz: the answer marked →'],
       ['phone', 'Move · Camera: the next filter'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
@@ -261,6 +269,7 @@
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
       ['harbour', 'Kayak: ↑ paddle, ←→ turn · rowing: ←→ steer, ↓ the left oar · sailing: ←→ steer, ↑ sheet in, ↓ ease out'],
       ['water', 'Swim (↑ forward, ←→ turn) · fishing: ←→ aim the cast · dive tower and grill: ←→ choose'],
+      ['cityplaces', 'Penalty: aim · in goal: the side to dive to · at the easel: move the brush'],
       ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
       ['vehicle', 'Steer'],
       ['site', 'Steer · excavator: swing and stick · cranes: slew, telescope / trolley'],
@@ -468,6 +477,12 @@
       ['Capture the flag', 'Red against blue in Torshovdalen or Grünerløkka (Birkelunden against Olaf Ryes plass) · walk into the other flag to take it, bring it to your ring while your flag is at home · touch a flag carrier to send their flag home · first to 3 · alone: take the blue flag home while Vakt-Viggo chases you'],
       ['Scavenger hunt', 'Six real places within 1 km of the sign, the same for everyone (on the right and on the big map, 🔎) · walk, run, ride or drive there · first to visit all six wins · alone: against the clock'],
       ['The Golden Cat heist', 'Roles in the order you join: safe-cracker, lookout, driver · lookout: □ at the yellow ring, look round, ✕ / R2 when the police car comes · safe-cracker: □ at the safe, right stick / mouse turns the dial (left stick slowly), a click is the number, ✕ / R2 sets it (right, left, right); stop turning when the lookout warns · driver: a car to the blue ring, then everyone to Birkelunden before the time runs out, round the two police checks · alone you do the roles one after another']]},
+    {id: 'cityplaces', title: 'Oslo S trains, Ullevaal, MUNCH, the Botanical garden, Akershus', items: [
+      ['Trains (fast travel)', 'Walk into Oslo S (🚆 on the map) · □ at a ticket machine: choose a train (Vy local trains with your Ruter ticket, or Flytoget, fast with few stops) · □ at the gates under the board: ride · □ at a station sign in the city: ride back or on · ○ skips the ride · Flytoget to the airport: ✕ takes you back'],
+      ['Penalty shoot-out', 'Ullevaal stadion (⚽): □ at the penalty spot · aim with the left stick or the mouse, hold R2 / the left button and let go in the green · then you are in goal: push the left stick to a side and press ✕ at the kick · the keeper learns your favourite corner · weekends: match day'],
+      ['Painting at MUNCH', 'Walk in by the door on the north-east side (🎨) · □ at the easel · left stick / mouse: the brush · R2 / left button: paint · D-pad ←→ colour, ↑↓ brush · △ undo · □ clear · ✕ save to your phone’s Pictures (share it from there) · ○ leave'],
+      ['Botanical garden', 'Tøyen (🌿): walk up to the eight named trees to find them all · walk into Palmehuset'],
+      ['Akershus walk', 'Akershus festning (🏮): □ at the lantern stand by the gate · follow the waypoint to seven stops · at night: the ghost walk with a lantern; by day: the history walk']]},
     {id: 'climbing', title: 'Climbing gyms', items: [
       ['The gyms', 'Klatreverket Torshov at Myrens verksted (about 1 km west, by Akerselva; ropes, autobelays and bouldering), Klatreverket Løkka (Thorvald Meyers gate 9, the door is on the river side; bouldering), Vulkan klatresenter (Vulkan 13; ropes and three bouldering rooms), Klatreverket Løren (Kanonhallen; autobelays and bouldering islands, stairs up to the training walls on top) and Brak Buldring (Østerdalsgata 7A; bouldering on the 2nd and 3rd floors) – 🧗 on the map · pay the day ticket at the reception (□), one ticket per gym and day; the brattkort (Torshov or Vulkan) is good in every gym – shoes, harness and chalk are included'],
       ['Climbing', 'Look at a hold of a route and □ to start · [[hold L2 + R2 (or L1 + R1)|hold both mouse buttons (or Q + R)]] to grip; let go with one hand, look at the next hold and grip again · left stick moves your body (push up to stand tall) · ✕ jump for a far hold · □ chalk up, on lead: clip the next bolt and the anchor · ○ drop off / take, ○ again to be lowered'],

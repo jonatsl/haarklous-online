@@ -37,17 +37,23 @@
     const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();kr(b.frequency);kr(b.Q);kr(b.gain);b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
     const noise = (t, dur) => {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.start(t, Math.random() * 1.5);s.stop(t + dur);return s;};
     // Every voice goes to the track's dry bus and, scaled, to its reverb bus.
-    function send(node, bus, wet) {node.connect(bus.dry);if (wet) {const g = gain(wet);node.connect(g);g.connect(bus.wet);}}
+    // A note's last node stays connected to the bus after the note has ended, and the browser keeps working on it (on the
+    // sound card's thread, every 128 samples) until the garbage collector frees it, which in a game this size can be minutes:
+    // thousands of finished notes made the sound fall behind (crackle, drop-outs; issue #244, measured on a real output). So each
+    // note says when it ends (`end`, on the audio clock) and sweep() takes ended notes off the bus.
+    const ended = [];
+    function send(node, bus, wet, end) {node.connect(bus.dry);let g = null;if (wet) {g = gain(wet);node.connect(g);g.connect(bus.wet);}ended.push([end + .1, node, g]);}
+    function sweep(now) {let k = 0;for (const e of ended) {if (e[0] < now) {try {e[1].disconnect();} catch {}if (e[2]) try {e[2].disconnect();} catch {}} else ended[k++] = e;}ended.length = k;}
     // Attack to a level, hold, then release (linear ramps: no clicks, and they always reach zero).
     function hold(p, t, level, attack, dur, release) {p.setValueAtTime(0, t);p.linearRampToValueAtTime(level, t + attack);p.setValueAtTime(level, t + Math.max(attack, dur));p.linearRampToValueAtTime(0, t + Math.max(attack, dur) + release);}
-    return {
+    return {sweep, get pending() {return ended.length;},
       // Rhodes-like electric piano: two-operator FM with a decaying index plus a short tine.
       epiano(bus, t, m, dur, vel = .5) {
         const f = mtof(m), car = osc('sine', f, t), mod = osc('sine', f, t), mg = gain(0), amp = gain(0), tine = osc('sine', f * 4.02, t), tg = gain(0);
         try {car.frequency.automationRate = 'a-rate';} catch {}mg.gain.setValueAtTime(f * (.3 + 1.4 * vel), t);mg.gain.setTargetAtTime(f * .12, t, .35);mod.connect(mg).connect(car.frequency);
         tg.gain.setValueAtTime(.16 * vel, t);tg.gain.setTargetAtTime(0, t, .05);tine.connect(tg).connect(amp);car.connect(amp);
         const p = amp.gain, pk = .1 * vel;p.setValueAtTime(0, t);p.linearRampToValueAtTime(pk, t + .005);p.setTargetAtTime(pk * .35, t + .005, .5);p.setTargetAtTime(0, t + dur, .12);
-        send(amp, bus, .35);const end = t + dur + .9;[car, mod, tine].forEach(o => {o.start(t);o.stop(end);});
+        send(amp, bus, .35, t + dur + .9);const end = t + dur + .9;[car, mod, tine].forEach(o => {o.start(t);o.stop(end);});
       },
       // Warm detuned-saw pad behind a slowly opening low-pass.
       pad(bus, t, m, dur, vel = .5, bright = 900) {
@@ -55,83 +61,83 @@
         lp.frequency.setValueAtTime(bright * .5, t);lp.frequency.linearRampToValueAtTime(bright, t + dur * .5);lp.frequency.linearRampToValueAtTime(bright * .6, t + dur + 1.2);
         const os = [-7, 7].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);o.connect(lp);return o;});
         lp.connect(amp);hold(amp.gain, t, .028 * vel, Math.min(1.2, dur * .4), dur, 1.4);
-        send(amp, bus, .6);os.forEach(o => {o.start(t);o.stop(t + dur + 1.5);});
+        send(amp, bus, .6, t + dur + 1.5);os.forEach(o => {o.start(t);o.stop(t + dur + 1.5);});
       },
       bass(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o1 = osc('sine', f, t), o2 = osc('triangle', f * 2, t), g2 = gain(.18), lp = filt('lowpass', 520), amp = gain(0);
         o1.connect(lp);o2.connect(g2).connect(lp);lp.connect(amp);
         const p = amp.gain;p.setValueAtTime(0, t);p.linearRampToValueAtTime(.24 * vel, t + .012);p.setTargetAtTime(.17 * vel, t + .012, .25);p.setValueAtTime(.17 * vel, t + dur);p.linearRampToValueAtTime(0, t + dur + .08);
-        send(amp, bus, 0);[o1, o2].forEach(o => {o.start(t);o.stop(t + dur + .15);});
+        send(amp, bus, 0, t + dur + .15);[o1, o2].forEach(o => {o.start(t);o.stop(t + dur + .15);});
       },
       kick(bus, t, vel = .6) {
         const o = osc('sine', 120, t), amp = gain(0);o.frequency.exponentialRampToValueAtTime(42, t + .12);
-        amp.gain.setValueAtTime(.55 * vel, t);amp.gain.setTargetAtTime(0, t + .02, .09);o.connect(amp);send(amp, bus, 0);o.start(t);o.stop(t + .6);
+        amp.gain.setValueAtTime(.55 * vel, t);amp.gain.setTargetAtTime(0, t + .02, .09);o.connect(amp);send(amp, bus, 0, t + .6);o.start(t);o.stop(t + .6);
       },
-      brush(bus, t, vel = .5) {const n = noise(t, .35), bp = filt('bandpass', 2600, .6), amp = gain(0);n.connect(bp).connect(amp);amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.09 * vel, t + .006);amp.gain.setTargetAtTime(0, t + .01, .07);send(amp, bus, .25);},
-      hat(bus, t, vel = .4, open = false) {const n = noise(t, open ? .45 : .12), hp = filt('highpass', 7500), amp = gain(0);n.connect(hp).connect(amp);amp.gain.setValueAtTime(.05 * vel, t);amp.gain.setTargetAtTime(0, t + .002, open ? .08 : .018);send(amp, bus, .1);},
-      shaker(bus, t, vel = .4) {const n = noise(t, .12), bp = filt('bandpass', 6500, 1.2), amp = gain(0);n.connect(bp).connect(amp);amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.06 * vel, t + .015);amp.gain.setTargetAtTime(0, t + .02, .025);send(amp, bus, .1);},
-      clap(bus, t, vel = .5) {const bp = filt('bandpass', 1300, .9), amp = gain(0);bp.connect(amp);for (let i = 0; i < 3; i++) noise(t + i * .011, .02).connect(bp);amp.gain.setValueAtTime(.12 * vel, t);amp.gain.setTargetAtTime(0, t + .03, .05);send(amp, bus, .3);},
+      brush(bus, t, vel = .5) {const n = noise(t, .35), bp = filt('bandpass', 2600, .6), amp = gain(0);n.connect(bp).connect(amp);amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.09 * vel, t + .006);amp.gain.setTargetAtTime(0, t + .01, .07);send(amp, bus, .25, t + .35);},
+      hat(bus, t, vel = .4, open = false) {const n = noise(t, open ? .45 : .12), hp = filt('highpass', 7500), amp = gain(0);n.connect(hp).connect(amp);amp.gain.setValueAtTime(.05 * vel, t);amp.gain.setTargetAtTime(0, t + .002, open ? .08 : .018);send(amp, bus, .1, t + (open ? .45 : .12));},
+      shaker(bus, t, vel = .4) {const n = noise(t, .12), bp = filt('bandpass', 6500, 1.2), amp = gain(0);n.connect(bp).connect(amp);amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.06 * vel, t + .015);amp.gain.setTargetAtTime(0, t + .02, .025);send(amp, bus, .1, t + .12);},
+      clap(bus, t, vel = .5) {const bp = filt('bandpass', 1300, .9), amp = gain(0);bp.connect(amp);for (let i = 0; i < 3; i++) noise(t + i * .011, .02).connect(bp);amp.gain.setValueAtTime(.12 * vel, t);amp.gain.setTargetAtTime(0, t + .03, .05);send(amp, bus, .3, t + .05);},
       // Soft mallet bell / celesta.
       bell(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o1 = osc('sine', f, t), o2 = osc('sine', f * 4, t), g2 = gain(0), amp = gain(0);
         g2.gain.setValueAtTime(.3, t);g2.gain.setTargetAtTime(0, t, .06);o1.connect(amp);o2.connect(g2).connect(amp);
         amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.075 * vel, t + .003);amp.gain.setTargetAtTime(0, t + .003, Math.min(.6, dur * .5 + .15));
-        send(amp, bus, .45);[o1, o2].forEach(o => {o.start(t);o.stop(t + dur + 2.5);});
+        send(amp, bus, .45, t + dur + 2.5);[o1, o2].forEach(o => {o.start(t);o.stop(t + dur + 2.5);});
       },
       // Plucked steel string (guitar, mandolin): bright attack that darkens quickly.
       pluck(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('sawtooth', f, t), o2 = osc('triangle', f * 1.003, t), lp = filt('lowpass', 3200, 1.5), amp = gain(0);
         lp.frequency.setValueAtTime(800 + 3200 * vel, t);lp.frequency.setTargetAtTime(f * 1.5 + 200, t, .07);
         o.connect(lp);o2.connect(lp);lp.connect(amp);amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.1 * vel, t + .003);amp.gain.setTargetAtTime(0, t + .003, Math.min(.45, dur * .4));
-        send(amp, bus, .3);[o, o2].forEach(x => {x.start(t);x.stop(t + dur + 2);});
+        send(amp, bus, .3, t + dur + 2);[o, o2].forEach(x => {x.start(t);x.stop(t + dur + 2);});
       },
       // Whistled melody: sine with a small scoop into the note and delayed vibrato.
       whistle(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('sine', f * .985, t), lfo = osc('sine', 5.2, t), lg = gain(0), amp = gain(0);
         o.frequency.linearRampToValueAtTime(f, t + .05);lg.gain.setValueAtTime(0, t);lg.gain.linearRampToValueAtTime(f * .007, t + Math.min(.5, dur));lfo.connect(lg).connect(o.frequency);
         o.connect(amp);hold(amp.gain, t, .055 * vel, .04, Math.max(.05, dur - .05), .08);
-        send(amp, bus, .4);[o, lfo].forEach(x => {x.start(t);x.stop(t + dur + .2);});
+        send(amp, bus, .4, t + dur + .2);[o, lfo].forEach(x => {x.start(t);x.stop(t + dur + .2);});
       },
       // Musette accordion: three reeds (one flat, one sharp, one in tune) beating against each other.
       accordion(bus, t, m, dur, vel = .5) {
         const f = mtof(m), lp = filt('lowpass', 2600, .8), pk = filt('peaking', 1200, 1), amp = gain(0);pk.gain.value = 4;
         const os = [['sawtooth', -14, .5], ['sawtooth', 13, .5], ['square', 0, .25]].map(([ty, c, g]) => {const o = osc(ty, f * Math.pow(2, c / 1200), t), gg = gain(g);o.connect(gg).connect(lp);return o;});
         lp.connect(pk).connect(amp);hold(amp.gain, t, .085 * vel, .025, Math.max(.03, dur - .04), .05);
-        send(amp, bus, .25);os.forEach(o => {o.start(t);o.stop(t + dur + .1);});
+        send(amp, bus, .25, t + dur + .1);os.forEach(o => {o.start(t);o.stop(t + dur + .1);});
       },
       drone(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('sawtooth', f, t), s = osc('sine', f / 2, t), lp = filt('lowpass', 160, 2), amp = gain(0), sg = gain(.8);
         lp.frequency.setValueAtTime(140, t);lp.frequency.linearRampToValueAtTime(280, t + dur / 2);lp.frequency.linearRampToValueAtTime(140, t + dur);
         o.connect(lp);s.connect(sg).connect(amp);lp.connect(amp);hold(amp.gain, t, .1 * vel, .6, dur, .8);
-        send(amp, bus, .3);[o, s].forEach(x => {x.start(t);x.stop(t + dur + .9);});
+        send(amp, bus, .3, t + dur + .9);[o, s].forEach(x => {x.start(t);x.stop(t + dur + .9);});
       },
       // Resonant saw pulse for the ostinato.
       pulse(bus, t, m, dur, vel = .5, cut = 1400) {
         const f = mtof(m), o = osc('sawtooth', f, t), lp = filt('lowpass', cut, 7), amp = gain(0);
         lp.frequency.setValueAtTime(cut, t);lp.frequency.setTargetAtTime(220, t, .05);o.connect(lp).connect(amp);
         amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.05 * vel, t + .004);amp.gain.setTargetAtTime(0, t + .01, dur * .35);
-        send(amp, bus, .2);o.start(t);o.stop(t + dur + .3);
+        send(amp, bus, .2, t + dur + .3);o.start(t);o.stop(t + dur + .3);
       },
       strings(bus, t, m, dur, vel = .5) {
         const f = mtof(m), lp = filt('lowpass', 1600, .5), amp = gain(0), lfo = osc('sine', 4.8, t), lg = gain(f * .004);lfo.connect(lg);
         const os = [-9, 0, 9].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);lg.connect(o.frequency);o.connect(lp);return o;});
         lp.connect(amp);hold(amp.gain, t, .018 * vel, Math.min(1, dur * .5), dur, 1);
-        send(amp, bus, .5);[...os, lfo].forEach(o => {o.start(t);o.stop(t + dur + 1.1);});
+        send(amp, bus, .5, t + dur + 1.1);[...os, lfo].forEach(o => {o.start(t);o.stop(t + dur + 1.1);});
       },
       // Low brass swell ("braam").
       braam(bus, t, m, dur, vel = .5) {
         const lp = filt('lowpass', 120, 3), amp = gain(0);lp.frequency.setValueAtTime(120, t);lp.frequency.linearRampToValueAtTime(900, t + .5);lp.frequency.setTargetAtTime(150, t + .6, dur * .4);
         const os = [0, 12, 7, -12].map((iv, i) => {const o = osc('sawtooth', mtof(m + iv) * (1 + (i - 1.5) * .002), t);o.connect(lp);return o;});
         lp.connect(amp);amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.065 * vel, t + .25);amp.gain.setTargetAtTime(0, t + dur * .6, dur * .3);
-        send(amp, bus, .5);os.forEach(o => {o.start(t);o.stop(t + dur + 1.5);});
+        send(amp, bus, .5, t + dur + 1.5);os.forEach(o => {o.start(t);o.stop(t + dur + 1.5);});
       },
       tom(bus, t, m, vel = .5) {
         const o = osc('sine', mtof(m) * 1.6, t), amp = gain(0);o.frequency.exponentialRampToValueAtTime(mtof(m), t + .15);o.connect(amp);
-        amp.gain.setValueAtTime(.3 * vel, t);amp.gain.setTargetAtTime(0, t + .02, .14);send(amp, bus, .35);o.start(t);o.stop(t + .9);
+        amp.gain.setValueAtTime(.3 * vel, t);amp.gain.setTargetAtTime(0, t + .02, .14);send(amp, bus, .35, t + .9);o.start(t);o.stop(t + .9);
       },
       // A few vinyl crackles per bar (lo-fi character).
       crackle(bus, t, len, rnd, vel = .5) {
-        const hp = filt('highpass', 2500, .5), amp = gain(.03 * vel);hp.connect(amp);send(amp, bus, 0);
+        const hp = filt('highpass', 2500, .5), amp = gain(.03 * vel);hp.connect(amp);send(amp, bus, 0, t + len + .01);
         const n = 3 + Math.floor(rnd() * 5);for (let i = 0; i < n; i++) noise(t + rnd() * len, .0025).connect(hp);
       }
     };
@@ -500,7 +506,7 @@
     }
     function tick() {
       if (!ctx || ctx.state !== 'running') return;
-      const now = ctx.currentTime;
+      const now = ctx.currentTime;kit.sweep(now);
       for (const L of Object.values(lanes)) {
         if (!L.active) continue;
         if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);continue;}
@@ -519,7 +525,7 @@
     if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);});
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
     return {attach, play, setVolume, position, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
-      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats};
+      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats, get notesPending() {return kit ? kit.pending : 0;}};
   }
 
   // Renders a track without the game (tests / previews): every bar is scheduled up front on an offline context.
