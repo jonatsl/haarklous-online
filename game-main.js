@@ -188,7 +188,8 @@
   function applyNearFog() {scene.fog.density = nearFog * Math.min(1, 450 / camera.far);}
   let weatherWind = {x: 0, z: 0};
   // Real light and snow on the ground (issues #190, #191, game-light.js): the sun, sky light, haze, exposure and reflections
-  // follow the time in Oslo when the pause menu's "Real light" is on (off: the fixed day as before); the snow lying grows and
+  // follow the time in Oslo with "Real conditions" (issue #262 took over the old "Real light" box; My choice sets a fixed
+  // hour or the fixed day as before through game-seasons.js); the snow lying grows and
   // melts with the weather. The city's lights at night (night-lights.js) are drawn as points; lamp pools and your headlights by
   // the world's own materials (patched at the end of the set-up).
   const nightLights = window.NightLights ? window.NightLights.create({T, world, renderer}) : null;

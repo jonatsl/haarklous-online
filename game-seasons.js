@@ -214,7 +214,8 @@
             vec3 c = mix(vec3(.18, 1.0, .42), vec3(.55, .28, .95), smoothstep(.08, .32, h));
             col += c * a;
           }
-          col *= uK * smoothstep(.0, .05, el) * .55;
+          // soft ends where the band mesh stops (±1.45 rad), so no curtain is cut off by its edge
+          col *= uK * smoothstep(.0, .05, el) * smoothstep(1.44, 1.0, abs(az)) * .55;
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
