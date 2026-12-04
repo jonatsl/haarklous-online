@@ -89,10 +89,12 @@
     return out.concat(fr);
   }
   // The selfie camera: at arm's length in front of the face, raised or lowered with the look (pitch), looking back at the head.
-  // the right arm in a selfie: shoulder (x forward raise, y, z) and elbow x (game-main sets it on your figure)
-  const SELFIE_ARM = {sh: [1.2, 0, .9], el: .3};
+  // The selfie's pose and camera (game-main uses them): the right arm (shoulder x forward raise, y, z out to the side; elbow x)
+  // reaches forward, out and down so it leaves the picture at a bottom corner; the camera is `lift` (radians) above the eyes
+  // and looks `aim` metres (÷ zoom) below the eyes, so the head is in the upper middle and the face is clear.
+  const SELFIE = {sh: [.9, 0, .5], el: .2, lift: .25, aim: .1};
   function selfieCam(head, yaw, pitch, d = SELFIE_D) {
-    const p = Math.max(-.9, Math.min(.7, -pitch * .8 + .12)), c = Math.cos(p);
+    const p = Math.max(-.9, Math.min(.7, -pitch * .8 + SELFIE.lift)), c = Math.cos(p);
     return {x: head.x - Math.sin(yaw) * d * c + Math.cos(yaw) * .1, y: head.y + Math.sin(p) * d, z: head.z - Math.cos(yaw) * d * c - Math.sin(yaw) * .1};
   }
 
@@ -586,12 +588,12 @@
     return {
       show, close, input, shoot, chat, friendMsg, news, userChanged, render,
       get isOpen() {return ui.open;}, get app() {return ui.app;}, get view() {return ui.view;},
-      get camOn() {return ui.open && ui.app === 'camera';}, get selfie() {return ui.open && ui.app === 'camera' && camS.selfie;}, get zoom() {return camS.zoom;},
+      get camOn() {return ui.open && ui.app === 'camera';}, get selfie() {return ui.open && ui.app === 'camera' && camS.selfie;}, get zoom() {return camS.zoom;}, set zoom(v) {camS.zoom = Math.max(ZOOM[0], Math.min(camS.selfie ? 2 : ZOOM[1], Number(v) || 1));renderCam();},
       get liveFilter() {return ui.open && ui.app === 'camera' ? FILTERS[camS.filter].css : '';},
       set filter(i) {camS.filter = ((i % FILTERS.length) + FILTERS.length) % FILTERS.length;renderCam();}, set selfieOn(v) {camS.selfie = !!v;renderCam();},
       stats: () => ({urls: data.urls.length, roll: data.roll ? data.roll.length : 0, html: screen.innerHTML.length, open: ui.open}),
       debug: {ui, data, roll, share: () => share, startShare, choosePicture, send, go}
     };
   }
-  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, timeLeft, threads, selfieCam, SELFIE_ARM, create};
+  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, timeLeft, threads, selfieCam, SELFIE, create};
 });
