@@ -3234,6 +3234,7 @@
   if (nightLights && lib.freeAfterUpload) for (const f of nightLights.fields) lib.freeAfterUpload(f);
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
   Object.assign(window.haarklousGame, {renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
+  Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();
