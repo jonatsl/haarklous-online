@@ -136,6 +136,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - Ruled out: a second sound context (all sound shares one), wrong numbers (no NaN seen), sounds piling up (20-240 live, they fall back), a volume stuck at 0, the context suspended in normal play.
 - **Numbers** (headless Chrome, muted, on the owner's busy PC; several short runs of 60-90 s):
   - City walk + car + a place + pause: music holes 1 (2.68 s) -> 0; late notes 4 -> 0; clock behind 3.95 s -> 1.32 s.
+  - The same walk without the tap (final code): sound clock behind at the end 7.7 s -> 0.11 s; on `main` it fell behind from the walk-in place on (3.4 s there), now 0.08 s there.
   - Going west: hole 3.69 s -> 0 (with a 4.35 s stand-still in the run).
   - Device changes: 4 stop-and-starts -> 0.
   - Engines and filters for 30 s: clock behind 3.4-4.4 s -> 0-1.5 s (noisy: it changes with what else the PC does).
