@@ -13,9 +13,9 @@
  *   tries(w, h, side) -> the sizes and qualities to try when a picture must be made small · keepNewest(list, max) -> ids to drop
  *   shareRules({user, online, lobby, picture}) -> {feed, week, album: {ok, why}} · timeLeft(ms) -> '2 d 4 h'
  *   threads(state, unread, lobby) -> the Messages list · selfieCam(head, yaw, pitch, d) -> {x, y, z} (the selfie camera)
- * GamePhone.create({T, lib, root, account, friends, keyboard (GameFriends: OSK, osk), notice, sound, hooks}) -> phone:
+ * GamePhone.create({root, account, friends, keyboard (GameFriends: OSK, osk), notice, sound, hooks}) -> phone:
  *   show(app = 'home'), close(), isOpen, app, input(input, dt) -> 'shoot' | null, shoot(canvas, place), camOn, selfie, zoom,
- *   liveFilter (CSS filter for the game canvas), model (the phone in the hand, for the overlay scene), inHand,
+ *   liveFilter (CSS filter for the game canvas),
  *   chat(m, mine, old), friendMsg(m), news(from), userChanged(), stats()
  *   hooks: {openMap(), app(id, back) (Jobs, Taxi, Rides, Licences lists), lobby() -> {code, online}, sendChat(text) -> bool,
  *     cameraPhotos() -> [{id, data | src, place}], unlock(), lock(), prize(kr, week), canCamera() -> '' | why, padNow() -> bool}
@@ -89,6 +89,8 @@
     return out.concat(fr);
   }
   // The selfie camera: at arm's length in front of the face, raised or lowered with the look (pitch), looking back at the head.
+  // the right arm in a selfie: shoulder (x forward raise, y, z) and elbow x (game-main sets it on your figure)
+  const SELFIE_ARM = {sh: [1.2, 0, .9], el: .3};
   function selfieCam(head, yaw, pitch, d = SELFIE_D) {
     const p = Math.max(-.9, Math.min(.7, -pitch * .8 + .12)), c = Math.cos(p);
     return {x: head.x - Math.sin(yaw) * d * c + Math.cos(yaw) * .1, y: head.y + Math.sin(p) * d, z: head.z - Math.cos(yaw) * d * c - Math.sin(yaw) * .1};
@@ -130,6 +132,7 @@
 #hphone .hp-chat div.me{align-self:flex-end;background:#2f7dff}#hphone .hp-chat div small{display:block;opacity:.7;font-size:11px}
 #hphone .hp-dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#5be37d;margin-right:4px}
 #hphone .hp-count{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:#e5484d;font-size:12px;font-weight:700}
+.hp-camera #wallet,.hp-camera #basket,.hp-camera #jobHud,.hp-camera #questHud,.hp-camera #speedo,.hp-camera #prompt{visibility:hidden}
 #hpCam{position:absolute;inset:0;pointer-events:none;z-index:5;color:#fff;text-shadow:0 1px 3px #000}
 #hpCam .hc-frame{position:absolute;inset:7% 9%;border:1px solid #ffffff40;border-radius:10px}
 #hpCam .hc-frame::before,#hpCam .hc-frame::after{content:'';position:absolute;inset:33.3% 0;border-top:1px solid #ffffff26;border-bottom:1px solid #ffffff26}
@@ -143,7 +146,7 @@
 #phone{right:28px;width:340px;box-sizing:border-box;height:min(660px,calc(100% - 70px));max-height:none;border:9px solid #20252c;border-radius:40px;box-shadow:0 0 0 2px #3a414b,0 14px 40px #000a;pointer-events:auto;padding:14px 14px 16px}
 #phone > div{cursor:pointer}`;
 
-  function create({T, lib, root, account, friends = null, keyboard = null, notice = () => {}, sound = () => {}, hooks = {}}) {
+  function create({root, account, friends = null, keyboard = null, notice = () => {}, sound = () => {}, hooks = {}}) {
     const H = Object.assign({openMap() {}, app() {}, lobby: () => ({code: null, online: false}), sendChat: () => false, cameraPhotos: () => [], unlock() {}, lock() {}, prize() {}, canCamera: () => '', padNow: () => false}, hooks);
     const style = document.createElement('style');style.textContent = CSS;document.head.append(style);
     const el = document.createElement('div');el.id = 'hphone';el.hidden = true;
@@ -162,15 +165,6 @@
     const api = (path, opt = {}) => fetch('/api' + path, {credentials: 'same-origin', ...opt}).then(async r => {let b = null;try {b = await r.json();} catch {}return {status: r.status, ok: r.ok, body: b || {}};});
     const jsonPost = (path, body) => api(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
     const say = m => {ui.msg = m;render();};
-
-    // ---------- the phone in the hand (first person) ----------
-    const model = new T.Group();
-    {
-      const body = new T.Mesh(new T.BoxGeometry(.07, .145, .009), new T.MeshStandardMaterial({color: 0x15181c, roughness: .35, metalness: .5}));
-      const glass = new T.Mesh(new T.PlaneGeometry(.062, .132), new T.MeshBasicMaterial({color: 0x3b5fa8}));glass.position.z = .0049;model.userData.glass = glass;
-      const hand = new T.Mesh(new T.BoxGeometry(.085, .07, .05), lib && lib.glove ? lib.glove() : new T.MeshStandardMaterial({color: 0x222222}));hand.position.set(.006, -.06, -.018);hand.rotation.z = -.15;
-      model.add(body, glass, hand);model.visible = false;
-    }
 
     // ---------- the phone's pictures (IndexedDB) ----------
     let dbP = null;
@@ -228,7 +222,7 @@
       }).catch(() => notice('The picture could not be saved on the phone.', 4));
     }
     function renderCam() {
-      cam.hidden = !(ui.open && ui.app === 'camera');if (cam.hidden) return;
+      cam.hidden = !(ui.open && ui.app === 'camera');if (root) root.classList.toggle('hp-camera', !cam.hidden);if (cam.hidden) return;
       cam.querySelector('.hc-top').textContent = `📱 ${camS.selfie ? 'Selfie' : 'Camera'} · ${FILTERS[camS.filter].name} · ${camS.zoom.toFixed(1)}×`;
       cam.querySelector('.hc-filters').innerHTML = FILTERS.map((f, i) => `<span class="${i === camS.filter ? 'on' : ''}">${f.name}</span>`).join('');
       cam.querySelector('.hc-help').textContent = 'R2 / ✕ take a picture · △ selfie · D-pad ←→ filter · D-pad ↑↓ zoom · □ your pictures · ○ back';
@@ -558,7 +552,7 @@
       go(app);
     }
     // The job lists take over the screen (game-jobs.js `phone`): this one hides but stays "away".
-    function hide() {ui.open = false;el.hidden = true;cam.hidden = true;screen.innerHTML = '';ui.sig = '';letGo();}
+    function hide() {ui.open = false;el.hidden = true;cam.hidden = true;if (root) root.classList.remove('hp-camera');screen.innerHTML = '';ui.sig = '';letGo();}
     function close() {
       const wasCam = ui.app === 'camera';hide();camS.selfie = false;camS.zoom = 1;share = null;ui.osk = null;ui.app = 'home';data.feed = {posts: [], more: false, loaded: false};data.album = null;data.dms = {};
       if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();
@@ -590,15 +584,14 @@
     function userChanged() {data.feed = {posts: [], more: false, loaded: false};data.week = null;data.album = null;data.dms = {};data.unread = {};data.fresh = 0;share = null;if (ui.open) render();if (ready()) setTimeout(() => {if (ready()) api('/week').then(r => {if (r.ok && Number(r.body.prize) > 0) claim();}).catch(() => {});}, 4000);}
 
     return {
-      show, close, input, shoot, chat, friendMsg, news, userChanged, model, render,
+      show, close, input, shoot, chat, friendMsg, news, userChanged, render,
       get isOpen() {return ui.open;}, get app() {return ui.app;}, get view() {return ui.view;},
       get camOn() {return ui.open && ui.app === 'camera';}, get selfie() {return ui.open && ui.app === 'camera' && camS.selfie;}, get zoom() {return camS.zoom;},
       get liveFilter() {return ui.open && ui.app === 'camera' ? FILTERS[camS.filter].css : '';},
-      get inHand() {return ui.open && ui.app !== 'camera';},
       set filter(i) {camS.filter = ((i % FILTERS.length) + FILTERS.length) % FILTERS.length;renderCam();}, set selfieOn(v) {camS.selfie = !!v;renderCam();},
       stats: () => ({urls: data.urls.length, roll: data.roll ? data.roll.length : 0, html: screen.innerHTML.length, open: ui.open}),
       debug: {ui, data, roll, share: () => share, startShare, choosePicture, send, go}
     };
   }
-  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, timeLeft, threads, selfieCam, create};
+  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, timeLeft, threads, selfieCam, SELFIE_ARM, create};
 });

@@ -1019,7 +1019,7 @@
     }
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
     g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});
-    if (selfie && ownAv.joints) {const R = ownAv.joints.R;R.sh.rotation.set(1.85, 0, -.25);R.el.rotation.set(.15, 0, 0);}
+    if (selfie && ownAv.joints) {const R = ownAv.joints.R, A = window.GamePhone.SELFIE_ARM;R.sh.rotation.set(A.sh[0], A.sh[1], A.sh[2]);R.el.rotation.set(A.el, 0, 0);}
     ownAv.update(dt, camera, false);
   }
   function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
@@ -2688,7 +2688,7 @@
     toAccount: () => {$('acctStatus').scrollIntoView({block: 'center'});if (!$('acctForm').hidden) $('acctEmail').focus();}, onPost: () => phone && phone.news(), onOther: m => phone && phone.friendMsg(m)});
   // The phone (issue #247, game-phone.js): Map, Messages, Camera, Pictures, Photos (the feed of issue #184, cloud/src/feed-rules.js),
   // the lobby Album and the Photo of the week (cloud/src/phone-rules.js), and the job apps (the lists above).
-  phone = window.GamePhone.create({T, lib, root: $('game'), account, friends, keyboard: window.GameFriends, notice,
+  phone = window.GamePhone.create({root: $('game'), account, friends, keyboard: window.GameFriends, notice,
     sound: n => n === 'shutter' ? audio.sfx('shutter') : n === 'post' ? audio.sfx('quest', {gain: .5}) : n === 'message' ? audio.sfx('ding', {gain: .35}) : audio.sfx('click', {gain: .4}),
     hooks: {
       openMap: () => {if (!map.open) map.toggle(player);}, app: phoneApp,
@@ -2697,7 +2697,6 @@
       padNow: () => !!(window.GameKeyNames && window.GameKeyNames.device === 'pad'),
       unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused && !map.open) lockPointer();},
       prize: (kr, week, votes) => {earn(kr, `Photo of the week ${week.replace(/^\d+-W0?/, '')}: your picture won (${votes} vote${votes === 1 ? '' : 's'})`);markBadge('photo-week');}}});
-  overlayScene.add(phone.model);phone.model.position.set(.13, -.16, -.34);phone.model.rotation.set(.32, -.32, .06);
   $('feedOpen').onclick = () => {setPaused(false);if (phoneAllowed()) openPhone('photos');};
   // Face pictures (issue #246): your own (saved with the account, chosen in My look → Face picture) and the other players'.
   if (window.GameFace) {
@@ -3041,7 +3040,7 @@
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
-      else {const showWatch = watch.update(dt), showPhoto = photo.active && !photo.gallery && photo.raised < .5, showPhone = !!(phone && phone.inHand && player.mode === 'foot');photo.model.visible = showPhoto;if (phone) phone.model.visible = showPhone;if (showPhoto || showWatch || showPhone || paintball?.marker.visible || prophunt?.marker?.visible || arsenal?.viewVisible || oddJobs?.viewVisible) {renderer.clearDepth();renderer.render(overlayScene, overlayCamera);}}
+      else {const showWatch = watch.update(dt), showPhoto = photo.active && !photo.gallery && photo.raised < .5;photo.model.visible = showPhoto;if (showPhoto || showWatch || paintball?.marker.visible || prophunt?.marker?.visible || arsenal?.viewVisible || oddJobs?.viewVisible) {renderer.clearDepth();renderer.render(overlayScene, overlayCamera);}}
     }
     renderer.autoClear = true;
     if (wardrobe && !forPhoto) wardrobe.render(renderer);// the preview of your figure in a clothes shop or the wardrobe (issue #197)
