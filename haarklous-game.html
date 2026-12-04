@@ -1591,7 +1591,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', harbour: 'The fjord (sauna raft, boat taxi, ferry B1, kayak, rowing, sailing)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', home: 'Furniture in your flat, the garage', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines', museum: 'Museums, statues, the window table',
-    glide: 'Paragliding (Grefsenkollen to Storo)', caches: 'Geocaching',
+    glide: 'Paragliding (Grefsenkollen to Storo)', caches: 'Geocaching', taxi: 'A taxi you call (phone: Taxi)',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
@@ -1635,6 +1635,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['home', 'Placing furniture: cancel'],
       ['museum', 'Let go of the statue pose · stand up from the window table'],
       ['glide', 'Ready or running: stop and pack up the wing'],
+      ['taxi', 'In the back seat: stop and get out, like □'],
       ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
       ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
@@ -1660,6 +1661,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['museum', 'Holding a statue pose: let go · at the window table: order dinner'],
       ['caches', 'At a geocache: open the box and read the log'],
       ['glide', 'At the windsock by the Grefsenkollen viewpoint: lay out the wing'],
+      ['taxi', 'At your called taxi: get in (the back seat) · in the back seat: stop and get out – you pay for the distance driven'],
       ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
       ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
@@ -1714,6 +1716,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['paintball', 'Admin: paint / reball · hold: leave'],
       ['prophunt', 'Hider: taunt · hold: leave'],
       ['phone', 'Camera: selfie on / off · on-screen keyboard: done'],
+      ['taxi', 'In the back seat: skip the ride (the screen goes dark, you arrive and pay the whole fare)'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
       ['harbour', 'Rowing: the left oar (with R1: a stroke)'],
@@ -1809,6 +1812,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['harbour', 'Boats: first / third person'],
       ['glide', 'First person or behind the wing'],
+      ['taxi', 'In the back seat: the view from behind the taxi, or the back seat'],
       ['water', 'Swimming, the slide, fishing: chase camera ↔ first person'],
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
@@ -1885,6 +1889,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['harbour', 'Look round (in the sauna, the boat taxi, the ferry, a boat) · rowing: ↓ the right oar'],
       ['museum', 'Statue pose: turn the camera round you · at the window table: look round'],
       ['glide', 'Look round'],
+      ['taxi', 'In the back seat: look round'],
       ['street', 'Graffiti: move the can (the mouse too)'],
       ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
@@ -1958,7 +1963,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Photo of the week', 'Enter up to 3 of your pictures a week, vote once a week (not for your own; you can move your vote) · the winner is shown at the top of Photos all next week and gets a badge and 500 kr · weeks run Monday to Sunday, Oslo time · ⚑ reports a picture that is not OK'],
       ['Album', 'The shared album of the lobby you are in: everyone in it can add pictures and see them (30 days)'],
       ['Messages', 'The lobby chat, and messages with your friends (with an account) · [[✎ Write opens the on-screen keyboard (✕ type, □ delete, △ done)|click the line and type, Enter sends]]'],
-      ['Jobs, Taxi, Rides, Licences', 'The lists the phone always had: jobs, taxi on / off and the taxi rank, the nearest e-scooter and city bike dock, your licences (and the drone test)']]},
+      ['Jobs, Taxi, Rides, Licences', 'The lists the phone always had: jobs, call a taxi, taxi driving on / off and the taxi rank, the nearest e-scooter and city bike dock, your licences (and the drone test)'],
+      ['Call a taxi', 'Taxi app → Call a taxi → your waypoint or a place (home, Oslo S, Karl Johan, Aker Brygge, Majorstuen, Grefsenkollen, Sognsvann, Fornebu, Bygdøy …) · it says the price first (65 kr + 20 kr a km, paid at the end) · a taxi comes along the streets to the street near you (🚕 on the map) and waits 3 min · □ at the car: get in · the back seat: right stick looks round · □ / ○ stop and get out (pay for the distance) · △ skip the ride (pay the whole fare) · R3 view from behind · cancel it in the app before it picks you up (free)']]},
     {id: 'camera', title: 'Camera, binoculars and the FPV drone', items: [
       ['Camera', 'Tap △ to take it out (△ or ○ puts it away) · L2 raises it to your eyes · R2 takes a photo · □ / G: gallery (←/→ browse, ✕ / Delete twice deletes a photo, ○ closes) · zoom with [[D-pad ↑↓|↑↓, the mouse wheel or + −]] while it is raised · the right stick only looks, and you can walk'],
       ['Binoculars', 'Hold △, choose the binoculars, let go · L2 raises them · zoom 4–12× as with the camera'],
@@ -1969,7 +1975,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Drifting (cars)', 'Hold ✕ (handbrake) while you steer: the back slides out · throttle + steering into the turn hold the slide · let off or steer the other way to end it · strong cars slide in a hard turn at full throttle, and rain and snow make every car slide easier · a long drift pays a few kroner (🌀 on the speedometer)'],
       ['Police car', 'Police cars stand outside the police station and around the city: drive them with class B · L3 / H blue lights on → blue lights and siren → off (other players see and hear them)'],
       ['Passenger', 'Online: □ next to a vehicle someone is driving rides along (motorcycle, cars, helicopter, plane) · look around with the right stick · R3 first / third person · □ get out when stopped'],
-      ['Taxi', 'On the phone (D-pad → / P) in a car as the driver: turn on taxi – see Jobs'],
+      ['Taxi', 'Drive a taxi: on the phone (D-pad → / P) in a car as the driver, turn on taxi – see Jobs · ride in one: Call a taxi in the Taxi app – see The phone'],
       ['Street races', 'Three courses on real streets (🏁 on the map): Torshov-runden, Løkka-runden and the Grefsenkollen hill climb · drive any car, motorcycle or bicycle to the start arch, stop, △ starts a 3-2-1 · drive through every gate in order (the bright one, also your waypoint; any streets between) · hold △ to give up · medals and kroner by time · your best run drives beside you as a see-through ghost · the start arch shows the best time in your lobby'],
       ['Car meet and tuning', 'Grefsenkollen car park (🔧 on the map): drive a car, van or motorcycle into the tuning tent, stop, △ · choose paint, rims, underglow, a spoiler and lowering – you see each one on the car before you pay · it becomes your car: everybody in your lobby sees it as it is · park it in a free bay by the cones for a score (and a few kroner once a day)'],
       ['Garage', 'The row of garages off Trondheimsveien, 300 m east of Haarklous plass (🚘 on the map): drive a car, van, motorcycle or bicycle up to it and △ · buy a box (1 200 kr, once; up to four) · keep the vehicle in your box (it drives in by itself) · paint and tune it there (the tuning menu) · on foot, □ at your door takes it out again: you sit in it, nose to the lane · your doors roll up when you come near'],
@@ -46597,6 +46603,836 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
   }
   return {create};
 });
+</script><script>/* Call a taxi on the phone (issue #301, idea 46 "a phone: map, messages, camera, taxi call"): the pure part, Node-tested in
+ * tests/taxi-call.test.cjs. The game side is game-taxi-call.js.
+ * Roads: every car street the map has (the old square's D.roads, the district patches' roads and the roads of every west /
+ *   north / east / fjord tile, read straight from the tiles' packed road streams by tileRoads, so no tile is decoded whole).
+ *   No tunnels: the map tools leave tunnel ways out, so a taxi always drives on the ground. No one-way data (as traffic.js).
+ * TaxiCall.builder() -> {add(ways), finish()} -> the graph G (typed arrays): nodes x / s, edges a / b / kind / len (CSR adjacency
+ *   off / adj), comp (the connected piece of each node; G.main = the biggest), a 50 m grid of edges for nearest().
+ *   Ways share points where OSM ways share nodes (merged within 0.6 m); a dead end within 8 m of another street is joined to it
+ *   (the seams between the map's data sets).
+ * nearest(G, x, s, {small}) -> the nearest street point {e, t, x, s, d} on the main piece (small: no motorway or trunk, for a
+ *   pick-up or a drop-off: nobody stands on the E6).
+ * route(G, A, B) -> {pts (x, s pairs), kind (per piece), cum (metres), L, time (s)} along the streets from A to B (A*, the time
+ *   at each street kind's speed); spawnFor(G, P, {min, max}) -> a street point some hundred metres from P by the streets and the
+ *   route from it to P (where the called taxi appears).
+ * Drive(route): the taxi along a route: speed by street kind, slow in bends and at the end, keeps a gap to what is ahead
+ *   (step(dt, gap)), pose(d) (x, s, heading, keeping right), eta().
+ * fare(m): start fee + per km (the taxi driver job's prices, game-jobs.js taxiFare: 65 kr + 20 kr a km of street).
+ * Call: the state machine finding -> coming -> waiting -> riding -> arrived -> leaving -> gone (or failed / cancelled).
+ * PLACES + resolve(sources): the well-known places on the list, found by name in data the game already has.
+ */
+(function (root, factory) {
+  const api = factory();api.factory = factory;// (game-taxi-call.js runs the same code in a Web Worker)
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.TaxiCall = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  // ---------- Street kinds a taxi drives on, and how fast (km/h) ----------
+  // (the last, 'tunnel', is made here: a main street the map tools cut where it goes into a tunnel, joined again below ground)
+  const KINDS = ['motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'residential', 'unclassified', 'living_street', 'tunnel'];
+  const KMH = {motorway: 80, motorway_link: 50, trunk: 70, trunk_link: 45, primary: 50, primary_link: 40, secondary: 50, secondary_link: 40, tertiary: 40, tertiary_link: 35, residential: 30, unclassified: 30, living_street: 15, tunnel: 50};
+  const WIDTH = {motorway: 12, motorway_link: 7, trunk: 12, trunk_link: 7, primary: 11, primary_link: 7, secondary: 9, secondary_link: 6, tertiary: 8, tertiary_link: 6, residential: 6.5, unclassified: 6, living_street: 5, tunnel: 8};
+  const KIND = Object.fromEntries(KINDS.slice(0, -1).map((k, i) => [k, i])), TUN = KINDS.length - 1;
+  const SPEED = KINDS.map(k => KMH[k] / 3.6), VMAX = Math.max(...SPEED);
+  const BIG = KINDS.map(k => /^(motorway|trunk)/.test(k));
+  // Keep right: the middle of the right half, leaving room for parked cars (traffic.js laneOffset).
+  const laneOffset = w => Math.max(1.15, Math.min(w / 4, w / 2 - 3.05));
+  const OFF = KINDS.map(k => laneOffset(WIDTH[k]));
+  // ---------- The fare ----------
+  const FARE = {start: 65, perKm: 20};
+  const fare = m => Math.round(FARE.start + FARE.perKm * Math.max(0, m) / 1000);
+  // A guess before the route is known: streets are about 1.35 x the straight line.
+  const guess = m => fare(m * 1.35);
+
+  // ---------- The packed roads of a west-format tile (west-tiles.js: road = kind, name + 1, n, line), car streets only ----------
+  const bytes = b64 => {
+    if (typeof atob === 'function') {const bin = atob(b64), out = new Uint8Array(bin.length);for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);return out;}
+    return new Uint8Array(Buffer.from(b64, 'base64'));
+  };
+  function tileRoads(W, tile) {
+    const out = [];if (!tile.r) return out;
+    const b = bytes(tile.r), Q = W.q || .2, ox = tile.x0 - (W.pad ?? 100), os = tile.s0 - (W.pad ?? 100);let i = 0;
+    const u = () => {let v = 0, m = 1, c;do {c = b[i++];v += (c & 127) * m;m *= 128;} while (c & 128);return v;};
+    const z = () => {const v = u();return v % 2 ? -(v + 1) / 2 : v / 2;};
+    const r2 = v => Math.round(v * 100) / 100;
+    while (i < b.length) {
+      const k = W.roadKinds[u()];u();const n = u();const car = KIND[k] !== undefined;
+      let x = u(), s = u();const p = car ? new Array(n * 2) : null;if (car) {p[0] = r2(ox + x * Q);p[1] = r2(os + s * Q);}
+      for (let c = 1; c < n; c++) {x += z();s += z();if (car) {p[c * 2] = r2(ox + x * Q);p[c * 2 + 1] = r2(os + s * Q);}}
+      if (car) out.push({k, p});
+    }
+    return out;
+  }
+
+  // ---------- The street graph ----------
+  const SNAP = .6, JOIN = 8, GAP = 45, TUNNEL = 450, RAMP = 250, CELL = 50;
+  function builder() {
+    const xs = [], ss = [], ea = [], eb = [], ek = [], seen = new Map(), cells = new Map();
+    const ck = (i, j) => (i + 60000) * 120000 + (j + 60000);
+    function vertex(x, s) {
+      const i = Math.round(x / SNAP), j = Math.round(s / SNAP);
+      for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) {const l = cells.get(ck(i + a, j + c));if (l !== undefined) for (const n of Array.isArray(l) ? l : [l]) if (Math.abs(xs[n] - x) <= SNAP && Math.abs(ss[n] - s) <= SNAP) return n;}
+      const n = xs.length;xs.push(x);ss.push(s);const key = ck(i, j), l = cells.get(key);
+      if (l === undefined) cells.set(key, n);else if (Array.isArray(l)) l.push(n);else cells.set(key, [l, n]);
+      return n;
+    }
+    function edge(a, b, k) {
+      if (a === b) return;const lo = Math.min(a, b), hi = Math.max(a, b), key = lo * 4194304 + hi, was = seen.get(key);
+      if (was !== undefined) {if (SPEED[k] > SPEED[ek[was]]) ek[was] = k;return;}
+      seen.set(key, ea.length);ea.push(a);eb.push(b);ek.push(k);
+    }
+    let ways = 0;
+    return {
+      add(list) {
+        for (const w of list || []) {
+          const k = KIND[w.k];if (k === undefined || !w.p || w.p.length < 4) continue;ways++;
+          let prev = vertex(w.p[0], w.p[1]);
+          for (let i = 2; i + 1 < w.p.length; i += 2) {const n = vertex(w.p[i], w.p[i + 1]);edge(prev, n, k);prev = n;}
+        }
+      },
+      get size() {return {ways, nodes: xs.length, edges: ea.length};},
+      finish() {
+        const N = xs.length;
+        // dead ends near another street: the seams between data sets (a coarse grid of nodes)
+        const deg = new Uint16Array(N);for (let e = 0; e < ea.length; e++) {deg[ea[e]]++;deg[eb[e]]++;}
+        const kindOf = new Uint8Array(N).fill(255);for (let e = 0; e < ea.length; e++) {for (const n of [ea[e], eb[e]]) if (kindOf[n] === 255 || SPEED[ek[e]] > SPEED[kindOf[n]]) kindOf[n] = ek[e];}
+        const G10 = new Map(), c10 = (x, s) => ck(Math.floor(x / JOIN), Math.floor(s / JOIN));
+        for (let n = 0; n < N; n++) {if (!deg[n]) continue;const key = c10(xs[n], ss[n]);let l = G10.get(key);if (!l) G10.set(key, l = []);l.push(n);}
+        // neighbours of each node (to skip a dead end's own street when joining)
+        const adj0 = Array.from({length: N}, () => null);
+        for (let e = 0; e < ea.length; e++) {(adj0[ea[e]] || (adj0[ea[e]] = [])).push(eb[e]);(adj0[eb[e]] || (adj0[eb[e]] = [])).push(ea[e]);}
+        const near2 = (n, m) => {if (n === m) return true;for (const a of adj0[n] || []) {if (a === m) return true;for (const b of adj0[a] || []) if (b === m) return true;}return false;};
+        const joins = [];
+        for (let n = 0; n < N; n++) {
+          if (deg[n] !== 1) continue;
+          const i = Math.floor(xs[n] / JOIN), j = Math.floor(ss[n] / JOIN);let best = -1, bd = JOIN;
+          for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const m of G10.get(ck(i + a, j + c)) || []) {
+            if (near2(n, m)) continue;if (BIG[kindOf[m]] && !BIG[kindOf[n]]) continue;
+            const d = Math.hypot(xs[m] - xs[n], ss[m] - ss[n]);if (d < bd) {bd = d;best = m;}
+          }
+          if (best >= 0) {joins.push([n, best, BIG[kindOf[n]] ? kindOf[best] : kindOf[n]]);deg[n] = 99;}
+        }
+        // A street cut by a short tunnel or underpass (the map leaves tunnels out): two dead ends up to GAP m apart that point
+        // at each other are joined straight across.
+        const endDir = n => {const m = adj0[n][0], dx = xs[n] - xs[m], ds = ss[n] - ss[m], l = Math.hypot(dx, ds) || 1;return [dx / l, ds / l];};
+        const G40 = new Map(), c40 = (x, s) => ck(Math.floor(x / GAP), Math.floor(s / GAP));
+        for (let n = 0; n < N; n++) if (deg[n] === 1) {const key = c40(xs[n], ss[n]);let l = G40.get(key);if (!l) G40.set(key, l = []);l.push(n);}
+        for (const [, l] of G40) for (const n of l) {
+          if (deg[n] !== 1) continue;const i = Math.floor(xs[n] / GAP), j = Math.floor(ss[n] / GAP), u = endDir(n);let best = -1, bd = GAP;
+          for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const m of G40.get(ck(i + a, j + c)) || []) {
+            if (m === n || deg[m] !== 1 || BIG[kindOf[m]] !== BIG[kindOf[n]]) continue;
+            const dx = xs[m] - xs[n], ds = ss[m] - ss[n], d = Math.hypot(dx, ds);if (d >= bd || d < .1) continue;
+            const w = endDir(m);if ((u[0] * dx + u[1] * ds) / d < .85 || -(w[0] * dx + w[1] * ds) / d < .85) continue;
+            best = m;bd = d;
+          }
+          if (best >= 0) {joins.push([n, best, SPEED[kindOf[n]] < SPEED[kindOf[best]] ? kindOf[n] : kindOf[best]]);deg[n] = deg[best] = 99;}
+        }
+        // A main street (tertiary or bigger) cut by a longer tunnel: two dead ends up to TUNNEL m apart that point straight at each
+        // other become a tunnel piece (kind TUN): the taxi drives it under the ground (the game shows the dark of a tunnel).
+        let tunnels = 0;
+        const ends = [];for (let n = 0; n < N; n++) if (deg[n] === 1 && kindOf[n] <= KIND.tertiary_link) ends.push(n);
+        const GT = new Map(), ct = (x, s) => ck(Math.floor(x / TUNNEL), Math.floor(s / TUNNEL));
+        for (const n of ends) {const key = ct(xs[n], ss[n]);let l = GT.get(key);if (!l) GT.set(key, l = []);l.push(n);}
+        for (const n of ends) {
+          if (deg[n] !== 1) continue;const i = Math.floor(xs[n] / TUNNEL), j = Math.floor(ss[n] / TUNNEL), u = endDir(n);let best = -1, bd = TUNNEL;
+          for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const m of GT.get(ck(i + a, j + c)) || []) {
+            if (m === n || deg[m] !== 1 || (BIG[kindOf[m]] !== BIG[kindOf[n]] && !/_link$/.test(KINDS[kindOf[m]] + KINDS[kindOf[n]]))) continue;
+            const dx = xs[m] - xs[n], ds = ss[m] - ss[n], d = Math.hypot(dx, ds);if (d >= bd || d < GAP * .5) continue;
+            const w = endDir(m);if ((u[0] * dx + u[1] * ds) / d < .92 || -(w[0] * dx + w[1] * ds) / d < .92) continue;
+            best = m;bd = d;
+          }
+          if (best >= 0) {joins.push([n, best, TUN]);deg[n] = deg[best] = 99;tunnels++;}
+        }
+        // A main street that goes into a tunnel and comes up in a crossing or a slip road: the dead end is joined to the nearest
+        // main street point straight ahead (within 13°) up to RAMP m away.
+        const mains = new Map(), cm = (x, s) => ck(Math.floor(x / RAMP), Math.floor(s / RAMP));
+        for (let n = 0; n < N; n++) if (deg[n] && kindOf[n] <= KIND.tertiary_link) {const key = cm(xs[n], ss[n]);let l = mains.get(key);if (!l) mains.set(key, l = []);l.push(n);}
+        for (const n of ends) {
+          if (deg[n] !== 1) continue;const i = Math.floor(xs[n] / RAMP), j = Math.floor(ss[n] / RAMP), u = endDir(n);let best = -1, bd = RAMP;
+          for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const m of mains.get(ck(i + a, j + c)) || []) {
+            if (near2(n, m)) continue;const dx = xs[m] - xs[n], ds = ss[m] - ss[n], d = Math.hypot(dx, ds);if (d >= bd || d < GAP * .5) continue;
+            if ((u[0] * dx + u[1] * ds) / d < .975) continue;best = m;bd = d;
+          }
+          if (best >= 0) {joins.push([n, best, TUN]);deg[n] = 99;tunnels++;}
+        }
+        for (const [a, b, k] of joins) edge(a, b, k);
+        const E = ea.length, G = {N, E, x: new Float64Array(xs), s: new Float64Array(ss), a: new Int32Array(ea), b: new Int32Array(eb), kind: new Uint8Array(ek), len: new Float32Array(E), joins: joins.length, tunnels, ways};
+        for (let e = 0; e < E; e++) G.len[e] = Math.hypot(G.x[G.b[e]] - G.x[G.a[e]], G.s[G.b[e]] - G.s[G.a[e]]);
+        // CSR adjacency: adj holds edge ids
+        const off = new Int32Array(N + 1);for (let e = 0; e < E; e++) {off[G.a[e] + 1]++;off[G.b[e] + 1]++;}
+        for (let n = 0; n < N; n++) off[n + 1] += off[n];
+        const fill = off.slice(0, N), adj = new Int32Array(2 * E);for (let e = 0; e < E; e++) {adj[fill[G.a[e]]++] = e;adj[fill[G.b[e]]++] = e;}
+        G.off = off;G.adj = adj;
+        // connected pieces
+        const comp = new Int32Array(N).fill(-1), sizes = [];const stack = [];
+        for (let n = 0; n < N; n++) {
+          if (comp[n] >= 0 || off[n + 1] === off[n]) continue;const c = sizes.length;let size = 0;comp[n] = c;stack.push(n);
+          while (stack.length) {const m = stack.pop();size++;for (let q = off[m]; q < off[m + 1]; q++) {const e = adj[q], o = G.a[e] === m ? G.b[e] : G.a[e];if (comp[o] < 0) {comp[o] = c;stack.push(o);}}}
+          sizes.push(size);
+        }
+        G.comp = comp;G.sizes = sizes;G.main = sizes.indexOf(Math.max(...sizes));
+        // a grid of edges (50 m) for the nearest street point
+        const grid = new Map();
+        for (let e = 0; e < E; e++) {
+          const x0 = Math.min(G.x[G.a[e]], G.x[G.b[e]]), x1 = Math.max(G.x[G.a[e]], G.x[G.b[e]]), s0 = Math.min(G.s[G.a[e]], G.s[G.b[e]]), s1 = Math.max(G.s[G.a[e]], G.s[G.b[e]]);
+          for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(s0 / CELL); j <= Math.floor(s1 / CELL); j++) {const key = ck(i, j);const l = grid.get(key);if (l) l.push(e);else grid.set(key, [e]);}
+        }
+        G.grid = grid;G.ck = ck;
+        // let the build lists go
+        xs.length = ss.length = ea.length = eb.length = ek.length = 0;seen.clear();cells.clear();
+        return G;
+      }
+    };
+  }
+  function graph(lists) {const B = builder();for (const l of lists) B.add(l);return B.finish();}
+
+  // ---------- Nearest street point ----------
+  function project(G, e, x, s) {
+    const ax = G.x[G.a[e]], as = G.s[G.a[e]], dx = G.x[G.b[e]] - ax, ds = G.s[G.b[e]] - as, L2 = dx * dx + ds * ds || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (s - as) * ds) / L2)), px = ax + dx * t, ps = as + ds * t;
+    return {e, t, x: px, s: ps, d: Math.hypot(x - px, s - ps)};
+  }
+  function nearest(G, x, s, {small = false, maxR = 1500} = {}) {
+    const i0 = Math.floor(x / CELL), j0 = Math.floor(s / CELL);let best = null;
+    for (let r = 0; r * CELL <= maxR; r++) {
+      for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) {
+        if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== r) continue;
+        for (const e of G.grid.get(G.ck(i, j)) || []) {
+          if (G.comp[G.a[e]] !== G.main) continue;if (G.kind[e] === TUN || (small && BIG[G.kind[e]])) continue;
+          const p = project(G, e, x, s);if (!best || p.d < best.d) best = p;
+        }
+      }
+      if (best && best.d < (r - 1) * CELL) break;
+    }
+    return best;
+  }
+
+  // ---------- Route: A* by time ----------
+  function heap() {
+    const k = [], v = [];
+    return {
+      get size() {return k.length;},
+      push(key, val) {k.push(key);v.push(val);let i = k.length - 1;while (i) {const p = (i - 1) >> 1;if (k[p] <= k[i]) break;[k[p], k[i]] = [k[i], k[p]];[v[p], v[i]] = [v[i], v[p]];i = p;}},
+      pop() {
+        const top = v[0], lk = k.pop(), lv = v.pop();if (k.length) {k[0] = lk;v[0] = lv;let i = 0;for (;;) {const l = 2 * i + 1, r = l + 1;let m = i;if (l < k.length && k[l] < k[m]) m = l;if (r < k.length && k[r] < k[m]) m = r;if (m === i) break;[k[m], k[i]] = [k[i], k[m]];[v[m], v[i]] = [v[i], v[m]];i = m;}}
+        return top;
+      }
+    };
+  }
+  const other = (G, e, n) => G.a[e] === n ? G.b[e] : G.a[e];
+  const cost = (G, e) => G.len[e] / SPEED[G.kind[e]];
+  // A and B: street points from nearest(). Returns null when there is no way.
+  function route(G, A, B) {
+    if (!A || !B) return null;
+    const pts = [A.x, A.s], kind = [];
+    if (A.e === B.e) {pts.push(B.x, B.s);kind.push(G.kind[A.e]);return finishRoute(pts, kind);}
+    const N = G.N, gs = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+    const h = n => Math.hypot(G.x[n] - B.x, G.s[n] - B.s) / VMAX, H = heap();
+    const startT = A.t * G.len[A.e] / SPEED[G.kind[A.e]], endT = B.t * G.len[B.e] / SPEED[G.kind[B.e]];
+    const seed = (n, t) => {if (t < gs[n]) {gs[n] = t;prev[n] = -2;via[n] = A.e;H.push(t + h(n), n);}};
+    seed(G.a[A.e], startT);seed(G.b[A.e], G.len[A.e] / SPEED[G.kind[A.e]] - startT);
+    const goal = n => n === G.a[B.e] ? endT : n === G.b[B.e] ? G.len[B.e] / SPEED[G.kind[B.e]] - endT : Infinity;
+    let best = Infinity, bestN = -1;
+    while (H.size) {
+      const n = H.pop();if (done[n]) continue;done[n] = 1;
+      if (gs[n] + h(n) >= best) break;
+      const gl = goal(n);if (gl < Infinity && gs[n] + gl < best) {best = gs[n] + gl;bestN = n;}
+      for (let q = G.off[n]; q < G.off[n + 1]; q++) {const e = G.adj[q], m = other(G, e, n), t = gs[n] + cost(G, e);if (t < gs[m]) {gs[m] = t;prev[m] = n;via[m] = e;H.push(t + h(m), m);}}
+    }
+    if (bestN < 0) return null;
+    const chain = [];for (let n = bestN; n >= 0; n = prev[n]) {chain.push(n);if (prev[n] === -2) break;}
+    chain.reverse();
+    kind.push(G.kind[A.e]);
+    for (let i = 0; i < chain.length; i++) {const n = chain[i];pts.push(G.x[n], G.s[n]);if (i) kind.push(G.kind[via[n]]);}
+    kind.push(G.kind[B.e]);pts.push(B.x, B.s);
+    return finishRoute(pts, kind);
+  }
+  // Drops points closer than 0.5 m, sums the lengths.
+  function finishRoute(p0, k0) {
+    const pts = [p0[0], p0[1]], kind = [];
+    for (let i = 1; i < p0.length / 2; i++) {const x = p0[i * 2], s = p0[i * 2 + 1], n = pts.length;if (Math.hypot(x - pts[n - 2], s - pts[n - 1]) < .5) {if (i === p0.length / 2 - 1 && n > 2) {pts[n - 2] = x;pts[n - 1] = s;}continue;}pts.push(x, s);kind.push(k0[i - 1] ?? k0[k0.length - 1]);}
+    if (pts.length < 4) {pts.push(pts[0] + .5, pts[1]);kind.push(k0[0] || 0);}
+    const n = pts.length / 2, cum = new Float64Array(n);let time = 0;
+    for (let i = 1; i < n; i++) {const l = Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);cum[i] = cum[i - 1] + l;time += l / SPEED[kind[i - 1]];}
+    return {pts: new Float64Array(pts), kind: new Uint8Array(kind), cum, L: cum[n - 1], time};
+  }
+  // The same route driven the other way.
+  function reverse(R) {
+    const n = R.pts.length / 2, pts = [], kind = [];
+    for (let i = n - 1; i >= 0; i--) pts.push(R.pts[i * 2], R.pts[i * 2 + 1]);
+    for (let i = R.kind.length - 1; i >= 0; i--) kind.push(R.kind[i]);
+    return finishRoute(pts, kind);
+  }
+  // Where the called taxi appears: a street point min..max metres from P along the streets (not on a motorway), and its route to P.
+  // dir {x, s, sign}: start only on the side of P where sign * (node - P) . dir > 0 (sign -1: the taxi comes from behind the
+  // ride's way out, so it need not turn round; sign 1: it drives on the way it faces). Both sides if that finds nothing.
+  function spawnFor(G, P, {min = 380, max = 650, want = 480, seed = 1, dir = null} = {}) {
+    if (!P) return null;
+    if (dir) {
+      const r = spawnFor(G, {...P, only: dir}, {min, max, want, seed});
+      if (r) return r;
+    }
+    const N = G.N, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = new Int32Array(N).fill(-1), H = heap();
+    const o = P.only, side = n => !o || o.sign * ((G.x[n] - P.x) * o.x + (G.s[n] - P.s) * o.s) > 0;
+    const start = (n, d) => {if (side(n) && d < dist[n]) {dist[n] = d;prev[n] = -2;via[n] = P.e;H.push(d, n);}};
+    start(G.a[P.e], P.t * G.len[P.e]);start(G.b[P.e], (1 - P.t) * G.len[P.e]);
+    let best = -1, bestScore = Infinity, r = (seed * 2654435761 >>> 0) / 4294967296;
+    while (H.size) {
+      const n = H.pop(), d = dist[n];if (d > max) break;
+      if (d >= min) {
+        let big = false;for (let q = G.off[n]; q < G.off[n + 1]; q++) if (BIG[G.kind[G.adj[q]]]) big = true;
+        const sc = Math.abs(d - want) - (G.off[n + 1] - G.off[n] >= 3 ? 40 : 0) + (big ? 1e4 : 0) + r * 60;r = (r * 9301 + .49297) % 1;
+        if (sc < bestScore) {bestScore = sc;best = n;}
+      }
+      for (let q = G.off[n]; q < G.off[n + 1]; q++) {const e = G.adj[q], m = other(G, e, n), t = d + G.len[e];if (t < dist[m]) {dist[m] = t;prev[m] = n;via[m] = e;H.push(t, m);}}
+    }
+    if (best < 0) return null;
+    // the chain from the spawn node back to P
+    const pts = [], kind = [];
+    for (let n = best; n >= 0; n = prev[n]) {pts.push(G.x[n], G.s[n]);kind.push(G.kind[via[n]]);if (prev[n] === -2) break;}
+    pts.push(P.x, P.s);
+    return {x: G.x[best], s: G.s[best], route: finishRoute(pts, kind)};
+  }
+
+  // ---------- Driving along a route ----------
+  const ACC = 1.8, BRAKE = 2.4, HARD = 5, LAT = 2.5;
+  // The speed a bend at point i allows (the angle between the pieces, over the shorter piece up to 14 m).
+  function bends(R) {
+    const n = R.pts.length / 2, v = new Float32Array(n).fill(Infinity), P = R.pts;
+    for (let i = 1; i < n - 1; i++) {
+      const ax = P[i * 2] - P[i * 2 - 2], as = P[i * 2 + 1] - P[i * 2 - 1], bx = P[i * 2 + 2] - P[i * 2], bs = P[i * 2 + 3] - P[i * 2 + 1];
+      const la = Math.hypot(ax, as), lb = Math.hypot(bx, bs), c = (ax * bx + as * bs) / (la * lb || 1), th = Math.acos(Math.max(-1, Math.min(1, c)));
+      if (th > .05) v[i] = Math.max(2.5, Math.sqrt(LAT * Math.min(la, lb, 14) / th));
+    }
+    return v;
+  }
+  class Drive {
+    constructor(R, {v = 0} = {}) {this.R = R;this.d = 0;this.v = v;this.i = 0;this.bend = bends(R);this.off = OFF[R.kind[0]];this.done = false;this.t = 0;}
+    seg(d) {const c = this.R.cum;let i = Math.min(this.i, c.length - 2);while (i < c.length - 2 && c[i + 1] <= d) i++;while (i > 0 && c[i] > d) i--;return i;}
+    // The speed allowed now: the street's, the bends ahead and the end (braking at BRAKE), and the gap to what is ahead.
+    limit(gap = Infinity) {
+      const R = this.R, c = R.cum, i = this.i;let v = SPEED[R.kind[i]];
+      const reach = this.v * this.v / (2 * BRAKE) + 25;
+      for (let j = i + 1; j < c.length && c[j] - this.d < reach; j++) {
+        const dj = c[j] - this.d;v = Math.min(v, Math.sqrt(this.bend[j] * this.bend[j] + 2 * BRAKE * dj));
+        if (j < R.kind.length) v = Math.min(v, Math.sqrt(SPEED[R.kind[j]] * SPEED[R.kind[j]] + 2 * BRAKE * dj));
+      }
+      v = Math.min(v, Math.sqrt(2 * BRAKE * Math.max(0, R.L - this.d)));
+      if (gap < Infinity) v = Math.min(v, Math.sqrt(2 * BRAKE * Math.max(0, gap - 4)));
+      return v;
+    }
+    step(dt, gap = Infinity) {
+      if (this.done) {this.v = 0;return this;}
+      this.t += dt;const want = this.limit(gap);
+      this.v = want >= this.v ? Math.min(want, this.v + ACC * dt) : Math.max(want, this.v - (gap < 12 ? HARD : BRAKE * 1.4) * dt);
+      if (this.v < .05 && want < .05) this.v = 0;
+      this.d = Math.min(this.R.L, this.d + this.v * dt);this.i = this.seg(this.d);
+      const off = OFF[this.R.kind[this.i]];this.off += Math.max(-dt, Math.min(dt, off - this.off));
+      if (this.R.L - this.d < .15 && this.v < .3) {this.done = true;this.d = this.R.L;this.v = 0;}
+      return this;
+    }
+    // A point on the centre line at distance d.
+    at(d) {
+      const R = this.R, c = R.cum, P = R.pts, dd = Math.max(0, Math.min(R.L, d));let i = this.seg(dd);
+      const l = c[i + 1] - c[i] || 1, k = (dd - c[i]) / l;return {x: P[i * 2] + (P[i * 2 + 2] - P[i * 2]) * k, s: P[i * 2 + 1] + (P[i * 2 + 3] - P[i * 2 + 1]) * k};
+    }
+    // Where the taxi is: the heading from a point 3 m behind to 3 m ahead (round the corners), the lane to the right of it.
+    pose(d = this.d) {
+      const a = this.at(d - 3), b = this.at(d + 3), m = this.at(d), dx = b.x - a.x, ds = b.s - a.s, L = Math.hypot(dx, ds) || 1;
+      const fx = dx / L, fs = ds / L, h = Math.atan2(fx, -fs);// heading: 0 = north (-s), clockwise
+      return {x: m.x - fs * this.off, s: m.s + fx * this.off, h, fx, fs};
+    }
+    // About how long it still takes (s).
+    eta() {
+      const R = this.R, c = R.cum;let t = 0;
+      for (let i = this.i; i < c.length - 1; i++) {const from = Math.max(c[i], this.d), l = c[i + 1] - from;if (l > 0) t += l / (SPEED[R.kind[i]] * .8);}
+      return t + 4;
+    }
+  }
+  // The gap ahead along the route to the nearest obstacle ({x, s}, within r of the lane) up to `ahead` m.
+  function gapAhead(D, obstacles, {ahead = 30, r = 1.6} = {}) {
+    if (!obstacles || !obstacles.length) return Infinity;
+    const p0 = D.pose(), near = obstacles.filter(o => Math.hypot(o.x - p0.x, o.s - p0.s) < ahead + 6);if (!near.length) return Infinity;
+    for (let k = 2; k <= ahead; k += 1.5) {
+      if (D.d + k > D.R.L + 2) break;const q = D.pose(D.d + k);
+      for (const o of near) if (Math.hypot(o.x - q.x, o.s - q.s) < (o.r || r)) return k;
+    }
+    return Infinity;
+  }
+
+  // ---------- The call ----------
+  const PHASES = ['finding', 'coming', 'waiting', 'riding', 'arrived', 'leaving', 'gone', 'failed', 'cancelled'];
+  const MOVES = {
+    finding: {found: 'coming', fail: 'failed', cancel: 'cancelled'},
+    coming: {arrive: 'waiting', cancel: 'cancelled'},
+    waiting: {board: 'riding', cancel: 'cancelled', timeout: 'cancelled'},
+    riding: {stop: 'arrived', skip: 'arrived', out: 'arrived'},
+    arrived: {leave: 'leaving'},
+    leaving: {gone: 'gone'},
+    cancelled: {gone: 'gone', leave: 'leaving'},
+    failed: {gone: 'gone'}
+  };
+  const WAIT_S = 180;// the taxi waits 3 min at the pick-up, then drives on
+  class Call {
+    constructor(dest, {money = Infinity} = {}) {this.phase = 'finding';this.dest = dest;this.money = money;this.driven = 0;this.paid = null;this.why = '';this.waitT = 0;this.L = 0;}
+    can(ev) {return !!(MOVES[this.phase] && MOVES[this.phase][ev]);}
+    go(ev, why) {const to = MOVES[this.phase] && MOVES[this.phase][ev];if (!to) return false;this.phase = to;if (why) this.why = why;return true;}
+    // The ride's route is known: send the taxi only if the fare can be paid.
+    found(L, money = this.money) {this.L = L;this.quote = fare(L);if (money < this.quote) {this.go('fail', 'money');return false;}return this.go('found');}
+    get meter() {return fare(this.driven);}
+    get active() {return this.phase === 'finding' || this.phase === 'coming' || this.phase === 'waiting' || this.phase === 'riding';}
+    get busy() {return this.phase !== 'gone' && this.phase !== 'failed';}
+    tickWait(dt) {if (this.phase !== 'waiting') return false;this.waitT += dt;if (this.waitT > WAIT_S) {this.go('timeout', 'waited');return true;}return false;}
+    // The end of the ride: the whole fare (arrived, or skipped), or the metres driven (out early).
+    end(ev, driven = this.driven) {if (!this.go(ev)) return null;this.driven = ev === 'out' ? Math.min(driven, this.L) : this.L;this.paid = fare(this.driven);return this.paid;}
+  }
+
+  // ---------- The places on the list (found by name in the game's own data) ----------
+  // from: 'home' (game-main's home), 'stop' (a Ruter stop's first pole), 'station' (a station of the west's tiles or a patch),
+  // 'place' (a place name of the west's tiles or a patch), 'spot' (a named spot), 'eger' (Egertorget on Karl Johan, the street life data).
+  const PLACES = [
+    {id: 'home', name: 'Home (Haarklous plass)', from: 'home'},
+    {id: 'oslo-s', name: 'Oslo S (Jernbanetorget)', from: 'stop', key: 'Jernbanetorget'},
+    {id: 'karl-johan', name: 'Karl Johans gate (Egertorget)', from: 'eger'},
+    {id: 'aker-brygge', name: 'Aker Brygge', from: 'stop', key: 'Aker brygge'},
+    {id: 'majorstuen', name: 'Majorstuen', from: 'station', key: 'Majorstuen'},
+    {id: 'vigeland', name: 'Vigelandsparken', from: 'stop', key: 'Vigelandsparken'},
+    {id: 'grunerlokka', name: 'Grünerløkka (Schous plass)', from: 'stop', key: 'Schous plass'},
+    {id: 'storo', name: 'Storo', from: 'stop', key: 'Storo (A)'},
+    {id: 'grefsenkollen', name: 'Grefsenkollen', from: 'stop', key: 'Grefsenkollen'},
+    {id: 'holmenkollen', name: 'Holmenkollen', from: 'place', key: 'Holmenkollen'},
+    {id: 'sognsvann', name: 'Sognsvann', from: 'station', key: 'Sognsvann'},
+    {id: 'ekeberg', name: 'Ekebergparken', from: 'stop', key: 'Ekebergparken'},
+    {id: 'bygdoy', name: 'Bygdøy', from: 'place', key: 'Bygdøy'},
+    {id: 'skoyen', name: 'Skøyen', from: 'place', key: 'Skøyen'},
+    {id: 'fornebu', name: 'Fornebu (Telenor Arena)', from: 'stop', key: 'Telenor Fornebu'}
+  ];
+  // sources: {home: {x, s}, stops: [{name, x, s}], stations: [...], places: [...], spots: [...], eger: [x, s]}
+  function resolve(sources, list = PLACES) {
+    const out = [];
+    for (const P of list) {
+      let at = null;
+      if (P.from === 'home') at = sources.home || null;
+      else if (P.from === 'eger') at = sources.eger ? {x: sources.eger[0], s: sources.eger[1]} : null;
+      else {const l = sources[P.from + 's'] || [];const f = l.find(q => q.name === P.key);if (f) at = {x: f.x, s: f.s};}
+      if (at && Number.isFinite(at.x) && Number.isFinite(at.s)) out.push({id: P.id, name: P.name, x: at.x, s: at.s});
+    }
+    return out;
+  }
+  // ---------- The work of a Web Worker (or of the page, if it cannot start one) ----------
+  // packWays(list): the car streets of a road list as typed arrays (cheap to send to the worker).
+  function packWays(list) {
+    const ways = (list || []).filter(w => KIND[w.k] !== undefined && w.p && w.p.length >= 4);let n = 0;for (const w of ways) n += w.p.length;
+    const k = new Uint8Array(ways.length), c = new Uint32Array(ways.length), p = new Float32Array(n);let o = 0;
+    ways.forEach((w, i) => {k[i] = KIND[w.k];c[i] = w.p.length / 2;p.set(w.p, o);o += w.p.length;});
+    return {k, c, p};
+  }
+  function unpackWays(P) {const out = [];let o = 0;for (let i = 0; i < P.k.length; i++) {const n = P.c[i] * 2;out.push({k: KINDS[P.k[i]], p: P.p.subarray(o, o + n)});o += n;}return out;}
+  const PICK_MAX = 250;// farther from a street than this, no taxi can come for you
+  // plan(G, {from, to, seed}): the pick-up and drop-off street points, the taxi's way to you and the ride.
+  function plan(G, {from, to, seed = 1}) {
+    const P = nearest(G, from.x, from.s, {small: true, maxR: 600});
+    if (!P || P.d > PICK_MAX) return {ok: false, why: 'street'};
+    const B = nearest(G, to.x, to.s, {small: true, maxR: 1500});
+    if (!B) return {ok: false, why: 'there'};
+    if (Math.hypot(B.x - P.x, B.s - P.s) < 80) return {ok: false, why: 'here'};
+    const ride = route(G, P, B);if (!ride) return {ok: false, why: 'route'};
+    // the taxi comes from behind the ride's first way (no turning round at the pick-up)
+    const dirOf = (R, end) => {const p = R.pts, n = p.length;return end ? {x: p[n - 2] - p[n - 4], s: p[n - 1] - p[n - 3]} : {x: p[2] - p[0], s: p[3] - p[1]};};
+    const sp = spawnFor(G, P, {seed, dir: {...dirOf(ride, false), sign: -1}});if (!sp) return {ok: false, why: 'taxi'};
+    // and where it drives off to: on from the drop-off the way it faces, or on from the pick-up (a cancelled call)
+    const away = (Q, d, k) => {const a = spawnFor(G, Q, {min: 200, max: 450, want: 260, seed: seed + k, dir: {...d, sign: 1}});return a ? reverse(a.route) : null;};
+    return {ok: true, pickup: {x: P.x, s: P.s, d: P.d}, drop: {x: B.x, s: B.s, d: B.d}, come: sp.route, ride, fare: fare(ride.L),
+      away0: away(P, dirOf(sp.route, true), 1), away1: away(B, dirOf(ride, true), 2)};
+  }
+  // service(): a message handler: {op: 'build', lists: [packWays…], tiles: [{r, x0, s0}], W: {q, pad, roadKinds}} -> {op: 'built'},
+  // {op: 'plan', id, from, to, seed} -> {op: 'plan', id, …plan}.
+  function service() {
+    let G = null;
+    return function handle(m) {
+      if (m.op === 'build') {
+        const t0 = Date.now(), B = builder();for (const l of m.lists) B.add(unpackWays(l));for (const t of m.tiles) B.add(tileRoads(m.W, t));G = B.finish();
+        return {op: 'built', N: G.N, E: G.E, tunnels: G.tunnels, ms: Date.now() - t0};
+      }
+      if (m.op === 'plan') return {op: 'plan', id: m.id, ...(G ? plan(G, m) : {ok: false, why: 'graph'})};
+      return {op: 'error'};
+    };
+  }
+  const kr = v => `${Math.round(v)} kr`;
+  const mins = s => s < 50 ? 'less than 1 min' : `${Math.max(1, Math.round(s / 60))} min`;
+  return {KINDS, TUN, KMH, SPEED, OFF, BIG, laneOffset, FARE, fare, guess, tileRoads, builder, graph, nearest, project, route, reverse, spawnFor, finishRoute, bends, Drive, gapAhead, PHASES, MOVES, WAIT_S, Call, PLACES, resolve, kr, mins, packWays, unpackWays, plan, service, PICK_MAX};
+});
+</script><script>/* Call a taxi on the phone (issue #301, idea 46): the game side of taxi-call.js.
+ * The phone's 🚕 Taxi app gets "Call a taxi": pick your waypoint or a well-known place; a taxi appears on a street a few hundred
+ * metres away, drives to the street point nearest you along the streets and waits with its TAXI sign lit. □ at the car: you
+ * sit in the back seat (behind the front passenger) and it drives you along real streets to the street point nearest the place,
+ * with a running fare on screen. □ (or ○) stops and lets you out early (you pay for the distance driven); △ skips the ride (the
+ * screen fades, you arrive and pay the whole fare); R3 the view from behind. At the end you step out on the pavement side and
+ * the taxi drives off. Cancel in the app before it picks you up. One taxi at a time; the taxi driver job in the same app is unchanged.
+ * The street graph and the routes are made in a Web Worker (taxi-call.js's own code; the page does it itself if no worker
+ * starts) only when you call, and the worker is closed two minutes after the trip. With no taxi called nothing runs.
+ * It runs as one of game-main's street-life modules (prompt, update, localState in st.sl, afterPose, onDrop, poi) and the ride
+ * is a minigame (game-main's updateMinigame: the camera and where you are).
+ * Online: st.sl.tc = [x, z, yaw, y, speed, flags (1: you sit in it)] while your taxi is out; others draw the same car (no
+ * interior) and your figure sitting in its back seat.
+ * GameTaxiCall.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, game, phoneItems, blockers, call(dest), cancel(),
+ *   get state, test}
+ *   ctx: {T, scene, world, fleet, VH, avatars, audio, notice, root, player (getter), pay(kr), money(), kr(v), dist(m), startMinigame(g),
+ *     waypoint() / setWaypoint(x, s | null), ground(x, z, hx, hz), buildGround(x, s), trafficCars() (local {x, s}), others() (local
+ *     {x, s}), roads() ({lists, W}), sources() (for TaxiCall.resolve), list (game-jobs.js's phone list), openApp(), sens()}
+ */
+(function (root, factory) {
+  root.GameTaxiCall = factory();
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const PAINT = 0x24272b;// Oslo's taxis: mostly black or dark grey
+  const SEAT = {x: .42, y: .66, z: 1.04};// the back seat behind the front passenger (game-fleet.js's 'p3'), in the car's frame without its cab offset
+  const EYE = {x: .02, y: 1.29, z: .98};// your eye there, leaning in to see out between the front seats
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  function create(ctx) {
+    const TC = window.TaxiCall, T = ctx.T;
+    if (!TC || !ctx.fleet || !ctx.fleet.model || !window.GameParking) return null;
+    const world = ctx.world, toW = (x, s) => world.toWorld(x, s), toL = (x, z) => world.toLocal(x, z);
+    const TY = window.GameParking.TYPES.estate, SH = ctx.fleet.SHAPES.estate, CAB = {dy: SH.belt - .92, dz: SH.zA + .78};
+    // the world yaw of a local heading (the vehicles face -z at yaw 0)
+    const yawOf = (x, s, fx, fs) => {const a = toW(x, s), b = toW(x + fx, s + fs);return Math.atan2(-(b.x - a.x), -(b.z - a.z));};
+
+    // ---------------- The street graph: in a worker, made when you first call ----------------
+    let send = null, worker = null, seq = 0, idle = 0;const pend = new Map();
+    function buildMsg() {
+      const R = ctx.roads(), W = R.W;
+      return {op: 'build', lists: R.lists.map(l => TC.packWays(l)), tiles: W ? W.tiles.map(t => ({r: t.r, x0: t.x0, s0: t.s0})) : [], W: W ? {q: W.q, pad: W.pad, roadKinds: W.roadKinds} : {q: .2, pad: 100, roadKinds: []}};
+    }
+    // the same work on the page (a short stand-still) when no worker can run
+    function onPage() {const h = TC.service();let built = false;return m => {if (!built) {h(buildMsg());built = true;}return Promise.resolve(h(m));};}
+    function service() {
+      idle = 0;if (send) return send;
+      let w = null;
+      try {
+        const src = `const TaxiCall = (${TC.factory.toString()})();const handle = TaxiCall.service();onmessage = e => postMessage(handle(e.data));`;
+        const url = URL.createObjectURL(new Blob([src], {type: 'text/javascript'}));w = new Worker(url);setTimeout(() => URL.revokeObjectURL(url), 20000);
+      } catch {w = null;}
+      if (!w) return (send = onPage());
+      worker = w;
+      w.onmessage = e => {const m = e.data, k = m.op === 'built' ? 'built' : m.id, r = pend.get(k);if (r) {pend.delete(k);r(m);}};
+      w.onerror = e => {
+        if (e && e.preventDefault) e.preventDefault();try {w.terminate();} catch {}
+        if (worker === w) {worker = null;send = onPage();}
+        for (const [k, r] of pend) r(k === 'built' ? {op: 'built'} : {op: 'plan', id: k, ok: false, why: 'retry'});pend.clear();
+      };
+      const ask = m => new Promise(res => {pend.set(m.op === 'build' ? 'built' : m.id, res);w.postMessage(m);});
+      const ready = ask(buildMsg());
+      send = m => ready.then(() => worker === w ? ask(m) : send(m));
+      return send;
+    }
+    function closeService() {if (worker) {try {worker.terminate();} catch {}}worker = null;send = null;pend.clear();}
+
+    // ---------------- The car ----------------
+    let car = null;
+    const signTex = () => {
+      const c = document.createElement('canvas');c.width = 128;c.height = 40;const g = c.getContext('2d');
+      g.fillStyle = '#ffd21f';g.fillRect(0, 0, 128, 40);g.fillStyle = '#111';g.font = 'bold 28px system-ui, Arial';g.textAlign = 'center';g.textBaseline = 'middle';g.fillText('TAXI', 64, 22);
+      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;return t;
+    };
+    function makeCar() {
+      const m = ctx.fleet.model('estate'), g = new T.Group();g.name = 'Called taxi';
+      const shell = new T.InstancedMesh(m.shell, ctx.fleet.material, 1);shell.setMatrixAt(0, new T.Matrix4());shell.setColorAt(0, new T.Color(PAINT));shell.castShadow = true;shell.receiveShadow = true;g.add(shell);
+      const x = TY.W / 2 - .1, zf = -TY.L / 2 + SH.oF, zr = TY.L / 2 - SH.oR, wheels = [];
+      for (const [wx, wz, front] of [[-x, zf, true], [x, zf, true], [-x, zr, false], [x, zr, false]]) {const holder = new T.Group(), wheel = new T.Mesh(m.wheel, ctx.fleet.material);holder.position.set(wx, SH.r, wz);wheel.castShadow = true;holder.add(wheel);g.add(holder);wheels.push({holder, wheel, front});}
+      // the lit roof sign on a dark foot (the foot goes 1 cm into the roof and 1 cm into the sign: no face lies on another)
+      const tex = signTex(), lit = new T.MeshBasicMaterial({map: tex, toneMapped: false}), dark = new T.MeshStandardMaterial({color: 0x1d1f22, roughness: .5});
+      if (!m.shell.boundingBox) m.shell.computeBoundingBox();
+      const roof = m.shell.boundingBox.max.y, zs = (SH.zA2 + SH.zC2) / 2;// (the roof's top: the body's height and its bevel)
+      const sign = new T.Mesh(new T.BoxGeometry(.56, .15, .2), lit);sign.position.set(0, roof + .02 + .075, zs);sign.castShadow = true;g.add(sign);// (one material: one draw call)
+      const foot = new T.Mesh(new T.BoxGeometry(.4, .04, .14), dark);foot.position.set(0, roof + .01, zs);g.add(foot);
+      ctx.scene.add(g);
+      return {g, wheels, tex, mats: [lit, dark], geos: [sign.geometry, foot.geometry], x: 0, s: 0, yaw: 0, y: NaN, v: 0, pitch: 0, spin: 0, steer: 0, cabin: null, driver: null};
+    }
+    function dropCar(c) {
+      if (!c) return;inside(c, false);c.g.removeFromParent();
+      for (const o of c.g.children) if (o.isInstancedMesh) o.dispose();// (the shell's geometry and material are the fleet's: kept)
+      c.tex.dispose();for (const m of c.mats) m.dispose();for (const g of c.geos) g.dispose();
+    }
+    // The cab and a driver, only while you sit in it (from outside the windows are dark glass).
+    function inside(c, on) {
+      if (on && !c.cabin) {
+        const cb = ctx.VH.cabin();cb.body.position.set(0, CAB.dy, CAB.dz);c.g.add(cb.body);c.cabin = cb;
+        if (ctx.avatars) {c.driver = ctx.avatars.avatar(7, '', 0x2b2b2b);ctx.scene.add(c.driver.group);}
+      } else if (!on && c.cabin) {
+        c.cabin.body.removeFromParent();c.cabin = null;// (the cab's geometry and materials are shared: game-vehicles.js)
+        if (c.driver) {c.driver.group.removeFromParent();c.driver.dispose();c.driver = null;}
+      }
+    }
+    const V = new T.Vector3(), Q = new T.Quaternion();
+    // Puts the car on the ground at the pose's local (x, s) facing (fx, fs), turns and steers its wheels.
+    function placeCar(c, p, v, dt, snap = false) {
+      const w = toW(p.x, p.s), yaw = yawOf(p.x, p.s, p.fx, p.fs), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const half = 1.4, yF = ctx.ground(w.x + fx * half, w.z + fz * half, fx, fz), yR = ctx.ground(w.x - fx * half, w.z - fz * half, fx, fz), y = (yF + yR) / 2;
+      if (snap || !Number.isFinite(c.y)) {c.yaw = yaw;c.y = y;}
+      const k = snap ? 1 : 1 - Math.exp(-dt * 12), dh = Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw));
+      const steer = dt > 0 && v > .5 ? Math.max(-.55, Math.min(.55, Math.atan(dh / dt * 2.8 / Math.max(v, 1)))) : 0;
+      c.steer += (steer - c.steer) * Math.min(1, dt * 6);
+      c.y += (y - c.y) * k;c.pitch += (Math.atan2(yF - yR, 2 * half) - c.pitch) * k;c.yaw = yaw;c.x = p.x;c.s = p.s;c.v = v;
+      c.g.position.set(w.x, c.y, w.z);c.g.rotation.set(c.pitch, yaw, 0, 'YXZ');
+      c.spin += v * dt / SH.r;for (const wh of c.wheels) {wh.wheel.rotation.x = -c.spin;if (wh.front) wh.holder.rotation.y = c.steer;}
+      if (c.cabin && c.cabin.steeringWheel) c.cabin.steeringWheel.rotation.y = -c.steer * 1.6;
+      if (c.driver) {
+        c.g.updateMatrixWorld(true);const g = c.driver.group;g.position.copy(c.g.localToWorld(V.set(-.37, .62 + CAB.dy, .28 + CAB.dz)));g.quaternion.copy(c.g.getWorldQuaternion(Q));
+        c.driver.pose({stance: 'drive', speed: 0, dt});
+      }
+    }
+    // the back seat (hips) or the eye there, in the world
+    function seatWorld(c, eye) {const p = eye ? EYE : SEAT;c.g.updateMatrixWorld(true);return c.g.localToWorld(new T.Vector3(p.x, p.y + CAB.dy, p.z + CAB.dz));}
+
+    // ---------------- The call ----------------
+    let C = null, P = null, drive = null, wpMine = false, msgT = 0;
+    const kr = v => ctx.kr ? ctx.kr(v) : TC.kr(v), dist = m => ctx.dist ? ctx.dist(m) : `${Math.round(m)} m`;
+    const playerL = () => {const p = ctx.player;return toL(p.x, p.z);};
+    const say = (t, s = 5) => ctx.notice(t, s);
+    const dropWaypoint = () => {if (wpMine) {ctx.setWaypoint(null);wpMine = false;}};
+    function call(dest) {
+      if (C && C.active) {say('You have a taxi already – cancel it in the phone\'s Taxi app first.', 4);return false;}
+      const pl = ctx.player;if (pl.mode !== 'foot' && pl.mode !== 'vehicle') {say('Call a taxi when you are on foot.', 3);return false;}
+      if (car) gone();// (the last taxi, still driving off)
+      C = new TC.Call(dest, {money: ctx.money()});P = null;drive = null;msgT = 0;
+      const from = playerL(), id = ++seq, seed = (Date.now() / 1000 | 0) % 9973 + 1, mine = C;
+      say(`🚕 Calling a taxi to ${dest.name}…`, 3);if (ctx.audio) ctx.audio.sfx('click');
+      service()({op: 'plan', id, from: {x: from.x, s: from.s}, to: {x: dest.x, s: dest.s}, seed}).then(r => planned(mine, r));
+      return true;
+    }
+    function planned(c, r) {
+      if (c !== C || C.phase !== 'finding') return;
+      if (!r || !r.ok) {
+        C.go('fail', r ? r.why : 'route');
+        say({street: 'No taxi can come here: walk to a street first.', here: 'You are already there!', retry: 'The taxi company did not answer: try again.'}[r && r.why] || `No taxi goes to ${C.dest.name} from here.`, 5);return;
+      }
+      if (!C.found(r.ride.L, ctx.money())) {say(`🚕 The ride to ${C.dest.name} costs about ${kr(C.quote)} – you have ${kr(ctx.money())}. No taxi was sent.`, 6);return;}
+      P = r;drive = new TC.Drive(r.come);car = makeCar();placeCar(car, drive.pose(), 0, 0, true);
+      // the waypoint shows where it stops (when that is more than a few steps away)
+      const pl = playerL();if (Math.hypot(pl.x - r.pickup.x, pl.s - r.pickup.s) > 18) {ctx.setWaypoint(r.pickup.x, r.pickup.s);wpMine = true;}
+      say(`🚕 A taxi is on its way – ${TC.mins(drive.eta())}. To ${C.dest.name}: ${(r.ride.L / 1000).toFixed(1)} km, about ${kr(C.quote)}.`, 6);
+      if (ctx.audio) ctx.audio.sfx('ding');
+    }
+    function cancel(why = 'phone') {
+      if (!C || !C.can('cancel')) return false;
+      const was = C.phase;C.go('cancel', why);dropWaypoint();
+      if (why === 'phone') say('🚕 You cancelled the taxi. It cost nothing.', 3);
+      // near you it drives on (a coming taxi goes on to the pick-up point first); far off it is just gone
+      if (!car || !P || carDist() > 130) gone();else if (was === 'waiting') leave();
+      return true;
+    }
+    function gone() {if (car) dropCar(car);car = null;drive = null;if (C && C.can('gone')) C.go('gone');}
+    // drives off from where it stands: the way away from the pick-up (a cancelled call) or from the drop-off
+    function leave() {
+      const R = P && (C.phase === 'cancelled' ? P.away0 : P.away1);
+      if (!R || !car || !C.go('leave')) {gone();return;}
+      drive = new TC.Drive(R);
+    }
+    const carDist = () => {if (!car) return Infinity;const w = car.g.position, cp = ctx.player;return Math.hypot(w.x - cp.x, w.z - cp.z);};
+    // what the taxi must not drive into: you on foot, the traffic cars, the other players (local {x, s, r})
+    function obstacles(cars = false) {
+      const out = [], pl = ctx.player;
+      if (!cars && pl.mode === 'foot') {const l = playerL();out.push({x: l.x, s: l.s, r: 1.2});}
+      for (const o of ctx.trafficCars ? ctx.trafficCars() : []) out.push({x: o.x, s: o.s, r: 1.9});
+      if (!cars) for (const o of ctx.others ? ctx.others() : []) out.push({x: o.x, s: o.s, r: 1.2});
+      return out;
+    }
+    // The gap to what is ahead; a taxi that has stood still behind something for 6 s (a traffic car waiting for it at a crossing)
+    // drives on through for 3 s.
+    let stuck = 0, ghost = 0;
+    function gapNow(dt, obs) {
+      if (ghost > 0) {ghost -= dt;return Infinity;}
+      const g = TC.gapAhead(drive, obs);
+      if (g < Infinity && drive.v < .2) {if ((stuck += dt) > 6) {stuck = 0;ghost = 3;}} else stuck = 0;
+      return g;
+    }
+
+    // ---------------- The card on screen ----------------
+    let hudEl = null, fadeEl = null, hudKey = '';
+    function hud(html) {
+      if (!hudEl && typeof document !== 'undefined' && ctx.root) {
+        const css = document.createElement('style');
+        css.textContent = '#taxiCallHud{position:absolute;left:50%;top:178px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:rgba(18,22,28,.84);color:#fff;font:13px system-ui,Segoe UI,Arial,sans-serif;pointer-events:none;display:grid;gap:2px;justify-items:center;text-align:center;z-index:3;max-width:420px}#taxiCallHud[hidden]{display:none}#taxiCallHud b{font-size:15px}#taxiCallHud .fare{font-size:22px;font-weight:700;color:#ffd21f}#taxiCallHud small{opacity:.85}#taxiFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;z-index:4}#taxiFade.on{opacity:1}';
+        document.head.append(css);
+        hudEl = document.createElement('div');hudEl.id = 'taxiCallHud';hudEl.hidden = true;ctx.root.append(hudEl);
+        fadeEl = document.createElement('div');fadeEl.id = 'taxiFade';ctx.root.append(fadeEl);
+      }
+      if (!hudEl || html === hudKey) return;hudKey = html;hudEl.innerHTML = html;hudEl.hidden = !html;
+    }
+
+    // ---------------- Every frame (the street-life loop) ----------------
+    function update(dt) {
+      if (!C) return;
+      if (msgT > 0 && (msgT -= dt) <= 0) hud('');
+      if (!C.busy) {if (!(msgT > 0)) hud('');if (send && (idle += dt) > 120) closeService();return;}
+      idle = 0;
+      if (C.phase === 'finding') {hud(`<b>🚕 Calling a taxi…</b><span>To ${esc(C.dest.name)}</span>`);return;}
+      if (C.phase === 'riding' || !car || !drive) return;// (the ride moves it: game.update)
+      const pl = playerL(), ph = C.phase;
+      if (ph === 'coming' || ph === 'cancelled' || ph === 'leaving') {
+        drive.step(dt, gapNow(dt, obstacles(ph === 'leaving')));placeCar(car, drive.pose(), drive.v, dt);
+        // you stand in the street where it stops: it stops just before you
+        // (and one held up just short of it, by you or a car, stops there)
+        if (ph === 'coming' && !drive.done && drive.v < .3 && drive.R.L - drive.d < 30 && (carDist() < 14 || stuck > 2)) drive.done = true;
+        if (drive.done) {
+          if (ph === 'coming') {C.go('arrive');if (ctx.audio) ctx.audio.sfx('horn', {gain: .5});say(`🚕 Your taxi is here – the dark car with the lit TAXI sign${carDist() > 25 ? ' (follow the waypoint)' : ''}. □ at the car to get in.`, 6);}
+          else if (ph === 'cancelled') leave();
+          else {gone();return;}
+        }
+        if (C.phase === 'leaving' && carDist() > 160) {gone();return;}// out of the way: gone
+      } else if (ph === 'waiting') {
+        placeCar(car, drive.pose(), 0, dt);
+        if (C.tickWait(dt)) {say('🚕 The taxi waited 3 minutes and drove on.', 5);dropWaypoint();leave();}
+      }
+      // you went far away from the pick-up: the call is off
+      if ((C.phase === 'coming' || C.phase === 'waiting') && Math.hypot(pl.x - P.pickup.x, pl.s - P.pickup.s) > 700) {cancel('away');say('🚕 You went too far from where the taxi was to pick you up, so it was cancelled.', 5);}
+      if (car) car.g.visible = carDist() < 900;
+      if (msgT > 0) return;// (the arrival card stays a few seconds)
+      if (C.phase === 'coming') {const e = drive.eta();hud(`<b>🚕 Your taxi is ${e < 20 ? 'almost here' : TC.mins(e) + ' away'}</b><span>To ${esc(C.dest.name)} · about ${kr(C.quote)}</span><small>${dist(Math.max(0, drive.R.L - drive.d))} along the streets · cancel in the phone's Taxi app</small>`);}
+      else if (C.phase === 'waiting') hud(`<b>🚕 Your taxi is waiting</b><span>${dist(carDist())} from you · □ at the car to get in</span><small>It waits ${Math.max(1, Math.ceil((TC.WAIT_S - C.waitT) / 60))} min more</small>`);
+      else hud('');
+    }
+    function prompt(player) {
+      if (!C || C.phase !== 'waiting' || !car || player.mode !== 'foot') return null;
+      if (carDist() > 3.6 || Math.abs(player.feet - car.y) > 2) return null;
+      return {text: `□ Get in the taxi – to ${C.dest.name}, about ${kr(C.quote)}`, act: board};
+    }
+    function board() {
+      if (!C || !car || !C.go('board')) return;
+      dropWaypoint();
+      // (stopped short of the pick-up point because you stood there: the ride starts where it stands)
+      let R = P.ride;const D = drive;
+      if (D && D.R.L - D.d > 1) {const a = D.at(D.d), pts = [a.x, a.s], kind = [];for (let i = D.i + 1; i < D.R.pts.length / 2; i++) {pts.push(D.R.pts[i * 2], D.R.pts[i * 2 + 1]);kind.push(D.R.kind[i - 1]);}for (let j = 1; j < R.pts.length / 2; j++) {pts.push(R.pts[j * 2], R.pts[j * 2 + 1]);kind.push(R.kind[j - 1]);}R = TC.finishRoute(pts, kind);}
+      drive = new TC.Drive(R);inside(car, true);Object.assign(ride, {stop: false, skip: 0, third: false, lookYaw: 0, lookPitch: 0, cam: null});
+      if (ctx.audio) ctx.audio.sfx('carDoor');
+      ctx.startMinigame(game);
+      say(`🚕 To ${C.dest.name}. Right stick: look round · □ stop and get out · △ skip the ride · R3 view from behind`, 6);
+    }
+
+    // ---------------- The ride (a minigame: game-main's updateMinigame) ----------------
+    const ride = {stop: false, skip: 0, third: false, lookYaw: 0, lookPitch: 0, cam: null};
+    function payUp(ev) {
+      const due = C.end(ev, drive.d);let paid = due;
+      if (!ctx.pay(due)) {paid = Math.max(0, Math.floor(ctx.money()));if (paid > 0) ctx.pay(paid);}
+      if (ctx.audio) ctx.audio.sfx('register');
+      return paid === due ? `You paid ${kr(due)}.` : `The fare was ${kr(due)}, but you had only ${kr(paid)}. The driver let it go.`;
+    }
+    function finishRide(ev) {
+      // you step out on the pavement side (right), beside the back door; game-main's place() finds a free spot there
+      car.g.updateMatrixWorld(true);const out = car.g.localToWorld(new T.Vector3(TY.W / 2 + .75, 0, .6)), at = {x: out.x, z: out.z, y: ctx.ground(out.x, out.z), yaw: car.yaw};
+      const km = (drive.d / 1000).toFixed(1), payLine = payUp(ev), where = ev === 'out' ? `You got out after ${km} km` : `🚕 ${C.dest.name}`;
+      inside(car, false);if (ctx.audio) ctx.audio.sfx('carDoor');
+      msgT = 7;hud(`<b>${esc(where)}</b><span class="fare">${kr(C.paid)}</span><small>${esc(payLine)} The taxi drives on.</small>`);
+      leave();
+      return {done: `${where}. ${payLine}`, teleport: at};
+    }
+    const game = {
+      name: 'taxi', walk: null, music: 'main',
+      start() {const e = seatWorld(car, false);return {x: e.x, z: e.z, yaw: car.yaw, y: e.y};},
+      update(dt, inp) {
+        if (!C || C.phase !== 'riding' || !car || !drive) return {done: 'You are out of the taxi.'};
+        const raw = inp.raw || {}, pressed = raw.pressed || new Set(), sens = ctx.sens ? ctx.sens() : {pad: 1, mouse: 1}, m = raw.mouse || {dx: 0, dy: 0}, lk = raw.look || {x: 0, y: 0};
+        ride.lookYaw = Math.max(-2.7, Math.min(2.7, ride.lookYaw - m.dx * .0024 * sens.mouse - lk.x * 2.2 * sens.pad * dt));
+        ride.lookPitch = Math.max(-1.1, Math.min(.9, ride.lookPitch - m.dy * .0024 * sens.mouse - lk.y * 1.5 * sens.pad * dt));
+        if (pressed.has('r3') || pressed.has('view')) {ride.third = !ride.third;ride.cam = null;}
+        if ((pressed.has('square') || inp.cancel) && !ride.skip) ride.stop = true;
+        if (inp.triangle && !ride.skip && !ride.stop) {ride.skip = .001;if (fadeEl) fadeEl.classList.add('on');}
+        if (ride.skip) {
+          // skipping: the screen goes dark, then the taxi is at the end; the picture comes back once you are out
+          ride.skip += dt;
+          if (ride.skip > .6) {
+            const e = drive.at(drive.R.L);if (ctx.buildGround) ctx.buildGround(e.x, e.s);
+            drive.d = drive.R.L;drive.i = drive.seg(drive.d);drive.v = 0;drive.done = true;C.driven = drive.R.L;placeCar(car, drive.pose(), 0, dt, true);
+            setTimeout(() => {if (fadeEl) fadeEl.classList.remove('on');}, 400);
+            return finishRide('skip');
+          }
+        } else {
+          drive.step(dt, ride.stop ? 4 : gapNow(dt, obstacles(true)));C.driven = drive.d;
+          if (drive.done) return finishRide('stop');
+          if (ride.stop && drive.v < .3) return finishRide('out');
+        }
+        placeCar(car, drive.pose(), drive.v, dt);
+        const left = Math.max(0, drive.R.L - drive.d);
+        hud(`<b>🚕 To ${esc(C.dest.name)}</b><span class="fare">${kr(C.meter)}</span><span>${dist(left)} left · ${TC.mins(drive.eta())} · ${Math.round(drive.v * 3.6)} km/h</span><small>${ride.stop ? 'Stopping…' : `□ stop and get out (${kr(C.meter)}) · △ skip the ride (${kr(C.quote)})`} · R3 view</small>`);
+        const s = seatWorld(car, false);
+        return {camera: camera(dt), stand: {x: s.x, z: s.z, y: s.y - .45}};
+      }
+    };
+    function camera(dt) {
+      const yaw = car.yaw + ride.lookYaw;
+      if (!ride.third) {
+        const e = seatWorld(car, true), p = ride.lookPitch - .04;
+        return {x: e.x, y: e.y, z: e.z, lookAt: new T.Vector3(e.x - Math.sin(yaw) * Math.cos(p) * 10, e.y + Math.sin(p) * 10, e.z - Math.cos(yaw) * Math.cos(p) * 10)};
+      }
+      const c = car.g.position, want = new T.Vector3(c.x + Math.sin(yaw) * 8.5, c.y + 3.2 - ride.lookPitch * 3, c.z + Math.cos(yaw) * 8.5);
+      want.y = Math.max(want.y, ctx.ground(want.x, want.z) + 1.2);
+      ride.cam = ride.cam ? ride.cam.lerp(want, 1 - Math.exp(-dt * 6)) : want;
+      return {x: ride.cam.x, y: ride.cam.y, z: ride.cam.z, lookAt: new T.Vector3(c.x, c.y + 1.2, c.z)};
+    }
+
+    // ---------------- The phone ----------------
+    let placesCache = null;
+    function places() {if (!placesCache) {try {placesCache = TC.resolve(ctx.sources());} catch {placesCache = [];}}return placesCache;}
+    function destItems() {
+      const pl = playerL(), money = ctx.money(), out = [];
+      const row = (icon, d) => {
+        const m = Math.hypot(d.x - pl.x, d.s - pl.s), g = TC.guess(m), here = m < 150, poor = money < g;
+        return {text: `${icon} ${esc(d.name)}`, sub: here ? 'You are here' : `${dist(m)} away · about ${kr(g)}${poor ? ` – you have ${kr(money)}` : ''}`, off: here || poor, act: () => call(d)};
+      };
+      const wp = ctx.waypoint();if (wp) out.push(row('📍', {name: 'Your waypoint', x: wp.x, s: wp.s}));
+      for (const d of places()) out.push(row(d.id === 'home' ? '🏠' : '🚖', d));
+      return out;
+    }
+    function phoneItems() {
+      const out = [];
+      if (C && C.active) {
+        const ph = C.phase, there = car && (ph === 'coming' || ph === 'waiting');
+        const line = ph === 'finding' ? 'calling…' : ph === 'coming' ? `${TC.mins(drive.eta())} away` : ph === 'waiting' ? 'waiting for you' : `on the way · ${kr(C.meter)}`;
+        out.push({text: `🚕 Your taxi to ${esc(C.dest.name)}: ${line}`, sub: there ? 'Set the waypoint to it' : '', off: !there, act: () => {if (car) {ctx.setWaypoint(car.x, car.s);wpMine = true;say('Waypoint set to your taxi.', 2);}}});
+        if (C.can('cancel')) out.push({text: '✖ Cancel the taxi', sub: 'Free before it picks you up', act: () => cancel('phone')});
+      } else {
+        out.push({text: '🚖 Call a taxi', sub: `It comes to the street near you and drives you there · ${TC.FARE.start} kr + ${TC.FARE.perKm} kr a km, paid at the end`, keep: true,
+          act: () => ctx.list.show(destItems, () => `🚖 Where to? · ${kr(ctx.money())}`, () => ctx.openApp())});
+      }
+      return out;
+    }
+
+    // ---------------- Others in the lobby ----------------
+    function localState() {
+      if (!car || !C || !(C.phase === 'coming' || C.phase === 'waiting' || C.phase === 'riding' || C.phase === 'leaving' || C.phase === 'cancelled')) return null;
+      const r = v => Math.round(v * 100) / 100, p = car.g.position;
+      return {tc: [r(p.x), r(p.z), r(car.yaw), r(car.y), r(car.v), C.phase === 'riding' ? 1 : 0]};
+    }
+    const remote = new Map();// id -> {c, x, z, yaw, y}
+    function afterPose(r, st, g, dt) {
+      const tc = st && st.sl && st.sl.tc;let o = remote.get(r.id);
+      if (!Array.isArray(tc) || tc.length < 6 || !tc.slice(0, 5).every(Number.isFinite)) {if (o) {dropCar(o.c);remote.delete(r.id);}return;}
+      if (!o) {o = {c: makeCar(), x: tc[0], z: tc[1], yaw: tc[2], y: tc[3]};remote.set(r.id, o);}
+      // move on along its heading, then ease to what it sent
+      o.x -= Math.sin(o.yaw) * tc[4] * dt;o.z -= Math.cos(o.yaw) * tc[4] * dt;
+      const far = Math.hypot(tc[0] - o.x, tc[1] - o.z) > 15, k = far ? 1 : 1 - Math.exp(-dt * 6);
+      o.x += (tc[0] - o.x) * k;o.z += (tc[1] - o.z) * k;o.y += (tc[3] - o.y) * k;o.yaw += Math.atan2(Math.sin(tc[2] - o.yaw), Math.cos(tc[2] - o.yaw)) * k;
+      const c = o.c;c.g.position.set(o.x, o.y, o.z);c.g.rotation.set(0, o.yaw, 0);c.spin += tc[4] * dt / SH.r;for (const wh of c.wheels) wh.wheel.rotation.x = -c.spin;
+      if (tc[5] & 1) {c.g.updateMatrixWorld(true);g.position.copy(c.g.localToWorld(V.set(SEAT.x, SEAT.y + CAB.dy, SEAT.z + CAB.dz)));g.quaternion.copy(c.g.getWorldQuaternion(Q));r.av.pose({stance: 'sit', speed: 0, dt});}
+    }
+    function onDrop(id) {const o = remote.get(id);if (o) {dropCar(o.c);remote.delete(id);}}
+    function poi() {
+      if (!C || !car || !(C.phase === 'coming' || C.phase === 'waiting')) return [];
+      return [{x: car.x, s: car.s, color: '#f2c400', label: C.phase === 'waiting' ? 'Your taxi (waiting)' : 'Your taxi', glyph: '🚕', zoomLabel: 2}];
+    }
+    // For the moving traffic: your taxi as three circles along it (world), so traffic cars stop behind it.
+    function blockers() {
+      if (!car || !car.g.visible) return [];const c = car.g.position, fx = -Math.sin(car.yaw), fz = -Math.cos(car.yaw);
+      return [-1.5, 0, 1.5].map(k => ({x: c.x + fx * k, z: c.z + fz * k, y: c.y, r: 1.05}));
+    }
+    return {prompt, update, localState, afterPose, onDrop, poi, game, phoneItems, blockers, call, cancel,
+      get state() {return C ? {phase: C.phase, dest: C.dest.name, quote: C.quote, meter: C.meter, paid: C.paid, why: C.why} : null;},
+      test: {get C() {return C;}, get car() {return car;}, get drive() {return drive;}, get plan() {return P;}, places, destItems, board, ride, get worker() {return !!worker;}, get service() {return !!send;}, close: closeService, remote}};
+  }
+  return {create};
+});
 </script><script>/* The Ensjø -> Rathkes gate run (issue #38: "I also need to practice the most effective way from Ensjø to Rathkes!").
  * A green ring outside Ensjø T-bane starts the clock (□); it stops when you reach the chequered ring in Rathkes gate, on foot,
  * by bike, car or air: any way you like. Your best time is kept in this browser (localStorage haarklous-route-v1).
@@ -64065,7 +64901,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   let traffic = null;// moving cars and walkers on the main streets (issue #261, game-traffic.js; made below)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   let street = [], party = null;// street life (issue #258): the graffiti wall, busking, the 17 May parade, house parties (made at the end)
-  let caches = null, glide = null, story = null;// geocaching, paragliding, the story chain (issue #263; made at the end, run with the street life)
+  let caches = null, glide = null, story = null, taxiCall = null;// geocaching, paragliding, the story chain (issue #263; made at the end, run with the street life)
   let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -64491,7 +65327,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     hooks: {player: () => player, light: () => light.state, weather: () => weather.state, quiet: () => !!(races && races.race), blockers: () => vehicleBlockers,
       keepOut: () => window.FornebuSport ? window.FornebuSport.trafficBoxes() : [],// no traffic cars or walkers on Fornebu's drag strip, drift school or stunt ground (issue #250)
       closed: () => window.STREET_LIFE && street.some(m => m.on === true) ? [{p: window.STREET_LIFE.route, hw: window.STREET_LIFE.hw}] : [],
-      others: () => mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, r: .6})) : []}});
+      others: () => [...(mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, r: .6})) : []), ...(taxiCall ? taxiCall.blockers() : [])]}});// (and your called taxi, issue #301)
   for (const [k, at] of Object.entries(LIC_SIGNS)) {
     const lines = {school: ['TRAFIKKSKOLE', 'Soria Moria', 'Førerkort B · A', '□ teori og oppkjøring'], airfield: ['FLYSKOLE', 'Torshovdalen', 'PPL(A) · PPL(H)', '□ teori og flyprøve'], site: ['ANLEGG', 'Kompetansebevis', 'M · G · klasse C', '□ teori og prøve']}[k];
     const g = lic.sign(lines);g.position.set(at.x, groundAt(at.x, at.z), at.z);g.rotation.y = at.yaw;scene.add(g);lib.mergeStatic(g);
@@ -64643,7 +65479,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     return items;
   }
   function taxiItems() {
-    const s = jobs.shift, items = [], car = player.mode === 'vehicle' && player.vehicle && player.vehicle.kind === 'car' ? player.vehicle : null;
+    const s = jobs.shift, items = taxiCall ? taxiCall.phoneItems() : [], car = player.mode === 'vehicle' && player.vehicle && player.vehicle.kind === 'car' ? player.vehicle : null;// calling a taxi first (issue #301)
     if (s && s.kind === 'taxi') items.push({text: '🚕 Turn the taxi off', sub: `${s.n} fare${s.n === 1 ? '' : 's'} · ${Math.round(s.total)} kr this shift`, act: () => jobs.stop('phone')});
     else items.push({text: '🚕 Turn on taxi', sub: !lic.has('B') ? 'Taxi driving needs førerkort klasse B (Soria Moria Trafikkskole)' : car ? 'Pick up passengers and drive them where they want to go – smooth, fast driving earns tips' : 'Sit in a car as the driver first', off: !car || !lic.has('B'), act: () => jobs.startTaxi(car, vehicles.indexOf(car))});
     if (drive && !(s && s.kind === 'taxi')) items.push({text: '🚖 The taxi rank at Oslo S', sub: 'Set the waypoint – sit in a taxi there and the shift starts', act: () => drive.startFromBoard('taxi')});
@@ -66455,6 +67291,22 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
           inside: () => !!(places && places.placeName(player.x, player.z, player.feet))}});
       if (story) {street.push(story);story.mountPause(() => setPaused(false));}
     }
+    // Call a taxi in the phone's Taxi app (issue #301, game-taxi-call.js): it drives you along the streets; others see it.
+    if (window.GameTaxiCall && window.TaxiCall && fleet) {
+      const W = window.WEST, distT = window.GameMap ? window.GameMap.distanceText : null;
+      taxiCall = window.GameTaxiCall.create({...base, fleet, VH, avatars: window.GameAvatars.create({T, lib}), startMinigame: g => startMinigame(g), sens: () => sensitivity,
+        pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), dist: distT,
+        waypoint: () => map.waypoint, setWaypoint: wp, list: jobs.phone, openApp: () => openPhone('taxi'),
+        ground: (x, z, hx, hz) => {if (hx !== undefined && world.bridges) {const y = world.bridges.alongAt(x, z, hx, hz);if (y !== null) return y;}return groundAt(x, z);},
+        buildGround: (x, s) => {world.buildGround(x, s, 60);updateDynamic();},
+        trafficCars: () => traffic && traffic.sim ? traffic.sim.cars : [],
+        others: () => mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => world.toLocal(r.pos.x, r.pos.z)) : [],
+        roads: () => ({lists: [D.roads, ...DISTRICTS.map(d => d.roads)], W: world.west ? W : null}),
+        sources: () => ({home: homeLocal, eger: window.STREET_LIFE ? window.STREET_LIFE.eger : null,
+          stops: transit ? transit.timetable.places.filter(p => p.poles[0]).map(p => ({name: p.name, x: p.poles[0].x, s: p.poles[0].s})) : [],
+          stations: [...(W && W.stations) || [], ...DISTRICTS.flatMap(d => d.stations || [])], places: [...(W && W.places) || [], ...DISTRICTS.flatMap(d => d.places || [])], spots: (W && W.spots) || []})});
+      if (taxiCall) street.push(taxiCall);
+    }
   }
   // The sea reflects the sky dome, not the flat's bright room (issue #272: a white rectangle on the water; sky-reflection.js).
   const skyRefl = window.SkyReflection && world.sky ? window.SkyReflection.create({T, renderer, sky: world.sky.material}) : null;
@@ -66793,6 +67645,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}, openPhone, phoneApp};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
+  Object.defineProperty(window.haarklousGame, 'taxiCall', {get: () => taxiCall});// issue #301
   Object.assign(window.haarklousGame, {get city() {return city;}});// issue #254
   Object.assign(window.haarklousGame, {courts, pubGames, badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});

@@ -28,7 +28,7 @@
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', harbour: 'The fjord (sauna raft, boat taxi, ferry B1, kayak, rowing, sailing)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', home: 'Furniture in your flat, the garage', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines', museum: 'Museums, statues, the window table',
-    glide: 'Paragliding (Grefsenkollen to Storo)', caches: 'Geocaching',
+    glide: 'Paragliding (Grefsenkollen to Storo)', caches: 'Geocaching', taxi: 'A taxi you call (phone: Taxi)',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
@@ -72,6 +72,7 @@
       ['home', 'Placing furniture: cancel'],
       ['museum', 'Let go of the statue pose · stand up from the window table'],
       ['glide', 'Ready or running: stop and pack up the wing'],
+      ['taxi', 'In the back seat: stop and get out, like □'],
       ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
       ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
@@ -97,6 +98,7 @@
       ['museum', 'Holding a statue pose: let go · at the window table: order dinner'],
       ['caches', 'At a geocache: open the box and read the log'],
       ['glide', 'At the windsock by the Grefsenkollen viewpoint: lay out the wing'],
+      ['taxi', 'At your called taxi: get in (the back seat) · in the back seat: stop and get out – you pay for the distance driven'],
       ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
       ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
@@ -151,6 +153,7 @@
       ['paintball', 'Admin: paint / reball · hold: leave'],
       ['prophunt', 'Hider: taunt · hold: leave'],
       ['phone', 'Camera: selfie on / off · on-screen keyboard: done'],
+      ['taxi', 'In the back seat: skip the ride (the screen goes dark, you arrive and pay the whole fare)'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
       ['harbour', 'Rowing: the left oar (with R1: a stroke)'],
@@ -246,6 +249,7 @@
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['harbour', 'Boats: first / third person'],
       ['glide', 'First person or behind the wing'],
+      ['taxi', 'In the back seat: the view from behind the taxi, or the back seat'],
       ['water', 'Swimming, the slide, fishing: chase camera ↔ first person'],
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
@@ -322,6 +326,7 @@
       ['harbour', 'Look round (in the sauna, the boat taxi, the ferry, a boat) · rowing: ↓ the right oar'],
       ['museum', 'Statue pose: turn the camera round you · at the window table: look round'],
       ['glide', 'Look round'],
+      ['taxi', 'In the back seat: look round'],
       ['street', 'Graffiti: move the can (the mouse too)'],
       ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
@@ -395,7 +400,8 @@
       ['Photo of the week', 'Enter up to 3 of your pictures a week, vote once a week (not for your own; you can move your vote) · the winner is shown at the top of Photos all next week and gets a badge and 500 kr · weeks run Monday to Sunday, Oslo time · ⚑ reports a picture that is not OK'],
       ['Album', 'The shared album of the lobby you are in: everyone in it can add pictures and see them (30 days)'],
       ['Messages', 'The lobby chat, and messages with your friends (with an account) · [[✎ Write opens the on-screen keyboard (✕ type, □ delete, △ done)|click the line and type, Enter sends]]'],
-      ['Jobs, Taxi, Rides, Licences', 'The lists the phone always had: jobs, taxi on / off and the taxi rank, the nearest e-scooter and city bike dock, your licences (and the drone test)']]},
+      ['Jobs, Taxi, Rides, Licences', 'The lists the phone always had: jobs, call a taxi, taxi driving on / off and the taxi rank, the nearest e-scooter and city bike dock, your licences (and the drone test)'],
+      ['Call a taxi', 'Taxi app → Call a taxi → your waypoint or a place (home, Oslo S, Karl Johan, Aker Brygge, Majorstuen, Grefsenkollen, Sognsvann, Fornebu, Bygdøy …) · it says the price first (65 kr + 20 kr a km, paid at the end) · a taxi comes along the streets to the street near you (🚕 on the map) and waits 3 min · □ at the car: get in · the back seat: right stick looks round · □ / ○ stop and get out (pay for the distance) · △ skip the ride (pay the whole fare) · R3 view from behind · cancel it in the app before it picks you up (free)']]},
     {id: 'camera', title: 'Camera, binoculars and the FPV drone', items: [
       ['Camera', 'Tap △ to take it out (△ or ○ puts it away) · L2 raises it to your eyes · R2 takes a photo · □ / G: gallery (←/→ browse, ✕ / Delete twice deletes a photo, ○ closes) · zoom with [[D-pad ↑↓|↑↓, the mouse wheel or + −]] while it is raised · the right stick only looks, and you can walk'],
       ['Binoculars', 'Hold △, choose the binoculars, let go · L2 raises them · zoom 4–12× as with the camera'],
@@ -406,7 +412,7 @@
       ['Drifting (cars)', 'Hold ✕ (handbrake) while you steer: the back slides out · throttle + steering into the turn hold the slide · let off or steer the other way to end it · strong cars slide in a hard turn at full throttle, and rain and snow make every car slide easier · a long drift pays a few kroner (🌀 on the speedometer)'],
       ['Police car', 'Police cars stand outside the police station and around the city: drive them with class B · L3 / H blue lights on → blue lights and siren → off (other players see and hear them)'],
       ['Passenger', 'Online: □ next to a vehicle someone is driving rides along (motorcycle, cars, helicopter, plane) · look around with the right stick · R3 first / third person · □ get out when stopped'],
-      ['Taxi', 'On the phone (D-pad → / P) in a car as the driver: turn on taxi – see Jobs'],
+      ['Taxi', 'Drive a taxi: on the phone (D-pad → / P) in a car as the driver, turn on taxi – see Jobs · ride in one: Call a taxi in the Taxi app – see The phone'],
       ['Street races', 'Three courses on real streets (🏁 on the map): Torshov-runden, Løkka-runden and the Grefsenkollen hill climb · drive any car, motorcycle or bicycle to the start arch, stop, △ starts a 3-2-1 · drive through every gate in order (the bright one, also your waypoint; any streets between) · hold △ to give up · medals and kroner by time · your best run drives beside you as a see-through ghost · the start arch shows the best time in your lobby'],
       ['Car meet and tuning', 'Grefsenkollen car park (🔧 on the map): drive a car, van or motorcycle into the tuning tent, stop, △ · choose paint, rims, underglow, a spoiler and lowering – you see each one on the car before you pay · it becomes your car: everybody in your lobby sees it as it is · park it in a free bay by the cones for a score (and a few kroner once a day)'],
       ['Garage', 'The row of garages off Trondheimsveien, 300 m east of Haarklous plass (🚘 on the map): drive a car, van, motorcycle or bicycle up to it and △ · buy a box (1 200 kr, once; up to four) · keep the vehicle in your box (it drives in by itself) · paint and tune it there (the tuning menu) · on foot, □ at your door takes it out again: you sit in it, nose to the lane · your doors roll up when you come near'],

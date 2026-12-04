@@ -792,7 +792,7 @@
   let traffic = null;// moving cars and walkers on the main streets (issue #261, game-traffic.js; made below)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   let street = [], party = null;// street life (issue #258): the graffiti wall, busking, the 17 May parade, house parties (made at the end)
-  let caches = null, glide = null, story = null;// geocaching, paragliding, the story chain (issue #263; made at the end, run with the street life)
+  let caches = null, glide = null, story = null, taxiCall = null;// geocaching, paragliding, the story chain (issue #263; made at the end, run with the street life)
   let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -1218,7 +1218,7 @@
     hooks: {player: () => player, light: () => light.state, weather: () => weather.state, quiet: () => !!(races && races.race), blockers: () => vehicleBlockers,
       keepOut: () => window.FornebuSport ? window.FornebuSport.trafficBoxes() : [],// no traffic cars or walkers on Fornebu's drag strip, drift school or stunt ground (issue #250)
       closed: () => window.STREET_LIFE && street.some(m => m.on === true) ? [{p: window.STREET_LIFE.route, hw: window.STREET_LIFE.hw}] : [],
-      others: () => mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, r: .6})) : []}});
+      others: () => [...(mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, r: .6})) : []), ...(taxiCall ? taxiCall.blockers() : [])]}});// (and your called taxi, issue #301)
   for (const [k, at] of Object.entries(LIC_SIGNS)) {
     const lines = {school: ['TRAFIKKSKOLE', 'Soria Moria', 'Førerkort B · A', '□ teori og oppkjøring'], airfield: ['FLYSKOLE', 'Torshovdalen', 'PPL(A) · PPL(H)', '□ teori og flyprøve'], site: ['ANLEGG', 'Kompetansebevis', 'M · G · klasse C', '□ teori og prøve']}[k];
     const g = lic.sign(lines);g.position.set(at.x, groundAt(at.x, at.z), at.z);g.rotation.y = at.yaw;scene.add(g);lib.mergeStatic(g);
@@ -1370,7 +1370,7 @@
     return items;
   }
   function taxiItems() {
-    const s = jobs.shift, items = [], car = player.mode === 'vehicle' && player.vehicle && player.vehicle.kind === 'car' ? player.vehicle : null;
+    const s = jobs.shift, items = taxiCall ? taxiCall.phoneItems() : [], car = player.mode === 'vehicle' && player.vehicle && player.vehicle.kind === 'car' ? player.vehicle : null;// calling a taxi first (issue #301)
     if (s && s.kind === 'taxi') items.push({text: '🚕 Turn the taxi off', sub: `${s.n} fare${s.n === 1 ? '' : 's'} · ${Math.round(s.total)} kr this shift`, act: () => jobs.stop('phone')});
     else items.push({text: '🚕 Turn on taxi', sub: !lic.has('B') ? 'Taxi driving needs førerkort klasse B (Soria Moria Trafikkskole)' : car ? 'Pick up passengers and drive them where they want to go – smooth, fast driving earns tips' : 'Sit in a car as the driver first', off: !car || !lic.has('B'), act: () => jobs.startTaxi(car, vehicles.indexOf(car))});
     if (drive && !(s && s.kind === 'taxi')) items.push({text: '🚖 The taxi rank at Oslo S', sub: 'Set the waypoint – sit in a taxi there and the shift starts', act: () => drive.startFromBoard('taxi')});
@@ -3182,6 +3182,22 @@
           inside: () => !!(places && places.placeName(player.x, player.z, player.feet))}});
       if (story) {street.push(story);story.mountPause(() => setPaused(false));}
     }
+    // Call a taxi in the phone's Taxi app (issue #301, game-taxi-call.js): it drives you along the streets; others see it.
+    if (window.GameTaxiCall && window.TaxiCall && fleet) {
+      const W = window.WEST, distT = window.GameMap ? window.GameMap.distanceText : null;
+      taxiCall = window.GameTaxiCall.create({...base, fleet, VH, avatars: window.GameAvatars.create({T, lib}), startMinigame: g => startMinigame(g), sens: () => sensitivity,
+        pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), dist: distT,
+        waypoint: () => map.waypoint, setWaypoint: wp, list: jobs.phone, openApp: () => openPhone('taxi'),
+        ground: (x, z, hx, hz) => {if (hx !== undefined && world.bridges) {const y = world.bridges.alongAt(x, z, hx, hz);if (y !== null) return y;}return groundAt(x, z);},
+        buildGround: (x, s) => {world.buildGround(x, s, 60);updateDynamic();},
+        trafficCars: () => traffic && traffic.sim ? traffic.sim.cars : [],
+        others: () => mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => world.toLocal(r.pos.x, r.pos.z)) : [],
+        roads: () => ({lists: [D.roads, ...DISTRICTS.map(d => d.roads)], W: world.west ? W : null}),
+        sources: () => ({home: homeLocal, eger: window.STREET_LIFE ? window.STREET_LIFE.eger : null,
+          stops: transit ? transit.timetable.places.filter(p => p.poles[0]).map(p => ({name: p.name, x: p.poles[0].x, s: p.poles[0].s})) : [],
+          stations: [...(W && W.stations) || [], ...DISTRICTS.flatMap(d => d.stations || [])], places: [...(W && W.places) || [], ...DISTRICTS.flatMap(d => d.places || [])], spots: (W && W.spots) || []})});
+      if (taxiCall) street.push(taxiCall);
+    }
   }
   // The sea reflects the sky dome, not the flat's bright room (issue #272: a white rectangle on the water; sky-reflection.js).
   const skyRefl = window.SkyReflection && world.sky ? window.SkyReflection.create({T, renderer, sky: world.sky.material}) : null;
@@ -3520,6 +3536,7 @@
   window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}, openPhone, phoneApp};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
+  Object.defineProperty(window.haarklousGame, 'taxiCall', {get: () => taxiCall});// issue #301
   Object.assign(window.haarklousGame, {get city() {return city;}});// issue #254
   Object.assign(window.haarklousGame, {courts, pubGames, badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
