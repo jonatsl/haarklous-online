@@ -597,14 +597,19 @@
   {const s = missionStart(), f = {x: Math.sin(s.yaw), z: Math.cos(s.yaw)};place(s.x + f.x * 4, s.z + f.z * 4, s.yaw);}
   // The pink pennyboard (issue #195, game-pennyboard.js): one lies by the street door of 17A, one at Schous plass; once you
   // have picked one up it is yours, in the bag (use it to ride) or where you left it.
+  // Skate parks and board tricks (issue #249, game-skatepark.js): Jordal skatepark, Thorsovrampen and the spot by Hans Nielsen
+  // Hauges gate, built when near; the tricks and the combo meter ride on the pennyboard.
+  const skatepark = window.GameSkatepark && window.SkateTricks && window.RACES ? window.GameSkatepark.create({T, lib, scene, toWorld, toLocal: world.toLocal, heightAt, audio,
+    store: localStorage, notice: (t, s) => notice(t, s), markBadge: id => markBadge(id), onFloors: iceFloors, onSolids: iceSolids, boardP: window.GamePennyboard && window.GamePennyboard.P}) : null;
   const penny = window.GamePennyboard ? (() => {
     const safe = (x, z, y) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: y ?? heightAt(x, z), maxDistance: 3});
     const s = missionStart(), r = {x: Math.cos(s.yaw), z: -Math.sin(s.yaw)}, sch = world.toWorld(-904.5, 1760.5);
     // On the nearest path (asphalt) within reach, where there is one.
     const paved = (x, z, reach) => {for (let d = 0; d <= reach; d += .5) for (let i = 0, n = Math.max(1, Math.round(d * 8)); i < n; i++) {const a = i / n * 2 * Math.PI, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;if (world.surfaceAt(px, pz) === 'asphalt') return [px, pz];}return [x, z];};
-    const spots = [[...paved(s.x + r.x * 1.3, s.z + r.z * 1.3, 4), s.yaw + 1.2], [...paved(sch.x, sch.z, 14), .4]].map(([x, z, yaw]) => {const p = safe(x, z);return p ? {x: p.x, z: p.z, y: p.y, yaw} : null;}).filter(Boolean);
+    const spots = [[...paved(s.x + r.x * 1.3, s.z + r.z * 1.3, 4), s.yaw + 1.2], [...paved(sch.x, sch.z, 14), .4], ...(skatepark ? skatepark.boardSpots().map(b => [b.x, b.z, b.yaw]) : [])].map(([x, z, yaw]) => {const p = safe(x, z);return p ? {x: p.x, z: p.z, y: p.y, yaw} : null;}).filter(Boolean);
     return window.GamePennyboard.create({T, lib, scene, audio, collision, world: () => walkWorld, spots, store: localStorage, notice, safeSpot: safe, third: () => player.third,
-      surfaceAt: (x, z, y) => cc && cc.inside(x, z, y) ? cc.surfaceAt(x, z, y) : y - heightAt(x, z) > .4 ? 'tile' : world.surfaceAt(x, z),
+      surfaceAt: (x, z, y) => (skatepark && skatepark.surfaceAt(x, z, y)) || (cc && cc.inside(x, z, y) ? cc.surfaceAt(x, z, y) : y - heightAt(x, z) > .4 ? 'tile' : world.surfaceAt(x, z)),
+      tricks: skatepark ? skatepark.tricks : null,
       onBadge: () => markBadge('pennyboard'),
       onRide: () => {watch.hide();if (photo.active) photo.toggle();bag = null;player.mode = 'board';player.lookYaw = 0;player.lookPitch = 0;player.air = null;player.jumpY = 0;chase.reset();},
       onOff: (p, why) => {player.mode = 'foot';player.x = p.x;player.z = p.z;player.feet = p.y;player.pitch = 0;player.lookYaw = player.lookPitch = 0;$('speedo').hidden = true;if (why === 'fall') {player.dipT = 0;player.dipAmp = .25;}}});
@@ -739,6 +744,7 @@
     ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
+  let races = null, meet = null;// street races and the car meet (issue #249; made below, once the wallet and the fleet exist)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
@@ -777,6 +783,7 @@
     ...(oddJobs ? oddJobs.poi() : []),
     ...(drive ? drive.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
+    ...(skatepark ? skatepark.poi() : []), ...(races ? races.poi() : []), ...(meet ? meet.poi() : []),
     ...westPoi,
   ]});
   if (transit) {map.overlay = transit.overlay;map.snap = transit.snap;transit.legend(view);}// the lines, stops and metro stations (issue #111); a waypoint on a station goes to its entrance (issue #143)
@@ -855,7 +862,7 @@
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
     if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate') return null;
-    if (player.mode === 'vehicle') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
+    if (player.mode === 'vehicle') {const v = player.vehicle, extra = (races && races.vehiclePrompt(v)) || (meet && meet.vehiclePrompt(v));if (extra) return {text: Math.abs(v.speed) < 3 && !v.aircraft ? `${extra} · □ Get out` : extra, act: () => exitVehicle()};return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
     if (player.mode === 'climb' || player.mode === 'hang' || player.mode === 'belay') return null;
@@ -1100,6 +1107,14 @@
   // ---------- Licences (issue #59): tests at the driving school, the airstrip and the site office; the drone test on the phone ----------
   // Without the licence a vehicle's driver's seat stays closed (riding along stays free); the test vehicle is yours during the test.
   const lic = GL.create({T, scene, root: view});
+  // Street races, car tuning and the car meet (issue #249): game-races.js, car-tuning.js, game-carmeet.js.
+  {
+    const lobby = () => mp ? [...mp.remotes.values()] : [];
+    if (window.GameRaces && window.StreetRaces && window.RACES) races = window.GameRaces.create({T, scene, toWorld, toLocal: world.toLocal, heightAt, audio, store: localStorage, notice, earn, markBadge, map, player: () => player, lobby});
+    const tuning = window.CarTuning && fleet ? window.CarTuning.create({T, fleet}) : null;
+    if (tuning && window.GameCarMeet) meet = window.GameCarMeet.create({T, lib, scene, toWorld, toLocal: world.toLocal, heightAt, audio, store: localStorage, notice, earn, markBadge, menu: lic.menu, tuning, fleet, vehicles, lobby, player: () => player,
+      pay: kr => {if (!wallet.pay(kr)) return false;walletT = 6;return true;}, onSolids: iceSolids});
+  }
   for (const [k, at] of Object.entries(LIC_SIGNS)) {
     const lines = {school: ['TRAFIKKSKOLE', 'Soria Moria', 'Førerkort B · A', '□ teori og oppkjøring'], airfield: ['FLYSKOLE', 'Torshovdalen', 'PPL(A) · PPL(H)', '□ teori og flyprøve'], site: ['ANLEGG', 'Kompetansebevis', 'M · G · klasse C', '□ teori og prøve']}[k];
     const g = lic.sign(lines);g.position.set(at.x, groundAt(at.x, at.z), at.z);g.rotation.y = at.yaw;scene.add(g);lib.mergeStatic(g);
@@ -1904,6 +1919,7 @@
     else if (player.mode === 'look') wardrobe.update(dt, input, camera);// clothes shops, barbers, the wardrobe (issue #197)
     else updateFoot(dt, input, dl);
     if (penny) penny.tick(dt, input, player);
+    if (skatepark) skatepark.tick(dt, camera, penny && penny.riding ? penny.board : null);if (races) races.tick(dt, camera);if (meet) meet.tick(dt, camera);// issue #249
     if (player.air && player.mode !== 'foot' && player.mode !== 'minigame') {player.air = null;player.jumpY = player.jumpV = 0;}// got into a seat mid-jump
     // Other vehicles: parked ones idle (far ones are hidden and skipped), ones driven by other players are posed by the lobby.
     cullT -= dt;if (cullT <= 0) {cullT = .4;for (const v of vehicles) {const near = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < (v.cullDistance || 170);v.group.visible = near || v === player.vehicle;}remoteDyn = vehicles.some((v, i) => mp.remoteDriven(i));}
@@ -2071,6 +2087,7 @@
     const v = player.vehicle;
     if (v.aircraft) {updateAircraft(dt, input, dl);return;}
     if (input.pressed.has('square') && Math.abs(v.speed) < 3) {exitVehicle();return;}
+    if (races) races.vehicleInput(v, input, dt);if (meet) meet.vehicleInput(v, input);// △ starts a race / opens the tuning tent (issue #249)
     // Police cars (issue #140): L3 / H cycles blue lights → lights and siren → off (Shift, which is also L3 on the keyboard, does not).
     if (v.police && (input.pressed.has('siren') || (input.pressed.has('l3') && !keys.has('ShiftLeft')))) notice(v.cycleBlue(), 2.5);
     const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
@@ -2537,6 +2554,7 @@
     if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}
     if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (ice) Object.assign(s, ice.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
+    if (races) {const x = races.localState();if (x) Object.assign(s, x);}if (meet) {const x = meet.localState();if (x) Object.assign(s, x);}// your best race times (rb) and your tuned car (tn), issue #249
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
     if (player.mode === 'minigame' && player.minigame && player.minigame.net) {const g = player.minigame.net();if (g) s.golf = g;}
@@ -3249,7 +3267,7 @@
   Object.assign(window.haarklousGame, {licences: lic, licBegin, licVehicle, openLicPlace, openLicPhone, schoolCar, schoolBike, LIC_SIGNS});
   Object.assign(window.haarklousGame, {police, policeCars});// issue #140
   Object.defineProperty(window.haarklousGame, 'licTest', {get: () => licTest});
-  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH, penny});
+  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH, penny, skatepark, races, meet});
   Object.assign(window.haarklousGame, {renderer, chase, orbit, toggleThird});Object.defineProperties(window.haarklousGame, {third: {get: () => player.third}, ownAvatar: {get: () => ownAv}, ownDrone: {get: () => ownDrone}});// third person (issue #129)
   // Minigolf (issue #114): paying, the bar's drinks (the same drunk effect as a beer), records and badges, the shared clock.
   if (mgl) {

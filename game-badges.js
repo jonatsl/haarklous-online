@@ -81,6 +81,13 @@
     {id: 'airborne', icon: '🚁', name: 'Airborne', how: 'Fly the helicopter or the plane 50 m above the ground.', kr: 100, test: f => !!f.records.marks?.airborne},
     {id: 'drift', icon: '🌀', name: 'Sideways', how: 'Hold one drift worth 2000 points in a car (✕ / Space is the handbrake; throttle and steering hold the slide).', kr: 150, test: f => n(f.records.drift?.best) >= 2000},
     {id: 'pennyboard', icon: '🛹', name: 'Pink cruiser', how: 'Find the pink pennyboard and ride it 500 m.', kr: 100, test: f => !!f.records.marks?.pennyboard},
+    {id: 'skate-combo', icon: '🛹', name: 'Combo', how: 'Land a pennyboard combo worth 2,000 points or more.', kr: 100, test: f => !!f.records.marks?.['skate-combo']},
+    {id: 'skate-big', icon: '🌀', name: 'Combo king', how: 'Land a pennyboard combo worth 10,000 points or more.', kr: 250, test: f => !!f.records.marks?.['skate-big']},
+    {id: 'skate-parks', icon: '🛝', name: 'Three parks', how: 'Land a combo at all three skate parks: Jordal, Thorsovrampen and Hans Nielsen Hauges gate.', kr: 150, test: f => !!f.records.marks?.['skate-parks']},
+    {id: 'race-first', icon: '🏁', name: 'Street racer', how: 'Finish a street race.', kr: 50, test: f => !!f.records.marks?.['race-first']},
+    {id: 'race-gold', icon: '🥇', name: 'Gold time', how: 'Finish a street race in gold time.', kr: 200, test: f => !!f.records.marks?.['race-gold']},
+    {id: 'race-all', icon: '🗺️', name: 'Every course', how: 'Finish all three street races.', kr: 150, test: f => !!f.records.marks?.['race-all']},
+    {id: 'car-meet', icon: '🔧', name: 'Show car', how: 'Show a tuned car with a score of 5 or more at the Grefsenkollen car meet.', kr: 100, test: f => !!f.records.marks?.['car-meet']},
     // Holmenkollbakken (issue #193): ski jumping.
     {id: 'skijump', icon: '⛷️', name: 'Off the big hill', how: 'Make a ski jump in Holmenkollbakken (the lift in the ski museum takes you up; □ in the start house sits you on the bar).', kr: 50, test: f => !!f.records.marks?.skijump},
     {id: 'skijump-k', icon: '🎿', name: 'K-point', how: 'Land a ski jump at 120 m or more (the red K line) without falling.', kr: 100, test: f => !!f.records.marks?.['skijump-k']},

@@ -63,8 +63,9 @@
       const bt = sign(512, 96, (x, w, h) => {x.fillStyle = '#111';x.fillRect(0, 0, w, h);x.fillStyle = '#ff2a6d';x.fillRect(0, h - 10, w, 10);x.fillStyle = '#fff';x.font = 'bold 60px system-ui, Arial, sans-serif';x.textAlign = 'center';x.textBaseline = 'middle';x.fillText('TUNING', w / 2, h / 2 - 4);});
       const banner = new T.Mesh(new T.PlaneGeometry(4, .55), new T.MeshBasicMaterial({map: bt}));banner.position.set(0, 2.38, -2.02);banner.rotation.y = Math.PI;banner.userData.noMerge = true;tg.add(banner);disp.push(banner.geometry, banner.material, bt);
       const back = new T.Mesh(new T.PlaneGeometry(4, .55), dark);back.position.set(0, 2.38, -2.04);tg.add(back);disp.push(back.geometry);
-      mk(new T.BoxGeometry(.9, 1, .5), red, 1.4, .5, 1.6, tg);mk(new T.BoxGeometry(.92, .04, .52), steel, 1.4, 1.02, 1.6, tg);
-      for (let i = 0; i < 3; i++) mk(new T.TorusGeometry(.3, .11, 8, 16), dark, -1.5, .11 + i * .22, 1.5, tg).rotation.x = Math.PI / 2;
+      // (the chest and the tyres stand outside the posts: the car drives in between them)
+      mk(new T.BoxGeometry(.5, 1, .9), red, 2.6, .5, 1.2, tg);mk(new T.BoxGeometry(.52, .04, .92), steel, 2.6, 1.02, 1.2, tg);
+      for (let i = 0; i < 3; i++) mk(new T.TorusGeometry(.3, .11, 8, 16), dark, -2.6, .11 + i * .22, 1.2, tg).rotation.x = Math.PI / 2;
       // The meet's sign by the tent.
       const st = sign(512, 192, (x, w, h) => {x.fillStyle = '#0d1020';x.fillRect(0, 0, w, h);const gr = x.createLinearGradient(0, 0, w, 0);gr.addColorStop(0, '#2f7bff');gr.addColorStop(1, '#ff4fd0');x.fillStyle = gr;x.fillRect(0, 0, w, 16);x.fillRect(0, h - 16, w, 16);
         x.fillStyle = '#fff';x.font = 'bold 64px system-ui, Arial, sans-serif';x.textAlign = 'center';x.fillText('BILTREFF', w / 2, 92);x.font = '28px system-ui, Arial, sans-serif';x.fillStyle = '#cfd8ff';x.fillText('Car meet · Grefsenkollen', w / 2, 148);});
@@ -93,7 +94,7 @@
         const c = Math.cos(across), s = Math.sin(across), pts = [[-1.05, -2.3], [1.05, -2.3], [1.05, 2.3], [-1.05, 2.3]].map(([x, z]) => ({x: q.w.x + x * c + z * s, z: q.w.z - x * s + z * c}));
         solids.push({points: pts, minY: q.w.y - .3, maxY: q.w.y + 1.45, kind: 'car'});
       }
-      {const c = Math.cos(across), s = Math.sin(across), at = (x, z) => ({x: tent.x + x * c + z * s, z: tent.z - x * s + z * c});for (const [x, z] of [[1.4, 1.6]]) solids.push({points: [at(x - .45, z - .25), at(x + .45, z - .25), at(x + .45, z + .25), at(x - .45, z + .25)], minY: tent.y - .3, maxY: tent.y + 1.04, kind: 'chest'});}
+      {const c = Math.cos(across), s = Math.sin(across), at = (x, z) => ({x: tent.x + x * c + z * s, z: tent.z - x * s + z * c});for (const [x, z] of [[2.6, 1.2]]) solids.push({points: [at(x - .25, z - .45), at(x + .25, z - .45), at(x + .25, z + .45), at(x - .25, z + .45)], minY: tent.y - .3, maxY: tent.y + 1.04, kind: 'chest'});}
       if (lib.mergeStatic) lib.mergeStatic(g, o => o.isInstancedMesh);
       scene.add(g);ctx.onSolids(solids, true);
       built = {g, solids, disp, mats: [steel, dark, red, canvasM]};
@@ -161,7 +162,7 @@
     }
     function close() {if (!session) return;tuning.apply(session.v, session.base);session = null;if (ctx.menu.open) ctx.menu.close();}
     function vehicleInput(v, input) {
-      if (session) return;
+      if (session) {input.r2 = 0;input.l2 = 1;return;}// the car stays put while you choose
       if (input.pressed.has('triangle') && P && atTent(v) && CT.canTune(v)) {input.pressed.delete('triangle');openMenu(v);}
     }
     // ---------- Showing your car in a bay ----------
