@@ -601,7 +601,7 @@
       wallShelf(doorLeft ? 'L' : 'R', 2.4, D - .6, [0xc8102e, 0x1f4f9c, 0x2e7d32, 0xf7941d, 0x9b6a3a, 0xe8c31a], 1.8, 4, .45, [.3, .35, .2]);
       wallShelf('B', IN + .4, W / 2, [0x9b6a3a, 0xc8102e, 0xf2f2f2, 0x1e88e5], 1.8, 4, .45, [.25, .3, .2]);
       const pa0 = doorLeft ? IN + .3 : W - IN - 2.6, pb0 = D * .45, pb1 = Math.min(D - .6, pb0 + 2.4);
-      for (const [a0, a1, b0, b1] of [[pa0, pa0 + 2.3, pb0, pb0 + .05], [pa0, pa0 + 2.3, pb1 - .05, pb1], [doorLeft ? pa0 + 2.25 : pa0, doorLeft ? pa0 + 2.3 : pa0 + .05, pb0, pb1]]) box(a0, a1, b0, b1, 0, .7, C.oak, 1);
+      for (const [a0, a1, b0, b1] of [[pa0, pa0 + 2.3, pb0, pb0 + .05], [pa0, pa0 + 2.3, pb1 - .05, pb1], [doorLeft ? pa0 + 2.25 : pa0, doorLeft ? pa0 + 2.3 : pa0 + .05, pb0, pb1]]) box(a0, a1, b0, b1, 0, .38, C.oak, 1);
       box(pa0, pa0 + 2.3, pb0, pb1, 0, .02, 0xd8c79a, 0);extras.pen = {a0: pa0, a1: pa0 + 2.3, b0: pb0, b1: pb1};
       cnt = backCounter(Math.min(2.6, W - 3), C.oak);
     } else if (kind === 'cinema') {

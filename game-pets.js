@@ -369,7 +369,7 @@
       if (p !== pups.place) {
         for (const u of pups.list) {scene.remove(u.wrap);u.m.dispose();}pups.list = [];pups.place = p;
         const pen = p && p.lay.extras.pen;
-        if (pen) PS.BREEDS.forEach((B, i) => {const m = model(T, i, 0, {shadow: false}), wrap = new T.Group();wrap.add(m.group);wrap.scale.setScalar(.55);scene.add(wrap);
+        if (pen) PS.BREEDS.forEach((B, i) => {const m = model(T, i, 0, {shadow: false}), wrap = new T.Group();wrap.add(m.group);wrap.scale.setScalar(.72);scene.add(wrap);
           const a = pen.a0 + (pen.a1 - pen.a0) * (.2 + .6 * ((i % 2) + .5) / 2), b = pen.b0 + (pen.b1 - pen.b0) * (i < 2 ? .3 : .7), [x, y, z] = p.F.W3(a, b, 0);wrap.position.set(x, y, z);wrap.rotation.y = i * 1.7;
           pups.list.push({m, wrap, t: i * 1.3, a, b});});
       }
