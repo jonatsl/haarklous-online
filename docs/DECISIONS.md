@@ -8,10 +8,10 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet):
-- Never stuck inside a building when put down on a slope, and Kon-Tiki's doorway closed (issue #309, PR #311, branch `fix/bla-stuck-spot`): put down by the game (a teleport, getting out of a car) where a building stands, you are moved out onto the street even on a slope; the doorway has a threshold and sides.
+In pull requests (not merged yet): nothing right now.
 
 On `main`:
+- Never stuck inside a building when put down on a slope, and Kon-Tiki's doorway closed (issue #309, PR #311, merged): put down by the game (a teleport, getting out of a car) where a building stands, you are moved out onto the street even on a slope; the doorway has a threshold and sides.
 - Museums and graffiti walls fixed (issue #303, ideas 1 and 21, PR #308, merged and live 4 Dec 2026): you walk into the Bygdøy museums through the door (Kon-Tiki at floor level, Folkemuseum's gate clear, Fram's deck stair) and stamp the plates; every graffiti wall at Blå stands on the ground and gives its prompt.
 - Call a taxi (issue #301, idea 46, PR #307, merged and live 4 Dec 2026): the phone's Taxi app calls a taxi to your waypoint or one of 15 places; it comes along the streets, you ride in the back seat with a running fare (stop early, or skip the ride), pay at the end, and others see it.
 - Paragliding take-off and pennyboard tricks fixed (issue #302, PR #306, merged and live 4 Dec 2026): the wing no longer flies into young spruces on the launch slope; an ollie is a trick, spins and flips forgive a person's timing, the boards lie before a run-up and the trick buttons are on screen.
@@ -151,7 +151,7 @@ On `main`:
 - Ground with real detail up close (grass, asphalt, paving slabs, gravel, pavements and kerbs) with or without the aerial photo, and buildings that look like their part of town – Torshov brick and Harald Hals' plastered blocks, Grünerløkka's tenements with shop fronts, buff brick, wooden houses, new blocks – chosen from OpenStreetMap and Street View notes (issues #67 and #68, PR #81, merged).
 - Friends (needs an account): add a friend by their player name, they accept or decline; see which friends are online and in which lobby; Join goes straight into a friend's lobby, Invite asks them into yours (a message in their game, Options then ✕ to come); "friends can join my lobby" can be turned off; pause menu → Friends (L1 / N), with a red count of new requests and invites (issue #115, PR #117, merged).
 
-Live site: runs `main` (commit ed89e52, build hash 72ccb33fc5d749f4, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
+Live site: runs `main` (commit 2c73e62, build hash b87a26ad0536c1f5, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
 
@@ -161,7 +161,7 @@ Live site: runs `main` (commit ed89e52, build hash 72ccb33fc5d749f4, deployed 4 
 - **What is new:** `walk-collision.js` `findSafeSpawn` takes `yAt(p)`, the ground's height at each place it tries, and `spawnOnGround` uses it, then searches further out (to 30 m, coarser) when nothing is free within 6 m (10 m out from the wall you are 6 m inside the building); game-main's `spawnNear` uses it when no height is given (`place`, the penny board's safe spot, getting out of a vehicle on both sides). Kon-Tiki's doorway has a threshold at the floor and its sides and top closed.
 - **Checks:** `tests/walk-collision.test.cjs` (a safe place on a slope), `tests/graffiti-ground.test.cjs` (in front of each wall, out to 12 m across its width: street you can stand on, or a building the game draws; a walk with real moves from 15 m away to each wall; put down 8 m out from the wall by Blå you are moved out onto the street and can walk), `tests/museums-ground.test.cjs` (the doorway's threshold and sides). Each fails without its fix. In the browser (a simulated DualShock 4), before and after: put down 8 m and 10 m out from the wall by Blå (before: left inside the building, 0.00 m moved in 4.5 s of stick; after: put 3.1 m out from the wall on the street, and walking); a walk with the stick from 15 m away to each of the three walls (the prompt at each); Kon-Tiki's doorway from 2.5 m and 0.6 m outside.
 - **Where:** `walk-collision.js`, `game-main.js`, `game-museums.js`, the three tests.
-- **Status:** branch `fix/bla-stuck-spot`, PR #311 (Closes #309), not merged yet.
+- **Status:** PR #311 (Closes #309), merged and live 4 Dec 2026 (main 2c73e62, build hash b87a26ad0536c1f5). With it, no issue and no pull request is open.
 
 ### 2026-12-04 · Every one of the 50 ideas was checked in the game, and the six that fell short were fixed
 
