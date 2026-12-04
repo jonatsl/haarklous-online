@@ -9,6 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Fix: the flat no longer goes black after a long walk (found after #267, PR #271, branch `fix/black-textures`): pictures that cannot be painted again keep their canvas.
 - Fewer draw calls (issue #242, part, PR #270, branch `perf/draw-calls`): shadows are drawn again only when something moves; still things are not worked out again every frame; still meshes merged. At home about 3,760 → 850–1,490 draw calls; nothing looks different.
 - Face pictures (issue #246, pull request #269): with an account, put your own picture on your player's face (My look → Face picture): choose a picture (or the camera on a phone), move and zoom it in a face frame, save; others in the lobby see it. A setting to show or hide other players' pictures; hide or report one player's picture in the pause menu; 5 new pictures a day.
 - Less memory for buildings and still meshes (issue #242, part, branch `perf/buildings`): the game tab keeps far fewer numbers in memory after the city is built; nothing looks or plays differently.
@@ -125,6 +126,18 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Fix: the flat black after a long walk (found after #267, part of #242)
+- **What:** after a long walk (home → a district street → Majorstuen → Grefsenkollen → the flat) the flat's walls, ceiling and wood floor were black, with WebGL errors "texSubImage2D: Overload resolution failed" (on `main` and live). Now a picture is let go from memory only if it can be painted again; every other picture keeps its canvas.
+- **Why it happened:** `texture-memory.js` (PR #267) let every canvas picture go once it was on the graphics card and gave three.js a stand-in in its place. The shared wall, ceiling and wood pictures (`materials.js`) are also used by far places; when a far place is taken away it disposes its pictures (`game-places.js`, `game-homes.js`), the graphics-card copy goes, and the next time the flat is drawn three.js sends the picture again: the stand-in, which fails, so black. A copy of a picture (clone), a change of a picture's settings and a lost graphics context need the pixels again the same way.
+- **The fix:** `texture-memory.js` no longer changes every canvas picture (the `install` step is gone). A picture can be let go only if it has a painter, a function that makes it again; three.js then gets a new painting whenever it needs the pixels (the same frame). Painters: the old square's ground paintings, the district ground (near and far), the places' sign atlas, the climbing halls' signs and boards, the city bike signs. An aerial photo keeps its picture (it cannot be painted again). Black cannot happen: without a painter nothing is let go.
+- **Numbers:** MEMNUM
+- **Where:** `texture-memory.js`, `game-main.js` (the install line gone), `surroundings.js` (painters for the ground paintings), `game-places.js` (the sign atlas has a painter), `tests/texture-memory.test.cjs`, `docs/HANDOFF.md`, `haarklous-game.html`.
+- **Checked:**
+  - `tests/texture-memory.test.cjs`: a picture without a painter is sent whole after dispose and use again, for a copy and after new settings (the black flat); a picture with a painter is painted again in each of those cases. The whole suite passes (612 tests).
+  - The same long walk in headless Chrome, `main` against this branch: `main` 9 errors after the first walk and 14 after a second walk through the west (three spots) and back, the flat black, 144 pictures in the scene whose pixels were gone for good; this branch 0 errors at every step of both walks, the flat looks right (pictures after each walk), no picture without pixels or a painter.
+- **Not checked:** a real graphics card; a lost graphics context (only by the rule: the same path as dispose); a real PS4 controller.
+- **Status:** PR #271 (https://github.com/jonatsl/haarklous-online/pull/271), branch `fix/black-textures`, not merged.
 
 ### 2026-12-04 · Fewer draw calls, shadows drawn only when needed, still things keep their matrices (issue #242, speed 1–3)
 - **What:**

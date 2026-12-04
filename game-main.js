@@ -6,7 +6,6 @@
 (() => {
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
-  if (window.TexMemory) window.TexMemory.install(T);// canvas pictures are kept only on the graphics card once sent there (issue #242, texture-memory.js)
   if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
