@@ -52,7 +52,7 @@
     const M4 = () => new T.Matrix4(), comp = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => M4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
     const sph = (r, w = 14, h = 10) => new T.SphereGeometry(r, w, h), cap = (r, len, rs = 12) => new T.CapsuleGeometry(r, len, 4, rs);
     const U = pat === 'belly' || pat === 'collie' || pat === 'saddle' || pat === 'tan' ? under : main;// chest / belly colour
-    const legLow = pat === 'collie' || pat === 'tan' || pat === 'saddle' ? under : main, muzz = pat === 'collie' || pat === 'tan' ? under : pat === 'saddle' ? 0x3a3936 : main;
+    const legLow = pat === 'collie' || pat === 'tan' || pat === 'saddle' ? under : main, muzz = pat === 'collie' || pat === 'tan' ? under : pat === 'saddle' ? 0x55524c : main;
     const ty = B.H - R, legTop = ty - .02 * s;// the spine's axis; the shoulder and hip joints
     // Body: the barrel along z, a deeper chest in front, the haunches behind, a belly tuck.
     const body = [
@@ -64,18 +64,19 @@
     ];
     if (pat === 'saddle') body.push({g: cap(R * .7, L * .6, 12).rotateX(PI / 2), c: 0x56554f, m: comp(0, ty + R * .45, .0, 0, 0, 0, 1.15, .6, 1)});
     // Neck and head, in the head pivot's frame (at the top of the chest): the neck goes up and forward to the skull.
-    const nk = .17 * s, hy = nk * .95, hz = -nk * .75;
+    const nk = .17 * s, hy = nk * .95, hz = -nk * .75, mz = hz - hd * .7 - B.snout * .3;// mz: the muzzle's middle
     const head = [
       {g: cap(R * .62, nk * .9, 12), c: main, m: comp(0, nk * .45, -nk * .35, -.75, 0, 0, 1, 1, .95)},
       {g: sph(R * .58, 12, 8), c: pat === 'collie' ? under : main, m: comp(0, nk * .1, -nk * .5, 0, 0, 0, 1, .9, 1)},// throat / ruff
       {g: sph(hd, 16, 12), c: main, m: comp(0, hy, hz, 0, 0, 0, .95, .9, 1.05)},
-      {g: cap(hd * .5, B.snout * .75, 12).rotateX(PI / 2), c: muzz, m: comp(0, hy - hd * .3, hz - hd * .75 - B.snout * .38, .12, 0, 0, 1, .82, 1)},
-      {g: sph(hd * .2, 10, 8), c: dark, m: comp(0, hy - hd * .14, hz - hd * .76 - B.snout * .78 - hd * .3, 0, 0, 0, 1.15, .85, .8), flat: true},// nose
-      {g: new T.SphereGeometry(hd * .52, 10, 6, 0, PI * 2, PI * .5, PI * .5), c: muzz, m: comp(0, hy - hd * .42, hz - hd * .72 - B.snout * .3, 0, 0, 0, .92, .5, 1.25)},// lower jaw
+      {g: sph(hd * .55, 12, 9), c: main, m: comp(0, hy - hd * .2, hz - hd * .6, 0, 0, 0, .9, .8, 1)},// the stop: skull into muzzle
+      {g: cap(hd * .58, B.snout * .5, 12).rotateX(PI / 2), c: muzz, m: comp(0, hy - hd * .3, mz, .1, 0, 0, 1, .8, 1)},
+      {g: sph(hd * .21, 10, 8), c: dark, m: comp(0, hy - hd * .2, mz - B.snout * .25 - hd * .5, 0, 0, 0, 1.2, .85, .8), flat: true},// nose
+      {g: new T.SphereGeometry(hd * .52, 10, 6, 0, PI * 2, PI * .5, PI * .5), c: muzz, m: comp(0, hy - hd * .46, mz + hd * .1, 0, 0, 0, .92, .5, 1.25)},// lower jaw
       {g: new T.TorusGeometry(R * .66, .012 * s + .006, 6, 18), c: 0xb3261e, m: comp(0, nk * .2, -nk * .2, PI / 2 - .7, 0, 0), flat: true}// the collar
     ];
     for (const e of [-1, 1]) {
-      head.push({g: sph(hd * .14, 8, 6), c: 0x120c08, m: comp(e * hd * .44, hy + hd * .18, hz - hd * .74, 0, 0, 0), flat: true});// eyes
+      head.push({g: sph(hd * .14, 8, 6), c: 0x120c08, m: comp(e * hd * .42, hy + hd * .22, hz - hd * .8, 0, 0, 0), flat: true});// eyes
       if (pat === 'tan') head.push({g: sph(hd * .1, 6, 5), c: under, m: comp(e * hd * .4, hy + hd * .45, hz - hd * .72)});
       if (B.ears === 'drop') head.push({g: sph(hd * .62, 10, 8), c: pat === 'belly' ? main : main, m: comp(e * hd * .86, hy - hd * .2, hz + hd * .12, 0, 0, e * .25, .24, 1.05, .72)});
       else if (B.ears === 'prick') head.push({g: new T.ConeGeometry(hd * .38, hd * .95, 8), c: pat === 'saddle' ? 0x3a3936 : main, m: comp(e * hd * .5, hy + hd * 1.05, hz + hd * .05, -.1, 0, -e * .22, 1, 1, .5)});
@@ -83,8 +84,8 @@
     }
     // Legs: upper and lower lengths so the paws stand on the ground; the paw in the lower piece.
     const up = legTop * .5, lo = legTop * .5 - lr * .6;
-    const fUp = [{g: cap(lr * 1.25, up * .8, 10), c: main, m: comp(0, -up * .5, 0)}, {g: sph(lr * 1.6, 10, 8), c: main, m: comp(0, -.01 * s, .005, 0, 0, 0, 1, 1.4, 1.3)}];
-    const fLo = [{g: cap(lr, lo * .85, 10), c: legLow, m: comp(0, -lo * .5, 0)}, {g: sph(lr * 1.15, 10, 8), c: legLow, m: comp(0, -lo - lr * .25, -lr * .45, 0, 0, 0, 1.05, .62, 1.5)}];
+    const fUp = [{g: cap(lr * 1.4, up * .8, 10), c: main, m: comp(0, -up * .5, 0)}, {g: sph(lr * 1.6, 10, 8), c: main, m: comp(0, -.01 * s, .005, 0, 0, 0, 1, 1.4, 1.3)}];
+    const fLo = [{g: cap(lr * 1.08, lo * .85, 10), c: legLow, m: comp(0, -lo * .5, 0)}, {g: sph(lr * 1.15, 10, 8), c: legLow, m: comp(0, -lo - lr * .25, -lr * .45, 0, 0, 0, 1.05, .62, 1.5)}];
     const hUp = [{g: cap(lr * 1.7, up * .7, 10), c: main, m: comp(0, -up * .45, 0, 0, 0, 0, 1, 1, 1.15)}];
     const hLo = [{g: cap(lr * .95, lo * .85, 10), c: legLow, m: comp(0, -lo * .5, 0)}, {g: sph(lr * 1.15, 10, 8), c: legLow, m: comp(0, -lo - lr * .25, -lr * .5, 0, 0, 0, 1.05, .62, 1.5)}];
     // Tail: two pieces from the base (in the tail pivot's frame: it points back, +z).
@@ -112,7 +113,7 @@
     const tail = new T.Group();tail.position.set(0, D.ty + D.R * .55, D.L * .5 + D.R * .35);body.add(tail);mesh(G.t1, tail);
     const tail2 = new T.Group();tail2.position.set(0, 0, D.tl * .55);tail.add(tail2);mesh(G.t2, tail2);
     // The mouth (a ball or a stick goes here): in the head pivot's frame, just behind the nose.
-    const mouth = new T.Group();mouth.position.set(0, D.hy - D.hd * .45, D.hz - D.hd * .7 - B.snout * .55);headPivot.add(mouth);
+    const mouth = new T.Group();mouth.position.set(0, D.hy - D.hd * .48, D.hz - D.hd * .7 - B.snout * .5);headPivot.add(mouth);
     let carried = null;
     function setCarry(kind) {
       if (carried) {mouth.remove(carried);carried = null;}

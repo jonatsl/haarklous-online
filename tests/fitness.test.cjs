@@ -91,3 +91,21 @@ test('the places: real pet shops, tattoo and nail studios and gyms, placed after
   const ids = all.map(p => p.id);assert.strictEqual(new Set(ids).size, ids.length);
   const dp = require(path.join(ROOT, 'pets-data.js'));assert.ok(dp.parks.length >= 3 && dp.parks.every(p => p[3].length >= 6 && p[3].every(Number.isInteger)));
 });
+
+test('the gym games: a good player scores high, a lazy one low, every game ends', () => {
+  const G = require(path.join(ROOT, 'game-gym.js'));
+  // treadmill: steps at the middle of the band score high; no steps score 0
+  const t = new G.TreadGame(30);let side = 'l', acc = 0;
+  for (let i = 0; i < 3000 && !t.done; i++) {const [lo, hi] = t.band(), want = (lo + hi) / 2;acc += want * .01;const inp = {};if (acc >= 1) {acc -= 1;inp[side] = true;side = side === 'l' ? 'r' : 'l';}t.tick(.01, inp);}
+  assert.ok(t.done && t.score > .7, String(t.score));
+  const t0 = new G.TreadGame(30);for (let i = 0; i < 400; i++) t0.tick(.1, {});assert.ok(t0.done && t0.score === 0);
+  const tl = new G.TreadGame(30);for (let i = 0; i < 300; i++) tl.tick(.1, {l: true});assert.ok(tl.score === 0, 'the same trigger again is not a step');
+  // squats: let go in the middle of the green each time
+  const s = new G.SquatGame(8);for (let i = 0; i < 5000 && !s.done; i++) {const [g0, g1] = s.zone();s.tick(.01, {hold: s.wait <= 0 && s.depth < (g0 + g1) / 2});}
+  assert.ok(s.done && s.score > .8, String(s.score));
+  const s2 = new G.SquatGame(8);for (let i = 0; i < 5000 && !s2.done; i++) s2.tick(.01, {hold: true});assert.ok(s2.done && s2.score < .3, 'always too deep');
+  // rowing: press in the green; never pressing ends with 0
+  const r = new G.RowGame(15);for (let i = 0; i < 9000 && !r.done; i++) {const [g0, g1] = r.zone();r.tick(.01, {press: r.drive === 0 && r.m >= (g0 + g1) / 2});}
+  assert.ok(r.done && r.score > .9, String(r.score));
+  const r0 = new G.RowGame(15);for (let i = 0; i < 9000 && !r0.done; i++) r0.tick(.01, {});assert.ok(r0.done && r0.score === 0);
+});

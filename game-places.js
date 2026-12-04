@@ -573,8 +573,8 @@
       const ba = doorLeft ? IN + .3 : W - IN - .3;box(ba - .22, ba + .22, D * .45, D * .45 + 1.4, 0, .45, tat ? C.leather : C.white);seats.push({a: ba, b: D * .45 + .5, h: .45, face: doorLeft ? -Math.PI / 2 : Math.PI / 2});
       const ta0 = doorLeft ? aDoor + 1.5 : aDoor - 2.9;cnt = counter(clamp(ta0, IN + .6, W - IN - 2.0), clamp(ta0, IN + .6, W - IN - 2.0) + 1.4, 1.1, 1.6, tat ? C.black : C.white, 'b+');
     } else if (kind === 'gym') {
-      // Issue #260: a gym. Treadmills facing the window, rowing machines along the side wall, benches with a barbell at the back,
-      // a mirror wall, rubber floor (the floor colour); extras.machines [{k: 'tread' | 'row' | 'bench', a, b, face}] for game-gym.js.
+      // Issue #260: a gym. Treadmills facing the window, rowing machines along the side wall, squat racks at the back,
+      // a mirror wall, rubber floor (the floor colour); extras.machines [{k: 'tread' | 'row' | 'squat', a, b, face}] for game-gym.js.
       extras.machines = [];const far = doorLeft ? W - IN : IN, s = doorLeft ? -1 : 1;
       const ta0 = doorLeft ? aDoor + 1.4 : aDoor - 2.8;cnt = counter(clamp(ta0, IN + .6, W - IN - 2.0), clamp(ta0, IN + .6, W - IN - 2.0) + 1.4, 1.0, 1.55, C.dark, 'b+');
       // Treadmills: in a row 2.9 m in, facing the street (face = toward b 0).
@@ -586,7 +586,7 @@
       // Rowing machines along the far side wall.
       for (let k = 0, b = 4.6; k < 2 && b < D - 4.0; k++, b += 1.2) {
         const a0 = far + s * .4, a1 = far + s * 2.6;box(a0, a1, b - .1, b + .1, .12, .2, C.steel, 1);box(a0 - s * .05, a0 + s * .35, b - .28, b + .28, 0, .55, C.dark, 0);// the rail and the flywheel
-        box(a1 - s * .12, a1, b - .08, b + .08, 0, .12, C.steel, 0);extras.machines.push({k: 'row', a: (a0 + a1) / 2 + s * .35, b, face: doorLeft ? -Math.PI / 2 : Math.PI / 2, s});
+        box(a1 - s * .12, a1, b - .08, b + .08, 0, .12, C.steel, 0);extras.machines.push({k: 'row', a: (a0 + a1) / 2 + s * .35, b, face: -s * Math.PI / 2, s});// you face the flywheel
       }
       // Squat racks at the back: a lifting platform, two posts, the bar with its plates (game-gym.js lifts the bar onto you).
       const bb = D - 2.2;for (let k = 0, a = W / 2 - 1.3; k < 2 && a < W - IN - 1; k++, a += 2.6) {
@@ -788,7 +788,7 @@
         say: (no, en) => say(R, no, en), get inside() {return current === R;},
         // Issue #197: the room's frame and plan (racks, chairs, mirrors in metres along / into the room), open now, the staff figure,
         // and moving the staff (the barber steps behind your chair) and back.
-        i: R.i, area: p.area, hoursText: p.hoursText, F: R.F, lay: P.lay, open: () => openAt(p.week, new Date()), get staff() {return R.staff ? R.staff.av : null;},
+        i: R.i, area: p.area, hoursText: p.hoursText, F: R.F, lay: P.lay, W: P.W, D: P.D, open: () => openAt(p.week, new Date()), get staff() {return R.staff ? R.staff.av : null;},
         staffAt: (a, b, yaw) => {if (!R.staff) return;R.staff.av.group.position.copy(L3(R, a, 0, b));R.staff.av.group.rotation.y = yaw;R.staff.holder.updateMatrixWorld(true);},
         staffHome: () => {if (!R.staff) return;staffOff(R);}};
       rooms.push(R);floors.push(...P.floors);obstacles.push(...P.obstacles);
