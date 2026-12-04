@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Fix: the flat no longer goes black after a long walk (found after #267, branch `fix/black-textures`): pictures that cannot be painted again keep their canvas.
+- Fix: the flat no longer goes black after a long walk (found after #267, PR #271, branch `fix/black-textures`): pictures that cannot be painted again keep their canvas.
 - Fewer draw calls (issue #242, part, PR #270, branch `perf/draw-calls`): shadows are drawn again only when something moves; still things are not worked out again every frame; still meshes merged. At home about 3,760 → 850–1,490 draw calls; nothing looks different.
 - Face pictures (issue #246, pull request #269): with an account, put your own picture on your player's face (My look → Face picture): choose a picture (or the camera on a phone), move and zoom it in a face frame, save; others in the lobby see it. A setting to show or hide other players' pictures; hide or report one player's picture in the pause menu; 5 new pictures a day.
 - Less memory for buildings and still meshes (issue #242, part, branch `perf/buildings`): the game tab keeps far fewer numbers in memory after the city is built; nothing looks or plays differently.
@@ -137,7 +137,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - `tests/texture-memory.test.cjs`: a picture without a painter is sent whole after dispose and use again, for a copy and after new settings (the black flat); a picture with a painter is painted again in each of those cases. The whole suite passes (612 tests).
   - The same long walk in headless Chrome, `main` against this branch: `main` 9 errors after the first walk and 14 after a second walk through the west (three spots) and back, the flat black, 144 pictures in the scene whose pixels were gone for good; this branch 0 errors at every step of both walks, the flat looks right (pictures after each walk), no picture without pixels or a painter.
 - **Not checked:** a real graphics card; a lost graphics context (only by the rule: the same path as dispose); a real PS4 controller.
-- **Status:** branch `fix/black-textures`, PR not opened yet, not merged.
+- **Status:** PR #271 (https://github.com/jonatsl/haarklous-online/pull/271), branch `fix/black-textures`, not merged.
 
 ### 2026-12-04 · Fewer draw calls, shadows drawn only when needed, still things keep their matrices (issue #242, speed 1–3)
 - **What:**
