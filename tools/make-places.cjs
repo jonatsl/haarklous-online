@@ -102,7 +102,8 @@ const LOOKALIKE = [
   [/^peppes/i, 'Pepes Pizza'], [/^dolly dimple/i, "Dolly Dimpel's"], [/^starbucks/i, 'Starbocks'], [/^espresso house/i, 'Espresso Huset'], [/^waynes/i, "Wayne's Coffee"], [/^kaffebrenneriet/i, 'Kaffebrenneriet'],
   [/^jernia/i, 'Jernie'], [/^clas ohlson/i, 'Klas Olsson'], [/^ark\b/i, 'Arkk bokhandel'], [/^norli/i, 'Norlie'], [/^xxl/i, 'XXXL Sport'], [/^anton sport/i, 'Anten Sport'], [/^platekompaniet/i, 'Plateselskapet'],
   [/^h&m/i, 'H&N'], [/^cubus/i, 'Kubus'], [/^dressmann/i, 'Dresman'], [/^carlings/i, 'Karlings'], [/^weekday/i, 'Weakday'], [/^lindex/i, 'Lindeks'], [/^kappahl/i, 'KappaHall'], [/^zara/i, 'Zarra'],
-  [/^vinmonopolet/i, 'Vinmonopolet'], [/^posten|post i butikk/i, null], [/^dnb/i, 'DnB-ish'], [/^sparebank 1/i, 'Sparebank 11'], [/^handelsbanken/i, 'Handelsbankken'], [/^cutters/i, 'Kutters'], [/^nille/i, 'Nilla']];
+  [/^vinmonopolet/i, 'Vinmonopolet'], [/^posten|post i butikk/i, null], [/^dnb/i, 'DnB-ish'], [/^sparebank 1/i, 'Sparebank 11'], [/^handelsbanken/i, 'Handelsbankken'], [/^cutters/i, 'Kutters'], [/^nille/i, 'Nilla'],
+  [/^sats\b/i, 'Satz'], [/^evo\b/i, 'EVVO'], [/^fresh fitness/i, 'Frisk Fitness'], [/^fitness ?24 ?seven/i, 'Fitness 25Seven']];
 function gameName(name, area) {
   name = name.replace(/\s*\(.*\)\s*/g, ' ').trim();
   for (const [re, look] of LOOKALIKE) if (re.test(name)) {
@@ -150,6 +151,16 @@ const MUST = [10911462668];
 // hand-placed game bars [OSM node, sub, wanted width, wanted depth] (b bowling).
 const PUB_GAMES = {871895999: 'dsq', 4743369019: 'dsq'};
 const GAMES_PUBS = [[4739354645, 'b', 13, 26], [7200443119, 'd', 10, 11]];
+// Issue #260 (pets, tattoos and nails, a gym): real pet shops, tattoo and nail studios and gyms from
+// assets/osm/studios-osm-2026-12-04.json.gz (tools/make-pets.cjs --fetch), hand-placed after every other place so nothing else
+// moves. [kind, how many, OSM node ids in the order they are tried]: near home (Torshov, Sandaker) first, then Grünerløkka,
+// where the barbers are.
+const STUDIOS = [
+  ['pets', 2, [6757226555, 9366791736, 12979617039]],// Dyresjappa (Torshov), Dogman and friends (Grünerløkka), Peludo
+  ['tattoo', 3, [12966057219, 3471879962, 10693357992, 10816065717, 12994056069, 11264508839]],// House of Pain, Memento, Black Rose, 1969, Electric East, Electric Tattoo
+  ['nails', 3, [12959390483, 6757226542, 10694985435, 7126371613, 12787862015, 5005278655]],// Monaliza, Torshov Beauty, Titi Nails, Signature Nails, Tina Nails, Nails Art
+  ['gym', 3, [7563901022, 9497781549, 5923163003, 4963223623, 3466070817, 1329411535, 2181302042]]];// SATS Sagene, EVO Grünerløkka, Fresh Fitness Storo, SATS Carl Berner, Summit, SATS Schous plass, Fitness 24 Seven
+const STUDIO_ASSET = path.join(ROOT, 'assets/osm/studios-osm-2026-12-04.json.gz');
 const DEBUG = new Set((process.env.PLACES_DEBUG || '').split(',').filter(Boolean).map(Number));// the 7-Eleven in Storgata by the tunnels' hatch (issue #188)
 
 function main() {
@@ -306,6 +317,23 @@ function main() {
     extra.push([`pub-${e.t}${e.id}`, e.t + e.id, 'pub', sub, gameName(e.tags.name, r.street), r.b.patch, r.b.key, [r2(ed[0][0]), r2(ed[0][1]), r2(ed[1][0]), r2(ed[1][1])], r3(r.rec.t[0]), r3(r.rec.t[1]), r.depth, r2(r.rec.doorA), e.tags.opening_hours || '', r.street, areaOf(x, s)]);
     console.log('games pub', e.tags.name, 'room', r2((r.rec.t[1] - r.rec.t[0]) * Math.hypot(ed[1][0] - ed[0][0], ed[1][1] - ed[0][1])), 'x', r.depth, 'in', bk);
   }
+  // ---------- Hand-placed (issue #260): pet shops, tattoo and nail studios, gyms; after the game bars ----------
+  if (fs.existsSync(STUDIO_ASSET)) {
+    const SA = JSON.parse(zlib.gunzipSync(fs.readFileSync(STUDIO_ASSET)).toString('utf-8'));
+    for (const [kind, want, ids] of STUDIOS) {
+      let n = 0;
+      for (const id of ids) {
+        if (n >= want) break;
+        const e = SA.list.find(q => q.id === id && q.t === 'n');if (!e) {console.log(kind, 'missing in the download:', id);continue;}
+        const r = place(e, kind), bk = r && (r.b.patch || 'old') + ':' + r.b.key;
+        if (!r || usedB.has(bk)) {console.log(kind, 'no room for', e.tags.name);continue;}
+        usedB.add(bk);doors.push(r.door);n++;const ed = r.rec.edge, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, [x, s] = local(e.lat, e.lon);
+        const t = e.tags, street = t['addr:street'] ? `${t['addr:street']} ${t['addr:housenumber'] || ''}`.trim() : r.street;
+        extra.push([`${kind}-n${e.id}`, 'n' + e.id, kind, '', gameName(t.name.split(/ [-–] /)[0], r.street || areaOf(x, s)), r.b.patch, r.b.key, [r2(ed[0][0]), r2(ed[0][1]), r2(ed[1][0]), r2(ed[1][1])], r3(r.rec.t[0]), r3(r.rec.t[1]), r.depth, r2(r.rec.doorA), t.opening_hours || '', street, areaOf(x, s)]);
+        console.log(kind, t.name, '->', extra.at(-1)[4], 'room', r2((r.rec.t[1] - r.rec.t[0]) * Math.hypot(ed[1][0] - ed[0][0], ed[1][1] - ed[0][1])), 'x', r.depth, 'in', bk);
+      }
+    }
+  }
   // ---------- Write ----------
   const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
   const ids = new Set();
@@ -318,7 +346,9 @@ function main() {
   const head = `/* Generated by tools/make-places.cjs (issue #200). Shops, cafés, pubs and public buildings you can walk into, at their real places.\n * ${asset.source}. Rows: see GamePlaces.decode in game-places.js. */\n`;
   // the Grefsenkollen restaurant stays the last of the old places (the west's rows come after it, tests/grefsen.test.cjs)
   {const ri = extra.findIndex(r => r[0] === 'cafe-w61815190');if (ri >= 0) extra.push(extra.splice(ri, 1)[0]);}
-  const body = JSON.stringify({source: asset.source, list, churches, extra});
+  // The west's rows (tools/make-west-places.cjs) stay as they are.
+  let old = null;try {old = require(path.join(ROOT, 'places-data.js'));} catch {old = null;}
+  const body = JSON.stringify({source: asset.source, list, churches, extra, ...(old && old.west ? {westSource: old.westSource, west: old.west} : {})});
   fs.writeFileSync(path.join(ROOT, 'places-data.js'), head + `(function (root) {const data = ${body};if (typeof module === 'object' && module.exports) module.exports = data;else root.PLACES = data;})(typeof window === 'undefined' ? globalThis : window);\n`);
   console.log(`places-data.js: ${list.length} places + ${churches.length} churches + ${extra.length} more`, counts);
   const inPatch = {};for (const p of list) inPatch[p[5] || 'old square'] = (inPatch[p[5] || 'old square'] || 0) + 1;console.log(inPatch);

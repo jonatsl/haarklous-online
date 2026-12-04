@@ -12,6 +12,8 @@
  *   'wardrobe' (at home or from the pause menu: what you own, free; skin tone; the first time also hair style and colour, free),
  *   'barber' (sitting in a barber's chair: the camera looks at you in the mirror; haircut, hair colour, beard, beard colour,
  *   moustache, just a trim; ✕ pays, the barber snips for a moment, then the new look is yours).
+ *   'tattoo' and 'nails' (issue #260): the same chair and mirror in the tattoo and nail studios: a tattoo on a forearm, the back
+ *   of the hand or the neck (12 designs, 7 inks; laser removal), nail polish in 14 colours. The tattoo chair rolls your sleeves up.
  * Face picture (issue #246, hooks.face = a GameFace): a "Face picture" section in the wardrobe screen (choose a picture, the
  *   camera on a phone, remove it, show other players' pictures); the preview looks at your head while it is open, and the
  *   face frame (GameFace's editor) takes the controls while you move and zoom. The rows can be clicked or tapped (a file
@@ -36,6 +38,7 @@
     // ---------- The screen ----------
     const panel = document.createElement('div');panel.id = 'lookMenu';panel.hidden = true;root.append(panel);
     const frame = document.createElement('div');frame.id = 'lookPreview';frame.hidden = true;root.append(frame);
+    const SALON = {barber: 1, tattoo: 1, nails: 1};// the chair-and-mirror screens (issue #260 added the tattoo and nail studios)
     const ui = {faceCat: false, open: false, kind: null, place: null, cats: [], cat: 0, row: 0, col: 0, base: null, preview: null, yaw: 0, spin: true, stick: {x: false, y: false}, snip: 0, chair: null, cut: null};
     const swatch = hex => `<i class="sw" style="background:#${new T.Color(hex).getHexString()}"></i>`;
     const clothHex = (i, slotHex) => i === 0 ? slotHex : L.CLOTH[i][1];
@@ -84,6 +87,27 @@
         {label: 'Just a trim', rows: [{label: 'Just a trim – the same look, a bit neater', price: menu.prices.trim, colours: null, owned: () => false, apply: look => look, act: () => cut('trim', 0)}]}
       ];
     }
+    // Tattoo and nail studios (issue #260). A tattoo row's price follows the ink you have chosen on it (coloured ink costs more).
+    function tattooCats() {
+      const menu = ui.menu, TV = L.tattooValue, P = (field, v) => L.tattooPrice(menu, field, v, ui.base);
+      return L.TATTOO_SLOTS.map(slot => ({label: slot.name, rows: [
+        {label: L.tattoo(ui.base[F[slot.field]]) ? 'No tattoo (laser removal)' : 'No tattoo', colours: null, get price() {return P(slot.field, 0);}, owned: () => P(slot.field, 0) === 0,
+          apply: look => set(look, F[slot.field], 0), act: () => cut(slot.field, 0)},
+        ...L.TATTOOS.slice(1).map((t, k) => {const d = k + 1;return {label: `${t.name} <small>· ${slot.note || slot.name.toLowerCase()}</small>`, colours: L.INKS,
+          get price() {const cat = ui.cats[ui.cat], sel = cat && cat.rows[ui.row] === this;return P(slot.field, TV(d, sel ? L.INKS[ui.col] || L.INKS[0] : L.INKS[0]));},
+          owned: c => P(slot.field, TV(d, c)) === 0, apply: (look, c) => set(look, F[slot.field], TV(d, c)), act: c => cut(slot.field, TV(d, c))};})]}));
+    }
+    function nailCats() {
+      const menu = ui.menu, P = v => L.nailPrice(menu, v, ui.base);
+      return [{label: 'Nail polish', rows: [
+        {label: 'Nail polish', colours: L.NAILS, get price() {const cat = ui.cats[ui.cat], sel = cat && cat.rows[ui.row] === this;return P(sel ? L.NAILS[ui.col] : L.NAILS[0]) || menu.prices.polish;}, owned: c => P(c) === 0,
+          apply: (look, c) => set(look, F.nails, c), act: c => cut('nails', c)},
+        {label: 'No polish (take it off)', colours: null, get price() {return P(0);}, owned: () => P(0) === 0, apply: look => set(look, F.nails, 0), act: () => cut('nails', 0)}]}];
+    }
+    const catsNow = () => ui.kind === 'shop' ? shopCats(ui.place) : ui.kind === 'barber' ? barberCats(ui.place) : ui.kind === 'tattoo' ? tattooCats() : ui.kind === 'nails' ? nailCats() : wardrobeCats();
+    // In the tattoo chair your sleeves are rolled up (a short-sleeved top while you sit), so the forearms show.
+    const TEE = L.TOPS.findIndex(t => t.id === 'tee');
+    const rolled = look => L.TOPS[look[F.top]] && L.TOPS[look[F.top]].short ? look : set(look, F.top, TEE);
     const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
     const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[ch]);
     const set = (look, i, v) => {const o = [...look];o[i] = v;return o;};
@@ -103,12 +127,13 @@
     }
     // The barber: pay, then the scissors for a moment, then the new look.
     function cut(field, v) {
-      if (ui.cut) return;const price = field === 'trim' ? ui.menu.prices.trim : L.barberPrice(ui.menu, field, v, ui.base);
+      if (ui.cut) return;
+      const price = ui.kind === 'tattoo' ? L.tattooPrice(ui.menu, field, v, ui.base) : ui.kind === 'nails' ? L.nailPrice(ui.menu, v, ui.base) : field === 'trim' ? ui.menu.prices.trim : L.barberPrice(ui.menu, field, v, ui.base);
       if (!price) {say('That is your look already.', 2);return;}
       if (ui.place && !ui.place.open()) {sfx('locked');say(`${ui.place.name} is closed now (${ui.place.hoursText || ''}).`, 4);return;}
       if (!hooks.pay || !hooks.pay(price)) {sfx('locked');say(`Not enough money: that costs ${KR(price)}.`, 4);return;}
-      sfx('register', .6);ui.cut = {field, v, t: 0, dur: field === 'hairCol' || field === 'faceCol' ? 3.4 : 2.6, next: field === 'trim' ? ui.base : set(ui.base, F[field], v)};
-      if (ui.place) ui.place.say(field === 'trim' ? 'Bare litt pynting, da.' : field === 'hairCol' || field === 'faceCol' ? 'Litt farge, ja!' : 'Skal vi se …');render();
+      sfx('register', .6);ui.cut = {field, v, t: 0, dur: ui.kind === 'tattoo' ? (v ? 5.5 : 3.5) : ui.kind === 'nails' ? 3.6 : field === 'hairCol' || field === 'faceCol' ? 3.4 : 2.6, next: field === 'trim' ? ui.base : set(ui.base, F[field], v)};
+      if (ui.place) ui.place.say(ui.kind === 'tattoo' ? (v ? 'Sitt stille nå, dette stikker litt.' : 'Laser – det svir litt.') : ui.kind === 'nails' ? (v ? 'Nydelig farge!' : 'Vi tar det av.') : field === 'trim' ? 'Bare litt pynting, da.' : field === 'hairCol' || field === 'faceCol' ? 'Litt farge, ja!' : 'Skal vi se …');render();
     }
 
     // ---------- The preview figure ----------
@@ -140,10 +165,10 @@
       ui.open = true;ui.kind = kind;ui.place = opts.place || null;ui.cat = 0;ui.row = 0;ui.col = 0;ui.yaw = 0;ui.spin = true;ui.cut = null;ui.chair = opts.chair || null;
       ui.base = [...state.look];ui.where = opts.where || '';ui.onClose = opts.onClose || null;
       if (kind === 'shop') {ui.profile = L.profileOf(ui.place, placeList());ui.range = L.shopRange(ui.place, ui.profile);}
-      if (kind === 'barber') {ui.menu = L.barberMenu(ui.place);seatIn(opts.chair);}
-      ui.cats = kind === 'shop' ? shopCats(ui.place) : kind === 'barber' ? barberCats(ui.place) : wardrobeCats();
-      panel.hidden = false;frame.hidden = kind === 'barber';
-      if (kind !== 'barber') {const av = previewAvatar();av.group.rotation.y = 0;}
+      if (SALON[kind]) {ui.menu = kind === 'tattoo' ? L.tattooMenu(ui.place) : kind === 'nails' ? L.nailMenu(ui.place) : L.barberMenu(ui.place);seatIn(opts.chair);}
+      ui.cats = catsNow();
+      panel.hidden = false;frame.hidden = !!SALON[kind];
+      if (!SALON[kind]) {const av = previewAvatar();av.group.rotation.y = 0;}
       if (hooks.player) hooks.player.mode = 'look';
       refresh();
       if (kind === 'shop') ui.place.say('Hei! Bare prøv det du vil.', `${ui.place.name} · ${L.PROFILES[ui.profile].name}. What you try on shows at once – ✕ buys it, ○ leaves (what you tried on goes back).`);
@@ -152,7 +177,7 @@
     function close() {
       if (!ui.open) return;
       if (ui.kind === 'wardrobe' && !state.start) {state.start = true;write();}
-      if (ui.kind === 'barber') standUp();
+      if (SALON[ui.kind]) standUp();
       if (hooks.face && hooks.face.editing) hooks.face.cancel();
       if (ui.faceCat) {ui.faceCat = false;panel.classList.remove('clicky');if (hooks.lock) hooks.lock();}
       ui.open = false;panel.hidden = true;frame.hidden = true;
@@ -185,7 +210,7 @@
       if (r.colours) ui.col = Math.max(0, Math.min(ui.col, r.colours.length - 1));
       ui.preview = r.apply(ui.base, r.colours ? r.colours[ui.col] : 0);
       if (ui.cut) ui.preview = ui.cut.next;
-      if (ui.kind === 'barber') {if (self) self.look(ui.preview);} else previewAvatar().look(ui.preview);
+      if (SALON[ui.kind]) {if (self) self.look(ui.kind === 'tattoo' ? rolled(ui.preview) : ui.preview);} else previewAvatar().look(ui.preview);
       // The face picture's section: the mouse is free to click its lines (a file window opens only on a click).
       const fc = !!cat.face;if (fc !== ui.faceCat) {ui.faceCat = fc;panel.classList.toggle('clicky', fc);if (fc && hooks.unlock) hooks.unlock();else if (!fc && hooks.lock) hooks.lock();}
       render();
@@ -193,14 +218,14 @@
     function render() {
       if (!ui.open) return;
       const cat = ui.cats[ui.cat], money = hooks.money ? hooks.money() : 0, sh = slotHex();
-      const title = ui.kind === 'shop' ? `👕 ${esc(ui.place.name)} <em>${L.PROFILES[ui.profile].name}</em>` : ui.kind === 'barber' ? `💈 ${esc(ui.place.name)} <em>Barber</em>` : `🚪 ${esc(ui.where || 'My look')}${ui.where ? ' <em>Wardrobe</em>' : ''}`;
+      const title = ui.kind === 'shop' ? `👕 ${esc(ui.place.name)} <em>${L.PROFILES[ui.profile].name}</em>` : ui.kind === 'barber' ? `💈 ${esc(ui.place.name)} <em>Barber</em>` : ui.kind === 'tattoo' ? `🖋 ${esc(ui.place.name)} <em>Tattoo studio</em>` : ui.kind === 'nails' ? `💅 ${esc(ui.place.name)} <em>Nail studio</em>` : `🚪 ${esc(ui.where || 'My look')}${ui.where ? ' <em>Wardrobe</em>' : ''}`;
       const tabs = ui.cats.map((c, i) => `<span class="${i === ui.cat ? 'on' : ''}">${c.label}</span>`).join('');
       let rows = '';
       if (cat) {
         const first = Math.max(0, Math.min(ui.row - 4, cat.rows.length - 9));
         cat.rows.slice(first, first + 9).forEach((r, k) => {
           const i = first + k, sel = i === ui.row, c = r.colours ? r.colours[sel ? ui.col : 0] : 0, own = r.owned(c);
-          const price = ui.kind === 'wardrobe' ? '' : r.price === 0 ? (ui.kind === 'barber' ? '<em>now</em>' : '<em>free</em>') : `<em>${KR(r.price)}</em>`;
+          const price = ui.kind === 'wardrobe' ? '' : r.price === 0 ? (SALON[ui.kind] ? '<em>now</em>' : '<em>free</em>') : `<em>${KR(r.price)}</em>`;
           const cols = r.colours ? `<span class="cols">${r.colours.map((ci, j) => `<i class="sw${sel && j === ui.col ? ' on' : ''}${r.owned(ci) && ui.kind === 'shop' ? ' own' : ''}" style="background:#${new T.Color(clothHex(ci, sh)).getHexString()}"></i>`).join('')}</span>` : '';
           const sub = sel && r.colours ? `<small>${cap(colName(c))}${ui.kind === 'shop' && own ? ' · yours already' : ''}</small>` : '';
           rows += `<div class="${sel ? 'sel' : ''}${r.dim ? ' dim' : ''}" data-i="${i}"><span class="row"><span>${r.label}</span>${price}</span>${cols}${sub}</div>`;
@@ -209,10 +234,10 @@
         if (cat.rows.length > 9) rows += `<small class="more">${ui.row + 1} of ${cat.rows.length}</small>`;
       }
       const r = cat && cat.rows[ui.row], c = r && r.colours ? r.colours[ui.col] : 0;
-      const what = !r ? '' : cat.face ? '✕ Do it (or click / tap the line)' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
-      const help = ui.kind === 'barber' ? `${what} · ↑↓ choose · L1 / R1 section · right stick look · ○ stand up`
+      const what = !r ? '' : cat.face ? '✕ Do it (or click / tap the line)' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : SALON[ui.kind] ? (ui.cut ? (ui.kind === 'tattoo' ? '🖋 The artist is at work …' : ui.kind === 'nails' ? '💅 Painting …' : '✂ The barber is at work …') : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
+      const help = SALON[ui.kind] ? `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 section · right stick look · ○ stand up`
         : `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 section · right stick turn · ○ ${ui.kind === 'shop' ? 'leave (what you tried on goes back)' : 'done'}`;
-      panel.innerHTML = `<b>${title}</b><small>${KR(money)}${ui.kind === 'shop' ? ' · What you try on shows on you at once' : ui.kind === 'barber' ? ' · You see the new look in the mirror before you pay' : ' · Free: everything here is yours'}</small>` +
+      panel.innerHTML = `<b>${title}</b><small>${KR(money)}${ui.kind === 'shop' ? ' · What you try on shows on you at once' : SALON[ui.kind] ? (ui.kind === 'tattoo' ? ' · You see it in the mirror before you pay · forearm tattoos show with short sleeves' : ' · You see the new look in the mirror before you pay') : ' · Free: everything here is yours'}</small>` +
         `<p class="tabs">${tabs}</p>${rows}<small class="help">${help}</small>`;
       frame.innerHTML = ui.kind === 'shop' ? '<span>Mirror</span>' : '<span>You</span>';
     }
@@ -237,13 +262,13 @@
         if (dcat) {ui.cat = (ui.cat + dcat + ui.cats.length) % ui.cats.length;ui.row = 0;ui.col = 0;sfx('click', .3);refresh();}
         else if (dr && cat) {ui.row = (ui.row + dr + cat.rows.length) % cat.rows.length;ui.col = 0;refresh();}
         else if (dc && cat && cat.rows[ui.row].colours) {const n = cat.rows[ui.row].colours.length;ui.col = (ui.col + dc + n) % n;refresh();}
-        if (p.has('cross') && cat) {const r = cat.rows[ui.row];r.act(r.colours ? r.colours[ui.col] : 0);ui.cats = ui.kind === 'shop' ? shopCats(ui.place) : ui.kind === 'barber' ? barberCats(ui.place) : wardrobeCats();refresh();}
+        if (p.has('cross') && cat) {const r = cat.rows[ui.row];r.act(r.colours ? r.colours[ui.col] : 0);ui.cats = catsNow();refresh();}
         if (p.has('circle')) {close();return;}
       }
       // Turning: the right stick or the mouse; it turns slowly by itself until you do.
       const turn = (input.look.x || 0) * 2.4 * dt + (input.mouse ? input.mouse.dx : 0) * .006;
       if (Math.abs(turn) > 1e-4) ui.spin = false;ui.yaw += turn + (ui.spin ? dt * .5 : 0);
-      if (ui.kind === 'barber') barberTick(dt, camera);
+      if (SALON[ui.kind]) barberTick(dt, camera);
       else if (pv.av) {
         // Your face picture's section and frame: the camera close on your head; it turns from side to side by itself to show
         // how the picture wraps round, until you turn it.
@@ -260,11 +285,12 @@
       const st = ui.place.staff;
       if (ui.cut) {
         const c = ui.cut;c.t += dt;if (st) st.pose({stance: 'stand', snip: c.t + .01, dt});
-        const k = Math.floor(c.t / .55);if (k !== c.k) {c.k = k;sfx(c.field === 'beard' || c.field === 'tache' ? (k % 2 ? 'snip' : 'clipper') : 'snip', .7);}
+        const k = Math.floor(c.t / (ui.kind === 'tattoo' ? 2.2 : .55));if (k !== c.k) {c.k = k;sfx(ui.kind === 'tattoo' ? 'needle' : ui.kind === 'nails' ? 'click' : c.field === 'beard' || c.field === 'tache' ? (k % 2 ? 'snip' : 'clipper') : 'snip', ui.kind === 'nails' ? .3 : .7);}
         if (c.t >= c.dur) {
           ui.base = c.next;state.look = c.next;ui.cut = null;changed();sfx('ding', .5);if (st) st.pose({stance: 'stand'});
-          ui.place.say(['Sånn, ja!', 'Kjempefint!', 'Nå ser du skarp ut.'][Math.floor(Math.random() * 3)], 'Done – your new look is yours (others see it too).');
-          ui.cats = barberCats(ui.place);refresh();
+          ui.place.say(['Sånn, ja!', 'Kjempefint!', 'Nå ser du skarp ut.'][Math.floor(Math.random() * 3)], ui.kind === 'tattoo' ? (c.v ? 'Done – your new tattoo is yours (others see it too). Keep it out of the sun for a while!' : 'Done – the tattoo is gone.') : ui.kind === 'nails' ? 'Done – let them dry a minute (others see them too).' : 'Done – your new look is yours (others see it too).');
+          if (hooks.onSalon) hooks.onSalon(ui.kind, c.field, c.v);
+          ui.cats = catsNow();refresh();
         }
       } else if (st) st.pose({stance: 'stand'});
       // The camera where your mirror image's eyes are (behind the mirror, as far as you are in front of it), looking back at
@@ -277,7 +303,7 @@
     }
     // The preview, drawn into its frame after the main picture.
     function render3(renderer) {
-      if (!ui.open || ui.kind === 'barber' || !pv.av) return;
+      if (!ui.open || SALON[ui.kind] || !pv.av) return;
       const cv = renderer.domElement, cr = cv.getBoundingClientRect(), fr = frame.getBoundingClientRect();
       const x = fr.left - cr.left, y = cr.bottom - fr.bottom, w = fr.width, h = fr.height;if (w < 10 || h < 10) return;
       const ex = renderer.toneMappingExposure || 1;hemi.intensity = 1.5 / ex;key.intensity = 2.4 / ex;rim.intensity = 1.2 / ex;
@@ -297,14 +323,16 @@
         if (atRail || Math.hypot(a - cu.a, b - cu.b) < 1.2) return {text: `□ Look at the clothes · ${place.name}`, act: () => open('shop', {place})};
         return null;
       }
-      if (place.kind === 'barber') {
+      if (place.kind === 'barber' || place.kind === 'tattoo' || place.kind === 'nails') {
         let best = -1, bd = .95;lay.extras.chairs.forEach((c, k) => {const d = Math.hypot(a - c.a, b - c.b);if (d < bd) {bd = d;best = k;}});
         if (best >= 0) {
           const id = chairId(place, best);if (hooks.sitTaken && hooks.sitTaken(id)) return {text: 'Someone is in that chair', act: () => {}};
-          return {text: `□ Sit in the barber's chair · haircut, colour, beard, moustache`, act: () => open('barber', {place, chair: {k: best, c: lay.extras.chairs[best], id}})};
+          const what = place.kind === 'tattoo' ? '□ Sit in the tattoo chair · a tattoo on your arm, hand or neck' : place.kind === 'nails' ? '□ Sit at the nail table · nail polish' : `□ Sit in the barber's chair · haircut, colour, beard, moustache`;
+          return {text: what, act: () => open(place.kind, {place, chair: {k: best, c: lay.extras.chairs[best], id}})};
         }
         const cu = lay.counter.customer;
-        if (Math.hypot(a - cu.a, b - cu.b) < 1.2) return {text: '□ Talk to the barber', act: () => place.say('Hei! Sett deg i en ledig stol.', 'The barber: "Have a seat in a free chair – then we will see what we can do."')};
+        if (Math.hypot(a - cu.a, b - cu.b) < 1.2) return place.kind === 'barber' ? {text: '□ Talk to the barber', act: () => place.say('Hei! Sett deg i en ledig stol.', 'The barber: "Have a seat in a free chair – then we will see what we can do."')}
+          : {text: `□ Talk to the ${place.kind === 'tattoo' ? 'tattoo artist' : 'nail artist'}`, act: () => place.say('Hei! Sett deg, så finner vi noe fint.', place.kind === 'tattoo' ? 'The artist: "Have a seat – the designs are on the wall. Arm, hand or neck?"' : 'The nail artist: "Have a seat at the table – which colour today?"')};
       }
       return null;
     }
@@ -322,7 +350,7 @@
       else av.look(L.randomLook(seed));
     }
     function netState() {
-      if (!ui.open || ui.kind !== 'barber' || !ui.chair || !ui.chair.hip) return null;
+      if (!ui.open || !SALON[ui.kind] || !ui.chair || !ui.chair.hip) return null;
       const r = v => Math.round(v * 100) / 100, h = ui.chair.hip;return {sit: ui.chair.id + 1, p: [r(h.x), r(h.y), r(h.z)], y: r(ui.chair.yaw), st: 'sit'};
     }
     function reload() {read();if (hooks.onLook) hooks.onLook(state.look);if (ui.open) {ui.base = [...state.look];refresh();}}
