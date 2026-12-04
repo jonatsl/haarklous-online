@@ -3186,7 +3186,7 @@
   const skyRefl = window.SkyReflection && world.sky ? window.SkyReflection.create({T, renderer, sky: world.sky.material}) : null;
   if (skyRefl && world.farWaterMat) skyRefl.add(world.farWaterMat);
   function lightPatch() {
-    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;if (skyRefl && /sea|fjord/i.test(o.name || '')) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.roughness < .4) skyRefl.add(m);for (const m of [].concat(o.material)) f(m);});
+    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;if (skyRefl && /\bsea\b|fjord/i.test(o.name || '')) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.roughness < .4) skyRefl.add(m);for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
     if (fleet && fleet.material) P(fleet.material, {lamps: true});
     if (fire) each(fire.group, m => {if (!(m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) && !m.transparent) P(m, {lamps: true});});
@@ -3606,6 +3606,7 @@
   // Every material's shader compiled in the background behind the loading and start screens (issue #272, shader-warm.js):
   // the first frames after the start no longer wait for the graphics driver.
   if (lightPool) {scene.updateMatrixWorld();lightPool.update(camera);}// (the lamps as the shaders will see them)
+  if (skyRefl) skyRefl.tick(60);// (the water's first sky picture made now, behind the loading screen: it took up to 2 s)
   const warm = window.ShaderWarm ? window.ShaderWarm.start(renderer, [[scene, camera], [farScene, farCamera], [overlayScene, overlayCamera]]) : null;
   Object.assign(window.haarklousGame, {warm, lightPool});
   loading.remove();$('start').hidden = false;
