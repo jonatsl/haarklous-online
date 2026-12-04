@@ -13,6 +13,10 @@
  *   own material (FACE_BOX: a front projection that wraps round the cheeks, faded into the skin colour with a soft oval); the
  *   drawn eyes and nose hide while it shows. Hair, beards, moustaches, hats and glasses stay on top. The material is the
  *   figure's own (disposed with it); the texture belongs to the caller.
+ * Tattoos and painted nails (issue #260, look fields tatArmL, tatArmR, tatHand, tatNeck, nails): TATTOO_ART draws the designs
+ *   in white on one 512² atlas (painted when first used); each tattoo is a thin curved patch 1.5–3 mm outside its body part with
+ *   the ink as the material's colour (alphaTest, no blending); forearm tattoos only show with short sleeves. Nails: four small
+ *   ellipsoids at the fingertips of each hand. Made on a figure only when its look has them; hidden under a suit.
  * Geometries are shared by every figure (made once per three.js), materials are cached per colour (looks.material(...)).
  * The group's origin is between the feet and it faces -z (like the camera at yaw 0). For seated poses the origin is the hip.
  */
@@ -186,8 +190,70 @@
     SHARED.set(lib, S);return S;
   }
 
+  // ---------- Tattoo designs (issue #260): drawn in white round (0, 0) in a 128 px cell, the ink is the material's colour ----------
+  const star = (c, r, x = 0, y = 0, n = 5, k = .45) => {c.beginPath();for (let i = 0; i < n * 2; i++) {const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r * k : r;c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);}c.closePath();};
+  const heart = (c, s, y = 0) => {c.beginPath();c.moveTo(0, y + 34 * s);c.bezierCurveTo(-58 * s, y - 4 * s, -34 * s, y - 52 * s, 0, y - 22 * s);c.bezierCurveTo(34 * s, y - 52 * s, 58 * s, y - 4 * s, 0, y + 34 * s);c.closePath();};
+  const TATTOO_ART = {
+    heart: c => {heart(c, 1.15, 4);c.fill();},
+    anchor: c => {c.beginPath();c.arc(0, -40, 10, 0, Math.PI * 2);c.stroke();c.beginPath();c.moveTo(0, -30);c.lineTo(0, 46);c.moveTo(-24, -14);c.lineTo(24, -14);c.stroke();
+      c.beginPath();c.arc(0, 8, 38, .25 * Math.PI, .75 * Math.PI);c.stroke();for (const s of [-1, 1]) {c.beginPath();c.moveTo(s * 27, 35);c.lineTo(s * 44, 22);c.lineTo(s * 36, 42);c.closePath();c.fill();}},
+    swallow: c => {c.beginPath();c.moveTo(-54, -10);c.quadraticCurveTo(-20, -6, -8, 6);c.quadraticCurveTo(10, -30, 52, -40);c.quadraticCurveTo(24, -14, 18, 6);c.quadraticCurveTo(40, 18, 50, 46);
+      c.quadraticCurveTo(28, 26, 10, 22);c.lineTo(-6, 38);c.lineTo(-10, 18);c.quadraticCurveTo(-34, 4, -54, -10);c.closePath();c.fill();},
+    rose: c => {c.lineWidth = 6;for (let i = 0; i < 4; i++) {c.beginPath();c.arc(0, -12, 8 + i * 9, Math.PI * (.15 + i * .35), Math.PI * (1.55 + i * .35));c.stroke();}
+      c.beginPath();c.moveTo(0, 26);c.lineTo(0, 58);c.stroke();for (const s of [-1, 1]) {c.beginPath();c.ellipse(s * 16, 42, 15, 7, s * -.6, 0, Math.PI * 2);c.fill();}},
+    star: c => {star(c, 56);c.stroke();star(c, 30, 0, 4);c.fill();},
+    compass: c => {c.beginPath();c.arc(0, 0, 50, 0, Math.PI * 2);c.stroke();star(c, 44, 0, 0, 4, .22);c.fill();c.lineWidth = 4;star(c, 26, 0, 0, 4, .3);c.save();c.rotate(Math.PI / 4);c.stroke();c.restore();},
+    mountains: c => {c.beginPath();c.moveTo(-60, 36);c.lineTo(-22, -26);c.lineTo(0, 6);c.lineTo(22, -42);c.lineTo(60, 36);c.closePath();c.stroke();
+      c.beginPath();c.moveTo(22, -42);c.lineTo(10, -22);c.lineTo(18, -24);c.lineTo(26, -16);c.lineTo(34, -22);c.closePath();c.fill();c.beginPath();c.moveTo(-50, 50);c.lineTo(50, 50);c.stroke();},
+    wave: c => {c.beginPath();c.moveTo(-58, 40);c.bezierCurveTo(-40, -10, 0, -56, 38, -30);c.bezierCurveTo(58, -16, 40, 12, 22, 0);c.bezierCurveTo(10, -8, 16, -26, 28, -24);c.stroke();
+      c.beginPath();c.moveTo(-58, 40);c.lineTo(58, 40);c.stroke();for (let x = -40; x < 50; x += 24) {c.beginPath();c.arc(x, 52, 9, Math.PI, 0);c.stroke();}},
+    moon: c => {c.beginPath();c.arc(-6, 0, 46, 0, Math.PI * 2);c.fill();c.globalCompositeOperation = 'destination-out';c.beginPath();c.arc(16, -10, 40, 0, Math.PI * 2);c.fill();c.globalCompositeOperation = 'source-over';
+      star(c, 13, 34, 26);c.fill();star(c, 9, 46, -36);c.fill();},
+    mor: c => {heart(c, 1.1, -4);c.stroke();c.beginPath();c.moveTo(-62, 6);c.lineTo(62, 6);c.lineTo(54, 20);c.lineTo(62, 34);c.lineTo(-62, 34);c.lineTo(-54, 20);c.closePath();c.fill();
+      c.globalCompositeOperation = 'destination-out';c.font = 'bold 26px Arial, sans-serif';c.textAlign = 'center';c.textBaseline = 'middle';c.fillText('MOR', 0, 21);c.globalCompositeOperation = 'source-over';},
+    paw: c => {c.beginPath();c.ellipse(0, 22, 30, 25, 0, 0, Math.PI * 2);c.fill();for (const [x, y, r] of [[-38, -10, 12], [-14, -34, 13], [14, -34, 13], [38, -10, 12]]) {c.beginPath();c.ellipse(x, y, r, r * 1.25, x * .01, 0, Math.PI * 2);c.fill();}},
+    bolt: c => {c.beginPath();c.moveTo(12, -58);c.lineTo(-30, 8);c.lineTo(-4, 8);c.lineTo(-16, 58);c.lineTo(30, -12);c.lineTo(4, -12);c.closePath();c.fill();}
+  };
   function create({T, lib}) {
     const S = sharedFor(T, lib), G = S.G, M = S.M, L = typeof window !== 'undefined' ? window.GameLook : null;
+    // The tattoo atlas, the patches (per slot and design) and the inks (cached per colour), made the first time a look has one.
+    function tatKit() {
+      if (S.tat) return S.tat;
+      const N = 4, C = 128, W = typeof window !== 'undefined' ? window : {};
+      const draw = (c, w, h) => {
+        c.clearRect(0, 0, w, h);
+        L.TATTOOS.forEach((t, i) => {if (!i || !TATTOO_ART[t.id]) return;const x = ((i - 1) % N) * C, y = Math.floor((i - 1) / N) * C;c.save();c.translate(x + C / 2, y + C / 2);c.strokeStyle = c.fillStyle = '#fff';c.lineWidth = 8;c.lineCap = c.lineJoin = 'round';TATTOO_ART[t.id](c);c.restore();});
+      };
+      const setup = t => {t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;};
+      let tex;
+      if (W.TexMemory && W.TexMemory.lazy) tex = W.TexMemory.lazy(T, 512, 512, draw, setup);
+      else {const cv = document.createElement('canvas');cv.width = cv.height = 512;draw(cv.getContext('2d'), 512, 512);tex = new T.CanvasTexture(cv);setup(tex);}
+      const cell = (g, i) => {const uv = g.attributes.uv, col = (i - 1) % N, row = Math.floor((i - 1) / N);for (let k = 0; k < uv.count; k++) uv.setXY(k, (col + uv.getX(k)) / N, 1 - (row + 1) / N + uv.getY(k) / N);g.userData.shared = true;return g;};
+      const PI = Math.PI, geos = {}, mats = new Map();
+      // In each part's frame: forearms (el, the forearm capsule r .05 at y -.12), the right hand (el, sphere r .048 at y -.27),
+      // the neck (the neck group, capsule r .05 at y .04; the visible band between the torso and the jaw is about y .01-.06).
+      const make = {
+        tatArmL: () => new T.CylinderGeometry(.0528, .0528, .11, 10, 1, true, 1.5 * PI - .5 - .72, 1.44).translate(0, -.12, 0),
+        tatArmR: () => new T.CylinderGeometry(.0528, .0528, .11, 10, 1, true, .5 * PI + .5 - .72, 1.44).translate(0, -.12, 0),
+        tatHand: () => new T.SphereGeometry(.0515, 8, 6, PI + .35 - .62, 1.24, PI / 2 - .5, 1.0).translate(0, -.27, 0),
+        tatNeck: () => new T.CylinderGeometry(.0535, .0535, .044, 10, 1, true, .5 * PI + .45 - .6, 1.2).translate(0, .034, 0)
+      };
+      const geo = (field, design) => {const k = field + ':' + design;if (!geos[k]) geos[k] = cell(make[field](), design);return geos[k];};
+      const ink = hex => {
+        if (!mats.has(hex)) mats.set(hex, new T.MeshStandardMaterial({map: tex, color: new T.Color(hex).multiplyScalar(.82), alphaTest: .45, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
+        return mats.get(hex);
+      };
+      // Nails: four flat ellipsoids at the fingertips, on the back of the fingers (outward: +x on the right hand, -x on the left).
+      const nails = s => {
+        const parts = [];for (let k = 0; k < 4; k++) {const g = new T.SphereGeometry(.0085, 8, 6);g.scale(.42, 1.25, .95);g.translate(s * .029, -.27 - .036 + Math.abs(k - 1.5) * .004, -.018 + k * .012);parts.push(g);}
+        const out = new T.BufferGeometry(), cat = name => {const a = parts.map(g => g.attributes[name].array), n = a.reduce((t, x) => t + x.length, 0), o = new Float32Array(n);let i = 0;for (const x of a) {o.set(x, i);i += x.length;}return o;};
+        out.setAttribute('position', new T.BufferAttribute(cat('position'), 3));out.setAttribute('normal', new T.BufferAttribute(cat('normal'), 3));
+        let base = 0;const idx = [];for (const g of parts) {for (const v of g.index.array) idx.push(v + base);base += g.attributes.position.count;}
+        out.setIndex(idx);parts.forEach(g => g.dispose());out.userData.shared = true;return out;
+      };
+      S.tat = {tex, geo, ink, nails: {L: nails(-1), R: nails(1)}};
+      return S.tat;
+    }
     function sprite(width, height) {
       const c = document.createElement('canvas');c.width = 512;c.height = Math.round(512 * height / width);
       const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;
@@ -321,12 +387,31 @@
       // ---- The look (issue #197) ----
       let lookKey = '', worn = null, eyes = null, wornClothes = false, skinNow = skin, faceTex = null, faceMat = null;
       const cover = [];g.traverse(o => {if (o.isMesh && o.userData.role) cover.push(o);});
+      // Tattoos and nails (issue #260): meshes made the first time the look has them, then shown or hidden ('acc': not under a suit).
+      const extra = {};
+      const extraMesh = (key, parent) => {if (!extra[key]) {const o = new T.Mesh(G.nose, M.plain(0x111111));o.userData.role = 'acc';o.castShadow = false;o.visible = false;parent.add(o);cover.push(o);extra[key] = o;}return extra[key];};
+      function tattoosAndNails(A, top) {
+        if (!L.TATTOOS) return;
+        const parents = {tatArmL: Lf.arm.el, tatArmR: R.arm.el, tatHand: R.arm.el, tatNeck: neck};
+        for (const field of ['tatArmL', 'tatArmR', 'tatHand', 'tatNeck']) {
+          const t = L.tattoo(A[L.F[field]]), show = !!t && (field === 'tatHand' || field === 'tatNeck' || !!top.short);
+          if (!t && !extra[field]) continue;
+          const o = extraMesh(field, parents[field]);
+          if (show) {const K = tatKit();setMesh(o, K.geo(field, t.design), K.ink(L.CLOTH[t.ink][1]));} else {o.visible = false;o.userData.on = false;}
+        }
+        const nc = A[L.F.nails];
+        for (const s of ['L', 'R']) {
+          const key = 'nails' + s;if (!nc && !extra[key]) continue;
+          const o = extraMesh(key, s === 'L' ? Lf.arm.el : R.arm.el);
+          if (nc) setMesh(o, tatKit().nails[s], M.plain(L.CLOTH[nc][1], .25));else {o.visible = false;o.userData.on = false;}
+        }
+      }
       // A changeable part: its shared geometry (null = not there) and its own material; hats and glasses remember whether the
       // look shows them (a suit hides them for a while).
       const setMesh = (o, geo, mat) => {if (geo) o.geometry = geo;o.visible = !!geo;o.userData.on = !!geo;o.userData.own = mat;};
       function look(arr) {
         const A = L ? L.decode(arr || null) : null, k = A ? A.join(',') : '';if (k === lookKey) return;lookKey = k;
-        if (!A) {skinNow = skin;for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skin;faceOn();paint();return;}
+        if (!A) {skinNow = skin;for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skin;for (const k in extra) {extra[k].visible = false;extra[k].userData.on = false;}faceOn();paint();return;}
         const F = L.F, hex = i => i ? L.CLOTH[i][1] : base, hairHex = L.HAIR_COLOURS[A[F.hairCol]][1], faceHex = A[F.faceCol] ? L.HAIR_COLOURS[A[F.faceCol] - 1][1] : hairHex;
         const top = L.TOPS[A[F.top]], bottom = L.BOTTOMS[A[F.bottom]], shoe = L.SHOES[A[F.shoes]], hat = L.HATS[A[F.hat]], gl = L.GLASSES[A[F.glasses]], hairId = L.HAIR[A[F.hair]].id;
         const skinM = M.skin(L.SKINS[A[F.skin]][1]), topM = M.cloth(hex(A[F.topCol]), top.print), botM = M.cloth(hex(A[F.bottomCol]), bottom.print), hairM = M.hair(hairHex), faceM = M.hair(faceHex);
@@ -349,6 +434,7 @@
         setMesh(P.tache, S.tacheGeo[L.MOUSTACHES[A[F.tache]].id], faceM);
         setMesh(P.hat, S.hatGeo[hat.id], hat.id === 'tophat' ? M.plain(L.CLOTH[A[F.hatCol]][1], .45) : M.cloth(L.CLOTH[A[F.hatCol]][1]));
         setMesh(P.glasses, S.glassesGeo[gl.id], gl.id === 'sun' ? M.plain(0x0c0d0f, .15, .3) : M.plain(L.CLOTH[A[F.glassCol]][1], .35, .5));
+        tattoosAndNails(A, top);
         paint();
       }
       // The materials (and what shows) from the look and the suit: a suit covers every cloth, skin and hair mesh and hides hats and glasses.

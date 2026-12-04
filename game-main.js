@@ -780,7 +780,7 @@
     ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(ice ? ice.poi : []), ...(route ? route.poi() : []),
     ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
-    ...(courts ? courts.poi() : []), ...(pubGames ? pubGames.poi() : []),// ball courts, pub games (issue #256)
+    ...(courts ? courts.poi() : []), ...(pubGames ? pubGames.poi() : []), ...(pets ? pets.poi() : []),// the dog parks (issue #260)// ball courts, pub games (issue #256)
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
     ...(catacomb ? catacomb.poi() : []),
     ...(tunnels ? tunnels.poi() : []),
@@ -866,7 +866,7 @@
     return best;
   }
   function findPrompt() {
-    if (player.mode === 'look') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197)
+    if (player.mode === 'look' || player.mode === 'gym') return null;// in a clothes shop's, the barber's or the wardrobe's screen (issue #197); on a gym machine (issue #260)
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
     if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate') return null;
@@ -929,6 +929,7 @@
     if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);
     if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}
     if (o?.userData.lockedDoor) return {text: '□ Try the door', act: () => {audio.sfx('locked');notice('Locked. Someone lives here.');}};
+    {const dp = pets ? pets.prompt(player) : null;if (dp) return dp;}// pat your dog (issue #260): last, so it never takes □ from anything else
     return null;
   }
   function interact(silent = false) {const p = findPrompt();if (p) {p.act();return true;}if (!silent) notice('Nothing to use here.', 1.5);return false;}
@@ -978,7 +979,8 @@
     if (v.parts && v.parts.hands) v.parts.hands.visible = on;
     if (v.levers) v.levers.forEach(l => {if (l.userData.hand) l.userData.hand.visible = on;});
   }
-  let ownAv = null, ownDrone = null, wardrobe = null;// wardrobe: clothes shops, barbers and your look (issue #197), made at the end
+  let ownAv = null, ownDrone = null, wardrobe = null;
+  let pets = null, fitGym = null, fitFx = null, sprint = null;// your dog, the gyms and their strength and stamina (issue #260), made at the end// wardrobe: clothes shops, barbers and your look (issue #197), made at the end
   const ownQ = new T.Quaternion(), ownE = new T.Euler(0, 0, 0, 'YXZ');
   function ownAvatar() {
     const slot = mySeat();
@@ -992,6 +994,7 @@
   function thirdPersonTick(dt) {
     const m = player.mode, v = player.vehicle, third = player.third;let g = null, stance = 'sit', speed = 0, kick = 0;
     if (m === 'skijump' && skijump) {if (ownDrone) ownDrone.visible = false;skijump.poseOwn(ownAvatar());return;}if (m === 'ski' && ski) {if (ownDrone) ownDrone.visible = false;ski.poseOwn(ownAvatar());return;}if (m === 'skate' && ice) {if (ownDrone) ownDrone.visible = false;ice.poseOwn(ownAvatar());return;}// the skater (issue #227)// the skier (issue #194): game-ski.js// the skier (issue #193): posed by game-skijump.js
+    if (m === 'gym' && fitGym) {if (ownDrone) ownDrone.visible = false;fitGym.poseOwn(ownAvatar(), dt, camera);return;}// on a gym machine (issue #260)
     if (m === 'passenger' && v) {player.x = v.x;player.z = v.z;player.feet = v.y;player.yaw = v.yaw + (player.lookYaw || 0);if (!third) passengerView(v);}
     if (third && (m === 'vehicle' || m === 'passenger') && v) {
       const a = v.hipAnchor(m === 'vehicle' ? 'd' : player.seat || 'p');
@@ -1446,7 +1449,7 @@
     const grip = {L: !!(input.mouse.left || (!input.mouse.right && input.l2 > .5) || input.held.l1), R: !!(input.mouse.right || (!input.mouse.left && input.r2 > .5) || input.held.r1 || input.held.reload)};
     const gripEdge = {L: grip.L && !gripPrev.L, R: grip.R && !gripPrev.R};gripPrev = grip;
     const sq = input.pressed.has('square'), lead = c.style === 'lead';
-    const ev = c.update(dt, {grip, gripEdge, aim, aimPoint: aimPt, stick: {x: Math.abs(input.move.x) > .15 ? input.move.x : 0, y: Math.abs(input.move.y) > .15 ? input.move.y : 0}, dyno: input.pressed.has('cross'), chalk: (sq && !lead) || input.pressed.has('down'), clip: sq && lead, letGo: input.pressed.has('circle'), drunk: dl});
+    const ev = c.update(dt, {grip, gripEdge, aim, aimPoint: aimPt, stick: {x: Math.abs(input.move.x) > .15 ? input.move.x : 0, y: Math.abs(input.move.y) > .15 ? input.move.y : 0}, dyno: input.pressed.has('cross'), chalk: (sq && !lead) || input.pressed.has('down'), clip: sq && lead, letGo: input.pressed.has('circle'), drunk: dl, fit: fitFx});
     for (const e of ev) {
       if (e === 'grab') audio.sfx('hit', {gain: .25});else if (e === 'chalk') audio.sfx('sniff', {gain: .25});else if (e === 'clip') audio.sfx('click', {gain: .6});
       else if (e === 'catch' || e === 'take') audio.sfx('thud', {gain: .35});else if (e === 'catchHard' || e === 'land') audio.sfx('thud', {gain: .7});else if (e === 'landHard') audio.sfx('thud', {gain: 1});
@@ -1966,6 +1969,7 @@
     else if (player.mode === 'ski') updateSki(dt, input);
     else if (player.mode === 'skate') updateSkate(dt, input);
     else if (player.mode === 'hatch') tunnelClimb(dt, input);
+    else if (player.mode === 'gym') fitGym.update(dt, input, camera);// a gym machine (issue #260)
     else if (player.mode === 'look') wardrobe.update(dt, input, camera);// clothes shops, barbers, the wardrobe (issue #197)
     else updateFoot(dt, input, dl);
     if (penny) penny.tick(dt, input, player);
@@ -1976,6 +1980,7 @@
     if (fleet) fleet.tick(dt, camera, i => mp.occupied(i), player.vehicle);
     if (driftFx) driftFx.update(dt, camera);
     beerT = Math.max(0, beerT - dt);mp.update(dt);if (remoteDyn) {remoteDyn = false;updateDynamic();}updatePilotAvatar(dt);thirdPersonTick(dt);if (player.mode === 'jumpseat' && skyd.ride) seatCamera();
+    if (pets) pets.tick(dt, {camera, input});if (fitGym) fitGym.tick(dt);// your dog; the bars and seats of the gym you are in (issue #260)
     if (living) living.tick(dt, input, player, camera);// flat 501: chair in your hands, record player, TV, lava lamp, their sound
     if (rentals) rentals.tick(dt, player);jobs.tick(dt, {player, drunk: dl, camera});jobs.remoteTick(mp.remotes, vehicles, dt, camera);if (drive) {drive.tick(dt);drive.remoteTick(mp.remotes.values());}renderJobHud(crewTick());licTick(dt);if (jobs.phone.open) jobs.phone.render();
     if (site) site.update(wdt);
@@ -2057,11 +2062,14 @@
     if (dl > 0) {mx += Math.sin(performance.now() / 700) * .55 * dl;my += Math.sin(performance.now() / 1100) * .15 * dl;}
     const mag = Math.min(1, Math.hypot(mx, my)), wish = {x: 0, z: 0};// wish: where the stick takes you, m/s
     player.running = false;
+    if (!(canMove && mag > .05) && sprint && fitFx) sprint.factor(false, dt, fitFx);// stamina (issue #260): the sprint fills again while you stand
     if (canMove && mag > .05) {
       const running = !propSpeed && player.stance === 'stand' && !(hushed > 0) && (player.run || (!caseGame?.active && !(photo.active && photo.kind === 'camera') && !pbArmed() && !(arsenal && arsenal.armed) && !(oddJobs && oddJobs.armed) && input.r2 > .3) || input.held.l3);player.running = running;
       // Standing: walk 2.5 m/s, run 6.0 m/s (issue #88, 5 Nov 2026); crouching and prone keep 1.45 x .55 and x .28.
       const base = propSpeed || (player.stance === 'stand' ? WALK_SPEED : 1.45 * stanceSpeed());
-      const speed = (running ? RUN_SPEED : base) * (caseGame?.active ? caseGame.moveScale() : 1) * (1 - dl * .25) * (boostIs('speed') ? 3 : 1) * (arsenal ? arsenal.slow : 1) * (oddJobs ? oddJobs.slow : 1), fwd = -my, right = mx;
+      // Strength and stamina (issue #260): a trained runner runs a little faster for a while; a box slows a strong player less. Never below before.
+      const sprintF = sprint && fitFx ? sprint.factor(running, dt, fitFx) : 1, carry = oddJobs ? (fitFx ? fitFx.carry(oddJobs.slow) : oddJobs.slow) : 1;
+      const speed = (running ? RUN_SPEED * sprintF : base) * (caseGame?.active ? caseGame.moveScale() : 1) * (1 - dl * .25) * (boostIs('speed') ? 3 : 1) * (arsenal ? arsenal.slow : 1) * carry, fwd = -my, right = mx;
       const dx = (-Math.sin(player.yaw) * fwd + Math.cos(player.yaw) * right) * speed * dt, dz = (-Math.cos(player.yaw) * fwd - Math.sin(player.yaw) * right) * speed * dt;
       wish.x = dx / dt;wish.z = dz / dt;
       if (!player.air) {
@@ -2606,6 +2614,7 @@
     if (player.mode === 'board' && penny && penny.riding) {s.st = 'board';s.pn = penny.netState();}
     if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (ice) Object.assign(s, ice.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
+    if (pets) {const pt = pets.netState();if (pt) s.pet = pt;}if (fitGym) {const gs = fitGym.netState();if (gs) Object.assign(s, gs);}// your dog (st.pet), on a gym machine (st.gm) (issue #260)
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
     if (player.mode === 'minigame' && player.minigame && player.minigame.net) {const g = player.minigame.net();if (g) s.golf = g;}
@@ -2928,7 +2937,7 @@
     // Joining a lobby: alone in a lobby that has nothing stored, what you did offline is sent up; otherwise the lobby's state wins.
     resetObjs: m => {if (!living) return;if (m.players.length <= 1 && !Object.keys(m.objs || {}).length) living.publish();else living.reset();},
     onRemoteWood: r => fire.throwLog({x: r.pos.x, y: r.pos.y + 1.3, z: r.pos.z}), holdsMarker: id => (!!paintball && paintball.rules.memberPlaying(id)) || (!!phRules && phRules.holdsMarker(id)) || (!!arsenal && arsenal.holdsGun(id)) || (!!oddJobs && oddJobs.holdsGun(id)),
-    afterPose: (r, st, g, dt) => {if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (ice) ice.poseRemote(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (penny) penny.drop(id);if (ice) ice.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
+    afterPose: (r, st, g, dt) => {if (fitGym) fitGym.poseRemote(r.av, st, g, dt);if (pets) pets.remoteTick(r, st, dt);if (penny) penny.poseRider(r.av, st, g, dt, r.id);if (ice) ice.poseRemote(r.av, st, g, dt, r.id);if (skijump) skijump.poseRemote(r.av, st, g, dt, r.id);else if (ski) ski.poseRemote(r.av, st, g, dt, r.id);}, onDrop: id => {if (pets) pets.drop(id);if (penny) penny.drop(id);if (ice) ice.drop(id);if (skijump) skijump.drop(id);else if (ski) ski.drop(id);},
     autoAnchor: seat => autoPlane.hipAnchor('j' + seat), skyPose: (r, st, g) => {skyPose(r, st, g);kayakPose(r, st, g);orbPose(r, st, g);if (transit) transit.pose(r, st, g);golfPose(r, st);mini.remotePose(r.id, st.dg, window.GameAvatars.slotCss(r.slot), r.pos);if (phRules && phRules.concealed(r.id)) g.visible = false;},
     // In a paintball game you see your team-mates' names, not your opponents' (issue #25).
     showTag: id => (!paintball || !paintball.rules.inGame() || !paintball.rules.memberPlaying(id) || paintball.rules.teamOfMember(id) === paintball.rules.myTeam()) && (!arsenal || arsenal.showTag(id))});
@@ -3368,10 +3377,25 @@
       pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, slot: mySeat, sitTaken: id => mp.sitTaken(id), player,
       places: () => places ? places.places() : [], onLook: dressMe, face,
       unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused) lockPointer();}}});
-    if (places) {for (const p of places.places()) if (p.kind === 'clothes' || p.kind === 'barber') p.prompt = wardrobe.placePrompt;placesHooks.dress = wardrobe.dress;}
+    if (places) {for (const p of places.places()) if (p.kind === 'clothes' || p.kind === 'barber' || p.kind === 'tattoo' || p.kind === 'nails') p.prompt = wardrobe.placePrompt;placesHooks.dress = wardrobe.dress;}
     dressMe(wardrobe.look);
     Object.assign(window.haarklousGame, {wardrobe, lib, openLook});
   }
+  // The gyms and your strength and stamina, your dog (issue #260): real gyms and pet shops from the map data (walk-in places).
+  if (window.GameGym && window.GameFitness) {
+    fitGym = window.GameGym.create({T, scene, root: view, audio, hooks: {pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, player,
+      places: () => places ? places.places() : [], onFit: f => {fitFx = f;}}});
+    fitFx = fitGym.fx;sprint = new window.GameFitness.Sprint();
+    if (places) for (const p of places.places()) if (p.kind === 'gym') p.prompt = fitGym.placePrompt;
+  }
+  if (window.GamePets && window.Pets) {
+    pets = window.GamePets.create({T, scene, audio, hooks: {player, groundAt, surfaceAt: (x, z) => world.surfaceAt(x, z), greenery: (x, z) => world.greenery ? world.greenery(x, z) : 0,
+      indoors: () => !!(places && places.inside(player.x, player.z, player.feet)) || inApartment() || !!towerAt(player.x, player.z, player.feet) || !!(homes && homes.inside(player.x, player.z, player.feet)),
+      home: () => {const p = world.toWorld(0, 0);return {x: p.x, y: groundAt(p.x, p.z), z: p.z};}, notice, pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v),
+      menu: lic.menu, places: () => places ? places.places() : [], l1Busy: () => !!(catacomb?.state.inside || tunnels?.state.inside), parks: (window.PETS && window.PETS.parks) || [], toWorld: (x, s) => world.toWorld(x, s)}});
+    if (places) for (const p of places.places()) if (p.kind === 'pets') p.prompt = pets.placePrompt;
+  }
+  Object.assign(window.haarklousGame, {pets, fitGym});Object.defineProperty(window.haarklousGame, 'fitFx', {get: () => fitFx});
   Object.assign(window.haarklousGame, {face});// face pictures (issue #246)
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});
