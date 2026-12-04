@@ -27,6 +27,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
 - Walk into about 130 real shops, cafés, pubs and churches, at their real addresses in the centre, near home and in the west.
 - Buy new clothes in the clothes shops and get a new haircut, beard or moustache at the barbers. Other players see your look.
+- Get a dog at a pet shop and walk it in the parks, get a tattoo or your nails done, and train in a gym to get stronger and fitter.
 - With an account you can put a picture of your own face on your player (My look → Face picture).
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
 - With the money you earn you can buy a flat: in the stairwells round Haarklous plass or in one of 55 real buildings round the city and in the west (the map shows which are for sale). It is yours alone: nobody else can own it or unlock its door.
