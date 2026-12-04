@@ -272,7 +272,7 @@
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
     ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['winter', 'Hold: tuck · toboggan: lie back'], ['skate', 'Hold: sprint'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
-    KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)']]},
+    KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)'], ['winter', 'Cross-country: a right stride (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
     KeyV: {label: 'V', pad: 'r3'},
     KeyB: {label: 'B', uses: [['foot', 'Badges and best scores (opens the pause menu)'], ['menu', 'Pause menu: badges']]},

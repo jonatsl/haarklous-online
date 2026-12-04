@@ -20,6 +20,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Go up Grefsenkollen, the wooded hill above Storo, for the view over all of Oslo, by day and by night.
 - Jump in Holmenkollbakken, the big ski jump: take the lift up from the ski museum, sit on the start bar and fly. Time the take-off and land in a Telemark for points.
 - Ski down the pistes of Grefsenkleiva, the ski centre on Grefsenkollen, and race the slalom against the clock. The pistes have snow all year.
+- In winter, ride the chairlift at Tryvann and ski its real slopes, or race a toboggan down Korketrekkeren. All year, ski the lit tracks in Nordmarka and try biathlon at Holmenkollen.
 - Skate on real rinks, and on frozen ponds when the real weather is cold enough. Play ice hockey at Frogner stadion, Voldsløkka and Jar, and badminton in Grefsenhallen and Hovseterhallen.
 - Play football and basketball on real pitches and courts, and darts, bowling, shuffleboard and a pub quiz in real pubs, alone or with friends.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
