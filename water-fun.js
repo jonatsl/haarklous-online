@@ -163,7 +163,7 @@
     return pts;
   }
   class Slide {
-    constructor(pts) {this.P = pts;this.cum = [0];for (let k = 1; k < pts.length; k++) this.cum.push(this.cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]));this.L = this.cum[this.cum.length - 1];this.d = 0;this.v = 1.2;this.done = false;this.top = 0;}
+    constructor(pts) {this.P = pts;this.cum = [0];for (let k = 1; k < pts.length; k++) this.cum.push(this.cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]));this.L = this.cum[this.cum.length - 1];this.d = 0;this.v = 2;this.done = false;this.top = 0;}
     at(d) {
       d = clamp(d, 0, this.L);let k = 1;while (k < this.cum.length - 1 && this.cum[k] < d) k++;
       const a = this.P[k - 1], b = this.P[k], u = (d - this.cum[k - 1]) / ((this.cum[k] - this.cum[k - 1]) || 1);
@@ -171,7 +171,7 @@
     }
     step(dt) {
       const p = this.at(this.d), L = Math.hypot(p.dx, p.ds, p.dy) || 1, sinA = -p.dy / L;
-      this.v = Math.max(.8, this.v + (G * sinA - .06 * this.v * this.v - .35) * dt);this.top = Math.max(this.top, this.v);
+      this.v = Math.max(.8, this.v + (G * sinA - .022 * this.v * this.v - .1) * dt);this.top = Math.max(this.top, this.v);
       this.d += this.v * dt;if (this.d >= this.L) {this.d = this.L;this.done = true;}
       return this.done ? [{type: 'splash', v: this.v}] : [];
     }

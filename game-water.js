@@ -63,14 +63,14 @@
     const ripples = (g, w, h, base, hi, n) => {g.fillStyle = base;g.fillRect(0, 0, w, h);for (let i = 0; i < n; i++) {g.strokeStyle = hi.replace('A', (.08 + Math.random() * .22).toFixed(2));g.lineWidth = 1 + Math.random() * 2;g.beginPath();const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * 30;g.ellipse(x, y, r * 2.2, r * .35, 0, 0, TAU);g.stroke();}};
     const lakeTex = canvasTex(256, 256, (g, w, h) => ripples(g, w, h, '#244a4c', 'rgba(190,225,225,A)', 140), [1 / 14, 1 / 14]);
     // pool water: turquoise with the dark lane lines on the bottom seen through it (one lane = 2.5 m = the texture's width)
-    const poolTex = canvasTex(128, 256, (g, w, h) => {const gr = g.createLinearGradient(0, 0, w, 0);gr.addColorStop(0, '#2fb4cf');gr.addColorStop(.5, '#3cc4dc');gr.addColorStop(1, '#2fb4cf');g.fillStyle = gr;g.fillRect(0, 0, w, h);g.fillStyle = 'rgba(16,40,90,.45)';g.fillRect(w / 2 - 5, 0, 10, h);for (let i = 0; i < 70; i++) {g.strokeStyle = `rgba(230,255,255,${(.1 + Math.random() * .25).toFixed(2)})`;g.lineWidth = 1;g.beginPath();const x = Math.random() * w, y = Math.random() * h;g.moveTo(x, y);g.bezierCurveTo(x + 10, y - 8, x + 18, y + 8, x + 26, y);g.stroke();}}, [1 / 2.5, 1 / 5]);
+    const poolTex = canvasTex(128, 256, (g, w, h) => {const gr = g.createLinearGradient(0, 0, w, 0);gr.addColorStop(0, '#1d93b3');gr.addColorStop(.5, '#27a6c4');gr.addColorStop(1, '#1d93b3');g.fillStyle = gr;g.fillRect(0, 0, w, h);g.fillStyle = 'rgba(16,40,90,.45)';g.fillRect(w / 2 - 5, 0, 10, h);for (let i = 0; i < 70; i++) {g.strokeStyle = `rgba(230,255,255,${(.1 + Math.random() * .25).toFixed(2)})`;g.lineWidth = 1;g.beginPath();const x = Math.random() * w, y = Math.random() * h;g.moveTo(x, y);g.bezierCurveTo(x + 10, y - 8, x + 18, y + 8, x + 26, y);g.stroke();}}, [1 / 2.5, 1 / 5]);
     const tileTex = canvasTex(128, 128, (g, w, h) => {g.fillStyle = '#e4ecee';g.fillRect(0, 0, w, h);g.strokeStyle = '#b9c6ca';g.lineWidth = 2;for (let i = 0; i <= 4; i++) {g.beginPath();g.moveTo(i * w / 4, 0);g.lineTo(i * w / 4, h);g.stroke();g.beginPath();g.moveTo(0, i * h / 4);g.lineTo(w, i * h / 4);g.stroke();}}, [1, 1]);
     const fenceTex = canvasTex(64, 64, (g, w, h) => {g.clearRect(0, 0, w, h);g.strokeStyle = 'rgba(70,80,75,.95)';g.lineWidth = 2.2;for (let i = -4; i < 8; i++) {g.beginPath();g.moveTo(i * 16, 0);g.lineTo(i * 16 + 64, 64);g.stroke();g.beginPath();g.moveTo(i * 16 + 64, 0);g.lineTo(i * 16, 64);g.stroke();}}, [1, 1]);
     const ropeTex = canvasTex(8, 64, (g, w, h) => {for (let i = 0; i < 8; i++) {g.fillStyle = ['#d32f2f', '#f5f5f5', '#1565c0', '#f5f5f5'][i % 4];g.fillRect(0, i * 8, w, 8);}}, [1, 1]);
     const mk = (p, glow = 0) => {const m = new T.MeshStandardMaterial(p);m.userData.noSnow = true;if (glow) {m.emissive = new T.Color(p.color);m.emissiveIntensity = glow;}return m;};
     const lakeMat = mk({color: 0x6b9a9a, map: lakeTex, roughness: .12, metalness: .25});
     const poolMat = mk({color: 0xffffff, map: poolTex, roughness: .08, metalness: .1});
-    const hallPoolMat = mk({color: 0xffffff, map: poolTex, roughness: .08, metalness: .1, emissive: 0x2aa8c0, emissiveIntensity: .35});
+    const hallPoolMat = mk({color: 0xffffff, map: poolTex, roughness: .08, metalness: .1, emissive: 0x1a7f9a, emissiveIntensity: .18});
     const coverMat = mk({color: 0x34495e, roughness: .8});
     const copeMat = mk({color: 0xe8e8e2, roughness: .7}), concMat = mk({color: 0xbdbdb5, roughness: .85}), steelMat = mk({color: 0x9aa3a8, roughness: .4, metalness: .6});
     const woodMat = lib && lib.wood ? lib.wood(0x8a6a48) : mk({color: 0x8a6a48, roughness: .8});
@@ -79,10 +79,10 @@
     const blueMat = mk({color: 0x1d5fa8, roughness: .5}), redMat = mk({color: 0xc62828, roughness: .5}), darkMat = mk({color: 0x2a2c2e, roughness: .8});
     // the hall: lit from inside (emissive), not by the sun through the roof
     const H = {
-      floor: mk({color: 0xd9e3e6, map: tileTex, roughness: .35}, .55), wallTile: mk({color: 0xcfe0e6, map: tileTex, roughness: .4, side: T.DoubleSide}, .5), wall: mk({color: 0xe9ecef, roughness: .8, side: T.DoubleSide}, .5),
-      ceil: mk({color: 0xc5ccd2, roughness: .9, side: T.DoubleSide}, .45), sky: mk({color: 0xeaf6ff, roughness: .9}, 1.1), window: mk({color: 0x9fd0f0, roughness: .2}, .9),
-      blue: mk({color: 0x1d5fa8, roughness: .5}, .45), slide: mk({color: 0xf6a21a, roughness: .35, side: T.DoubleSide}, .45), pole: mk({color: 0xb0b6ba, roughness: .4, metalness: .5}, .35),
-      board: mk({color: 0xf2f2ee, roughness: .5}, .5), red: mk({color: 0xd32f2f, roughness: .5}, .45), conc: mk({color: 0xc8ccd0, roughness: .85}, .45)};
+      floor: mk({color: 0xb8c6cb, map: tileTex, roughness: .35}, .26), wallTile: mk({color: 0x9fc3cf, map: tileTex, roughness: .4, side: T.DoubleSide}, .24), wall: mk({color: 0xd8d2c4, roughness: .8, side: T.DoubleSide}, .22),
+      ceil: mk({color: 0x8c949c, roughness: .9, side: T.DoubleSide}, .2), sky: mk({color: 0xeaf6ff, roughness: .9}, 1.0), window: mk({color: 0x7fb6dc, roughness: .2}, .7),
+      blue: mk({color: 0x1d5fa8, roughness: .5}, .3), slide: mk({color: 0xf08a12, roughness: .35, side: T.DoubleSide}, .3), pole: mk({color: 0x9aa1a6, roughness: .4, metalness: .5}, .2),
+      board: mk({color: 0xe8e4da, roughness: .5}, .25), red: mk({color: 0xd32f2f, roughness: .5}, .3), conc: mk({color: 0xa9adb1, roughness: .85}, .22)};
     const shared = new Set([lakeMat, poolMat, hallPoolMat, coverMat, copeMat, concMat, steelMat, woodMat, fenceMat, ropeMat, blueMat, redMat, darkMat, ...Object.values(H)]);
 
     // ---------------- Geometry helpers (local frame: x east, y up (world), s south) ----------------
@@ -397,7 +397,7 @@
     const bobber = new T.Mesh(new T.SphereGeometry(.05, 10, 6), new T.MeshStandardMaterial({color: 0xff3d00, roughness: .4}));bobber.visible = false;bobber.name = 'Fishing float';
     (o.scene || root.parent || root).add(line);(o.scene || root.parent || root).add(bobber);
 
-    function start(r) {ride = r;camInit = false;lookYaw = lookPitch = 0;if (hud) hud.hidden = false;if (o.onStart) o.onStart();}
+    function start(r) {if (board) board.hidden = true;ride = r;camInit = false;lookYaw = lookPitch = 0;if (hud) hud.hidden = false;if (o.onStart) o.onStart();}
     function startSwim(B, x, s, yaw, msg) {
       const e = B.edge(x, s);if (e.d < .8) {x += e.nx * (.8 - e.d);s += e.ns * (.8 - e.d);}
       const temp = F.waterTemp(B.kind, season(), month()), limit = F.cold(temp, o.stamina ? o.stamina() : 0);
@@ -704,7 +704,7 @@
     // where the figure's feet are (the group's origin) for a pose at (x, s, y) with heading h
     function figure(r) {
       const P = ride.pose, h = r.yaw, fx = Math.sin(h), fs = -Math.cos(h);
-      if (P.kind === 'swim') return {x: r.x - fx * 1.15, s: r.s - fs * 1.15, y: r.y - .62};
+      if (P.kind === 'swim') return {x: r.x - fx * 1.15, s: r.s - fs * 1.15, y: r.y - .36};
       if (P.kind === 'dive') {const a = P.th, c = 1.0;return {x: r.x - fx * Math.sin(a) * c, s: r.s - fs * Math.sin(a) * c, y: r.y + c - Math.cos(a) * c};}
       if (P.kind === 'slide') return {x: r.x + fx * .75, s: r.s + fs * .75, y: r.y + .12};
       return {x: r.x, s: r.s, y: r.y};
