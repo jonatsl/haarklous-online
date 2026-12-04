@@ -247,8 +247,8 @@
         if (!noiseBuf) {noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);const dt = noiseBuf.getChannelData(0);for (let i = 0; i < dt.length; i++) dt[i] = Math.random() * 2 - 1;}
         const now = ac.currentTime, big = Math.min(2.6, w.dmg * w.pellets / 55), len = Math.min(.6, .15 + .13 * big + Math.min(.2, dist / 400));
         const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();src.buffer = noiseBuf;f.type = 'lowpass';f.frequency.setValueAtTime(Math.max(700, (5200 - 900 * big) / (1 + dist / 60)), now);f.frequency.exponentialRampToValueAtTime(260, now + len);
-        g.gain.setValueAtTime(vol * .85, now);g.gain.exponentialRampToValueAtTime(.001, now + len);src.connect(f).connect(g).connect(out);src.start(now, Math.random() * .3);src.stop(now + len + .02);
-        const osc = ac.createOscillator(), og = ac.createGain();osc.frequency.setValueAtTime(175 - 32 * big, now);osc.frequency.exponentialRampToValueAtTime(42, now + .16);og.gain.setValueAtTime(vol * .65, now);og.gain.exponentialRampToValueAtTime(.001, now + .19);osc.connect(og).connect(out);osc.start(now);osc.stop(now + .2);
+        g.gain.setValueAtTime(vol * .85, now);g.gain.exponentialRampToValueAtTime(.001, now + len);src.connect(f).connect(g).connect(out);src.start(now, Math.random() * .3);src.stop(now + len + .02);src.onended = () => g.disconnect();// off the output when done (issue #244)
+        const osc = ac.createOscillator(), og = ac.createGain();osc.frequency.setValueAtTime(175 - 32 * big, now);osc.frequency.exponentialRampToValueAtTime(42, now + .16);og.gain.setValueAtTime(vol * .65, now);og.gain.exponentialRampToValueAtTime(.001, now + .19);osc.connect(og).connect(out);osc.start(now);osc.stop(now + .2);osc.onended = () => og.disconnect();
       } catch {}
     }
     // With a controller a shot that is almost on somebody goes on them (the stick is no mouse).
