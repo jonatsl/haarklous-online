@@ -142,8 +142,8 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - Snow lying in My choice: full in winter and at Christmas, none in spring, summer and autumn unless your weather is snow. Real conditions: as before (it lands when it snows in Oslo).
   - 17 May flags are issue #258 (another builder): not here.
 - **Where:** `game-seasons.js`, `game-xmas.js`, `seasons-data.js` + `tools/make-seasons.cjs` (from the OSM files already in `assets/osm/`), `game-main.js`, `game-weather.js`, `game-light.js`, `tree-models.js`, `night-lights.js` (`removeField`), `game-badges.js`, `controls-data.js` (Conditions, seasons, northern lights, Christmas lines), `game-progress.js`, `index.html`, `tests/seasons.test.cjs`, `tests/badges.test.cjs`, `docs/HANDOFF.md`, `haarklous-game.html`.
-- **Checked:** CHECKED
-- **Not checked:** NOTCHECKED
+- **Checked:** node tests for the pure parts (settings and the move from Real light, the calendar, the daylight, the presets, the northern-lights nights, the garlands, the market layout); the whole test suite; the load check; pictures in the game browser: Olaf Ryes plass in all four seasons and summer compared with main; the market by night with the Ferris wheel; Karl Johan with its lights; the northern lights from Grefsenkollen and from Grünerløkka; the Conditions in the pause menu; buying gløgg (45 kr paid, the badge given). Draw calls at Spikersuppa by night: 602 without and 646 with the market, the street lights and the lit tree (+44). The northern lights: +2 draw calls; 92.4 against 96.0 ms a frame in the slow software browser of the checks (about 4 %).
+- **Not checked:** a real controller; a real graphics card (the frame times above are from a software browser, so they are only for comparing); the Real conditions on a real winter night (the chance and the date seed are tested in node); two players in one lobby.
 - **Status:** branch `feat/seasons`, PR not merged.
 
 ### 2026-12-04 · Fix: the flat black after a long walk (found after #267, part of #242)
