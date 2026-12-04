@@ -122,7 +122,7 @@ test('the server accepts the Storgata state as part of an account\'s progress (c
   assert.equal(C.checkSave({set: {'haarklous-storgata-v1': 5}}), 'Bad value for haarklous-storgata-v1');
   assert.equal(C.checkSave({set: {'other-key': '{}'}}), 'Bad value for other-key');
   assert.equal(C.checkSave({set: {}, del: ['haarklous-storgata-v1']}), null);
-  assert.equal(C.checkSave({set: Object.fromEntries(Array.from({length: 41}, (_, i) => [`haarklous-k${i}`, '1']))}), 'Too many keys');
+  assert.equal(C.checkSave({set: Object.fromEntries(Array.from({length: C.MAX_KEYS + 1}, (_, i) => [`haarklous-k${i}`, '1']))}), 'Too many keys');
   assert.deepEqual(C.saveParts({set: 'x', del: 'y'}), {set: [], del: []});
 });
 

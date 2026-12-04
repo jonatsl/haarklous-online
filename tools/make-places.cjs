@@ -161,6 +161,8 @@ const STUDIOS = [
   ['nails', 3, [12959390483, 6757226542, 10694985435, 7126371613, 12787862015, 5005278655]],// Monaliza, Torshov Beauty, Titi Nails, Signature Nails, Tina Nails, Nails Art
   ['gym', 3, [7563901022, 9497781549, 5923163003, 4963223623, 3466070817, 1329411535, 2181302042]]];// SATS Sagene, EVO Grünerløkka, Fresh Fitness Storo, SATS Carl Berner, Summit, SATS Schous plass, Fitness 24 Seven
 const STUDIO_ASSET = path.join(ROOT, 'assets/osm/studios-osm-2026-12-04.json.gz');
+// Issue #259 (furnish your flat): second-hand shops (shop=second_hand) in the places download, in the order they are tried.
+const BRUKT = [1354174067, 12886147463, 14195840442, 12825636564];// Bærekraftig Gjenbruk Ulven, Antikkvarehuset, Reto Brukt Bjølsen, Birken Brukt
 const DEBUG = new Set((process.env.PLACES_DEBUG || '').split(',').filter(Boolean).map(Number));// the 7-Eleven in Storgata by the tunnels' hatch (issue #188)
 
 function main() {
@@ -333,6 +335,18 @@ function main() {
         console.log(kind, t.name, '->', extra.at(-1)[4], 'room', r2((r.rec.t[1] - r.rec.t[0]) * Math.hypot(ed[1][0] - ed[0][0], ed[1][1] - ed[0][1])), 'x', r.depth, 'in', bk);
       }
     }
+  }
+  // ---------- Hand-placed (issue #259): one real second-hand shop that sells furniture, after the studios ----------
+  // The first of BRUKT (OSM element ids in the places download) that gets a room; nothing else moves.
+  for (const id of BRUKT) {
+    const e = asset.list.find(q => q.id === id);if (!e) {console.log('brukt: missing in the download:', id);continue;}
+    const r = place(e, 'brukt'), bk = r && (r.b.patch || 'old') + ':' + r.b.key;
+    if (!r || usedB.has(bk)) {console.log('brukt: no room for', e.tags.name);continue;}
+    usedB.add(bk);doors.push(r.door);const ed = r.rec.edge, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, [x, s] = local(e.lat, e.lon), t = e.tags;
+    const street = t['addr:street'] ? `${t['addr:street']} ${t['addr:housenumber'] || ''}`.trim() : r.street;
+    extra.push([`brukt-${e.t}${e.id}`, e.t + e.id, 'brukt', '', t.name, r.b.patch, r.b.key, [r2(ed[0][0]), r2(ed[0][1]), r2(ed[1][0]), r2(ed[1][1])], r3(r.rec.t[0]), r3(r.rec.t[1]), r.depth, r2(r.rec.doorA), t.opening_hours || '', street, areaOf(x, s)]);
+    console.log('brukt', t.name, 'room', r2((r.rec.t[1] - r.rec.t[0]) * Math.hypot(ed[1][0] - ed[0][0], ed[1][1] - ed[0][1])), 'x', r.depth, 'in', bk, 'at', r2(x), r2(s));
+    break;
   }
   // ---------- Write ----------
   const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;

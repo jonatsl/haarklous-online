@@ -214,3 +214,24 @@ test('the controls guide has the Fornebu line inside a section, and the △ use 
   assert.ok(G.some(s => s.items.some(i => i[0] === 'Fornebu, the old airport' && /drag strip/i.test(i[1]) && /drift/.test(i[1]))));
   assert.match(JSON.stringify(C), /Fornebu: take a drag lane/);
 });
+test('moving traffic keeps out: no main street crosses the places, and the keepOut boxes take lanes and pavements off a run', () => {
+  const TR = require(path.join(ROOT, 'traffic.js')), B = F.trafficBoxes(), inB = (x, s) => B.some(r => x >= r.x0 && x <= r.x1 && s >= r.s0 && s <= r.s1);
+  assert.ok(B.length > 10 && B.every(r => r.x0 < r.x1 && r.s0 < r.s1));
+  // the boxes cover the strip's middle line, the drift school, the jump's lip and landing, the gymkhana
+  for (let f = 0; f <= F.STRIP.len; f += 10) assert.ok(inB(...F.at(F.STRIP.F, f, 0)), `strip f ${f}`);
+  assert.ok(inB(...F.SCHOOL.centre) && inB(...F.at(F.JUMP.F, 0, 0)) && inB(...F.at(F.JUMP.F, 40, 0)) && inB(...F.at(F.GYM.F, 40, 0)));
+  // the real main streets round Fornebu: none runs through a place, and none has a point in a box (so Forneburingen keeps its cars)
+  const {W, WT} = map(), main = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$/, roads = [];
+  for (const t of W.tiles) if (!(t.x1 < -9400 || t.x0 > -8400 || t.s1 < 3600 || t.s0 > 4900)) roads.push(...WT.decode(W, t).roads.filter(r => main.test(r.k)));
+  assert.ok(roads.length > 5);
+  for (const r of roads) {
+    const p = r.p;for (let i = 0; i < p.length; i += 2) assert.ok(!inB(p[i], p[i + 1]), `${r.n} has a point in a box`);
+    for (let i = 0; i + 3 < p.length; i += 2) {const L = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.ceil(L / 2);for (let k = 0; k <= n; k++) assert.ok(!F.keepClear(p[i] + (p[i + 2] - p[i]) * k / n, p[i + 1] + (p[i + 3] - p[i + 1]) * k / n), `${r.n} runs through a place`);}
+  }
+  // a made-up street across the strip: with the boxes its lanes and pavements are out, without them they are in use
+  const [a0, a1] = F.at(F.STRIP.F, 200, -60), [m0, m1] = F.at(F.STRIP.F, 200, 0), [b0, b1] = F.at(F.STRIP.F, 200, 60);
+  const ways = [{k: 'tertiary', w: 8, p: [a0, a1, m0, m1, b0, b1], src: 0}];
+  const off = TR.build(ways, {keepOut: B}), on = TR.build(ways);
+  assert.ok(off.lanes.length && off.lanes.every(l => l.out) && off.walks.every(w => w.out));
+  assert.ok(on.lanes.every(l => !l.out) && on.walks.some(w => !w.out));
+});

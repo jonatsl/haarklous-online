@@ -89,6 +89,8 @@
   const BAD_PREP = window.GameBadminton && window.SPORTS && window.District && DISTRICTS.length ? window.GameBadminton.prepare(DISTRICTS, window.SPORTS.halls, window.District) : [];
   // Four city places (issue #254): the hall cut into Oslo S, MUNCH's door, the plain blocks of Ullevaal stadion, Akershus slott and Palmehuset go.
   if (window.GameCityPlaces && DISTRICTS.length) window.GameCityPlaces.prepare(DISTRICTS, window.WEST && window.WestTiles ? {W: window.WEST, WT: window.WestTiles} : null);
+  // The garage (issue #259): the row of lock-up garages off Trondheimsveien is drawn by game-garage.js (doors that open), so its plain block goes.
+  if (window.GameGarage) window.GameGarage.prepare(D);
   const world = window.Surroundings.create({T, lib, data: D, renderer, holes, districts: DISTRICTS, onStatus: t => {const el = $('imageryStatus');if (el) el.textContent = t;}});
   scene.add(world.near);farScene.add(world.far);world.setSun(sunDir);
   const landmarks = window.GameLandmarks ? window.GameLandmarks.create({T, lib, world}) : {obstacles: [], vehicleObstacles: [], floors: [], poi: []};
@@ -319,6 +321,12 @@
     };
   }
   const vehicleWorlds = new Map();
+  // Solids of modules that come and go (issue #259: your furniture, the garage's doors), in the walking world and every vehicle world.
+  const modSolids = new Map();
+  function setModSolids(key, list) {
+    const ws = [walkWorld, ...vehicleWorlds.values()], old = modSolids.get(key);if (old) for (const w of ws) collision.removeStatic(w, old);
+    if (list && list.length) {modSolids.set(key, list);for (const w of ws) collision.addStatic(w, list);} else modSolids.delete(key);
+  }
   // The ice rinks' huts and hockey boards are solids, the ice a floor, while a rink is built near you (issue #227).
   const iceFloorH = new Map();
   function iceSolids(list, on) {(on ? collision.addStatic : collision.removeStatic)(walkWorld, list);}
@@ -337,6 +345,7 @@
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       for (const list of westSolids.values()) collision.addStatic(w, list);
+      for (const list of modSolids.values()) collision.addStatic(w, list);
       for (const e of westFloors.values()) e.H.set(w, collision.addFloors(w, e.list));
       if (fleet) fleet.applyLayer([w]);
       vehicleWorlds.set(key, w);
@@ -696,7 +705,7 @@
     if (mp) vehicles.forEach((v, i) => {if (v !== player.vehicle && mp.remoteDriven(i)) {key = (key * 31 + i + 1) % 1e9;remoteSolids.push(...[].concat(v.footprint()));}});
     // Somebody got in or out: the hashed list takes the car out or back (it stands still again).
     if (key !== remoteKey) {remoteKey = key;updateDynamic();}
-    const t = [...(transit ? transit.footprints() : []), ...(prophunt ? prophunt.solids() : []), ...(arsenal ? arsenal.solids() : []), ...(grefsen ? grefsen.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : []), ...(skijump ? skijump.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : [])];
+    const t = [...(transit ? transit.footprints() : []), ...(traffic ? traffic.solids() : []), ...(prophunt ? prophunt.solids() : []), ...(arsenal ? arsenal.solids() : []), ...(grefsen ? grefsen.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : []), ...(skijump ? skijump.solids(player.mode === 'vehicle' && player.vehicle ? player.vehicle : player) : [])];
     if (!t.length && !transitSolidsOn && !remoteSolids.length && !remoteSolidsOn) return;
     transitSolidsOn = t.length > 0;remoteSolidsOn = remoteSolids.length > 0;
     const vt = transit ? (remoteSolids.length ? t.concat(remoteSolids) : t) : remoteSolids;
@@ -773,6 +782,7 @@
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
   let races = null, meet = null;// street races and the car meet (issue #249; made below, once the wallet and the fleet exist)
+  let traffic = null;// moving cars and walkers on the main streets (issue #261, game-traffic.js; made below)
   let seasons = null, xmas = null, aurora = null, condUI = [], winter = null;// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
   let street = [], party = null;// street life (issue #258): the graffiti wall, busking, the 17 May parade, house parties (made at the end)
@@ -817,7 +827,7 @@
     ...(city ? city.poi() : []),// Oslo S's trains, Ullevaal, MUNCH, the Botanical garden, Akershus (issue #254)
     ...(drive ? drive.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
-    ...(skatepark ? skatepark.poi() : []), ...(races ? races.poi() : []), ...(meet ? meet.poi() : []), ...(fornebu ? fornebu.poi() : []),
+    ...(skatepark ? skatepark.poi() : []), ...(races ? races.poi() : []), ...(meet ? meet.poi() : []), ...(garage ? garage.poi() : []), ...(furnish ? furnish.poi() : []), ...(fornebu ? fornebu.poi() : []),
     ...westPoi,
     ...(xmas ? xmas.poi() : []),
     ...street.flatMap(m => m.poi ? m.poi() : []),
@@ -899,7 +909,7 @@
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
     if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate' || player.mode === 'winter' || player.mode === 'water' || player.mode === 'museum') return null;
-    if (player.mode === 'vehicle') {const v = player.vehicle, extra = (races && races.vehiclePrompt(v)) || (meet && meet.vehiclePrompt(v)) || (fornebu && fornebu.vehiclePrompt(v));if (extra) return {text: Math.abs(v.speed) < 3 && !v.aircraft ? `${extra} · □ Get out` : extra, act: () => exitVehicle()};return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
+    if (player.mode === 'vehicle') {const v = player.vehicle, extra = (races && races.vehiclePrompt(v)) || (meet && meet.vehiclePrompt(v)) || (garage && garage.vehiclePrompt(v)) || (fornebu && fornebu.vehiclePrompt(v));if (extra) return {text: Math.abs(v.speed) < 3 && !v.aircraft ? `${extra} · □ Get out` : extra, act: () => exitVehicle()};return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
     if (player.mode === 'climb' || player.mode === 'hang' || player.mode === 'belay') return null;
@@ -907,6 +917,7 @@
     if (caseGame?.active) {const o = lookTarget();if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}if (o?.userData.lockedDoor) return {text: '□ Try the door', act: () => {audio.sfx('locked');notice('Locked.');}};return null;}
     // A chair in your hands (flat 501, issue #116): □ puts it down.
     {const lp = living && living.busy ? living.prompt(null, player) : null;if (lp) return lp;}
+    if (furnish && furnish.placing) return furnish.prompt(player);// placing a piece of furniture in your flat (issue #259)
     // Doors first (the street door of 17A opens normally), then the mission marker beside the entrance.
     {const o = lookTarget();if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);if (o?.userData.homePlate) return homePlatePrompt(o.userData.homePlate);if (o?.userData.doorId) {const d = doors.find(d => d.id === o.userData.doorId);if (d && d.home) return homeDoorPrompt(d);if (d && d.open && wardrobe && /^Wardrobe /.test(d.name)) return {text: '□ Change your clothes', act: () => wardrobe.open('wardrobe', {where: 'Haarklous plass 17A', onClose: () => {if (d.open) toggleDoor(d);}})};if (d) return {text: `□ ${d.open ? 'Close' : 'Open'} ${d.name.toLowerCase()}`, act: () => toggleDoor(d)};}}
     {const pb = penny && player.mode === 'foot' ? penny.prompt(player) : null;if (pb) return pb;}
@@ -936,6 +947,8 @@
     {const lp = licPrompt();if (lp) return lp;}
     {const bp = bedPrompt();if (bp) return bp;}
     {const wp = wardrobe && wardrobe.homePrompt(player, wardrobeList());if (wp) return wp;}
+    {const fu = furnish ? furnish.prompt(player) : null;if (fu) return fu;}// your furniture: move it, sit on it, the boxes (issue #259)
+    {const gg = garage ? garage.prompt(player) : null;if (gg) return gg;}// the garage's doors (issue #259)
     const v = nearestVehicle();
     if (v) {
       const i = vehicles.indexOf(v), drv = mp.occupant(i, 'd'), free = freeSeat(v);
@@ -1010,6 +1023,7 @@
     if (v.levers) v.levers.forEach(l => {if (l.userData.hand) l.userData.hand.visible = on;});
   }
   let ownAv = null, ownDrone = null, wardrobe = null;
+  let furnish = null, garage = null;// furnishing your flat and the garage (issue #259), made at the end
   let pets = null, fitGym = null, fitFx = null, sprint = null;// your dog, the gyms and their strength and stamina (issue #260), made at the end// wardrobe: clothes shops, barbers and your look (issue #197), made at the end
   const ownQ = new T.Quaternion(), ownE = new T.Euler(0, 0, 0, 'YXZ');
   function ownAvatar() {
@@ -1188,6 +1202,15 @@
     if (tuning && window.GameCarMeet) meet = window.GameCarMeet.create({T, lib, scene, toWorld, toLocal: world.toLocal, heightAt, audio, store: localStorage, notice, earn, markBadge, menu: lic.menu, tuning, fleet, vehicles, lobby, player: () => player,
       pay: kr => {if (!wallet.pay(kr)) return false;walletT = 6;return true;}, onSolids: iceSolids});
   }
+  // Moving traffic and people on the main streets (issue #261, traffic.js + game-traffic.js): off / some / a lot in the settings.
+  if (window.GameTraffic && window.Traffic && fleet) traffic = window.GameTraffic.create({T, scene, world, fleet, transit, collision, audio,
+    vehicleWorld: () => worldFor(1.25), walkWorld: () => walkWorld, clock: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(),
+    ground: (x, z, hx, hz) => {if (hx !== undefined && world.bridges) {const y = world.bridges.alongAt(x, z, hx, hz);if (y !== null) return y;}return groundAt(x, z);},
+    roads: [D.roads, ...DISTRICTS.map(d => d.roads)], selects: [$('trafficStart'), $('trafficPause')], storage: (() => {try {return localStorage;} catch {return null;}})(),
+    hooks: {player: () => player, light: () => light.state, weather: () => weather.state, quiet: () => !!(races && races.race), blockers: () => vehicleBlockers,
+      keepOut: () => window.FornebuSport ? window.FornebuSport.trafficBoxes() : [],// no traffic cars or walkers on Fornebu's drag strip, drift school or stunt ground (issue #250)
+      closed: () => window.STREET_LIFE && street.some(m => m.on === true) ? [{p: window.STREET_LIFE.route, hw: window.STREET_LIFE.hw}] : [],
+      others: () => mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, r: .6})) : []}});
   for (const [k, at] of Object.entries(LIC_SIGNS)) {
     const lines = {school: ['TRAFIKKSKOLE', 'Soria Moria', 'Førerkort B · A', '□ teori og oppkjøring'], airfield: ['FLYSKOLE', 'Torshovdalen', 'PPL(A) · PPL(H)', '□ teori og flyprøve'], site: ['ANLEGG', 'Kompetansebevis', 'M · G · klasse C', '□ teori og prøve']}[k];
     const g = lic.sign(lines);g.position.set(at.x, groundAt(at.x, at.z), at.z);g.rotation.y = at.yaw;scene.add(g);lib.mergeStatic(g);
@@ -1363,6 +1386,7 @@
     else if (id === 'taxi') jobs.phone.show(taxiItems, () => `🚕 Taxi · ${KR(wallet.money)}`, back);
     else if (id === 'rides') jobs.phone.show(rideItems, () => '🛴 Rides', back);
     else if (id === 'fish' && water) jobs.phone.show(water.logItems, water.logTitle, back);// the fish log (issue #253)
+    else if (id === 'furniture' && furnish) furnish.phone(jobs.phone, back);// My flat: your flat, IKEA delivery, the second-hand shop (issue #259)
     else jobs.phone.show(jobItems, () => `🛵 Jobs · ${KR(wallet.money)}`, back);
   }
   // Takes out the phone on its home screen, or straight into an app ('jobs', 'taxi', 'photos', …).
@@ -1983,6 +2007,7 @@
       // The map's "up" is north (-s); facing (-sin yaw, -cos yaw) in the world is -(yaw - theta) on the map (issue #21: it was 180° off).
       map.draw({x: player.x, z: player.z, headingLocal: -(player.yaw - theta), others: lobbyArrows()});renderFrame(dt, t);return;
     }
+    if (furnish && player.mode === 'foot' && !caseGame?.active) furnish.input(dt, input);// placing furniture owns ✕ ○ △ □ R1 L1 (issue #259)
     // △: a tap takes out the photo camera (or puts away the camera or binoculars); holding it opens the gear menu: camera, binoculars or FPV drone.
     if (player.mode === 'foot' && !caseGame?.active && !pbBusy()) {// the paintball lobby and game use △ and the D-pad
       if (input.pressed.has('triangle')) {if (photo.active) photo.toggle();else gear = {t0: performance.now(), open: false, sel: gearLast, stick: false, mx: 0};}
@@ -2016,7 +2041,7 @@
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (museums) museums.update(camera, dt);if (city) city.update(dt, camera);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);for (const m of street) m.update(dt, camera);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (furnish) furnish.tick(dt);if (garage) garage.tick(dt, camera);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (water) water.update(camera, dt, light);if (museums) museums.update(camera, dt);if (city) city.update(dt, camera);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);if (winter) winter.update(camera, dt, light);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);for (const m of street) m.update(dt, camera);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -2052,6 +2077,7 @@
     cullT -= dt;if (cullT <= 0) {cullT = .4;for (const v of vehicles) {const near = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < (v.cullDistance || 170);v.group.visible = near || v === player.vehicle;}remoteDyn = vehicles.some((v, i) => mp.remoteDriven(i));}
     vehicles.forEach((v, i) => {if (v === player.vehicle && player.mode === 'vehicle') return;if (mp.remoteDriven(i) || (gp && v === caravan)) return;if (!v.group.visible && Math.abs(v.speed || 0) < .01 && !v.aircraft) return;v.update(wdt, {});});
     if (fleet) fleet.tick(dt, camera, i => mp.occupied(i), player.vehicle);
+    if (traffic) traffic.update(dt, camera);
     if (driftFx) driftFx.update(dt, camera);
     beerT = Math.max(0, beerT - dt);mp.update(dt);if (remoteDyn) {remoteDyn = false;updateDynamic();}updatePilotAvatar(dt);thirdPersonTick(dt);if (player.mode === 'jumpseat' && skyd.ride) seatCamera();
     if (pets) pets.tick(dt, {camera, input});if (fitGym) fitGym.tick(dt);// your dog; the bars and seats of the gym you are in (issue #260)
@@ -2223,6 +2249,7 @@
     if (v.aircraft) {updateAircraft(dt, input, dl);return;}
     if (input.pressed.has('square') && Math.abs(v.speed) < 3) {exitVehicle();return;}
     if (races) races.vehicleInput(v, input, dt);if (meet) meet.vehicleInput(v, input);// △ starts a race / opens the tuning tent (issue #249)
+    if (garage) garage.vehicleInput(v, input);// △ at the garage row: keep it in your box, paint and tune it (issue #259)
     if (fornebu) fornebu.vehicleInput(v, input, dt);// △ at Fornebu: a drag lane, a drift lesson, the gymkhana (issue #250)
     // Police cars (issue #140): L3 / H cycles blue lights → lights and siren → off (Shift, which is also L3 on the keyboard, does not).
     if (v.police && (input.pressed.has('siren') || (input.pressed.has('l3') && !keys.has('ShiftLeft')))) notice(v.cycleBlue(), 2.5);
@@ -2693,6 +2720,7 @@
     if (fornebu) {const x = fornebu.localState();if (x) Object.assign(s, x);}// Fornebu: bests (fz), your drag lane (fd), last result (fr), issue #250
     {let sl = null;for (const m of street) {const x = m.localState();if (x) sl = Object.assign(sl || {}, x);}if (sl) s.sl = sl;}// street life (issue #258): st.sl = {g, gc, b, f, h, d}
     if (races) {const x = races.localState();if (x) Object.assign(s, x);}if (meet) {const x = meet.localState();if (x) Object.assign(s, x);}// your best race times (rb) and your tuned car (tn), issue #249
+    if (furnish) {const fu = furnish.localState();if (fu) Object.assign(s, fu);}// your furniture while you are at your flat (st.fu, issue #259)
     if (pets) {const pt = pets.netState();if (pt) s.pet = pt;}if (fitGym) {const gs = fitGym.netState();if (gs) Object.assign(s, gs);}// your dog (st.pet), on a gym machine (st.gm) (issue #260)
     if (magic.orb) s.mg = 1;// the light orb (issue #65): others see it by your shoulder
     // Minigolf (issue #114): which course and hole, and where your ball is, so others see it on the lane.
@@ -3081,7 +3109,7 @@
   // moving ones near you (driven by others, pushed, rolling).
   const litVehicles = [];
   // Outdoor places outside the city tiles: snow and lamp pools ('lamps' only where there is a roof you can walk under).
-  const LIGHT_GROUPS = {'Construction site': {lamps: true}, 'Storgata': {lamps: true}, 'Akerselva (kayaking)': {lamps: true}, 'Construction City': {lamps: true, snow: false}, 'Minigolf': {lamps: true, snow: false}};
+  const LIGHT_GROUPS = {'Construction site': {lamps: true}, 'Storgata': {lamps: true}, 'Akerselva (kayaking)': {lamps: true}, 'Construction City': {lamps: true, snow: false}, 'Minigolf': {lamps: true, snow: false}, 'Traffic and people (issue #261)': {lamps: true, snow: false}};
   let lightPatchT = .5;
   // Conditions (issue #262, game-seasons.js): real conditions in Oslo now, or my choice of season, weather and time of day; the
   // season's leaves and grass, Christmas (game-xmas.js: the street lights, lit trees, Jul i Vinterland) and the northern lights.
@@ -3439,7 +3467,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.assign(window.haarklousGame, {get city() {return city;}});// issue #254
@@ -3496,6 +3524,22 @@
         return true;}, traffic: (x, z) => world.trafficDistance ? world.trafficDistance(x, z) : Infinity}});
     if (places) for (const p of places.places()) if (p.kind === 'pets') p.prompt = pets.placePrompt;
   }
+  // Furnish your flat and the garage (issue #259): furnish.js / game-furnish.js and garage.js / game-garage.js.
+  if (window.GameFurnish && homes) {
+    furnish = window.GameFurnish.create({T, homes, xf, store: localStorage, notice, menu: lic.menu, pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, earn, money: () => wallet.money, kr: v => KR(v), sfx: n => audio.sfx(n),
+      mine: () => account.user && homeReg.known === homeReg.uid ? homeReg.mine : (account.user ? undefined : null), owned: id => !!homeReg.owners[id], player: () => player, sit: sitDown, sitTaken: id => mp.sitTaken(id),
+      lobby: () => mp ? [...mp.remotes.values()] : [], solids: setModSolids, waypoint: w => {if (w) wpTo(w);}, places: () => places ? places.places() : []});
+    if (furnish && places) for (const p of places.places()) if (p.kind === 'brukt') p.prompt = furnish.placePrompt;
+  }
+  if (window.GameGarage) {
+    const remoteNear = (x, z, r) => mp && [...mp.remotes.values()].some(q => q.st && Array.isArray(q.st.p) && Math.hypot(q.st.p[0] - x, q.st.p[2] - z) < r);
+    garage = window.GameGarage.create({T, lib, scene, toWorld: (x, s) => world.toWorld(x, s), toLocal: (x, z) => world.toLocal(x, z), heightAt, store: localStorage, notice, menu: lic.menu,
+      pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), sfx: n => audio.sfx(n), vehicles, fleet: () => fleet, meet: () => meet, player: () => player,
+      drive: v => tryDrive(v), exit: () => exitVehicle(), place: (x, z, yaw, y) => place(x, z, yaw, y), busy: i => (mp && mp.occupied(i)) || player.vehicle === vehicles[i],
+      far: v => Math.hypot(v.x - player.x, v.z - player.z) > 60 && !remoteNear(v.x, v.z, 40), solids: setModSolids});
+  }
+  if (meet && garage) meet.onTune = (i, t) => garage.onTune(i, t);
+  Object.assign(window.haarklousGame, {furnish, garage, setModSolids});
   Object.assign(window.haarklousGame, {pets, fitGym});Object.defineProperty(window.haarklousGame, 'fitFx', {get: () => fitFx});
   Object.assign(window.haarklousGame, {face});// face pictures (issue #246)
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});

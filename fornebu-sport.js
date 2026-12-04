@@ -44,7 +44,8 @@
  *   gym: {best (cs), runs}, drift: {l1..l4, exam} (points), dip (1 = the diploma)}; load / save / merge (the better of each).
  *   GHOST_KEY = 'haarklous-fornebu-ghost-v1' (this browser only).
  * Lobby: netBest(saved) -> st.fz = [drag ms, jump cm, gym cs, exam, l1, l2, l3, l4]; lobbyBest(list) -> [{v, name}] per index.
- * keepClear(x, s): the parked vehicles kept away (the lot, the strip, the stunt ground); pay*(…) -> kroner.
+ * keepClear(x, s): the parked vehicles kept away (the lot, the strip, the stunt ground); trafficBoxes() the same as boxes for
+ *   the moving traffic (no cars or walkers there); pay*(…) -> kroner.
  */
 (function (root, factory) {
   const api = factory();
@@ -215,7 +216,8 @@
   }
   // The gymkhana: through the gate, a slalom of five cones (pass the first on its right, then alternate), round the turn cone,
   // back along the left and stop in the box. f along the course, w to its right (local).
-  const GYM = {F: frame([-9030, 4038], [.2, .98]), gate: {f: 0, w: 5}, slalom: [12, 24, 36, 48, 60], turn: 76, box: {f0: 4, f1: 11, w0: -12.5, w1: -7.5},
+  // (10 m south of Forneburingen's carriageway: the start was on the street, issue #250 with moving traffic, #261)
+  const GYM = {F: frame([-9028, 4047.8], [.2, .98]), gate: {f: 0, w: 5}, slalom: [12, 24, 36, 48, 60], turn: 76, box: {f0: 4, f1: 11, w0: -12.5, w1: -7.5},
     par: {gold: 26, silver: 32, bronze: 40}};
   GYM.cones = [[0, -5], [0, 5], ...GYM.slalom.map(f => [f, 0]), [GYM.turn, 0], [GYM.box.f0, GYM.box.w0], [GYM.box.f0, GYM.box.w1], [GYM.box.f1, GYM.box.w0], [GYM.box.f1, GYM.box.w1]];
   GYM.start = {f: -6, w: 0};
@@ -246,9 +248,24 @@
     const q = fw(STRIP.F, x, s);if (q.f > -12 && q.f < STRIP.len + 10 && Math.abs(q.w) < STRIP.half + 3) return true;
     if (x > -8800 && x < -8570 && s > 3745 && s < 4020 && inRing(x, s, LOT)) return true;
     const j = fw(JUMP.F, x, s);if (j.f > -JUMP.approach && j.f < JUMP.land + 5 && Math.abs(j.w) < 9) return true;
-    const g = fw(GYM.F, x, s);if (g.f > -14 && g.f < GYM.turn + 8 && g.w > -16 && g.w < 9) return true;
+    const g = fw(GYM.F, x, s);if (g.f > -11 && g.f < GYM.turn + 8 && g.w > -16 && g.w < 9) return true;
     for (const r of RAMPS) {const p = fw(r.F, x, s);if (p.f > r.prof[0][0] - 4 && p.f < r.prof[r.prof.length - 1][0] + 4 && Math.abs(p.w) < r.W / 2 + 3) return true;}
     return false;
+  }
+  // Boxes for the moving traffic's keepOut hook (game-traffic.js / traffic.js build: local {x0, x1, s0, s1}; a lane or a
+  // pavement with a point inside one is left out): the 8 m squares whose middle is in keepClear, joined along each row.
+  // About 60 boxes; worked out once.
+  let boxes = null;
+  function trafficBoxes(cell = 8) {
+    if (boxes && cell === 8) return boxes;const out = [], X0 = -9300, X1 = -8500, S0 = 3700, S1 = 4800;
+    for (let s = S0; s < S1; s += cell) {
+      let run = null;
+      for (let x = X0; x <= X1; x += cell) {
+        if (x < X1 && keepClear(x + cell / 2, s + cell / 2)) {if (!run) run = {x0: x, x1: x + cell, s0: s, s1: s + cell};else run.x1 = x + cell;}
+        else if (run) {out.push(run);run = null;}
+      }
+    }
+    if (cell === 8) boxes = out;return out;
   }
 
   // ---------- The strip's ground profile ----------
@@ -302,6 +319,6 @@
 
   return {KEY, GHOST_KEY, D60, D8, D4, TRAP, B, HOLD, AMBER, GSTEP, STRIP, LOT, SCHOOL, LESSONS, JUMP, RAMPS, GYM, FZ,
     frame, at, fw, laneOf, stage, schedule, bulbs, DragRun, winner, packGhost, unpackGhost, ghostD, inZone, hitsBox, DriftJudge, medal, passed,
-    rampH, rampAt, JumpMeter, GymRun, gymMedal, inRing, keepClear, profile, load, save, merge, hasProgress, netBest, lobbyBest,
+    rampH, rampAt, JumpMeter, GymRun, gymMedal, inRing, keepClear, trafficBoxes, profile, load, save, merge, hasProgress, netBest, lobbyBest,
     payDrag, payLesson, payJump, payGym, fmt};
 });
