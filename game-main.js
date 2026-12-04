@@ -3147,8 +3147,11 @@
     for (const k of ['GameGraffiti', 'GameBusking', 'GameParade']) if (window[k]) {const m = window[k].create(sl);if (m) street.push(m);}
     if (window.GameParty) {party = window.GameParty.create(sl);if (party) street.push(party);}
   }
+  // The sea reflects the sky dome, not the flat's bright room (issue #272: a white rectangle on the water; sky-reflection.js).
+  const skyRefl = window.SkyReflection && world.sky ? window.SkyReflection.create({T, renderer, sky: world.sky.material}) : null;
+  if (skyRefl && world.farWaterMat) skyRefl.add(world.farWaterMat);
   function lightPatch() {
-    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
+    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;if (skyRefl && /sea|fjord/i.test(o.name || '')) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.roughness < .4) skyRefl.add(m);for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
     if (fleet && fleet.material) P(fleet.material, {lamps: true});
     if (fire) each(fire.group, m => {if (!(m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) && !m.transparent) P(m, {lamps: true});});
@@ -3156,6 +3159,7 @@
   }
   function lightTick(dt, t) {
     if ((lightPatchT -= dt) <= 0) {lightPatchT = 4;lightPatch();}
+    if (skyRefl) skyRefl.tick(dt);
     const own = player.mode === 'vehicle' ? player.vehicle : null;litVehicles.length = 0;
     if (light.state && light.state.lights > 0) vehicles.forEach((v, i) => {if (v === own || (v.group.visible && !v.aircraft && (Math.abs(v.speed || 0) > .4 || mp.remoteDriven(i)))) litVehicles.push(v);});
     light.tick(dt, {camera, indoor: weatherIndoor, deep: deepNow, vehicles: litVehicles, own, time: t});
@@ -3194,7 +3198,7 @@
     if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
     scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
-    if (world.setFarWater) world.setFarWater(scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
+    if (world.setFarWater) world.setFarWater((skyRefl && skyRefl.texture) || scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
@@ -3558,7 +3562,7 @@
   // beam (GameLight.patch keeps each material's own shader changes and cache key). Water takes no snow. Run again every few
   // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
   lightPatch();
-  Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
+  Object.assign(window.haarklousGame, {light, nightLights, lightPatch, skyRefl});
   // Memory (issue #242): the night light fields made so far are still; their numbers leave the page once on the graphics card.
   if (nightLights && lib.freeAfterUpload) for (const f of nightLights.fields) lib.freeAfterUpload(f);
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).

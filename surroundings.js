@@ -1347,7 +1347,7 @@
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
       water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
       land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
-    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, farWaterMat, setFarWater, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
+    return {sky, near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, farWaterMat, setFarWater, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
       // (issue #231) a point (world x, z) in a street's passage through a building or on a taken-away shed: no parked vehicle there
       passageAt: (x, z) => {const l = toLocal(x, z);return !!passFound.list && (passFound.list.some(P => P.quads.some(q => BP.inside(l.x, l.s, q))) || passFound.goneRings.some(r => BP.inside(l.x, l.s, r)));},
       passages: passFound,
