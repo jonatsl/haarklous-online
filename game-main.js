@@ -7,6 +7,7 @@
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
   if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
+  if (window.LightPool) window.LightPool.install(T);// lamps known from the start, for the fixed set of lamps in the shaders (issue #272, light-pool.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
   let caseGame = null;
@@ -29,6 +30,7 @@
   const shadowCache = window.GameShadowCache.create({T, renderer, light: sun});scene.matrixWorldAutoUpdate = false;
   const sky = new T.HemisphereLight(0xe3f4ff, 0xb9b09c, 1.7);scene.add(sky);
   const towerLamp = new T.PointLight(0xffe9c8, 0, 7, 1.6);scene.add(towerLamp);
+  const lightPool = window.LightPool ? window.LightPool.create({T, scene, size: 12}) : null;// the shaders always see 12 lamps: no new compile when lamps show or hide (issue #272)
 
   // ---------- World ----------
   const audio = window.GameAudio.create();
@@ -335,13 +337,16 @@
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
   let vehicleSolids = null;// the vehicle worlds' static solids, packed (walk-collision.js packSolids)
+  let vehicleBase = null;// the vehicle worlds' shared floors, floor edges and grids (walk-collision.js worldBase, issue #272)
   function worldFor(r) {
     const key = r.toFixed(2);
     if (!vehicleWorlds.has(key)) {
       // (the solids are packed once and shared by every vehicle world while they are the same, issue #242)
       const list = [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])];
       vehicleSolids = collision.packSolids(list, vehicleSolids);
-      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: vehicleSolids, radius: r, clearance: .08});
+      // (one base for every vehicle world: the floors and their edges made once; two grids, up to 1.25 m and up to 7 m, issue #272)
+      if (!vehicleBase && collision.worldBase) vehicleBase = collision.worldBase([...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors]);
+      const w = collision.createWorld({floors: vehicleBase ? [] : [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], base: vehicleBase, gridPad: r <= 1.25 ? 2.05 : r <= 7 ? 7.8 : 0, obstacles: vehicleSolids, radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       for (const list of westSolids.values()) collision.addStatic(w, list);
@@ -1942,7 +1947,7 @@
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
-    if (!started) {const used = startNav.input(input, dt);if ((input.pressed.has('cross') && !used.has('cross')) || input.pressed.has('options')) begin();lightTick(dt, t);renderFrame(dt, t);return;}
+    if (!started) {const used = startNav.input(input, dt);if ((input.pressed.has('cross') && !used.has('cross')) || input.pressed.has('options')) begin();lightTick(dt, t);if (!warm || !warm.pending) renderFrame(dt, t);return;}// (no draw while the shaders compile: it would wait for them)
     // Global toggles.
     if (input.pressed.has('badges') && !paused && !caseGame?.active && player.mode === 'foot') {setPaused(true);badges.open();input.pressed.delete('badges');}
     if (input.pressed.has('options') && badges.isOpen) {badges.close();input.pressed.delete('options');}
@@ -3177,8 +3182,11 @@
       if (story) {street.push(story);story.mountPause(() => setPaused(false));}
     }
   }
+  // The sea reflects the sky dome, not the flat's bright room (issue #272: a white rectangle on the water; sky-reflection.js).
+  const skyRefl = window.SkyReflection && world.sky ? window.SkyReflection.create({T, renderer, sky: world.sky.material}) : null;
+  if (skyRefl && world.farWaterMat) skyRefl.add(world.farWaterMat);
   function lightPatch() {
-    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
+    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;if (skyRefl && /\bsea\b|fjord/i.test(o.name || '')) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.roughness < .4) skyRefl.add(m);for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
     if (fleet && fleet.material) P(fleet.material, {lamps: true});
     if (fire) each(fire.group, m => {if (!(m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) && !m.transparent) P(m, {lamps: true});});
@@ -3186,6 +3194,7 @@
   }
   function lightTick(dt, t) {
     if ((lightPatchT -= dt) <= 0) {lightPatchT = 4;lightPatch();}
+    if (skyRefl) skyRefl.tick(dt);
     const own = player.mode === 'vehicle' ? player.vehicle : null;litVehicles.length = 0;
     if (light.state && light.state.lights > 0) vehicles.forEach((v, i) => {if (v === own || (v.group.visible && !v.aircraft && (Math.abs(v.speed || 0) > .4 || mp.remoteDriven(i)))) litVehicles.push(v);});
     light.tick(dt, {camera, indoor: weatherIndoor, deep: deepNow, vehicles: litVehicles, own, time: t});
@@ -3223,8 +3232,8 @@
     camera.updateMatrixWorld();
     if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
-    scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
-    if (world.setFarWater) world.setFarWater(scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
+    scene.updateMatrixWorld();if (lightPool) lightPool.update(camera);if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
+    if (world.setFarWater) world.setFarWater((skyRefl && skyRefl.texture) || scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
@@ -3588,12 +3597,18 @@
   // beam (GameLight.patch keeps each material's own shader changes and cache key). Water takes no snow. Run again every few
   // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
   lightPatch();
-  Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
+  Object.assign(window.haarklousGame, {light, nightLights, lightPatch, skyRefl});
   // Memory (issue #242): the night light fields made so far are still; their numbers leave the page once on the graphics card.
   if (nightLights && lib.freeAfterUpload) for (const f of nightLights.fields) lib.freeAfterUpload(f);
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
   Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
   Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
+  // Every material's shader compiled in the background behind the loading and start screens (issue #272, shader-warm.js):
+  // the first frames after the start no longer wait for the graphics driver.
+  if (lightPool) {scene.updateMatrixWorld();lightPool.update(camera);}// (the lamps as the shaders will see them)
+  if (skyRefl) skyRefl.tick(60);// (the water's first sky picture made now, behind the loading screen: it took up to 2 s)
+  const warm = window.ShaderWarm ? window.ShaderWarm.start(renderer, [[scene, camera], [farScene, farCamera], [overlayScene, overlayCamera]]) : null;
+  Object.assign(window.haarklousGame, {warm, lightPool});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

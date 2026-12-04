@@ -183,3 +183,26 @@ test('a packed world is much smaller than the old one, and its questions are not
   assert.equal(cn, co);
   assert.ok(tn < to * 1.5, `new ${tn.toFixed(1)} ms, old ${to.toFixed(1)} ms`);
 });
+
+test('vehicle worlds from one base (issue #272) share floors, edges and two grids, and answer as worlds of their own', () => {
+  const T = town(272), store = NEW.packSolids(T.obstacles), base = NEW.worldBase(T.floors);
+  const pad = r => r <= 1.25 ? 2.05 : r <= 7 ? 7.8 : 0;
+  const made = [];
+  for (const radius of [.45, .6, .95, 1.25, 1.6, 3.6, 7]) {
+    const n = NEW.createWorld({floors: [], base, gridPad: pad(radius), obstacles: store, radius, clearance: .08});
+    NEW.addStatic(n, T.added);NEW.setDynamic(n, T.dynamic);NEW.setParked(n, NEW.parkedLayer(T.parked));NEW.setMoving(n, T.moving);NEW.addFloors(n, T.decks);
+    const o = OLD.createWorld({floors: T.floors, obstacles: T.obstacles, radius, clearance: .08});
+    OLD.addStatic(o, T.added);OLD.setDynamic(o, T.dynamic);OLD.setParked(o, OLD.parkedLayer(T.parked));OLD.setMoving(o, T.moving);OLD.addFloors(o, T.decks);
+    askEverything({o, n}, T, radius < 1.3 ? 500 : 250, 'base r ' + radius);
+    made.push(n);
+  }
+  // one boundary for all; one grid for the small radii and one for the big ones
+  assert.ok(made.every(w => w.boundary === made[0].boundary));
+  assert.equal(new Set(made.map(w => w.grid)).size, 2);
+  assert.equal(made[0].grid, made[3].grid);assert.equal(made[4].grid, made[6].grid);
+  // a deck added in one world is not in another
+  assert.ok(made[0].floors.length !== made[1].floors.length || made[0].floors[made[0].floors.length - 1] !== made[1].floors[made[1].floors.length - 1]);
+  // new packed solids: the grid is made again for them
+  const other = NEW.packSolids(T.obstacles.slice(1)), w2 = NEW.createWorld({base, gridPad: 2.05, obstacles: other, radius: .6});
+  assert.notEqual(w2.grid, made[0].grid);
+});

@@ -637,6 +637,166 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   return {sharp, halfSize, bytes, Runner, painter, lazy, lazyCanvas, drop, dropIn, stats};
 });
+</script><script>/* Shaders made ready before they are needed (issue #272).
+ *
+ * The first frames after the start stood still for 1 to 20 s: three.js compiles a shader program the first time a material
+ * is drawn, and the page waits for the graphics driver (getProgramInfoLog in the profile). Here every material of the scenes
+ * is compiled behind the loading and start screens with renderer.compileAsync: with KHR_parallel_shader_compile the
+ * driver compiles in the background and the page goes on. While that runs, the start screen does not draw the scene
+ * behind it (a draw would wait for the programs). Programs needed later (a new kind of material far away) still compile
+ * when first drawn, as before.
+ *
+ * ShaderWarm.start(renderer, passes, {limitMs, now, onDone}) -> state {pending, ready, ms, programs}
+ *   passes: [[scene, camera], ...]; state.pending turns false when all are ready, or after limitMs (never waits forever),
+ *   or at once when the renderer has no compileAsync.
+ * Pure enough to test in Node with a stand-in renderer (tests/shader-warm.test.cjs).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.ShaderWarm = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  function start(renderer, passes, {limitMs = 60000, now = () => Date.now(), onDone = null, later = (f, ms) => setTimeout(f, ms)} = {}) {
+    const st = {pending: false, ready: false, ms: 0, programs: 0, failed: 0};
+    if (!renderer || typeof renderer.compileAsync !== 'function') return st;
+    const t0 = now();st.pending = true;
+    const finish = ready => {
+      if (!st.pending) return;st.pending = false;st.ready = ready;st.ms = Math.round(now() - t0);
+      st.programs = renderer.info && renderer.info.programs ? renderer.info.programs.length : 0;if (onDone) onDone(st);
+    };
+    const jobs = [];
+    for (const [scene, camera] of passes) {
+      if (!scene || !camera) continue;
+      try {jobs.push(Promise.resolve(renderer.compileAsync(scene, camera)).catch(() => {st.failed++;}));} catch (e) {st.failed++;}
+    }
+    Promise.all(jobs).then(() => finish(true));
+    later(() => finish(false), limitMs);
+    return st;
+  }
+  return {start};
+});
+</script><script>/* The water reflects the sky (issue #272, the coordinator's note on the fjord pictures).
+ *
+ * Before, the sea, lakes and pools reflected the game's environment map: a soft grey room with bright panels for windows
+ * (materials.js environment, made for the flat). On glossy water one of those panels showed as a big white rectangle with
+ * straight sides. Here the water's materials get their own environment map, made from the sky dome itself (its own shader:
+ * the blue, the clouds, the sun's glow, dusk, night, stars, the moon): the sun's glitter is round and soft, and at night the
+ * water is dark like the sky.
+ *
+ * SkyReflection.create({T, renderer, sky, every}) -> {add(material), tick(dt), texture, stats}
+ *   sky: the sky dome's ShaderMaterial (its uniforms are read; the dome is drawn on a small sphere of its own);
+ *   the map is made again at most every `every` s, and only when the sky changed (sun, cloud cover, night, moon).
+ * SkyReflection.signature(uniforms) -> string: the sky's state, rounded (pure, Node-tested).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.SkyReflection = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const r = (v, q) => Math.round(v / q);
+  function signature(U) {
+    const v = k => (U[k] ? U[k].value : 0), out = [];
+    const sun = v('sun');if (sun && sun.x !== undefined) out.push(r(sun.x, .03), r(sun.y, .03), r(sun.z, .03));
+    for (const k of ['overcast', 'night', 'lowSun', 'stars', 'moonOn']) out.push(r(+v(k) || 0, .05));
+    for (const k of ['hor', 'zen', 'cloudLit', 'dusk']) {const c = v(k);if (c && c.r !== undefined) out.push(r(c.r, .02), r(c.g, .02), r(c.b, .02));}
+    const m = v('moon');if (m && m.x !== undefined) out.push(r(m.x, .05), r(m.y, .05), r(m.z, .05));
+    return out.join(',');
+  }
+  function create({T, renderer, sky, every = 2}) {
+    const mats = new Set(), stats = {made: 0, ms: 0};
+    let pm = null, rt = null, sig = '', t = every, scene = null;
+    function make() {
+      const t0 = performance.now();
+      if (!pm) {pm = new T.PMREMGenerator(renderer);scene = new T.Scene();const dome = new T.Mesh(new T.SphereGeometry(10, 32, 16), sky);dome.frustumCulled = false;scene.add(dome);}
+      const next = pm.fromScene(scene, 0, .1, 100);
+      for (const m of mats) {if (!m.envMap) m.needsUpdate = true;m.envMap = next.texture;}
+      if (rt) rt.dispose();rt = next;stats.made++;stats.ms = Math.round((performance.now() - t0) * 10) / 10;
+    }
+    return {
+      get texture() {return rt ? rt.texture : null;}, stats,
+      add(m) {if (!m || mats.has(m)) return;mats.add(m);if (rt) {m.envMap = rt.texture;m.needsUpdate = true;}},
+      tick(dt) {
+        if (!mats.size || (t += dt) < every) return;t = 0;
+        const s = signature(sky.uniforms);if (s === sig && rt) return;sig = s;make();
+      }
+    };
+  }
+  return {create, signature};
+});
+</script><script>/* The same number of lamps in the shaders all the time (issue #272).
+ *
+ * three.js builds every lit material's shader for the number of lamps (point lights) in view. The game has lamps in many
+ * places (shops, halls, the flat, fires, a light orb …) that show and hide with their buildings, so the number changed as
+ * you walked, and then every material's shader was compiled again: the start stood still for 20 to 35 s (26 lamps on the
+ * start screen, 12 after it), and walking or driving off stood still too.
+ * Here the main scene has a fixed set of `size` lamps of its own. Each frame the lit lamps that matter most (the nearest,
+ * counting their reach) lend their place, colour, strength, reach and fall-off to these; unused ones are dark (strength 0).
+ * The game's own lamps stay where they are (code turns them on, off, hides and moves them as before) but do not count in
+ * the shaders of the main scene. Lamps in other scenes (the far view, the figure preview, the case game) work as before.
+ * A lamp that casts shadows is left alone (none does today).
+ *
+ * LightPool.install(T) -> wraps T.PointLight so every lamp made after it is known (once, before any lamp is made)
+ * LightPool.create({T, scene, size}) -> {update(camera), stats}: call update after scene.updateMatrixWorld(), before render
+ * LightPool.pick(list, size) -> the `size` lamps with the lowest score (distance - reach; reach 0 = endless), pure (Node-tested)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.LightPool = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const known = [];// WeakRefs (or the lamps themselves where WeakRef is missing)
+  let installedOn = null;
+  function install(T) {
+    if (installedOn === T || !T || !T.PointLight) return false;
+    installedOn = T;
+    const Base = T.PointLight;
+    T.PointLight = class PointLight extends Base {
+      constructor(...a) {super(...a);known.push(typeof WeakRef === 'function' ? new WeakRef(this) : {deref: () => this});}
+    };
+    return true;
+  }
+  // list: [{score}], returns the `size` best (lowest score) in order
+  function pick(list, size) {
+    if (list.length <= size) return list.slice().sort((a, b) => a.score - b.score);
+    return list.slice().sort((a, b) => a.score - b.score).slice(0, size);
+  }
+  function create({T, scene, size = 12}) {
+    const pool = [], stats = {lamps: 0, lit: 0, shown: 0};
+    for (let i = 0; i < size; i++) {const l = new T.PointLight(0xffffff, 0, 1, 2);l.name = 'Lamp pool ' + i;l.userData.pool = true;scene.add(l);pool.push(l);}
+    const poolSet = new Set(pool), cam = {x: 0, y: 0, z: 0};
+    // the lamp's scene, and whether it and all its parents are shown
+    const where = l => {let shown = l.visible, p = l;while (p.parent) {p = p.parent;if (!p.visible) shown = false;}return {root: p, shown};};
+    function update(camera) {
+      const e = camera.matrixWorld.elements;cam.x = e[12];cam.y = e[13];cam.z = e[14];
+      const cands = [];let n = 0;
+      for (let i = known.length - 1; i >= 0; i--) {
+        const l = known[i].deref();
+        if (!l) {known[i] = known[known.length - 1];known.pop();continue;}
+        if (poolSet.has(l)) continue;
+        n++;
+        const {root, shown} = where(l), ours = root === scene && !l.castShadow;
+        if (ours) {if (l.layers.mask !== 0) {l.userData.poolMask = l.layers.mask;l.layers.mask = 0;}}
+        else {if (l.layers.mask === 0 && l.userData.poolMask !== undefined) {l.layers.mask = l.userData.poolMask;delete l.userData.poolMask;}continue;}
+        if (!shown || !(l.intensity > 0)) continue;
+        const m = l.matrixWorld.elements, d = Math.hypot(m[12] - cam.x, m[13] - cam.y, m[14] - cam.z);
+        cands.push({l, x: m[12], y: m[13], z: m[14], score: l.distance > 0 ? d - l.distance : -Infinity});
+      }
+      const best = pick(cands, size);
+      for (let i = 0; i < size; i++) {
+        const p = pool[i], c = best[i];
+        if (c) {p.position.set(c.x, c.y, c.z);p.color.copy(c.l.color);p.intensity = c.l.intensity;p.distance = c.l.distance;p.decay = c.l.decay;}
+        else p.intensity = 0;
+        p.updateMatrixWorld();
+      }
+      stats.lamps = n;stats.lit = cands.length;stats.shown = best.length;
+    }
+    return {update, stats, pool};
+  }
+  return {install, create, pick};
+});
 </script><script>/* Apartment geometry (your kitchen + bedroom design), frozen from the measured model on 24 October 2026.
  * Plan coordinates are traced image units: metres = (p - calibration.origin) / calibration.imageUnitsPerMetre. */
 window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","calibration":{"imageUnitsPerMetre":49.25,"origin":[506,108],"reference":"Kitchen width on listing plan: 4.00 m"},"ceilingHeight":2.48,"measuredCeilingHeights":{"living":{"value":2.485},"kitchen":{"value":2.39},"bedroom":{"value":2.39}},"outline":[[506,108],[648,108],[648,349.27574999999996],[784.409,349.27574999999996],[784.409,600.5],[588,600.5],[588,358.14074999999997],[596.865,358.14074999999997],[596.865,340.41075],[506,340.41075]],"rooms":[{"id":"living","name":"Living room","label":[574.95,228.6625],"polygon":[[506,108],[648,108],[648,349.27574999999996],[596.865,349.27574999999996],[596.865,340.41075],[506,340.41075]],"color":12823685},{"id":"hall","name":"Entrance / hall","label":[637.25,398.575],"polygon":[[596.865,349.27574999999996],[648,349.27574999999996],[670.5922499999999,349.27574999999996],[670.5922499999999,418.275],[588,418.275],[588,358.14074999999997],[596.865,358.14074999999997]],"color":13878184,"boundaryIds":["H-P01","H-P02","H-P03","H-P04","H-P05","H-P06","H-P07","H-P08","H-P09"]},{"id":"kitchen","name":"Proposed kitchen","label":[740.6750000000001,496.09],"polygon":[[588,418.275],[670.5922499999999,418.275],[670.5922499999999,464.767],[718.9065,464.767],[718.9065,449.25325],[784.409,449.25325],[784.409,548.2950000000001],[722.8465,548.2950000000001],[722.8465,528.595],[588,528.595]],"color":13087118},{"id":"bath","name":"Bathroom","label":[740.675,408.425],"polygon":[[670.5922499999999,349.27574999999996],[784.409,349.27574999999996],[784.409,449.25325],[718.9065,449.25325],[718.9065,464.767],[670.5922499999999,464.767]],"color":9746625},{"id":"bedroom","name":"Proposed bedroom","polygon":[[588,600.5],[588,528.595],[722.8465,528.595],[722.8465,548.2950000000001],[784.409,548.2950000000001],[784.409,600.5]],"label":[718.5125,568.4875],"color":13351315}],"walls":[{"id":"W01","name":"Living · balcony side","a":[506,108],"b":[648,108],"thickness":0.32,"openings":[{"type":"window","start":56,"end":94,"sill":0.85,"top":2.1},{"type":"door","start":94,"end":130,"sill":0,"top":2.1,"hinge":"start","swing":1,"swingNote":"Out to balcony; hinge beside window, as listing plan"}]},{"id":"W02","name":"Living · left side","a":[506,108],"b":[506,340.41075],"thickness":0.28,"offset":0.14},{"id":"W03","name":"Living · right side","a":[648,108],"b":[648,349.27574999999996],"thickness":0.18,"offset":-0.09},{"id":"W04","name":"Living · entrance return","a":[506,340.41075],"b":[588,340.41075],"thickness":0.42,"offset":0.21},{"id":"W05","name":"Entrance / kitchen · left side","a":[588,358.14074999999997],"b":[588,600.5],"thickness":0.26,"offset":0.13,"openings":[{"type":"door","start":15.523599999999998,"end":57.523999999999994,"sill":0,"top":2.04,"hinge":"end","swing":-1,"swingNote":"Into hall; south hinge, as listing plan","widthSource":"85.28 cm estimated; outside-frame south endpoint measured"}]},{"id":"W06","name":"Bathroom · upper side","a":[648,349.27574999999996],"b":[784.409,349.27574999999996],"thickness":0.32,"offset":-0.16},{"id":"W07","name":"Bathroom / kitchen · right side","a":[784.409,349.27574999999996],"b":[784.409,600.5],"thickness":0.26,"offset":-0.13},{"id":"W08","name":"Bedroom · existing window wall","a":[588,600.5],"b":[784.409,600.5],"thickness":0.32,"offset":0.16,"openings":[{"type":"window","start":69.59025000000001,"end":155.9255,"sill":0.779,"top":2.228,"trimBottom":0.623,"widthSource":"175.3 cm between outside frame edges"}]},{"id":"W09","name":"Bathroom · hall partition","a":[670.5922499999999,349.27574999999996],"b":[670.5922499999999,464.767],"thickness":0.12,"offset":-0.06,"openings":[{"type":"door","start":31.963250000000002,"end":67.965,"sill":0,"top":2.04,"hinge":"end","swing":1,"swingNote":"Into hall; south hinge, as listing plan","widthSource":"73.1 cm outside-frame width remains estimated; right outside edge at 138 cm is measured"}]},{"id":"W10","name":"Bathroom · lower side","a":[718.9065,449.25325],"b":[784.409,449.25325],"thickness":0.16,"offset":-0.08},{"id":"W11","name":"Bathroom · recess side","a":[718.9065,449.25325],"b":[718.9065,464.767],"thickness":0.1,"offset":0.05},{"id":"W12","name":"Bathroom · recess end","a":[670.5922499999999,464.767],"b":[718.9065,464.767],"thickness":0.1,"offset":-0.05},{"id":"W16","name":"Hall · notch horizontal","a":[588,358.14074999999997],"b":[596.865,358.14074999999997],"thickness":0.18,"offset":-0.09},{"id":"W17","name":"Hall · notch vertical","a":[596.865,340.41075],"b":[596.865,358.14074999999997],"thickness":0.18,"offset":0.09},{"id":"PW01","name":"Bedroom · main partition","a":[588,528.595],"b":[725.309,528.595],"thickness":0.12,"offset":0,"openings":[{"type":"sliding","start":98.5,"end":132.38400000000001,"sill":0,"top":2.04,"slideDirection":-1,"slideSide":-1,"slideClearance":0.01,"measurementIds":["PR-DOOR","PR-PARTITION"],"name":"Bedroom sliding door","widthSource":"68.8 cm clear width derived: 398.8 - 120 wet run - 10 return - 200 bed; user accepts approximately 70 cm."},{"type":"window","transom":true,"start":98.5,"end":132.38400000000001,"sill":2.09,"top":2.39,"name":"Window above bedroom sliding door","measurementIds":["PR-TRANSOM-H","PR-DOOR"]}]},{"id":"PW02","name":"Bedroom · short perpendicular return","a":[722.8465,548.2950000000001],"b":[722.8465,528.595],"thickness":0.1,"offset":0},{"id":"PW03","name":"Bedroom · sink-side partition","a":[722.8465,548.2950000000001],"b":[784.409,548.2950000000001],"thickness":0.12,"offset":0}],"wallRooms":{"W01":[{"rooms":["living"]}],"W02":[{"rooms":["living"]}],"W03":[{"rooms":["living"]}],"W04":[{"rooms":["living"]}],"W05":[{"end":60.13425000000004,"rooms":["hall"]},{"end":173.40925000000004,"rooms":["kitchen"]},{"rooms":["bedroom"]}],"W06":[{"end":22.592249999999986,"rooms":["hall"]},{"rooms":["bath"]}],"W07":[{"end":99.97750000000003,"rooms":["bath"]},{"end":201.97425000000004,"rooms":["kitchen"]},{"rooms":["bedroom"]}],"W08":[{"rooms":["bedroom"]}],"W09":[{"end":68.99925000000003,"rooms":["hall","bath"]},{"rooms":["kitchen","bath"]}],"W10":[{"rooms":["bath","kitchen"]}],"W11":[{"rooms":["bath","kitchen"]}],"W12":[{"rooms":["bath","kitchen"]}],"W16":[{"rooms":["hall"]}],"W17":[{"end":8.865,"rooms":["living"]},{"rooms":["hall"]}],"PW01":[{"rooms":["kitchen","bedroom"]}],"PW02":[{"rooms":["kitchen","bedroom"]}],"PW03":[{"rooms":["kitchen","bedroom"]}]},"ceilingTransitions":[{"a":[596.865,349.27574999999996],"b":[648,349.27574999999996],"rooms":["living","hall"]},{"a":[588,418.275],"b":[670.5922499999999,418.275],"rooms":["hall","kitchen"]}],"features":{"pipe":{"position":[782.611375,515.962375],"diameter":0.073,"room":"kitchen","wall":"W07","wallGap":0,"wallGapStatus":"estimated tangent to wall; gap unmeasured","throughFloor":true,"throughCeiling":true},"bathApplianceSpace":{"widthCm":74,"wall":"W12","note":"Measured washing-machine space, not the full partition width; lateral position unconfirmed"},"kitchenWindow":{"wall":"W08","room":"bedroom","outerWidthCm":175.3,"insideWidthCm":147.8,"insideHeightCm":131,"outerTrimCm":14,"thinTrimCm":3.5,"dividerCm":5.9,"leftSpanCm":67.4,"boardCm":13.5,"bottomAssemblyCm":15.3,"sillTopCm":77.9,"trimBottomCm":62.3,"outerTopCm":222.8,"fit":{"sideTrimCm":13.75,"topTrimCm":13.9},"placementStatus":"approximate","notes":["Measured 175.3 outer and 147.8 inside widths give 13.75 cm side trims in the model; measured trim 14 is preserved.","Measured 131 cm inside height from sill 77.9 gives inner top 208.9 and model top trim 13.9; measured top trim 14 is preserved.","Left 67.4 span already includes the 3.5 thin frame. Divider 5.9 is separate. Right sash remainder is derived.","Bottom levels 62.3 and 77.9 span 15.6 cm; separately entered whole assembly 15.3 and board 13.5 remain exact measured metadata."]}},"proposal":{"name":"Your kitchen + bedroom design","furniture":[{"id":"bed","name":"140 × 200 bed","kind":"bed","x":2.6649746192893407,"z":9.3,"width":1.4,"depth":2,"height":0.74,"rotation":1.5707963267948966,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-bed-W","PR-bed-D","PR-bed-H"],"sketchRectCm":{"u":0,"v":0,"du":140,"dv":200}},{"id":"wardrobe","name":"Bedroom wardrobe · sliding fronts","kind":"wardrobe","x":5.35297461928934,"z":9.5,"width":1,"depth":0.6,"height":2.1,"rotation":-1.5707963267948966,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-wardrobe-W","PR-wardrobe-D","PR-wardrobe-H"],"sketchRectCm":{"u":0,"v":338.8,"du":100,"dv":60}},{"id":"fridge","name":"Combi fridge / freezer","kind":"fridge","x":1.9649746192893403,"z":8.18,"width":0.6,"depth":0.6,"height":2.2,"rotation":1.5707963267948966,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-fridge-W","PR-fridge-D","PR-fridge-H"],"sketchRectCm":{"u":152,"v":0,"du":60,"dv":60}},{"id":"drawers","name":"90 cm full-height cupboard","kind":"wardrobe","x":1.9649746192893403,"z":7.43,"width":0.9,"depth":0.6,"height":2.39,"rotation":1.5707963267948966,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-drawers-W","PR-drawers-D","PR-drawers-H"],"sketchRectCm":{"u":212,"v":0,"du":90,"dv":60},"sliding":false,"ceilingRoom":"kitchen"},{"id":"entry-cupboard","name":"Clothes / shoe cupboard","kind":"wardrobe","x":2.0899746192893405,"z":6.68,"width":0.85,"depth":0.6,"height":2.2,"rotation":3.141592653589793,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-entry-cupboard-W","PR-entry-cupboard-D","PR-entry-cupboard-H"],"sketchRectCm":{"u":302,"v":0,"du":60,"dv":85},"sliding":false,"frontDirection":"entrance / hall"},{"id":"dishwasher","name":"50 cm dishwasher allowance","kind":"dishwasher","x":4.70297461928934,"z":8.58,"width":0.5,"depth":0.6,"height":0.9,"rotation":3.141592653589793,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-dishwasher-W","PR-dishwasher-D","PR-dishwasher-H"],"sketchRectCm":{"u":112,"v":278.8,"du":60,"dv":50}},{"id":"sink","name":"70 cm sink cabinet","kind":"sink","x":5.3029746192893406,"z":8.58,"width":0.7,"depth":0.6,"height":0.9,"rotation":3.141592653589793,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-sink-W","PR-sink-D","PR-sink-H"],"sketchRectCm":{"u":112,"v":328.8,"du":60,"dv":70},"pipeNotch":{"width":0.09,"depth":0.1,"corner":"left-front"}},{"id":"oven","name":"60 cm oven and hob","kind":"oven","x":4.622974619289341,"z":7.229,"width":0.6,"depth":0.6,"height":0.9,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-oven-W","PR-oven-D","PR-oven-H"],"sketchRectCm":{"u":247.1,"v":265.80000000000007,"du":60,"dv":60}},{"id":"prep","name":"Wall-fitted preparation cabinet","kind":"base","x":5.287974619289341,"z":7.229,"width":0.7299999999999994,"depth":0.6,"height":0.9,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-prep-W","PR-prep-D","PR-prep-H"],"sketchRectCm":{"u":247.1,"v":325.80000000000007,"du":60,"dv":72.99999999999994}},{"id":"shallow-1","name":"Shallow cabinet 1 · no upper","kind":"base","x":3.5872246192893384,"z":7.394,"width":0.4905,"depth":0.3,"height":0.9,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-shallow-1-W","PR-shallow-1-D","PR-shallow-1-H"],"sketchRectCm":{"u":245.6,"v":167.69999999999985,"du":30,"dv":49.05},"hasUpper":false},{"id":"shallow-2","name":"Shallow cabinet 2 · no upper","kind":"base","x":4.077724619289338,"z":7.394,"width":0.4905,"depth":0.3,"height":0.9,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-shallow-2-W","PR-shallow-2-D","PR-shallow-2-H"],"sketchRectCm":{"u":245.6,"v":216.74999999999983,"du":30,"dv":49.05},"hasUpper":false},{"id":"upper-1","name":"Corner upper cabinet 1","kind":"upper","x":4.544641285956008,"z":7.079,"width":0.44333333333333313,"depth":0.3,"height":0.74,"rotation":0,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-1-W","PR-upper-1-D","PR-upper-1-H"],"sketchRectCm":{"u":277.1,"v":265.80000000000007,"du":30,"dv":44.333333333333314},"base":1.65,"ceilingRoom":"kitchen"},{"id":"upper-2","name":"Corner upper cabinet 2","kind":"upper","x":4.98797461928934,"z":7.079,"width":0.44333333333333313,"depth":0.3,"height":0.74,"rotation":0,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-2-W","PR-upper-2-D","PR-upper-2-H"],"sketchRectCm":{"u":277.1,"v":310.1333333333334,"du":30,"dv":44.333333333333314},"base":1.65,"ceilingRoom":"kitchen"},{"id":"upper-3","name":"Corner upper cabinet 3","kind":"upper","x":5.4313079526226735,"z":7.079,"width":0.44333333333333313,"depth":0.3,"height":0.74,"rotation":0,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-3-W","PR-upper-3-D","PR-upper-3-H"],"sketchRectCm":{"u":277.1,"v":354.4666666666667,"du":30,"dv":44.333333333333314},"base":1.65,"ceilingRoom":"kitchen"},{"id":"upper-wet-1","name":"Upper cabinet above washing machine","kind":"upper","x":4.70297461928934,"z":8.73,"width":0.5,"depth":0.3,"height":0.74,"rotation":3.141592653589793,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-wet-1-W","PR-upper-wet-1-D","PR-upper-wet-1-H"],"sketchRectCm":{"u":112,"v":278.8,"du":30,"dv":50},"base":1.65,"ceilingRoom":"kitchen"},{"id":"upper-wet-2","name":"Upper cabinet above sink","kind":"upper","x":5.3029746192893406,"z":8.73,"width":0.7,"depth":0.3,"height":0.74,"rotation":3.141592653589793,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-wet-2-W","PR-upper-wet-2-D","PR-upper-wet-2-H"],"sketchRectCm":{"u":112,"v":328.8,"du":30,"dv":70},"base":1.65,"ceilingRoom":"kitchen"},{"id":"hood","name":"Dark extractor hood","kind":"hood","x":4.622974619289341,"z":7.154,"width":0.6,"depth":0.45,"height":0.2,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-hood-W","PR-hood-D","PR-hood-H"],"sketchRectCm":{"u":262.1,"v":265.80000000000007,"du":45,"dv":60},"base":1.45}]}};
@@ -665,6 +825,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
  * setMoving(world, list): a short list of solids that move every frame (trams, buses, metro trains), set every frame, not hashed.
  * canStand(world, point, eyeHeight, y, staticOnly): staticOnly leaves out the dynamic and parked solids.
  * Worlds snapshot geometry; recreate after walls or room heights change.
+ * worldBase(floors) -> base; createWorld({..., base, gridPad}): worlds of one base share the floors, their boundary and (by
+ *   gridPad) one grid of the static solids (issue #272: the vehicle worlds).
  * The static solids are packed in typed arrays (issue #242): world.obstacles is a packed list, not an array of objects.
  *   packSolids(list, like) -> packed list (like, an earlier packed list, is given back when list holds the same solids);
  *   createWorld takes a packed list in place of obstacles and shares it (the vehicle worlds, case-game.js). A support on the
@@ -923,18 +1085,25 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     }
     return result;
   }
-  function createWorld({floors=[],obstacles=[],radius=.16,clearance=.08}={}) {
-    const copyPoints=points=>points.map(p=>({x:p.x,z:p.z}));
+  const copyFloor=f=>{const copy={points:f.points.map(p=>({x:p.x,z:p.z})),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:f.slope?{x:f.slope.x||0,z:f.slope.z||0,origin:{...(f.slope.origin||{x:0,z:0})}}:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind,steppable:!!f.steppable};copy.surface=surfaceFunction(copy);return copy;};
+  // A base shared by worlds made from the same floors (issue #272: the vehicle worlds, one per vehicle radius): the floors'
+  // copies and their exposed boundary are made once, and the grids are kept by margin (pad) for the packed solids they were
+  // made from. A world with gridPad uses a grid with that margin (at least its own radius + 0.8 m): every question tests each
+  // solid in a cell by its exact distance, so a grid with a wider margin gives the same answers (only a few more solids to look at).
+  function worldBase(floors=[]) {const copies=floors.map(copyFloor);return {floors:copies,boundary:exposedBoundary(copies),grids:new Map()};}
+  function createWorld({floors=[],obstacles=[],radius=.16,clearance=.08,base=null,gridPad=0}={}) {
     const world={
-      floors:floors.map(f=>{const copy={points:copyPoints(f.points),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:f.slope?{x:f.slope.x||0,z:f.slope.z||0,origin:{...(f.slope.origin||{x:0,z:0})}}:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind,steppable:!!f.steppable};copy.surface=surfaceFunction(copy);return copy;}),
+      floors:base ? base.floors.slice() : floors.map(copyFloor),
       // (packed, issue #242; a packed list from packSolids or another world's obstacles is shared as it is)
       obstacles:packSolids(obstacles),
       radius,clearance
     };
-    world.boundary=exposedBoundary(world.floors);
+    world.boundary=base ? base.boundary : exposedBoundary(world.floors);
     world.dynamic=[];
     // Grid (CELL m) so each query only tests nearby solids and boundary pieces; solids added later go in the Map extra.
-    world.grid=gridOf(world.obstacles,world.boundary,world.radius+.8);
+    const pad=Math.max(world.radius+.8,gridPad);
+    if (base) {let e=base.grids.get(pad);if (!e || e.obstacles!==world.obstacles) {e={obstacles:world.obstacles,grid:gridOf(world.obstacles,world.boundary,pad)};base.grids.set(pad,e);}world.grid=e.grid;}
+    else world.grid=gridOf(world.obstacles,world.boundary,pad);
     world.extra=new Map();
     // Floors too (issue #113: a query looked at every one of the ~1000 floors): big ones (terrain) in a short list, the rest by cell.
     world.floorCells=new Map();world.bigFloors=[];
@@ -1333,7 +1502,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     if (s2) return canStand(world,a,eyeHeight,s2.y) ? {x:a.x,z:a.z,y:s2.y,fall:false} : {...r,fall:false};
     return {x:a.x,z:a.z,y,fall:true};
   }
-  return {createWorld,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
+  return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
     groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
 });
 </script><script>/* Pure gamepad reading for the first-person walkthrough (PS4 DualShock 4 and
@@ -2447,7 +2616,25 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     // skipRand(n): the same as n calls of rand() (issue #242: a painting made smaller keeps the numbers after it as they were).
     const skipRand = n => {let r = 1n, b = 16807n, e = BigInt(Math.max(0, Math.floor(n)));const P = 2147483647n;while (e > 0n) {if (e & 1n) r = r * b % P;b = b * b % P;e >>= 1n;}seed = Number(BigInt(seed) * r % P);};
     const canvas = (w, h = w) => {const c = document.createElement('canvas');c.width = w;c.height = h;return c;};
-    const memo = (key, make) => {if (!cache.has(key)) cache.set(key, make());return cache.get(key);};
+    // memo: each set is painted once. Its canvases get a painter (texture-memory.js, issue #272): after the upload to the
+    // graphics card the canvas is let go, and painted again from the same seed only if three.js needs the pixels again.
+    // (Not for the facade and plinth sets: they are painted from the photo cells, CityTextures, which keeps its own canvases.)
+    const TM = typeof window !== 'undefined' && window.TexMemory ? window.TexMemory : null, keepCanvas = new Set(['facade', 'plinth']);
+    let recent = null;// the set painted again last (its other pictures are needed in the same frame: painted once, not three times)
+    const texturesOf = v => !v || typeof v !== 'object' ? [] : v.isTexture ? [['', v]] : v.isMaterial ? (v.map ? [['map', v.map]] : []) : Object.entries(v).filter(e => e[1] && e[1].isTexture);
+    const isCanvas = c => !!c && typeof c.getContext === 'function';
+    const memo = (key, make) => {
+      if (cache.has(key)) return cache.get(key);
+      const s0 = seed, made = make();cache.set(key, made);
+      if (TM && !keepCanvas.has(key)) for (const [k, t] of texturesOf(made)) {
+        if (!isCanvas(t.image)) continue;
+        TM.painter(t, () => {
+          if (!recent || recent.key !== key) {const keep = seed;seed = s0;try {recent = {key, set: make()};} finally {seed = keep;}setTimeout(() => {recent = null;}, 0);}
+          const again = k === '' ? recent.set : recent.set[k];return again ? again.image : null;
+        });
+      }
+      return made;
+    };
     function texture(c, tile, color = true) {
       const t = new T.CanvasTexture(c);t.wrapS = t.wrapT = T.RepeatWrapping;t.anisotropy = anisotropy;
       if (color) t.colorSpace = T.SRGBColorSpace;
@@ -2832,7 +3019,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
       for (const [r, list] of byRoot) {
         // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
-        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
+        // (not the lamps that no camera sees: light-pool.js lends their light to its own lamps, issue #272)
+        const lights = [];r.traverse(o => {if (o.isLight && o.layers.mask !== 0) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
         const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
         for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
         r.overrideMaterial = up.mat;
@@ -5100,7 +5288,7 @@ window.BRIDGES = {"attribution":"Map data © OpenStreetMap contributors (ODbL)."
  *    sharp and vertical whatever the grid. Both the drawn mesh (tile()) and the height query (height()) come from the same cut
  *    pieces, so they agree to rounding.
  * RoadSurface.create({natural(x, s), grids, gridFor(x, s), sets: [{roads, owns(x, s)}]}) -> {height(x, s), classAt(x, s),
- *   tile(grid, i0, j0, i1, j1, skipCell) -> {pos, nor, cls, index}, chains, stats}
+ *   tile(grid, i0, j0, i1, j1, skipCell) -> {pos, nor, cls, index}, tileSteps(same) -> a generator of it (a block a step), chains, stats}
  * Classes (vertex attribute aGround in the terrain shader): 0 other ground (the painting decides), 1 road, 2 kerb top, 3 kerb face,
  *   4 pavement (asphalt), 5 white edge line, 6 asphalt edge face, 7 pavement (granite slabs).
  * Local frame: x east, s south (metres); heights in the caller's units (metres relative to the stair door).
@@ -5974,7 +6162,10 @@ window.BRIDGES = {"attribution":"Map data © OpenStreetMap contributors (ODbL)."
     // line, how far outside the nearest carriageway, how far outside the nearest pavement (both metres, 99 = far), 1 = granite
     // slabs), index. The terrain shader draws the road, the 18 cm granite kerb top, the pavement and the line from these numbers,
     // which are exact (linear) inside each piece, so the edges are sharp whatever the grid.
-    function tile(g, i0, j0, i1, j1, skipCell = () => false) {
+    // tileSteps: the same in steps, one block of 32 × 32 cells a step (issue #272: a 508 m tile stood the game still for over a
+    // second; surroundings.js builds the far ones a few milliseconds a frame). Each block fills the grid's lists itself.
+    function tile(...a) {const g = tileSteps(...a);let r;while (!(r = g.next()).done);return r.value;}
+    function* tileSteps(g, i0, j0, i1, j1, skipCell = () => false) {
       const pos = [], nor = [], str = [], index = [], shared = new Map();
       const st = g.step;
       const outN = (i, j) => {
@@ -6042,6 +6233,7 @@ window.BRIDGES = {"attribution":"Map data © OpenStreetMap contributors (ODbL)."
             }
           }
         }
+        yield;
       }
       g.lists.clear();
       return {pos: new Float32Array(pos), nor: new Float32Array(nor), street: new Float32Array(str), index: pos.length / 3 > 65535 ? new Uint32Array(index) : new Uint16Array(index)};
@@ -6094,7 +6286,7 @@ window.BRIDGES = {"attribution":"Map data © OpenStreetMap contributors (ODbL)."
     // On a path's band (or within `m` metres of it), issue #147: game-kayak.js keeps Akerselva's bridge ends off the turvei.
     const pScratch = [];
     const onPath = (x, s, m = 0) => hasPaths && near(x, s, pScratch).some(o => {const c = chains[o.c];return c.path && Math.abs(o.y) <= c.hw + m && o.t >= -m && o.t <= c.L + m;});
-    return {height, heightBase, classAt, tile, release, chains, near, profAt, stats, decks, decksAt, deckTop, onPath, bridges: BR, natural: natC, C, KERB_H, KERB_W, LINE_IN, LINE_W, DECK, PARAPET};
+    return {height, heightBase, classAt, tile, tileSteps, release, chains, near, profAt, stats, decks, decksAt, deckTop, onPath, bridges: BR, natural: natC, C, KERB_H, KERB_W, LINE_IN, LINE_W, DECK, PARAPET};
   }
   // The game world's ground as Surroundings uses it: the real ground (the old ±800 m square's 4 m grid, then the district patches'
   // 8 m grids, else the nearest data edge), the grids that are drawn (the old square within ±playHalf, the patches elsewhere) and
@@ -9310,6 +9502,15 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     const groundTiles = [], GROUND_REACH = 1000;
     const tileDist = (t, x, s) => Math.hypot(x - Math.max(t.x0, Math.min(t.x1, x)), s - Math.max(t.s0, Math.min(t.s1, s)));
     function buildGroundTile(t) {t.done = true;t.mesh = t.build();if (t.mesh) t.parent.add(t.mesh);}
+    // groundStep(job): runs a stepped tile's build for about 5 ms; true when done (its mesh added, unless the tile was built at once meanwhile)
+    let groundJob = null;
+    function groundStep(job, ms = 5) {
+      const t0 = performance.now();let r;
+      do {r = job.g.next();} while (!r.done && performance.now() - t0 < ms);
+      if (!r.done) return false;
+      if (!job.t.done) {job.t.done = true;job.t.mesh = r.value;if (r.value) job.t.parent.add(r.value);}
+      return true;
+    }
     function buildGround(x, s, radius = 60) {for (const t of groundTiles) if (!t.done && tileDist(t, x, s) < radius) buildGroundTile(t);if (westWorld) westWorld.ensure(x, s, radius);}
     // The old square's walkable ground (4 m grid): the inner ±300 m and the ring out to ±PLAY_HALF in eight tiles of about 508 m
     // (so the camera skips the ones out of view), cells wholly inside a `cut` rectangle (the paintball yard, the catacomb's
@@ -9327,10 +9528,11 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       for (let a = 0; a + 1 < cuts.length; a++) for (let b = 0; b + 1 < cuts.length; b++) {
         const [x0, s0] = at(cuts[a], cuts[b]), [x1, s1] = at(cuts[a + 1], cuts[b + 1]);
         if (hole > 0 && x0 >= -hole && x1 <= hole && s0 >= -hole && s1 <= hole) continue;// wholly the inner ground's
-        groundTiles.push({x0, s0, x1, s1, parent, done: false, build: () => {
-          const t = streets.tile(G, cuts[a], cuts[b], cuts[a + 1], cuts[b + 1], skip);
+        const steps = function* () {
+          const t = streets.tileSteps ? yield* streets.tileSteps(G, cuts[a], cuts[b], cuts[a + 1], cuts[b + 1], skip) : streets.tile(G, cuts[a], cuts[b], cuts[a + 1], cuts[b + 1], skip);
           return t.index.length ? streetMesh(t, mat, name, (x, s) => [(x + extent) / (2 * extent), 1 - (s + extent) / (2 * extent)]) : null;
-        }});
+        };
+        groundTiles.push({x0, s0, x1, s1, parent, done: false, steps, build: () => {const g = steps();let r;while (!(r = g.next()).done);return r.value;}});
       }
       return {tex, mat};
     }
@@ -9989,8 +10191,11 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // opts: grain (pixel noise, default on), wood (far paintings, issue #228: forest areas get alpha .95, so the far ground's snow
     // leaves them dark: GameLight's WL_FARGROUND).
     // grainScale: the noise's strength (a half-size painting has half: a full-size one seen from as far is averaged that much)
+    // (issue #272: the canvas lives in the page's memory, willReadFrequently: its pixels are read back for the grain and the
+    // class maps, and a read from a canvas on the graphics card stood the page still for up to 0.8 s; the grain in strips of
+    // at most 256 K pixels, a few ms each, the same random numbers in the same order)
     function* paintPatchSteps(d, size, classes = false, {grain = true, wood = false, grainScale = 1} = {}) {
-      const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d'), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
+      const c = document.createElement('canvas');c.width = c.height = size;const ctx = c.getContext('2d', {willReadFrequently: true}), kx = size / (d.x1 - d.x0), ks = size / (d.s1 - d.s0), P = (x, s) => [(x - d.x0) * kx, (s - d.s0) * ks];
       const col = (kind, normal) => classes ? ({grass: '#010000', asphalt: '#020000', gravel: '#030000', sand: '#040000', none: '#050000'})[kind] : normal;
       ctx.fillStyle = col('grass', '#6c7559');ctx.fillRect(0, 0, size, size);
       const ring = (flat, color) => {ctx.fillStyle = color;ctx.beginPath();for (let i = 0; i < flat.length; i += 2) {const [x, y] = P(flat[i], flat[i + 1]);i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);}ctx.closePath();ctx.fill();};
@@ -10010,8 +10215,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (classes) return c;
       yield 'buildings';
       // the grain, in strips of 256 rows
-      if (grain) for (let y0 = 0; y0 < size; y0 += 256) {
-        const h = Math.min(256, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
+      const strip = Math.max(16, Math.min(256, Math.floor(262144 / size)));
+      if (grain) for (let y0 = 0; y0 < size; y0 += strip) {
+        const h = Math.min(strip, size - y0), img = ctx.getImageData(0, y0, size, h), px = img.data;
         for (let i = 0; i < px.length; i += 4) {const n = (lib.rand() - .5) * 12 * grainScale;px[i] += n;px[i + 1] += n;px[i + 2] += n;}ctx.putImageData(img, 0, y0);yield 'grain';
       }
       yield* streetClassSteps(ctx, d.roads, P, kx, d.areas.filter(a => a.k === 'pavement').map(a => a.o));
@@ -10235,6 +10441,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       P.near.mat.map = P.near.tex = P.low;P.sharpTex.dispose();P.sharpTex = null;
       if (P.photo) {P.photo = false;if (imageryState === 'on') P.nearImagery = 'wanted';}
     }
+    // (the painter is made out here: one made inside sharpen's callback kept the finished painting job, and with it the
+    // 4096² canvas, 64 MB, alive for as long as the texture lived, issue #272)
+    const repaintOf = (d, size) => () => paintPatch(d, size);
     function sharpen(P, dist) {
       if (!paintJobs || P.lowSize >= P.nearSize) return;
       P.want = TXM.sharp(P.want, dist);
@@ -10243,7 +10452,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       const job = P.job = paintPatchSteps(P.d, P.nearSize);
       paintJobs.add(job, canvas => {
         if (P.job !== job) return;P.job = null;
-        const tex = groundTex(canvas), d = P.d, size = P.nearSize;TXP(tex, () => paintPatch(d, size));P.sharpTex = P.near.tex = P.near.mat.map = tex;if (renderer && renderer.initTexture) renderer.initTexture(tex);// (sent to the graphics card now, so the canvas can go)
+        const tex = groundTex(canvas);TXP(tex, repaintOf(P.d, P.nearSize));P.sharpTex = P.near.tex = P.near.mat.map = tex;if (renderer && renderer.initTexture) renderer.initTexture(tex);// (sent to the graphics card now, so the canvas can go)
         if (P.photo || imageryState === 'on') {P.photo = false;P.nearImagery = 'wanted';}// (the photo again, into the full-size painting)
       });
     }
@@ -10254,7 +10463,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       // Ground: the tiles round the camera at once, then the nearest missing one within GROUND_REACH, one a frame.
       buildGround(l.x, l.s, 60);
       if (westWorld) {const above = camera.y - yLocal(l.x, l.s);westHigh = W.WestWorld.highNow(westHigh, above, camera.y - ground);westWorld.update(l.x, l.s, above > 40, westHigh);}
-      {let best = null, bd = GROUND_REACH;for (const t of groundTiles) if (!t.done) {const dd = tileDist(t, l.x, l.s);if (dd < bd) {bd = dd;best = t;}}if (best) buildGroundTile(best);}
+      // (a tile that can be built in steps, the old square's ring, is built a few ms a frame, issue #272: one stood still 1.2 s)
+      if (groundJob && (groundJob.t.done || groundStep(groundJob))) groundJob = null;
+      else if (!groundJob) {let best = null, bd = GROUND_REACH;for (const t of groundTiles) if (!t.done) {const dd = tileDist(t, l.x, l.s);if (dd < bd) {bd = dd;best = t;}}if (best) {if (best.steps) {groundJob = {t: best, g: best.steps()};if (groundStep(groundJob)) groundJob = null;} else buildGroundTile(best);}}
       if (!patches.length) return;
       for (const P of patches) {
         const d = P.d, dist = Math.hypot(l.x - Math.max(d.x0, Math.min(d.x1, l.x)), l.s - Math.max(d.s0, Math.min(d.s1, l.s)));
@@ -10480,7 +10691,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
       water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
       land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
-    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, farWaterMat, setFarWater, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
+    return {sky, near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, farWaterMat, setFarWater, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
       // (issue #231) a point (world x, z) in a street's passage through a building or on a taken-away shed: no parked vehicle there
       passageAt: (x, z) => {const l = toLocal(x, z);return !!passFound.list && (passFound.list.some(P => P.quads.some(q => BP.inside(l.x, l.s, q))) || passFound.goneRings.some(r => BP.inside(l.x, l.s, r)));},
       passages: passFound,
@@ -63037,6 +63248,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
   if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
+  if (window.LightPool) window.LightPool.install(T);// lamps known from the start, for the fixed set of lamps in the shaders (issue #272, light-pool.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
   let caseGame = null;
@@ -63059,6 +63271,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const shadowCache = window.GameShadowCache.create({T, renderer, light: sun});scene.matrixWorldAutoUpdate = false;
   const sky = new T.HemisphereLight(0xe3f4ff, 0xb9b09c, 1.7);scene.add(sky);
   const towerLamp = new T.PointLight(0xffe9c8, 0, 7, 1.6);scene.add(towerLamp);
+  const lightPool = window.LightPool ? window.LightPool.create({T, scene, size: 12}) : null;// the shaders always see 12 lamps: no new compile when lamps show or hide (issue #272)
 
   // ---------- World ----------
   const audio = window.GameAudio.create();
@@ -63365,13 +63578,16 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
   let vehicleSolids = null;// the vehicle worlds' static solids, packed (walk-collision.js packSolids)
+  let vehicleBase = null;// the vehicle worlds' shared floors, floor edges and grids (walk-collision.js worldBase, issue #272)
   function worldFor(r) {
     const key = r.toFixed(2);
     if (!vehicleWorlds.has(key)) {
       // (the solids are packed once and shared by every vehicle world while they are the same, issue #242)
       const list = [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])];
       vehicleSolids = collision.packSolids(list, vehicleSolids);
-      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: vehicleSolids, radius: r, clearance: .08});
+      // (one base for every vehicle world: the floors and their edges made once; two grids, up to 1.25 m and up to 7 m, issue #272)
+      if (!vehicleBase && collision.worldBase) vehicleBase = collision.worldBase([...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors]);
+      const w = collision.createWorld({floors: vehicleBase ? [] : [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], base: vehicleBase, gridPad: r <= 1.25 ? 2.05 : r <= 7 ? 7.8 : 0, obstacles: vehicleSolids, radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       for (const list of westSolids.values()) collision.addStatic(w, list);
@@ -64972,7 +65188,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
-    if (!started) {const used = startNav.input(input, dt);if ((input.pressed.has('cross') && !used.has('cross')) || input.pressed.has('options')) begin();lightTick(dt, t);renderFrame(dt, t);return;}
+    if (!started) {const used = startNav.input(input, dt);if ((input.pressed.has('cross') && !used.has('cross')) || input.pressed.has('options')) begin();lightTick(dt, t);if (!warm || !warm.pending) renderFrame(dt, t);return;}// (no draw while the shaders compile: it would wait for them)
     // Global toggles.
     if (input.pressed.has('badges') && !paused && !caseGame?.active && player.mode === 'foot') {setPaused(true);badges.open();input.pressed.delete('badges');}
     if (input.pressed.has('options') && badges.isOpen) {badges.close();input.pressed.delete('options');}
@@ -66207,8 +66423,11 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       if (story) {street.push(story);story.mountPause(() => setPaused(false));}
     }
   }
+  // The sea reflects the sky dome, not the flat's bright room (issue #272: a white rectangle on the water; sky-reflection.js).
+  const skyRefl = window.SkyReflection && world.sky ? window.SkyReflection.create({T, renderer, sky: world.sky.material}) : null;
+  if (skyRefl && world.farWaterMat) skyRefl.add(world.farWaterMat);
   function lightPatch() {
-    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;for (const m of [].concat(o.material)) f(m);});
+    const P = light.gl.patch, each = (root, f) => root && root.traverse(o => {if (!o.material) return;if (/water|sea|fjord|river/i.test(o.name || '')) for (const m of [].concat(o.material)) m.userData.noSnow = true;if (skyRefl && /\bsea\b|fjord/i.test(o.name || '')) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.roughness < .4) skyRefl.add(m);for (const m of [].concat(o.material)) f(m);});
     each(world.near, m => P(m, {lamps: true}));each(world.far, m => P(m, {far: m === world.farMat}));
     if (fleet && fleet.material) P(fleet.material, {lamps: true});
     if (fire) each(fire.group, m => {if (!(m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) && !m.transparent) P(m, {lamps: true});});
@@ -66216,6 +66435,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   }
   function lightTick(dt, t) {
     if ((lightPatchT -= dt) <= 0) {lightPatchT = 4;lightPatch();}
+    if (skyRefl) skyRefl.tick(dt);
     const own = player.mode === 'vehicle' ? player.vehicle : null;litVehicles.length = 0;
     if (light.state && light.state.lights > 0) vehicles.forEach((v, i) => {if (v === own || (v.group.visible && !v.aircraft && (Math.abs(v.speed || 0) > .4 || mp.remoteDriven(i)))) litVehicles.push(v);});
     light.tick(dt, {camera, indoor: weatherIndoor, deep: deepNow, vehicles: litVehicles, own, time: t});
@@ -66253,8 +66473,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     camera.updateMatrixWorld();
     if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
-    scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
-    if (world.setFarWater) world.setFarWater(scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
+    scene.updateMatrixWorld();if (lightPool) lightPool.update(camera);if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
+    if (world.setFarWater) world.setFarWater((skyRefl && skyRefl.texture) || scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
@@ -66618,12 +66838,18 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // beam (GameLight.patch keeps each material's own shader changes and cache key). Water takes no snow. Run again every few
   // seconds (lightTick): tiles load later and the terrain gets its shader when its textures are ready; a done material costs nothing.
   lightPatch();
-  Object.assign(window.haarklousGame, {light, nightLights, lightPatch});
+  Object.assign(window.haarklousGame, {light, nightLights, lightPatch, skyRefl});
   // Memory (issue #242): the night light fields made so far are still; their numbers leave the page once on the graphics card.
   if (nightLights && lib.freeAfterUpload) for (const f of nightLights.fields) lib.freeAfterUpload(f);
   // Start-up measure and the renderer (issue #192: start time, heap and draw calls before / after the west).
   Object.assign(window.haarklousGame, {audio, renderer, farScene, camera, readyMs: Math.round(performance.now()), west: world.west});
   Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
+  // Every material's shader compiled in the background behind the loading and start screens (issue #272, shader-warm.js):
+  // the first frames after the start no longer wait for the graphics driver.
+  if (lightPool) {scene.updateMatrixWorld();lightPool.update(camera);}// (the lamps as the shaders will see them)
+  if (skyRefl) skyRefl.tick(60);// (the water's first sky picture made now, behind the loading screen: it took up to 2 s)
+  const warm = window.ShaderWarm ? window.ShaderWarm.start(renderer, [[scene, camera], [farScene, farCamera], [overlayScene, overlayCamera]]) : null;
+  Object.assign(window.haarklousGame, {warm, lightPool});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

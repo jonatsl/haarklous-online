@@ -23,6 +23,8 @@
  * setMoving(world, list): a short list of solids that move every frame (trams, buses, metro trains), set every frame, not hashed.
  * canStand(world, point, eyeHeight, y, staticOnly): staticOnly leaves out the dynamic and parked solids.
  * Worlds snapshot geometry; recreate after walls or room heights change.
+ * worldBase(floors) -> base; createWorld({..., base, gridPad}): worlds of one base share the floors, their boundary and (by
+ *   gridPad) one grid of the static solids (issue #272: the vehicle worlds).
  * The static solids are packed in typed arrays (issue #242): world.obstacles is a packed list, not an array of objects.
  *   packSolids(list, like) -> packed list (like, an earlier packed list, is given back when list holds the same solids);
  *   createWorld takes a packed list in place of obstacles and shares it (the vehicle worlds, case-game.js). A support on the
@@ -281,18 +283,25 @@
     }
     return result;
   }
-  function createWorld({floors=[],obstacles=[],radius=.16,clearance=.08}={}) {
-    const copyPoints=points=>points.map(p=>({x:p.x,z:p.z}));
+  const copyFloor=f=>{const copy={points:f.points.map(p=>({x:p.x,z:p.z})),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:f.slope?{x:f.slope.x||0,z:f.slope.z||0,origin:{...(f.slope.origin||{x:0,z:0})}}:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind,steppable:!!f.steppable};copy.surface=surfaceFunction(copy);return copy;};
+  // A base shared by worlds made from the same floors (issue #272: the vehicle worlds, one per vehicle radius): the floors'
+  // copies and their exposed boundary are made once, and the grids are kept by margin (pad) for the packed solids they were
+  // made from. A world with gridPad uses a grid with that margin (at least its own radius + 0.8 m): every question tests each
+  // solid in a cell by its exact distance, so a grid with a wider margin gives the same answers (only a few more solids to look at).
+  function worldBase(floors=[]) {const copies=floors.map(copyFloor);return {floors:copies,boundary:exposedBoundary(copies),grids:new Map()};}
+  function createWorld({floors=[],obstacles=[],radius=.16,clearance=.08,base=null,gridPad=0}={}) {
     const world={
-      floors:floors.map(f=>{const copy={points:copyPoints(f.points),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:f.slope?{x:f.slope.x||0,z:f.slope.z||0,origin:{...(f.slope.origin||{x:0,z:0})}}:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind,steppable:!!f.steppable};copy.surface=surfaceFunction(copy);return copy;}),
+      floors:base ? base.floors.slice() : floors.map(copyFloor),
       // (packed, issue #242; a packed list from packSolids or another world's obstacles is shared as it is)
       obstacles:packSolids(obstacles),
       radius,clearance
     };
-    world.boundary=exposedBoundary(world.floors);
+    world.boundary=base ? base.boundary : exposedBoundary(world.floors);
     world.dynamic=[];
     // Grid (CELL m) so each query only tests nearby solids and boundary pieces; solids added later go in the Map extra.
-    world.grid=gridOf(world.obstacles,world.boundary,world.radius+.8);
+    const pad=Math.max(world.radius+.8,gridPad);
+    if (base) {let e=base.grids.get(pad);if (!e || e.obstacles!==world.obstacles) {e={obstacles:world.obstacles,grid:gridOf(world.obstacles,world.boundary,pad)};base.grids.set(pad,e);}world.grid=e.grid;}
+    else world.grid=gridOf(world.obstacles,world.boundary,pad);
     world.extra=new Map();
     // Floors too (issue #113: a query looked at every one of the ~1000 floors): big ones (terrain) in a short list, the rest by cell.
     world.floorCells=new Map();world.bigFloors=[];
@@ -691,6 +700,6 @@
     if (s2) return canStand(world,a,eyeHeight,s2.y) ? {x:a.x,z:a.z,y:s2.y,fall:false} : {...r,fall:false};
     return {x:a.x,z:a.z,y,fall:true};
   }
-  return {createWorld,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
+  return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
     groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
 });
