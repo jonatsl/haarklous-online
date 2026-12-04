@@ -725,6 +725,78 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   return {create, signature};
 });
+</script><script>/* The same number of lamps in the shaders all the time (issue #272).
+ *
+ * three.js builds every lit material's shader for the number of lamps (point lights) in view. The game has lamps in many
+ * places (shops, halls, the flat, fires, a light orb …) that show and hide with their buildings, so the number changed as
+ * you walked, and then every material's shader was compiled again: the start stood still for 20 to 35 s (26 lamps on the
+ * start screen, 12 after it), and walking or driving off stood still too.
+ * Here the main scene has a fixed set of `size` lamps of its own. Each frame the lit lamps that matter most (the nearest,
+ * counting their reach) lend their place, colour, strength, reach and fall-off to these; unused ones are dark (strength 0).
+ * The game's own lamps stay where they are (code turns them on, off, hides and moves them as before) but do not count in
+ * the shaders of the main scene. Lamps in other scenes (the far view, the figure preview, the case game) work as before.
+ * A lamp that casts shadows is left alone (none does today).
+ *
+ * LightPool.install(T) -> wraps T.PointLight so every lamp made after it is known (once, before any lamp is made)
+ * LightPool.create({T, scene, size}) -> {update(camera), stats}: call update after scene.updateMatrixWorld(), before render
+ * LightPool.pick(list, size) -> the `size` lamps with the lowest score (distance - reach; reach 0 = endless), pure (Node-tested)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.LightPool = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const known = [];// WeakRefs (or the lamps themselves where WeakRef is missing)
+  let installedOn = null;
+  function install(T) {
+    if (installedOn === T || !T || !T.PointLight) return false;
+    installedOn = T;
+    const Base = T.PointLight;
+    T.PointLight = class PointLight extends Base {
+      constructor(...a) {super(...a);known.push(typeof WeakRef === 'function' ? new WeakRef(this) : {deref: () => this});}
+    };
+    return true;
+  }
+  // list: [{score}], returns the `size` best (lowest score) in order
+  function pick(list, size) {
+    if (list.length <= size) return list.slice().sort((a, b) => a.score - b.score);
+    return list.slice().sort((a, b) => a.score - b.score).slice(0, size);
+  }
+  function create({T, scene, size = 12}) {
+    const pool = [], stats = {lamps: 0, lit: 0, shown: 0};
+    for (let i = 0; i < size; i++) {const l = new T.PointLight(0xffffff, 0, 1, 2);l.name = 'Lamp pool ' + i;l.userData.pool = true;scene.add(l);pool.push(l);}
+    const poolSet = new Set(pool), cam = {x: 0, y: 0, z: 0};
+    // the lamp's scene, and whether it and all its parents are shown
+    const where = l => {let shown = l.visible, p = l;while (p.parent) {p = p.parent;if (!p.visible) shown = false;}return {root: p, shown};};
+    function update(camera) {
+      const e = camera.matrixWorld.elements;cam.x = e[12];cam.y = e[13];cam.z = e[14];
+      const cands = [];let n = 0;
+      for (let i = known.length - 1; i >= 0; i--) {
+        const l = known[i].deref();
+        if (!l) {known[i] = known[known.length - 1];known.pop();continue;}
+        if (poolSet.has(l)) continue;
+        n++;
+        const {root, shown} = where(l), ours = root === scene && !l.castShadow;
+        if (ours) {if (l.layers.mask !== 0) {l.userData.poolMask = l.layers.mask;l.layers.mask = 0;}}
+        else {if (l.layers.mask === 0 && l.userData.poolMask !== undefined) {l.layers.mask = l.userData.poolMask;delete l.userData.poolMask;}continue;}
+        if (!shown || !(l.intensity > 0)) continue;
+        const m = l.matrixWorld.elements, d = Math.hypot(m[12] - cam.x, m[13] - cam.y, m[14] - cam.z);
+        cands.push({l, x: m[12], y: m[13], z: m[14], score: l.distance > 0 ? d - l.distance : -Infinity});
+      }
+      const best = pick(cands, size);
+      for (let i = 0; i < size; i++) {
+        const p = pool[i], c = best[i];
+        if (c) {p.position.set(c.x, c.y, c.z);p.color.copy(c.l.color);p.intensity = c.l.intensity;p.distance = c.l.distance;p.decay = c.l.decay;}
+        else p.intensity = 0;
+        p.updateMatrixWorld();
+      }
+      stats.lamps = n;stats.lit = cands.length;stats.shown = best.length;
+    }
+    return {update, stats, pool};
+  }
+  return {install, create, pick};
+});
 </script><script>/* Apartment geometry (your kitchen + bedroom design), frozen from the measured model on 24 October 2026.
  * Plan coordinates are traced image units: metres = (p - calibration.origin) / calibration.imageUnitsPerMetre. */
 window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","calibration":{"imageUnitsPerMetre":49.25,"origin":[506,108],"reference":"Kitchen width on listing plan: 4.00 m"},"ceilingHeight":2.48,"measuredCeilingHeights":{"living":{"value":2.485},"kitchen":{"value":2.39},"bedroom":{"value":2.39}},"outline":[[506,108],[648,108],[648,349.27574999999996],[784.409,349.27574999999996],[784.409,600.5],[588,600.5],[588,358.14074999999997],[596.865,358.14074999999997],[596.865,340.41075],[506,340.41075]],"rooms":[{"id":"living","name":"Living room","label":[574.95,228.6625],"polygon":[[506,108],[648,108],[648,349.27574999999996],[596.865,349.27574999999996],[596.865,340.41075],[506,340.41075]],"color":12823685},{"id":"hall","name":"Entrance / hall","label":[637.25,398.575],"polygon":[[596.865,349.27574999999996],[648,349.27574999999996],[670.5922499999999,349.27574999999996],[670.5922499999999,418.275],[588,418.275],[588,358.14074999999997],[596.865,358.14074999999997]],"color":13878184,"boundaryIds":["H-P01","H-P02","H-P03","H-P04","H-P05","H-P06","H-P07","H-P08","H-P09"]},{"id":"kitchen","name":"Proposed kitchen","label":[740.6750000000001,496.09],"polygon":[[588,418.275],[670.5922499999999,418.275],[670.5922499999999,464.767],[718.9065,464.767],[718.9065,449.25325],[784.409,449.25325],[784.409,548.2950000000001],[722.8465,548.2950000000001],[722.8465,528.595],[588,528.595]],"color":13087118},{"id":"bath","name":"Bathroom","label":[740.675,408.425],"polygon":[[670.5922499999999,349.27574999999996],[784.409,349.27574999999996],[784.409,449.25325],[718.9065,449.25325],[718.9065,464.767],[670.5922499999999,464.767]],"color":9746625},{"id":"bedroom","name":"Proposed bedroom","polygon":[[588,600.5],[588,528.595],[722.8465,528.595],[722.8465,548.2950000000001],[784.409,548.2950000000001],[784.409,600.5]],"label":[718.5125,568.4875],"color":13351315}],"walls":[{"id":"W01","name":"Living · balcony side","a":[506,108],"b":[648,108],"thickness":0.32,"openings":[{"type":"window","start":56,"end":94,"sill":0.85,"top":2.1},{"type":"door","start":94,"end":130,"sill":0,"top":2.1,"hinge":"start","swing":1,"swingNote":"Out to balcony; hinge beside window, as listing plan"}]},{"id":"W02","name":"Living · left side","a":[506,108],"b":[506,340.41075],"thickness":0.28,"offset":0.14},{"id":"W03","name":"Living · right side","a":[648,108],"b":[648,349.27574999999996],"thickness":0.18,"offset":-0.09},{"id":"W04","name":"Living · entrance return","a":[506,340.41075],"b":[588,340.41075],"thickness":0.42,"offset":0.21},{"id":"W05","name":"Entrance / kitchen · left side","a":[588,358.14074999999997],"b":[588,600.5],"thickness":0.26,"offset":0.13,"openings":[{"type":"door","start":15.523599999999998,"end":57.523999999999994,"sill":0,"top":2.04,"hinge":"end","swing":-1,"swingNote":"Into hall; south hinge, as listing plan","widthSource":"85.28 cm estimated; outside-frame south endpoint measured"}]},{"id":"W06","name":"Bathroom · upper side","a":[648,349.27574999999996],"b":[784.409,349.27574999999996],"thickness":0.32,"offset":-0.16},{"id":"W07","name":"Bathroom / kitchen · right side","a":[784.409,349.27574999999996],"b":[784.409,600.5],"thickness":0.26,"offset":-0.13},{"id":"W08","name":"Bedroom · existing window wall","a":[588,600.5],"b":[784.409,600.5],"thickness":0.32,"offset":0.16,"openings":[{"type":"window","start":69.59025000000001,"end":155.9255,"sill":0.779,"top":2.228,"trimBottom":0.623,"widthSource":"175.3 cm between outside frame edges"}]},{"id":"W09","name":"Bathroom · hall partition","a":[670.5922499999999,349.27574999999996],"b":[670.5922499999999,464.767],"thickness":0.12,"offset":-0.06,"openings":[{"type":"door","start":31.963250000000002,"end":67.965,"sill":0,"top":2.04,"hinge":"end","swing":1,"swingNote":"Into hall; south hinge, as listing plan","widthSource":"73.1 cm outside-frame width remains estimated; right outside edge at 138 cm is measured"}]},{"id":"W10","name":"Bathroom · lower side","a":[718.9065,449.25325],"b":[784.409,449.25325],"thickness":0.16,"offset":-0.08},{"id":"W11","name":"Bathroom · recess side","a":[718.9065,449.25325],"b":[718.9065,464.767],"thickness":0.1,"offset":0.05},{"id":"W12","name":"Bathroom · recess end","a":[670.5922499999999,464.767],"b":[718.9065,464.767],"thickness":0.1,"offset":-0.05},{"id":"W16","name":"Hall · notch horizontal","a":[588,358.14074999999997],"b":[596.865,358.14074999999997],"thickness":0.18,"offset":-0.09},{"id":"W17","name":"Hall · notch vertical","a":[596.865,340.41075],"b":[596.865,358.14074999999997],"thickness":0.18,"offset":0.09},{"id":"PW01","name":"Bedroom · main partition","a":[588,528.595],"b":[725.309,528.595],"thickness":0.12,"offset":0,"openings":[{"type":"sliding","start":98.5,"end":132.38400000000001,"sill":0,"top":2.04,"slideDirection":-1,"slideSide":-1,"slideClearance":0.01,"measurementIds":["PR-DOOR","PR-PARTITION"],"name":"Bedroom sliding door","widthSource":"68.8 cm clear width derived: 398.8 - 120 wet run - 10 return - 200 bed; user accepts approximately 70 cm."},{"type":"window","transom":true,"start":98.5,"end":132.38400000000001,"sill":2.09,"top":2.39,"name":"Window above bedroom sliding door","measurementIds":["PR-TRANSOM-H","PR-DOOR"]}]},{"id":"PW02","name":"Bedroom · short perpendicular return","a":[722.8465,548.2950000000001],"b":[722.8465,528.595],"thickness":0.1,"offset":0},{"id":"PW03","name":"Bedroom · sink-side partition","a":[722.8465,548.2950000000001],"b":[784.409,548.2950000000001],"thickness":0.12,"offset":0}],"wallRooms":{"W01":[{"rooms":["living"]}],"W02":[{"rooms":["living"]}],"W03":[{"rooms":["living"]}],"W04":[{"rooms":["living"]}],"W05":[{"end":60.13425000000004,"rooms":["hall"]},{"end":173.40925000000004,"rooms":["kitchen"]},{"rooms":["bedroom"]}],"W06":[{"end":22.592249999999986,"rooms":["hall"]},{"rooms":["bath"]}],"W07":[{"end":99.97750000000003,"rooms":["bath"]},{"end":201.97425000000004,"rooms":["kitchen"]},{"rooms":["bedroom"]}],"W08":[{"rooms":["bedroom"]}],"W09":[{"end":68.99925000000003,"rooms":["hall","bath"]},{"rooms":["kitchen","bath"]}],"W10":[{"rooms":["bath","kitchen"]}],"W11":[{"rooms":["bath","kitchen"]}],"W12":[{"rooms":["bath","kitchen"]}],"W16":[{"rooms":["hall"]}],"W17":[{"end":8.865,"rooms":["living"]},{"rooms":["hall"]}],"PW01":[{"rooms":["kitchen","bedroom"]}],"PW02":[{"rooms":["kitchen","bedroom"]}],"PW03":[{"rooms":["kitchen","bedroom"]}]},"ceilingTransitions":[{"a":[596.865,349.27574999999996],"b":[648,349.27574999999996],"rooms":["living","hall"]},{"a":[588,418.275],"b":[670.5922499999999,418.275],"rooms":["hall","kitchen"]}],"features":{"pipe":{"position":[782.611375,515.962375],"diameter":0.073,"room":"kitchen","wall":"W07","wallGap":0,"wallGapStatus":"estimated tangent to wall; gap unmeasured","throughFloor":true,"throughCeiling":true},"bathApplianceSpace":{"widthCm":74,"wall":"W12","note":"Measured washing-machine space, not the full partition width; lateral position unconfirmed"},"kitchenWindow":{"wall":"W08","room":"bedroom","outerWidthCm":175.3,"insideWidthCm":147.8,"insideHeightCm":131,"outerTrimCm":14,"thinTrimCm":3.5,"dividerCm":5.9,"leftSpanCm":67.4,"boardCm":13.5,"bottomAssemblyCm":15.3,"sillTopCm":77.9,"trimBottomCm":62.3,"outerTopCm":222.8,"fit":{"sideTrimCm":13.75,"topTrimCm":13.9},"placementStatus":"approximate","notes":["Measured 175.3 outer and 147.8 inside widths give 13.75 cm side trims in the model; measured trim 14 is preserved.","Measured 131 cm inside height from sill 77.9 gives inner top 208.9 and model top trim 13.9; measured top trim 14 is preserved.","Left 67.4 span already includes the 3.5 thin frame. Divider 5.9 is separate. Right sash remainder is derived.","Bottom levels 62.3 and 77.9 span 15.6 cm; separately entered whole assembly 15.3 and board 13.5 remain exact measured metadata."]}},"proposal":{"name":"Your kitchen + bedroom design","furniture":[{"id":"bed","name":"140 × 200 bed","kind":"bed","x":2.6649746192893407,"z":9.3,"width":1.4,"depth":2,"height":0.74,"rotation":1.5707963267948966,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-bed-W","PR-bed-D","PR-bed-H"],"sketchRectCm":{"u":0,"v":0,"du":140,"dv":200}},{"id":"wardrobe","name":"Bedroom wardrobe · sliding fronts","kind":"wardrobe","x":5.35297461928934,"z":9.5,"width":1,"depth":0.6,"height":2.1,"rotation":-1.5707963267948966,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-wardrobe-W","PR-wardrobe-D","PR-wardrobe-H"],"sketchRectCm":{"u":0,"v":338.8,"du":100,"dv":60}},{"id":"fridge","name":"Combi fridge / freezer","kind":"fridge","x":1.9649746192893403,"z":8.18,"width":0.6,"depth":0.6,"height":2.2,"rotation":1.5707963267948966,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-fridge-W","PR-fridge-D","PR-fridge-H"],"sketchRectCm":{"u":152,"v":0,"du":60,"dv":60}},{"id":"drawers","name":"90 cm full-height cupboard","kind":"wardrobe","x":1.9649746192893403,"z":7.43,"width":0.9,"depth":0.6,"height":2.39,"rotation":1.5707963267948966,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-drawers-W","PR-drawers-D","PR-drawers-H"],"sketchRectCm":{"u":212,"v":0,"du":90,"dv":60},"sliding":false,"ceilingRoom":"kitchen"},{"id":"entry-cupboard","name":"Clothes / shoe cupboard","kind":"wardrobe","x":2.0899746192893405,"z":6.68,"width":0.85,"depth":0.6,"height":2.2,"rotation":3.141592653589793,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-entry-cupboard-W","PR-entry-cupboard-D","PR-entry-cupboard-H"],"sketchRectCm":{"u":302,"v":0,"du":60,"dv":85},"sliding":false,"frontDirection":"entrance / hall"},{"id":"dishwasher","name":"50 cm dishwasher allowance","kind":"dishwasher","x":4.70297461928934,"z":8.58,"width":0.5,"depth":0.6,"height":0.9,"rotation":3.141592653589793,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-dishwasher-W","PR-dishwasher-D","PR-dishwasher-H"],"sketchRectCm":{"u":112,"v":278.8,"du":60,"dv":50}},{"id":"sink","name":"70 cm sink cabinet","kind":"sink","x":5.3029746192893406,"z":8.58,"width":0.7,"depth":0.6,"height":0.9,"rotation":3.141592653589793,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-sink-W","PR-sink-D","PR-sink-H"],"sketchRectCm":{"u":112,"v":328.8,"du":60,"dv":70},"pipeNotch":{"width":0.09,"depth":0.1,"corner":"left-front"}},{"id":"oven","name":"60 cm oven and hob","kind":"oven","x":4.622974619289341,"z":7.229,"width":0.6,"depth":0.6,"height":0.9,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-oven-W","PR-oven-D","PR-oven-H"],"sketchRectCm":{"u":247.1,"v":265.80000000000007,"du":60,"dv":60}},{"id":"prep","name":"Wall-fitted preparation cabinet","kind":"base","x":5.287974619289341,"z":7.229,"width":0.7299999999999994,"depth":0.6,"height":0.9,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-prep-W","PR-prep-D","PR-prep-H"],"sketchRectCm":{"u":247.1,"v":325.80000000000007,"du":60,"dv":72.99999999999994}},{"id":"shallow-1","name":"Shallow cabinet 1 · no upper","kind":"base","x":3.5872246192893384,"z":7.394,"width":0.4905,"depth":0.3,"height":0.9,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-shallow-1-W","PR-shallow-1-D","PR-shallow-1-H"],"sketchRectCm":{"u":245.6,"v":167.69999999999985,"du":30,"dv":49.05},"hasUpper":false},{"id":"shallow-2","name":"Shallow cabinet 2 · no upper","kind":"base","x":4.077724619289338,"z":7.394,"width":0.4905,"depth":0.3,"height":0.9,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-shallow-2-W","PR-shallow-2-D","PR-shallow-2-H"],"sketchRectCm":{"u":245.6,"v":216.74999999999983,"du":30,"dv":49.05},"hasUpper":false},{"id":"upper-1","name":"Corner upper cabinet 1","kind":"upper","x":4.544641285956008,"z":7.079,"width":0.44333333333333313,"depth":0.3,"height":0.74,"rotation":0,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-1-W","PR-upper-1-D","PR-upper-1-H"],"sketchRectCm":{"u":277.1,"v":265.80000000000007,"du":30,"dv":44.333333333333314},"base":1.65,"ceilingRoom":"kitchen"},{"id":"upper-2","name":"Corner upper cabinet 2","kind":"upper","x":4.98797461928934,"z":7.079,"width":0.44333333333333313,"depth":0.3,"height":0.74,"rotation":0,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-2-W","PR-upper-2-D","PR-upper-2-H"],"sketchRectCm":{"u":277.1,"v":310.1333333333334,"du":30,"dv":44.333333333333314},"base":1.65,"ceilingRoom":"kitchen"},{"id":"upper-3","name":"Corner upper cabinet 3","kind":"upper","x":5.4313079526226735,"z":7.079,"width":0.44333333333333313,"depth":0.3,"height":0.74,"rotation":0,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-3-W","PR-upper-3-D","PR-upper-3-H"],"sketchRectCm":{"u":277.1,"v":354.4666666666667,"du":30,"dv":44.333333333333314},"base":1.65,"ceilingRoom":"kitchen"},{"id":"upper-wet-1","name":"Upper cabinet above washing machine","kind":"upper","x":4.70297461928934,"z":8.73,"width":0.5,"depth":0.3,"height":0.74,"rotation":3.141592653589793,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-wet-1-W","PR-upper-wet-1-D","PR-upper-wet-1-H"],"sketchRectCm":{"u":112,"v":278.8,"du":30,"dv":50},"base":1.65,"ceilingRoom":"kitchen"},{"id":"upper-wet-2","name":"Upper cabinet above sink","kind":"upper","x":5.3029746192893406,"z":8.73,"width":0.7,"depth":0.3,"height":0.74,"rotation":3.141592653589793,"sourceStatus":"Footprint from user design; height calculated to ceiling","measurementIds":["PR-upper-wet-2-W","PR-upper-wet-2-D","PR-upper-wet-2-H"],"sketchRectCm":{"u":112,"v":328.8,"du":30,"dv":70},"base":1.65,"ceilingRoom":"kitchen"},{"id":"hood","name":"Dark extractor hood","kind":"hood","x":4.622974619289341,"z":7.154,"width":0.6,"depth":0.45,"height":0.2,"rotation":0,"sourceStatus":"Footprint from user sketch; height estimated","measurementIds":["PR-hood-W","PR-hood-D","PR-hood-H"],"sketchRectCm":{"u":262.1,"v":265.80000000000007,"du":45,"dv":60},"base":1.45}]}};
@@ -2522,7 +2594,25 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     // skipRand(n): the same as n calls of rand() (issue #242: a painting made smaller keeps the numbers after it as they were).
     const skipRand = n => {let r = 1n, b = 16807n, e = BigInt(Math.max(0, Math.floor(n)));const P = 2147483647n;while (e > 0n) {if (e & 1n) r = r * b % P;b = b * b % P;e >>= 1n;}seed = Number(BigInt(seed) * r % P);};
     const canvas = (w, h = w) => {const c = document.createElement('canvas');c.width = w;c.height = h;return c;};
-    const memo = (key, make) => {if (!cache.has(key)) cache.set(key, make());return cache.get(key);};
+    // memo: each set is painted once. Its canvases get a painter (texture-memory.js, issue #272): after the upload to the
+    // graphics card the canvas is let go, and painted again from the same seed only if three.js needs the pixels again.
+    // (Not for the facade and plinth sets: they are painted from the photo cells, CityTextures, which keeps its own canvases.)
+    const TM = typeof window !== 'undefined' && window.TexMemory ? window.TexMemory : null, keepCanvas = new Set(['facade', 'plinth']);
+    let recent = null;// the set painted again last (its other pictures are needed in the same frame: painted once, not three times)
+    const texturesOf = v => !v || typeof v !== 'object' ? [] : v.isTexture ? [['', v]] : v.isMaterial ? (v.map ? [['map', v.map]] : []) : Object.entries(v).filter(e => e[1] && e[1].isTexture);
+    const isCanvas = c => !!c && typeof c.getContext === 'function';
+    const memo = (key, make) => {
+      if (cache.has(key)) return cache.get(key);
+      const s0 = seed, made = make();cache.set(key, made);
+      if (TM && !keepCanvas.has(key)) for (const [k, t] of texturesOf(made)) {
+        if (!isCanvas(t.image)) continue;
+        TM.painter(t, () => {
+          if (!recent || recent.key !== key) {const keep = seed;seed = s0;try {recent = {key, set: make()};} finally {seed = keep;}setTimeout(() => {recent = null;}, 0);}
+          const again = k === '' ? recent.set : recent.set[k];return again ? again.image : null;
+        });
+      }
+      return made;
+    };
     function texture(c, tile, color = true) {
       const t = new T.CanvasTexture(c);t.wrapS = t.wrapT = T.RepeatWrapping;t.anisotropy = anisotropy;
       if (color) t.colorSpace = T.SRGBColorSpace;
@@ -2907,7 +2997,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
       for (const [r, list] of byRoot) {
         // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
-        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
+        // (not the lamps that no camera sees: light-pool.js lends their light to its own lamps, issue #272)
+        const lights = [];r.traverse(o => {if (o.isLight && o.layers.mask !== 0) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
         const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
         for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
         r.overrideMaterial = up.mat;
@@ -62095,6 +62186,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
   if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
+  if (window.LightPool) window.LightPool.install(T);// lamps known from the start, for the fixed set of lamps in the shaders (issue #272, light-pool.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
   let caseGame = null;
@@ -62117,6 +62209,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const shadowCache = window.GameShadowCache.create({T, renderer, light: sun});scene.matrixWorldAutoUpdate = false;
   const sky = new T.HemisphereLight(0xe3f4ff, 0xb9b09c, 1.7);scene.add(sky);
   const towerLamp = new T.PointLight(0xffe9c8, 0, 7, 1.6);scene.add(towerLamp);
+  const lightPool = window.LightPool ? window.LightPool.create({T, scene, size: 12}) : null;// the shaders always see 12 lamps: no new compile when lamps show or hide (issue #272)
 
   // ---------- World ----------
   const audio = window.GameAudio.create();
@@ -65294,7 +65387,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     camera.updateMatrixWorld();
     if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
-    scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
+    scene.updateMatrixWorld();if (lightPool) lightPool.update(camera);if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
     if (world.setFarWater) world.setFarWater((skyRefl && skyRefl.texture) || scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
@@ -65667,8 +65760,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
   // Every material's shader compiled in the background behind the loading and start screens (issue #272, shader-warm.js):
   // the first frames after the start no longer wait for the graphics driver.
+  if (lightPool) {scene.updateMatrixWorld();lightPool.update(camera);}// (the lamps as the shaders will see them)
   const warm = window.ShaderWarm ? window.ShaderWarm.start(renderer, [[scene, camera], [farScene, farCamera], [overlayScene, overlayCamera]]) : null;
-  Object.assign(window.haarklousGame, {warm});
+  Object.assign(window.haarklousGame, {warm, lightPool});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

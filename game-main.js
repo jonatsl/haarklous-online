@@ -7,6 +7,7 @@
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
   if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
+  if (window.LightPool) window.LightPool.install(T);// lamps known from the start, for the fixed set of lamps in the shaders (issue #272, light-pool.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
   let caseGame = null;
@@ -29,6 +30,7 @@
   const shadowCache = window.GameShadowCache.create({T, renderer, light: sun});scene.matrixWorldAutoUpdate = false;
   const sky = new T.HemisphereLight(0xe3f4ff, 0xb9b09c, 1.7);scene.add(sky);
   const towerLamp = new T.PointLight(0xffe9c8, 0, 7, 1.6);scene.add(towerLamp);
+  const lightPool = window.LightPool ? window.LightPool.create({T, scene, size: 12}) : null;// the shaders always see 12 lamps: no new compile when lamps show or hide (issue #272)
 
   // ---------- World ----------
   const audio = window.GameAudio.create();
@@ -3206,7 +3208,7 @@
     camera.updateMatrixWorld();
     if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
-    scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
+    scene.updateMatrixWorld();if (lightPool) lightPool.update(camera);if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
     if (world.setFarWater) world.setFarWater((skyRefl && skyRefl.texture) || scene.environment, scene.fog.density, camera.far);// (the far water looks like the near water where they meet)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
@@ -3579,8 +3581,9 @@
   Object.assign(window.haarklousGame, {stillStats: lib.stillStats, stillWaiting: lib.stillWaiting});// (issue #242: the uploads of still meshes, for tests)
   // Every material's shader compiled in the background behind the loading and start screens (issue #272, shader-warm.js):
   // the first frames after the start no longer wait for the graphics driver.
+  if (lightPool) {scene.updateMatrixWorld();lightPool.update(camera);}// (the lamps as the shaders will see them)
   const warm = window.ShaderWarm ? window.ShaderWarm.start(renderer, [[scene, camera], [farScene, farCamera], [overlayScene, overlayCamera]]) : null;
-  Object.assign(window.haarklousGame, {warm});
+  Object.assign(window.haarklousGame, {warm, lightPool});
   loading.remove();$('start').hidden = false;
   requestAnimationFrame(frame);
 })();

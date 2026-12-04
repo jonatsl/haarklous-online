@@ -22,7 +22,25 @@
     // skipRand(n): the same as n calls of rand() (issue #242: a painting made smaller keeps the numbers after it as they were).
     const skipRand = n => {let r = 1n, b = 16807n, e = BigInt(Math.max(0, Math.floor(n)));const P = 2147483647n;while (e > 0n) {if (e & 1n) r = r * b % P;b = b * b % P;e >>= 1n;}seed = Number(BigInt(seed) * r % P);};
     const canvas = (w, h = w) => {const c = document.createElement('canvas');c.width = w;c.height = h;return c;};
-    const memo = (key, make) => {if (!cache.has(key)) cache.set(key, make());return cache.get(key);};
+    // memo: each set is painted once. Its canvases get a painter (texture-memory.js, issue #272): after the upload to the
+    // graphics card the canvas is let go, and painted again from the same seed only if three.js needs the pixels again.
+    // (Not for the facade and plinth sets: they are painted from the photo cells, CityTextures, which keeps its own canvases.)
+    const TM = typeof window !== 'undefined' && window.TexMemory ? window.TexMemory : null, keepCanvas = new Set(['facade', 'plinth']);
+    let recent = null;// the set painted again last (its other pictures are needed in the same frame: painted once, not three times)
+    const texturesOf = v => !v || typeof v !== 'object' ? [] : v.isTexture ? [['', v]] : v.isMaterial ? (v.map ? [['map', v.map]] : []) : Object.entries(v).filter(e => e[1] && e[1].isTexture);
+    const isCanvas = c => !!c && typeof c.getContext === 'function';
+    const memo = (key, make) => {
+      if (cache.has(key)) return cache.get(key);
+      const s0 = seed, made = make();cache.set(key, made);
+      if (TM && !keepCanvas.has(key)) for (const [k, t] of texturesOf(made)) {
+        if (!isCanvas(t.image)) continue;
+        TM.painter(t, () => {
+          if (!recent || recent.key !== key) {const keep = seed;seed = s0;try {recent = {key, set: make()};} finally {seed = keep;}setTimeout(() => {recent = null;}, 0);}
+          const again = k === '' ? recent.set : recent.set[k];return again ? again.image : null;
+        });
+      }
+      return made;
+    };
     function texture(c, tile, color = true) {
       const t = new T.CanvasTexture(c);t.wrapS = t.wrapT = T.RepeatWrapping;t.anisotropy = anisotropy;
       if (color) t.colorSpace = T.SRGBColorSpace;
@@ -407,7 +425,8 @@
       renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
       for (const [r, list] of byRoot) {
         // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
-        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
+        // (not the lamps that no camera sees: light-pool.js lends their light to its own lamps, issue #272)
+        const lights = [];r.traverse(o => {if (o.isLight && o.layers.mask !== 0) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
         const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
         for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
         r.overrideMaterial = up.mat;
