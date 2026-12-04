@@ -45,10 +45,12 @@
   // haarklous-furnish-v1, haarklous-garage-v1 (issue #259): your furniture (placed and in boxes) and your garage boxes with the vehicles in them.
   // haarklous-busking-v1, haarklous-party-v1 (issue #258): busking on Karl Johan (best case, kr in all, songs); house parties thrown, dances.
   // haarklous-museums-v1 (issue #255): the Bygdøy museums' tickets (the day) and stamp cards, the Vigeland statue hunt, the Ekeberg trail, dinners.
+  // haarklous-caches-v1, haarklous-glide-v1, haarklous-story-v1 (issue #263): geocaches found (day, prizes); paraglider flights and
+  // the best landing; the story chain "A day in Oslo" (where you are, the chapters done, whether it was offered).
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
     'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-harbour-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-busking-v1', 'haarklous-party-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1',
-    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-cityplaces-v1', 'haarklous-museums-v1', 'haarklous-furnish-v1', 'haarklous-garage-v1', 'haarklous-fornebu-v1', ...SETTINGS];
+    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-cityplaces-v1', 'haarklous-museums-v1', 'haarklous-furnish-v1', 'haarklous-garage-v1', 'haarklous-fornebu-v1', 'haarklous-caches-v1', 'haarklous-glide-v1', 'haarklous-story-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -72,6 +74,9 @@
       if (k === 'haarklous-underground-v1') {const u = obj(t);if ((u.map && bitsSet(u.map)) || (u.hatches || []).length || (u.ducks || []).length) return true;continue;}
       if (k === 'haarklous-places-v1') {if ((obj(t).v || []).length) return true;continue;}
       if (k === 'haarklous-cityplaces-v1') {const c = obj(t);if (num(plain(c.trains).trips) + num(plain(c.pens).played) + num(plain(c.ghost).walks) + num(plain(c.munch).paintings) + (plain(c.garden).trees || []).length > 0) return true;continue;}// issue #254
+      if (k === 'haarklous-caches-v1') {if (Object.keys(plain(obj(t).f)).length) return true;continue;}// issue #263
+      if (k === 'haarklous-glide-v1') {if (num(obj(t).flights) > 0) return true;continue;}
+      if (k === 'haarklous-story-v1') {if ((obj(t).done || []).length) return true;continue;}
       if (k === 'haarklous-skijump-v1') {if (num(obj(t).jumps) > 0) return true;continue;}
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
       if (k === 'haarklous-harbour-v1') {const o = obj(t);if (Object.values(plain(o.n)).some(n => num(n) > 0) || Object.keys(plain(o.swims)).length || num(o.sunset) > 0) return true;continue;}// issue #252
@@ -176,6 +181,9 @@
     // Ball courts and pub games (issue #256): ball-games.js and pub-games.js merge them (the better of each record).
     'haarklous-courts-v1': (a, b) => {const BG = (typeof window === 'undefined' ? globalThis : window).BallGames;return JSON.stringify(BG ? BG.merge(obj(a), obj(b)) : obj(b));},
     // Busking and house parties (issue #258): the bigger of each number.
+    'haarklous-caches-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Geocache;return M ? JSON.stringify(M.merge(a, b)) : b || a;},// issue #263
+    'haarklous-glide-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Paraglide;return M ? JSON.stringify(M.merge(a, b)) : b || a;},
+    'haarklous-story-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Story;return M ? JSON.stringify(M.merge(a, b)) : b || a;},
     'haarklous-busking-v1': (a, b) => {const x = obj(a), y = obj(b);return JSON.stringify({v: 1, best: Math.max(num(x.best), num(y.best)), kr: Math.max(num(x.kr), num(y.kr)), n: Math.max(num(x.n), num(y.n))});},
     'haarklous-party-v1': (a, b) => {const x = obj(a), y = obj(b);return JSON.stringify({v: 1, hosted: Math.max(num(x.hosted), num(y.hosted)), danced: Math.max(num(x.danced), num(y.danced))});},
     'haarklous-pubgames-v1': (a, b) => {const PG = (typeof window === 'undefined' ? globalThis : window).PubGames;return JSON.stringify(PG ? PG.merge(obj(a), obj(b)) : num(obj(b).played) > num(obj(a).played) ? obj(b) : obj(a));},

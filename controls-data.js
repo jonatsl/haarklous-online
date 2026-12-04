@@ -28,6 +28,7 @@
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', harbour: 'The fjord (sauna raft, boat taxi, ferry B1, kayak, rowing, sailing)', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', home: 'Furniture in your flat, the garage', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines', museum: 'Museums, statues, the window table',
+    glide: 'Paragliding (Grefsenkollen to Storo)', caches: 'Geocaching',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
@@ -35,6 +36,8 @@
       ['harbour', 'Boat taxi or ferry: hold to go faster · race board: race again'],
       ['home', 'Placing furniture: put it down (green: it fits; red: it says why not)'],
       ['museum', 'At the window table in Ekebergrestauranten: order dinner'],
+      ['caches', 'In the log: sign it (some boxes hold a small prize) · Geocaching app: make a cache your target (the waypoint)'],
+      ['glide', 'Ready: run down the slope (the wing comes up) · in the air: hold just before the ground to flare (a soft landing)'],
       ['street', 'Busking: play the ✕ note · dancing: the next dance'],
       ['water', 'Dive tower: climb up · start the run-up, then ✕ again in the green to jump · fishing: strike when the float goes under · grill: turn the chosen sausage'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
@@ -68,6 +71,7 @@
       ['harbour', 'Sauna: stand up · boat taxi: cancel before it leaves · race: give up'],
       ['home', 'Placing furniture: cancel'],
       ['museum', 'Let go of the statue pose · stand up from the window table'],
+      ['glide', 'Ready or running: stop and pack up the wing'],
       ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
       ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
@@ -91,6 +95,8 @@
       ['harbour', 'At the fjord: the sauna bench, jump into the fjord from the raft · a jetty: call the boat taxi, board or leave the B1 ferry · hire a kayak, take a scull or a dinghy · get out of a boat (slow, at a quay or a beach)'],
       ['home', 'In your flat: the boxes by the door (take out a piece to place) · a placed piece: move it, sit on it, put it in the boxes · at the garage doors: take out your car, buy a box'],
       ['museum', 'Holding a statue pose: let go · at the window table: order dinner'],
+      ['caches', 'At a geocache: open the box and read the log'],
+      ['glide', 'At the windsock by the Grefsenkollen viewpoint: lay out the wing'],
       ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
       ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
@@ -165,6 +171,7 @@
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
       ['harbour', 'Rowing: the right oar (with L1: a stroke)'],
       ['home', 'Placing furniture: turn it right'],
+      ['glide', 'Hold: the speed bar (faster, sinks more)'],
       ['street', 'Graffiti: the next colour'],
       ['winter', 'Cross-country: a right stride (as R2)'],
       ['magic', 'Cast the chosen power (hold for levitation)'],
@@ -178,6 +185,7 @@
       ['menu', 'Pause menu: badges, the photo hunt and best scores']]},
     {id: 'l2', glyph: 'L2', name: 'L2', uses: [
       ['harbour', 'Rowing: the left oar (L2 + R2 together: a stroke) · sailing: ease the sheet out'],
+      ['glide', 'Pull the left brake (turn left; both brakes: slower)'],
       ['oddjobs', 'Air rifle (rat hunt): aim'],
       ['camera', 'Raise the camera or binoculars to your eyes'],
       ['gym', 'Treadmill: a step (L2 and R2 in turn)'],
@@ -200,6 +208,7 @@
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
       ['harbour', 'Sauna: water on the stones (löyly) · kayak: sprint · rowing: the right oar (L2 + R2 together: a stroke) · sailing: sheet in'],
+      ['glide', 'Pull the right brake (turn right)'],
       ['street', 'Graffiti: hold to spray'],
       ['water', 'Swimming: hold to crawl · fishing: hold to wind up, let go to cast; hold to reel in · in the air off a board: hold to tuck · grill: put on a pack of sausages'],
       ['cityplaces', 'Penalty: hold, then let go in the green · at the easel: paint'],
@@ -236,6 +245,7 @@
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
       ['harbour', 'Boats: first / third person'],
+      ['glide', 'First person or behind the wing'],
       ['water', 'Swimming, the slide, fishing: chase camera ↔ first person'],
       ['vehicle', 'First person ↔ third person (kept for the next vehicle)'],
       ['site', 'View: cab, outside, above the hook'],
@@ -284,6 +294,7 @@
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
       ['harbour', 'Kayak: ↑ paddle, ←→ turn · rowing: ←→ steer, ↓ the left oar · sailing: ←→ steer, ↑ sheet in, ↓ ease out'],
+      ['glide', 'Left / right: shift your weight (a gentle turn) · back: both brakes (slower; running: stop) · forward: the speed bar (ready: run)'],
       ['street', 'Graffiti: move the can · dancing: turn round'],
       ['water', 'Swim (↑ forward, ←→ turn) · fishing: ←→ aim the cast · dive tower and grill: ←→ choose'],
       ['cityplaces', 'Penalty: aim · in goal: the side to dive to · at the easel: move the brush'],
@@ -310,6 +321,7 @@
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
       ['harbour', 'Look round (in the sauna, the boat taxi, the ferry, a boat) · rowing: ↓ the right oar'],
       ['museum', 'Statue pose: turn the camera round you · at the window table: look round'],
+      ['glide', 'Look round'],
       ['street', 'Graffiti: move the can (the mouse too)'],
       ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
@@ -503,6 +515,16 @@
       ['Busking', 'Egertorget on Karl Johan (🪗 on the map and on some job boards): □ at the chalk sign, choose an instrument and a tune · press ✕ ○ □ △ when a note reaches the line · people stop, listen and throw coins in your case · hold ○ to stop'],
       ['17 May', 'With Real conditions on 17 May (9:00–19:00), or any day with "17 May" in My own conditions: flags, the parade of children and school bands up Karl Johan to the palace (🇳🇴 on the map) · □ at the stands: ice cream, a hot dog, a flag to wave'],
       ['House parties', 'In the living room at Haarklous plass 17A or in the flat you own: □ throws a party (□ again: the music, the guest list, invite friends, end it) · your guests get a 🎉 on the map · □ on the dance floor dances (✕ the next dance, left stick turns, ○ stops) · nothing in the flat changes: the party things go away after']
+    ]},
+    {id: 'glide', title: 'Paragliding from Grefsenkollen', items: [
+      ['Take-off', 'The windsock and green mat by the Grefsenkollen viewpoint (🪂 on the map): □ lays out the wing · ✕ / Space (or the stick forward) runs down the slope and the wing comes up · ○ / C packs up'],
+      ['Flying', '[[Left stick|A / D]]: shift your weight (a gentle turn) · [[L2 / R2|the right / left mouse button]]: the brakes, a sharper turn · [[stick back|S]]: both brakes (slower) · [[stick forward or R1|W or X]]: the speed bar · R3 / V: the view · [[right stick|mouse]]: look round'],
+      ['Lift', 'Thermals rise over sun-warmed places: look for birds circling and a shimmer · the wind up the hill holds you on the windward side · weaker in winter, gone at night'],
+      ['Landing', 'Disenjordet by Storo (◎ on the map): the closer to the red cross, the more points · hold ✕ / Space just before the ground to flare · landing anywhere else is safe; a roof or the treetops is a soft crash and you walk on']
+    ]},
+    {id: 'caches', title: 'Geocaching and A day in Oslo', items: [
+      ['Geocaching', 'The phone’s Geocaching app: the nearest caches, their hint and difficulty · ✕ makes one your target (the waypoint goes to its search circle) · the meter goes from freezing to burning hot as you get near · □ at the box opens it, ✕ signs the log'],
+      ['A day in Oslo', 'Mia’s story chain: a short stop at a time round the best places (the line at the top shows the stop and the way) · start, pause, skip a stop or leave it in the pause menu (A day in Oslo) or the phone’s Story app']
     ]},
     {id: 'cityplaces', title: 'Oslo S trains, Ullevaal, MUNCH, the Botanical garden, Akershus', items: [
       ['Trains (fast travel)', 'Walk into Oslo S (🚆 on the map) · □ at a ticket machine: choose a train (Vy local trains with your Ruter ticket, or Flytoget, fast with few stops) · □ at the gates under the board: ride · □ at a station sign in the city: ride back or on · ○ skips the ride · Flytoget to the airport: ✕ takes you back'],
