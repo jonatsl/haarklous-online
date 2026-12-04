@@ -41834,7 +41834,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
           if (p.role === 'banner' && p.col > 0 && nb < B.banners.length) {
             const m = B.banners[nb++], i = B.names.indexOf(G.name);m.visible = i >= 0;
             const geoB = m.geometry, uv = geoB.attributes.uv, v0 = 1 - (i + 1) / B.names.length, v1 = 1 - i / B.names.length;
-            if (m.userData.i !== i) {for (let k2 = 0; k2 < uv.count; k2++) uv.setY(k2, uv.getY(k2) > .5 ? v1 : v0);uv.needsUpdate = true;m.userData.i = i;}
+            if (m.userData.i !== i) {for (let k2 = 0; k2 < uv.count; k2++) uv.setY(k2, k2 < 2 ? v1 : v0);uv.needsUpdate = true;m.userData.i = i;}
             m.position.set(P.x, y + 2.05, P.s);m.rotation.set(0, Math.atan2(P.ux, P.us) + Math.PI / 2, 0);
           }
           n++;
@@ -41913,8 +41913,13 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       if (f && r.av.joints) {const P = SL.flagPose(time.value + r.id);const a = P.R;r.av.joints.R.sh.rotation.set(a[0], a[1], a[2]);r.av.joints.R.el.rotation.set(a[3], 0, 0);}
     }
     function onDrop() {}
+    // Your own figure (third person, the phone's selfie): the flag in your hand while you carry one.
+    function poseSelf(av, onFoot) {
+      const show = carry && on && onFoot;handFlag(av, show);
+      if (show && av.joints) {const a = SL.flagPose(time.value).R;av.joints.R.sh.rotation.set(a[0], a[1], a[2]);av.joints.R.el.rotation.set(a[3], 0, 0);}
+    }
     function poi() {
-      if (!on) return [];legend();const P = route.at(route.length * .45);
+      if (!on) return [];legend();const G = SL.paradeAt(ctx.now() / 1000, route.length), mid = G.length ? G[Math.floor(G.length / 2)].d : route.length * .45, P = route.at(Math.max(0, Math.min(route.length, mid)));
       return [{x: P.x, s: P.s, color: '#ba0c2f', label: '17 May children\'s parade', glyph: '🇳🇴', info: ['The 17 May children\'s parade, Karl Johans gate', 'School bands and schools walk up to the palace. Ice cream, hot dogs and flags at the stands (□).']}];
     }
     function legend() {
@@ -41923,7 +41928,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     }
     const test = {route, stands, get B() {return B;}, get on() {return on;}, buy, get carry() {return carry;}, set carry(v) {carry = v;}, groups: () => groupsNow,
       stats: () => B ? {walkers: B.W.body.count, legs: B.W.leg.count, horns: B.W.horn.count, flags: B.W.flag.count, crowd: crowdAt.length, poles: flagsAt.length, band: !!src && src.level} : null};
-    return {prompt, update, localState, afterPose, onDrop, poi, test, get on() {return on;}};
+    return {prompt, update, localState, afterPose, onDrop, poseSelf, poi, test, get on() {return on;}};
   }
   return {create, STANDS};
 });
@@ -42124,7 +42129,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     }
     function prompt(p) {
       if (p.mode !== 'foot') return null;
-      const f = onFloor(p);if (f) return {text: '□ Dance', act: () => {D.S = f;ctx.startMinigame(dance);}};
+      const f = onFloor(p);if (f) return {text: f.party === mine ? '□ Dance (the party menu: □ off the dance floor)' : '□ Dance', act: () => {D.S = f;ctx.startMinigame(dance);}};
       const place = hereRoom(p);
       if (mine && place === mine.place) return {text: '□ Your party: music, guests, end it', act: menu};
       if (place && !mine && ![...shown.values()].some(S => S.party.place === place)) return {text: '□ Throw a house party here', act: () => {start(place);}};
@@ -58027,6 +58032,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});
     if (selfie && ownAv.joints) {const R = ownAv.joints.R, A = window.GamePhone.SELFIE;R.sh.rotation.set(A.sh[0], A.sh[1], A.sh[2]);R.el.rotation.set(A.el, 0, 0);}
     if (m === 'minigame' && player.minigame && player.minigame.poseJoints) player.minigame.poseJoints(ownAv, dt);// spraying, playing, dancing (issue #258)
+    for (const s of street) if (s.poseSelf) s.poseSelf(ownAv, m === 'foot');// a 17 May flag in your hand (issue #258)
     ownAv.update(dt, camera, false);
   }
   function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}

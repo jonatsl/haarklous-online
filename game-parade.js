@@ -167,7 +167,7 @@
           if (p.role === 'banner' && p.col > 0 && nb < B.banners.length) {
             const m = B.banners[nb++], i = B.names.indexOf(G.name);m.visible = i >= 0;
             const geoB = m.geometry, uv = geoB.attributes.uv, v0 = 1 - (i + 1) / B.names.length, v1 = 1 - i / B.names.length;
-            if (m.userData.i !== i) {for (let k2 = 0; k2 < uv.count; k2++) uv.setY(k2, uv.getY(k2) > .5 ? v1 : v0);uv.needsUpdate = true;m.userData.i = i;}
+            if (m.userData.i !== i) {for (let k2 = 0; k2 < uv.count; k2++) uv.setY(k2, k2 < 2 ? v1 : v0);uv.needsUpdate = true;m.userData.i = i;}
             m.position.set(P.x, y + 2.05, P.s);m.rotation.set(0, Math.atan2(P.ux, P.us) + Math.PI / 2, 0);
           }
           n++;
@@ -246,8 +246,13 @@
       if (f && r.av.joints) {const P = SL.flagPose(time.value + r.id);const a = P.R;r.av.joints.R.sh.rotation.set(a[0], a[1], a[2]);r.av.joints.R.el.rotation.set(a[3], 0, 0);}
     }
     function onDrop() {}
+    // Your own figure (third person, the phone's selfie): the flag in your hand while you carry one.
+    function poseSelf(av, onFoot) {
+      const show = carry && on && onFoot;handFlag(av, show);
+      if (show && av.joints) {const a = SL.flagPose(time.value).R;av.joints.R.sh.rotation.set(a[0], a[1], a[2]);av.joints.R.el.rotation.set(a[3], 0, 0);}
+    }
     function poi() {
-      if (!on) return [];legend();const P = route.at(route.length * .45);
+      if (!on) return [];legend();const G = SL.paradeAt(ctx.now() / 1000, route.length), mid = G.length ? G[Math.floor(G.length / 2)].d : route.length * .45, P = route.at(Math.max(0, Math.min(route.length, mid)));
       return [{x: P.x, s: P.s, color: '#ba0c2f', label: '17 May children\'s parade', glyph: '🇳🇴', info: ['The 17 May children\'s parade, Karl Johans gate', 'School bands and schools walk up to the palace. Ice cream, hot dogs and flags at the stands (□).']}];
     }
     function legend() {
@@ -256,7 +261,7 @@
     }
     const test = {route, stands, get B() {return B;}, get on() {return on;}, buy, get carry() {return carry;}, set carry(v) {carry = v;}, groups: () => groupsNow,
       stats: () => B ? {walkers: B.W.body.count, legs: B.W.leg.count, horns: B.W.horn.count, flags: B.W.flag.count, crowd: crowdAt.length, poles: flagsAt.length, band: !!src && src.level} : null};
-    return {prompt, update, localState, afterPose, onDrop, poi, test, get on() {return on;}};
+    return {prompt, update, localState, afterPose, onDrop, poseSelf, poi, test, get on() {return on;}};
   }
   return {create, STANDS};
 });

@@ -195,7 +195,7 @@
     }
     function prompt(p) {
       if (p.mode !== 'foot') return null;
-      const f = onFloor(p);if (f) return {text: '□ Dance', act: () => {D.S = f;ctx.startMinigame(dance);}};
+      const f = onFloor(p);if (f) return {text: f.party === mine ? '□ Dance (the party menu: □ off the dance floor)' : '□ Dance', act: () => {D.S = f;ctx.startMinigame(dance);}};
       const place = hereRoom(p);
       if (mine && place === mine.place) return {text: '□ Your party: music, guests, end it', act: menu};
       if (place && !mine && ![...shown.values()].some(S => S.party.place === place)) return {text: '□ Throw a house party here', act: () => {start(place);}};
