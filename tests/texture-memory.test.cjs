@@ -28,41 +28,48 @@ test('Runner: jobs one after another, within the time given, done called with th
   const j = r.add(job(5), v => out.push(v));r.cancel(j);r.step(100);assert.equal(out.length, 2, 'a cancelled job does not finish');
 });
 
-// A small stand-in for three.js (Texture, Source, CanvasTexture) and the document's canvases.
+// A small stand-in for three.js (Texture, Source, CanvasTexture, clone) and the document's canvases.
 function fakeThree() {
   class Source {constructor(data = null) {this.data = data;this.version = 0;}set needsUpdate(v) {if (v === true) this.version++;}}
   class Texture {
     constructor(image = null) {this.isTexture = true;this.source = new Source(image);this.version = 0;this.userData = {};this.onUpdate = null;this.ls = {};}
     get image() {return this.source.data;}set image(v) {this.source.data = v;}
     set needsUpdate(v) {if (v === true) {this.version++;this.source.needsUpdate = true;}}
+    clone() {const t = new this.constructor();t.source = this.source;t.userData = {...this.userData};return t;}// (as three.js: the same source, no onUpdate)
     addEventListener(k, f) {(this.ls[k] = this.ls[k] || []).push(f);}dispose() {for (const f of this.ls.dispose || []) f();}
   }
   class CanvasTexture extends Texture {constructor(c) {super(c);this.isCanvasTexture = true;this.needsUpdate = true;}}
-  // "upload": read the image as three.js does, then call onUpdate
-  const upload = t => {const im = t.image;if (t.onUpdate) t.onUpdate(t);return im;};
+  // "upload": read the image as three.js does (it must be a real canvas: no stand-ins), then call onUpdate
+  const upload = t => {const im = t.image;assert.ok(im && typeof im.getContext === 'function' && im.width > 0, 'a real canvas is uploaded');if (t.onUpdate) t.onUpdate(t);return im;};
   return {T: {Texture, CanvasTexture}, upload};
 }
 const canvas = (w, h) => ({width: w, height: h, drawn: 0, getContext() {const c = this;return {canvas: c, fillRect() {c.drawn++;}};}});
 global.document = {createElement: () => canvas(0, 0)};
+const gone = st => {st.weak = {deref: () => undefined};};// (the browser freed the canvas)
 
-test('install: the canvas is held weakly once uploaded; a kept canvas still redraws; a lost one gives a blank of the same size', () => {
-  const {T, upload} = fakeThree();TM.install(T);
-  let c = canvas(64, 32);const t = new T.CanvasTexture(c);
-  assert.equal(t.image, c, 'before the upload: the canvas');
-  assert.equal(upload(t), c);
-  const st = t.source.userData.texMem;assert.equal(st.strong, null, 'not held strongly after the upload');
-  assert.equal(t.image, c, 'still there while someone keeps it');
-  // a module that keeps its canvas and draws again
-  c.getContext().fillRect();t.needsUpdate = true;assert.equal(upload(t), c);
-  // the canvas is gone (garbage collected): what is left is its size and a blank canvas for a redraw
-  st.weak = {deref: () => undefined};c = null;
-  assert.equal(t.image.width, 64);assert.equal(t.image.height, 32);
-  const ctx = t.image.getContext('2d');assert.ok(ctx);assert.equal(t.image.width, 64, 'a new canvas of the same size');
-  assert.equal(TM.stats().blank, 1);
-  // keepCanvas opts out
-  class Keep extends T.CanvasTexture {}
-  const k = new T.CanvasTexture(canvas(8, 8));k.userData.keepCanvas = true;upload(k);assert.ok(k.source.userData.texMem.strong, 'kept');
-  assert.ok(Keep);
+test('no painter: the canvas is kept; dispose and use again, a clone, new settings all upload the real canvas (the black flat)', () => {
+  const {T, upload} = fakeThree();
+  const c = canvas(64, 32), t = new T.CanvasTexture(c);
+  TM.painter(t, null);// (as a texture the game made without a painter: also a plain CanvasTexture is never touched)
+  upload(t);assert.equal(t.image, c, 'kept after the upload');
+  t.dispose();assert.equal(upload(t), c, 'disposed by a far place and used again: the same pixels');
+  const k = t.clone();assert.equal(upload(k), c, 'a clone uploads the real canvas');
+  t.needsUpdate = true;assert.equal(upload(t), c, 'new settings: the real canvas');
+  const plain = new T.CanvasTexture(canvas(8, 8));upload(plain);plain.dispose();assert.equal(upload(plain).width, 8);
+});
+
+test('painter: the canvas is let go after each upload, painted again whenever three.js needs it (dispose, clone, settings)', () => {
+  const {T, upload} = fakeThree();let paints = 0;
+  const make = () => {paints++;return canvas(64, 32);};
+  const t = new T.CanvasTexture(make());TM.painter(t, make);
+  upload(t);const st = t.source.userData.texMem;assert.equal(st.strong, null, 'let go after the upload');
+  gone(st);
+  t.dispose();assert.equal(upload(t).width, 64, 'dispose and use again: painted again');assert.equal(paints, 2);
+  gone(st);assert.equal(upload(t.clone()).width, 64, 'a clone: painted again');assert.equal(paints, 3);
+  assert.ok(st.strong, 'held until the next upload of the texture itself');t.needsUpdate = true;upload(t);assert.equal(paints, 3);assert.equal(st.strong, null);
+  gone(st);t.needsUpdate = true;upload(t);assert.equal(paints, 4, 'new settings: painted again');
+  // taking the painter away (an aerial photo drawn in): the canvas is made again and kept
+  gone(st);TM.painter(t, null);assert.ok(st.strong, 'kept from now on');upload(t);assert.ok(st.strong);t.dispose();assert.equal(upload(t).width, 64);
 });
 
 test('lazy: painted only when uploaded, painted again after drop, not before', () => {
@@ -70,9 +77,7 @@ test('lazy: painted only when uploaded, painted again after drop, not before', (
   const t = TM.lazy(T, 32, 16, (ctx, w, h) => {paints++;ctx.fillRect(0, 0, w, h);}, x => {x.colorSpace = 'srgb';});
   assert.equal(t.colorSpace, 'srgb');assert.equal(paints, 0, 'not painted when made');
   const im = upload(t);assert.equal(paints, 1);assert.equal(im.width, 32);assert.equal(im.height, 16);
-  assert.equal(t.image.width, 32, 'its size is known after');
-  t.source.userData.texMem.weak = {deref: () => undefined};
-  assert.equal(t.image.width, 32);assert.equal(paints, 1, 'reading its size does not paint it again');
+  gone(t.source.userData.texMem);
   assert.equal(TM.drop(t), true);
   upload(t);assert.equal(paints, 2, 'painted again after drop');
   const n = new T.CanvasTexture(canvas(4, 4));assert.equal(TM.drop(n), false, 'only lazy textures are dropped');
