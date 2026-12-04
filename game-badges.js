@@ -129,6 +129,15 @@
     {id: 'badminton-elite', icon: '🥇', name: 'Elite smash', how: 'Beat Ingrid at badminton on her Elite level (△ before the first point).', kr: 200, test: f => !!f.records.marks?.['badminton-elite']},
     {id: 'badminton-love', icon: '🧹', name: 'Eleven–love', how: 'Win a badminton game against Ingrid without losing a point.', kr: 200, test: f => !!f.records.marks?.['badminton-love']},
     {id: 'badminton-versus', icon: '🤝', name: 'Over the net', how: 'Beat another player at badminton on the same court in your lobby.', kr: 100, test: f => !!f.records.marks?.['badminton-versus']},
+    // The Bygdøy museums, Vigelandsparken, Ekebergparken (issue #255).
+    {id: 'museum-fram', icon: '⛵', name: 'Polar explorer', how: 'Fill the stamp card at Frammuseet on Bygdøy (a ticket at the desk, then the five things).', kr: 100, test: f => !!f.records.marks?.['museum-fram']},
+    {id: 'museum-kontiki', icon: '🛶', name: 'Raft crossing', how: 'Fill the stamp card at Kon-Tiki Museet on Bygdøy.', kr: 100, test: f => !!f.records.marks?.['museum-kontiki']},
+    {id: 'museum-folk', icon: '🛖', name: 'Old Norway', how: 'Fill the stamp card at Norsk Folkemuseum on Bygdøy (the stave church, the old farm houses).', kr: 100, test: f => !!f.records.marks?.['museum-folk']},
+    {id: 'museum-all', icon: '🏛️', name: 'Museum day', how: 'Fill the stamp cards at all three Bygdøy museums.', kr: 200, test: f => !!f.records.marks?.['museum-all']},
+    {id: 'vigeland-1', icon: '🗿', name: 'Strike a pose', how: 'Pose like a statue in Vigelandsparken.', kr: 25, test: f => !!f.records.marks?.['vigeland-1']},
+    {id: 'vigeland-20', icon: '💪', name: 'Statue hunter', how: 'Pose like all 20 statues in the Vigelandsparken statue hunt (Sinnataggen on the bridge is one).', kr: 300, test: f => !!f.records.marks?.['vigeland-20']},
+    {id: 'ekeberg-trail', icon: '◆', name: 'Sculpture trail', how: 'Look at all ten sculptures on the Ekebergparken trail.', kr: 150, test: f => !!f.records.marks?.['ekeberg-trail']},
+    {id: 'ekeberg-dinner', icon: '🍽️', name: 'Dinner with a view', how: 'Eat dinner at the window table in Ekebergrestauranten.', kr: 50, test: f => !!f.records.marks?.['ekeberg-dinner']},
     // Seasons and the northern lights (issue #262).
     {id: 'aurora', icon: '🌌', name: 'Northern lights', how: 'See the northern lights: on a rare clear, dark night (more often in winter), or tick them in My choice in Conditions and look north at night.', kr: 150, test: f => !!f.records.marks?.aurora},
     {id: 'julemarked', icon: '🎄', name: 'Jul i Vinterland', how: 'Buy gløgg, a waffle, burnt almonds or gingerbread at the Christmas market at Spikersuppa (late November and December, or My choice: Christmas).', kr: 50, test: f => !!f.records.marks?.julemarked},
