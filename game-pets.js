@@ -149,7 +149,7 @@
   // ---------- Your dog in the game ----------
   // hooks: player, groundAt(x, z, y), surfaceAt(x, z), indoors(), home() -> {x, y, z} (the street door of 17A), notice(t, s), pay(v),
   //   money(), kr(v), menu (lic.menu), places(), l1Busy() (L1 is the torch underground), parks (PETS.parks), toWorld(x, s),
-  //   room(x0, z0, x1, z1, y) (a dog can walk from you to the spot: no wall, no big step; the walking collision), traffic(x, z) (world.trafficDistance: under 1 is on the road).
+  //   room(x0, z0, x1, z1, y) (a dog can walk from you to the spot: a floor within a step, no solid on the way; the walking collision), traffic(x, z) (world.trafficDistance: under 1 is on the road).
   const AWAY = new Set(['vehicle', 'passenger', 'transit', 'jumpseat', 'skydive', 'kayak']);// the dog waits at home meanwhile
   function create({T, scene, audio, store = localStorage, hooks = {}}) {
     const PS = P(), H = hooks;
@@ -299,7 +299,7 @@
       const hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5), free: D.free});// lower than you (a kerb): a little further out
       const onLead = m === 'foot' && !D.free && D.mode === 'follow', wasHeel = D.heelT > .6;
       if (onLead) {
-        D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;D.blocked = !!(H.room && !H.room(pl.x, pl.z, hp.x, hp.z, pl.feet)) || Math.abs(ground(hp.x, hp.z, pl.feet) - pl.feet) > .3;}
+        D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;const gy = ground(pl.x, pl.z, pl.feet);D.blocked = !!(H.room && !H.room(pl.x, pl.z, hp.x, hp.z, gy)) || Math.abs(ground(hp.x, hp.z, gy) - gy) > .3;}
         const back = trail.length > 6 ? trail.p[trail.length - 7] : null, stairs = !!back && Math.abs(back.y - pl.feet) > .25;
         D.heelT = PS.leadPlace({blocked: D.blocked, stairs}) === 'heel' ? Math.min(2, D.heelT + dt) : 0;
       } else D.heelT = 1;

@@ -42848,11 +42848,12 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
   // a doorway, a narrow gap; or stairs and steep steps).
   const leadPlace = ({blocked = false, stairs = false} = {}) => blocked || stairs ? 'trail' : 'heel';
   // Which side: away from the traffic where the game knows the roads, else your left. tl, tr: the traffic distance 2 m to your left
-  // and right (world.trafficDistance, in road half-widths: under 1 is on the road); a margin, so it does not flip at every step.
+  // and right (world.trafficDistance: the distance to a car road's centre line in road widths; seen in the game: 3 when the road is
+  // about 5 m away; tram-only streets are not in it); a margin, so it does not flip at every step.
   function kerbSide(tl, tr, side = 1) {
-    if (!Number.isFinite(tl) || !Number.isFinite(tr) || (tl > 3 && tr > 3)) return 1;
-    if (side === 1 && tl < 2.2 && tr > tl + .15) return -1;
-    if (side === -1 && tr < 2.2 && tl > tr + .15) return 1;
+    if (!Number.isFinite(tl) || !Number.isFinite(tr) || (tl > 5 && tr > 5)) return 1;
+    if (side === 1 && tl < 4 && tr > tl + .5) return -1;
+    if (side === -1 && tr < 4 && tl > tr + .5) return 1;
     return side === -1 ? -1 : 1;
   }
   return {KEY, BREEDS, NAMES, PRICE, newState, load, save, merge, validDog, GAITS, gaitOf, legAngles, Trail, lead, ACTS, netPack, netRead, angleTo, clamp, heel, leadPlace, kerbSide, VIEW_DOWN};
@@ -43008,7 +43009,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
   // ---------- Your dog in the game ----------
   // hooks: player, groundAt(x, z, y), surfaceAt(x, z), indoors(), home() -> {x, y, z} (the street door of 17A), notice(t, s), pay(v),
   //   money(), kr(v), menu (lic.menu), places(), l1Busy() (L1 is the torch underground), parks (PETS.parks), toWorld(x, s),
-  //   room(x0, z0, x1, z1, y) (a dog can walk from you to the spot: no wall, no big step; the walking collision), traffic(x, z) (world.trafficDistance: under 1 is on the road).
+  //   room(x0, z0, x1, z1, y) (a dog can walk from you to the spot: a floor within a step, no solid on the way; the walking collision), traffic(x, z) (world.trafficDistance: under 1 is on the road).
   const AWAY = new Set(['vehicle', 'passenger', 'transit', 'jumpseat', 'skydive', 'kayak']);// the dog waits at home meanwhile
   function create({T, scene, audio, store = localStorage, hooks = {}}) {
     const PS = P(), H = hooks;
@@ -43158,7 +43159,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       const hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5), free: D.free});// lower than you (a kerb): a little further out
       const onLead = m === 'foot' && !D.free && D.mode === 'follow', wasHeel = D.heelT > .6;
       if (onLead) {
-        D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;D.blocked = !!(H.room && !H.room(pl.x, pl.z, hp.x, hp.z, pl.feet)) || Math.abs(ground(hp.x, hp.z, pl.feet) - pl.feet) > .3;}
+        D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;const gy = ground(pl.x, pl.z, pl.feet);D.blocked = !!(H.room && !H.room(pl.x, pl.z, hp.x, hp.z, gy)) || Math.abs(ground(hp.x, hp.z, gy) - gy) > .3;}
         const back = trail.length > 6 ? trail.p[trail.length - 7] : null, stairs = !!back && Math.abs(back.y - pl.feet) > .25;
         D.heelT = PS.leadPlace({blocked: D.blocked, stairs}) === 'heel' ? Math.min(2, D.heelT + dt) : 0;
       } else D.heelT = 1;
@@ -54109,7 +54110,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       indoors: () => !!(places && places.inside(player.x, player.z, player.feet)) || inApartment() || !!towerAt(player.x, player.z, player.feet) || !!(homes && homes.inside(player.x, player.z, player.feet)),
       home: () => {const p = world.toWorld(0, 0);return {x: p.x, y: groundAt(p.x, p.z), z: p.z};}, notice, pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v),
       menu: lic.menu, places: () => places ? places.places() : [], l1Busy: () => !!(catacomb?.state.inside || tunnels?.state.inside), parks: (window.PETS && window.PETS.parks) || [], toWorld: (x, s) => world.toWorld(x, s),
-      room: (x0, z0, x1, z1, y) => {const r = collision.move(walkWorld, {x: x0, z: z0}, {x: x1 - x0, z: z1 - z0}, .7, y);return Math.hypot(r.x - x1, r.z - z1) < .2 && Math.abs(r.y - y) < .35;}, traffic: (x, z) => world.trafficDistance ? world.trafficDistance(x, z) : Infinity}});
+      room: (x0, z0, x1, z1, y) => {// a floor within a step at the spot and half way there, and no solid on the way (a wall, a post, a parked car)
+        for (const t of [.5, 1]) {const p = {x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t}, s = collision.supportAt(walkWorld, p, y);if (!s || Math.abs(s.y - y) > .3 || collision.hitsSolid(walkWorld, p, s.y + .1, s.y + .7)) return false;}
+        return true;}, traffic: (x, z) => world.trafficDistance ? world.trafficDistance(x, z) : Infinity}});
     if (places) for (const p of places.places()) if (p.kind === 'pets') p.prompt = pets.placePrompt;
   }
   Object.assign(window.haarklousGame, {pets, fitGym});Object.defineProperty(window.haarklousGame, 'fitFx', {get: () => fitFx});
