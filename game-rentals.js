@@ -91,15 +91,19 @@
     const group = new T.Group(), obstacles = [], keepOut = [];
     const postMat = lib.metal(0x2b2f35, .45), totemMat = lib.paint(0x14306b, .5);
     let seed = 9001;const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // (painted only when first seen, issue #242: TexMemory.lazy)
     function signTexture(name) {
-      const c = document.createElement('canvas');c.width = 256;c.height = 512;const g = c.getContext('2d');
+      if (window.TexMemory) return window.TexMemory.lazy(T, 256, 512, g => paintSign(g, name), t => {t.colorSpace = T.SRGBColorSpace;});
+      const c = document.createElement('canvas');c.width = 256;c.height = 512;paintSign(c.getContext('2d'), name);
+      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;return t;
+    }
+    function paintSign(g, name) {
       g.fillStyle = '#14306b';g.fillRect(0, 0, 256, 512);g.fillStyle = '#fff';g.textAlign = 'center';
       g.font = 'bold 30px system-ui, Arial';g.fillText('OSLO', 128, 60);g.fillText('BYSYKKEL', 128, 96);
       g.lineWidth = 9;g.strokeStyle = '#fff';for (const cx of [84, 172]) {g.beginPath();g.arc(cx, 190, 34, 0, 7);g.stroke();}g.beginPath();g.moveTo(84, 190);g.lineTo(118, 150);g.lineTo(158, 150);g.lineTo(172, 190);g.moveTo(118, 150);g.lineTo(128, 190);g.lineTo(158, 150);g.stroke();
       const words = name.split(' '), lines = [];let line = '';g.font = 'bold 34px system-ui, Arial';
       for (const w of words) {const t = line ? line + ' ' + w : w;if (g.measureText(t).width > 230 && line) {lines.push(line);line = w;} else line = t;}lines.push(line);
       lines.slice(0, 4).forEach((l, i) => g.fillText(l, 128, 300 + i * 42));
-      const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;return t;
     }
     const docks = data.docks.map((d, di) => {
       const slots = dockSlots(d, SLOT).map(q => ({...q, w: toWorld(q.x, q.s)})), n = dirW(d.n[0], d.n[1]), u = dirW(d.u[0], d.u[1]), yaw = yawOf(d.n[0], d.n[1]);
@@ -370,7 +374,7 @@
       tick(dt, player) {
         if (trip) {trip.t += dt;if (trip.locked && (trip.lockedT += dt) >= NOT_RETURNED.afterS) api.end('late');}
         countT -= dt;if (countT <= 0) {countT = 1;for (const d of docks) recount(d);}
-        docksT -= dt;if (docksT <= 0) {docksT = .5;for (const d of docks) {const near = Math.hypot(d.centre.x - player.x, d.centre.z - player.z) < 220;for (const m of d.meshes) m.visible = near;}}
+        docksT -= dt;if (docksT <= 0) {docksT = .5;for (const d of docks) {const near = Math.hypot(d.centre.x - player.x, d.centre.z - player.z) < 220;for (const m of d.meshes) {if (m.visible && !near && window.TexMemory) window.TexMemory.dropIn(m);m.visible = near;}}}// (a far dock's sign gives its graphics-card copy back)
       },
       hud(v) {
         if (!trip || trip.v !== v) return v.hud();

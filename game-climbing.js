@@ -458,7 +458,12 @@
     const box = (parent, w, h, d, x, y, z, mat, uv = true) => {const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);m.position.set(x, y, z);m.castShadow = m.receiveShadow = true;if (uv) lib.boxUV(m);parent.add(m);return m;};
     // A box from frame corners: a0..a1, y0..y1, b0..b1.
     const blk = (parent, a0, a1, y0, y1, b0, b1, mat) => box(parent, a1 - a0, y1 - y0, b1 - b0, (a0 + a1) / 2, (y0 + y1) / 2, (b0 + b1) / 2, mat);
-    function textTexture(w, h, draw) {const c = document.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;return t;}
+    // (issue #242: painted when first seen, not at the start; a hall's inside gives its pictures back while you are far away)
+    const TM = typeof window !== 'undefined' ? window.TexMemory : null;
+    function textTexture(w, h, draw) {
+      if (TM) return TM.lazy(T, w, h, draw, t => {t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;});
+      const c = document.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 4;return t;
+    }
     function sign(parent, w, h, a, y, b, rotY, draw, emissive = .25) {
       const cw = Math.min(2048, Math.round(512 * Math.max(1, w / h))), tex = textTexture(cw, Math.round(cw * h / w), draw);
       const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: emissive, roughness: .6}));m.position.set(a, y, b);m.rotation.y = rotY;m.userData.noMerge = true;parent.add(m);return m;
@@ -887,10 +892,10 @@
     const R = runtime(C, {set, faces, routes, holdsWorld, byId, routeGear, floorUnder, siri, siriHome, stOf, save, visit, leds, moonHolds});
     const {climber, begin, end, tick, showClimb, aimAt, aimPoint, routeAt, startBelay, showBelay, endBelay, belaySpot, lightMoon, moonRoutes, extras} = R;
     // ---------- Each frame (on foot or climbing) ----------
-    let tt = 0;
+    let tt = 0, innerWas = true;
     function update(dt, player, camera, remotes = []) {
       tt += dt;const pl = toFrame(player.x, player.z), d = Math.hypot(pl.a - LEN / 2, pl.b - WING / 2), inside = pl.a > 0 && pl.a < LEN && pl.b > 0 && pl.b < WING && player.feet > Y0 - 2 && player.feet < Y0 + 16;
-      inner.visible = d < 140;
+      inner.visible = d < 140;if (innerWas && !inner.visible && window.TexMemory) window.TexMemory.dropIn(inner);innerWas = inner.visible;
       lights.forEach(l => {l.intensity = d < 80 ? 40 : 0;});
       const want = Math.hypot(pl.a, pl.b - 3.4) < 2.6 && Math.abs(player.feet - Y0) < 1.5 ? 1 : 0;doorOpen += (want - doorOpen) * Math.min(1, dt * 5);for (const dr of doors) dr.g.position.z = (DOOR[0] + DOOR[1]) / 2 + dr.sd * (.55 + doorOpen * .9);
       if (want && !doorWas) audio && audio.sfx('shopDoor');doorWas = want;
@@ -1284,10 +1289,10 @@
     const R = runtime(C, {set, faces, routes, holdsWorld, byId, routeGear, floorUnder, siri, siriHome, stOf, save, visit, leds, moonHolds});
     const centreA = RW / 2, centreB = RD / 2;
     const distTo = (x, z) => {const f = toFrame(x, z);return Math.hypot(Math.max(0, Math.abs(f.a - centreA) - centreA), Math.max(0, Math.abs(f.b - centreB) - centreB));};
-    let doorOpen = 0, doorWas = 0;
+    let doorOpen = 0, doorWas = 0, innerWas = true;
     function update(dt, player, camera) {
       const pl = toFrame(player.x, player.z), d = distTo(player.x, player.z), inside = d === 0 && player.feet > Y0 - 2 && player.feet < Y0 + H + 1;
-      inner.visible = d < 120;lights.forEach(l => {l.intensity = d < 60 ? 40 : 0;});
+      inner.visible = d < 120;if (innerWas && !inner.visible && window.TexMemory) window.TexMemory.dropIn(inner);innerWas = inner.visible;lights.forEach(l => {l.intensity = d < 60 ? 40 : 0;});
       const want = Math.hypot(pl.a - aDoor, pl.b) < 2.6 && Math.abs(player.feet - Y0) < 1.5 ? 1 : 0;doorOpen += (want - doorOpen) * Math.min(1, dt * 5);for (const dr of doors) dr.g.position.x = aDoor + dr.sd * (.55 + doorOpen * .9);
       if (want && !doorWas) audio && audio.sfx('shopDoor');doorWas = want;
       if (!inner.visible) return {inside};

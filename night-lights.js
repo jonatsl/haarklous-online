@@ -338,7 +338,12 @@
       vehiclePoints.visible = on && !!(o.vehicles && o.vehicles.length);vMat.uniforms.uFar.value = 1e5;vMat.uniforms.uFogD.value = o.fogNear || 0;
       if (vehiclePoints.visible) vehicleLights(o.vehicles, o.own);
     }
-    const stats = () => ({windows: win.pos.length / 3, offices: offices.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3, fields: fields.length});
+    // (issue #242: only the counts are kept; the build-time lists of numbers go once the fields are made)
+    const counts = {windows: win.pos.length / 3, offices: offices.pos.length / 3, lamps: lamps.length, beyond: hz.pos.length / 3};
+    // (V8 keeps a function's variables that any closure uses for as long as the closures live: the lists are emptied here)
+    for (const o of [win, offices, marks, lp, hz]) o.pos = o.col = o.info = o.farInfo = null;
+    blds.length = mapped.length = roads.length = 0;
+    const stats = () => ({...counts, fields: fields.length});
     return {update, lampsNear, addField, stats, fields, lamps};
   }
 

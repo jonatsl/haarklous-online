@@ -525,6 +525,7 @@
       const skullM = q => M4(q.x, q.y, q.s, q.yaw, 1, 1, 1, q.tilt || 0, q.roll || 0);
       ch.skullSets = [inst(ch.skulls.filter(q => !q.jaw), skullHi, skullLo, skullFar, skullM), inst(ch.skulls.filter(q => q.jaw), jawHi, jawLo, jawFar, skullM), inst(ch.femurs, femurHi, femurLo, femurFar, q => M4(q.x, q.y, q.s, q.yaw))].filter(Boolean);
       ch.group = g;ch.entrance = entrance;g.visible = false;group.add(g);chunkGroups.push(ch);
+      ch.mats = null;// (issue #242: the build-time lists go; the meshes have their own arrays)
     }
     // ---------- Flames: one instanced quad per torch and candle, drawn as a flickering flame with a glow ----------
     const flameGeo = new T.InstancedBufferGeometry();flameGeo.setAttribute('position', new T.Float32BufferAttribute([-.5, -.2, 0, .5, -.2, 0, .5, .8, 0, -.5, .8, 0], 3));flameGeo.setIndex([0, 1, 2, 0, 2, 3]);
