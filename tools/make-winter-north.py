@@ -7,7 +7,8 @@ Output: window.WINTER_NORTH = {
   pistes: [[name, grade, width, [x, s, ...]], ...]  Tryvann's named downhill slopes (OSM piste:type=downhill, the line as drawn;
           the game finds which end is the top). grade 0 green, 1 blue, 2 red, 3 black: OSM has no piste:difficulty here, so the
           grades are Skimore Oslo's own (GRADES below, from lokalhistoriewiki.no's table of the resort's slopes).
-  sled:   [x, s, ...]  Korketrekkeren (OSM piste:type=sled, its ways joined) from the top at Frognerseteren down to Midtstuen.
+  sled:   [x, s, ...]  Korketrekkeren (OSM's route relation of that name, piste:type=sled: its ways in order; the lower part
+          follows Frognerseterveien) from the top at Frognerseteren down to Midtstuen station.
   rounds: [{name, p: [x, s, ...], km}]  marked ski rounds on the real lit tracks (piste:type=nordic, lit=yes): closed loops found
           on the track network from a start point (the first point), as near the wanted length as the tracks allow.
   bia:    {stadium: [x, s, ...] (Holmenkollen's stadium floor, OSM 102811101), loop: index into rounds (the biathlon loop)}
@@ -81,6 +82,22 @@ while cur:
         cand = [c for c in cand if c[0] < 40]
         nxt = [min(cand)[1]] if cand else []
     cur = nxt[0] if nxt else None
+# The whole run is OSM's route relation "Korketrekkeren" (piste:type=sled): its members in order, from the top at Frognerseteren
+# to the bottom at Midtstuen station. Its last three members are Frognerseterveien, the road the run's lower 520 m follows down to
+# the station (no sled tags of their own, so the way-by-way chain above stopped 550 m short of the station; issue #304).
+rel = next((e for e in els if e['type'] == 'relation' and tag(e).get('type') == 'route' and tag(e).get('piste:type') == 'sled'
+            and tag(e).get('name') == 'Korketrekkeren'), None)
+if rel:
+    mem = [[local(p) for p in m.get('geometry') or [] if p] for m in rel.get('members', []) if m.get('type') == 'way']
+    mem = [m for m in mem if len(m) >= 2]
+    # the first member's free end is the top (the end nearest Frognerseteren station)
+    line = mem[0] if math.dist(mem[0][0], FROGNER) < math.dist(mem[0][-1], FROGNER) else mem[0][::-1]
+    for m in mem[1:]:
+        m = m if math.dist(line[-1], m[0]) <= math.dist(line[-1], m[-1]) else m[::-1]
+        gap = math.dist(line[-1], m[0])
+        assert gap < 40, f'Korketrekkeren: a gap of {gap:.0f} m in the route relation'
+        line += m[1:] if gap < .5 else m   # (a small gap, e.g. where the run crosses a road: a straight piece)
+    used = mem
 sled_len = sum(math.dist(line[k], line[k + 1]) for k in range(len(line) - 1))
 print('Korketrekkeren: parts', len(parts), 'used', len(used), 'length', round(sled_len), 'top', [round(v) for v in line[0]], 'bottom', [round(v) for v in line[-1]])
 
@@ -204,6 +221,7 @@ stadium = next(e for e in els if e['type'] == 'way' and e['id'] == 102811101)
 st_ring = geom(stadium)[:-1]
 st_c = (sum(p[0] for p in st_ring) / len(st_ring), sum(p[1] for p in st_ring) / len(st_ring))
 print('Sognsvann T', sogn_t, 'Frognerseteren T', frogner_t, 'Midtstuen T', midtstuen_t, 'stadium', st_c)
+print('Korketrekkeren: the bottom is', round(math.dist(line[-1], midtstuen_t)), 'm from Midtstuen station')
 
 rounds = []
 # Sognsvann rundt: the lit track round the lake (start at its south end, by the car park and the metro)
