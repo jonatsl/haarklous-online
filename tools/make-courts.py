@@ -7,8 +7,8 @@ near it (one small Overpass request) into assets/osm/courts-osm-2026-12-04.json.
 The pitches were chosen on 4 Dec 2026 from a survey of leisure=pitch + sport=soccer | basketball in the map's box: real pitches
 inside the old square and the district patches (the ground there is the game's own, the west is built tile by tile):
 - football: Haarklous plass fotballbane (by home), Muselunden minibane, Dælenenga kunstgressbane, Grünerhagen kunstgressbane
-  (Grünerløkka) and Caltexløkka (Tøyen);
-- basketball (hoops=2 where tagged): the courts by Torshovparken, in Grünerhagen, Jordal basketballbane and by Caltexløkka.
+  (Grünerløkka) and Caltexløkka (Tøyen), all 7-a-side or smaller in the game;
+- basketball (hoops=2): the courts by Mailundveien (Torshov), in Grünerhagen, Jordal basketballbane and by Caltexløkka.
 Writes window.COURTS = {attribution, list: [[id, kind 'f' | 'b', name, cx, cs, ux, us, L, W]]} in the game's local metres
 (x east, s south of Haarklous plass 17A): the pitch's smallest bounding rectangle (centre, long axis, length, width).
 Data (c) OpenStreetMap contributors, ODbL 1.0.
@@ -36,7 +36,7 @@ PITCHES = [
     (784647212, 'b', None),
     (70174999, 'b', None),
     (461359428, 'b', 'Jordal basketballbane'),
-    (1229159292, 'b', None),
+    (1229159292, 'b', 'Basketball court by Caltexløkka'),
 ]
 
 src = open(os.path.join(ROOT, 'surroundings-data.js'), encoding='utf-8').read()
