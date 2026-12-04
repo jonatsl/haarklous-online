@@ -247,7 +247,7 @@
       if (ctx.markBadge) {ctx.markBadge('glide-first');if (pts >= 70) ctx.markBadge('glide-target');if (air >= 300) ctx.markBadge('glide-long');}
       if (ctx.audio) ctx.audio.sfx(g.landing === 'soft' ? 'thud' : 'hit', {gain: g.landing === 'soft' ? .3 : .6});
       const how = g.landing === 'soft' ? 'A soft landing' : 'A hard landing (flare with ✕ just before the ground)';
-      const text = `${how}! ${Math.round(air / 60)} min ${Math.round(air % 60)} s in the air · ${d < 400 ? `${d.toFixed(1)} m from the cross: ${pts} points` : 'not on the field, but safe'} · +${kr} kr`;
+      const text = `${how}! ${Math.floor(Math.round(air) / 60)} min ${Math.round(air) % 60} s in the air · ${d < 400 ? `${d.toFixed(1)} m from the cross: ${pts} points` : 'not on the field, but safe'} · +${kr} kr`;
       const p = ctx.safe ? ctx.safe(g.pos.x, g.pos.z) : null;end();
       return {done: text, teleport: {x: p ? p.x : g.pos.x, z: p ? p.z : g.pos.z, yaw: g.yaw, y: p ? p.y : g.pos.y}};
     }
