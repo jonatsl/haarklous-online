@@ -929,7 +929,9 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
         if land:
             sg = sg.difference(unary_union(land))
         sg = sg.buffer(-1).buffer(1).simplify(2.5)
-        sea = [[round(v, 1) for p in poly.exterior.coords[:-1] for v in p] for poly in getattr(sg, 'geoms', [sg]) if poly.geom_type == 'Polygon' and poly.area > 4000]
+        # (a point the simplifying moved off the tile's edge goes back onto it: else a hairline shows between two tiles' water)
+        snap = lambda v, a, b: a if abs(v - a) < 2.5 else b if abs(v - b) < 2.5 else round(v, 1)
+        sea = [[c for x_, y_ in poly.exterior.coords[:-1] for c in (snap(x_, x0, x1), snap(y_, s0, s1))] for poly in getattr(sg, 'geoms', [sg]) if poly.geom_type == 'Polygon' and poly.area > 4000]
     wet_share = sum(Polygon([(f[i], f[i + 1]) for i in range(0, len(f), 2)]).area for f in sea) / ((x1 - x0) * (s1 - s0))
     if wet_share > .97 and not T[k]['b'] and not REGION.get('keep_sea'):
         print('tile', k, (x0, s0, x1, s1), 'is sea: left out')
