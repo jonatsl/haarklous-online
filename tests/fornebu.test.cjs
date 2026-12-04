@@ -226,7 +226,8 @@ test('moving traffic keeps out: no main street crosses the places, and the keepO
   assert.ok(roads.length > 5);
   for (const r of roads) {
     const p = r.p;for (let i = 0; i < p.length; i += 2) assert.ok(!inB(p[i], p[i + 1]), `${r.n} has a point in a box`);
-    for (let i = 0; i + 3 < p.length; i += 2) {const L = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.ceil(L / 2);for (let k = 0; k <= n; k++) assert.ok(!F.keepClear(p[i] + (p[i + 2] - p[i]) * k / n, p[i + 1] + (p[i + 3] - p[i + 1]) * k / n), `${r.n} runs through a place`);}
+    // (the centre line and the pavements: up to 6.5 m to each side)
+    for (let i = 0; i + 3 < p.length; i += 2) {const dx = p[i + 2] - p[i], ds = p[i + 3] - p[i + 1], L = Math.hypot(dx, ds), n = Math.ceil(L / 2);for (let k = 0; k <= n; k++) for (const o of [-6.5, 0, 6.5]) assert.ok(!F.keepClear(p[i] + dx * k / n - ds / L * o, p[i + 1] + ds * k / n + dx / L * o), `${r.n} (or its pavement) runs through a place`);}
   }
   // a made-up street across the strip: with the boxes its lanes and pavements are out, without them they are in use
   const [a0, a1] = F.at(F.STRIP.F, 200, -60), [m0, m1] = F.at(F.STRIP.F, 200, 0), [b0, b1] = F.at(F.STRIP.F, 200, 60);

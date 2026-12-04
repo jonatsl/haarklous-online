@@ -248,7 +248,7 @@
     const q = fw(STRIP.F, x, s);if (q.f > -12 && q.f < STRIP.len + 10 && Math.abs(q.w) < STRIP.half + 3) return true;
     if (x > -8800 && x < -8570 && s > 3745 && s < 4020 && inRing(x, s, LOT)) return true;
     const j = fw(JUMP.F, x, s);if (j.f > -JUMP.approach && j.f < JUMP.land + 5 && Math.abs(j.w) < 9) return true;
-    const g = fw(GYM.F, x, s);if (g.f > -11 && g.f < GYM.turn + 8 && g.w > -16 && g.w < 9) return true;
+    const g = fw(GYM.F, x, s);if (g.f > -8 && g.f < GYM.turn + 8 && g.w > -16 && g.w < 7) return true;
     for (const r of RAMPS) {const p = fw(r.F, x, s);if (p.f > r.prof[0][0] - 4 && p.f < r.prof[r.prof.length - 1][0] + 4 && Math.abs(p.w) < r.W / 2 + 3) return true;}
     return false;
   }
