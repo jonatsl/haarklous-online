@@ -43154,7 +43154,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       // your path only where there is no room: the spot or the way to it is in a wall (a doorway, a narrow gap), or stairs.
       D.sideT -= dt;
       if (D.sideT <= 0 && H.traffic && m === 'foot') {D.sideT = .5;const a = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw}, {side: 1, H: B.H}), b = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw}, {side: -1, H: B.H});D.side = PS.kerbSide(H.traffic(a.x, a.z), H.traffic(b.x, b.z), D.side);}
-      const hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: pl.eye || 1.65, free: D.free});
+      const hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5), free: D.free});// lower than you (a kerb): a little further out
       const onLead = m === 'foot' && !D.free && D.mode === 'follow', wasHeel = D.heelT > .6;
       if (onLead) {
         D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;D.blocked = !!(H.room && !H.room(pl.x, pl.z, hp.x, hp.z, pl.feet)) || Math.abs(ground(hp.x, hp.z, pl.feet) - pl.feet) > .3;}
