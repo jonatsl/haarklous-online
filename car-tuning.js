@@ -79,7 +79,7 @@
       for (const [o, y] of e.orig.pos) o.position.y = y;
       for (const d of e.discs) if (d.parent) d.parent.remove(d);
     }
-    const shellOf = v => v.group.children.find(o => o.isInstancedMesh && o.instanceColor);
+    const shellOf = v => v.group && v.group.children.find(o => o.isInstancedMesh && o.instanceColor);
     function setShell(v, col) {const s = shellOf(v);if (s) {s.setColorAt(0, col);s.instanceColor.needsUpdate = true;}}
     // The parts on the model as it is now (a parked fleet car with no model gets its colour only; tick() adds the rest later).
     function apply(v, tune) {
@@ -87,8 +87,10 @@
       const e = {tune: t, group: null, discs: [], orig: {colour: null, paints: [], pos: []}, built: v.built !== false};on.set(v, e);
       const P = PARTS.paint[t[0]];
       if (P.hex !== undefined) {
-        if (v.item) {e.orig.colour = v.paint.clone();v.paint.setHex(P.hex);v.item.colour = v.paint;setShell(v, v.paint);if (fleet) fleet.touch();}
-        else v.group.traverse(o => {if (o.isMesh && o.material && o.material.isMeshPhysicalMaterial && o.material.clearcoat >= 1 && !o.material.transparent) {e.orig.paints.push([o, o.material]);o.material = matFor('paint' + t[0] + o.material.uuid, () => Object.assign(o.material.clone(), {color: new T.Color(P.hex)}));}});
+        // A parked fleet vehicle: the colour of its parked copy (and of its shell once built).
+        if (v.item && v.paint) {e.orig.colour = v.paint.clone();v.paint.setHex(P.hex);v.item.colour = v.paint;setShell(v, v.paint);if (fleet) fleet.touch();}
+        // A model with its own paint (the hatchbacks, the motorcycles): that paint, cloned in the new colour.
+        if (!shellOf(v)) v.group.traverse(o => {if (o.isMesh && o.material && o.material.isMeshPhysicalMaterial && o.material.clearcoat >= 1 && !o.material.transparent) {e.orig.paints.push([o, o.material]);o.material = matFor('paint' + t[0] + o.material.uuid, () => Object.assign(o.material.clone(), {color: new T.Color(P.hex)}));}});
       }
       if (v.built === false) return;
       const sh = SH(v), L = v.length || 4.2, W = v.width || 1.8, tail = sh ? sh.tail : .98, moto = v.kind === 'motorcycle';

@@ -36,7 +36,8 @@
   // haarklous-ice-v1, haarklous-badminton-v1 (issue #227): your shoot-out best, km skated, hockey wins; badminton games and wins per level.
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
-    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1', ...SETTINGS];
+    'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-badminton-v1',
+    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -63,6 +64,9 @@
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
       if (k === 'haarklous-ice-v1') {const o = obj(t);if (num(o.rounds) > 0 || num(o.km) > 0) return true;continue;}// skating and hockey (issue #227)
       if (k === 'haarklous-badminton-v1') {if (num(obj(t).games) > 0) return true;continue;}
+      if (k === 'haarklous-races-v1') {if (Object.keys(plain(obj(t).best)).length) return true;continue;}// street races (issue #249)
+      if (k === 'haarklous-skate-v1') {if (Object.keys(plain(obj(t).best)).length || num(obj(t).combos) > 0) return true;continue;}
+      if (k === 'haarklous-tuning-v1') {if (num(obj(t).car) >= 0 && Array.isArray(obj(t).tune) && obj(t).tune.some(n => num(n) > 0)) return true;continue;}
       if (k === 'haarklous-oddjobs-v1') {if (Object.keys(plain(obj(t).done)).length) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-badges-v1') {if (Object.keys(obj(t).got || {}).length) return true;continue;}
@@ -131,6 +135,10 @@
     // Ice skating and hockey, badminton (issue #227): their own merges (ice-rules.js, badminton.js): the better of each number.
     'haarklous-ice-v1': (a, b) => {const IR = (typeof window === 'undefined' ? globalThis : window).IceRules;return JSON.stringify(IR ? IR.merge(obj(a), obj(b)) : num(obj(b).rounds) > num(obj(a).rounds) ? obj(b) : obj(a));},
     'haarklous-badminton-v1': (a, b) => {const BD = (typeof window === 'undefined' ? globalThis : window).Badminton;return JSON.stringify(BD ? BD.merge(obj(a), obj(b)) : num(obj(b).games) > num(obj(a).games) ? obj(b) : obj(a));},
+    // Street races, skate tricks, car tuning (issue #249): each module joins its own two copies.
+    'haarklous-races-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).StreetRaces;return M ? M.merge(a, b) : b || a;},
+    'haarklous-skate-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).SkateTricks;return M ? M.merge(a, b) : b || a;},
+    'haarklous-tuning-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).CarTuning;return M ? M.merge(a, b) : b || a;},
     // Odd jobs (oddjobs.js merge): the better best of each job, the larger counts.
     'haarklous-oddjobs-v1': (a, b) => {
       const OJ = (typeof window === 'undefined' ? globalThis : window).OddJobs, x = obj(a), y = obj(b);

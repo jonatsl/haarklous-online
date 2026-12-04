@@ -122,7 +122,8 @@
       o.push({k: 'funbox', a: 0, b: 0, yaw: 0, L: 8, W: 4, H: .55});
       o.push({k: 'rail', a: 0, b: 3.2, yaw: 0, L: 6, W: .06, H: .4});
       o.push({k: 'kicker', a: -13, b: -3, yaw: 0, L: 1.8, W: 2, H: .5}, {k: 'kicker', a: 13, b: 3, yaw: Math.PI, L: 1.8, W: 2, H: .5});
-      o.push({k: 'bank', a: -L / 2 + 9, b: 0, yaw: Math.PI, L: 3, W: Math.min(14, W - 10), H: 1});
+      // The bank sits toward the straight side (+b): the round end narrows toward -b.
+      o.push({k: 'bank', a: -L / 2 + 9, b: W / 2 - 9, yaw: Math.PI, L: 3, W: Math.min(14, W - 10), H: 1});
       o.push({k: 'ledge', a: -6, b: -W / 2 + 7, yaw: 0, L: 7, W: .6, H: .42}, {k: 'ledge', a: 8, b: -W / 2 + 7, yaw: 0, L: 5, W: .6, H: .32});
       o.push({k: 'rail', a: 4, b: W / 2 - 8, yaw: 0, L: 7, W: .06, H: .35});
       o.push({k: 'manualpad', a: 22, b: -2, yaw: 0, L: 4, W: 2.4, H: .16});
@@ -130,7 +131,7 @@
     } else if (p.kind === 'ramp') {
       // Thorsovrampen (wood, 25 × 17 m): a wooden funbox, banks at both ends, a kicker and a flat rail.
       o.push({k: 'funbox', a: 0, b: -1.5, yaw: 0, L: 6, W: 3.2, H: .5, wood: true});
-      o.push({k: 'bank', a: -L / 2 + 3, b: 0, yaw: Math.PI, L: 2.6, W: W - 5, H: .9, wood: true}, {k: 'bank', a: L / 2 - 3, b: 0, yaw: 0, L: 2.6, W: W - 5, H: .9, wood: true});
+      o.push({k: 'bank', a: -L / 2 + 3, b: 0, yaw: Math.PI, L: 2.6, W: W - 5, H: .9, wood: true}, {k: 'bank', a: L / 2 - 3.6, b: -2.8, yaw: 0, L: 2.4, W: 6, H: .8, wood: true}); // the +a end has a cut corner
       o.push({k: 'rail', a: 0, b: 3.4, yaw: 0, L: 5, W: .06, H: .35});
       o.push({k: 'kicker', a: -5, b: 4.5, yaw: 0, L: 1.6, W: 1.6, H: .45, wood: true});
     } else {

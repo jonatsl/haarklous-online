@@ -81,7 +81,8 @@
     b.wob = sp > P.wobble ? Math.min(1, (sp - P.wobble) / 3.5) * (inp.brake > .3 ? .4 : 1) : Math.max(0, b.wob - dt * 2);
     b.wobLean = b.wob * .16 * Math.sin(b.t * Math.PI * 2 * 6.5);if (!b.air) b.yaw += b.wobLean * dt * 1.2;
     // Jump: an ollie.
-    if (inp.jump && !b.air) {b.air = true;b.vy = P.ollie;b.y += .005;ev.push('pop');}
+    // (on a ramp going up, the ramp's own lift adds to the pop: issue #249, kickers at the skate parks)
+    if (inp.jump && !b.air) {b.air = true;b.vy = P.ollie + Math.max(0, b.v * Math.sin(b.pitch));b.y += .005;ev.push('pop');}
     f = {x: -Math.sin(b.yaw), z: -Math.cos(b.yaw)};
     const d = b.v * dt, want = {x: f.x * d, z: f.z * d};
     if (b.air) {
@@ -104,7 +105,7 @@
     const h1 = env.ground(r.x, r.z, b.y), dist = Math.max(got, 1e-4);
     if (h1 === null || h1 === undefined || h1 < b.y - P.kerb && (b.y - h1) > dist * .6) {
       if (sp > .8 && stairsAhead(b, env, Math.sign(b.v))) return fall('stairs');
-      b.x = r.x;b.z = r.z;b.dist += got;b.air = true;b.vy = 0;return ev;
+      b.x = r.x;b.z = r.z;b.dist += got;b.air = true;b.vy = Math.max(0, b.v * Math.sin(b.pitch));return ev;// (off a ramp's lip you fly up: issue #249)
     }
     if (h1 - b.y > P.kerb && (h1 - b.y) > dist * .6) {
       if (sp > P.fallKerb) return fall('kerb');
@@ -251,7 +252,9 @@
       if (hold && !hold.foot) {if (input.held.square) {hold.t += dt;if (hold.t > .45) {audio.sfx('boardPop');end(true, 'pick');return {done: true};}} else {end(false, 'off');return {done: true};}}
       const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
       const inp = {push: input.r2 > .4, brake: input.l2, steer: steer + (look.drunk ? Math.sin(performance.now() / 700) * .4 * look.drunk : 0), jump: input.pressed.has('cross')};
-      const ev = step(b, inp, dt, env), s = state();
+      // Tricks (issue #249, game-skatepark.js): a grind moves the board itself; the rest watches the ride.
+      const tr = ctx.tricks, own = tr ? tr.before(b, inp, dt, input, env) : null, ev = own || step(b, inp, dt, env), s = state();
+      if (tr) tr.after(b, inp, ev, dt, input);
       for (const e of ev) {
         if (e === 'push') audio.sfx('boardPush', {gain: .7});
         else if (e === 'pop') audio.sfx('boardPop');
@@ -267,12 +270,12 @@
         tumble = {t: 0, T: .95, from: {x: b.x, y: b.y, z: b.z}, to, yaw: b.yaw, side: b.lean >= 0 ? 1 : -1, why: b.fell};
         const back = b.fell === 'wall' || b.fell === 'kerb' ? -.25 : .6;b.x += f.x * back;b.z += f.z * back;b.v = 0;b.lean = 0;b.wobLean = 0;
         poseBoard(mine, b.x, b.y, b.z, b.yaw);mine.userData.feet.visible = false;
-        ctx.notice(b.fell === 'stairs' ? '💥 Stairs – you fell off' : b.fell === 'kerb' ? '💥 The kerb stopped the wheels – you fell off (✕ / Space ollies over it)' : b.fell === 'landing' ? '💥 Too hard a landing' : '💥 You hit it and fell off', 2.5);
+        ctx.notice(b.fell === 'bail' ? '💥 Bail! Land with the board straight (and the flip done)' : b.fell === 'balance' ? '💥 You lost your balance' : b.fell === 'stairs' ? '💥 Stairs – you fell off' : b.fell === 'kerb' ? '💥 The kerb stopped the wheels – you fell off (✕ / Space ollies over it)' : b.fell === 'landing' ? '💥 Too hard a landing' : '💥 You hit it and fell off', 2.5);
         return {x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: 0, roll: 0, drop: 0, speed: 0, tumbling: true};
       }
       if (roll) roll.set(b.air ? 0 : Math.abs(b.v), (SURF[b.surface] || SURF.asphalt).rough, inp.brake && Math.abs(b.v) > .2 ? inp.brake : 0);
-      const lean = b.lean * .55 + b.wobLean;
-      poseBoard(mine, b.x, b.y, b.z, b.yaw, b.air ? Math.min(.35, b.vy * .12) : b.pitch, lean);spin(mine, b.v, dt);
+      const lean = b.lean * .55 + b.wobLean, tv = ctx.tricks ? ctx.tricks.visual(b) : null;b.tv = tv;
+      poseBoard(mine, b.x, b.y, b.z, b.yaw + (tv ? tv.spin + (tv.slide ? Math.PI / 2 : 0) : 0), (b.air ? Math.min(.35, b.vy * .12) : b.pitch) + (tv ? tv.pitch : 0), lean + (tv ? tv.roll : 0));spin(mine, b.v, dt);
       mine.userData.feet.visible = !look.third;
       // The back foot pushes: off the tail, down beside the board (toe side) and back, then onto the tail again.
       const bk = mine.userData.back, k = b.kick;
@@ -282,19 +285,22 @@
     }
     const hud = () => b ? `🛹 ${Math.round(Math.abs(b.v) * 3.6)} km/h${b.wob > .2 ? ' · wobble!' : ''}` : '';
     // For the lobby: [lean, kick 0..1, 1 = tumbling]; the position goes in st.p (the deck top) and st.y.
-    const netState = () => b ? [Math.round((b.lean * .55 + b.wobLean) * 100) / 100, Math.round((b.kick || 0) * 100) / 100, tumble ? 1 : 0] : null;
+    // (issue #249: and the trick's [spin, flip roll, manual pitch], so others see your tricks; older clients read the first three)
+    const r2 = v => Math.round(v * 100) / 100;
+    const netState = () => b ? [r2(b.lean * .55 + b.wobLean), r2(b.kick || 0), tumble ? 1 : 0, ...(b.tv && (b.tv.spin || b.tv.roll || b.tv.pitch || b.tv.slide) ? [r2(b.tv.spin + (b.tv.slide ? Math.PI / 2 : 0)), r2(b.tv.roll), r2(b.tv.pitch)] : [])] : null;
     // Other players on their boards (game-multiplayer.js calls this after posing the avatar): the board under their feet,
     // the avatar sideways on it, the push leg; key = their id.
     const remote = new Map();
     function poseRider(av, st, g, dt, key) {
+      // (the remote's position is set by the lobby code; a spin turns the rider with the board, issue #249)
       let m = remote.get(key);
       if (st.st !== 'board' || !Array.isArray(st.pn)) {if (m) m.visible = false;return false;}
       if (!m) {m = boardMesh(false);scene.add(m);remote.set(key, m);}
-      const lean = +st.pn[0] || 0, kick = +st.pn[1] || 0, yaw = g.rotation.y;m.visible = true;
-      poseBoard(m, g.position.x, g.position.y - BOARD.deck, g.position.z, yaw, 0, lean);
+      const lean = +st.pn[0] || 0, kick = +st.pn[1] || 0, yaw = g.rotation.y, sp = +st.pn[3] || 0, rl = +st.pn[4] || 0, pt = +st.pn[5] || 0;m.visible = true;
+      poseBoard(m, g.position.x, g.position.y - BOARD.deck, g.position.z, yaw + sp, pt, lean + rl);
       const last = m.userData.last;if (last) spin(m, Math.hypot(g.position.x - last.x, g.position.z - last.z), 1);m.userData.last = {x: g.position.x, z: g.position.z};
       if (st.pn[2]) {av.pose({stance: 'crouch', speed: 0, dt});return true;}
-      g.rotation.set(0, yaw, -lean, 'YXZ');av.pose({stance: 'board', speed: 0, dt, kick});
+      g.rotation.set(0, yaw + sp, -lean, 'YXZ');av.pose({stance: 'board', speed: 0, dt, kick});
       return true;
     }
     function drop(key) {const m = remote.get(key);if (m) {scene.remove(m);remote.delete(key);}}
@@ -302,9 +308,9 @@
     function poseOwn(g) {
       if (!b) return null;
       if (tumble) {const k = Math.min(1, tumble.t / tumble.T);g.position.set(tumble.from.x + (tumble.to.x - tumble.from.x) * k, tumble.from.y + (tumble.to.y - tumble.from.y) * k, tumble.from.z + (tumble.to.z - tumble.from.z) * k);g.rotation.set(0, b.yaw, 0);return {stance: 'crouch', kick: 0};}
-      g.position.set(b.x, b.y + BOARD.deck, b.z);g.rotation.set(0, b.yaw, -(b.lean * .55 + b.wobLean), 'YXZ');return {stance: 'board', kick: b.kick || 0};
+      const tv = b.tv;g.position.set(b.x, b.y + BOARD.deck, b.z);g.rotation.set(0, b.yaw + (tv ? tv.spin + (tv.slide ? Math.PI / 2 : 0) : 0), -(b.lean * .55 + b.wobLean), 'YXZ');return {stance: 'board', kick: b.kick || 0};
     }
-    return {item, KEY, get state() {return state();}, get riding() {return !!b;}, get board() {return b;}, inBag: () => {const s = state();return s.owned && !s.placed && !b;},
+    return {item, KEY, get state() {return state();}, get riding() {return !!b;}, get board() {return b;}, tumble: () => tumble, inBag: () => {const s = state();return s.owned && !s.placed && !b;},
       use, prompt, tick, ride, hud, netState, poseRider, poseOwn, drop, end, found, mine, env};
   }
   return {step, newBoard, stairsAhead, load, save, KEY, BOARD, P, SURF, create};
