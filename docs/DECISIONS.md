@@ -9,6 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- The sound no longer falls behind over time (issue #244, round 2, branch `fix/sound-load`): finished sounds are taken off the output at once; on the real sound output 0 underruns in 5 minutes instead of 233 s of 432 s.
 - Winter sports in the north (issue #251, PR #282, branch `feat/winter-north`): Tryvann winter park (ski hire and a day card, chairlifts you ride sitting in a chair, drag lifts, 18 slopes with their real names and colours), the Korketrekkeren toboggan run from Frognerseteren with a clock, best times and line 1 back up, cross-country rounds on the lit tracks with a stride and double-poling rhythm, and a biathlon sprint at Holmenkollen with prone and standing shooting and penalty loops. Tryvann and Korketrekkeren are open in winter only; the ski rounds and the biathlon all year (roller skis in summer).
 - Lobby games (issue #257, PR #279, branch `feat/lobby-games`): tag and capture the flag in Torshovdalen or Grünerløkka, a scavenger hunt to six real places (the same for everyone in the lobby), and the Golden Cat heist with a safe-cracker, a lookout and a driver; each also alone against the clock. Purple LOBBY GAMES signs (🏁) and a red ring at Lilleborgbanen (🐈); on the job boards too.
 - A dog, tattoos and nails, gyms (issue #260, ideas 43, 44 and 45, PR #281, branch `feat/pets-tattoos-gym`): buy a dog at a real pet shop (Labrador, Border collie, Dachshund or Norwegian elkhound, its colour and name); it follows you on the lead, runs free on grass and in 6 real dog parks, sits, fetches a ball or stick (L1) and waits at home while you drive; others see it. Three tattoo studios and three nail studios with the barber's chair and mirror (12 designs, 7 inks, 14 nail colours; saved with your look, others see them). Three gyms with a day pass and skill games on treadmills, rowing machines and squat racks: strength and stamina grow slowly and help a little (a little more running, less pump when climbing, boxes slow you less), never slower.
@@ -135,6 +136,43 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · The sound no longer falls behind over time: finished sounds are taken off the output (issue #244, round 2)
+- **What:**
+  - Every footstep, bird, effect, shot and music note is taken off the sound output as soon as it has ended. Before, it stayed connected until the browser's garbage collector freed it, and until then the browser kept working on it, every 128 samples.
+  - `game-audio.js`: a voice is disconnected when its last sound ends (`release`). `game-music.js`: every note says when it ends and the music's timer takes ended notes off (`sweep`). Shots in paintball (`game-arsenal.js`) and in the case game (`case-game.js`): the same, one line each.
+  - It sounds the same: only sounds that have already ended are taken off.
+- **Why:** the owner's rule: the sound must be continuous and can not cut out. The first round (PR #268) fixed the holes in the music and the cuts at a device change. But a check on the real sound output (not the muted test browser) showed that the sound engine ran out of time over a few minutes:
+  - It was at full load (1.0 = no time left) after a few minutes of walking and driving, and the sound card got its sound too late (underruns = crackle and drop-outs): 233 s of 432 s in a 5-minute run.
+  - The music was not the cause (the same with the music off). The load rose with time on every build, also before PR #268.
+  - Proof: thousands of finished sound nodes were waiting for the garbage collector; a forced clean-up in the middle of a run dropped the load from 0.8 to 0.2-0.4.
+- **Numbers on the real sound output** (headless Chrome with the real graphics card and the real sound output, silent inside the page, on the owner's PC while other builds ran; load = the sound engine's share of its time, from DevTools `WebAudio.getRealtimeData`; underruns from `audioContext.playbackStats`):
+
+  | Run | Build | Load (average / highest) | Underruns | Sound clock behind at the end | Music holes / late notes |
+  |---|---|---|---|---|---|
+  | Same spot, music off and on, car at full throttle (2.5 min) | main 70d974a without the fix | 0.4 -> 1.0 / 1.0 | 2,200 (30.5 s of 147 s) | - | 0 / 0 |
+  | | with the fix | 0.3-0.4 / 0.7 | 0 | - | 0 / 0 |
+  | Long: walk, car stuck at full throttle 2 min, pause, walk (5 min) | main b57fc91 without the fix | up to 1.0 / 1.0 | 14,233 (233 s of 432 s) | 121 s | 0 / 0 |
+  | | with the fix | 0.3-0.5 / 0.8 | 0 (0 s of 309 s) | 0.01 s | 0 / 0 |
+  | City: walk, pause, car, a walk-in place | main b57fc91 without the fix | rises to 1.0 / 1.0 | 1,987 (29.9 s) | 12.9 s | 0 / 0 |
+  | | with the fix | 0.3-0.6 / 0.8 | 1 (0.01 s, at the start) | 0.04 s | 0 / 0 |
+  | Far west, out to x -5600 | main b57fc91 without the fix | rises to 1.0 / 1.0 | 2,196 (33.2 s of 125 s) | 13.8 s | 0 / 0 |
+  | | with the fix | 0.3-0.4 / 0.6 | 1 (0.01 s, at the start) | 0.02 s | 0 / 0 |
+- **The earlier check (round 1, PR #268) in the muted test browser** (main b57fc91 against the first round on the old main, same time; "behind" there is from a fake output and says little):
+
+  | Run | Before #268 | #268 on the old main | Final main |
+  |---|---|---|---|
+  | City + car + place + pause | 1 hole (2.7 s), 4 late notes | 0 holes, 0 late | 0 holes, 0 late |
+  | Far west (to x -5600) | 1 hole (3.7 s) | 0 holes | 0 holes (stand-stills up to 7.3 s) |
+  | Device change | 4 cuts | 0 | 0 |
+  | Long (5 min) | - | 0 holes | 0 holes |
+
+  The output was never silent in any run. No WebGL errors.
+- **Checked:** the new tests in `tests/sound.test.cjs` (a one-shot sound is taken off when it ends; music notes do not pile up: the music test fails without the fix); the whole test suite; the load check; the real-output runs above.
+- **Not checked:** a real ear on real speakers; Bluetooth headphones; a real PS4 controller plugged in and out; sessions longer than 5 minutes; the hostage mission's and the catacomb's own drip and shot sounds (paintball and case-game shots are fixed; the catacomb and underground drips are only made down there).
+- **Still open (not sound):** the page's stand-stills, the longest about 6-7 s about 2 s after arriving at (-2200, 450) in the far west, and 1-3 s at the start; the music is planned 8 s ahead, so they make no hole.
+- **Where:** `game-audio.js`, `game-music.js`, `game-arsenal.js`, `case-game.js`, `tests/sound.test.cjs`, `docs/HANDOFF.md` (how to measure the sound).
+- **Status:** branch `fix/sound-load`, pull request not merged.
 
 ### 2026-12-04 · Winter sports in the north: Tryvann, Korketrekkeren, ski rounds and biathlon (issue #251, ideas 6, 15, 26 and 28)
 - **What was there already:** the north map (issue #245): Tryvannstårnet, the lifts at Tryvann (pylons, cables, chairs that stand still), the open slopes, lit ski tracks with lamps, the Korketrekkeren line, line 1 to Frognerseteren, Holmenkollen's stadium; skiing at Grefsenkleiva (the physics and the skier figure).
