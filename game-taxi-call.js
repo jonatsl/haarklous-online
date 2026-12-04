@@ -23,6 +23,7 @@
   'use strict';
   const PAINT = 0x24272b;// Oslo's taxis: mostly black or dark grey
   const SEAT = {x: .42, y: .66, z: 1.04};// the back seat behind the front passenger (game-fleet.js's 'p3'), in the car's frame without its cab offset
+  const EYE = {x: .02, y: 1.29, z: .98};// your eye there, leaning in to see out between the front seats
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   function create(ctx) {
     const TC = window.TaxiCall, T = ctx.T;
@@ -76,9 +77,10 @@
       for (const [wx, wz, front] of [[-x, zf, true], [x, zf, true], [-x, zr, false], [x, zr, false]]) {const holder = new T.Group(), wheel = new T.Mesh(m.wheel, ctx.fleet.material);holder.position.set(wx, SH.r, wz);wheel.castShadow = true;holder.add(wheel);g.add(holder);wheels.push({holder, wheel, front});}
       // the lit roof sign on a dark foot (the foot goes 1 cm into the roof and 1 cm into the sign: no face lies on another)
       const tex = signTex(), lit = new T.MeshBasicMaterial({map: tex, toneMapped: false}), dark = new T.MeshStandardMaterial({color: 0x1d1f22, roughness: .5});
-      const zs = (SH.zA2 + SH.zC2) / 2;
-      const sign = new T.Mesh(new T.BoxGeometry(.56, .15, .2), [dark, dark, dark, dark, lit, lit]);sign.position.set(0, TY.H + .095, zs);sign.castShadow = true;g.add(sign);
-      const foot = new T.Mesh(new T.BoxGeometry(.4, .04, .14), dark);foot.position.set(0, TY.H + .01, zs);g.add(foot);
+      if (!m.shell.boundingBox) m.shell.computeBoundingBox();
+      const roof = m.shell.boundingBox.max.y, zs = (SH.zA2 + SH.zC2) / 2;// (the roof's top: the body's height and its bevel)
+      const sign = new T.Mesh(new T.BoxGeometry(.56, .15, .2), lit);sign.position.set(0, roof + .02 + .075, zs);sign.castShadow = true;g.add(sign);// (one material: one draw call)
+      const foot = new T.Mesh(new T.BoxGeometry(.4, .04, .14), dark);foot.position.set(0, roof + .01, zs);g.add(foot);
       ctx.scene.add(g);
       return {g, wheels, tex, mats: [lit, dark], geos: [sign.geometry, foot.geometry], x: 0, s: 0, yaw: 0, y: NaN, v: 0, pitch: 0, spin: 0, steer: 0, cabin: null, driver: null};
     }
@@ -116,7 +118,7 @@
       }
     }
     // the back seat (hips) or the eye there, in the world
-    function seatWorld(c, eye) {c.g.updateMatrixWorld(true);return c.g.localToWorld(new T.Vector3(SEAT.x, (eye ? SEAT.y + .62 : SEAT.y) + CAB.dy, SEAT.z + CAB.dz - (eye ? .06 : 0)));}
+    function seatWorld(c, eye) {const p = eye ? EYE : SEAT;c.g.updateMatrixWorld(true);return c.g.localToWorld(new T.Vector3(p.x, p.y + CAB.dy, p.z + CAB.dz));}
 
     // ---------------- The call ----------------
     let C = null, P = null, drive = null, wpMine = false, msgT = 0;
@@ -186,7 +188,7 @@
     function hud(html) {
       if (!hudEl && typeof document !== 'undefined' && ctx.root) {
         const css = document.createElement('style');
-        css.textContent = '#taxiCallHud{position:absolute;left:50%;top:64px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:rgba(18,22,28,.84);color:#fff;font:13px system-ui,Segoe UI,Arial,sans-serif;pointer-events:none;display:grid;gap:2px;justify-items:center;text-align:center;z-index:3;max-width:420px}#taxiCallHud[hidden]{display:none}#taxiCallHud b{font-size:15px}#taxiCallHud .fare{font-size:22px;font-weight:700;color:#ffd21f}#taxiCallHud small{opacity:.85}#taxiFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;z-index:4}#taxiFade.on{opacity:1}';
+        css.textContent = '#taxiCallHud{position:absolute;left:50%;top:178px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:rgba(18,22,28,.84);color:#fff;font:13px system-ui,Segoe UI,Arial,sans-serif;pointer-events:none;display:grid;gap:2px;justify-items:center;text-align:center;z-index:3;max-width:420px}#taxiCallHud[hidden]{display:none}#taxiCallHud b{font-size:15px}#taxiCallHud .fare{font-size:22px;font-weight:700;color:#ffd21f}#taxiCallHud small{opacity:.85}#taxiFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;z-index:4}#taxiFade.on{opacity:1}';
         document.head.append(css);
         hudEl = document.createElement('div');hudEl.id = 'taxiCallHud';hudEl.hidden = true;ctx.root.append(hudEl);
         fadeEl = document.createElement('div');fadeEl.id = 'taxiFade';ctx.root.append(fadeEl);
@@ -206,7 +208,8 @@
       if (ph === 'coming' || ph === 'cancelled' || ph === 'leaving') {
         drive.step(dt, gapNow(dt, obstacles(ph === 'leaving')));placeCar(car, drive.pose(), drive.v, dt);
         // you stand in the street where it stops: it stops just before you
-        if (ph === 'coming' && !drive.done && drive.v < .3 && drive.R.L - drive.d < 30 && carDist() < 14) drive.done = true;
+        // (and one held up just short of it, by you or a car, stops there)
+        if (ph === 'coming' && !drive.done && drive.v < .3 && drive.R.L - drive.d < 30 && (carDist() < 14 || stuck > 2)) drive.done = true;
         if (drive.done) {
           if (ph === 'coming') {C.go('arrive');if (ctx.audio) ctx.audio.sfx('horn', {gain: .5});say(`🚕 Your taxi is here – the dark car with the lit TAXI sign${carDist() > 25 ? ' (follow the waypoint)' : ''}. □ at the car to get in.`, 6);}
           else if (ph === 'cancelled') leave();
