@@ -40,10 +40,11 @@
   // haarklous-lobbygames-v1 (issue #257): tag, capture the flag, scavenger hunt and heist records (best times alone, best heist stars).
   // haarklous-fitness-v1, haarklous-pets-v1 (issue #260): your strength and stamina from the gyms (fitness.js); your dog (pets.js).
   // haarklous-winter-v1 (issue #251): winter sports in the north (best times for Korketrekkeren, the ski rounds, the biathlon; runs; day cards).
+  // haarklous-furnish-v1, haarklous-garage-v1 (issue #259): your furniture (placed and in boxes) and your garage boxes with the vehicles in them.
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
     'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1',
-    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', ...SETTINGS];
+    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-furnish-v1', 'haarklous-garage-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -78,6 +79,8 @@
       if (k === 'haarklous-races-v1') {if (Object.keys(plain(obj(t).best)).length) return true;continue;}// street races (issue #249)
       if (k === 'haarklous-skate-v1') {if (Object.keys(plain(obj(t).best)).length || num(obj(t).combos) > 0) return true;continue;}
       if (k === 'haarklous-tuning-v1') {if (num(obj(t).car) >= 0 && Array.isArray(obj(t).tune) && obj(t).tune.some(n => num(n) > 0)) return true;continue;}
+      if (k === 'haarklous-furnish-v1') {const f = obj(t);if (num(f.spent) > 0 || (f.boxes || []).length || String(f.items || '').length) return true;continue;}// furniture (issue #259)
+      if (k === 'haarklous-garage-v1') {if ((obj(t).own || []).length) return true;continue;}// the garage (issue #259)
       if (k === 'haarklous-oddjobs-v1') {if (Object.keys(plain(obj(t).done)).length) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-fitness-v1') {if (num(obj(t).sessions) > 0) return true;continue;}// issue #260
@@ -162,6 +165,9 @@
     'haarklous-races-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).StreetRaces;return M ? M.merge(a, b) : b || a;},
     'haarklous-skate-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).SkateTricks;return M ? M.merge(a, b) : b || a;},
     'haarklous-tuning-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).CarTuning;return M ? M.merge(a, b) : b || a;},
+    // Furniture and the garage (issue #259): furnish.js and garage.js join their own two copies.
+    'haarklous-furnish-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Furnish;return M ? M.merge(a, b) : b || a;},
+    'haarklous-garage-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Garage;return M ? M.merge(a, b) : b || a;},
     // Odd jobs (oddjobs.js merge): the better best of each job, the larger counts.
     'haarklous-oddjobs-v1': (a, b) => {
       const OJ = (typeof window === 'undefined' ? globalThis : window).OddJobs, x = obj(a), y = obj(b);
