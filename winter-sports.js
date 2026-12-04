@@ -114,7 +114,7 @@
   // ---------------- Biathlon ----------------
   // The targets (IBU): a black disc of 115 mm; prone hits inside 45 mm, standing inside 115 mm; 50 m from the firing line.
   const DISC = {gap: .2, r: .0575, prone: .0225, standing: .0575, dist: 50, lanes: 30, laneW: 2.6};
-  const RACE = {laps: 3, stages: ['prone', 'standing'], penalty: 150};
+  const RACE = {laps: 3, stages: ['prone', 'standing'], penalty: 150, oval: 75};// a miss: 150 m = two rounds of the 75 m oval
   // A target plate's discs: x of disc i (metres from the plate's middle), y = 0 (the discs' centre line).
   const discX = i => (i - 2) * DISC.gap;
   function hitDisc(px, py, posture) {
@@ -134,7 +134,8 @@
   }
   // The range: on the stadium's floor (a four-sided ring). You shoot along the floor's axis that points most toward the jump (into
   // the hill) and is long enough for the 50 m; the firing line 4 m in from the floor's edge, the targets 50 m on, as many lanes
-  // (up to 30) as fit across the floor; the penalty loop (an oval of 150 m) just behind the firing line.
+  // (up to 30) as fit across the floor; the penalty oval (75 m: two rounds a miss) on the floor beyond the targets (the floor is
+  // open; round it are trees).
   // -> {c, u (along the firing line), n (the way you shoot), fire (the firing line, metres along n from c), lanes, pen, penC, len, width}
   function range(ring, jump, loopStart) {
     const P = [];for (let i = 0; i + 1 < ring.length; i += 2) P.push([ring[i], ring[i + 1]]);
@@ -151,16 +152,16 @@
       const t = mid + (k - (count - 1) / 2) * DISC.laneW;
       lanes.push({n: k + 1, mat: [cx + n[0] * fire + u[0] * t, cs + n[1] * fire + u[1] * t], target: [cx + n[0] * (fire + DISC.dist) + u[0] * t, cs + n[1] * (fire + DISC.dist) + u[1] * t]});
     }
-    // the penalty loop: straights of 40 m along the firing line, ends of radius r (2 × 40 + 2πr = 150), behind the firing line
-    const r = (RACE.penalty - 80) / (2 * Math.PI), back = w0 - r - 6;void loopStart;
-    const pc = [cx + u[0] * mid + n[0] * back, cs + u[1] * mid + n[1] * back];
+    // the penalty oval: straights of 15 m along the firing line, ends of radius r (2 × 15 + 2πr = 75), beyond the targets' berm
+    const SL = 15, r = (RACE.oval - 2 * SL) / (2 * Math.PI), on = Math.min(fire + DISC.dist + 9 + r, w1 - r - 2);void loopStart;
+    const pc = [cx + u[0] * mid + n[0] * on, cs + u[1] * mid + n[1] * on];
     const pen = [];
     for (let k = 0; k <= 60; k++) {
-      const d = k / 60 * RACE.penalty;let a, b;
-      if (d < 40) {a = -20 + d;b = -r;}
-      else if (d < 40 + Math.PI * r) {const th = (d - 40) / r;a = 20 + r * Math.sin(th);b = -r * Math.cos(th);}
-      else if (d < 80 + Math.PI * r) {a = 20 - (d - 40 - Math.PI * r);b = r;}
-      else {const th = (d - 80 - Math.PI * r) / r;a = -20 - r * Math.sin(th);b = r * Math.cos(th);}
+      const d = k / 60 * RACE.oval, h = SL / 2;let a, b;
+      if (d < SL) {a = -h + d;b = -r;}
+      else if (d < SL + Math.PI * r) {const th = (d - SL) / r;a = h + r * Math.sin(th);b = -r * Math.cos(th);}
+      else if (d < 2 * SL + Math.PI * r) {a = h - (d - SL - Math.PI * r);b = r;}
+      else {const th = (d - 2 * SL - Math.PI * r) / r;a = -h - r * Math.sin(th);b = r * Math.cos(th);}
       pen.push(pc[0] + u[0] * a + n[0] * b, pc[1] + u[1] * a + n[1] * b);
     }
     return {c: [cx, cs], u, n, fire, lanes, pen, penC: pc, len: l1 - l0, width: w1 - w0};

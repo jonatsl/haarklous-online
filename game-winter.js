@@ -14,7 +14,7 @@
  *   L1 / R1) for the diagonal stride, ✕ for double poling, in rhythm; L3 tuck downhill, left stick ↓ snow-plough; the skis keep to
  *   the track by themselves when the stick is let go. A round has a clock and a best time.
  * - Biathlon at Holmenkollen's stadium: a sprint of 3 laps of the 750 m loop, prone after lap 1, standing after lap 2, a 150 m
- *   penalty loop for each miss. At the range: stop on a mat, □: the sight; right stick / mouse aim, L2 hold your breath (steadier
+ *   penalty loop for each miss (two rounds of the 75 m oval beyond the targets). At the range: stop on a mat, □: the sight; right stick / mouse aim, L2 hold your breath (steadier
  *   for a few seconds), R2 fire. Your pulse from the skiing makes the rifle sway. Shooting practice on any mat.
  * Everything is built only near you and freed when you go away (snow surfaces, ribbons, the range, the signs).
  * Online: st.ski = SkiKit.netState (kind 2 alpine, 3 cross-country, 4 toboggan, 5 biathlon), st.p, st.y, st.kkb (your best
@@ -79,8 +79,16 @@
     const distBox = (b, x, s) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.s0 - s, 0, s - b.s1));
     const tryLifts = lifts.filter(l => l.P.some(([x, s]) => x < -5800 && x > -8300 && s < -5550 && s > -6900));
     const tryBox = bbox([...pistes.flatMap(p => pairs(p.p)), ...tryLifts.flatMap(l => l.P)], 30);
+    let skiSpot = null;
     const SPOT = {
-      ski: (() => {const l = tryLifts.find(q => q.name === 'Tryvann Ekspress');if (!l) return {x: -6030, s: -5900};const e = [l.P[0], l.P[l.P.length - 1]].sort((a, b) => b[1] - a[1])[0];return {x: e[0] + 10, s: e[1] + 8};})(),
+      // the ski hire: beside the bottom of Tryvann Ekspress (the lower end by the ground; worked out when first asked for, as the
+      // north's heights are decoded on demand)
+      get ski() {
+        if (skiSpot) return skiSpot;const l = tryLifts.find(q => q.name === 'Tryvann Ekspress');if (!l) return (skiSpot = {x: -6118, s: -6732});
+        const a = l.P[0], b = l.P[l.P.length - 1], ha = ground(a[0], a[1]), hb = ground(b[0], b[1]), lo = ha === hb ? (a[1] < b[1] ? a : b) : ha < hb ? a : b, hi = lo === a ? b : a;
+        const d = Math.hypot(hi[0] - lo[0], hi[1] - lo[1]) || 1, ux = (hi[0] - lo[0]) / d, us = (hi[1] - lo[1]) / d;
+        return (skiSpot = {x: lo[0] - ux * 9 - us * 7, s: lo[1] - us * 9 + ux * 7, face: {x: lo[0], s: lo[1]}});
+      },
       sled: {x: D.sled[0], s: D.sled[1]}, sledEnd: {x: D.sled[D.sled.length - 2], s: D.sled[D.sled.length - 1]},
       frogner: {x: D.spots.frognerseteren[0], s: D.spots.frognerseteren[1]}, midtstuen: {x: D.spots.midtstuen[0], s: D.spots.midtstuen[1]}
     };
@@ -132,7 +140,7 @@
     // beside a line (d m to its left, a m along it), facing it
     const beside = (ln, a, d) => {const p = ln.at(a);return {at: {x: p.x + p.us * d, s: p.s - p.ux * d}, face: {x: p.x, s: p.s}};};
     const SIGNS = [
-      {at: SPOT.ski, title: 'TRYVANN VINTERPARK', lines: ['Skiutleie · heiskort', `Ski hire and day card ${CARD} kr`], col: '#0d47a1'},
+      {get at() {return SPOT.ski;}, get face() {return SPOT.ski.face;}, title: 'TRYVANN VINTERPARK', lines: ['Skiutleie · heiskort', `Ski hire and day card ${CARD} kr`], col: '#0d47a1'},
       {...beside(sledLine, 3, 5), title: 'KORKETREKKEREN', lines: ['Akeutleie · toboggan hire', `${SLED_HIRE} kr · 2 km to Midtstuen`], col: '#6a1b9a'},
       ...rounds.filter(r => !r.bia).map(r => ({...beside(r.ln, 3, 4.5), title: r.name.toUpperCase(), lines: ['Lysløype · lit ski track', `${r.km.toFixed(1)} km round · clock`], col: '#1b5e20'})),
       {at: {x: BIA.x - R.n[0] * 3, s: BIA.s - R.n[1] * 3}, face: BIA, title: 'SKISKYTING', lines: ['Biathlon · Holmenkollen', 'Sprint 3 × 750 m · range']}
@@ -316,10 +324,12 @@
     function endLift() {const Rd = ride;if (Rd.chair) disposeObj(Rd.chair);if (Rd.rod) {disposeObj(Rd.rod);disposeObj(Rd.bar);}Rd.chair = Rd.rod = Rd.bar = null;}
     function liftEnd() {
       const Rd = ride, l = Rd.l, top = liftAt(l, l.L);endLift();
-      const x = top.x + top.ux * 7, s = top.s + top.us * 7;orientPistes();
+      let x = top.x + top.ux * 7, s = top.s + top.us * 7;orientPistes();
       let best = null;for (const p of pistes) {const q = p.ln.at(0), d = Math.hypot(q.x - x, q.s - s);if (d < 120 && (!best || d < best.d)) best = {d, p};}
       const below = pistes.filter(p => Math.hypot(p.ln.at(0).x - x, p.ln.at(0).s - s) < 120).map(p => p.name).filter((n, i, a) => a.indexOf(n) === i);
-      const aim = best ? best.p.ln.at(25) : {x: x + top.ux * 10, s: s + top.us * 10}, yaw = Math.atan2(aim.x - x, -(aim.s - s));
+      // set down at the start of the nearest slope (the ground round a top station can be built over), facing down it
+      if (best) {const q = best.p.ln.at(Math.min(6, best.p.ln.L / 2));x = q.x;s = q.s;}
+      const aim = best ? best.p.ln.at(Math.min(30, best.p.ln.L)) : {x: x + top.ux * 10, s: s + top.us * 10}, yaw = Math.atan2(aim.x - x, -(aim.s - s));
       const S = Rd.S;Object.assign(S, SS.skier({x, s, yaw}));S.y = envAlpine.h(x, s);
       ride = Rd.prev && Rd.prev.kind === 'alpine' ? Rd.prev : beginAlpine(x, s, yaw);ride.S = S;ride.fromTop = 1;camInit = false;
       say(ride, `The top of ${l.name}${below.length ? ` · below you: ${below.map(n => {const p = pistes.find(q => q.name === n);return `${n} (${WS.GRADES[p.grade].name})`;}).join(', ')}` : ''}`, 5);audio.sfx('click');
@@ -348,7 +358,7 @@
       const r = rounds[D.bia.loop];startRound(r);ride.bia = true;
       ride.race = {stage: 0, phase: 'ski', misses: 0, penLeft: 0, pen: null, shots: [], hits: 0};
       for (let li = 0; li < R.lanes.length; li++) for (let k = 0; k < 5; k++) setDisc(li, k, false);
-      say(ride, `Biathlon sprint: 3 laps of ${Math.round(r.ln.L)} m · prone after lap 1, standing after lap 2 · a 150 m penalty loop for each miss`, 6);
+      say(ride, `Biathlon sprint: 3 laps of ${Math.round(r.ln.L)} m · prone after lap 1, standing after lap 2 · each miss: 150 m of penalty loop (2 rounds of the oval)`, 6);
     }
     function nearestLane(x, s) {let best = null;R.lanes.forEach((L, i) => {const d = Math.hypot(L.mat[0] - x, L.mat[1] - s);if (!best || d < best.d) best = {d, i, L};});return best;}
     function beginShoot(lane, posture, practice) {
@@ -388,7 +398,7 @@
       const Rd = ride, sh = endShoot(), hits = sh.hits.reduce((a, b) => a + b, 0), miss = 5 - hits;
       if (Rd.race) {
         const rc = Rd.race;rc.misses += miss;rc.hits += hits;rc.shots.push(hits);rc.stage++;
-        if (miss) {rc.phase = 'penalty';rc.penLeft = miss;rc.pen = WS.lap(penLine.L, true, 12);say(Rd, `${hits} of 5: ${miss} penalty loop${miss > 1 ? 's' : ''} (the oval beside the range)`, 4);if (o.waypoint) o.waypoint(R.penC[0], R.penC[1]);}
+        if (miss) {rc.phase = 'penalty';rc.penLeft = miss * Math.round(WS.RACE.penalty / WS.RACE.oval);rc.pen = WS.lap(penLine.L, true, 12);say(Rd, `${hits} of 5: ${rc.penLeft} rounds of the penalty oval (beyond the targets: ski round the range)`, 4);if (o.waypoint) o.waypoint(R.penC[0], R.penC[1]);}
         else {rc.phase = 'ski';Rd.round.lap.reset(rc.stage);say(Rd, 'Clean! 5 of 5 · off you go', 3);audio.sfx('crowd', {gain: .5});}
       } else say(Rd, `${hits} of 5 ${sh.posture}${hits === 5 ? ' · clean!' : ''} · △ changes prone / standing · □ shoot again`, 4);
       Rd.lastShoot = {lane: sh.lane, posture: sh.posture};
@@ -521,7 +531,7 @@
             else roundFinish();
           }
         } else if (rc.phase === 'penalty') {
-          const pr = penLine.project(S.x, S.s);if (rc.pen.tick(pr.a, pr.o) === 'lap') {rc.penLeft--;audio.sfx('beep');if (rc.penLeft <= 0) {rc.phase = 'ski';rd.lap.reset(rc.stage);if (o.waypoint) o.waypoint(null);say(Rd, 'Penalty done · on with the next lap', 2.5);} else say(Rd, `${rc.penLeft} penalty loop${rc.penLeft > 1 ? 's' : ''} left`, 2);}
+          const pr = penLine.project(S.x, S.s);if (rc.pen.tick(pr.a, pr.o) === 'lap') {rc.penLeft--;audio.sfx('beep');if (rc.penLeft <= 0) {rc.phase = 'ski';rd.lap.reset(rc.stage);if (o.waypoint) o.waypoint(null);say(Rd, 'Penalty done · on with the next lap', 2.5);} else say(Rd, `${rc.penLeft} penalty round${rc.penLeft > 1 ? 's' : ''} left`, 2);}
         }
       }
       Rd.offT = Math.max(0, (Rd.offT || 0) - dt);
@@ -550,7 +560,7 @@
       if (rd && rd.state === 'running') {
         const L = rd.r.ln.L, done = rc ? rd.lap.prog - (rd.lap.laps) * L : rd.lap.prog;
         line = `<span style="font-size:24px;font-variant-numeric:tabular-nums">${ft(rd.t)}</span> · ${line}`;
-        if (rc) line += rc.phase === 'ski' ? ` · lap ${Math.min(3, rd.lap.laps + 1)} of 3 · ${Math.max(0, Math.round(L - done))} m` : rc.phase === 'range' ? ' · <b>to the range</b>' : ` · penalty loops left: ${rc.penLeft}`;
+        if (rc) line += rc.phase === 'ski' ? ` · lap ${Math.min(3, rd.lap.laps + 1)} of 3 · ${Math.max(0, Math.round(L - done))} m` : rc.phase === 'range' ? ' · <b>to the range</b>' : ` · penalty rounds left: ${rc.penLeft}`;
         else line += ` · ${Math.max(0, Math.round(L - done))} m to go`;
         if (rc) line += ` · misses ${rc.misses}`;
       } else if (rd && rd.state === 'ready') line = `${esc(rd.r.name)} · ${rd.r.km.toFixed(1)} km${save.best[Rd.race ? 'bia' : 'xc' + rd.r.i] ? ` · your best ${ft(save.best[Rd.race ? 'bia' : 'xc' + rd.r.i].t)}` : ''} · ${line}`;
@@ -719,7 +729,7 @@
     }
     near.updateMatrixWorld(true);
     const stats = () => ({tryvann: tryv ? {tris: tryv.tris} : null, ribbons: ribbons.filter(r => r.obj).map(r => r.key), range: !!range, signs: SIGNS.filter(g => g.obj).length, open: open.snow, pistes: pistes.length, lifts: tryLifts.length, rounds: rounds.map(r => ({name: r.name, L: Math.round(r.ln.L)})), sledL: Math.round(sledLine.L), children: near.children.length});
-    return {update, prompt, ride: rideTick, poseOwn, netState, poi, end: () => finish(null), get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, get save() {return save;}, stats, range: R, spots: {...SPOT, bia: BIA}, rounds, pistes, lifts: tryLifts,
+    return {update, prompt, ride: rideTick, poseOwn, netState, poi, end: () => finish(null), get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, get save() {return save;}, stats, range: R, get spots() {return {...SPOT, bia: BIA};}, rounds, pistes, lifts: tryLifts,
       poseRemote: (av, st, g, dt, key) => kit.poseRemote(av, st, g, dt, key), drop: key => kit.drop(key),
       test: {get ride() {return ride;}, startSled: () => {startSled();o.onStart && o.onStart();}, startRound: i => {startRound(rounds[i]);o.onStart && o.onStart();}, startRace: () => {startRace();o.onStart && o.onStart();},
         beginAlpine: (x, s, yaw) => {beginAlpine(x, s, yaw);o.onStart && o.onStart();}, startLift: name => {const l = tryLifts.find(q => q.name === name) || tryLifts[0];const b = liftBottom(l);beginAlpine(b.x, b.s, 0);startLift(l);o.onStart && o.onStart();},

@@ -70,7 +70,8 @@ test('the range: lanes across the floor, targets 50 m toward the jump and on the
   for (const L of R.lanes) assert.ok(Math.abs(Math.hypot(L.target[0] - L.mat[0], L.target[1] - L.mat[1]) - 50) < 1e-6);
   const L0 = R.lanes[15], toJump = (jump[0] - L0.mat[0]) * R.n[0] + (jump[1] - L0.mat[1]) * R.n[1];assert.ok(toJump > 0, 'you shoot toward the jump');
   let pen = 0;for (let i = 2; i < R.pen.length; i += 2) pen += Math.hypot(R.pen[i] - R.pen[i - 2], R.pen[i + 1] - R.pen[i - 1]);
-  assert.ok(Math.abs(pen - 150) < 2, `penalty loop ${pen} m`);
+  assert.ok(Math.abs(pen - WS.RACE.oval) < 2, `penalty oval ${pen} m`);assert.equal(WS.RACE.penalty / WS.RACE.oval, 2);
+  for (let i = 0; i < R.pen.length; i += 2) assert.ok(inside([R.pen[i], R.pen[i + 1]]), 'the penalty oval is on the floor');
   // the penalty loop is off the stadium floor's lanes
   for (const L of R.lanes) assert.ok(Math.hypot(L.mat[0] - R.penC[0], L.mat[1] - R.penC[1]) > 20);
 });
