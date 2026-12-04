@@ -530,6 +530,10 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
  * setMoving(world, list): a short list of solids that move every frame (trams, buses, metro trains), set every frame, not hashed.
  * canStand(world, point, eyeHeight, y, staticOnly): staticOnly leaves out the dynamic and parked solids.
  * Worlds snapshot geometry; recreate after walls or room heights change.
+ * The static solids are packed in typed arrays (issue #242): world.obstacles is a packed list, not an array of objects.
+ *   packSolids(list, like) -> packed list (like, an earlier packed list, is given back when list holds the same solids);
+ *   createWorld takes a packed list in place of obstacles and shares it (the vehicle worlds, case-game.js). A support on the
+ *   top of a packed solid gives its number as solid (an added or moving solid gives the object).
  * Jumping (issue #144): supportAt also gives the top of a solid you are on ({solid, top: true, y}; only from above, walking never
  *   steps up onto a solid). Solids with noJump: true (or kind 'water') are never passed over or stood on.
  * groundBelow(world, p, y) -> the highest floor or solid top at or under y; headroom(world, p, y) -> room over the feet
@@ -546,27 +550,114 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   const EPS = 1e-8;
   // Largest height change followed in one substep (a stair ramp rises ~3 cm per 4 cm substep),
   // and the tolerance for treating two touching floors as one continuous walking surface.
-  const STEP = .36, JOIN = .05, CELL = 16, EMPTY = {obstacles:[],boundary:[]};
+  const STEP = .36, JOIN = .05, CELL = 16;
   // Jumping (issue #144): gravity; the farthest drop the air lets you go over an edge to (higher roofs and balconies stay closed).
   const G = 9.81, MAX_DROP = 6;
-  const near = (world,p) => world.cells ? (world.cells.get(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL)) || EMPTY) : world;
+  const NONE = [];
+  // One number per CELL m cell (the Maps of floors, added solids and moving solids; unique while |cell z| < 2^19).
+  const ck = (i,j) => i*1048576+j;
+  const keyAt = p => ck(Math.floor(p.x/CELL),Math.floor(p.z/CELL));
+  // ---------- The static solids, packed (issue #242) ----------
+  // A world's static solids (~65,000 in the game: buildings, trees, lamps, walls) are kept in typed arrays, not as one object
+  // each: solid i has its corners xz[2*start[i] .. 2*start[i+1]), its box (minX, maxX, minZ, maxZ) at box[4*i], minY, maxY,
+  // its width for jumping (w: 2 x area / perimeter) and flags (1: noJump or water, 2: it has voids, kept in the Map voids).
+  // The packed list can be given to createWorld in place of a list of solids, so many worlds share one (the vehicle worlds).
+  // The numbers are the same doubles as the solids', and every test below does the same sums, so the answers are the same.
+  // packSolids(list, like): like (an earlier packed list) is given back when list holds exactly the same solids.
+  function packSolids(list,like) {
+    if (list && list.packed) return list;
+    if (like && like.packed && samePacked(like,list)) return like;
+    const n=list.length;let np=0;for (let i=0;i<n;i++) np+=list[i].points.length;
+    const start=new Int32Array(n+1),xz=new Float64Array(np*2),box=new Float64Array(n*4),minY=new Float64Array(n),maxY=new Float64Array(n),w=new Float64Array(n),flag=new Uint8Array(n),voids=new Map();
+    let k=0;
+    for (let i=0;i<n;i++) {
+      const o=list[i],pts=o.points;start[i]=k;
+      let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+      for (const p of pts) {xz[2*k]=p.x;xz[2*k+1]=p.z;k++;x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
+      box[4*i]=x0;box[4*i+1]=x1;box[4*i+2]=z0;box[4*i+3]=z1;minY[i]=o.minY ?? -Infinity;maxY[i]=o.maxY ?? Infinity;w[i]=polyWidth(pts);
+      flag[i]=(o.noJump || o.kind==='water' ? 1 : 0)|(o.voids && o.voids.length ? 2 : 0);
+      if (flag[i]&2) voids.set(i,o.voids.map(v=>({points:v.points.map(p=>({x:p.x,z:p.z})),bounds:bounds(v.points),minY:v.minY ?? -Infinity,maxY:v.maxY ?? Infinity})));
+    }
+    start[n]=k;
+    return {packed:true,length:n,start,xz,box,minY,maxY,w,flag,voids};
+  }
+  // Does packed list S hold exactly the solids of list (the same numbers, flags and voids)?
+  function samePacked(S,list) {
+    const n=list.length;if (S.length!==n) return false;
+    const same=(a,b)=>a.length===b.length && a.every((v,k)=>Object.is(v.minY ?? -Infinity,b[k].minY) && Object.is(v.maxY ?? Infinity,b[k].maxY) && v.points.length===b[k].points.length && v.points.every((p,q)=>Object.is(p.x,b[k].points[q].x) && Object.is(p.z,b[k].points[q].z)));
+    for (let i=0;i<n;i++) {
+      const o=list[i],pts=o.points,s=S.start[i];
+      if (S.start[i+1]-s!==pts.length || !Object.is(S.minY[i],o.minY ?? -Infinity) || !Object.is(S.maxY[i],o.maxY ?? Infinity)) return false;
+      if (S.flag[i]!==((o.noJump || o.kind==='water' ? 1 : 0)|(o.voids && o.voids.length ? 2 : 0))) return false;
+      for (let k=0;k<pts.length;k++) if (!Object.is(S.xz[2*(s+k)],pts[k].x) || !Object.is(S.xz[2*(s+k)+1],pts[k].z)) return false;
+      if ((S.flag[i]&2) && !same(o.voids,S.voids.get(i))) return false;
+    }
+    return true;
+  }
+  // The grid of a world: for each CELL m cell the packed solids and the boundary pieces within pad of it, in their order, as
+  // index lists in typed arrays (cell -> compact cell number cid -> sOff/sList, bOff/bList). A Map in place of cid when the
+  // area is huge.
+  function gridOf(S,pieces,pad) {
+    const n=S.length,nb=pieces.length,box=S.box,R=new Int32Array((n+nb)*4),ok=new Uint8Array(n+nb);
+    let i0=Infinity,i1=-Infinity,j0=Infinity,j1=-Infinity;
+    const range=(k,minX,maxX,minZ,maxZ)=>{
+      const a=Math.floor((minX-pad)/CELL),b=Math.floor((maxX+pad)/CELL),c=Math.floor((minZ-pad)/CELL),d=Math.floor((maxZ+pad)/CELL);
+      if (!(a<=b && c<=d) || !Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) || !Number.isFinite(d)) return;
+      R[4*k]=a;R[4*k+1]=b;R[4*k+2]=c;R[4*k+3]=d;ok[k]=1;if (a<i0) i0=a;if (b>i1) i1=b;if (c<j0) j0=c;if (d>j1) j1=d;
+    };
+    for (let i=0;i<n;i++) range(i,box[4*i],box[4*i+1],box[4*i+2],box[4*i+3]);
+    for (let t=0;t<nb;t++) {const p=pieces[t];range(n+t,Math.min(p.a.x,p.b.x),Math.max(p.a.x,p.b.x),Math.min(p.a.z,p.b.z),Math.max(p.a.z,p.b.z));}
+    if (i0>i1) return {i0:0,j0:0,nx:0,nz:0,cid:null,map:null,sOff:new Int32Array(1),sList:new Int32Array(0),bOff:new Int32Array(1),bList:new Int32Array(0)};
+    const nx=i1-i0+1,nz=j1-j0+1,dense=nx*nz<=(1<<23);
+    const cid=dense ? new Int32Array(nx*nz).fill(-1) : null,map=dense ? null : new Map(),sc=[],bc=[];let m=0;
+    const idOf=c=>{let id=dense ? cid[c] : (map.get(c) ?? -1);if (id<0) {id=m++;if (dense) cid[c]=id;else map.set(c,id);sc.push(0);bc.push(0);}return id;};
+    for (let k=0;k<n+nb;k++) if (ok[k]) for (let i=R[4*k];i<=R[4*k+1];i++) for (let j=R[4*k+2];j<=R[4*k+3];j++) {const id=idOf((i-i0)*nz+(j-j0));if (k<n) sc[id]++;else bc[id]++;}
+    const sOff=new Int32Array(m+1),bOff=new Int32Array(m+1);
+    for (let c=0;c<m;c++) {sOff[c+1]=sOff[c]+sc[c];bOff[c+1]=bOff[c]+bc[c];}
+    const sList=new Int32Array(sOff[m]),bList=new Int32Array(bOff[m]),fill=new Int32Array(m*2);
+    for (let k=0;k<n+nb;k++) if (ok[k]) for (let i=R[4*k];i<=R[4*k+1];i++) for (let j=R[4*k+2];j<=R[4*k+3];j++) {
+      const c=(i-i0)*nz+(j-j0),id=dense ? cid[c] : map.get(c);
+      if (k<n) sList[sOff[id]+fill[2*id]++]=k;else bList[bOff[id]+fill[2*id+1]++]=k-n;
+    }
+    return {i0,j0,nx,nz,cid,map,sOff,sList,bOff,bList};
+  }
+  // The compact number of p's cell in the world's grid (-1: no static solid or boundary piece there).
+  function cellAt(world,p) {
+    const g=world.grid,i=Math.floor(p.x/CELL)-g.i0,j=Math.floor(p.z/CELL)-g.j0;
+    if (!(i>=0 && i<g.nx && j>=0 && j<g.nz)) return -1;
+    const c=i*g.nz+j;return g.cid ? g.cid[c] : (g.map.get(c) ?? -1);
+  }
+  // The same tests as for a solid object (below), on packed solid i.
+  const nearBoxP = (S,i,p,r) => p.x>=S.box[4*i]-r && p.x<=S.box[4*i+1]+r && p.z>=S.box[4*i+2]-r && p.z<=S.box[4*i+3]+r;
+  const insideP = (S,i,p) => insideXZ(S.xz,S.start[i],S.start[i+1],p.x,p.z);
+  const distP = (S,i,p) => distanceXZ(S.xz,S.start[i],S.start[i+1],p.x,p.z);
+  const hollowP = (S,i,p,y) => (S.flag[i]&2)!==0 && S.voids.get(i).some(v=>y>v.minY && y<v.maxY && nearBounds(p,v.bounds) && inside(p,v.points));
+  const topOfP = (S,i) => S.flag[i]&1 ? Infinity : S.maxY[i];
+  const standableP = (S,i) => Number.isFinite(S.maxY[i]) && (S.flag[i]&1)===0 && S.w[i]>=.2;
+  // The edges of packed solid i, each given to fn(ax, az, bx, bz) in the order of the old edges(points).
+  function edgesP(S,i,fn) {const xz=S.xz,s=S.start[i],e=S.start[i+1];for (let k=s;k<e;k++) {const a=2*k,b=2*(k+1<e ? k+1 : s);fn(xz[a],xz[a+1],xz[b],xz[b+1]);}}
+  // The solid objects near p after the packed ones: the static ones added later (addStatic), then (unless staticOnly) the
+  // moving ones (dynamic, parked, moving), in that order.
+  function objectsNear(world,p,staticOnly=false) {
+    const hasDyn=!!world.dynamic && world.dynamic.length>0;
+    const key=world.extra.size || (!staticOnly && ((hasDyn && world.dynamicCells) || world.parkedCells)) ? keyAt(p) : 0;
+    const base=world.extra.size ? world.extra.get(key) || NONE : NONE;
+    if (staticOnly) return base;
+    const dyn=!hasDyn ? NONE : world.dynamicCells ? world.dynamicCells.get(key) || NONE : world.dynamicPrepared || (world.dynamicPrepared=prepared(world.dynamic));
+    const park=world.parkedCells ? world.parkedCells.get(key) || NONE : NONE, mov=world.moving || NONE;
+    if (!dyn.length && !park.length && !mov.length) return base;
+    if (!base.length && (dyn.length ? !park.length && !mov.length : !park.length || !mov.length)) return dyn.length ? dyn : park.length ? park : mov;
+    return base.concat(dyn,park,mov);
+  }
   // Moving solids (door leaves, vehicles, people) live in world.dynamic: set it any time without rebuilding.
   const prepared = list => list.map(o=>o.bounds?o:{...o,bounds:bounds(o.points),minY:o.minY ?? -Infinity,maxY:o.maxY ?? Infinity});
-  const hashed = (list,pad) => {const cells=new Map();for (const o of list) {const b=o.bounds;for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=i+','+j;let c=cells.get(key);if(!c){c=[];cells.set(key,c);}c.push(o);}}return cells;};
-  const NONE = [];
-  function solidsNear(world,p,staticOnly=false) {
-    const key=Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL), base=world.cells ? (world.cells.get(key) || EMPTY).obstacles : world.obstacles;
-    if (staticOnly) return base;
-    const dyn=!world.dynamic || !world.dynamic.length ? NONE : world.dynamicCells ? world.dynamicCells.get(key) || NONE : world.dynamicPrepared || (world.dynamicPrepared=prepared(world.dynamic));
-    const park=world.parkedCells ? world.parkedCells.get(key) || NONE : NONE, mov=world.moving || NONE;
-    return dyn.length || park.length || mov.length ? base.concat(dyn,park,mov) : base;
-  }
+  const hashed = (list,pad) => {const cells=new Map();for (const o of list) {const b=o.bounds;for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=ck(i,j);let c=cells.get(key);if(!c){c=[];cells.set(key,c);}c.push(o);}}return cells;};
   function setDynamic(world,list){world.dynamic=list;world.dynamicPrepared=prepared(list);world.dynamicCells=list.length>24 ? hashed(world.dynamicPrepared,world.radius+.8) : null;}
   // A short list of solids that move every frame (the trams, buses and metro trains near you, issue #111), not hashed.
   function setMoving(world,list){world.moving=list.length ? prepared(list) : NONE;}
   function parkedLayer(list){
     const set=new Set(prepared(list)),byPad=new Map();
-    const each=(o,pad,fn)=>{const b=o.bounds;for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++)fn(i+','+j);};
+    const each=(o,pad,fn)=>{const b=o.bounds;for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++)fn(ck(i,j));};
     return {set,byPad,
       cellsFor(pad){if (!byPad.has(pad)) byPad.set(pad,hashed([...set],pad));return byPad.get(pad);},
       // o must carry its bounds (it is kept as it is, so remove() finds it again).
@@ -575,19 +666,20 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   }
   // Static solids added and taken away after the world is made (issue #192: the west's tiles, built and dropped round the player).
   // The same objects must be given to removeStatic (they get their bounds the first time).
+  // (They stay objects, in the world's Map extra: cell -> list, after the packed solids of the cell.)
   function addStatic(world,list){const pad=world.radius+.8;for(const o of list){if(!o.bounds){o.bounds=bounds(o.points);if(o.minY===undefined)o.minY=-Infinity;if(o.maxY===undefined)o.maxY=Infinity;}if(o.voids)for(const v of o.voids)if(!v.bounds)v.bounds=bounds(v.points);const b=o.bounds;
-    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=i+','+j;let c=world.cells.get(key);if(!c){c={obstacles:[],boundary:[]};world.cells.set(key,c);}c.obstacles.push(o);}}}
+    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=ck(i,j);let c=world.extra.get(key);if(!c){c=[];world.extra.set(key,c);}c.push(o);}}}
   function removeStatic(world,list){const pad=world.radius+.8,gone=new Set(list);for(const o of list){const b=o.bounds;if(!b)continue;
-    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const c=world.cells.get(i+','+j);if(c&&c.obstacles.some(q=>gone.has(q)))c.obstacles=c.obstacles.filter(q=>!gone.has(q));}}}
+    for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=ck(i,j),c=world.extra.get(key);if(c&&c.some(q=>gone.has(q))){const kept=c.filter(q=>!gone.has(q));if (kept.length) world.extra.set(key,kept);else world.extra.delete(key);}}}}
   // Floors added and taken away after the world is made (issue #219: the west's bridge decks, built and dropped with their tiles).
   // No boundary pieces: a deck's parapets are its sides, and its ends meet the ground. Returns the handles for removeFloors.
   function addFloors(world,list){const fp=world.radius+.05,out=[];
     for(const f of list){const copy={points:f.points.map(p=>({x:p.x,z:p.z})),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind};copy.surface=surfaceFunction(copy);
       copy.order=world.floorOrder=(world.floorOrder ?? world.floors.length)+1;world.floors.push(copy);out.push(copy);const b=copy.bounds;
-      for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=i+','+j;let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(copy);}}
+      for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=ck(i,j);let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(copy);}}
     return out;}
   function removeFloors(world,handles){const gone=new Set(handles),fp=world.radius+.05;world.floors=world.floors.filter(f=>!gone.has(f));
-    for(const f of handles){const b=f.bounds;for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const c=world.floorCells.get(i+','+j);if(c){const k=c.indexOf(f);if(k>=0)c.splice(k,1);}}}}
+    for(const f of handles){const b=f.bounds;for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const c=world.floorCells.get(ck(i,j));if(c){const k=c.indexOf(f);if(k>=0)c.splice(k,1);}}}}
   function setParked(world,layer){world.parkedCells=layer ? layer.cellsFor(Math.round((world.radius+.8)*100)/100) : null;}
   const subtract = (a, b) => ({x:a.x-b.x, z:a.z-b.z});
   const dot = (a, b) => a.x*b.x+a.z*b.z;
@@ -601,17 +693,42 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     const d=subtract(b,a), squared=dot(d,d);
     return lerp(a,b,squared ? Math.max(0,Math.min(1,dot(subtract(p,a),d)/squared)) : 0);
   }
-  const distanceToSegment = (p,a,b) => length(subtract(p,closestOnSegment(p,a,b)));
+  // The distance from (px, pz) to the segment a-b: the same sums as closestOnSegment and length, without making objects.
+  function segDist(px,pz,ax,az,bx,bz) {
+    const dx=bx-ax,dz=bz-az,sq=dx*dx+dz*dz,t=sq ? Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/sq)) : 0;
+    return Math.hypot(px-(ax+(bx-ax)*t),pz-(az+(bz-az)*t));
+  }
+  const distanceToSegment = (p,a,b) => segDist(p.x,p.z,a.x,a.z,b.x,b.z);
   function inside(p,points) {
-    let result=false;
-    for (const [a,b] of edges(points)) {
-      if (distanceToSegment(p,a,b)<EPS) return true;
-      if ((a.z>p.z)!==(b.z>p.z) && p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x) result=!result;
+    const n=points.length,px=p.x,pz=p.z;let result=false;
+    for (let i=0;i<n;i++) {
+      const a=points[i],b=points[(i+1)%n];
+      if (segDist(px,pz,a.x,a.z,b.x,b.z)<EPS) return true;
+      if ((a.z>pz)!==(b.z>pz) && px<(b.x-a.x)*(pz-a.z)/(b.z-a.z)+a.x) result=!result;
     }
     return result;
   }
   function distanceToPolygon(p,polygon) {
-    return inside(p,polygon) ? 0 : Math.min(...edges(polygon).map(([a,b])=>distanceToSegment(p,a,b)));
+    if (inside(p,polygon)) return 0;
+    const n=polygon.length;let best=Infinity;
+    for (let i=0;i<n;i++) {const a=polygon[i],b=polygon[(i+1)%n];best=Math.min(best,segDist(p.x,p.z,a.x,a.z,b.x,b.z));}
+    return best;
+  }
+  // The same two on corners s .. e-1 of a packed list xz (x, z, x, z, ...).
+  function insideXZ(xz,s,e,px,pz) {
+    let result=false;
+    for (let k=s;k<e;k++) {
+      const a=2*k,b=2*(k+1<e ? k+1 : s),ax=xz[a],az=xz[a+1],bx=xz[b],bz=xz[b+1];
+      if (segDist(px,pz,ax,az,bx,bz)<EPS) return true;
+      if ((az>pz)!==(bz>pz) && px<(bx-ax)*(pz-az)/(bz-az)+ax) result=!result;
+    }
+    return result;
+  }
+  function distanceXZ(xz,s,e,px,pz) {
+    if (insideXZ(xz,s,e,px,pz)) return 0;
+    let best=Infinity;
+    for (let k=s;k<e;k++) {const a=2*k,b=2*(k+1<e ? k+1 : s);best=Math.min(best,segDist(px,pz,xz[a],xz[a+1],xz[b],xz[b+1]));}
+    return best;
   }
   function surfaceFunction(f) {
     if (typeof f.height==='function') return f.height;
@@ -675,26 +792,25 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     const copyPoints=points=>points.map(p=>({x:p.x,z:p.z}));
     const world={
       floors:floors.map(f=>{const copy={points:copyPoints(f.points),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:f.slope?{x:f.slope.x||0,z:f.slope.z||0,origin:{...(f.slope.origin||{x:0,z:0})}}:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind,steppable:!!f.steppable};copy.surface=surfaceFunction(copy);return copy;}),
-      obstacles:obstacles.map(o=>({points:copyPoints(o.points),bounds:bounds(o.points),minY:o.minY ?? -Infinity,maxY:o.maxY ?? Infinity,kind:o.kind,noJump:!!o.noJump,voids:o.voids&&o.voids.length?o.voids.map(v=>({points:copyPoints(v.points),bounds:bounds(v.points),minY:v.minY ?? -Infinity,maxY:v.maxY ?? Infinity})):null})),
+      // (packed, issue #242; a packed list from packSolids or another world's obstacles is shared as it is)
+      obstacles:packSolids(obstacles),
       radius,clearance
     };
     world.boundary=exposedBoundary(world.floors);
     world.dynamic=[];
-    // Spatial hash (CELL m) so each query only tests nearby obstacles and boundary pieces.
-    world.cells=new Map();
-    const pad=world.radius+.8,addTo=(item,b,kind)=>{for(let i=Math.floor((b.minX-pad)/CELL);i<=Math.floor((b.maxX+pad)/CELL);i++)for(let j=Math.floor((b.minZ-pad)/CELL);j<=Math.floor((b.maxZ+pad)/CELL);j++){const key=i+','+j;let c=world.cells.get(key);if(!c){c={obstacles:[],boundary:[]};world.cells.set(key,c);}c[kind].push(item);}};
-    world.obstacles.forEach(o=>addTo(o,o.bounds,'obstacles'));
+    // Grid (CELL m) so each query only tests nearby solids and boundary pieces; solids added later go in the Map extra.
+    world.grid=gridOf(world.obstacles,world.boundary,world.radius+.8);
+    world.extra=new Map();
     // Floors too (issue #113: a query looked at every one of the ~1000 floors): big ones (terrain) in a short list, the rest by cell.
     world.floorCells=new Map();world.bigFloors=[];
     world.floors.forEach((f,i)=>{f.order=i;const b=f.bounds,fp=world.radius+.05;if (b.maxX-b.minX>256 || b.maxZ-b.minZ>256) {world.bigFloors.push(f);return;}
-      for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=i+','+j;let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(f);}});
-    world.boundary.forEach(piece=>addTo(piece,bounds([piece.a,piece.b]),'boundary'));
+      for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=ck(i,j);let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(f);}});
     return world;
   }
   // The floors that may hold or roof p, in their original order (so ties go the same way as before).
   function floorsNear(world,p) {
     if (!world.floorCells) return world.floors;
-    const c=world.floorCells.get(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL)), big=world.bigFloors;
+    const c=world.floorCells.get(keyAt(p)), big=world.bigFloors;
     if (!c) return big;if (!big.length) return c;
     const out=[];let i=0,j=0;while (i<big.length || j<c.length) {if (j>=c.length || (i<big.length && big[i].order<c[j].order)) out.push(big[i++]);else out.push(c[j++]);}
     return out;
@@ -710,7 +826,14 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     if (best && best.y>=y-.06) return best;// on a floor (the usual case): no need to look at the solids' tops
     // The top of a solid you stand on (a bench, a crate, a car roof; issue #144): only from above (you jumped or climbed onto it),
     // never stepped up onto by walking, so walking into a low solid still stops you as before.
-    for (const o of solidsNear(world,p)) {
+    // (solid: the solid object, or the number of a packed static solid)
+    const S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {
+      const i=g.sList[t],top=S.maxY[i];
+      if (top>y+.05 || top<y-STEP || top<=gap || !standableP(S,i) || !nearBoxP(S,i,p,0) || !insideP(S,i,p) || hollowP(S,i,p,top)) continue;
+      best={floor:null,solid:i,top:true,y:top};gap=top;
+    }
+    for (const o of objectsNear(world,p)) {
       if (o.maxY>y+.05 || o.maxY<y-STEP || o.maxY<=gap || !standable(o) || !nearBounds(p,o.bounds) || !inside(p,o.points) || hollow(o,p,o.maxY)) continue;
       best={floor:null,solid:o,top:true,y:o.maxY};gap=o.maxY;
     }
@@ -729,7 +852,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       if (!nearBounds(p,f.bounds,EPS) || !inside(p,f.points)) continue;
       const h=f.surface(p);if (h<=y+EPS && (!best || h>best.y)) best={floor:f,y:h};
     }
-    for (const o of solidsNear(world,p)) {
+    const S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {
+      const i=g.sList[t],top=S.maxY[i];
+      if (top>y+EPS || (best && top<=best.y) || !standableP(S,i) || !nearBoxP(S,i,p,0) || !insideP(S,i,p) || hollowP(S,i,p,top)) continue;
+      best={floor:null,solid:i,top:true,y:top};
+    }
+    for (const o of objectsNear(world,p)) {
       if (o.maxY>y+EPS || (best && o.maxY<=best.y) || !standable(o) || !nearBounds(p,o.bounds) || !inside(p,o.points) || hollow(o,p,o.maxY)) continue;
       best={floor:null,solid:o,top:true,y:o.maxY};
     }
@@ -752,9 +881,12 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   // but not off a high roof or balcony (nothing within maxDrop).
   function canPass(world,p,eyeHeight,y,maxDrop=MAX_DROP) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || !Number.isFinite(y)) return false;
-    for (const o of solidsNear(world,p)) if (topOf(o)>y+.04 && o.minY<y+eyeHeight+.10 && nearBounds(p,o.bounds,world.radius) && !hollow(o,p,y) && distanceToPolygon(p,o.points)<world.radius-EPS) return false;
-    for (const piece of near(world,p).boundary) {
-      if (distanceToSegment(p,piece.a,piece.b)>=world.radius-EPS) continue;
+    const r=world.radius,S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (topOfP(S,i)>y+.04 && S.minY[i]<y+eyeHeight+.10 && nearBoxP(S,i,p,r) && !hollowP(S,i,p,y) && distP(S,i,p)<r-EPS) return false;}
+    for (const o of objectsNear(world,p)) if (topOf(o)>y+.04 && o.minY<y+eyeHeight+.10 && nearBounds(p,o.bounds,r) && !hollow(o,p,y) && distanceToPolygon(p,o.points)<r-EPS) return false;
+    if (k>=0) for (let t=g.bOff[k],e=g.bOff[k+1];t<e;t++) {
+      const piece=world.boundary[g.bList[t]];
+      if (distanceToSegment(p,piece.a,piece.b)>=r-EPS) continue;
       const s=piece.floor.surface(closestOnSegment(p,piece.a,piece.b));if (y<s-STEP && y>s-STEP*1.7) return false;
     }
     if (headroom(world,p,y)<eyeHeight+Math.max(.10,world.clearance)) return false;
@@ -774,9 +906,11 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       let low=0,high=1;
       for (let j=0;j<10;j++) {const mid=(low+high)/2;if (ok(lerp(p,next,mid))) low=mid;else high=mid;}
       const contact=lerp(p,next,low), rest={x:step.x*(1-low),z:step.z*(1-low)}, cands=[{x:rest.x,z:0},{x:0,z:rest.z}], reach=world.radius+length(rest)+.001;
-      const along=(a,b)=>{if (distanceToSegment(contact,a,b)>reach) return;const e=subtract(b,a),sq=dot(e,e);if (sq<EPS) return;const t=dot(rest,e)/sq;cands.push({x:e.x*t,z:e.z*t});};
-      for (const o of solidsNear(world,contact)) if (topOf(o)>y+.04 && o.minY<y+eyeHeight+.10 && nearBounds(contact,o.bounds,reach)) for (const [a,b] of edges(o.points)) along(a,b);
-      for (const piece of near(world,contact).boundary) along(piece.a,piece.b);
+      const along=(ax,az,bx,bz)=>{if (segDist(contact.x,contact.z,ax,az,bx,bz)>reach) return;const ex=bx-ax,ez=bz-az,sq=ex*ex+ez*ez;if (sq<EPS) return;const t=(rest.x*ex+rest.z*ez)/sq;cands.push({x:ex*t,z:ez*t});};
+      const S=world.obstacles,g=world.grid,k=cellAt(world,contact);
+      if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (topOfP(S,i)>y+.04 && S.minY[i]<y+eyeHeight+.10 && nearBoxP(S,i,contact,reach)) edgesP(S,i,along);}
+      for (const o of objectsNear(world,contact)) if (topOf(o)>y+.04 && o.minY<y+eyeHeight+.10 && nearBounds(contact,o.bounds,reach)) {const P=o.points,n=P.length;for (let q=0;q<n;q++) {const a=P[q],b=P[(q+1)%n];along(a.x,a.z,b.x,b.z);}}
+      if (k>=0) for (let t=g.bOff[k],e=g.bOff[k+1];t<e;t++) {const piece=world.boundary[g.bList[t]];along(piece.a.x,piece.a.z,piece.b.x,piece.b.z);}
       let best=contact,score=0;
       for (const c of cands) {const q={x:contact.x+c.x,z:contact.z+c.z},progress=dot(c,rest);if (progress>score && ok(q)) {best=q;score=progress;}}
       p=best;
@@ -851,8 +985,10 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   const hollow = (o,p,y) => !!o.voids && o.voids.some(v=>y>v.minY && y<v.maxY && nearBounds(p,v.bounds) && inside(p,v.points));
   function clampEyeHeight(world,p,requested,minimum=.30,y=0) {
     let maximum=ceilingAt(world,p,y)-Math.max(.10,world.clearance);
-    for (const obstacle of solidsNear(world,p)) {
-      if (obstacle.minY>y+.04 && nearBounds(p,obstacle.bounds,world.radius) && distanceToPolygon(p,obstacle.points)<world.radius-EPS) maximum=Math.min(maximum,obstacle.minY-y-.10);
+    const r=world.radius,S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (S.minY[i]>y+.04 && nearBoxP(S,i,p,r) && distP(S,i,p)<r-EPS) maximum=Math.min(maximum,S.minY[i]-y-.10);}
+    for (const obstacle of objectsNear(world,p)) {
+      if (obstacle.minY>y+.04 && nearBounds(p,obstacle.bounds,r) && distanceToPolygon(p,obstacle.points)<r-EPS) maximum=Math.min(maximum,obstacle.minY-y-.10);
     }
     return maximum<minimum ? null : Math.min(maximum,Math.max(minimum,requested));
   }
@@ -864,15 +1000,22 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     const feet=support.y;
     if (eyeHeight>ceilingAt(world,p,feet)-Math.max(.10,world.clearance)+EPS) return false;
     if (support.top && eyeHeight>headroom(world,p,feet)-Math.max(.10,world.clearance)+EPS) return false;// on a table: the room's ceiling
-    const cell=near(world,p);
-    if (cell.boundary.some(piece=>distanceToSegment(p,piece.a,piece.b)<world.radius-EPS && barrierActive(piece,p,feet))) return false;
-    return !solidsNear(world,p,staticOnly).some(o=>overhead(o,feet,eyeHeight) && nearBounds(p,o.bounds,world.radius) && !hollow(o,p,feet) && distanceToPolygon(p,o.points)<world.radius-EPS);
+    const r=world.radius,S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    if (k>=0) {
+      for (let t=g.bOff[k],e=g.bOff[k+1];t<e;t++) {const piece=world.boundary[g.bList[t]];if (distanceToSegment(p,piece.a,piece.b)<r-EPS && barrierActive(piece,p,feet)) return false;}
+      const lo=feet+.04,hi=feet+eyeHeight+.10;// (overhead)
+      for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (S.maxY[i]>lo && S.minY[i]<hi && nearBoxP(S,i,p,r) && !hollowP(S,i,p,feet) && distP(S,i,p)<r-EPS) return false;}
+    }
+    return !objectsNear(world,p,staticOnly).some(o=>overhead(o,feet,eyeHeight) && nearBounds(p,o.bounds,r) && !hollow(o,p,feet) && distanceToPolygon(p,o.points)<r-EPS);
   }
   // Flying objects: does any solid (building, tree, wall, vehicle) come within the world's radius of p between heights y0 and y1?
   // owner (optional): skip the solids marked with this owner (a vehicle's own parked footprint, issue #97).
   function hitsSolid(world,p,y0,y1,owner,staticOnly=false) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return true;
-    return solidsNear(world,p,staticOnly).some(o=>o.maxY>y0 && o.minY<y1 && (!owner || o.owner!==owner) && nearBounds(p,o.bounds,world.radius) && !hollow(o,p,y0) && (inside(p,o.points) || distanceToPolygon(p,o.points)<world.radius-EPS));
+    const r=world.radius,S=world.obstacles,g=world.grid,k=cellAt(world,p);
+    // (the packed static solids have no owner)
+    if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (S.maxY[i]>y0 && S.minY[i]<y1 && nearBoxP(S,i,p,r) && !hollowP(S,i,p,y0) && (insideP(S,i,p) || distP(S,i,p)<r-EPS)) return true;}
+    return objectsNear(world,p,staticOnly).some(o=>o.maxY>y0 && o.minY<y1 && (!owner || o.owner!==owner) && nearBounds(p,o.bounds,r) && !hollow(o,p,y0) && (inside(p,o.points) || distanceToPolygon(p,o.points)<r-EPS));
   }
   // How deep the circle of the world's radius round p is in the solids that move (vehicles, trams: the dynamic, parked and
   // moving lists, never the static ones) between heights y0 and y1, in metres (0 = not touching). The push-out direction,
@@ -898,7 +1041,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   }
   function overlapDepth(world,p,y0,y1,n,owner) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return 0;
-    const key=Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL), r=world.radius;
+    const key=keyAt(p), r=world.radius;
     const dyn=!world.dynamic || !world.dynamic.length ? NONE : world.dynamicCells ? world.dynamicCells.get(key) || NONE : world.dynamicPrepared || (world.dynamicPrepared=prepared(world.dynamic));
     const park=world.parkedCells ? world.parkedCells.get(key) || NONE : NONE, mov=world.moving || NONE;
     return depthIn(dyn,p,y0,y1,n,owner,r)+depthIn(park,p,y0,y1,n,owner,r)+depthIn(mov,p,y0,y1,n,owner,r);
@@ -913,7 +1056,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     // 2*radius wide, so an entire collision cannot be skipped in one substep.
     const count=Math.max(1,Math.ceil(distance/Math.min(.04,world.radius*.25)));
     const step={x:delta.x/count,z:delta.z/count};
-    const activeEdges=()=>near(world,p).boundary.filter(piece=>barrierActive(piece,p,feet)).map(piece=>[piece.a,piece.b]).concat(solidsNear(world,p).filter(o=>overhead(o,feet,eyeHeight) && !hollow(o,p,feet)).flatMap(o=>edges(o.points)));
+    // The edges that can stop you at p (the boundary pieces, then the solids' edges, in this order), each given to fn(ax, az, bx, bz).
+    const activeEdges=fn=>{
+      const S=world.obstacles,g=world.grid,k=cellAt(world,p);
+      if (k>=0) for (let t=g.bOff[k],e=g.bOff[k+1];t<e;t++) {const piece=world.boundary[g.bList[t]];if (barrierActive(piece,p,feet)) fn(piece.a.x,piece.a.z,piece.b.x,piece.b.z);}
+      if (k>=0) for (let t=g.sOff[k],e=g.sOff[k+1];t<e;t++) {const i=g.sList[t];if (S.maxY[i]>feet+.04 && S.minY[i]<feet+eyeHeight+.10 && !hollowP(S,i,p,feet)) edgesP(S,i,fn);}
+      for (const o of objectsNear(world,p)) if (overhead(o,feet,eyeHeight) && !hollow(o,p,feet)) {const P=o.points,n=P.length;for (let q=0;q<n;q++) {const a=P[q],b=P[(q+1)%n];fn(a.x,a.z,b.x,b.z);}}
+    };
     const advance=q=>{p=q;feet=supportAt(world,q,feet).y;};
     for (let i=0;i<count;i++) {
       const next={x:p.x+step.x,z:p.z+step.z};
@@ -927,13 +1076,14 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       const contact=lerp(p,next,low);
       const rest={x:step.x*(1-low),z:step.z*(1-low)};
       const candidates=[{x:rest.x,z:0},{x:0,z:rest.z}];
-      for (const [a,b] of activeEdges()) {
-        if (distanceToSegment(contact,a,b)>world.radius+length(rest)+.001) continue;
-        const edge=subtract(b,a), squared=dot(edge,edge);
-        if (squared<EPS) continue;
-        const t=dot(rest,edge)/squared;
-        candidates.push({x:edge.x*t,z:edge.z*t});
-      }
+      const reach=world.radius+length(rest)+.001;
+      activeEdges((ax,az,bx,bz)=>{
+        if (segDist(contact.x,contact.z,ax,az,bx,bz)>reach) return;
+        const ex=bx-ax,ez=bz-az,squared=ex*ex+ez*ez;
+        if (squared<EPS) return;
+        const t=(rest.x*ex+rest.z*ez)/squared;
+        candidates.push({x:ex*t,z:ez*t});
+      });
       let best=contact,score=0;
       for (const candidate of candidates) {
         const q={x:contact.x+candidate.x,z:contact.z+candidate.z};
@@ -1048,7 +1198,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     if (s2) return canStand(world,a,eyeHeight,s2.y) ? {x:a.x,z:a.z,y:s2.y,fall:false} : {...r,fall:false};
     return {x:a.x,z:a.z,y,fall:true};
   }
-  return {createWorld,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
+  return {createWorld,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
     groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
 });
 </script><script>/* Pure gamepad reading for the first-person walkthrough (PS4 DualShock 4 and
@@ -2284,8 +2434,10 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
       renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;renderer.setRenderTarget(up.target);
       for (const [r, list] of byRoot) {
+        // (the scene's lights see this camera too, so the lights' state stays the same and no material checks its program again)
+        const lights = [];r.traverse(o => {if (o.isLight) lights.push(o);});list.push(...lights.filter(l => !list.includes(l)));
         const saved = list.map(o => [o, o.visible, o.frustumCulled, o.layers.mask]), over = r.overrideMaterial;
-        for (const o of list) {o.visible = true;o.frustumCulled = false;o.layers.enable(31);}
+        for (const o of list) {if (!o.isLight) {o.visible = true;o.frustumCulled = false;}o.layers.enable(31);}
         r.overrideMaterial = up.mat;
         try {renderer.render(r, up.cam);} finally {r.overrideMaterial = over;for (const [o, v, f, m] of saved) {o.visible = v;o.frustumCulled = f;o.layers.mask = m;}}
       }
@@ -44675,10 +44827,14 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   if (world.west) for (const A of world.west.tiles) if (A.level === 2 && A.deckFloors) world.west.onFloors(A.k, A.deckFloors, true);// (tiles built before this)
   let mp = null;// the lobby (GameMultiplayer, made further down); declared here because updateDynamic() reads it at start-up
   let vehicleBlockers = null, fleet = null;// the other vehicles' footprints from the last updateDynamic(); the parked vehicles (issue #113)
+  let vehicleSolids = null;// the vehicle worlds' static solids, packed (walk-collision.js packSolids)
   function worldFor(r) {
     const key = r.toFixed(2);
     if (!vehicleWorlds.has(key)) {
-      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])], radius: r, clearance: .08});
+      // (the solids are packed once and shared by every vehicle world while they are the same, issue #242)
+      const list = [...(RB ? RB.obstacles : []), ...grl.flatMap(m => m.obstacles || []), ...landmarks.obstacles, ...landmarks.vehicleObstacles, ...(grefsen ? grefsen.obstacles : []), ...(skijump ? skijump.obstacles : []), ...(ski ? ski.obstacles : []), ...world.obstacles(), ...towers.flatMap(towerObstacles), ...fire.obstacles, ...shops.obstacles, ...sculpture.obstacles, ...oksen.obstacles, ...gyms.flatMap(g => g.obstacles), ...extraObstacles, ...(catacomb ? catacomb.vehicleObstacles : [])];
+      vehicleSolids = collision.packSolids(list, vehicleSolids);
+      const w = collision.createWorld({floors: [...(cc ? cc.vehicleFloors : []), ...(RB ? RB.floors : []), ...groundFloors], obstacles: vehicleSolids, radius: r, clearance: .08});
       // A world made during play (e.g. the bike's on its first ride) gets the other vehicles at once, not one update later.
       if (vehicleBlockers) collision.setDynamic(w, vehicleBlockers);
       for (const list of westSolids.values()) collision.addStatic(w, list);
