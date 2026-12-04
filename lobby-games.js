@@ -1,0 +1,256 @@
+/* Lobby games (issue #257, ideas 36, 39, 40): the rules, pure and Node-tested (tests/lobby-games.test.cjs). The browser part is
+ * game-lobby-games.js; the places are lobby-games-data.js (tools/make-lobby-games.cjs).
+ *
+ * Everything rides in each player's own state, st.lg (the server relays it unchanged, older clients ignore it):
+ *   {s: [key, game, arena, t0, seed] (the session: everyone in it carries the same copy, so nobody owns it),
+ *    j: when you joined (s), n: your number in it (random, new at each join),
+ *    tag:  it [seq, id, t, prev] (the newest "who is it" you know), ti: seconds you have been it (plus time out of bounds),
+ *    ctf:  tm team 0 red | 1 blue, fc [flag team, picked up at] (the flag you carry), cp captures, tg [player id, t] (your last tag),
+ *    hunt: v bits of the places you have been to, f when you had them all,
+ *    heist: r role 'c' safe-cracker | 'l' lookout | 'd' driver, w [warnings, last warning t], x [phase, strikes, opened t, end t,
+ *           result 0 on | 1 won | 2 lost] (the safe-cracker's: the heist's own state)}
+ * Times are seconds on the lobby clock (the server's; Date.now() alone). Player ids are numbers (the server's); the game's own
+ * runners in a game alone are -1, -2, -3.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.LobbyGames = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const GAMES = {
+    t: {id: 't', name: 'Tag', icon: '🏃', dur: 180, count: 12, solo: 'You are it: tag the three runners as fast as you can.',
+      text: 'One player is it. Touch someone to make them it. The one who was it for the shortest time wins.'},
+    c: {id: 'c', name: 'Capture the flag', icon: '🚩', dur: 420, count: 12, target: 3, solo: 'Take the blue flag home to your red base. A guard chases you: if he touches you, the flag goes back.',
+      text: 'Red against blue. Take the other team\'s flag to your own base while your flag is at home. Touch a flag carrier to send the flag back. First to 3.'},
+    h: {id: 'h', name: 'Scavenger hunt', icon: '🔎', dur: 1200, count: 20, n: 6, radius: 1000, solo: 'Six real places: visit them all against the clock. Walk, run, ride or drive.',
+      text: 'Six real places, the same list for everyone. Visit them all; the first one to visit all six wins. Walk, run, ride or drive.'},
+    x: {id: 'x', name: 'The Golden Cat heist', icon: '🐈', dur: 900, count: 15}
+  };
+  const TAG = {range: 1.8, freeze: 3, noBack: 4};
+  const CTF = {pick: 2.4, home: 4, tag: 1.8};
+  const HUNT = {n: 6, radius: 1000, spacing: 140, away: 70};
+
+  // ---------- Seeds ----------
+  function hash(str) {let h = 2166136261;for (const c of String(str)) {h ^= c.codePointAt(0);h = Math.imul(h, 16777619);}return h >>> 0;}
+  function rng(seed) {let a = seed >>> 0;return () => {a |= 0;a = a + 0x6D2B79F5 | 0;let t = Math.imul(a ^ a >>> 15, 1 | a);t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;return ((t ^ t >>> 14) >>> 0) / 4294967296;};}
+  const newKey = (rand = Math.random) => Array.from({length: 6}, () => '0123456789abcdefghijkmnpqrstuvwxyz'[Math.floor(rand() * 34)]).join('');
+
+  // ---------- Shapes ----------
+  function inPoly(p, poly) {let c = false;for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {const a = poly[i], b = poly[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;}return c;}
+  function nearestOnPoly(p, poly) {
+    let best = null, bd = Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length], dx = b[0] - a[0], ds = b[1] - a[1], L = dx * dx + ds * ds || 1, t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * ds) / L, 0, 1), q = [a[0] + t * dx, a[1] + t * ds], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d < bd) {bd = d;best = q;}
+    }
+    return {p: best, d: bd};
+  }
+  // posts along the border every `step` metres (the arena's tape posts)
+  function borderPosts(poly, step = 4) {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {const a = poly[i], b = poly[(i + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step));for (let k = 0; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);}
+    return out;
+  }
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  // ---------- The state ----------
+  // what we accept from another player's st.lg (anything odd is dropped, so a newer or broken client cannot break the game)
+  const num = v => typeof v === 'number' && Number.isFinite(v);
+  function readLg(lg) {
+    if (!lg || typeof lg !== 'object' || !Array.isArray(lg.s) || lg.s.length < 5) return null;
+    const [key, g, a, t0, seed] = lg.s;
+    if (typeof key !== 'string' || !GAMES[g] || !num(a) || !num(t0) || !num(seed)) return null;
+    const out = {s: [key.slice(0, 12), g, a | 0, t0, seed >>> 0], j: num(lg.j) ? lg.j : t0, n: num(lg.n) ? lg.n : 0};
+    const pair = (v, k) => Array.isArray(v) && v.length >= k && v.slice(0, k).every(num) ? v.slice(0, k) : null;
+    if (g === 't') {const it = pair(lg.it, 3);if (it) out.it = [it[0] | 0, it[1], it[2], num(lg.it[3]) ? lg.it[3] : null];out.ti = num(lg.ti) ? Math.max(0, lg.ti) : 0;}
+    if (g === 'c') {out.tm = lg.tm === 1 ? 1 : 0;const fc = pair(lg.fc, 2);if (fc && (fc[0] === 0 || fc[0] === 1)) out.fc = fc;out.cp = num(lg.cp) ? Math.max(0, lg.cp | 0) : 0;const tg = pair(lg.tg, 2);if (tg) out.tg = tg;}
+    if (g === 'h') {out.v = num(lg.v) ? lg.v >>> 0 : 0;if (num(lg.f)) out.f = lg.f;}
+    if (g === 'x') {out.r = ['c', 'l', 'd'].includes(lg.r) ? lg.r : 'l';const w = pair(lg.w, 2);if (w) out.w = w;const x = pair(lg.x, 5);if (x) out.x = x;}
+    return out;
+  }
+  // everyone in the session `key` (you included), in the order they joined
+  function members(list, key) {
+    return list.filter(m => m && m.lg && m.lg.s[0] === key).sort((a, b) => a.lg.j - b.lg.j || a.id - b.id);
+  }
+  // the sessions going on in the lobby that you are not in: {key, s, host (first member), count}
+  function sessions(list, now, mine) {
+    const by = new Map();
+    for (const m of list) {
+      if (!m || !m.lg) continue;const s = m.lg.s, G = GAMES[s[1]];if (s[0] === mine || now > s[3] + G.dur + 5) continue;
+      const e = by.get(s[0]) || {key: s[0], s, count: 0, host: m};e.count++;if (m.lg.j < e.host.lg.j) e.host = m;by.set(s[0], e);
+    }
+    return [...by.values()];
+  }
+  function phase(s, now) {
+    const G = GAMES[s[1]], t0 = s[3];
+    if (now < t0) return {ph: 'count', left: t0 - now};
+    if (now < t0 + G.dur) return {ph: 'play', left: t0 + G.dur - now, t: now - t0};
+    return {ph: 'end', left: 0, t: now - t0};
+  }
+
+  // ---------- Tag ----------
+  // the newest claim wins (highest seq; the same seq: the earlier one, then the lower id)
+  function itNow(list) {
+    let best = null;
+    for (const m of list) {const c = m.lg && m.lg.it;if (!c) continue;if (!best || c[0] > best[0] || (c[0] === best[0] && (c[2] < best[2] || (c[2] === best[2] && c[1] < best[1])))) best = c;}
+    return best;
+  }
+  // the first "it": picked from the session's seed among those who joined before the start
+  function firstIt(seed, ids) {const s = [...ids].sort((a, b) => a - b);return s.length ? s[Math.floor(rng(seed)() * s.length)] : null;}
+  // on the computer of the one who is it: whom it touches now (null = nobody). others: [{id, p: [x, s], ok}] (ok: on foot, in the game)
+  function tagTry(me, claim, myP, others, now) {
+    if (!claim || claim[1] !== me || now - claim[2] < TAG.freeze) return null;
+    let best = null, bd = TAG.range;
+    for (const o of others) {if (o.id === me || o.ok === false) continue;if (o.id === claim[3] && now - claim[2] < TAG.noBack) continue;const d = dist(o.p, myP);if (d < bd) {bd = d;best = o.id;}}
+    return best;
+  }
+  const passIt = (claim, victim, now) => [claim[0] + 1, victim, now, claim[1]];
+  // who did best: the least time as it first
+  function tagBoard(list) {return list.map(m => ({id: m.id, name: m.name, v: m.lg.ti || 0})).sort((a, b) => a.v - b.v || a.id - b.id);}
+
+  // ---------- Capture the flag ----------
+  function pickTeam(list) {let n0 = 0, n1 = 0;for (const m of list) if (m.lg.tm === 1) n1++;else n0++;return n1 < n0 ? 1 : 0;}
+  // where the two flags are: carried by someone (the earliest pick-up that has not been tagged since) or at home
+  function flagsNow(list) {
+    const out = [{team: 0, carrier: null, since: 0}, {team: 1, carrier: null, since: 0}];
+    const tags = [];for (const m of list) if (m.lg.tg) tags.push({by: m, id: m.lg.tg[0], t: m.lg.tg[1]});
+    for (const m of list) {
+      const fc = m.lg.fc;if (!fc) continue;const f = out[fc[0]];
+      if (fc[0] === m.lg.tm) continue;// your own flag cannot be carried by you
+      if (tags.some(t => t.id === m.id && t.t > fc[1] && t.by.lg.tm !== m.lg.tm)) continue;// tagged since the pick-up: dropped
+      if (!f.carrier || fc[1] < f.since || (fc[1] === f.since && m.id < f.carrier)) {f.carrier = m.id;f.since = fc[1];}
+    }
+    return out;
+  }
+  function ctfScore(list) {const s = [0, 0];for (const m of list) s[m.lg.tm] += m.lg.cp || 0;return s;}
+  // one step on your own computer: what you do now. bases: [[x, s] red, [x, s] blue]; others [{id, p, team, ok}]
+  function ctfStep(me, list, myP, bases, now) {
+    const mine = list.find(m => m.id === me);if (!mine) return {};
+    const team = mine.lg.tm, enemy = 1 - team, F = flagsNow(list), out = {};
+    const carrying = F[enemy].carrier === me;
+    if (mine.lg.fc && !carrying) out.dropped = true;// someone tagged you (or another got it first)
+    if (!carrying && !F[enemy].carrier && dist(myP, bases[enemy]) < CTF.pick) out.pick = enemy;
+    if (carrying && dist(myP, bases[team]) < CTF.home && !F[team].carrier) out.capture = true;
+    // touch an enemy who carries your flag
+    const c = F[team].carrier;
+    if (c !== null && c !== me) {const o = list.find(m => m.id === c);if (o && o.p && o.lg.tm !== team && dist(o.p, myP) < CTF.tag && o.ok !== false) out.tag = c;}
+    return out;
+  }
+  function ctfWinner(score, ended, target = GAMES.c.target) {
+    if (score[0] >= target || score[1] >= target) return score[0] >= target ? 0 : 1;
+    if (!ended) return null;
+    return score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1;
+  }
+
+  // ---------- Scavenger hunt ----------
+  // the places: "name|kind|x|s|r" rows -> [{name, k, x, s, r}]
+  const KIND = {p: 'park', q: 'square', c: 'church', s: 'school', l: 'library', t: 'theatre / museum', a: 'sports place', y: 'playground', m: 'station', o: 'statue / memorial', b: 'bridge', x: 'place'};
+  function decodePlaces(text) {return String(text || '').split('\n').filter(Boolean).map(r => {const [name, k, x, s, rr] = r.split('|');return {name, k, kind: KIND[k] || 'place', x: +x, s: +s, r: +rr};});}
+  // the same list for everyone: the session's seed, the start, the candidates (already only those inside the world)
+  function huntList(seed, cands, start, o = {}) {
+    const n = o.n || HUNT.n, R = o.radius || HUNT.radius, away = o.away ?? HUNT.away;
+    const near = cands.map((c, i) => ({c, i, d: Math.hypot(c.x - start[0], c.s - start[1])})).filter(e => e.d <= R && e.d >= away);
+    const rand = rng(seed);
+    for (let i = near.length - 1; i > 0; i--) {const j = Math.floor(rand() * (i + 1));[near[i], near[j]] = [near[j], near[i]];}
+    for (let sp = o.spacing || HUNT.spacing; sp >= 0; sp -= 40) {
+      const pick = [];
+      for (const e of near) {if (pick.length >= n) break;if (pick.every(q => Math.hypot(q.c.x - e.c.x, q.c.s - e.c.s) >= sp)) pick.push(e);}
+      if (pick.length >= Math.min(n, near.length) || sp <= 0) return pick.map(e => e.i);
+    }
+    return [];
+  }
+  function visit(list, cands, p, mask) {let m = mask >>> 0;list.forEach((ci, b) => {const c = cands[ci];if (c && Math.hypot(c.x - p[0], c.s - p[1]) <= c.r) m |= 1 << b;});return m >>> 0;}
+  const bits = m => {let n = 0;for (let v = m >>> 0; v; v &= v - 1) n++;return n;};
+  function huntBoard(list, n) {
+    return list.map(m => ({id: m.id, name: m.name, n: bits(m.lg.v || 0), f: m.lg.f || null})).sort((a, b) => (a.f !== null && b.f !== null ? a.f - b.f : a.f !== null ? -1 : b.f !== null ? 1 : b.n - a.n) || a.id - b.id).map(e => ({...e, done: e.n >= n}));
+  }
+
+  // ---------- The game's runners and guard (a game alone) ----------
+  // a runner flees from the chaser and stays inside the arena (it slides along the border); returns the step [dx, ds]
+  function fleeStep(bot, from, poly, dt, speed) {
+    let dx = bot.x - from[0], ds = bot.s - from[1];const d = Math.hypot(dx, ds) || 1;dx /= d;ds /= d;
+    const calm = d > 28;// far away: a slow wander
+    if (calm) {bot.wa = (bot.wa || 0) + (Math.sin(bot.x * .13 + bot.s * .07) * .8) * dt;dx = Math.cos(bot.wa);ds = Math.sin(bot.wa);}
+    // look ahead: if the step would leave the arena, turn toward the inside (the side away from the chaser first)
+    const v = calm ? speed * .35 : speed, look = 6;
+    for (const turn of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
+      const c = Math.cos(turn), s = Math.sin(turn), ex = dx * c - ds * s, es = dx * s + ds * c;
+      if (inPoly([bot.x + ex * look, bot.s + es * look], poly)) return [ex * v * dt, es * v * dt];
+    }
+    const q = nearestOnPoly([bot.x, bot.s], poly).p;const k = Math.hypot(q[0] - bot.x, q[1] - bot.s) || 1;return [(q[0] - bot.x) / k * v * dt, (q[1] - bot.s) / k * v * dt];
+  }
+  function chaseStep(bot, to, dt, speed) {const dx = to[0] - bot.x, ds = to[1] - bot.s, d = Math.hypot(dx, ds);if (d < .05) return [0, 0];const v = Math.min(speed * dt, d);return [dx / d * v, ds / d * v];}
+
+  // ---------- The heist ----------
+  const HEIST = {roles: ['c', 'l', 'd'], speed: 8, danger: 38, first: 14, gap: [26, 40], warnEarly: 25, hide: 9, strikes: 3, time: 150, look: 75, checkR: 22, checkCost: 25, pickupR: 14, dropR: 16};
+  const ROLE = {c: 'safe-cracker', l: 'lookout', d: 'driver'};
+  function roleFor(list, me) {const taken = list.filter(m => m.id !== me).map(m => m.lg.r);for (const r of HEIST.roles) if (!taken.includes(r)) return r;return 'l';}
+  function routeLen(route) {const out = [0];for (let i = 1; i < route.length; i++) out.push(out[i - 1] + dist(route[i], route[i - 1]));return out;}
+  // the patrol's passes from the start t0: [{t, dir}] (dir 1 along the route, -1 back), the same for everyone (the seed)
+  function patrolPasses(seed, t0, dur, route) {
+    const rand = rng(seed ^ 0x9e3779b9), L = routeLen(route), len = L[L.length - 1] / HEIST.speed, out = [];
+    for (let t = t0 + HEIST.first; t < t0 + dur; t += len + HEIST.gap[0] + rand() * (HEIST.gap[1] - HEIST.gap[0])) out.push({t, dir: rand() < .5 ? 1 : -1, len});
+    return out;
+  }
+  function patrolAt(route, passes, now, L = routeLen(route)) {
+    for (const P of passes) {
+      if (now < P.t || now > P.t + P.len) continue;
+      let d = (now - P.t) * HEIST.speed;if (P.dir < 0) d = L[L.length - 1] - d;
+      let i = 1;while (i < L.length - 1 && L[i] < d) i++;
+      const a = route[i - 1], b = route[i], f = clamp((d - L[i - 1]) / ((L[i] - L[i - 1]) || 1), 0, 1);
+      const hx = (b[0] - a[0]) * P.dir, hs = (b[1] - a[1]) * P.dir;
+      return {x: a[0] + (b[0] - a[0]) * f, s: a[1] + (b[1] - a[1]) * f, hx, hs, pass: P, d};
+    }
+    return null;
+  }
+  // the patrol is near the site office: turning the dial now is heard
+  const danger = (pos, office) => !!pos && Math.hypot(pos.x - office[0], pos.s - office[1]) < HEIST.danger;
+  // a warning counts when the patrol is on its way in (on the street, not yet near the office, and not long before it comes)
+  function warnGood(route, passes, office, now) {
+    for (let k = 0; k <= HEIST.warnEarly; k += 1) {const p = patrolAt(route, passes, now + k);if (danger(p, office)) return k > 0 || !danger(patrolAt(route, passes, now), office);}
+    return false;
+  }
+  // the dial: 40 numbers, three numbers to find (right, left, right), a click within half a number of the right one
+  class Safe {
+    constructor(seed) {
+      const r = rng(seed ^ 0x5afe);this.combo = [];while (this.combo.length < 3) {const n = Math.floor(r() * 40);if (this.combo.every(c => Math.abs(c - n) > 6)) this.combo.push(n);}
+      this.step = 0;this.pos = 0;this.dir = 0;this.turned = 0;this.wrong = 0;this.open = false;
+    }
+    get want() {return this.step % 2 === 0 ? 1 : -1;}// clockwise, then anticlockwise, then clockwise
+    turn(d) {if (this.open || !d) return;this.pos = ((this.pos + d) % 40 + 40) % 40;const dir = Math.sign(d);if (dir !== this.dir) {this.dir = dir;this.turned = 0;}this.turned += Math.abs(d);}
+    // how near the right number (1 = on it): the click and the rumble come only when you turn the right way
+    feel() {if (this.open || this.dir !== this.want) return 0;const c = this.combo[this.step], d = Math.min(Math.abs(this.pos - c), 40 - Math.abs(this.pos - c));return d <= .5 ? 1 : d < 2 ? .25 : 0;}
+    set() {
+      if (this.open) return {open: true};
+      const c = this.combo[this.step], d = Math.min(Math.abs(this.pos - c), 40 - Math.abs(this.pos - c));
+      if (d <= .5 && this.dir === this.want && this.turned >= 2) {this.step++;this.turned = 0;if (this.step >= 3) this.open = true;return {ok: true, open: this.open, step: this.step};}
+      this.wrong++;return {ok: false, step: this.step};
+    }
+  }
+  const spotted = (checks, p) => checks.some(c => Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < HEIST.checkR);
+  // stars (1-3) and pay from how it went
+  function heistResult({strikes = 0, crack = 120, left = 0, good = 0, passes = 0}) {
+    let stars = 1;if (strikes === 0) stars++;if (left > 30 && crack < 150) stars++;
+    const pay = Math.round(120 + stars * 60 + Math.min(60, good * 15) + Math.max(0, Math.min(60, left)));
+    return {stars: clamp(stars, 1, 3), pay, good, passes};
+  }
+
+  // ---------- Saved records ----------
+  const STORE = 'haarklous-lobbygames-v1';
+  function readSave(store) {
+    let o = null;try {o = JSON.parse(store && store.getItem(STORE) || 'null');} catch (e) {o = null;}
+    const plain = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    o = plain(o);const best = plain(o.best), out = {played: num(o.played) ? o.played : 0, wins: num(o.wins) ? o.wins : 0, best: {}};
+    for (const k of ['tag', 'ctf', 'hunt', 'heist', 'heistStars']) if (num(best[k]) && best[k] > 0) out.best[k] = best[k];
+    return out;
+  }
+  // lower is better for times; heistStars: higher is better
+  function better(save, k, v, higher) {const b = save.best[k];if (b === undefined || (higher ? v > b : v < b)) {save.best[k] = v;return true;}return false;}
+  const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+
+  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
+    itNow, firstIt, tagTry, passIt, tagBoard, pickTeam, flagsNow, ctfScore, ctfStep, ctfWinner, decodePlaces, huntList, visit, bits, huntBoard,
+    fleeStep, chaseStep, roleFor, routeLen, patrolPasses, patrolAt, danger, warnGood, Safe, spotted, heistResult, STORE, readSave, better, clock};
+});
