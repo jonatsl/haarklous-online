@@ -748,6 +748,8 @@
       // walking into deep water on an island (or off its beach): swimming
       if (player && !ride && player.mode === 'foot') {
         const l = toL(player.x, player.z), I = islandAt(l.x, l.s);
+        // under the island's ground (put there by the map's own ground, or the island was built under you): stand on it
+        if (I && !player.air && parts.some(P => P.key === 'island:' + I.key && P.built)) {const gy = islandY(I, l.x, l.s);if (player.feet < gy - .25 && player.feet > gy - 8) player.feet = gy;}
         if (I && H.heightOn(I, l.x, l.s) < -.75 && player.feet < WATER - .55 && !player.air) startSwim(l.x, l.s, localHeading(l.x, l.s, player.yaw));
         // the top of the Opera roof
         if (opera && Math.abs(l.x - opera.c[0]) < 200 && Math.abs(l.s - opera.c[1]) < 200) {
