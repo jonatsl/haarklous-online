@@ -30,7 +30,7 @@
     const seen = new WeakMap(), sm = renderer.shadowMap;
     let stamp = 0, lastCount = -1, lastKey = '', since = 0, forced = true;
     const stats = {frames: 0, draws: 0};
-    let dirty = false, count = 0, cam = null, fr = null;
+    let dirty = false, count = 0, cam = null, fr = null, why = null;
     function visit(o) {
       if (o.visible === false) return;
       if ((o.isMesh || o.isLine || o.isPoints) && o.castShadow && o.layers.test(cam.layers) && (o.frustumCulled === false || fr.intersectsObject(o))) {
@@ -44,8 +44,8 @@
         if (o.isSkinnedMesh) dirty = true;// bones: always draw
         const t = matrixSum(o.matrixWorld.elements);
         const r = seen.get(o);
-        if (!r) {seen.set(o, {t, v, s: stamp});dirty = true;}
-        else {if (r.t !== t || r.v !== v || r.s !== stamp - 1) dirty = true;r.t = t;r.v = v;r.s = stamp;}
+        if (!r) {seen.set(o, {t, v, s: stamp});dirty = true;why = why || o;}
+        else {if (r.t !== t || r.v !== v || r.s !== stamp - 1) {dirty = true;why = why || o;}r.t = t;r.v = v;r.s = stamp;}
       }
       const c = o.children;for (let i = 0; i < c.length; i++) visit(c[i]);
     }
@@ -55,14 +55,15 @@
       if (!sm.enabled || !light.castShadow) return false;
       const k = key(centre.x, centre.y, centre.z, dir, reach, light.shadow.mapSize.x);
       light.updateMatrixWorld();light.target.updateMatrixWorld();light.shadow.updateMatrices(light);
-      cam = camera;fr = light.shadow.getFrustum();dirty = false;count = 0;
+      cam = camera;fr = light.shadow.getFrustum();dirty = false;count = 0;why = null;
       visit(scene);
       const draw = forced || dirty || count !== lastCount || k !== lastKey || since >= every;
       lastCount = count;lastKey = k;
       if (draw) {sm.needsUpdate = true;forced = false;since = 0;stats.draws++;}
       return draw;
     }
-    return {frame, force() {forced = true;}, stats, get count() {return lastCount;}};
+    // why: the first caster that changed in the last frame (for checks)
+    return {frame, force() {forced = true;}, stats, get count() {return lastCount;}, get why() {return why;}};
   }
   return {GRID, snap, key, matrixSum, create};
 });
