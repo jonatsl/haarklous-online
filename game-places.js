@@ -62,6 +62,11 @@
       menu: [M('lp', 'LP (brukt)', 199, {bag: 'lp'}), M('lpny', 'LP (ny)', 349, {bag: 'lpny'}), M('singel', 'Singel 7"', 99, {bag: 'singel'})]},
     clothes: {label: 'Clothes', glyph: '👕', colour: '#6a1b9a', W: 10, D: 10, front: 'glass', staff: 'Butikkmedarbeider', hook: true},
     barber: {label: 'Barber', glyph: '💈', colour: '#37474f', W: 7, D: 8, front: 'glass', staff: 'Frisør', hook: true},
+    // Issue #260: tattoo and nail studios (game-wardrobe.js), gyms (game-gym.js) and pet shops (game-pets.js) work through place.prompt.
+    tattoo: {label: 'Tattoo studio', glyph: '🖋', colour: '#3a2e46', W: 7, D: 8, front: 'glass', staff: 'Tatovør', hook: true},
+    nails: {label: 'Nail studio', glyph: '💅', colour: '#c2185b', W: 7, D: 7, front: 'glass', staff: 'Negledesigner', hook: true},
+    gym: {label: 'Gym', glyph: '🏋', colour: '#d84315', W: 12, D: 12, front: 'glass', staff: 'Resepsjonen', hook: true},
+    pets: {label: 'Pet shop', glyph: '🐕', colour: '#6d8b2f', W: 8, D: 9, front: 'glass', staff: 'Dyrebutikk', hook: true},
     cinema: {label: 'Cinema', glyph: '🎬', colour: '#b71c1c', W: 12, D: 11, front: 'glass', staff: 'Kino',
       menu: [M('popcorn', 'Popcorn (stor)', 89, {eat: 15, line: 'Salty, buttery popcorn. The film starts in an hour.'}), M('brus', 'Brus 0,5 l', 49, {eat: 5}), M('billett', 'Billett', 165, {line: 'A ticket for tonight. The salon opens when the film starts.'})]},
     swim: {label: 'Swimming hall', glyph: '🏊', colour: '#0277bd', W: 13, D: 11, front: 'glass', staff: 'Resepsjonen',
@@ -177,7 +182,8 @@
     fastfood: 'Mo-Su 11:00-23:00', pub: 'Mo-Th 15:00-01:00; Fr-Sa 13:00-03:00; Su 15:00-24:00', monopolet: 'Mo-Fr 10:00-18:00; Sa 10:00-16:00; Su closed', pharmacy: 'Mo-Fr 09:00-19:00; Sa 10:00-16:00',
     books: 'Mo-Fr 10:00-19:00; Sa 10:00-17:00', sports: 'Mo-Fr 10:00-19:00; Sa 10:00-17:00', flowers: 'Mo-Fr 09:00-18:00; Sa 10:00-16:00', hardware: 'Mo-Fr 09:00-19:00; Sa 10:00-16:00',
     records: 'Mo-Fr 11:00-18:00; Sa 11:00-16:00', clothes: 'Mo-Fr 10:00-19:00; Sa 10:00-18:00', barber: 'Mo-Fr 09:00-18:00; Sa 10:00-15:00', cinema: 'Mo-Su 12:00-23:00',
-    swim: 'Mo-Fr 07:00-19:30; Sa-Su 10:00-16:30', library: 'Mo-Th 10:00-19:00; Fr 11:00-16:00; Sa 10:00-16:00', post: 'Mo-Sa 07:00-23:00', bank: 'Mo-Fr 09:00-15:30', church: 'Mo-Su 10:00-16:00'};
+    swim: 'Mo-Fr 07:00-19:30; Sa-Su 10:00-16:30', library: 'Mo-Th 10:00-19:00; Fr 11:00-16:00; Sa 10:00-16:00', post: 'Mo-Sa 07:00-23:00', bank: 'Mo-Fr 09:00-15:30', church: 'Mo-Su 10:00-16:00',
+    tattoo: 'Tu-Sa 11:00-19:00', nails: 'Mo-Fr 10:00-19:00; Sa 10:00-16:00', gym: 'Mo-Su 05:00-24:00', pets: 'Mo-Fr 10:00-19:00; Sa 10:00-17:00'};
 
   // ---------- Cutting the rooms (before Surroundings.create) ----------
   const insidePoly = (p, ring) => {let r = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r;}return r;};
@@ -539,6 +545,66 @@
       }
       const ba = doorLeft ? IN + .3 : W - IN - .3;box(ba - .22, ba + .22, D * .4, D * .4 + 1.6, 0, .45, C.wood);seats.push({a: ba, b: D * .4 + .5, h: .45, face: doorLeft ? -Math.PI / 2 : Math.PI / 2}, {a: ba, b: D * .4 + 1.1, h: .45, face: doorLeft ? -Math.PI / 2 : Math.PI / 2});
       const ta0 = doorLeft ? aDoor + 1.5 : aDoor - 2.9;cnt = counter(clamp(ta0, IN + .6, W - IN - 2.0), clamp(ta0, IN + .6, W - IN - 2.0) + 1.4, 1.1, 1.6, C.dark, 'b+');
+    } else if (kind === 'tattoo' || kind === 'nails') {
+      // Issue #260. Tattoo: two padded chairs facing a mirror on the wall away from the door, an ink cart by each, the flash
+      // (framed designs) on the back wall. Nails: two little tables against that wall (the client sits facing the wall and the
+      // mirror over the table), polish on shelves on the back wall. The chairs are the barber's kind (extras.chairs + mirrors).
+      const wa = doorLeft ? W - IN : IN, s = doorLeft ? -1 : 1, tat = kind === 'tattoo';
+      for (let b = 2.5, k = 0; b < D - 1.2 && k < 2; b += 2.1, k++) {
+        box(wa, wa + s * .02, b - .45, b + .45, 1.0, 1.9, C.mirror, 0);
+        if (tat) {
+          const ca = wa + s * 1.05;box(ca - .32, ca + .32, b - .3, b + .3, .42, .58, C.black, 1);box(ca - .1, ca + .1, b - .1, b + .1, 0, .42, C.steel, 0);
+          box(ca + s * .28 - .05, ca + s * .28 + .05, b - .3, b + .3, .58, 1.25, C.black, 0);// the back
+          for (const e of [-1, 1]) box(ca - .2, ca + .2, b + e * .38 - .06, b + e * .38 + .06, .62, .68, C.black, 0);// arm rests
+          const ka = wa + s * .35;box(ka - .2, ka + .2, b + .55, b + .85, 0, .8, C.steel, 1);// the ink cart
+          for (let i = 0; i < 6; i++) goods.push([ka - .14 + (i % 3) * .14, b + .62 + Math.floor(i / 3) * .14, .8, .04, .1, .04, [0x111111, 0xb3261e, 0x1f4f9c, 0x2e7d32, 0x6a1b9a, 0xf2c14e][i]]);
+          extras.mirrors.push({a: wa + s * .03, b, y: 1.45, w: .9, h: .9, yaw: doorLeft ? -Math.PI / 2 : Math.PI / 2});extras.chairs.push({a: ca, b, h: .58, face: doorLeft ? Math.PI / 2 : -Math.PI / 2});
+        } else {
+          box(wa, wa + s * .62, b - .55, b + .55, .72, .76, C.white, 1);box(wa + s * .55 - .03, wa + s * .55 + .03, b - .5, b + .5, 0, .72, C.white, 0);// the table
+          box(wa + s * .1, wa + s * .2, b - .5, b - .4, .76, 1.1, C.steel, 0);box(wa + s * .1, wa + s * .35, b - .5, b - .38, 1.06, 1.12, C.white, 0);// its lamp
+          for (let i = 0; i < 5; i++) goods.push([wa + s * .2, b - .1 + i * .1, .76, .03, .07, .03, [0xc0392b, 0xe58fb0, 0x6c3483, 0x1b1c1f, 0xf2f0eb][i]]);
+          box(wa + s * .35 - .2, wa + s * .35 + .2, b - .18, b + .18, .45, .5, C.leather, 0);// the technician's stool (by the wall)
+          const ca = wa + s * 1.05;box(ca - .24, ca + .24, b - .24, b + .24, .44, .5, C.dark, 1);box(ca - .04, ca + .04, b - .04, b + .04, 0, .44, C.steel, 0);box(ca + s * .22 - .03, ca + s * .22 + .03, b - .24, b + .24, .5, .95, C.dark, 0);
+          extras.mirrors.push({a: wa + s * .03, b, y: 1.45, w: .9, h: .9, yaw: doorLeft ? -Math.PI / 2 : Math.PI / 2});extras.chairs.push({a: ca, b, h: .5, face: doorLeft ? Math.PI / 2 : -Math.PI / 2});
+        }
+      }
+      if (tat) {for (let x = IN + .5; x < W - IN - .5; x += .62) for (const y of [1.15, 1.75]) box(x, x + .5, D - IN - .02, D - IN, y, y + .45, x % 1.24 < .62 ? C.cream : C.white, 0);}// the flash
+      else wallShelf('B', IN + .5, W - IN - .5, [0xc0392b, 0xe58fb0, 0x6c3483, 0x1b1c1f, 0xf2f0eb, 0xe67e22, 0x7fb2e0, 0x9fd8c0, 0xb9a3d6, 0xf4d03f], 1.5, 4, .2, [.04, .09, .04]);
+      const ba = doorLeft ? IN + .3 : W - IN - .3;box(ba - .22, ba + .22, D * .45, D * .45 + 1.4, 0, .45, tat ? C.leather : C.white);seats.push({a: ba, b: D * .45 + .5, h: .45, face: doorLeft ? -Math.PI / 2 : Math.PI / 2});
+      const ta0 = doorLeft ? aDoor + 1.5 : aDoor - 2.9;cnt = counter(clamp(ta0, IN + .6, W - IN - 2.0), clamp(ta0, IN + .6, W - IN - 2.0) + 1.4, 1.1, 1.6, tat ? C.black : C.white, 'b+');
+    } else if (kind === 'gym') {
+      // Issue #260: a gym. Treadmills facing the window, rowing machines along the side wall, benches with a barbell at the back,
+      // a mirror wall, rubber floor (the floor colour); extras.machines [{k: 'tread' | 'row' | 'bench', a, b, face}] for game-gym.js.
+      extras.machines = [];const far = doorLeft ? W - IN : IN, s = doorLeft ? -1 : 1;
+      const ta0 = doorLeft ? aDoor + 1.4 : aDoor - 2.8;cnt = counter(clamp(ta0, IN + .6, W - IN - 2.0), clamp(ta0, IN + .6, W - IN - 2.0) + 1.4, 1.0, 1.55, C.dark, 'b+');
+      // Treadmills: in a row 2.6 m in, facing the street (face = toward b 0).
+      const tb = 2.9;for (let k = 0, a = doorLeft ? IN + 1.0 : W - IN - 1.0; k < 3 && Math.abs(a - aDoor) > 1.3 && (doorLeft ? a < aDoor - 1.2 : a > aDoor + 1.2); k++, a += (doorLeft ? 1 : -1) * 1.15) {
+        box(a - .38, a + .38, tb - .85, tb + .85, 0, .18, C.dark, 1);box(a - .27, a + .27, tb - .8, tb + .8, .18, .2, 0x202225, 0);// the deck and the belt
+        for (const e of [-1, 1]) box(a + e * .36 - .03, a + e * .36 + .03, tb - .85, tb - .75, .18, 1.25, C.steel, 0);box(a - .4, a + .4, tb - .9, tb - .7, 1.2, 1.35, C.dark, 0);// the posts and the console
+        extras.machines.push({k: 'tread', a, b: tb, face: Math.PI});
+      }
+      // Rowing machines along the far side wall.
+      for (let k = 0, b = 4.6; k < 2 && b < D - 4.0; k++, b += 1.2) {
+        const a0 = far + s * .4, a1 = far + s * 2.6;box(a0, a1, b - .1, b + .1, .12, .2, C.steel, 1);box(a0 - s * .05, a0 + s * .35, b - .28, b + .28, 0, .55, C.dark, 0);// the rail and the flywheel
+        box(a1 - s * .12, a1, b - .08, b + .08, 0, .12, C.steel, 0);extras.machines.push({k: 'row', a: (a0 + a1) / 2 + s * .35, b, face: doorLeft ? -Math.PI / 2 : Math.PI / 2, s});
+      }
+      // Benches at the back with a rack and a bar.
+      const bb = D - 2.0;for (let k = 0, a = W / 2 - 1.3; k < 2 && a < W - IN - 1; k++, a += 2.6) {
+        box(a - .16, a + .16, bb - .7, bb + .55, .38, .46, C.leather, 1);box(a - .06, a + .06, bb - .6, bb + .45, 0, .38, C.steel, 0);
+        for (const e of [-1, 1]) box(a + e * .55 - .04, a + e * .55 + .04, bb - .85, bb - .77, 0, 1.25, C.steel, 1);// the rack
+        box(a - .9, a + .9, bb - .83, bb - .79, 1.08, 1.12, C.metal, 0);for (const e of [-1, 1]) box(a + e * .8 - .03, a + e * .8 + .03, bb - .95, bb - .67, .89, 1.31, C.black, 0);// bar and plates
+        extras.machines.push({k: 'bench', a, b: bb, face: Math.PI});
+      }
+      box(IN, W - IN, D - IN - .02, D - IN, .4, 2.2, C.mirror, 0);// the mirror wall
+      for (let x = IN + .3; x < W / 2 - 2.6; x += .32) goods.push([x, D - IN - .3, .02, .2, .2, .2, 0x2a2c2f]);// dumbbells on the floor
+    } else if (kind === 'pets') {
+      // Issue #260: a pet shop. Shelves of food and toys, the counter, and a pen with puppies (game-pets.js puts the dogs in it).
+      wallShelf(doorLeft ? 'L' : 'R', 2.4, D - .6, [0xc8102e, 0x1f4f9c, 0x2e7d32, 0xf7941d, 0x9b6a3a, 0xe8c31a], 1.8, 4, .45, [.3, .35, .2]);
+      wallShelf('B', IN + .4, W / 2, [0x9b6a3a, 0xc8102e, 0xf2f2f2, 0x1e88e5], 1.8, 4, .45, [.25, .3, .2]);
+      const pa0 = doorLeft ? IN + .3 : W - IN - 2.6, pb0 = D * .45, pb1 = Math.min(D - .6, pb0 + 2.4);
+      for (const [a0, a1, b0, b1] of [[pa0, pa0 + 2.3, pb0, pb0 + .05], [pa0, pa0 + 2.3, pb1 - .05, pb1], [doorLeft ? pa0 + 2.25 : pa0, doorLeft ? pa0 + 2.3 : pa0 + .05, pb0, pb1]]) box(a0, a1, b0, b1, 0, .7, C.oak, 1);
+      box(pa0, pa0 + 2.3, pb0, pb1, 0, .02, 0xd8c79a, 0);extras.pen = {a0: pa0, a1: pa0 + 2.3, b0: pb0, b1: pb1};
+      cnt = backCounter(Math.min(2.6, W - 3), C.oak);
     } else if (kind === 'cinema') {
       cnt = backCounter(Math.min(5, W - 3), C.red);
       box(cnt.top.a + 1.0, cnt.top.a + 1.6, cnt.top.b - .25, cnt.top.b + .25, 1.05, 1.9, 'glass', 0);for (let k = 0; k < 20; k++) goods.push([cnt.top.a + 1.05 + (k % 5) * .1, cnt.top.b - .15 + Math.floor(k / 5) * .1, 1.1, .08, .08, .08, 0xfff3c4]);// popcorn
@@ -631,7 +697,8 @@
   const brandOf = (name, K) => {for (const [re, bg, fg] of BRAND) if (re.test(name)) return {bg, fg};return {bg: K.colour, fg: '#ffffff'};};
   // Wall and floor colours inside, per kind.
   const WALLS = {pub: [0x2f4a3a, 0x6b4a2e], church: [0xece6da, 0x9a7b55], cafe: [0xe9dccb, 0x8a6a4a], bakery: [0xf1e6d2, 0x9a7a55], records: [0x2a2a2e, 0x5a4a3a], barber: [0xdfe3e6, 0x3a3a3a],
-    books: [0xefe9dc, 0x8a6a4a], monopolet: [0xf2f0ea, 0x8a7a6a], clothes: [0xf4f2ee, 0xb8ae9e], cinema: [0x3a1418, 0x2b2b2b], library: [0xf2efe6, 0x9a8a6a], flowers: [0xf2f5ee, 0x8a8a7a]};
+    books: [0xefe9dc, 0x8a6a4a], monopolet: [0xf2f0ea, 0x8a7a6a], clothes: [0xf4f2ee, 0xb8ae9e], cinema: [0x3a1418, 0x2b2b2b], library: [0xf2efe6, 0x9a8a6a], flowers: [0xf2f5ee, 0x8a8a7a],
+    tattoo: [0x2c2a30, 0x4a4446], nails: [0xf6e9ee, 0xd9c9cf], gym: [0xe9e9e6, 0x2a2c2f], pets: [0xeef3e2, 0xa89a7a]};
   const DEFAULT_WALL = [0xf2f1ec, 0xc9c5bc];
   const LAMP_COL = 0xfff4dc, ROOF_COL = 0x4a4d52, SLAB_COL = 0x9a9890, FRAME = {glass: 0x2b2d31, wood: 0x4a2e1c, stone: 0x8d8a84};
   const BUILD_NEAR = 60, DROP_FAR = 90, STAFF_NEAR = 28, STAFF_FAR = 40;
