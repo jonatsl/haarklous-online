@@ -14,7 +14,9 @@
  *   ride (null or the ride), updateRide(dt, input, camera, dl), leave(), localState(), pose(r, st, g) (other players aboard),
  *   footprints() (the vehicles near you, for the walk and vehicle worlds), panel {open, input(input), close()},
  *   overlay(g, {P, k, d, big}) (map), snap(x, s, r) (map waypoint -> a station's entrance), deep (camera underground in a station or
- *   tunnel), keepClear(x, z, halfWidth) -> {x, z} | null, timetable: the decoded lines (test handle) }
+ *   tunnel), keepClear(x, z, halfWidth) -> {x, z} | null, timetable: the decoded lines (test handle),
+ *   models (TransitModels.create's), stopSide(dir, si), skip (set it: (x, z, kind) -> true leaves that vehicle out: the driver
+ *   jobs' bus or tram stands there, issue #248) }
  * Pure (Node-tested, issue #143): settle(planned, ground), walkParts({sp, L}, {W, dirW, terrain}), oldSquare(x, s),
  *   snapStation(stations, x, s, r), stationMark(S); (issue #226) portalWalls({end, rail0, H, railAt, v0, v1, vm}) -> a tunnel
  *   mouth's solids, portalInStreet(L, v0, v1, onRoad) -> does it stand in a car street (then it is not built: portals.skipped).
@@ -383,6 +385,8 @@
       for (const [key, a] of active) {
         const st = TT.at(a.dir, (ms - a.dep) / 1000);
         if (!st || st.gone) {if (a.veh) {a.veh.used = false;a.veh.group.visible = false;a.veh = null;}continue;}
+        // (issue #248: not where a driver job's bus or tram stands: api.skip(x, z, kind) in the world)
+        if (api.skip && key !== (ride && ride.key)) {const p = TT.pointAt(a.dir, st.d), w = W(p.x, p.s);if (api.skip(w.x, w.z, a.kind)) {if (a.veh) {a.veh.used = false;a.veh.group.visible = false;a.veh = null;}continue;}}
         if (!a.veh) {a.veh = grab(a.kind);if (!a.veh) continue;a.veh.setSign(models.sign(a.dir.line.ref, a.dir.to, a.dir.line.colour, a.dir.line.mode));}
         const secs = sectionsAt(a.dir, st.d), v = a.veh;a.st = st;a.secs = secs;
         secs.forEach((s, i) => {const g = v.sections[i].group;g.position.set(s.x, s.y, s.z);g.rotation.order = 'YXZ';g.rotation.set(s.pitch, s.yaw, 0);});
@@ -1107,7 +1111,8 @@
     const api = {showTunnels: false,// test handle: draw the tunnels round the camera wherever it is
       group, floors, obstacles, cutsGround, poi, tick, prompt, panel, updateRide, overlay, snap, legend, keepClear, pushOut, localState, pose, footprints: () => solids,
       get ride() {return ride;}, get deep() {return deep;}, get ticketUntil() {return ticketUntil;}, set ticketUntil(v) {ticketUntil = v;},
-      leave: () => exitRide(), timetable: N, stations, portals, poles, active, sectionsAt, metroY, hud, inWorld, TICKET};
+      leave: () => exitRide(), timetable: N, stations, portals, poles, active, sectionsAt, metroY, hud, inWorld, TICKET,
+      models, stopSide, skip: null};// (issue #248: the driver jobs make their bus and tram from the same models)
     return api;
   }
   return {create, prepare, settle, walkParts, oldSquare, snapStation, stationMark, portalWalls, portalInStreet, TICKET, TICKET_MIN, kindOf};

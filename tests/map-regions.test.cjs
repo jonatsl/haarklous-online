@@ -55,9 +55,10 @@ test('the west alone: its tiles, its walkable boxes and its parked vehicles are 
   for (let k = 0; k < westTiles; k++) assert.equal(Wo.tiles[k], W.tiles[k]);
 });
 
-test('vehicle numbers: the west\'s parked vehicles first, then each region\'s (cars, then bicycles and mopeds)', () => {
+test('vehicle numbers: the west\'s parked vehicles, the driver jobs\' pool, then each region\'s (cars, then bicycles and mopeds)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'game-main.js'), 'utf8');
-  assert.match(src, /\[\.\.\.fleet\.extraCars, \.\.\.fleet\.extraSmallVehicles, \.\.\.\(fleet\.regionVehicles \|\| \[\]\)\]/);
+  const west = src.indexOf('[...fleet.extraCars, ...fleet.extraSmallVehicles]'), jobs = src.indexOf('for (const v of drive.vehicles)'), regions = src.indexOf('for (const v of fleet.regionVehicles)');
+  assert.ok(west > 0 && jobs > west && regions > jobs, 'the west, then the driver jobs, then the regions (12,606 and on)');
   const fl = fs.readFileSync(path.join(ROOT, 'game-fleet.js'), 'utf8');
   assert.match(fl, /regionVehicles\.push\(\.\.\.c, \.\.\.sv\)/);
   assert.deepEqual(MR.NAMES, ['NORTH', 'EAST']);
