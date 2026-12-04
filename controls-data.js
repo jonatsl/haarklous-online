@@ -27,11 +27,12 @@
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['street', 'Busking: play the ✕ note · dancing: the next dance'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['lobbygames', 'Sign menu: start or join · lookout: warn "Police!" · the safe: set the number'],
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
@@ -59,6 +60,7 @@
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
       ['foot', 'Tap: crouch · hold: lie prone'],
       ['camera', 'Put the camera or binoculars away · in the gallery: keep the photo, close'],
@@ -77,6 +79,7 @@
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
       ['pets', 'Pat your dog (look at it) · in a pet shop at the counter: get a dog'],
@@ -108,6 +111,7 @@
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['street', 'Graffiti: the nozzle (thin, medium, fat) · busking: play the △ note'],
       ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
       ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
       ['camera', 'Put it away'],
@@ -127,6 +131,7 @@
       ['phone', 'Camera: selfie on / off · on-screen keyboard: done'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
+      ['street', 'Graffiti: the colour before'],
       ['winter', 'Cross-country: a left stride (as L2)'],
       ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
       ['pets', 'Tap: your dog sits (off the lead: stays) / comes · hold and let go: throw the ball or stick (off the lead, the longer the farther)'],
@@ -140,6 +145,7 @@
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['street', 'Graffiti: the next colour'],
       ['winter', 'Cross-country: a right stride (as R2)'],
       ['magic', 'Cast the chosen power (hold for levitation)'],
       ['prophunt', 'Hider: lock or free your thing\'s turning'],
@@ -172,6 +178,7 @@
       ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
+      ['street', 'Graffiti: hold to spray'],
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
       ['foot', 'Hold to run · by the fire: have a beer'],
       ['gym', 'Treadmill: a step (L2 and R2 in turn) · squats: hold to go down, let go in the green · rowing: press when the marker is in the green'],
@@ -242,6 +249,7 @@
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
+      ['street', 'Graffiti: move the can · dancing: turn round'],
       ['foot', 'Walk (push all the way and hold R2 or click L3 to run)'],
       ['vehicle', 'Steer'],
       ['site', 'Steer · excavator: swing and stick · cranes: slew, telescope / trolley'],
@@ -263,6 +271,7 @@
       ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['street', 'Graffiti: move the can (the mouse too)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
@@ -429,6 +438,12 @@
       ['Capture the flag', 'Red against blue in Torshovdalen or Grünerløkka (Birkelunden against Olaf Ryes plass) · walk into the other flag to take it, bring it to your ring while your flag is at home · touch a flag carrier to send their flag home · first to 3 · alone: take the blue flag home while Vakt-Viggo chases you'],
       ['Scavenger hunt', 'Six real places within 1 km of the sign, the same for everyone (on the right and on the big map, 🔎) · walk, run, ride or drive there · first to visit all six wins · alone: against the clock'],
       ['The Golden Cat heist', 'Roles in the order you join: safe-cracker, lookout, driver · lookout: □ at the yellow ring, look round, ✕ / R2 when the police car comes · safe-cracker: □ at the safe, right stick / mouse turns the dial (left stick slowly), a click is the number, ✕ / R2 sets it (right, left, right); stop turning when the lookout warns · driver: a car to the blue ring, then everyone to Birkelunden before the time runs out, round the two police checks · alone you do the roles one after another']]},
+    {id: 'street', title: 'Street life: graffiti, busking, 17 May and house parties', items: [
+      ['Graffiti', 'The legal wall in Brenneriveien by Blå (🎨 on the map): □ in front of it · left stick or right stick moves the can, hold R2 to spray, L1 / R1 the colour, △ the nozzle, ○ stop · logged in, your painting stays on the wall for everyone'],
+      ['Busking', 'Egertorget on Karl Johan (🪗 on the map and on some job boards): □ at the chalk sign, choose an instrument and a tune · press ✕ ○ □ △ when a note reaches the line · people stop, listen and throw coins in your case · hold ○ to stop'],
+      ['17 May', 'With Real conditions on 17 May (9:00–19:00), or any day with "17 May" in My own conditions: flags, the parade of children and school bands up Karl Johan to the palace (🇳🇴 on the map) · □ at the stands: ice cream, a hot dog, a flag to wave'],
+      ['House parties', 'In the living room at Haarklous plass 17A or in the flat you own: □ throws a party (□ again: the music, the guest list, invite friends, end it) · your guests get a 🎉 on the map · □ on the dance floor dances (✕ the next dance, left stick turns, ○ stops) · nothing in the flat changes: the party things go away after']
+    ]},
     {id: 'climbing', title: 'Climbing gyms', items: [
       ['The gyms', 'Klatreverket Torshov at Myrens verksted (about 1 km west, by Akerselva; ropes, autobelays and bouldering), Klatreverket Løkka (Thorvald Meyers gate 9, the door is on the river side; bouldering), Vulkan klatresenter (Vulkan 13; ropes and three bouldering rooms), Klatreverket Løren (Kanonhallen; autobelays and bouldering islands, stairs up to the training walls on top) and Brak Buldring (Østerdalsgata 7A; bouldering on the 2nd and 3rd floors) – 🧗 on the map · pay the day ticket at the reception (□), one ticket per gym and day; the brattkort (Torshov or Vulkan) is good in every gym – shoes, harness and chalk are included'],
       ['Climbing', 'Look at a hold of a route and □ to start · [[hold L2 + R2 (or L1 + R1)|hold both mouse buttons (or Q + R)]] to grip; let go with one hand, look at the next hold and grip again · left stick moves your body (push up to stand tall) · ✕ jump for a far hold · □ chalk up, on lead: clip the next bolt and the anchor · ○ drop off / take, ○ again to be lowered'],

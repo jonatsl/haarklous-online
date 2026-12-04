@@ -27,7 +27,8 @@
 })(typeof window === 'undefined' ? globalThis : window, function (root) {
   'use strict';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const OJ = root.OddJobs || (typeof require === 'function' ? (() => {try {return require('./oddjobs.js');} catch {return null;}})() : null);
+  // looked up when first used: oddjobs.js may load after this file in the page
+  let oj = null;const OJ_ = () => oj || (oj = root.OddJobs || (typeof require === 'function' ? (() => {try {return require('./oddjobs.js');} catch {return null;}})() : null));
 
   // ================================================== Graffiti ==================================================
   const PALETTE = ['#151515', '#f4f4f0', '#e53935', '#ff8f00', '#fdd835', '#76c043', '#00a383', '#1e88e5', '#3d3fb8', '#8e24aa', '#ec407a', '#7b4a2d'];
@@ -78,7 +79,7 @@
     T.notes.forEach(([m, b], i) => {out.push({t: Math.round(t * 1000) / 1000, b: btnOf(m), f: Math.round(hz(m) * 100) / 100, d: b * beat, i});t += b * beat;});
     return out;
   }
-  const judge = off => OJ ? OJ.judge(off) : Math.abs(off) <= .09 ? 'perfect' : Math.abs(off) <= .18 ? 'good' : 'miss';
+  const judge = off => OJ_() ? OJ_().judge(off) : Math.abs(off) <= .09 ? 'perfect' : Math.abs(off) <= .18 ? 'good' : 'miss';
   // Someone walking by on Karl Johan: they slow down when it sounds good, listen, and throw a coin (or a note) in the case.
   // listen(grade, combo) -> kr thrown now (0: not yet). A miss makes them lose interest; a long run of good notes makes them generous.
   class Passer {

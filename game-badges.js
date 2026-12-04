@@ -121,6 +121,11 @@
     // Seasons and the northern lights (issue #262).
     {id: 'aurora', icon: '🌌', name: 'Northern lights', how: 'See the northern lights: on a rare clear, dark night (more often in winter), or tick them in My choice in Conditions and look north at night.', kr: 150, test: f => !!f.records.marks?.aurora},
     {id: 'julemarked', icon: '🎄', name: 'Jul i Vinterland', how: 'Buy gløgg, a waffle, burnt almonds or gingerbread at the Christmas market at Spikersuppa (late November and December, or My choice: Christmas).', kr: 50, test: f => !!f.records.marks?.julemarked},
+    // Street life (issue #258).
+    {id: 'graffiti', icon: '🎨', name: 'Writer', how: 'Spray 30 strokes on the legal graffiti wall in Brenneriveien, by Blå.', kr: 100, test: f => !!f.records.marks?.graffiti},
+    {id: 'busker', icon: '🪗', name: 'Busker', how: 'Get 100 kr or more in your case in one song, busking at Egertorget on Karl Johan.', kr: 100, test: f => !!f.records.marks?.busker},
+    {id: '17mai', icon: '🇳🇴', name: 'Hurra for 17. mai!', how: 'Wave a flag from the flag stand by the parade of children on Karl Johan for a minute (17 May, or My own conditions: 17 May).', kr: 100, test: f => !!f.records.marks?.['17mai']},
+    {id: 'party', icon: '🎉', name: 'Host', how: 'Throw a house party in your living room (Haarklous plass 17A or the flat you own).', kr: 50, test: f => !!f.records.marks?.party},
     {id: 'hunter', icon: '📷', name: 'Photo hunter', how: 'Find and photograph every place in the photo hunt.', kr: 300, test: f => SPOTS.every(s => f.got[s.id])},
     // KIWI Storgata (issue #65): the regulars' quests and Sopp-Sigvald's four lessons.
     {id: 'storgata', icon: '🛒', name: 'Friend of Storgata', how: 'Help all five regulars outside Kniwi Storgata 33.', kr: 200,
