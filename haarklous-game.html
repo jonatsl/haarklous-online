@@ -46394,7 +46394,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       const ex = tx - D.x, ez = tz - D.z, e = Math.hypot(ex, ez);
       let vx = pvx + ex * 2.2, vz = pvz + ez * 2.2, vm = Math.hypot(vx, vz);
       if (vm > cap) {vx *= cap / vm;vz *= cap / vm;vm = cap;}
-      if (still && e < .45) vm = 0;
+      if (still && e < .3) vm = 0;
       D.speed += (vm - D.speed) * Math.min(1, dt * (vm > D.speed ? 4 : 7));
       if (vm > .1 && D.speed > .02) {
         const turn = PS.angleTo(D.yaw, Math.atan2(-vx, -vz));D.yaw += turn * Math.min(1, dt * (4 + D.speed));
@@ -46496,7 +46496,14 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       if (onLead) {
         // The first spot with room (its side, the other side, then closer in); none: no room (it falls in behind you).
         D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;const gy = ground(pl.x, pl.z, pl.feet), ok = s => !(H.room && !H.room(pl.x, pl.z, s.x, s.z, gy)) && Math.abs(ground(s.x, s.z, gy) - gy) <= .3;
-          D.spot = PS.heelSpots({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5)}).find(ok) || null;D.blocked = !D.spot;}
+          const S = PS.heelSpots({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5)});
+          const keepIt = D.spot && S.find(q => q.side === D.spot.side && !!q.near === !!D.spot.near);
+          D.keepFail = keepIt && ok(keepIt) ? 0 : (D.keepFail || 0) + 1;D.bestOk = ok(S[0]) ? (D.bestOk || 0) + 1 : 0;
+          let pick = keepIt && D.keepFail < 3 ? keepIt : null;// it keeps its spot (a look or two without room is not enough to move)
+          if (pick && pick !== S[0] && D.bestOk >= 4) pick = S[0];// its own side has had room for half a second: back there
+          if (!pick) pick = S.find(ok) || null;
+          if (pick && pick !== keepIt) D.keepFail = 0;
+          D.blockN = pick ? 0 : (D.blockN || 0) + 1;if (pick) D.spot = pick;D.blocked = D.blockN >= 2;if (D.blocked) D.spot = null;}
         if (D.spot) {const s = PS.heelSpots({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5)}).find(q => q.side === D.spot.side && !!q.near === !!D.spot.near);hp.x = s.x;hp.z = s.z;}
         const back = trail.length > 6 ? trail.p[trail.length - 7] : null, stairs = !!back && Math.abs(back.y - pl.feet) > .25;
         D.heelT = PS.leadPlace({blocked: D.blocked, stairs}) === 'heel' ? Math.min(2, D.heelT + dt) : 0;
@@ -46519,8 +46526,15 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
         let q = trail.p[D.ti];while (D.ti < trail.length - 1 && Math.hypot(q.x - D.x, q.z - D.z) < .3) q = trail.p[++D.ti];
         const left = Math.hypot(q.x - D.x, q.z - D.z) + trail.from(D.ti) + Math.hypot(pl.x - trail.p[trail.length - 1].x, pl.z - trail.p[trail.length - 1].z), keep = 1.3;
         const sp = Math.min(run, Math.max(0, (left - keep) * 2.6));D.speed += (sp - D.speed) * Math.min(1, dt * (sp > D.speed ? 3 : 6));
-        if (D.speed > .05 && left > keep) {const step = D.speed * dt, dx = q.x - D.x, dz = q.z - D.z, dd = Math.hypot(dx, dz) || 1;
-          const yaw = Math.atan2(-dx, -dz);D.yaw += PS.angleTo(D.yaw, yaw) * Math.min(1, dt * 8);D.x += dx / dd * Math.min(dd, step);D.z += dz / dd * Math.min(dd, step);D.y += (q.y - D.y) * Math.min(1, dt * 8);}
+        if (D.speed > .05 && left > keep) {// the whole step along your path, over as many points as it takes (a slow frame too)
+          let step = Math.min(D.speed * dt, left - keep), yaw = D.yaw;
+          for (let n = 0; step > 1e-4 && n < 40; n++) {
+            q = trail.p[D.ti];const dx = q.x - D.x, dz = q.z - D.z, dd = Math.hypot(dx, dz);
+            if (dd > 1e-4) yaw = Math.atan2(-dx, -dz);
+            const k = Math.min(dd, step);if (dd > 1e-4) {D.x += dx / dd * k;D.z += dz / dd * k;}step -= k;
+            if (step > 1e-4) {if (D.ti < trail.length - 1) D.ti++;else break;}
+          }
+          D.yaw += PS.angleTo(D.yaw, yaw) * Math.min(1, dt * 8);D.y += (q.y - D.y) * Math.min(1, dt * 8);}
         else look = PS.angleTo(D.yaw, Math.atan2(-(pl.x - D.x), -(pl.z - D.z)));
       } else if (!sit) {
         const d = steer(tx, tz, want, dt, speedCap);if (d <= want + .05) look = PS.angleTo(D.yaw, Math.atan2(-(pl.x - D.x), -(pl.z - D.z)));
