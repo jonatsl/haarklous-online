@@ -8,7 +8,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet): nothing right now.
+In pull requests (not merged yet): the Bygdøy museums can be walked into (Kon-Tiki at floor level, Folkemuseum's gate clear, Fram's deck stair), and every graffiti wall at Blå stands on the ground with its prompt (issue #303, branch `fix/museums-graffiti`).
 
 On `main`:
 - Performance round 2 (issue #272, PR #299, merged and live 4 Dec 2026): no long stand-stills at the start, when you walk or drive off or reach the far west (the start went from 15–20 s still to a few seconds with an empty shader cache); less memory; the sea reflects the sky, and the white rectangle in the water is gone.
@@ -149,6 +149,17 @@ On `main`:
 Live site: runs `main` (commit 02f46a0, build hash 6ad481c277995162, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · The Bygdøy museums can be walked into, and every graffiti wall stands on the ground (issue #303, ideas 1 and 21)
+- **What was wrong:** Kon-Tiki's hall floor was 5 m over the street at its door (the floor was put on the lowest ground in the hall, and the slope rises behind it), so the door was a wall you could not walk through; the ground drawn by the west tile also came up through the floor at the back. Folkemuseum's gate was the area's edge point nearest the car park, but a kept building stood right behind it, so the way in was blocked. Fram's deck stair was flat (floors added after the world is made lost their slope in `walk-collision.js` `addFloors`). Two of the three graffiti walls had no prompt: the long wall stood on a 4 m slope (its foot 3.3 m under the middle), and the corner wall was set on the bare height model, 5 m over the street you walk on.
+- **What is new:**
+  - Kon-Tiki: the hall floor is the highest ground at the door (+6 cm); the hall is cut into the slope (`WEST.cuts`, the west tile leaves its ground out inside the hall), its walls are tall enough for the high side, and the game's ground inside the hall is the floor (`museums.groundAt`, used in game-main's `terrainAt`). The hall is built from 1,200 m (was 230 m) so the hole is never seen without it.
+  - Folkemuseum: `tools/make-museums.cjs` finds the gate on a walking grid (the kept buildings, the old houses, the church, the trees): a 3 m wide way clear from 4 m outside to 12 m inside, the shortest walk from the car park; the gate now has a heading, and the booth stands off the entry lane. The generator checks that every stamp post can be walked to.
+  - `walk-collision.js` `addFloors` keeps a floor's slope (Fram's deck stair works).
+  - Graffiti: the walls are set on the street surface (`world.yLocal`); `tools/make-street-life.cjs` keeps a wall that stands (flat foot, free flat ground in front) and picks a new spot nearby for one that does not. The long wall and the corner wall moved to flat ground round Blå; the wall by Blå did not move. Number, order, names and size (9 × 3.2 m) are the same, and strokes are kept on the server per wall index in the wall's own coordinates (u, v), so the strokes already painted stay where they were painted on each wall.
+- **Checks:** `tests/museums-ground.test.cjs` (a player walks, with real walk-collision moves, from the street through the door to the desk, buys a ticket and walks to the plates in all three museums; Kon-Tiki's floor is at the door's ground; nothing blocks Folkemuseum's gate), `tests/graffiti-ground.test.cjs` (every wall on the ground, the prompt and a stroke at each), a new `tests/walk-collision.test.cjs` case (a ramp added later keeps its slope). Each fails without its fix. In the browser: walked with W from the street into each museum, E at the desk and at the plates (stamps given), and up to each graffiti wall (prompt, a stroke with R2).
+- **Where:** `game-museums.js`, `game-main.js`, `walk-collision.js`, `museums-data.js`, `tools/make-museums.cjs`, `game-graffiti.js`, `street-life-data.js`, `tools/make-street-life.cjs`, `tools/make-oddjobs.cjs`, the three tests.
+- **Status:** branch `fix/museums-graffiti`, PR (this one), not merged yet.
 
 ### 2026-12-04 · Performance round 2: no long stand-stills at the start or on the way, less memory, the sea reflects the sky (issue #272)
 - **What the owner asked:** measure first (memory at home after a forced clean-up, draw calls, triangles, ms per frame, what each feature batch added); cut the stand-stills at the start, walking off, driving off and in the far west (target: no frame over 250 ms after the start screen); texture memory round 2; share one collision grid if safe; then remove the white rectangle in the water's reflection. Same look, before / after pictures from the same spots.
