@@ -264,6 +264,7 @@
     if (siteField) {const y = siteField.surface(x, z);if (y !== null) return y;}
     if (pbRules) {const y = pbRules.ground(x, z);if (y !== null) return y;}
     for (const g of gyms) {const y = g.ground(x, z);if (y !== null) return y;}// the climbing halls' floors (the terrain model rises through the buildings)
+    if (museums) {const y = museums.groundAt(x, z);if (y !== null) return y;}// the Kon-Tiki hall, cut into its slope (issue #303)
     return world.heightWorld(x, z);
   }
   // Inside a catacomb mausoleum the ground is not walked on: its door threshold, landing and stair take over (far below = no floor).

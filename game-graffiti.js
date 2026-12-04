@@ -18,7 +18,7 @@
   function create(ctx) {
     const SL = root.StreetLife, data = ctx.data;if (!SL || !data || !data.graffiti || !data.graffiti.length) return null;
     const {T, world} = ctx, geo = world.geoNear;
-    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    const ground = (x, s) => world.yLocal(x, s);// the ground you stand on (issue #303: the bare height model is 5 m higher by the corner wall)
     const walls = data.graffiti.map(([name, x, s, yaw, w, h], i) => ({i, name, x, s, yaw, w, h, ux: Math.cos(yaw), us: -Math.sin(yaw), nx: Math.sin(yaw), ns: Math.cos(yaw), built: null,
       cache: [], seen: new Set(), last: 0, fetchT: 0, busy: false}));
     // ---------- Drawing a stroke on a wall's canvas ----------

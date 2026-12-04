@@ -12,7 +12,7 @@
  * At load: the buildings the module draws itself go into WEST.removed (west-world.js leaves them out), and the Monolith
  * landmark is put at its real place (OpenStreetMap's Monolitten; make-west.py's old fallback was 110 m off).
  * Browser only: GameMuseums.create(o) -> {update(camera, dt), prompt(player), ride(dt, input, camera), poseOwn(av, dt, camera),
- *   poseRemote(av, st), netState(), poi(), sites, save, test}.
+ *   poseRemote(av, st), netState(), poi(), groundAt(x, z) (the Kon-Tiki hall's floor as the ground inside it, or null), sites, save, test}.
  */
 (function (root, factory) {
   root.GameMuseums = factory(root);
@@ -40,7 +40,9 @@
     // Vigelandsbroen: this module puts the statues on its parapets, so the landmark leaves out its simple figures
     const vb = (W.landmarks || []).find(l => l.kind === 'vbridge');if (vb) {vb.figures = false;BRIDGE = vb;}
   }
-  const BUILD = {fram: 230, kontiki: 230, folk: 420, vig: 430, eke: 460}, FREE = {fram: 340, kontiki: 340, folk: 600, vig: 620, eke: 650};
+  // (Kon-Tiki: its hall is cut into the slope and the west tile leaves the ground inside it out (WEST.cuts), so the hall is
+  // built whenever that tile's near ground is: up to 650 m on foot, 1,000 m in the air; issue #303)
+  const BUILD = {fram: 230, kontiki: 1200, folk: 420, vig: 430, eke: 460}, FREE = {fram: 340, kontiki: 1300, folk: 600, vig: 620, eke: 650};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const TAU = Math.PI * 2;
 
@@ -50,7 +52,9 @@
     const doc = typeof document !== 'undefined' ? document : null, notice = (t, s) => o.notice && o.notice(t, s), KR = v => (o.kr ? o.kr(v) : `${v} kr`);
     const sfx = (n, v) => {try {if (o.audio && o.audio.sfx) o.audio.sfx(n, v);} catch (e) {/* no sound */}};
     const toW = (x, s) => world.toWorld(x, s), toL = (x, z) => world.toLocal(x, z);
-    const ground = (x, s) => Math.max(world.yNatural(x, s), world.yLocal(x, s));
+    // The ground you walk on and see (the street surface; issue #303: the higher of it and the bare height model left things
+    // floating where a street is cut into a slope).
+    const ground = (x, s) => world.yLocal(x, s);
     const worldYaw = (x, s, h) => {const a = toW(x, s), b = toW(x + Math.sin(h), s - Math.cos(h));return Math.atan2(-(b.x - a.x), -(b.z - a.z));};
     const localHeading = (x, s, yaw) => {const w0 = toW(x, s), a = toL(w0.x - Math.sin(yaw), w0.z - Math.cos(yaw));return Math.atan2(a.x - x, -(a.s - s));};
     const WT = G.WestTiles, wix = WT && G.WEST ? WT.index(G.WEST) : null;
@@ -253,13 +257,28 @@
     const KON = (() => {const F = hallFrame(D.kontiki.ring, PLAZA), ring = pr(D.kontiki.ring), R = ring.map(([x, s]) => M.fab(F, x, s)), [pa, pb] = M.fab(F, PLAZA[0], PLAZA[1]);
       // the door: the edge (4.5 m or longer) whose middle is nearest the plaza between the two museums
       let di = 0, dd = Infinity;R.forEach((p, i) => {const q = R[(i + 1) % R.length];if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 4.5) return;const d = Math.hypot((p[0] + q[0]) / 2 - pa, (p[1] + q[1]) / 2 - pb);if (d < dd) {dd = d;di = i;}});
-      return {F, ring, R, di};})();
+      // The ground rises 8 m across the hall (the real museum is built into the slope): the floor is at the door's ground, and
+      // the west tile leaves its ground out inside the walls (cut: the outline 0.15 m in, in map metres; issue #303).
+      const cut = inset(R, .15).map(([a, b]) => M.fpt(F, a, b)), box = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const [x, s] of cut) {box[0] = Math.min(box[0], x);box[1] = Math.min(box[1], s);box[2] = Math.max(box[2], x);box[3] = Math.max(box[3], s);}
+      return {F, ring, R, di, cut, box};})();
+    if (G.WEST) G.WEST.cuts = (G.WEST.cuts || []).concat([KON.cut]);// (after game-transit's prepare, which starts the list afresh)
+    // The ground inside the Kon-Tiki hall is its floor while the hall stands (for walking, the camera, vehicles: game-main's
+    // terrainAt asks this first), else null. x, z: world metres.
+    function groundAt(x, z) {
+      const B = SITES.kontiki.built;if (!B) return null;const l = toL(x, z), b = KON.box;
+      if (l.x < b[0] || l.x > b[2] || l.s < b[1] || l.s > b[3]) return null;return inPoly(KON.cut, l.x, l.s) ? B.Y : null;
+    }
     function buildKontiki() {
       const {F, ring} = KON, R = ring.map(([x, s]) => M.fab(F, x, s));// the ring in the hall's frame
-      let hi = -Infinity, lo = Infinity;for (let a = -F.L / 2; a <= F.L / 2; a += 3) for (let b = -F.W / 2; b <= F.W / 2; b += 3) {const [x, s] = M.fpt(F, a, b);if (!inPoly(R, a, b)) continue;const gy = ground(x, s);hi = Math.max(hi, gy);lo = Math.min(lo, gy);}
-      for (const [a, b] of R) {const [x, s] = M.fpt(F, a, b), gy = ground(x, s);lo = Math.min(lo, gy);}
-      const Y = hi + .12, Hh = 8, root = holder('Museum: Kon-Tiki Museet'), g = framed(root, F), sh = sheets(), floors = [], solids = [], di = KON.di;
-      const Rin = inset(R, .3);
+      const E = edgeFrame(R, KON.di);
+      let lo = Infinity;for (let a = -F.L / 2; a <= F.L / 2; a += 3) for (let b = -F.W / 2; b <= F.W / 2; b += 3) {const [x, s] = M.fpt(F, a, b);if (!inPoly(R, a, b)) continue;lo = Math.min(lo, ground(x, s));}
+      // the highest ground at the walls (the roof stays 2.4 m over it), the door's ground (the sill: in and just outside the gap)
+      let hiRing = -Infinity;for (let i = 0; i < R.length; i++) {const p = R[i], q = R[(i + 1) % R.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])));for (let k = 0; k < n; k++) {const [x, s] = M.fpt(F, p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n), gy = ground(x, s);hiRing = Math.max(hiRing, gy);lo = Math.min(lo, gy);}}
+      let sill = -Infinity;for (let t = -1.4; t <= 1.41; t += .7) for (const d of [-1.2, -.4, .4]) {const [a, b] = E.at(t, d), [x, s] = M.fpt(F, a, b);sill = Math.max(sill, ground(x, s));}
+      const Y = sill + .06, Hh = Math.max(8, hiRing - Y + 2.4), root = holder('Museum: Kon-Tiki Museet'), g = framed(root, F), sh = sheets(), floors = [], solids = [], di = KON.di;
+      lo = Math.min(lo, Y - .4);
+      const Rin = inset(R, .5);// (the inside walls: clear of the ground's 0.5 m pieces along the cut)
       for (let i = 0; i < R.length; i++) {
         const p = R[i], q = R[(i + 1) % R.length], pi = Rin[i], qi = Rin[(i + 1) % R.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
         const parts = i === di ? [[0, L / 2 - 1.4], [L / 2 + 1.4, L]] : [[0, L]], lerp = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
@@ -292,7 +311,7 @@
         const fin = new T.Mesh(new T.ConeGeometry(.5, 1.1, 4), C.shark);fin.position.set(a + .2, Y + 2.9, b);fin.rotation.z = -.4;g.add(fin);const tail = new T.Mesh(new T.ConeGeometry(.7, 1.6, 4), C.shark);tail.position.set(a - 4.1, Y + 2.1, b);tail.rotation.z = Math.PI / 2;g.add(tail);}
       {const a = -10, b = -6.8;box(g, C.stone, 1.5, .6, 1.5, a, Y, b);box(g, C.stone, 1.2, 2.6, 1.0, a, Y + .6, b);box(g, C.stone, 1.3, .45, .6, a + .05, Y + 2.25, b + .4);box(g, C.stone, .3, .9, .35, a, Y + 1.6, b + .55);box(g, C.dark, .9, .12, .05, a, Y + 1.35, b + .52);}
       // the door edge's frame: along it (e), into the room (n); a sign facing into the room turns by faceIn, out by faceOut
-      const E = edgeFrame(R, di), faceIn = Math.atan2(E.n[0], E.n[1]), faceOut = faceIn + Math.PI, deskRot = Math.atan2(-E.e[1], E.e[0]);
+      const faceIn = Math.atan2(E.n[0], E.n[1]), faceOut = faceIn + Math.PI, deskRot = Math.atan2(-E.e[1], E.e[0]);
       const desk = {a: E.at(3.4, 3.6)[0], b: E.at(3.4, 3.6)[1]};
       box(g, C.desk, 2.4, 1.05, .8, desk.a, Y, desk.b, deskRot);
       {const [sa, sb] = E.at(3.4, 4.4);sign(g, ['Billetter · Tickets', `Kon-Tiki ${M.MUSEUMS.kontiki.price} kr`], 2.2, .55, sa, Y + 2.2, sb, faceOut, {bg: '#7a2414'});}
@@ -369,9 +388,10 @@
       box(bt, C.redWood, 2.6, 2.4, 2.0, 0, -.2, 0);box(bt, C.shingle, 3.1, .14, 2.6, 0, 2.2, 0);box(bt, C.shingle, 3.1, .3, .3, 0, 2.34, 0);
       box(bt, C.dark, 1.4, .9, .06, 0, 1.0, -1.02);sign(bt, ['Billetter', `Folkemuseet ${M.MUSEUMS.folk.price} kr`], 2.2, .55, 0, 2.0, -1.06, Math.PI, {bg: '#5d2a1a'});
       solids.push({points: boxPts(bx, bs, bh, 1.3, 1.0), minY: by - 1, maxY: by + 2.6, kind: 'ticket booth'});
-      const gw = turned(g, ex, ground(ex, es), es, bh);for (const d of [-2.4, 2.4]) box(gw, C.log, .3, 3.2, .3, d, -.3, 0);box(gw, C.log, 5.2, .35, .35, 0, 2.9, 0);
+      // (the gate across the way in: FOLK.gate[2] is the heading out of the museum; data before 4 Dec 2026 had none)
+      const gateH = Number.isFinite(D.folk.gate[2]) ? D.folk.gate[2] : bh, gw = turned(g, ex, ground(ex, es), es, gateH);for (const d of [-2.4, 2.4]) box(gw, C.log, .3, 3.2, .3, d, -.3, 0);box(gw, C.log, 5.2, .35, .35, 0, 2.9, 0);
       sign(gw, ['NORSK FOLKEMUSEUM', 'Old houses from all over Norway'], 4.2, .8, 0, 2.4, -.2, Math.PI, {bg: '#5d2a1a'});sign(gw, ['NORSK FOLKEMUSEUM'], 4.2, .5, 0, 2.55, .2, 0, {bg: '#5d2a1a', ph: 61});
-      for (const d of [-2.4, 2.4]) solids.push({points: boxPts(...l2m(ex, es, bh, d, 0), bh, .2, .2), minY: ground(ex, es) - 1, maxY: ground(ex, es) + 3.2, kind: 'gate'});
+      for (const d of [-2.4, 2.4]) solids.push({points: boxPts(...l2m(ex, es, gateH, d, 0), gateH, .2, .2), minY: ground(ex, es) - 1, maxY: ground(ex, es) + 3.2, kind: 'gate'});
       const front = l2m(bx, bs, bh, 0, -1.7);
       sh.flush(g);done(g);
       o.onSolids('museum-folk', solids, true);
@@ -538,7 +558,7 @@
       if (checkT <= 0) {checkT = .5;
         for (const [id, S] of Object.entries(SITES)) {const d = Math.hypot(l.x - S.c[0], l.s - S.c[1]);
           if (!S.built && d < BUILD[id] && tileReady(S.c[0], S.c[1])) {try {S.built = S.build();} catch (e) {console.error('museums: ' + id, e);S.built = null;S.broken = true;}}
-          else if (S.built && d > FREE[id] && !(ride && ride.site === id)) free(id);}}
+          else if (S.built && (d > FREE[id] || (id === 'kontiki' && !tileReady(S.c[0], S.c[1]))) && !(ride && ride.site === id)) free(id);}}
       for (const [id, S] of Object.entries(SITES)) if (S.built && S.built.staff) staffTick(id, S.built, l, camera, dt);
       if (eat && (eat.t -= dt) <= 0) finishMeal();
     }
@@ -673,11 +693,11 @@
     }
     markAll();
 
-    return {update, prompt, ride: rideTick, poseOwn, poseRemote, netState, poi, sites: SITES, get save() {return save;}, get riding() {return ride;}, end,
+    return {update, prompt, ride: rideTick, poseOwn, poseRemote, netState, poi, groundAt, sites: SITES, get save() {return save;}, get riding() {return ride;}, end,
       test: {
         build: id => {const S = SITES[id];if (!S.built) S.built = S.build();return S.built;}, free,
         // where to stand: a museum's door (outside), a thing's plate, a statue's pose spot, a trail sculpture, the window seat
-        door: id => {if (id === 'fram') return M.fpt(FRAM.F, -FRAM.L / 2 - 3, 0);if (id === 'folk') return D.folk.gate.slice();const e = edgeFrame(KON.R, KON.di).at(0, -3);return M.fpt(KON.F, e[0], e[1]);},
+        door: (id, d = 3) => {if (id === 'fram') return M.fpt(FRAM.F, -FRAM.L / 2 - d, 0);if (id === 'folk') return D.folk.gate.slice(0, 2);const e = edgeFrame(KON.R, KON.di).at(0, -d);return M.fpt(KON.F, e[0], e[1]);},// (d m out)
         plate: (id, i) => {const B = SITES[id].built;if (!B) return null;const p = B.plates[i];return p.x !== undefined ? [p.x, p.s, p.y] : [...M.fpt(B.F, p.a, p.b), p.y];},
         desk: id => {const B = SITES[id].built;if (!B) return null;if (id === 'folk') return [B.booth.x, B.booth.s, ground(B.booth.x, B.booth.s)];return [...B.deskSpot, B.Y];},
         poseSpot: i => poseSpot(VIG.hunt[i]), statue: i => VIG.hunt[i], hunt: VIG.hunt, trail: EKE.trail, seat: () => SITES.eke.built && SITES.eke.built.seat, frames: {fram: FRAM.F, kontiki: KON.F, eke: EKE.F},

@@ -169,7 +169,8 @@
   // Floors added and taken away after the world is made (issue #219: the west's bridge decks, built and dropped with their tiles).
   // No boundary pieces: a deck's parapets are its sides, and its ends meet the ground. Returns the handles for removeFloors.
   function addFloors(world,list){const fp=world.radius+.05,out=[];
-    for(const f of list){const copy={points:f.points.map(p=>({x:p.x,z:p.z})),bounds:bounds(f.points),ceilingHeight:f.ceilingHeight ?? Infinity,y:f.y ?? 0,slope:null,height:f.height,name:f.name,surfaceKind:f.surfaceKind};copy.surface=surfaceFunction(copy);
+    // (with its slope, as createWorld's floors: until issue #303 a ramp or a stair added here was flat at its start height)
+    for(const f of list){const copy=copyFloor(f);
       copy.order=world.floorOrder=(world.floorOrder ?? world.floors.length)+1;world.floors.push(copy);out.push(copy);const b=copy.bounds;
       for(let i=Math.floor((b.minX-fp)/CELL);i<=Math.floor((b.maxX+fp)/CELL);i++)for(let j=Math.floor((b.minZ-fp)/CELL);j<=Math.floor((b.maxZ+fp)/CELL);j++){const key=ck(i,j);let c=world.floorCells.get(key);if(!c){c=[];world.floorCells.set(key,c);}c.push(copy);}}
     return out;}

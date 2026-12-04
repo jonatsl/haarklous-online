@@ -99,3 +99,12 @@ test('hitsSolid finds solids around flying objects without needing a floor',()=>
   C.setDynamic(world,[{points:rect(0,0,2,2),minY:0,maxY:2}]);
   assert.equal(C.hitsSolid(world,{x:1,z:1},1,3),true);            // dynamic obstacles count too
 });
+
+test('a ramp added after the world is made keeps its slope (issue #303: Fram\'s deck stair)',()=>{
+  const world=C.createWorld({floors:[{points:rect(0,0,4,2),y:0,ceilingHeight:2.5}]});
+  C.addFloors(world,[{points:rect(0,2,4,2),y:0,slope:{x:0,z:2.85/2,origin:{x:0,z:2}},ceilingHeight:2.3},{points:rect(0,4,4,2),y:2.85,ceilingHeight:2.5}]);
+  close(C.supportAt(world,{x:2,z:3},1.4).y,2.85/2,.01);
+  // (the first floor's own edge is a wall, as createWorld makes it: the walk starts on the ramp)
+  const p=C.move(world,{x:2,z:2.3},{x:0,z:2.7},1.6,.2);
+  close(p.z,5);close(p.y,2.85);
+});
