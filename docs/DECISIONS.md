@@ -148,6 +148,13 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
 - **Online:** everything rides in `st.lg`; older clients ignore it; no server change.
 - **Status:** branch `feat/lobby-games`, pull request #279 (not merged).
 
+### 2026-12-04 · The phone's selfie: the whole face always shows (part of issue #247)
+- **What:** in a selfie the arm that holds the phone reaches forward, out and down, so it leaves the picture at the bottom corner (at 2× zoom only the upper arm shows). The camera sits a little above eye height and looks at the face, so the head is in the upper middle with the place behind you round it. Nothing of the body crosses the face at either zoom step (1× and 2×).
+- **Why:** the coordinator's check: a selfie must show the whole face, now that players can upload a face picture (issue #246).
+- **Where:** `game-phone.js` (`SELFIE` = the arm pose and the camera lift and aim, used by `selfieCam`; a `zoom` setter for tests), `game-main.js` (the pose on your figure, the camera looks `aim` ÷ zoom below the eyes).
+- **Checked:** `tests/phone.test.cjs`, the load check; pictures at 1× and 2× with the default face and a drawn test face (not a photo).
+- **Status:** branch `fix/phone-selfie`, PR #280 open.
+
 ### 2026-12-04 · More map, part 2: the east (issue #245)
 - **What:**
   - The map now goes east and south-east (area 3 the owner circled): Årvoll's east side, Tonsenhagen, Linderud, Veitvet, Kalbakken, Ammerud, Bjerke, Økern's east, Alnabru and Alna, Haugerud, Trosterud, Hellerud, Bryn, Helsfyr's east, Teisen, Tveita, Godlia, Oppsal, Ulsrud, Østensjøvannet, Manglerud, Ryen, Brattlikollen, Simensbråten, Ekeberg and Ekebergparken, down to below the old map's south edge. Streets, paths, houses, forests, lakes, parks, the ground's real heights, street names and place names, like the west and the north.

@@ -13136,10 +13136,12 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     return out.concat(fr);
   }
   // The selfie camera: at arm's length in front of the face, raised or lowered with the look (pitch), looking back at the head.
-  // the right arm in a selfie: shoulder (x forward raise, y, z) and elbow x (game-main sets it on your figure)
-  const SELFIE_ARM = {sh: [1.2, 0, .9], el: .3};
+  // The selfie's pose and camera (game-main uses them): the right arm (shoulder x forward raise, y, z out to the side; elbow x)
+  // reaches forward, out and down so it leaves the picture at a bottom corner; the camera is `lift` (radians) above the eyes
+  // and looks `aim` metres (÷ zoom) below the eyes, so the head is in the upper middle and the face is clear.
+  const SELFIE = {sh: [.9, 0, .5], el: .2, lift: .25, aim: .1};
   function selfieCam(head, yaw, pitch, d = SELFIE_D) {
-    const p = Math.max(-.9, Math.min(.7, -pitch * .8 + .12)), c = Math.cos(p);
+    const p = Math.max(-.9, Math.min(.7, -pitch * .8 + SELFIE.lift)), c = Math.cos(p);
     return {x: head.x - Math.sin(yaw) * d * c + Math.cos(yaw) * .1, y: head.y + Math.sin(p) * d, z: head.z - Math.cos(yaw) * d * c - Math.sin(yaw) * .1};
   }
 
@@ -13633,14 +13635,14 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     return {
       show, close, input, shoot, chat, friendMsg, news, userChanged, render,
       get isOpen() {return ui.open;}, get app() {return ui.app;}, get view() {return ui.view;},
-      get camOn() {return ui.open && ui.app === 'camera';}, get selfie() {return ui.open && ui.app === 'camera' && camS.selfie;}, get zoom() {return camS.zoom;},
+      get camOn() {return ui.open && ui.app === 'camera';}, get selfie() {return ui.open && ui.app === 'camera' && camS.selfie;}, get zoom() {return camS.zoom;}, set zoom(v) {camS.zoom = Math.max(ZOOM[0], Math.min(camS.selfie ? 2 : ZOOM[1], Number(v) || 1));renderCam();},
       get liveFilter() {return ui.open && ui.app === 'camera' ? FILTERS[camS.filter].css : '';},
       set filter(i) {camS.filter = ((i % FILTERS.length) + FILTERS.length) % FILTERS.length;renderCam();}, set selfieOn(v) {camS.selfie = !!v;renderCam();},
       stats: () => ({urls: data.urls.length, roll: data.roll ? data.roll.length : 0, html: screen.innerHTML.length, open: ui.open}),
       debug: {ui, data, roll, share: () => share, startShare, choosePicture, send, go}
     };
   }
-  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, timeLeft, threads, selfieCam, SELFIE_ARM, create};
+  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, timeLeft, threads, selfieCam, SELFIE, create};
 });
 </script><script>/* Saved progress (issue #54). Without an account the game keeps your progress in this browser as before (localStorage; the
  * photos in IndexedDB). Logged in, the same values are your account's: they come from the server when you log in, on any PC or
@@ -50530,7 +50532,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
     g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});
-    if (selfie && ownAv.joints) {const R = ownAv.joints.R, A = window.GamePhone.SELFIE_ARM;R.sh.rotation.set(A.sh[0], A.sh[1], A.sh[2]);R.el.rotation.set(A.el, 0, 0);}
+    if (selfie && ownAv.joints) {const R = ownAv.joints.R, A = window.GamePhone.SELFIE;R.sh.rotation.set(A.sh[0], A.sh[1], A.sh[2]);R.el.rotation.set(A.el, 0, 0);}
     ownAv.update(dt, camera, false);
   }
   function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
@@ -51599,7 +51601,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     camera.rotation.set(0, 0, 0, 'YXZ');camera.rotation.order = 'YXZ';camera.rotation.y = player.yaw + sway.y;camera.rotation.x = player.pitch + sway.p;camera.rotation.z = sway.r;
     if (phone && phone.selfie) {// the selfie (issue #247): the camera at arm's length in front of your face, looking back
       const hx = camera.position.x, hy = camera.position.y - .04, hz = camera.position.z, c = window.GamePhone.selfieCam(camera.position, player.yaw, player.pitch);
-      camera.position.set(c.x, c.y, c.z);camera.up.set(0, 1, 0);camera.lookAt(hx, hy, hz);
+      camera.position.set(c.x, c.y, c.z);camera.up.set(0, 1, 0);camera.lookAt(hx, hy - window.GamePhone.SELFIE.aim / phone.zoom, hz);
     }
     const fov = phone && phone.camOn ? 70 / phone.zoom : photo.active && photo.raised > .5 ? 70 / photo.zoom : caseGame?.active ? camera.fov : pbArmed() ? 70 / (1 + .45 * (prophunt && prophunt.armed ? prophunt.aim : paintball.aim)) : arsenal && arsenal.armed ? 70 / arsenal.zoom : oddJobs && oddJobs.zoom > 1 ? 70 / oddJobs.zoom : boostIs('speed') ? 82 : 70 + magicKick * 16;if (Math.abs(camera.fov - fov) > .01 && !caseGame?.active) {camera.fov = fov;camera.updateProjectionMatrix();}
   }
