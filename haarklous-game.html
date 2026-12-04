@@ -20524,7 +20524,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
       }
       // The park's sign by its edge (two posts and a board).
       {
-        const F = frame(p, p.kind === 'plaza' ? {a: -p.L / 2 + 3, b: p.W / 2 - 1.2, yaw: 0} : {a: -p.L / 2 + 1.2, b: -p.W / 2 + 1.2, yaw: 0})// (Jordal: its straight side is +b), sg = new T.Group(), gy = ground(F.c.x, F.c.z);sg.position.set(F.c.x, gy, F.c.z);sg.rotation.y = F.yaw - Math.PI / 4;g.add(sg);
+        const F = frame(p, p.kind === 'plaza' ? {a: -p.L / 2 + 3, b: p.W / 2 - 1.2, yaw: 0} : {a: -p.L / 2 + 1.2, b: -p.W / 2 + 1.2, yaw: 0})/* (Jordal: its straight side is +b) */, sg = new T.Group(), gy = ground(F.c.x, F.c.z);sg.position.set(F.c.x, gy, F.c.z);sg.rotation.y = F.yaw - Math.PI / 4;g.add(sg);
         for (const x of [-1, 1]) box(.08, 2.4, .08, mat('dark'), x * 1.1, 1.2, 0, sg);
         const tex = signTexture(p), board = new T.Mesh(new T.PlaneGeometry(2.4, .75), new T.MeshStandardMaterial({map: tex, roughness: .7}));board.position.set(0, 2, .05);board.userData.noMerge = true;sg.add(board);
         box(2.4, .75, .04, mat('dark'), 0, 2, 0, sg);
@@ -51206,7 +51206,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     camera.getWorldDirection(camDir);const heading = -(player.yaw - theta), at = player.mode === 'drone' ? camera.position : player;
     const view = Math.hypot(camDir.x, camDir.z) > .05 ? theta - Math.atan2(-camDir.x, -camDir.z) : heading;// looking straight down (skydiving): your heading
     const alt = player.mode === 'drone' || player.mode === 'skydive' || player.vehicle?.aircraft ? camera.position.y - groundAt(at.x, at.z) : 0;
-    if (map.guide({dt, camera, x: at.x, z: at.z, you: player, heading, view, alt, others: lobbyArrows(), ground: groundAt, show: !photo.active}) === 'reached') notice('Waypoint reached.', 2.5);
+    if (map.guide({dt, camera, x: at.x, z: at.z, you: player, heading, view, alt, others: lobbyArrows(), ground: groundAt, show: !photo.active}) === 'reached' && !(races && races.race)) notice('Waypoint reached.', 2.5);// (a race's gates are waypoints: no notice)
   }
   function placeName() {if (inApartment()) return 'Haarklous plass 17A, 4th floor';{const g = mgl && mgl.placeName(player.x, player.z, player.feet);if (g) return g;}{const at = homes && homes.inside(player.x, player.z, player.feet);if (at) return at.hall ? `${at.home.street} ${at.home.no}, entrance` : `${GH.address(at.home)}${homeReg.mine === at.home.id ? ' – your flat' : ''}`;}{const r = rathkes && rathkes.placeName(player.x, player.z, player.feet);if (r) return r;}{const r = places && places.placeName(player.x, player.z, player.feet);if (r) return r;}{const c = cc && cc.placeName(player.x, player.z, player.feet);if (c) return c;}{const c = catacomb && catacomb.placeName(player);if (c) return c;}{const u = tunnels && tunnels.placeName(player);if (u) return u;}{const z = gym.zoneAt(player, player.feet);if (z) return `${gym.name}, ${gym.ZONE_NAME[z]}`;}const tw = towerAt(player.x, player.z, player.feet);if (tw) return tw.t.own ? 'Stairwell, Haarklous plass 17A' : 'Stairwell, Torshov';
     if (storgata && Math.hypot(player.x - storgata.people.kjell.at.x, player.z - storgata.people.kjell.at.z) < 60) return 'Kiwi Storgata 33, Oslo';

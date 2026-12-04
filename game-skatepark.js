@@ -104,7 +104,7 @@
       }
       // The park's sign by its edge (two posts and a board).
       {
-        const F = frame(p, p.kind === 'plaza' ? {a: -p.L / 2 + 3, b: p.W / 2 - 1.2, yaw: 0} : {a: -p.L / 2 + 1.2, b: -p.W / 2 + 1.2, yaw: 0})// (Jordal: its straight side is +b), sg = new T.Group(), gy = ground(F.c.x, F.c.z);sg.position.set(F.c.x, gy, F.c.z);sg.rotation.y = F.yaw - Math.PI / 4;g.add(sg);
+        const F = frame(p, p.kind === 'plaza' ? {a: -p.L / 2 + 3, b: p.W / 2 - 1.2, yaw: 0} : {a: -p.L / 2 + 1.2, b: -p.W / 2 + 1.2, yaw: 0})/* (Jordal: its straight side is +b) */, sg = new T.Group(), gy = ground(F.c.x, F.c.z);sg.position.set(F.c.x, gy, F.c.z);sg.rotation.y = F.yaw - Math.PI / 4;g.add(sg);
         for (const x of [-1, 1]) box(.08, 2.4, .08, mat('dark'), x * 1.1, 1.2, 0, sg);
         const tex = signTexture(p), board = new T.Mesh(new T.PlaneGeometry(2.4, .75), new T.MeshStandardMaterial({map: tex, roughness: .7}));board.position.set(0, 2, .05);board.userData.noMerge = true;sg.add(board);
         box(2.4, .75, .04, mat('dark'), 0, 2, 0, sg);
