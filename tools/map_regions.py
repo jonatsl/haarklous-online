@@ -23,8 +23,14 @@ REGIONS = {
     # Bryn, Teisen, Østensjø, Manglerud, Ryen, Ekeberg and the shore below it.
     'east': {'rects': [(2304, -4000, 5504, 1648), (1792, 1648, 5504, 4000), (-1600, 4000, 5504, 5600)], 'lattice': (-96, -4000),
              'osm': 'east-osm.json.gz', 'dtm': 'east-dtm-4m', 'out': 'east-data.js', 'var': 'EAST', 'cache': 'haarklous-east-chunks', 'chunk': 950, 'atlas_m': [3.125, 3.125, 3.125]},
+    # The fjord (issue #245, part 3): south of the west's edge (s 4400): the south of Fornebu with the old airport's runway
+    # (Nansenparken), Snarøya, and the south tip of Bygdøy with Huk. (The west's own empty pieces along the fjord, Fornebu's
+    # north and Bygdøy, are filled in west-data.js itself: tools/fetch-west.py --missing-only.)
+    # Its tiles of open sea are kept (keep_sea), so the big map and the near water have no holes between Fornebu and Huk.
+    'fjord': {'rects': [(-11200, 4400, -7200, 7600), (-7200, 4400, -4800, 5200)], 'lattice': (-11200, 4400), 'keep_sea': True,
+              'osm': 'fjord-osm.json.gz', 'dtm': 'fjord-dtm-4m', 'out': 'fjord-data.js', 'var': 'FJORD', 'cache': 'haarklous-fjord-chunks', 'chunk': 950, 'atlas_m': [3.125, 3.125]},
 }
-ORDER = ['west', 'north', 'east']   # the order their tiles join WEST (a tile's number never moves)
+ORDER = ['west', 'north', 'east', 'fjord']   # the order their tiles join WEST (a tile's number never moves)
 
 
 def region(name):

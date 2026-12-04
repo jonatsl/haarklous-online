@@ -514,8 +514,8 @@
     // The west of Oslo's parked vehicles (issue #219, west-parking-data.js): made with the rest, numbered after every older vehicle
     // (below); each place is checked once its west tile is built (its street surface and solids come with the tile).
     const WP = window.WEST_PARKING && world.west && window.WestTiles ? window.WEST_PARKING : null, westIx = WP ? window.WestTiles.index(window.WEST) : null;
-    // (and the new map regions' after them, issue #245: MAP_PARKING_<REGION>, in the order of MapRegions.NAMES)
-    const extra = WP ? [{cars: GP.unpack(WP.cars), small: GP.unpack(WP.small)}, ...(window.MapRegions ? window.MapRegions.NAMES : []).map(n => window['MAP_PARKING_' + n]).filter(Boolean).map(R => ({cars: GP.unpack(R.cars), small: GP.unpack(R.small)}))] : null;
+    // (and the new map regions' after them, issue #245: MAP_PARKING_<NAME>, in the order of MapRegions.PARKING)
+    const extra = WP ? [{cars: GP.unpack(WP.cars), small: GP.unpack(WP.small)}, ...(window.MapRegions ? window.MapRegions.PARKING : []).map(n => window['MAP_PARKING_' + n]).filter(Boolean).map(R => ({cars: GP.unpack(R.cars), small: GP.unpack(R.small)}))] : null;
     const ready = westIx ? (x, z) => {const l = world.toLocal(x, z), k = westIx.at(l.x, l.s);return k < 0 || world.west.level(k) === 2;} : null;
     fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, extra, ready, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
@@ -563,7 +563,7 @@
   const drive = window.GameDrivingJobs && window.DrivingJobs && transit && transit.models ? window.GameDrivingJobs.create({T, lib, VH, scene, transit, audio, heightAt, toWorld, toLocal: world.toLocal}) : null;
   if (drive) {for (const v of drive.vehicles) {v.index = vehicles.length;vehicles.push(v);}transit.skip = drive.skip;}
   // The new map regions' parked vehicles (issue #245): after the driver jobs' pool (12,606 and on), each region's cars, then its
-  // bicycles and mopeds, in the order of MapRegions.NAMES.
+  // bicycles and mopeds, in the order of MapRegions.PARKING (the north, the east, then the west's fjord fill).
   if (fleet && fleet.regionVehicles) for (const v of fleet.regionVehicles) {v.index = vehicles.length;vehicles.push(v);}
   vehicles.forEach(v => {v.spawn = v.netGet();});
   vehicles.forEach(v => {if (!v.lazy) scene.add(v.group);});// a parked fleet vehicle adds its own when it is built
