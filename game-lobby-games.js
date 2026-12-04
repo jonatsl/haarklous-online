@@ -382,6 +382,11 @@
       if (S.flashT > 0) S.flashT -= dt;
       if (P.ph === 'play' && S.solo === null) {S.solo = mem.filter(m => !m.bot).length <= 1;startPlay(mem, now);}
       if (S.res) {S.res.t -= dt;if (S.res.t <= 0) leave('done');else hudShow(S.res.html);return;}
+      // a game with others: when all of them have left (5 s, so a short drop-out does not end it), it ends cleanly for you
+      if (P.ph === 'play' && S.solo === false) {
+        S.aloneT = mem.some(m => !m.self && !m.bot) ? 0 : (S.aloneT || 0) + dt;
+        if (S.aloneT > 5) {if (ctx.player && ctx.player.mode === 'minigame' && (ctx.player.minigame === lookout || ctx.player.minigame === safeGame)) closeMg = 'left';return finish(`<b>${G[S.g].icon} ${esc(G[S.g].name)}</b><span>Everyone else left – the game is over.</span>`, 0);}
+      }
       buildGame();
       if (S.g === 't') tagTick(dt, now, P, mem, list);
       else if (S.g === 'c') ctfTick(dt, now, P, mem, list);
