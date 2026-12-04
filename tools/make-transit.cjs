@@ -22,12 +22,17 @@ for (const f of ['gamle-oslo', 'myrens', 'loren', 'okern']) require(path.join(RO
 require(path.join(ROOT, 'surroundings.js'));
 const D = window.SURROUNDINGS, DIST = window.DISTRICTS.map(d => window.District.decode(d));
 // The west of Oslo (issue #219): its tiles' walkable boxes too (west-data.js, built round the player as you come near).
-const WEST_KIT = {WT: null, d: {}};
+// The new map regions (issue #245: north-data.js, east-data.js) join the west's tiles (map-regions.js), and the Holmenkollen and
+// Grefsenkollen patches are in the world too now (line 1 to Frognerseteren runs through Holmenkollen, the trams to Kjelsås end
+// in Grefsen).
+const WEST_KIT = {WT: null, d: {}, all: null};
 const WEST_RECTS = (() => {
   const keep = window.DISTRICTS;window.DISTRICTS = [];
   for (const f of ['mollergata', 'grefsen', 'holmenkollen']) require(path.join(ROOT, `${f}-data.js`));
   const all = [...keep, ...window.DISTRICTS].map(d => window.District.decode(d));window.DISTRICTS = keep;
   require(path.join(ROOT, 'west-data.js'));const WT = require(path.join(ROOT, 'west-tiles.js'));window.WestTiles = WT;const WW = require(path.join(ROOT, 'west-world.js'));
+  const MR = require(path.join(ROOT, 'map-regions.js'));for (const n of MR.NAMES) {const f = path.join(ROOT, n.toLowerCase() + '-data.js');if (fs.existsSync(f)) require(f);}MR.joinAll(window);
+  WEST_KIT.all = all;
   const half = D.terrain.half, others = (x, s) => (Math.abs(x) <= half && Math.abs(s) <= half) || all.some(d => window.District.covers(d, x, s));
   WEST_KIT.WT = WT;
   return WW.playBoxes(window.WEST, others, WT).map(b => b.play);
@@ -51,7 +56,7 @@ function westWall(at) {
   }
   return false;
 }
-const RECTS = [...window.Surroundings.walkRects(D.terrain.half, window.Surroundings.PLAY_HALF, DIST), ...WEST_RECTS];
+const RECTS = [...window.Surroundings.walkRects(D.terrain.half, window.Surroundings.PLAY_HALF, WEST_KIT.all), ...WEST_RECTS];
 const osm = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'assets/osm/transit-osm.json.gz'))).toString());
 const LAT0 = D.origin.lat, LON0 = D.origin.lon, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
 const loc = p => [(p.lon - LON0) * KX, (LAT0 - p.lat) * 111320];

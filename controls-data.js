@@ -27,7 +27,7 @@
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
@@ -47,6 +47,7 @@
       ['weapons', 'Hold in the yellow ring: start a gun game'],
       ['paintball', 'Admin: hold to start'],
       ['prophunt', 'Admin: hold to start'],
+      ['courts', 'Pass the ball the way you face'],
       ['climbing', 'Jump for a far hold · belaying: hold to lower Siri'],
       ['flat', 'On the sofa or a chair: stand up'],
       ['look', 'Buy, wear what is yours, get the haircut · face picture: do the line (choosing a file needs a click or a tap) · face frame: save the picture'],
@@ -63,7 +64,7 @@
       ['ski', 'Standing still: skis off · in a run: give up · on the T-bar: let go · result board: ski on'],
       ['skate', 'Slow: skates off (with a stick: off the rink) · in a shoot-out: stop it'],
       ['drone', 'Pack the drone away'],
-      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'],
+      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'], ['courts', 'Quit'], ['pubgames', 'Leave the game'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
       ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair · face frame: cancel'],
       ['phone', 'Back · on the home screen: put the phone away'],
@@ -83,6 +84,8 @@
       ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
       ['skate', 'At a rink\'s hut or edge: put on skates (by the hockey rink: skates and a stick) · on skates by the hockey rink: take a stick · with a stick: a shoot-out (5 pucks)'],
       ['badminton', 'By a court in the hall: take a racket and play'],
+      ['courts', 'On a pitch or court: play · hold, then let go: shoot (basketball: let go in the green)'],
+      ['pubgames', 'At a dart board, bowling lane, shuffleboard table or quiz screen: play'],
       ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
       ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
       ['paintball', 'Reload'],
@@ -105,6 +108,7 @@
       ['ski', 'Result board: ski on'],
       ['skate', 'A spin'],
       ['badminton', 'Before the first point: the AI\'s level (Easy, Club player, Elite)'],
+      ['courts', 'Alone: a new game'], ['pubgames', 'After a game: a new game'],
       ['weapons', 'Next weapon'],
       ['paintball', 'Admin: paint / reball · hold: leave'],
       ['prophunt', 'Hider: taunt · hold: leave'],
@@ -138,6 +142,7 @@
       ['ski', 'Brake: snow-plough · fast: a hockey stop with a snow spray'],
       ['skate', 'Stop · fast: a hockey stop with an ice spray'],
       ['badminton', 'Hold when you hit a high shuttle: smash'],
+      ['courts', 'Football: hold as you shoot: a chip'], ['pubgames', 'Bowling: hold as you let go: a hook'],
       ['site', 'Brake, reverse · excavator: left track back · cranes: hoist down'],
       ['air', 'Plane: wheel brakes'],
       ['weapons', 'Aim'], ['paintball', 'Aim'], ['prophunt', 'Hunter: aim'],
@@ -159,6 +164,7 @@
       ['ski', 'Hold: tuck (faster, wider turns)'],
       ['skate', 'With a hockey stick: hold, then let go to shoot (full power lifts the puck)'],
       ['badminton', 'Swing (timing!), serve'],
+      ['courts', 'Hold to run'], ['pubgames', 'Hold, then let go to throw, bowl or slide (let go in the green)'],
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
@@ -194,21 +200,21 @@
       ['foot', 'Open the map'], ['map', 'Close the map'], ['weapons', 'Hostage rescue, paused: a new case']]},
     {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
       ['foot', 'Look at your wristwatch'], ['camera', 'Zoom in (raised)'],
-      ['paintball', 'Choose your team'], ['prophunt', 'Admin: more rounds'],
+      ['paintball', 'Choose your team'], ['prophunt', 'Admin: more rounds'], ['pubgames', 'Quiz: the answer marked ↑'],
       ['phone', 'Move · Camera: zoom in'],
       ['look', 'The item before'], ['menu', 'Move up']]},
     {id: 'down', glyph: 'D-pad ↓', name: 'D-pad down', uses: [
       ['foot', 'Your bag'], ['camera', 'Zoom out (raised)'],
-      ['paintball', 'Choose your team'], ['prophunt', 'Admin: fewer rounds'],
+      ['paintball', 'Choose your team'], ['prophunt', 'Admin: fewer rounds'], ['pubgames', 'Quiz: the answer marked ↓'],
       ['phone', 'Move · Camera: zoom out'],
       ['look', 'The next item'], ['oddjobs', 'Hot dog stand: start the hot dog again'], ['menu', 'Move down']]},
     {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
-      ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'],
+      ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'], ['pubgames', 'Quiz: the answer marked ←'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
       ['phone', 'Move · Camera: the filter before'],
       ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
     {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
-      ['foot', 'Take out the phone: map, messages, camera, photos, album, the photo of the week, jobs, taxi, rides, licences'], ['vehicle', 'The phone (taxi and the other jobs)'], ['camera', 'Gallery: the next photo'],
+      ['foot', 'Take out the phone: map, messages, camera, photos, album, the photo of the week, jobs, taxi, rides, licences'], ['vehicle', 'The phone (taxi and the other jobs)'], ['camera', 'Gallery: the next photo'], ['pubgames', 'Quiz: the answer marked →'],
       ['phone', 'Move · Camera: the next filter'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
@@ -225,6 +231,7 @@
       ['ski', '←→ carve turns · ↑ skate (push off) · ↓ brake (snow-plough)'],
       ['skate', '↑ skate (strides) · ←→ turn on the edges · ↓ slow down'],
       ['badminton', 'Move (↑ toward the net) · when you hit: ↑ clear, ↓ drop, nothing: a drive · ←→ aim'],
+      ['courts', 'Run (onto the ball: it is yours)'], ['pubgames', 'Bowling, shuffleboard: ←→ where you let go'],
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
@@ -235,16 +242,16 @@
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['phone', 'Scroll · Camera: aim (selfie: turn round)'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['phone', 'Scroll · Camera: aim (selfie: turn round)'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
   const KEYS = {
     Escape: {label: 'Esc', pad: 'options'},
-    Digit1: {label: '1', uses: [['magic', 'Cast Svev (levitation) directly – hold to float up']]},
-    Digit2: {label: '2', uses: [['magic', 'Cast Glimt (blink) directly']]},
-    Digit3: {label: '3', uses: [['magic', 'Cast Vindkast (gust) directly']]},
-    Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly']]},
+    Digit1: {label: '1', uses: [['magic', 'Cast Svev (levitation) directly – hold to float up'], ['pubgames', 'Quiz: the first answer']]},
+    Digit2: {label: '2', uses: [['magic', 'Cast Glimt (blink) directly'], ['pubgames', 'Quiz: the second answer']]},
+    Digit3: {label: '3', uses: [['magic', 'Cast Vindkast (gust) directly'], ['pubgames', 'Quiz: the third answer']]},
+    Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly'], ['pubgames', 'Quiz: the fourth answer']]},
     Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)'], ['look', 'Face frame: zoom out']]},
     Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)'], ['look', 'Face frame: zoom in']]},
     KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
@@ -374,6 +381,13 @@
       ['Play', 'R2 swing (timing!) and serve · when you hit: stick ↑ a clear, ↓ a drop, nothing a drive · L2 on a high shuttle: smash · ←→ aim · you run to the shuttle by yourself, the stick helps · first to 11 (two clear, 15 at most) · ○ quit']]},
     {id: 'tabletennis', title: 'Table tennis', items: [
       ['Table tennis', 'Schous plass, against Ola: R2 swing (early = cross-court, late = down the line) · aim with the camera · L2 smash · left stick ←→ move · R2 serves · first to 11 · ○ quit']]},
+    {id: 'courts', title: 'Football and basketball', items: [
+      ['Where', 'Real pitches and courts (⚽ 🏀 on the map): football at Haarklous plass, Muselunden, Dælenenga, Grünerhagen and Caltexløkka; basketball by Mailundveien, in Grünerhagen, at Jordal and by Caltexløkka'],
+      ['Play', '□ on the field starts · run onto the ball and it is yours · hold □, then let go to shoot (football: the longer, the harder; with L2 held a chip · basketball: let go in the green) · ✕ pass · R2 run · first to 5 or the most in 3 minutes · alone you play against the clock (△ a new game); others on the same field play with you in two teams (red and blue) · ○ quit']]},
+    {id: 'pubgames', title: 'Pub games and quiz night', items: [
+      ['Where', 'Darts: Oche (three boards), Lincoln Sports Bar and Den Glade Munk · shuffleboard: Lincoln and Den Glade Munk · bowling: Billy Bob\'s in Torggata (two lanes) · quiz night: Lincoln and Den Glade Munk (🎯 🎳 ❓ on the map)'],
+      ['Darts, bowling, shuffleboard', '□ at the board, lane or table · right stick aims · hold R2, let go in the green · bowling and shuffleboard: left stick ←→ where you stand; bowling: hold L2 as you let go for a hook · darts: 301, three darts a turn, exactly 0 wins · bowling: ten frames with strikes and spares · shuffleboard: four weights a round, first to 15 · players at the same table take turns · △ a new game · ○ leave'],
+      ['Quiz night', 'A round every 4 minutes: □ by the screen joins · eight questions about Oslo and the game, 20 seconds each · D-pad ↑ → ↓ ←[[| or keys 1–4]] answers (the first answer counts) · everyone in the pub gets the same questions · 20 kr a right answer, 100 kr more for all eight']]},
     {id: 'climbing', title: 'Climbing gyms', items: [
       ['The gyms', 'Klatreverket Torshov at Myrens verksted (about 1 km west, by Akerselva; ropes, autobelays and bouldering), Klatreverket Løkka (Thorvald Meyers gate 9, the door is on the river side; bouldering), Vulkan klatresenter (Vulkan 13; ropes and three bouldering rooms), Klatreverket Løren (Kanonhallen; autobelays and bouldering islands, stairs up to the training walls on top) and Brak Buldring (Østerdalsgata 7A; bouldering on the 2nd and 3rd floors) – 🧗 on the map · pay the day ticket at the reception (□), one ticket per gym and day; the brattkort (Torshov or Vulkan) is good in every gym – shoes, harness and chalk are included'],
       ['Climbing', 'Look at a hold of a route and □ to start · [[hold L2 + R2 (or L1 + R1)|hold both mouse buttons (or Q + R)]] to grip; let go with one hand, look at the next hold and grip again · left stick moves your body (push up to stand tall) · ✕ jump for a far hold · □ chalk up, on lead: clip the next bolt and the anchor · ○ drop off / take, ○ again to be lowered'],
@@ -392,7 +406,10 @@
       ['Stashes', 'Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time']]},
     {id: 'places', title: 'Places to visit', items: [
       ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
+      // (issue #262) the Christmas market
+      ['Christmas', 'From 20 November (or My choice: Christmas): lights across Karl Johans gate, Bogstadveien, Hegdehaugsveien, Torggata, Thorvald Meyers gate and Markveien, lit Christmas trees on Universitetsplassen, Stortorvet, Youngstorget, Olaf Ryes plass and Birkelunden, and the Christmas market Jul i Vinterland at Spikersuppa (🎄 on the map, to 30 December): □ at the counter of a stall buys gløgg, a waffle, burnt almonds or gingerbread · the Ferris wheel · skate on the rink when there is ice'],
       ['Clothes shops and barbers', 'Eight clothes shops (cheap chain, sports, second-hand, street, one dear designer shop) and six barbers · in a clothes shop □ at a rail or the counter: ↑↓ choose, ←→ colour, L1 / R1 section, what you choose shows on you at once, ✕ buys it (or wears what is yours), ○ leaves and what you did not buy goes back · at a barber □ sits you in a free chair: you see yourself in the mirror; haircut, hair colour, beard, moustache or just a trim, ✕ pays and the barber cuts · R2 / L in the pause menu (or □ at your wardrobe at home): my look – put on what you own, choose your skin tone (and the first time your hair); others see your look'],
+      ['Ball courts and pub games', 'Football pitches and basketball courts with a ball to play with (⚽ 🏀), and darts, bowling, shuffleboard and quiz night in real pubs (🎯 🎳 ❓) – see their own sections'],
       ['Face picture', 'Logged in: My look (R2 / L in the pause menu) → Face picture (L1 / R1 to the section) · click or tap "Choose a picture" (or take a photo on a phone) · [[left stick moves the picture, right stick ↑↓ or L2 / R2 zooms|drag the picture, the mouse wheel or + − zooms]], your eyes on the line · ✕ saves (others in your lobby see it; up to 5 new pictures a day) · "Remove my face picture" takes it off · "Show other players\' face pictures" on / off · pause menu → Multiplayer: hide or report one player\'s picture'],
       ['Beds', '□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before'],
       ['Tunnels under Oslo', 'The open hatch with a railing on the pavement outside the 7-Eleven in Storgata (⊙ on the map) leads down a steel stair into the service tunnels under the streets of the centre · the map is blank down here and draws the tunnels you see (north is up; green ↑ = a way out, its HUD line says which street you are under and which way you face) · L1 head torch · □ at a ladder: climb up to that hatch – after that □ on the hatch in the street takes you down again · □ turns valves and the break room\'s radio · twelve rubber ducks are hidden down there'],
@@ -405,8 +422,12 @@
       ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
       ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
       ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
-    {id: 'settings', title: 'Real light, snow and the fps display', items: [
-      ['Real light and snow', 'In the pause menu: Real light on / off – with it on, the game is dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way · Snow on the ground[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always'],
+    {id: 'settings', title: 'Conditions (season, weather, light), snow and the fps display', items: [
+      // (issue #262: Conditions took over the Real light box)
+      ['Conditions', 'On the start screen and in the pause menu (↑↓ to the line, ←→ changes it): Real conditions – the date, season, weather and light as in Oslo now (dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way) · or My choice – the season (spring, summer, autumn, winter or Christmas), the weather (the real weather or your own) and the time of day (always day, the Oslo clock or an hour), remembered · each player chooses for themselves; with Real conditions everyone online sees the same'],
+      ['Seasons', 'Spring: fresh green leaves and blossom · summer: full green · autumn: yellow, orange and red leaves, straw-coloured grass · winter: bare trees, dull grass and snow on the ground (spruces and pines stay green) · the days are as long as in Oslo on that date'],
+      ['Northern lights', 'On rare clear, dark nights (more often in winter; the same nights for everyone with Real conditions): green curtains low over the northern sky – Grefsenkollen is a good place to watch · My choice: tick "Northern lights" to see them at night · a badge the first time you see them'],
+      ['Snow on the ground', 'In the pause menu[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always · My choice: winter and Christmas have snow lying, the other seasons only when your weather is snow'],
       ['Show fps', 'Off at first · the box on the start screen or in the pause menu, [[Share in the pause menu|the I key]] switches it: a small “60 fps · 16.7 ms” in the top-right corner (frames per second, and the time of one frame) · remembered on this PC']]},
     {id: 'licences', title: 'Licences', items: [
       ['Licences', 'Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site\'s north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · bikes, e-scooters and the kayak need no licence'],
