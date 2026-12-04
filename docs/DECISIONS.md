@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Fewer draw calls (issue #242, part, branch `perf/draw-calls`): shadows are drawn again only when something moves; still things are not worked out again every frame; still meshes merged. At home about 3,760 → 850–1,490 draw calls; nothing looks different.
+- Fewer draw calls (issue #242, part, PR #270, branch `perf/draw-calls`): shadows are drawn again only when something moves; still things are not worked out again every frame; still meshes merged. At home about 3,760 → 850–1,490 draw calls; nothing looks different.
 - Less memory for buildings and still meshes (issue #242, part, branch `perf/buildings`): the game tab keeps far fewer numbers in memory after the city is built; nothing looks or plays differently.
 - Continuous sound (issue #244, PR #268, branch `fix/sound`): the music is planned 8 s ahead, so a page that stands still makes no hole; a sound device that comes or goes makes no cut; silent sounds are taken off; less sound work.
 - Less memory (issue #242, PR #267, branch `perf/textures`): pictures drawn on canvases are kept only on the graphics card; a district's ground is at full size only near you; far ground, hall signs and city bike signs are painted when first seen; several modules let go of their build lists. About 870 MB less at home (page and graphics process together), near things look the same.
@@ -154,7 +154,7 @@ Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #
   - A real graphics card's fps (only headless Chrome on a busy PC); a real PS4 controller.
   - The lifts, the tram and flags were only checked by the general matrix check, not one by one.
 - **Found, not from this work:** after a long walk (home → a district → Majorstuen → Grefsenkollen → the flat) the flat's walls, ceiling and wood floor are black, with 18 WebGL errors "texSubImage2D: Overload resolution failed". The same happens on `main` without this branch (at 1222a95 and 8fbcdd0); a short walk home → flat does not show it. It looks like `texture-memory.js` (PR #267): a picture whose canvas was let go is sent to the graphics card again.
-- **Status:** PR PRNUM, branch `perf/draw-calls`, not merged. Part of #242.
+- **Status:** PR #270 (https://github.com/jonatsl/haarklous-online/pull/270), branch `perf/draw-calls`, not merged. Part of #242.
 
 ### 2026-12-04 · Less memory: building lists and still mesh data (issue #242, steps "Memory 1" and "Memory 3")
 - **What:**
