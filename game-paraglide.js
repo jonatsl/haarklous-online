@@ -14,7 +14,8 @@
  *     (one InstancedMesh, one Points) within 3 km of the hill or while you fly. No lights: the wing glows a little at night.
  * GameParaglide.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, game, test}
  *   ctx: {T, world, scene, audio, notice, earn, markBadge, player, store, startMinigame, clip(near, far), wind() (world m/s),
- *     cond() (seasons.cond), light() (light.state), groundAt(x, z), hits(x, z, y0, y1), safe(x, z) -> {x, z, y} | null,
+ *     cond() (seasons.cond), light() (light.state), groundAt(x, z), hits(x, z, y0, y1) -> false | 'trees' | 'building',
+ *     safe(x, z) -> {x, z, y} | null,
  *     greenery(x, z), slot(), sens() -> {pad, mouse}, root}
  */
 (function (root, factory) {
@@ -155,7 +156,7 @@
     }
     const env = {
       ground: (x, z) => ctx.groundAt(x, z), get wind() {return ctx.wind ? ctx.wind() : {x: 0, z: 0};}, lift: liftAt,
-      blocked: (x, y, z) => !!(ctx.hits && ctx.hits(x, z, y + .2, y + 1.6)),
+      blocked: (x, y, z) => (ctx.hits && ctx.hits(x, z, y + .2, y + 1.6)) || false,
       canopy: () => S.canopy
     };
     const game = {
@@ -189,7 +190,7 @@
           const ev = g.update(dt, inpG, env);
           if (ev === 'abort') {ctx.notice('You stop and the wing falls back down. ✕ to run again · ○ pack up', 3);}
           if (ev === 'inflate') {if (ctx.audio) ctx.audio.sfx('swish', {gain: .6});}
-          if (ev === 'takeoff') {if (ctx.audio) ctx.audio.sfx('swish');ctx.notice('You fly! ←→ / A D lean · [[L2 / R2|the right / left mouse button]] brakes · [[stick back|S]] both brakes · [[stick forward or R1|W or X]] speed bar · hold ✕ / Space to flare before you land · R3 / V the view', 9);}
+          if (ev === 'takeoff') {if (ctx.audio) ctx.audio.sfx('swish');ctx.notice('You fly! Straight out over the cleared slope first, then turn for Storo · ←→ / A D lean · [[L2 / R2|the right / left mouse button]] brakes · [[stick back|S]] both brakes · [[stick forward or R1|W or X]] speed bar · hold ✕ / Space to flare before you land · R3 / V the view', 9);}
           if (ev === 'land') return landed();
           if (ev === 'crash') return crashed();
           if (g.state === 'fly') {
@@ -252,7 +253,7 @@
       return {done: text, teleport: {x: p ? p.x : g.pos.x, z: p ? p.z : g.pos.z, yaw: g.yaw, y: p ? p.y : g.pos.y}};
     }
     function crashed() {
-      const g = S.g, why = g.why === 'trees' ? 'the treetops' : 'a roof';save.flights++;persist();
+      const g = S.g, why = g.why === 'trees' ? 'the trees' : 'a roof';save.flights++;persist();
       if (ctx.audio) ctx.audio.sfx('crash', {gain: .4});
       const back = S.last || {x: g.pos.x, z: g.pos.z};const p = (ctx.safe && ctx.safe(back.x, back.z)) || back;end();
       return {done: `Oops – you flew into ${why}. Nobody is hurt: you climb down, pack the wing and walk on (the walk of shame). Try again from Grefsenkollen!`, teleport: {x: p.x, z: p.z, yaw: g.yaw, y: p.y ?? ctx.groundAt(p.x, p.z)}};
