@@ -295,7 +295,7 @@
       // On the lead: beside-and-ahead of you, where you see it (issue #260 follow-up), on the side away from the traffic. Behind you on
       // your path only where there is no room: the spot or the way to it is in a wall (a doorway, a narrow gap), or stairs.
       D.sideT -= dt;
-      if (D.sideT <= 0 && H.traffic && m === 'foot') {D.sideT = .5;const a = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw}, {side: 1, H: B.H}), b = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw}, {side: -1, H: B.H});D.side = PS.kerbSide(H.traffic(a.x, a.z), H.traffic(b.x, b.z), D.side);}
+      if (D.sideT <= 0 && H.traffic && m === 'foot') {D.sideT = .5;const lx = -Math.cos(pl.yaw) * 2, lz = Math.sin(pl.yaw) * 2;D.tl = H.traffic(pl.x + lx, pl.z + lz);D.tr = H.traffic(pl.x - lx, pl.z - lz);D.side = PS.kerbSide(D.tl, D.tr, D.side);}
       const hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5), free: D.free});// lower than you (a kerb): a little further out
       const onLead = m === 'foot' && !D.free && D.mode === 'follow', wasHeel = D.heelT > .6;
       if (onLead) {

@@ -50,8 +50,9 @@ test('a doorway, a narrow gap or stairs: behind you on your path; otherwise besi
 test('kerb side: away from the traffic, with a margin so it does not flip; your left where there is no road', () => {
   assert.equal(P.kerbSide(Infinity, Infinity, -1), 1);
   assert.equal(P.kerbSide(5, 6, -1), 1);// no road near: left
-  assert.equal(P.kerbSide(1.1, 2.2, 1), -1);// the road is on your left: it walks on your right
-  assert.equal(P.kerbSide(1.1, 1.3, 1), 1);// both sides close (a crossing): it stays where it is
-  assert.equal(P.kerbSide(2.2, 1.1, -1), 1);// the road on your right: back to the left
-  assert.equal(P.kerbSide(1.4, 1.5, -1), -1);
+  assert.equal(P.kerbSide(1.3, 1.7, 1), -1);// the road is on your left: it walks on your right
+  assert.equal(P.kerbSide(1.3, 1.4, 1), 1);// both sides about the same (a crossing): it stays where it is
+  assert.equal(P.kerbSide(1.7, 1.3, -1), 1);// the road on your right: back to the left
+  assert.equal(P.kerbSide(1.45, 1.5, -1), -1);
+  assert.equal(P.kerbSide(2.6, 2.9, -1), -1);// still near a road: it keeps its side
 });

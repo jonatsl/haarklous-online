@@ -118,11 +118,12 @@
   // On the lead: beside-and-ahead, or behind you on your path where there is no room for that (the spot or the way to it is in a wall:
   // a doorway, a narrow gap; or stairs and steep steps).
   const leadPlace = ({blocked = false, stairs = false} = {}) => blocked || stairs ? 'trail' : 'heel';
-  // Which side: away from the traffic where the game knows the roads (trafficDistance: under 1 is on the road), else your left.
+  // Which side: away from the traffic where the game knows the roads, else your left. tl, tr: the traffic distance 2 m to your left
+  // and right (world.trafficDistance, in road half-widths: under 1 is on the road); a margin, so it does not flip at every step.
   function kerbSide(tl, tr, side = 1) {
-    if (!Number.isFinite(tl) || !Number.isFinite(tr) || (tl > 2.5 && tr > 2.5)) return 1;
-    if (side === 1 && tl < 1.6 && tr > tl + .3) return -1;
-    if (side === -1 && tr < 1.6 && tl > tr + .3) return 1;
+    if (!Number.isFinite(tl) || !Number.isFinite(tr) || (tl > 3 && tr > 3)) return 1;
+    if (side === 1 && tl < 2.2 && tr > tl + .15) return -1;
+    if (side === -1 && tr < 2.2 && tl > tr + .15) return 1;
     return side === -1 ? -1 : 1;
   }
   return {KEY, BREEDS, NAMES, PRICE, newState, load, save, merge, validDog, GAITS, gaitOf, legAngles, Trail, lead, ACTS, netPack, netRead, angleTo, clamp, heel, leadPlace, kerbSide, VIEW_DOWN};
