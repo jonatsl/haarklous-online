@@ -108,7 +108,7 @@
   // ======================================================================================================================
   const LAMPS = 16;
   const GLSL = `
-    uniform float uWlNight;uniform float uWlSnow;uniform vec4 uWlLamps[${LAMPS}];uniform vec3 uWlLampCol;uniform vec4 uWlHead;uniform vec3 uWlHeadDir;uniform vec3 uWlHeadCol;
+    uniform float uWlNight;uniform float uWlSnow;uniform vec3 uWlSeason;uniform vec4 uWlLamps[${LAMPS}];uniform vec3 uWlLampCol;uniform vec4 uWlHead;uniform vec3 uWlHeadDir;uniform vec3 uWlHeadCol;
     varying vec3 vWlPos;varying vec3 vWlN;
     float wlHash(vec2 p){return fract(sin(dot(p, vec2(41.37, 289.13))) * 43758.5453);}
     float wlNoise(vec2 p){vec2 i = floor(p), f = fract(p);f = f * f * (3.0 - 2.0 * f);return mix(mix(wlHash(i), wlHash(i + vec2(1, 0)), f.x), mix(wlHash(i + vec2(0, 1)), wlHash(i + vec2(1, 1)), f.x), f.y);}
@@ -127,7 +127,7 @@
       return acc;
     }`;
   function create({T}) {
-    const U = {uWlNight: {value: 0}, uWlSnow: {value: 0}, uWlLamps: {value: Array.from({length: LAMPS}, () => new T.Vector4(0, -1e4, 0, 0))}, uWlLampCol: {value: new T.Color(1, .82, .6)},
+    const U = {uWlNight: {value: 0}, uWlSnow: {value: 0}, uWlSeason: {value: new T.Vector3(0, 0, 0)}, uWlLamps: {value: Array.from({length: LAMPS}, () => new T.Vector4(0, -1e4, 0, 0))}, uWlLampCol: {value: new T.Color(1, .82, .6)},
       uWlHead: {value: new T.Vector4(0, -1e4, 0, 0)}, uWlHeadDir: {value: new T.Vector3(0, 0, -1)}, uWlHeadCol: {value: new T.Color(1, .93, .8)}};
     // material -> {fn, keyFn} of our patch. A material whose shader change is set again later (the city's terrain gets its shader
     // when the textures are ready) is patched again on top of the new one: call patch() again, it is cheap when nothing changed.
@@ -159,6 +159,23 @@
             #endif
             float wlCover = 0.0;
             #ifdef WL_SNOW
+            // The season on the grass and the parks (issue #262): what is green and faces up turns fresher in spring, straw-yellow in
+            // autumn and dull in winter (uWlSeason = spring, autumn, winter; all 0 in summer: the colours as before). Streets and
+            // pavements, the forests of the far ground and the far hills keep theirs.
+            if (uWlSeason.x + uWlSeason.y + uWlSeason.z > .001) {
+              vec3 sc = diffuseColor.rgb;float sl = dot(sc, vec3(.3, .59, .11));
+              float green = smoothstep(.004, .05, sc.g - max(sc.r, sc.b)) * smoothstep(.35, .7, wlNw.y) * (1.0 - .8 * smoothstep(1500.0, 5000.0, distance(vWlPos.xz, cameraPosition.xz)));
+              #ifdef WL_GROUND
+                green *= clamp(1.0 - cRoad - cPave - cKerb, 0.0, 1.0);
+              #endif
+              #ifdef WL_FARGROUND
+                green *= 1.0 - smoothstep(.91, .93, diffuseColor.a) * (1.0 - smoothstep(.965, .985, diffuseColor.a));
+              #endif
+              sc = mix(sc, sc * vec3(1.02, 1.16, .78) + vec3(.012, .03, 0.0), uWlSeason.x * green);
+              sc = mix(sc, vec3(1.32, 1.06, .42) * sl, uWlSeason.y * green * .78);
+              sc = mix(sc, vec3(1.12, 1.0, .74) * sl * .92, uWlSeason.z * green * .8);
+              diffuseColor.rgb = sc;
+            }
             if (uWlSnow > .001) {
               float nz = wlNoise(vWlPos.xz * .21) * .55 + wlNoise(vWlPos.xz * 1.7 + 3.1) * .3 + wlNoise(vWlPos.xz * 6.9) * .15;
               float cover = smoothstep(nz - .07, nz + .07, max(uWlSnow * 1.5 - .16, smoothstep(.5, .62, uWlSnow) * 1.1)) * smoothstep(.45, .82, wlNw.y);// (from 0.62 on no bare holes at all: they read as dark smudges)
@@ -258,6 +275,7 @@
     const base = {sun: sunL.intensity, sky: skyL.intensity, sunColor: sunL.color.clone(), skyColor: skyL.color.clone(), groundColor: skyL.groundColor.clone(), fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), dir: sunDir.clone(), env: scene.environment};
     // High up the far haze is thinner (issue #228: the view from Grefsenkollen; c.airK() from the camera's height, else 1).
     const air = () => (c.airK ? c.airK() : 1);
+    let cond = null;// My choice's snow (issue #262): {fixed: 1 (winter) | null, c (the snow lying in that choice)}; null = the real snow
     let weather = null, cover = 0, indoorK = 0, saveT = 0, lampT = 0, S = null, astro = null, astroT = -1, applyT = 0, envT = 0;
     {const saved = (() => {try {return JSON.parse(get(KEY_COVER) || 'null');} catch {return null;}})();if (saved && Number.isFinite(saved.c)) {cover = clamp01(saved.c);c.pendingAway = Math.min(48 * 3600, Math.max(0, (Date.now() - (saved.t || Date.now())) / 1000));}}
     const now = () => timeOver !== null ? timeOver : hourOver !== null ? atOsloHour(hourOver, Date.now()) : Date.now();
@@ -326,10 +344,13 @@
     // Once a frame (except deep underground, where the catacomb sets its own light).
     function tick(dt, {camera, indoor = false, deep = false, vehicles = [], own = null, time = 0} = {}) {
       // The snow lying: grows and melts with the weather (or the test override); shown eased in.
-      if (snowOver !== null) cover = snowOver;
-      else {if (c.pendingAway && weather) {cover = snowStep(cover, c.pendingAway, {mode: snowMode, ...weather});c.pendingAway = 0;}cover = snowStep(cover, dt, {mode: snowMode, ...(weather || {})});}
-      U.uWlSnow.value += (cover - U.uWlSnow.value) * Math.min(1, dt * (snowOver !== null ? 4 : .4));
-      if ((saveT -= dt) <= 0) {saveT = 30;if (snowOver === null) set(KEY_COVER, JSON.stringify({c: +cover.toFixed(3), t: Date.now()}));}
+      // (My choice, issue #262: its own snow, from none (or full in winter); the real snow lying is kept and saved as before)
+      let shown = cover;
+      if (snowOver !== null) shown = cover = snowOver;
+      else if (cond) {cond.c = cond.fixed !== null ? (snowMode === 'off' ? 0 : 1) : snowStep(cond.c, dt, {mode: snowMode, ...(weather || {})});shown = cond.c;}
+      else {if (c.pendingAway && weather) {cover = snowStep(cover, c.pendingAway, {mode: snowMode, ...weather});c.pendingAway = 0;}shown = cover = snowStep(cover, dt, {mode: snowMode, ...(weather || {})});}
+      U.uWlSnow.value += (shown - U.uWlSnow.value) * Math.min(1, dt * (snowOver !== null ? 4 : .4));
+      if ((saveT -= dt) <= 0) {saveT = 30;if (snowOver === null && !cond) set(KEY_COVER, JSON.stringify({c: +cover.toFixed(3), t: Date.now()}));}
       indoorK += ((indoor ? 1 : 0) - indoorK) * Math.min(1, dt * 2.5);envT -= dt;
       if (deep) return;
       if ((applyT -= dt) <= 0 || Math.abs((indoor ? 1 : 0) - indoorK) > .01) {applyT = .25;apply();}
@@ -345,6 +366,9 @@
     const api = {
       gl, U, tick, apply,
       setWeather(w) {weather = w;applyT = 0;},
+      // Issue #262: null = the snow lying follows the real weather (saved); {fixed: 1 | null} = My choice's own snow (winter: full).
+      setCondition(o) {if (!o) {cond = null;return;}const fixed = o.fixed ?? null;if (!cond) cond = {fixed, c: 0};else if (cond.fixed !== fixed) {cond.fixed = fixed;cond.c = 0;}},
+      get condition() {return cond;},
       get real() {return real;}, setReal(on) {real = !!on;set(KEY_REAL, real ? 'on' : 'off');applyT = 0;envT = 0;astro = null;},
       get snowMode() {return snowMode;}, setSnowMode(m) {if (!SNOW_MODES.includes(m)) return;snowMode = m;set(KEY_SNOW, m);},
       get snow() {return U.uWlSnow.value;}, get cover() {return cover;},
