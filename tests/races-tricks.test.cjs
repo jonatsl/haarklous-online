@@ -71,7 +71,7 @@ test('tricks: spins and flips land, a crooked landing or an unfinished flip bail
   const c = SK.comboText(S);assert.equal(c.mult, 2);assert.equal(c.total, (SK.PTS.kickflip + SK.PTS.spin180) * 2);
   for (let k = 0; k < 100; k++) {const b = SK.tick(S, 1 / 60);if (b) {assert.equal(b.banked, c.total);assert.equal(S.combo, null);break;}assert.ok(k < 99, 'banked after the link time');}
   SK.airStart(S);air({spinR: true}, Math.PI / 2 / SK.T.SPIN);assert.equal(SK.land(S).ok, false, 'landing at 90° bails');assert.equal(S.combo, null);
-  SK.airStart(S);air({heel: true}, .2);assert.equal(SK.land(S).ok, false, 'landing in the middle of a flip bails');
+  SK.airStart(S);air({heel: true}, SK.T.FLIP * .4);assert.equal(SK.land(S).ok, false, 'landing in the middle of a flip bails');
   // A 360 flip: spin and flip together.
   SK.airStart(S);air({kick: true, spinL: true}, 2 * Math.PI / SK.T.SPIN);r = SK.land(S);assert.ok(r.ok);assert.equal(r.tricks[0], '360 Kickflip');
 });

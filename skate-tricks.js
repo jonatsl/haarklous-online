@@ -1,9 +1,9 @@
 /* Pennyboard tricks and the combo meter (issue #249, idea 25). Pure, Node-tested (tests/skate.test.cjs).
  *
  * Tricks (on the pink pennyboard, game-pennyboard.js; anywhere, best at the skate parks):
- *   ✕ ollie (the board's own pop); in the air L1 / R1 spin (hold: 180, 360 …), △ kickflip, ○ heelflip (one flip at a time, a
- *   second after the first is a double); land with the board within ~30° of straight (forward or fakie) and the flip done, or
- *   you bail. On the ground hold ○ for a manual (balance with the left stick ↑↓). Landing on a rail or a ledge from the air
+ *   ✕ ollie (the board's own pop: a trick of its own); in the air L1 / R1 spin (tap: a 180; hold: 360, 540 …; let go and the
+ *   board finishes its half turn), △ kickflip, ○ heelflip (one flip at a time, a second after the first is a double); land with
+ *   the board within ~40° of straight (forward or fakie) and the flip (nearly) done, or you bail. On the ground hold ○ for a manual (balance with the left stick ↑↓). Landing on a rail or a ledge from the air
  *   grinds it (50-50 along it, a boardslide across it; balance with the left stick ←→; ✕ pops off).
  * Combo: every trick adds its points; the combo's score is the sum times the number of tricks (at most ×10). It goes on while
  *   you are in the air, grinding or in a manual, and for LINK s after a landing; then it is banked. A bail loses it.
@@ -25,25 +25,35 @@
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const KEY = 'haarklous-skate-v1', TAU = Math.PI * 2;
-  const T = {SPIN: 9.5, FLIP: .42, LAND: .55, LINK: 1.1, MAXMULT: 10, BAL_DRIFT: .9, BAL_GROW: .35, BAL_STICK: 2.6, MANUAL_MIN: 1.2};
+  // (issue #302: forgiving enough for a person: a spin finishes its half turn by itself when you let go, a flip that is nearly
+  // round counts, the landing may be 40° off, a manual drifts slowly, and the combo waits 1.5 s for the next trick)
+  const T = {SPIN: 9.5, FLIP: .3, FLIP_DONE: .6, LAND: .7, LINK: 1.5, MAXMULT: 10, BAL_DRIFT: .6, BAL_GROW: .25, BAL_STICK: 2.6, MANUAL_MIN: 1, MANUAL_T: .3};
   const PTS = {ollie: 50, spin180: 200, spin360: 500, spin540: 900, kickflip: 300, heelflip: 300, double: 400, grind: 150, grindS: 220, slide: 200, slideS: 260, manual: 100, manualS: 130, air: 120};
   const wrap = a => {a %= TAU;if (a > Math.PI) a -= TAU;if (a < -Math.PI) a += TAU;return a;};
-  const newState = () => ({combo: null, link: 0, inAir: false, spin: 0, base: 0, flips: [], flipT: 0, flip: null, airT: 0, man: null, grind: null, last: null, banked: 0});
+  const newState = () => ({combo: null, link: 0, inAir: false, spin: 0, spinDir: 0, base: 0, flips: [], flipT: 0, flip: null, airT: 0, man: null, grind: null, last: null, banked: 0});
   function addTrick(S, name, pts) {
     if (!S.combo) S.combo = {list: [], pts: 0};
     S.combo.list.push(name);S.combo.pts += Math.round(pts);S.link = 0;S.last = name;
   }
   // ---------- In the air ----------
-  function airStart(S) {S.inAir = true;S.spin = 0;S.flips = [];S.flipT = 0;S.flip = null;S.airT = 0;S.link = 0;}
+  function airStart(S) {S.inAir = true;S.spin = 0;S.spinDir = 0;S.flips = [];S.flipT = 0;S.flip = null;S.airT = 0;S.link = 0;}
+  // A flip that is nearly round when the wheels touch counts as done.
+  const flipDone = S => {if (S.flip && S.flipT >= T.FLIP * T.FLIP_DONE) {S.flips.push(S.flip);S.flip = null;S.flipT = 0;}};
   function air(S, inp, dt) {
     if (!S.inAir) return;S.airT += dt;
-    const dir = (inp.spinR ? 1 : 0) - (inp.spinL ? 1 : 0);S.spin += dir * T.SPIN * dt;
+    // Spin while L1 / R1 is held; let go and the board finishes the half turn it is in (a short tap is a clean 180).
+    const dir = (inp.spinR ? 1 : 0) - (inp.spinL ? 1 : 0);
+    if (dir) {S.spin += dir * T.SPIN * dt;S.spinDir = dir;}
+    else if (S.spinDir) {
+      const k = S.spinDir, goal = k * Math.max(1, Math.ceil(k * S.spin / Math.PI - .12)) * Math.PI, left = goal - S.spin;
+      if (k * left <= T.SPIN * dt) {S.spin = goal;S.spinDir = 0;} else S.spin += k * T.SPIN * dt;
+    }
     if (S.flip) {S.flipT += dt;if (S.flipT >= T.FLIP) {S.flips.push(S.flip);S.flip = null;S.flipT = 0;}}
     else if (inp.kick || inp.heel) {S.flip = inp.kick ? 'kickflip' : 'heelflip';S.flipT = 0;}
   }
   // Landing: the board's spin must be near a multiple of 180° and no flip half-way.
   function land(S) {
-    if (!S.inAir) return {ok: true, tricks: []};S.inAir = false;
+    if (!S.inAir) return {ok: true, tricks: []};S.inAir = false;flipDone(S);
     const half = Math.round(S.spin / Math.PI), off = Math.abs(S.spin - half * Math.PI);
     if (S.flip || off > T.LAND) {const why = S.flip ? 'flip' : 'spin';bail(S);return {ok: false, why, tricks: []};}
     const tricks = [], deg = Math.abs(half) * 180, side = S.spin > 0 ? 'Frontside' : 'Backside';
@@ -53,11 +63,11 @@
     else if (deg) tricks.push([`${side} ${deg}`, deg >= 540 ? PTS.spin540 : deg >= 360 ? PTS.spin360 : PTS.spin180]);
     else if (flipName) tricks.push([cap(flipName), PTS[S.flips[0]] + (S.flips.length >= 2 ? PTS.double : 0)]);
     else if (S.airT > .7) tricks.push(['Big air', PTS.air + Math.round((S.airT - .7) * 300)]);
-    else if (S.airT > .35 && S.combo) tricks.push(['Ollie', PTS.ollie]);
+    else if (S.airT > .35) tricks.push(['Ollie', PTS.ollie]);
     // A long flight adds to a spin or a flip too.
     if (tricks.length && S.airT > .7 && (deg || flipName)) tricks[0][1] += Math.round((S.airT - .7) * 200);
     for (const [n, p] of tricks) addTrick(S, n, p);
-    S.base = wrap(S.base + half * Math.PI);S.spin = 0;S.flips = [];S.link = 0;
+    S.base = wrap(S.base + half * Math.PI);S.spin = 0;S.spinDir = 0;S.flips = [];S.link = 0;
     return {ok: true, tricks: tricks.map(t => t[0])};
   }
   // ---------- Manual and grinds: a balance that drifts more and more; the stick holds it ----------
@@ -70,14 +80,14 @@
   function manual(S, inp, dt, speed, rnd = Math.random) {
     if (S.inAir || S.grind) return null;
     if (!S.man) {if (inp.hold && speed > T.MANUAL_MIN) {S.man = newBal(rnd());return 'start';}return null;}
-    if (!inp.hold || speed < .6) {const t = S.man.t;S.man = null;if (t > .4) addTrick(S, 'Manual', PTS.manual + PTS.manualS * t);return 'end';}
+    if (!inp.hold || speed < .6) {const t = S.man.t;S.man = null;if (t > T.MANUAL_T) addTrick(S, 'Manual', PTS.manual + PTS.manualS * t);return 'end';}
     if (balance(S.man, dt, inp.stick || 0)) {S.man = null;bail(S);return 'bail';}
     return 'on';
   }
   // kind: 'rail' | 'ledge'; cross: the board's angle to it (0 along, π/2 across).
   function grindStart(S, kind, cross, rnd = Math.random) {
-    S.inAir = false;if (S.flip || Math.abs(S.spin - Math.round(S.spin / Math.PI) * Math.PI) > T.LAND) {bail(S);return false;}
-    const half = Math.round(S.spin / Math.PI);S.base = wrap(S.base + half * Math.PI);S.spin = 0;S.flips = [];
+    S.inAir = false;flipDone(S);if (S.flip || Math.abs(S.spin - Math.round(S.spin / Math.PI) * Math.PI) > T.LAND) {bail(S);return false;}
+    const half = Math.round(S.spin / Math.PI);S.base = wrap(S.base + half * Math.PI);S.spin = 0;S.spinDir = 0;S.flips = [];
     S.grind = {kind, slide: cross > .8, ...newBal(rnd())};S.man = null;return true;
   }
   function grind(S, dt, stick) {if (!S.grind) return null;if (balance(S.grind, dt, stick || 0)) {S.grind = null;bail(S);return 'bail';}return null;}
@@ -86,7 +96,7 @@
     const G = S.grind;if (!G) return;S.grind = null;
     addTrick(S, grindName(G), (G.slide ? PTS.slide + PTS.slideS * G.t : PTS.grind + PTS.grindS * G.t));
   }
-  function bail(S) {S.combo = null;S.link = 0;S.man = null;S.grind = null;S.flip = null;S.flips = [];S.spin = 0;S.inAir = false;}
+  function bail(S) {S.combo = null;S.link = 0;S.man = null;S.grind = null;S.flip = null;S.flips = [];S.spin = 0;S.spinDir = 0;S.inAir = false;}
   // Every frame: after LINK s on the ground (no manual, no grind) the combo is banked.
   function tick(S, dt) {
     if (!S.combo || S.inAir || S.man || S.grind) return null;
@@ -142,7 +152,11 @@
     }
     return o;
   }
-  // Where a pennyboard lies at each park (so you can start there): near the park's centre, beside the first obstacle.
-  const boardSpot = p => ({a: -p.L / 2 + 3.5, b: p.W / 2 - 2.5});
+  // Where a pennyboard lies at each park (so you can start there), facing along +a: on open ground with a clear run-up to the
+  // first thing to try (issue #302: it lay in a corner right behind Jordal's bank, so the first push rolled you into its back
+  // wall). Jordal: 8 m to the kicker in front of the funbox; Thorsovrampen: 3.5 m to the funbox; the small spot: between the
+  // ledge and the rail.
+  const BOARD_SPOT = {plaza: {a: -22, b: -3}, ramp: {a: -6.5, b: -1.5}, spot: {a: -6, b: -.6}};
+  const boardSpot = p => ({...(BOARD_SPOT[p.kind] || BOARD_SPOT.spot)});
   return {KEY, T, PTS, newState, airStart, air, land, manual, grindStart, grind, grindEnd, bail, tick, visual, comboText, load, save, merge, layout, boardSpot, wrap};
 });

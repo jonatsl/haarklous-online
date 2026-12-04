@@ -1608,7 +1608,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
       ['camera', 'In the gallery: press twice to delete the photo'],
       ['vehicle', 'Car: hold for the handbrake – steer and the back slides out (drift) · bus and tram job: open / close the doors at a stop'],
-      ['board', 'Ollie (over a kerb, off a ramp) · on a rail or a ledge: pop off'],
+      ['board', 'Ollie (a trick on its own; over a kerb, off a ramp) · on a rail or a ledge: pop off'],
       ['site', 'Cranes: hook or set down a load'],
       ['air', 'In the Caravan\'s cockpit in the air: the game\'s pilot takes over and you go to the door'],
       ['skydive', 'Go to the door · jump · pull the parachute (at about 1000 m)'],
@@ -1729,7 +1729,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['skydive', 'Canopy: left front riser (diving turn)'],
       ['skijump', 'On the bar: a lower gate'],
       ['skate', 'Skate backwards ↔ forwards'],
-      ['board', 'In the air: hold to spin left'],
+      ['board', 'In the air: tap for a 180 spin left, hold for more (it finishes the half turn)'],
       ['climbing', 'Grip with the left hand (as L2)'],
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
@@ -1744,7 +1744,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['site', 'Excavator: right track forward'],
       ['skydive', 'Canopy: right front riser (diving turn)'],
       ['skijump', 'On the bar: a higher gate'],
-      ['board', 'In the air: hold to spin right'],
+      ['board', 'In the air: tap for a 180 spin right, hold for more (it finishes the half turn)'],
       ['climbing', 'Grip with the right hand (as R2)'],
       ['look', 'The next section'],
       ['menu', 'Pause menu: badges, the photo hunt and best scores']]},
@@ -1923,7 +1923,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
     ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['winter', 'Hold: tuck · toboggan: lie back'], ['skate', 'Hold: sprint'], ['water', 'Swimming: hold to crawl'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
-    KeyX: {label: 'X', uses: [['home', 'Placing furniture: turn it right (as R1)'], ['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)'], ['winter', 'Cross-country: a right stride (as R1)'], ['board', 'In the air: hold to spin right (as R1)']]},
+    KeyX: {label: 'X', uses: [['home', 'Placing furniture: turn it right (as R1)'], ['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)'], ['winter', 'Cross-country: a right stride (as R1)'], ['board', 'In the air: spin right (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
     KeyV: {label: 'V', pad: 'r3'},
     KeyB: {label: 'B', uses: [['foot', 'Badges and best scores (opens the pause menu)'], ['menu', 'Pause menu: badges']]},
@@ -1982,7 +1982,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     {id: 'bikes', title: 'Bicycles, mopeds, city bikes, e-scooters and the pennyboard', items: [
       ['Bicycles and mopeds', 'Every bicycle and moped parked in the streets can be ridden: □ get on · bicycle: R2 / W pedal (about 25 km/h on the flat, faster downhill), no licence · moped: R2 / W throttle (45 km/h at most), needs class B · L2 / S brake · left stick ←→ steer · R3 first / third person · □ get off: it stays where you leave it (online too)'],
       ['Pink pennyboard', 'One lies by the street door of 17A and one at Schous plass: □ picks it up – it is yours and goes in your bag · bag (D-pad ↓) → use it: put it down and step on · R2 / W push (hold for a steady rhythm, about 18 km/h on the flat, faster downhill) · left stick ←→ lean to carve · L2 / S foot brake · ✕ ollie (over a kerb) · R3 first / third person · □ step off (it stays there; □ beside it steps on again) · hold □ step off and pick it up · a kerb or wall hit fast, or stairs, and you fall off · smooth on asphalt, slow on gravel and grass'],
-      ['Skate parks and tricks', 'Jordal skatepark, Thorsovrampen and the spot by Hans Nielsen Hauges gate (🛹 on the map; a board lies at each) · in the air: △ kickflip, ○ heelflip, hold L1 / R1 to spin (land straight, or you bail) · land on a rail or a ledge to grind it: left stick ←→ balance, ✕ pops off · rolling: hold ○ for a manual, ↑↓ balance · tricks one after another make a combo (the multiplier is the number of tricks); it counts once you roll on for a second · best combo per park'],
+      ['Skate parks and tricks', 'Jordal skatepark, Thorsovrampen and the spot by Hans Nielsen Hauges gate (🛹 on the map; a board lies at each) · ✕ ollie · in the air: △ kickflip, ○ heelflip, tap L1 / R1 for a 180 spin, hold for a 360 (land straight, or you bail) · land on a rail or a ledge to grind it: left stick ←→ balance, ✕ pops off · rolling: hold ○ for a manual, ↑↓ balance · a new trick within 1.5 s of landing adds to the combo (the multiplier is the number of tricks, e.g. ollie, ollie = × 2); it counts once you roll on for 1.5 s · best combo per park'],
       ['E-scooters', 'On the pavements around Torshov and Grünerløkka · □ unlock (10 kr + 3 kr a started minute) · R2 / W go (20 km/h at most), L2 / S brake, left stick ←→ steer · R3 first / third person · no passenger · □ get off: the ride ends and is paid; the scooter stays there, for everyone online'],
       ['City bikes', 'Oslo Bysykkel\'s real docks (🚲 on the map with the free bikes) · □ take a bike or e-bike (8 kr + 1 kr a minute after the first, e-bike 2 kr) · R2 / W pedal (harder uphill; the e-bike helps up to 25 km/h) · L2 / S brake · R3 first / third person · □ at any dock with a free slot returns it · elsewhere □ locks it and the trip goes on – return it within 15 minutes or pay 250 kr']]},
     {id: 'transit', title: 'Trams, buses and the metro', items: [
@@ -20954,9 +20954,9 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
 </script><script>/* Pennyboard tricks and the combo meter (issue #249, idea 25). Pure, Node-tested (tests/skate.test.cjs).
  *
  * Tricks (on the pink pennyboard, game-pennyboard.js; anywhere, best at the skate parks):
- *   ✕ ollie (the board's own pop); in the air L1 / R1 spin (hold: 180, 360 …), △ kickflip, ○ heelflip (one flip at a time, a
- *   second after the first is a double); land with the board within ~30° of straight (forward or fakie) and the flip done, or
- *   you bail. On the ground hold ○ for a manual (balance with the left stick ↑↓). Landing on a rail or a ledge from the air
+ *   ✕ ollie (the board's own pop: a trick of its own); in the air L1 / R1 spin (tap: a 180; hold: 360, 540 …; let go and the
+ *   board finishes its half turn), △ kickflip, ○ heelflip (one flip at a time, a second after the first is a double); land with
+ *   the board within ~40° of straight (forward or fakie) and the flip (nearly) done, or you bail. On the ground hold ○ for a manual (balance with the left stick ↑↓). Landing on a rail or a ledge from the air
  *   grinds it (50-50 along it, a boardslide across it; balance with the left stick ←→; ✕ pops off).
  * Combo: every trick adds its points; the combo's score is the sum times the number of tricks (at most ×10). It goes on while
  *   you are in the air, grinding or in a manual, and for LINK s after a landing; then it is banked. A bail loses it.
@@ -20978,25 +20978,35 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const KEY = 'haarklous-skate-v1', TAU = Math.PI * 2;
-  const T = {SPIN: 9.5, FLIP: .42, LAND: .55, LINK: 1.1, MAXMULT: 10, BAL_DRIFT: .9, BAL_GROW: .35, BAL_STICK: 2.6, MANUAL_MIN: 1.2};
+  // (issue #302: forgiving enough for a person: a spin finishes its half turn by itself when you let go, a flip that is nearly
+  // round counts, the landing may be 40° off, a manual drifts slowly, and the combo waits 1.5 s for the next trick)
+  const T = {SPIN: 9.5, FLIP: .3, FLIP_DONE: .6, LAND: .7, LINK: 1.5, MAXMULT: 10, BAL_DRIFT: .6, BAL_GROW: .25, BAL_STICK: 2.6, MANUAL_MIN: 1, MANUAL_T: .3};
   const PTS = {ollie: 50, spin180: 200, spin360: 500, spin540: 900, kickflip: 300, heelflip: 300, double: 400, grind: 150, grindS: 220, slide: 200, slideS: 260, manual: 100, manualS: 130, air: 120};
   const wrap = a => {a %= TAU;if (a > Math.PI) a -= TAU;if (a < -Math.PI) a += TAU;return a;};
-  const newState = () => ({combo: null, link: 0, inAir: false, spin: 0, base: 0, flips: [], flipT: 0, flip: null, airT: 0, man: null, grind: null, last: null, banked: 0});
+  const newState = () => ({combo: null, link: 0, inAir: false, spin: 0, spinDir: 0, base: 0, flips: [], flipT: 0, flip: null, airT: 0, man: null, grind: null, last: null, banked: 0});
   function addTrick(S, name, pts) {
     if (!S.combo) S.combo = {list: [], pts: 0};
     S.combo.list.push(name);S.combo.pts += Math.round(pts);S.link = 0;S.last = name;
   }
   // ---------- In the air ----------
-  function airStart(S) {S.inAir = true;S.spin = 0;S.flips = [];S.flipT = 0;S.flip = null;S.airT = 0;S.link = 0;}
+  function airStart(S) {S.inAir = true;S.spin = 0;S.spinDir = 0;S.flips = [];S.flipT = 0;S.flip = null;S.airT = 0;S.link = 0;}
+  // A flip that is nearly round when the wheels touch counts as done.
+  const flipDone = S => {if (S.flip && S.flipT >= T.FLIP * T.FLIP_DONE) {S.flips.push(S.flip);S.flip = null;S.flipT = 0;}};
   function air(S, inp, dt) {
     if (!S.inAir) return;S.airT += dt;
-    const dir = (inp.spinR ? 1 : 0) - (inp.spinL ? 1 : 0);S.spin += dir * T.SPIN * dt;
+    // Spin while L1 / R1 is held; let go and the board finishes the half turn it is in (a short tap is a clean 180).
+    const dir = (inp.spinR ? 1 : 0) - (inp.spinL ? 1 : 0);
+    if (dir) {S.spin += dir * T.SPIN * dt;S.spinDir = dir;}
+    else if (S.spinDir) {
+      const k = S.spinDir, goal = k * Math.max(1, Math.ceil(k * S.spin / Math.PI - .12)) * Math.PI, left = goal - S.spin;
+      if (k * left <= T.SPIN * dt) {S.spin = goal;S.spinDir = 0;} else S.spin += k * T.SPIN * dt;
+    }
     if (S.flip) {S.flipT += dt;if (S.flipT >= T.FLIP) {S.flips.push(S.flip);S.flip = null;S.flipT = 0;}}
     else if (inp.kick || inp.heel) {S.flip = inp.kick ? 'kickflip' : 'heelflip';S.flipT = 0;}
   }
   // Landing: the board's spin must be near a multiple of 180° and no flip half-way.
   function land(S) {
-    if (!S.inAir) return {ok: true, tricks: []};S.inAir = false;
+    if (!S.inAir) return {ok: true, tricks: []};S.inAir = false;flipDone(S);
     const half = Math.round(S.spin / Math.PI), off = Math.abs(S.spin - half * Math.PI);
     if (S.flip || off > T.LAND) {const why = S.flip ? 'flip' : 'spin';bail(S);return {ok: false, why, tricks: []};}
     const tricks = [], deg = Math.abs(half) * 180, side = S.spin > 0 ? 'Frontside' : 'Backside';
@@ -21006,11 +21016,11 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     else if (deg) tricks.push([`${side} ${deg}`, deg >= 540 ? PTS.spin540 : deg >= 360 ? PTS.spin360 : PTS.spin180]);
     else if (flipName) tricks.push([cap(flipName), PTS[S.flips[0]] + (S.flips.length >= 2 ? PTS.double : 0)]);
     else if (S.airT > .7) tricks.push(['Big air', PTS.air + Math.round((S.airT - .7) * 300)]);
-    else if (S.airT > .35 && S.combo) tricks.push(['Ollie', PTS.ollie]);
+    else if (S.airT > .35) tricks.push(['Ollie', PTS.ollie]);
     // A long flight adds to a spin or a flip too.
     if (tricks.length && S.airT > .7 && (deg || flipName)) tricks[0][1] += Math.round((S.airT - .7) * 200);
     for (const [n, p] of tricks) addTrick(S, n, p);
-    S.base = wrap(S.base + half * Math.PI);S.spin = 0;S.flips = [];S.link = 0;
+    S.base = wrap(S.base + half * Math.PI);S.spin = 0;S.spinDir = 0;S.flips = [];S.link = 0;
     return {ok: true, tricks: tricks.map(t => t[0])};
   }
   // ---------- Manual and grinds: a balance that drifts more and more; the stick holds it ----------
@@ -21023,14 +21033,14 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
   function manual(S, inp, dt, speed, rnd = Math.random) {
     if (S.inAir || S.grind) return null;
     if (!S.man) {if (inp.hold && speed > T.MANUAL_MIN) {S.man = newBal(rnd());return 'start';}return null;}
-    if (!inp.hold || speed < .6) {const t = S.man.t;S.man = null;if (t > .4) addTrick(S, 'Manual', PTS.manual + PTS.manualS * t);return 'end';}
+    if (!inp.hold || speed < .6) {const t = S.man.t;S.man = null;if (t > T.MANUAL_T) addTrick(S, 'Manual', PTS.manual + PTS.manualS * t);return 'end';}
     if (balance(S.man, dt, inp.stick || 0)) {S.man = null;bail(S);return 'bail';}
     return 'on';
   }
   // kind: 'rail' | 'ledge'; cross: the board's angle to it (0 along, π/2 across).
   function grindStart(S, kind, cross, rnd = Math.random) {
-    S.inAir = false;if (S.flip || Math.abs(S.spin - Math.round(S.spin / Math.PI) * Math.PI) > T.LAND) {bail(S);return false;}
-    const half = Math.round(S.spin / Math.PI);S.base = wrap(S.base + half * Math.PI);S.spin = 0;S.flips = [];
+    S.inAir = false;flipDone(S);if (S.flip || Math.abs(S.spin - Math.round(S.spin / Math.PI) * Math.PI) > T.LAND) {bail(S);return false;}
+    const half = Math.round(S.spin / Math.PI);S.base = wrap(S.base + half * Math.PI);S.spin = 0;S.spinDir = 0;S.flips = [];
     S.grind = {kind, slide: cross > .8, ...newBal(rnd())};S.man = null;return true;
   }
   function grind(S, dt, stick) {if (!S.grind) return null;if (balance(S.grind, dt, stick || 0)) {S.grind = null;bail(S);return 'bail';}return null;}
@@ -21039,7 +21049,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     const G = S.grind;if (!G) return;S.grind = null;
     addTrick(S, grindName(G), (G.slide ? PTS.slide + PTS.slideS * G.t : PTS.grind + PTS.grindS * G.t));
   }
-  function bail(S) {S.combo = null;S.link = 0;S.man = null;S.grind = null;S.flip = null;S.flips = [];S.spin = 0;S.inAir = false;}
+  function bail(S) {S.combo = null;S.link = 0;S.man = null;S.grind = null;S.flip = null;S.flips = [];S.spin = 0;S.spinDir = 0;S.inAir = false;}
   // Every frame: after LINK s on the ground (no manual, no grind) the combo is banked.
   function tick(S, dt) {
     if (!S.combo || S.inAir || S.man || S.grind) return null;
@@ -21095,8 +21105,12 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     }
     return o;
   }
-  // Where a pennyboard lies at each park (so you can start there): near the park's centre, beside the first obstacle.
-  const boardSpot = p => ({a: -p.L / 2 + 3.5, b: p.W / 2 - 2.5});
+  // Where a pennyboard lies at each park (so you can start there), facing along +a: on open ground with a clear run-up to the
+  // first thing to try (issue #302: it lay in a corner right behind Jordal's bank, so the first push rolled you into its back
+  // wall). Jordal: 8 m to the kicker in front of the funbox; Thorsovrampen: 3.5 m to the funbox; the small spot: between the
+  // ledge and the rail.
+  const BOARD_SPOT = {plaza: {a: -22, b: -3}, ramp: {a: -6.5, b: -1.5}, spot: {a: -6, b: -.6}};
+  const boardSpot = p => ({...(BOARD_SPOT[p.kind] || BOARD_SPOT.spot)});
   return {KEY, T, PTS, newState, airStart, air, land, manual, grindStart, grind, grindEnd, bail, tick, visual, comboText, load, save, merge, layout, boardSpot, wrap};
 });
 </script><script>/* Car tuning (issue #249, idea 37): paint, rims, underglow, a spoiler and a lowered stance for the car you drive.
@@ -22552,7 +22566,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
         else if (c.link > 0) html += `<div style="margin:4px auto;width:200px;height:4px;background:rgba(255,255,255,.25)"><i style="display:block;height:4px;width:${(1 - c.link) * 100}%;background:#ff4fa3"></i></div>`;
       }
       if (pop && pop.t > 0) html += `<div style="font-size:${pop.big ? 30 : 22}px;color:${pop.bad ? '#ff7070' : '#7CFC8A'}">${pop.text}</div>`;
-      if (inPark && !c) html += `<div style="font-size:12px;opacity:.85">${inPark.name} · best here ${fmtN(saved.best[inPark.id] || 0)}</div>`;
+      if (inPark && !c) html += `<div style="font-size:12px;opacity:.85">${inPark.name} · best here ${fmtN(saved.best[inPark.id] || 0)}</div><div style="font-size:12px;opacity:.75;font-weight:400">${HINT}</div>`;
       if (html !== hudKey) {hudKey = html;hud.innerHTML = html;}
       hud.hidden = !html;
     }
@@ -22562,12 +22576,17 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
       pop = {t: 2, text: `+${fmtN(r.banked)}${r.banked > old && old ? ' · new best here!' : ''}`, big: r.banked >= 2000};audio.sfx(r.banked >= 2000 ? 'cheer' : 'ding', {gain: .6});
       if (ctx.markBadge) {if (r.banked >= 2000) ctx.markBadge('skate-combo');if (r.banked >= 10000) ctx.markBadge('skate-big');if (parks.every(p => saved.best[p.id])) ctx.markBadge('skate-parks');}
     }
-    let lastFell = false;
+    // The trick buttons (issue #302: the ride's notice named only the ollie): a line under the park's name, and a notice the
+    // first time you roll into a park on a ride. Controller names; the page shows key names to a keyboard player.
+    const HINT = '✕ ollie · in the air: tap or hold R1 / L1 spin, △ kickflip, ○ heelflip · rolling: hold ○ manual · land on a rail or ledge: grind';
+    let lastFell = false, toldPark = null;
     function tick(dt, camera, riding) {
       const cx = camera.position.x, cz = camera.position.z;
       for (const p of parks) {const d = Math.hypot(cx - p.w.x, cz - p.w.z);if (!p.built && d < NEAR) build(p);else if (p.built && d > FAR) drop(p);}
       if (!riding) {if (S.combo || G) {SK.bail(S);G = null;}inPark = null;hud.hidden = true;hudKey = '';return;}
       const b = riding;inPark = parkAt(b.x, b.z);
+      if (inPark && inPark !== toldPark && ctx.notice) ctx.notice(`🛹 ${inPark.name}: tricks! ✕ ollie · in the air: tap R1 / L1 for a 180 spin (hold: 360), △ kickflip, ○ heelflip · rolling: hold ○ for a manual (left stick ↑↓ balance) · land on a rail or a ledge to grind (left stick ←→ balance) · the next trick within 1.5 s of landing makes a combo`, 10);
+      if (inPark) toldPark = inPark;
       if (b.fell && !lastFell) {pop = {t: 1.6, text: S.combo ? 'Combo lost' : 'Bail', bad: true};SK.bail(S);G = null;}lastFell = !!b.fell;
       const r = SK.tick(S, dt);if (r) bank(r);
       if (pop) pop.t -= dt;renderHud();
@@ -22579,7 +22598,8 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
       const s = document.createElement('span');s.className = 'skate-legend';s.innerHTML = '<i class="lg" style="background:#ff4fa3"></i>Skate parks: 🛹 ramps, rails and ledges for pennyboard tricks';box.insertBefore(s, box.querySelector('small'));
     }
     const poi = () => {legend();return parks.map(p => ({x: p.c[0], s: p.c[1], color: '#ff4fa3', label: `${p.name} (skate park${saved.best[p.id] ? `, best combo ${fmtN(saved.best[p.id])}` : ''})`, glyph: '🛹'}));};
-    const boardSpots = () => parks.map(p => {const q = SK.boardSpot(p), l = p.toL(q.a, q.b), w = toWorld(l[0], l[1]);return {x: w.x, z: w.z, yaw: Math.atan2(-p.u[0], -p.u[1])};});
+    // (facing along +a, the run-up: a world yaw from two world points)
+    const boardSpots = () => parks.map(p => {const q = SK.boardSpot(p), l = p.toL(q.a, q.b), w = toWorld(l[0], l[1]), l2 = p.toL(q.a + 1, q.b), w2 = toWorld(l2[0], l2[1]);return {x: w.x, z: w.z, yaw: Math.atan2(-(w2.x - w.x), -(w2.z - w.z))};});
     return {tricks: {before, after, visual}, surfaceAt, tick, poi, boardSpots, parks, S, get saved() {return saved;}, parkAt,
       debug: {build, drop, grind: () => G, lines: p => p.built ? p.built.lines : []}};
   }
@@ -33858,7 +33878,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
  * GameGrefsen.prepare(DISTRICTS) (before Surroundings.create)
  * GameGrefsen.create({T, lib, world, nightLights}) -> {obstacles, floors, poi, update(camera, lights), solids(pos), atTop(x, z),
  *   photoAt (world point for the photo hunt), view {x, y, z, yaw} (where the photo was taken, world), stats()}
- * Pure (Node-tested, tests/grefsen.test.cjs): VIEW, forest(raw), isForest, cellTrees, bearing, blocksView, wingRects, DECK.
+ * Pure (Node-tested, tests/grefsen.test.cjs): VIEW, forest(raw), isForest, cellTrees, bearing, blocksView, wingRects, DECK;
+ *   LAUNCH_LANE, inLaunchLane(x, s, pad), treeHeight(t, g, eye), youngSpruces(onWay, keepOut), boulders() (tests/paraglide.test.cjs: the cleared take-off).
  * Local frame: metres east (x) and south (s) of Haarklous plass 17A; bearings in degrees from north (north = -s).
  */
 (function (root, factory) {
@@ -33908,6 +33929,52 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const d = Math.hypot(x - v.x, s - v.s);if (d < VIEW_CLEAR.around) return true;if (d > VIEW_CLEAR.reach) return false;
     const b = bearing(v.x, v.s, x, s);
     return b > VIEW_CLEAR.from && b < VIEW_CLEAR.to && top > eyeY - d * Math.tan(crownAt(b) * RAD);
+  }
+  // The viewpoint's rock: its middle 2.5 m left of the spot (the rock fills the photo's lower left, on the right the slope falls away).
+  const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 5.6};
+  // The paragliding take-off (paraglide.js LAUNCH, issue #302): the launch mat and a cleared lane down the slope in the flight
+  // direction (a real launch is a cleared slope). No tree and no boulder stands in it: the young spruces under the rock stood in
+  // the first metres of every flight, and every take-off ended in them. back: the mat behind the launch; w0 metres each side at
+  // the launch, then a fan (left / right: degrees off the heading; wider on the left, the way to Storo) to len metres out,
+  // where you are well above the crowns.
+  const LAUNCH_LANE = {x: 1305.6, s: -2249.1, heading: 248, back: 7, len: 80, w0: 6, left: 24, right: 12};
+  function inLaunchLane(x, s, pad = 0, L = LAUNCH_LANE) {
+    const h = L.heading * RAD, dx = x - L.x, ds = s - L.s, a = dx * Math.sin(h) - ds * Math.cos(h), right = dx * Math.cos(h) + ds * Math.sin(h);
+    if (a < -L.back - pad || a > L.len + pad) return false;
+    const out = Math.max(0, a), w = L.w0 + out * Math.tan((right > 0 ? L.right : L.left) * RAD);
+    return Math.abs(right) < w + pad;
+  }
+  // The height a forest spruce t ({x, s, h}) keeps (0: left out), its foot at g, the eye at the viewpoint at eye: none in the launch
+  // lane; in the photo's view cut down to its crown line under the eye; when that leaves less than 1.2 m a low young spruce
+  // (2.4–4.8 m, a dark band over the snow as in the photo) within 90 m, or left out.
+  function treeHeight(t, g, eye) {
+    if (inLaunchLane(t.x, t.s, 1.5)) return 0;// (the paragliding launch lane, issue #302)
+    if (!blocksView(t.x, t.s, g + t.h, eye)) return t.h;
+    const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return 0;
+    const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;
+    if (room >= 1.2) return Math.min(t.h, room);
+    return d > 90 ? 0 : 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);
+  }
+  // The young spruces on the steep slope just under the viewpoint (the photo's dark band of low trees over the snow): 1.6–3.4 m,
+  // 7–55 m out in the view's wedge, never on a way (onWay(x, s)), in a keep-out circle [x, s, r] or in the launch lane.
+  function youngSpruces(onWay = () => false, keepOut = [], lane = true) {
+    const young = [];
+    for (let k = 0; k < 500 && young.length < 110; k++) {
+      const b = (VIEW_CLEAR.left - 4 + 80 * hash3(k, 1, 51)) * RAD, d = 7 + 48 * Math.sqrt(hash3(k, 2, 52)), x = VIEW.x + Math.sin(b) * d, s = VIEW.s - Math.cos(b) * d;
+      if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r) || (lane && inLaunchLane(x, s, 1))) continue;
+      young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
+    }
+    return young;
+  }
+  // The boulders round the rock's edge (solids): none in front of the view, none in the launch lane.
+  function boulders() {
+    const out = [];
+    for (let q = 0; q < 7; q++) {
+      const a = hash(q * 3 + 5) * 2 * Math.PI, off = Math.abs(((a / RAD + 90 - VIEW.heading) % 360 + 540) % 360 - 180);if (off < 70) continue;// not in front of the view
+      const r = RC.r + 1 + hash(q * 3 + 6) * 5, x = RC.x + Math.cos(a) * r, s = RC.s + Math.sin(a) * r, sz = .7 + hash(q * 3 + 7) * 1.1;
+      if (!inLaunchLane(x, s, sz * 1.4 + .5)) out.push({a, x, s, sz});
+    }
+    return out;
   }
   const wingRects = () => WINGS.map(w => ({...w, n: [-w.u[1], w.u[0]]}));
   const deckAt = (a, b) => [DECK.o[0] + DECK.u[0] * a + DECK.n[0] * b, DECK.o[1] + DECK.u[1] * a + DECK.n[1] * b];
@@ -34096,7 +34163,6 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const rockMat = std({map: rockTex, roughness: .95});
     // The rock: a small knob (1.6 m over the slope at the photo's spot), so the slope right below it is out of sight and the
     // houses of Grefsen show over its edge, as in the photo (where it is a small dark wedge in the corner).
-    const RC = {x: VIEW.x + 1.9, s: VIEW.s + 2.9, r: 5.6};// (its middle 2.5 m left of the spot: the rock fills the photo's lower left, on the right the slope falls away)
     const rockLift = (x, s) => {const d = Math.hypot(x - RC.x, s - RC.s) / RC.r;if (d >= 1) return -1;return -.35 + 2 * Math.pow(1 - d * d, .55) + .14 * (hash3(Math.round(x * 2), Math.round(s * 2), 3) - .5) * (1 - d);};
     const rockY = (x, s) => yAt(x, s) + rockLift(x, s);
     {
@@ -34104,10 +34170,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       for (let k = 0; k < NR; k++) for (let j = 0; j < NA; j++) {const a0 = j / NA * 2 * Math.PI, a1 = (j + 1) / NA * 2 * Math.PI;if (k === 0) B.tri(P(0, 0), P(1, a1), P(1, a0), [0, 0], [1, 1], [1, 0]);else B.quad(P(k, a0), P(k + 1, a0), P(k + 1, a1), P(k, a1));}
       add(near, B.geo(), rockMat, 'Grefsenkollen viewpoint (rock)');
       // A few boulders round the edge (solids).
-      for (let q = 0; q < 7; q++) {
-        const a = hash(q * 3 + 5) * 2 * Math.PI, off = Math.abs(((a / RAD + 90 - VIEW.heading) % 360 + 540) % 360 - 180);if (off < 70) continue;// not in front of the view
-        const r = RC.r + 1 + hash(q * 3 + 6) * 5, x = RC.x + Math.cos(a) * r, s = RC.s + Math.sin(a) * r, sz = .7 + hash(q * 3 + 7) * 1.1, y = yAt(x, s);
-        const g = new T.DodecahedronGeometry(sz, 0);g.scale(1.3, .62, 1);g.rotateY(a);g.translate(x, y + sz * .25, s);add(near, g, rockMat, 'Boulder');
+      for (const {a, x, s, sz} of boulders()) {
+        const y = yAt(x, s), g = new T.DodecahedronGeometry(sz, 0);g.scale(1.3, .62, 1);g.rotateY(a);g.translate(x, y + sz * .25, s);add(near, g, rockMat, 'Boulder');
         rectObstacle(x, s, 1, 0, sz * 1.1, sz * 1.1, y - .3, y + sz * .8, 'rock');keepOut.push([x, s, sz + 2]);
       }
       floors.push({name: 'Grefsenkollen viewpoint', points: [...Array(16)].map((_, i) => toW(RC.x + Math.cos(i / 16 * 2 * Math.PI) * RC.r * .97, RC.s + Math.sin(i / 16 * 2 * Math.PI) * RC.r * .97)),
@@ -34196,12 +34260,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     // within 90 m or left out.
     const keep = t => {
       for (const [x, s, r] of keepOut) if (Math.abs(t.x - x) < r && Math.abs(t.s - s) < r && Math.hypot(t.x - x, t.s - s) < r) return false;
-      const g = yNat(t.x, t.s);if (!blocksView(t.x, t.s, g + t.h, eye)) return true;
-      const d = Math.hypot(t.x - VIEW.x, t.s - VIEW.s);if (d < VIEW_CLEAR.around) return false;
-      const room = eye - d * Math.tan(crownAt(bearing(VIEW.x, VIEW.s, t.x, t.s)) * RAD) - g;
-      if (room >= 1.2) {t.h = Math.min(t.h, room);return true;}
-      // On the steep slope just under the rock: low young spruces (2.4–4.8 m), a dark band over the snow as in the photo.
-      if (d > 90) return false;t.h = 2.4 + 2.4 * hash3(Math.round(t.x * 4), Math.round(t.s * 4), 8);return true;
+      const h = treeHeight(t, yNat(t.x, t.s), eye);if (!h) return false;t.h = h;return true;
     };
     // The trees themselves come from the shared tree library (tree-models.js, issue #229): Norway spruces (a few pines and birches
     // at the forest's edges), full models within 60 m, impostors to DETAIL_R (every tree), beyond it one impostor a cell (its first
@@ -34214,15 +34273,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     };
     // Young spruces on the steep slope just under the viewpoint (the forest map has open rock there; the photo shows a dark band of
     // low trees over the snow, the houses seen over them): 1.6–3.4 m, 7–55 m out in the view's wedge, never on a path or road.
-    const young = [];
+    let young;
     {
       const ways = ((world.districts.find(d => d.name === 'grefsen') || {}).roads || []).filter(r => r.p.some((v, i) => i % 2 === 0 && Math.hypot(v - VIEW.x, r.p[i + 1] - VIEW.s) < 90));
       const onWay = (x, s) => ways.some(r => {for (let i = 0; i + 3 < r.p.length; i += 2) {const ax = r.p[i], as = r.p[i + 1], bx = r.p[i + 2] - ax, bs = r.p[i + 3] - as, L2 = bx * bx + bs * bs || 1, t = Math.max(0, Math.min(1, ((x - ax) * bx + (s - as) * bs) / L2));if (Math.hypot(ax + bx * t - x, as + bs * t - s) < (r.w || 3) / 2 + 1.5) return true;}return false;});
-      for (let k = 0; k < 500 && young.length < 110; k++) {
-        const b = (VIEW_CLEAR.left - 4 + 80 * hash3(k, 1, 51)) * RAD, d = 7 + 48 * Math.sqrt(hash3(k, 2, 52)), x = VIEW.x + Math.sin(b) * d, s = VIEW.s - Math.cos(b) * d;
-        if (onWay(x, s) || keepOut.some(([kx, ks, r]) => Math.hypot(x - kx, s - ks) < r)) continue;
-        young.push({x, s, h: 1.6 + 1.8 * hash3(k, 3, 53), w: .85 + .3 * hash3(k, 4, 54), c: hash3(k, 5, 55)});
-      }
+      young = youngSpruces(onWay, keepOut);
     }
     // (the young spruces: model 3, the young spruce)
     const youngRecs = young.map(t => TK.rec(t.x, yNat(t.x, t.s) - .1, t.s, t.h, 'spruce', 3));
@@ -34348,7 +34403,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     return {group: near, far: farG, obstacles, floors, poi, update, solids, atTop, stats, deckY, eye,
       photoAt: {...toW(rc[0], rc[1]), y: eaves + 1}, view: {...viewW, y: eye, yaw: Math.atan2(-(viewAim.x - viewW.x), -(viewAim.z - viewW.z))}};
   }
-  return {VIEW, WINGS, DECK, DETAIL_R, forest, isForest, cellSet, cellTrees, bearing, blocksView, wingRects, prepare, create};
+  return {VIEW, WINGS, DECK, DETAIL_R, LAUNCH_LANE, RC, forest, isForest, cellSet, cellTrees, bearing, blocksView, inLaunchLane, treeHeight, youngSpruces, boulders, wingRects, prepare, create};
 });
 </script><script>/* The skiing kit (issue #193, made to be shared: the ski jump now, the slalom in the ski hills next, issue #194).
  * - The gear on a GameAvatars figure: skis (one under each foot, opened in a V when asked), a race suit over the jacket and the
@@ -45827,7 +45882,8 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
  *   Paraglide.Glider({x, y, z, yaw}) -> {state 'stand' | 'run' | 'fly' | 'landed' | 'crashed', pos, vel, yaw, V (air speed),
  *     bank, inflate 0..1, agl, landing ('soft' | 'hard'), why ('building' | 'trees'), flareT, start(), update(dt, inp, env) -> event}
  *     inp: {shift -1..1 (weight shift), bl, br 0..1 (left / right brake), bar 0..1 (speed bar), flare (both brakes, all the way),
- *     abort}; env: {ground(x, z), wind {x, z} (world m/s), lift(x, y, z) m/s, blocked(x, y, z) -> bool, canopy(x, z) -> m (trees)}
+ *     abort}; env: {ground(x, z), wind {x, z} (world m/s), lift(x, y, z) m/s, blocked(x, y, z) -> false | true | 'trees',
+ *     canopy(x, z) -> m (trees)}
  *     events: 'run', 'inflate', 'takeoff', 'land', 'crash', 'abort'. World frame: yaw 0 faces -z (like the player's).
  *   Paraglide.score(d) -> points for a landing d metres from the target (100 at the cross, 0 from 30 m)
  *   Paraglide.netPack(g) / netRead(a): the wing for the others in the lobby (st.sl.pg = [yaw, bank, state, inflate])
@@ -45926,7 +45982,9 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       this.pos.x += this.vel.x * dt;this.pos.y += this.vel.y * dt;this.pos.z += this.vel.z * dt;this.dist += Math.hypot(this.pos.x - ox, this.pos.z - oz);
       const g = env.ground(this.pos.x, this.pos.z);this.agl = this.pos.y - g;this.maxAgl = Math.max(this.maxAgl, this.agl);
       // a building or the trees: a soft crash (you are put down beside it)
-      if (env.blocked && env.blocked(this.pos.x, this.pos.y, this.pos.z)) {this.state = 'crashed';this.why = 'building';return 'crash';}
+      // (env.blocked may say what it was: 'trees' for a trunk, anything else is a building)
+      const hit = env.blocked && env.blocked(this.pos.x, this.pos.y, this.pos.z);
+      if (hit) {this.state = 'crashed';this.why = hit === 'trees' ? 'trees' : 'building';return 'crash';}
       const top = env.canopy ? env.canopy(this.pos.x, this.pos.z) : 0;
       if (top > 0 && this.agl < top - 1) {this.state = 'crashed';this.why = 'trees';this.pos.y = g;return 'crash';}
       if (this.agl <= 0) {
@@ -45966,7 +46024,8 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
  *     (one InstancedMesh, one Points) within 3 km of the hill or while you fly. No lights: the wing glows a little at night.
  * GameParaglide.create(ctx) -> {prompt, update, localState, afterPose, onDrop, poi, game, test}
  *   ctx: {T, world, scene, audio, notice, earn, markBadge, player, store, startMinigame, clip(near, far), wind() (world m/s),
- *     cond() (seasons.cond), light() (light.state), groundAt(x, z), hits(x, z, y0, y1), safe(x, z) -> {x, z, y} | null,
+ *     cond() (seasons.cond), light() (light.state), groundAt(x, z), hits(x, z, y0, y1) -> false | 'trees' | 'building',
+ *     safe(x, z) -> {x, z, y} | null,
  *     greenery(x, z), slot(), sens() -> {pad, mouse}, root}
  */
 (function (root, factory) {
@@ -46107,7 +46166,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     }
     const env = {
       ground: (x, z) => ctx.groundAt(x, z), get wind() {return ctx.wind ? ctx.wind() : {x: 0, z: 0};}, lift: liftAt,
-      blocked: (x, y, z) => !!(ctx.hits && ctx.hits(x, z, y + .2, y + 1.6)),
+      blocked: (x, y, z) => (ctx.hits && ctx.hits(x, z, y + .2, y + 1.6)) || false,
       canopy: () => S.canopy
     };
     const game = {
@@ -46141,7 +46200,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
           const ev = g.update(dt, inpG, env);
           if (ev === 'abort') {ctx.notice('You stop and the wing falls back down. ✕ to run again · ○ pack up', 3);}
           if (ev === 'inflate') {if (ctx.audio) ctx.audio.sfx('swish', {gain: .6});}
-          if (ev === 'takeoff') {if (ctx.audio) ctx.audio.sfx('swish');ctx.notice('You fly! ←→ / A D lean · [[L2 / R2|the right / left mouse button]] brakes · [[stick back|S]] both brakes · [[stick forward or R1|W or X]] speed bar · hold ✕ / Space to flare before you land · R3 / V the view', 9);}
+          if (ev === 'takeoff') {if (ctx.audio) ctx.audio.sfx('swish');ctx.notice('You fly! Straight out over the cleared slope first, then turn for Storo · ←→ / A D lean · [[L2 / R2|the right / left mouse button]] brakes · [[stick back|S]] both brakes · [[stick forward or R1|W or X]] speed bar · hold ✕ / Space to flare before you land · R3 / V the view', 9);}
           if (ev === 'land') return landed();
           if (ev === 'crash') return crashed();
           if (g.state === 'fly') {
@@ -46204,7 +46263,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       return {done: text, teleport: {x: p ? p.x : g.pos.x, z: p ? p.z : g.pos.z, yaw: g.yaw, y: p ? p.y : g.pos.y}};
     }
     function crashed() {
-      const g = S.g, why = g.why === 'trees' ? 'the treetops' : 'a roof';save.flights++;persist();
+      const g = S.g, why = g.why === 'trees' ? 'the trees' : 'a roof';save.flights++;persist();
       if (ctx.audio) ctx.audio.sfx('crash', {gain: .4});
       const back = S.last || {x: g.pos.x, z: g.pos.z};const p = (ctx.safe && ctx.safe(back.x, back.z)) || back;end();
       return {done: `Oops – you flew into ${why}. Nobody is hurt: you climb down, pack the wing and walk on (the walk of shame). Try again from Grefsenkollen!`, teleport: {x: p.x, z: p.z, yaw: g.yaw, y: p.y ?? ctx.groundAt(p.x, p.z)}};
@@ -67258,7 +67317,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (window.GameCaches && window.Geocache && window.CACHES) {caches = window.GameCaches.create({...base, peers: gamesPeers, myName: () => mp ? mp.net.name : 'You'});if (caches) street.push(caches);}
     if (window.GameParaglide && window.Paraglide) {
       glide = window.GameParaglide.create({...base, startMinigame: g => startMinigame(g), clip: (n, f) => setClip(n, f), wind: () => weatherWind, light: () => light.state, groundAt: (x, z) => groundAt(x, z),
-        hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1), safe: (x, z) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: heightAt(x, z), maxDistance: 14}),
+        // (what it was: a trunk of the hill's forest near you is a moving solid of kind 'tree', issue #302)
+        hits: (x, z, y0, y1) => collision.hitsSolid(walkWorld, {x, z}, y0, y1) && ((walkWorld.moving || []).some(o => o.kind === 'tree' && o.maxY > y0 && o.minY < y1 && x > o.bounds.minX - 1 && x < o.bounds.maxX + 1 && z > o.bounds.minZ - 1 && z < o.bounds.maxZ + 1) ? 'trees' : 'building'), safe: (x, z) => collision.findSafeSpawn(walkWorld, {x, z}, player.eye, {y: heightAt(x, z), maxDistance: 14}),
         greenery: (x, z) => world.greenery ? world.greenery(x, z) : 0, slot: () => mySeat(), sens: () => sensitivity});
       if (glide) street.push(glide);
     }
