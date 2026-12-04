@@ -100,7 +100,7 @@
           for (const s of [-1, 1]) {post(gu, s * G.w / 2, G.h, .06);solidAt(gu, s * G.w / 2, .07, G.h);post(gu + e * G.d, s * G.w / 2, G.h * .8, .025, grey);}
           const bar = new T.Mesh(new T.CylinderGeometry(.06, .06, G.w + .12, 10), white);bar.rotation.x = Math.PI / 2;bar.position.set(gu, G.h, 0);parts.add(bar);
           // the net: back, top, two sides (one texture, see-through)
-          const net = new T.Group();net.userData.noMerge = true;parts.add(net);
+          const net = new T.Group();parts.add(net);
           const back = new T.Mesh(new T.PlaneGeometry(G.w, G.h * .8), netMat);back.rotation.y = Math.PI / 2;back.position.set(gu + e * G.d, G.h * .4, 0);
           const roof = new T.Mesh(new T.PlaneGeometry(G.d, G.w), netMat);roof.rotation.x = -Math.PI / 2;roof.rotation.z = 0;roof.position.set(gu + e * G.d / 2, G.h * .9, 0);
           for (const m of [back, roof]) {m.material.map.repeat.set(1, 1);net.add(m);}
@@ -116,7 +116,7 @@
           const sq = new T.Mesh(new T.BoxGeometry(.01, .45, .59), mk({color: 0xc62828, roughness: .5}));sq.position.set(e * (H.boardU - .005), H.y + .22, 0);parts.add(sq);
           const rim = new T.Mesh(new T.TorusGeometry(H.R, .012, 6, 24), orange);rim.rotation.x = Math.PI / 2;rim.position.set(e * H.rimU, H.y, 0);parts.add(rim);
           const brk = new T.Mesh(new T.BoxGeometry(.15, .03, .1), orange);brk.position.set(e * (H.boardU - .075), H.y, 0);parts.add(brk);
-          const net = new T.Mesh(new T.CylinderGeometry(H.R, H.R * .6, .42, 12, 1, true), netMat);net.position.set(e * H.rimU, H.y - .21, 0);net.userData.noMerge = true;parts.add(net);
+          const net = new T.Mesh(new T.CylinderGeometry(H.R, H.R * .6, .42, 12, 1, true), netMat);net.position.set(e * H.rimU, H.y - .21, 0);parts.add(net);
         }
       }
       if (lib && lib.mergeStatic) lib.mergeStatic(parts);
@@ -208,7 +208,7 @@
       if (raw.pressed && raw.pressed.has('cross') && (S.held || (C.kind === 'f' && dh < 1.1 && B.y < .6))) {raw.pressed.delete('cross');pass(C, p, inp);}
       if (raw.pressed && raw.pressed.has('triangle')) {raw.pressed.delete('triangle');if (S.solo) {S.solo = new BG.Solo();S.goals = [0, 0];resetBall(C, 0, t);S.msg = 'New game';}}
       // goals and baskets (counted by the last toucher's computer), the ball out
-      if (S.goalT) {S.goalT -= dt;if (S.goalT <= 0) {S.goalT = 0;if (C.kind === 'f') resetBall(C, 0, t);}}
+      if (S.goalT) {S.goalT -= dt;if (S.goalT <= 0) {S.goalT = 0;if (C.kind === 'f') resetBall(C, 0, t);else if (!BG.inField(F, B.u, B.v)) resetBall(C, 0, t, clamp(B.u, -F.L / 2 + 1, F.L / 2 - 1), clamp(B.v, -F.W / 2 + .6, F.W / 2 - .6));}}
       if (S.outT) {S.outT -= dt;if (S.outT <= 0) {S.outT = 0;const u = clamp(B.u, -F.L / 2 + 1, F.L / 2 - 1), v = clamp(B.v, -F.W / 2 + .6, F.W / 2 - .6);resetBall(C, 0, t, u, v);S.msg = 'Out: the ball is back on the line';}}
       // the match
       if (S.solo) {
@@ -245,7 +245,7 @@
       const C = S.C, pts = e.pts || 1, word = C.kind === 'f' ? 'GOAL' : pts === 3 ? 'Basket from far out' : 'Basket';sfx(C.kind === 'f' ? 'cheer' : 'swish');
       if (S.solo) {S.solo.score(1);S.msg = `${word}! ${S.solo.goals} of ${BG.TARGET}`;}
       else {const by = e.end === BG.attackEnd(0) ? 0 : 1;S.goals[by]++;S.msg = by === S.team ? `${word} for your team!` : 'An own goal…';}
-      if (C.kind === 'f') S.goalT = 2.2;
+      S.goalT = C.kind === 'f' ? 2.2 : 1.6;
       void pts;
     }
     function resetBall(C, _end, t, u = 0, v = 0) {const b = C.built;if (!b) return;b.B = BG.ball(C.kind, {u, v});b.key = t;newTouch(b.B, false);S.held = false;S.cool = .4;}
@@ -287,8 +287,8 @@
     }
     // third person: the camera behind you, a little above
     game.afterFoot = (camera, player) => {
-      if (!S) return;const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), up = 2.3 - clamp(player.pitch, -.6, .6) * 1.6;
-      camera.position.set(player.x - fx * 4.4, player.feet + up, player.z - fz * 4.4);camera.lookAt(player.x + fx * 3, player.feet + .8 + clamp(player.pitch, -.6, .6) * 3, player.z + fz * 3);
+      if (!S) return;const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = -fz, rz = fx, pt = clamp(player.pitch, -.6, .6), up = 2.4 - pt * 1.6;
+      camera.position.set(player.x - fx * 4.2 + rx * .75, player.feet + up, player.z - fz * 4.2 + rz * .75);camera.lookAt(player.x + fx * 4 + rx * .25, player.feet + .5 + pt * 3, player.z + fz * 4 + rz * .25);
     };
     game.poseOwn = player => S ? {x: player.x, y: player.feet, z: player.z, yaw: player.yaw, stance: 'stand', speed: S.speed} : null;
     // what others see: st.golf
