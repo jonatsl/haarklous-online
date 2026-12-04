@@ -296,10 +296,13 @@
       // your path only where there is no room: the spot or the way to it is in a wall (a doorway, a narrow gap), or stairs.
       D.sideT -= dt;
       if (D.sideT <= 0 && H.traffic && m === 'foot') {D.sideT = .5;const lx = -Math.cos(pl.yaw) * 2, lz = Math.sin(pl.yaw) * 2;D.tl = H.traffic(pl.x + lx, pl.z + lz);D.tr = H.traffic(pl.x - lx, pl.z - lz);D.side = PS.kerbSide(D.tl, D.tr, D.side);}
-      const hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5), free: D.free});// lower than you (a kerb): a little further out
+      let hp = PS.heel({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5), free: D.free});// lower than you (a kerb): a little further out
       const onLead = m === 'foot' && !D.free && D.mode === 'follow', wasHeel = D.heelT > .6;
       if (onLead) {
-        D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;const gy = ground(pl.x, pl.z, pl.feet);D.blocked = !!(H.room && !H.room(pl.x, pl.z, hp.x, hp.z, gy)) || Math.abs(ground(hp.x, hp.z, gy) - gy) > .3;}
+        // The first spot with room (its side, the other side, then closer in); none: no room (it falls in behind you).
+        D.roomT -= dt;if (D.roomT <= 0) {D.roomT = .12;const gy = ground(pl.x, pl.z, pl.feet), ok = s => !(H.room && !H.room(pl.x, pl.z, s.x, s.z, gy)) && Math.abs(ground(s.x, s.z, gy) - gy) <= .3;
+          D.spot = PS.heelSpots({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5)}).find(ok) || null;D.blocked = !D.spot;}
+        if (D.spot) {const s = PS.heelSpots({x: pl.x, z: pl.z, yaw: pl.yaw, speed: pSpeed}, {side: D.side, H: B.H, eye: (pl.eye || 1.65) + PS.clamp(pl.feet - D.y, 0, .5)}).find(q => q.side === D.spot.side && !!q.near === !!D.spot.near);hp.x = s.x;hp.z = s.z;}
         const back = trail.length > 6 ? trail.p[trail.length - 7] : null, stairs = !!back && Math.abs(back.y - pl.feet) > .25;
         D.heelT = PS.leadPlace({blocked: D.blocked, stairs}) === 'heel' ? Math.min(2, D.heelT + dt) : 0;
       } else D.heelT = 1;
@@ -314,6 +317,8 @@
         D.y += (ground(D.x, D.z, D.y) - D.y) * Math.min(1, dt * 10);
         if (still && D.speed < .3) {D.yaw += PS.angleTo(D.yaw, pl.yaw) * Math.min(1, dt * 1.5);if (!D.free && D.idle > 1.2 && e < .7) sit = true;}// you stop: it sits beside-and-ahead
         D.glance -= dt;if (D.glance < 0) look = PS.angleTo(D.yaw, Math.atan2(-(pl.x - D.x), -(pl.z - D.z)));if (D.glance < -.9) D.glance = 3 + Math.random() * 3;// it looks back at you now and then
+      } else if (onPath && Math.hypot(pl.x - D.x, pl.z - D.z) < 1) {// falling in behind you: first out of your way (behind you, to the side)
+        const b = behind(pl, 1.3);steer(b.x, b.z, .1, dt, Math.min(run, 2.5));D.y += (ground(D.x, D.z, D.y) - D.y) * Math.min(1, dt * 10);
       } else if (onPath) {
         D.ti = Math.min(D.ti, trail.length - 1);
         let q = trail.p[D.ti];while (D.ti < trail.length - 1 && Math.hypot(q.x - D.x, q.z - D.z) < .3) q = trail.p[++D.ti];
@@ -341,7 +346,7 @@
       const leadOn = m === 'foot' && !D.free && D.mode !== 'stay' && Math.hypot(pl.x - D.x, pl.z - D.z) < 4;
       lead.visible = leadOn;
       if (leadOn) {
-        const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), hx = pl.x + fx * .25 + fz * .22 * D.side, hz = pl.z + fz * .25 - fx * .22 * D.side, hy = pl.feet + .92;// the hand on the dog's side
+        const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), hs = (D.x - pl.x) * fz - (D.z - pl.z) * fx >= 0 ? 1 : -1, hx = pl.x + fx * .25 + fz * .22 * hs, hz = pl.z + fz * .25 - fx * .22 * hs, hy = pl.feet + .92;// the hand on the dog's side
         D.m.headPivot.localToWorld(V.set(0, D.m.dims.nk * .2, -D.m.dims.nk * .2));
         const len = Math.hypot(V.x - hx, V.y - hy, V.z - hz), sag = Math.max(0, 1.9 - len) * .35, a = leadGeo.attributes.position;
         for (let i = 0; i < LN; i++) {const t = i / (LN - 1);a.setXYZ(i, hx + (V.x - hx) * t, hy + (V.y - hy) * t - Math.sin(t * PI) * sag, hz + (V.z - hz) * t);}

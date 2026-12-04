@@ -57,3 +57,15 @@ test('kerb side: away from the traffic, with a margin so it does not flip; your 
   assert.equal(P.kerbSide(3.3, 3.5, -1), -1);
   assert.equal(P.kerbSide(4.6, 4.9, -1), -1);// still near a road: it keeps its side
 });
+
+test('the spots to try: its side, the other side, then closer in (a counter in front of you)', () => {
+  const p = {x: 3, z: 4, yaw: .7, speed: 0}, S = P.heelSpots(p, {side: 1, H: .56});
+  assert.equal(S.length, 4);
+  const r = S.map(s => rel(p, s));
+  assert.ok(r[0].left > .7 && r[1].left < -.7, 'its side first, then the other');
+  assert.ok(r[2].ahead < r[0].ahead && r[2].left > 0 && r[3].left < 0, 'then closer in');
+  for (const q of r) assert.ok(Math.hypot(q.ahead, q.left) >= 1.2, 'never on top of you');
+  // a counter 1.5 m in front of you: the close spots are the ones with room
+  const room = s => rel(p, s).ahead < 1.4;
+  assert.equal(S.find(room).near, true);
+});

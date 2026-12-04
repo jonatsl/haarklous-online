@@ -4,7 +4,8 @@
  *   Trail (your path, so the dog follows where you walked: stairs, doors, round corners), lead(dog, hand, length)
  *   netPack(dog) / netRead(arr): the dog in the player state `st.pet` (small numbers; older games ignore it)
  *   heel(player, opts) -> {x, z, ahead, lat}: where a dog walking with you wants to be (ahead of you and to one side, in your view),
- *   leadPlace({blocked, stairs}) -> 'heel' | 'trail', kerbSide(trafficLeft, trafficRight, side) -> 1 (left) | -1 (right)
+ *   heelSpots(player, opts) (the spots to try, best first), leadPlace({blocked, stairs}) -> 'heel' | 'trail',
+ *   kerbSide(trafficLeft, trafficRight, side) -> 1 (left) | -1 (right)
  * The browser part (the model, the walk, fetch, the lead, other players' dogs) is game-pets.js.
  * Local frame of a dog: forward -z, up +y (as the player figures). Lengths in metres.
  */
@@ -115,6 +116,12 @@
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), lx = -Math.cos(p.yaw), lz = Math.sin(p.yaw);
     return {x: p.x + fx * ahead + lx * lat * side, z: p.z + fz * ahead + lz * lat * side, ahead, lat: lat * side};
   }
+  // The spots to try, best first: its side, the other side, then closer in (1.1 m ahead, .65 m out) on each side; the game takes the
+  // first with room (a counter, a shelf, a wall in the way: the next one).
+  function heelSpots(p, o = {}) {
+    const side = o.side === -1 ? -1 : 1, near = (s, k) => {const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), lx = -Math.cos(p.yaw) * s, lz = Math.sin(p.yaw) * s;return {x: p.x + fx * 1.1 + lx * .65, z: p.z + fz * 1.1 + lz * .65, ahead: 1.1, lat: .65 * s, side: s, near: k};};
+    return [{...heel(p, {...o, side}), side}, {...heel(p, {...o, side: -side}), side: -side}, near(side, true), near(-side, true)];
+  }
   // On the lead: beside-and-ahead, or behind you on your path where there is no room for that (the spot or the way to it is in a wall:
   // a doorway, a narrow gap; or stairs and steep steps).
   const leadPlace = ({blocked = false, stairs = false} = {}) => blocked || stairs ? 'trail' : 'heel';
@@ -127,5 +134,5 @@
     if (side === -1 && tr < 4 && tl > tr + .5) return 1;
     return side === -1 ? -1 : 1;
   }
-  return {KEY, BREEDS, NAMES, PRICE, newState, load, save, merge, validDog, GAITS, gaitOf, legAngles, Trail, lead, ACTS, netPack, netRead, angleTo, clamp, heel, leadPlace, kerbSide, VIEW_DOWN};
+  return {KEY, BREEDS, NAMES, PRICE, newState, load, save, merge, validDog, GAITS, gaitOf, legAngles, Trail, lead, ACTS, netPack, netRead, angleTo, clamp, heel, heelSpots, leadPlace, kerbSide, VIEW_DOWN};
 });
