@@ -64,6 +64,16 @@ test('jetties: the boat lies in the sea and you stand on land; the taxi routes k
   }
 });
 
+test('the race courses and the sauna raft lie in the sea: the rowing lane is 500 m of open water, the sailing area too', () => {
+  const M = seaMask(), GH = require('../game-harbour.js'), R = GH.ROWING, sea = (x, s) => (M.sea ? M.sea(x, s) : M(x, s));
+  const L = Math.hypot(R.finish[0] - R.start[0], R.finish[1] - R.start[1]), u = [(R.finish[0] - R.start[0]) / L, (R.finish[1] - R.start[1]) / L], n = [-u[1], u[0]];
+  assert.ok(Math.abs(L - 500) < 1, `the rowing lane is ${L} m`);
+  let land = 0;for (let d = 0; d <= L; d += 5) for (const off of [-12, 0, 12]) if (!sea(R.start[0] + u[0] * d + n[0] * off, R.start[1] + u[1] * d + n[1] * off)) land++;
+  assert.equal(land, 0, 'the rowing lane is open water (the boat would stop on land)');
+  const S = GH.SAILING;let sl = 0;for (let k = 0; k < 24; k++) {const t = k / 24 * 2 * Math.PI;if (!sea(S.centre[0] + Math.cos(t) * S.r, S.centre[1] + Math.sin(t) * S.r)) sl++;}
+  assert.ok(sl <= 2, `the sailing area has ${sl} of 24 points on land`);
+  assert.ok(sea(GH.RAFT.x, GH.RAFT.s), 'the sauna raft floats');
+});
 test('the taxi trip: smooth speed and heading, it ends at the jetty', () => {
   const R = H.route('aker', 'gress'), T = H.trip(R.pts), dur = H.tripTime(T, 9, 1.2);
   assert.ok(dur > T.L / 9 && dur < T.L / 9 + 20);

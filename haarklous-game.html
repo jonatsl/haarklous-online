@@ -36379,7 +36379,7 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
   // (Akerselva Padleklubb, Bjørvika), Oslo Roklubb's water on Bestumkilen, KNS at Dronningen.
   const RAFT = {x: -1488.0, s: 3129.0, h: 45 * RAD, quay: [-1491.3, 3125.7], name: 'Oslo Badstuforening: the sauna raft at Langkaia'};
   const KAYAK_HIRE = {x: -1149, s: 3381, name: 'Akerselva Padleklubb (kayak hire)'};
-  const ROWING = {name: 'Bestumkilen (Oslo Roklubb)', start: [-5722, 1905], finish: [-6150, 2120], club: [-5614, 2094]};
+  const ROWING = {name: 'Bestumkilen (Oslo Roklubb)', start: [-5749, 1918], finish: [-6196, 2143], club: [-5614, 2094]};// 500 m, all in the map's sea (tests/harbour.test.cjs)
   const SAILING = {name: 'KNS, Dronningen', pier: [-4300, 3300], centre: [-3400, 3850], r: 230};// the course in open water south of Tjuvholmen
 
   function create(o) {
@@ -37046,7 +37046,7 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
       const rl = raftPart.built ? onRaft(x, s, y) : null;
       if (rl) {
         if (rl.b > CAB.b0 + .2 && rl.b < CAB.b1 && Math.abs(rl.a) < CAB.a1) {let bi = 0, bd = Infinity;BENCH.forEach((b, i) => {const d = Math.hypot(b.a - rl.a, b.b - rl.b);if (d < bd) {bd = d;bi = i;}});return {text: `□ Sit in the sauna (about 75 °C)${heat.heat > .7 ? ' · you are warm: try the fjord!' : ''}`, act: () => startSauna(bi)};}
-        if (rl.b < -3.8 || rl.a > RB / 2 - 1) return {text: `□ Jump into the fjord${heat.heat > .5 ? ' (from the hot sauna!)' : ''}`, act: () => {const q = RF(clamp(rl.a + 2.5, RB / 2 + 1.2, RB / 2 + 2.5), clamp(rl.b - 1.5, -RL / 2 - 1.5, RL / 2));startSwim(q[0], q[1], RAFT.h + Math.PI / 2, true);}};
+        if (rl.b < -3.8 || rl.a > RB / 2 - 1) return {text: `□ Jump into the fjord${heat.heat > .5 ? ' (from the hot sauna!)' : ''}`, act: () => {const q = RF(RB / 2 + .8, clamp(rl.b, -RL / 2 + .5, CAB.b0 - .5));startSwim(q[0], q[1], RAFT.h + Math.PI / 2, true);}};// (in beside the deck, so ○ climbs straight back up)
       }
       // jetties: the boat taxi and the ferry
       const J = onJetty(x, s);
@@ -37174,7 +37174,7 @@ window.WINTER_NORTH = {"pistes":[["Ekornbakken",0,20,[-6032.9,-5653.6,-6023.7,-5
     return {update, prompt, ride: rideTick, poseOwn, poseRemote, drop, netState, poi, end: finish, get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, stats, islands, sea, mask,
       test: {get ride() {return ride;}, RAFT, KAYAK_HIRE, ROWING, SAILING, rowLane, sunsetNow, heat, build: () => {checkT = 0;}, groundL, islandY, WATER, DECK_Y,
         raftSpot: (a, b) => {const q = RF(a, b), w = toW(q[0], q[1]);return {x: w.x, z: w.z, y: DECK_Y};}, sauna: i => startSauna(i || 0), swim: (x, s, h, dive) => startSwim(x, s, h || 0, !!dive),
-        jump: () => {const q = RF(RB / 2 + 1.8, -4.4);startSwim(q[0], q[1], RAFT.h + Math.PI / 2, true);}, loyly: () => H.loyly(heat), setHeat: v => {heat.heat = v;},
+        jump: () => {const q = RF(RB / 2 + .8, -4.4);startSwim(q[0], q[1], RAFT.h + Math.PI / 2, true);}, loyly: () => H.loyly(heat), setHeat: v => {heat.heat = v;},
         taxi: (from, to, soon = 0) => {const A = H.JETTIES.find(j => j.id === from), B = H.JETTIES.find(j => j.id === to);callTaxi(A, B, nowMs() + soon * 1000);}, skip: s => {if (ride) ride.skip = (ride.skip || 0) + s;},
         ferry: from => begin({kind: 'ferry', from, seat: 3, cam: 1}), kayak: (x, s, h) => startBoat('kayak', x, s, h || 0), row: () => {startBoat('row', rowLane.a[0], rowLane.a[1], rowLane.h);startRace('row');},
         sail: () => {const st = sailStart();startBoat('sail', st[0], st[1], 0);startRace('sail');}, boat: () => ride && ride.B, view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, setCam(c) {cam = c;camInit = false;},
