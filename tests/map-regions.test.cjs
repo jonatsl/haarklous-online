@@ -104,7 +104,7 @@ if (REGIONS.includes('north')) test('north: Sognsvann (all of it), Tryvann, Frog
 });
 
 if (REGIONS.includes('east')) test('east: Årvoll, Bjerke, Alnabru, Bryn, Helsfyr\'s east, Østensjø, Manglerud, Ryen, Ekeberg are on the map', () => {
-  const pts = {Arvoll: [2400, -1300], Alnabru: [3600, 1000], Bryn: [2200, 3000], Manglerud: [2030, 4330], Ryen: [1580, 4500], Ekebergsletta: [-150, 4830], Ostensjovannet: [3140, 5280]};
+  const pts = {Arvoll: [2400, -1300], Alnabru: [3600, 1000], Bryn: [2200, 3000], Manglerud: [2030, 4330], Ryen: [1580, 4500], Ekebergsletta: [-150, 4830], Ostensjovannet: [3140, 5280], Ekebergparken: [-817, 4100], Linderud: [3444, -508], Veitvet: [3919, -905], Tveita: [3657, 2491], Haugerud: [4342, 1591], Godlia: [3304, 3251]};
   for (const [k, [x, s]] of Object.entries(pts)) assert.notEqual(regionAt(x, s), null, k);
 });
 
