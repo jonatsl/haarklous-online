@@ -19,6 +19,17 @@
 })(typeof window === 'undefined' ? globalThis : window, function (G) {
   'use strict';
   const M = G.Museums, D = G.MUSEUMS;
+  let BRIDGE = null;// the west map's Vigelandsbroen ({a, b, w}): its parapets carry the bridge statues
+  // A bridge statue from OpenStreetMap onto the game's parapet (the middle of its top), facing across the bridge; the
+  // mapped figures stand up to 2 m off the game bridge (a group at its end 8 m). -> [x, s, heading] (as it was when not by the bridge)
+  function onParapet(x, s, h) {
+    const B = BRIDGE;if (!B) return [x, s, h];
+    const [ax, as] = B.a, [bx, bs] = B.b, L = Math.hypot(bx - ax, bs - as), u = [(bx - ax) / L, (bs - as) / L], v = [-u[1], u[0]], w = B.w || 15, mx = (ax + bx) / 2, ms = (as + bs) / 2;
+    const a = (x - mx) * u[0] + (s - ms) * u[1], c = (x - mx) * v[0] + (s - ms) * v[1];
+    if (Math.abs(a) > L / 2 + 3 || Math.abs(c) < w / 2 - 3 || Math.abs(c) > w / 2 + 9) return [x, s, h];
+    const sg = Math.sign(c) || 1, a2 = Math.max(-L / 2 + 2.5, Math.min(L / 2 - 2.5, a)), c2 = sg * (w / 2 - .35);
+    return [mx + u[0] * a2 + v[0] * c2, ms + u[1] * a2 + v[1] * c2, M.heading(-v[0] * sg, -v[1] * sg)];
+  }
   // ---------------- At load: what the west map must not draw, the Monolith's place ----------------
   if (M && D && G.WEST) {
     const W = G.WEST, rm = W.removed = W.removed || [], P = M.pairs;
@@ -26,6 +37,8 @@
     const H = D.folk.houses;
     for (let i = 0; i < H.length; i += 6) {const [cx, cs, L, Wd, h] = H.slice(i, i + 5), u = [Math.sin(h), -Math.cos(h)], v = [-u[1], u[0]], a = L / 2 + .3, b = Wd / 2 + .3;rm.push({ring: [[-a, -b], [a, -b], [a, b], [-a, b]].map(([p, q]) => [cx + u[0] * p + v[0] * q, cs + u[1] * p + v[1] * q]), why: 'Folkemuseum house (game-museums.js)'});}
     const mono = (W.landmarks || []).find(l => l.kind === 'monolith');if (mono) mono.c = D.vig.mono.slice();
+    // Vigelandsbroen: this module puts the statues on its parapets, so the landmark leaves out its simple figures
+    const vb = (W.landmarks || []).find(l => l.kind === 'vbridge');if (vb) {vb.figures = false;BRIDGE = vb;}
   }
   const BUILD = {fram: 230, kontiki: 230, folk: 420, vig: 430, eke: 460}, FREE = {fram: 340, kontiki: 340, folk: 600, vig: 620, eke: 650};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -259,9 +272,10 @@
           solids.push(wallSolid(F, A[0], A[1], B[0], B[1], .5, Y + 3.3, Y + Hh + 1));}
       }
       const shapeOf = P => new T.Shape(P.map(([a, b]) => new T.Vector2(a, b)));
-      for (const [P, y, mat] of [[R, Y + Hh + .4, C.roofFlat], [Rin, Y + Hh, C.inWall], [Rin, Y, C.inFloor]]) {const geo = new T.ShapeGeometry(shapeOf(P));geo.rotateX(Math.PI / 2);geo.translate(0, y, 0);g.add(new T.Mesh(geo, mat));}
+      // the roof and the ceiling face down (rotateX +90°), the floor up (its outline mirrored, rotateX -90°)
+      for (const [P, y, mat, up] of [[R, Y + Hh + .4, C.roofFlat, 0], [Rin, Y + Hh, C.inWall, 0], [Rin, Y, C.inFloor, 1]]) {const geo = new T.ShapeGeometry(shapeOf(up ? P.map(([a, b]) => [a, -b]) : P));geo.rotateX(up ? -Math.PI / 2 : Math.PI / 2);geo.translate(0, y, 0);g.add(new T.Mesh(geo, mat));}
       // the sea round the raft (a dark blue floor), the raft of nine balsa logs, the bamboo cabin, the two-legged mast, the sail
-      box(g, C.sea, 19, .02, 9.5, 0, Y, 0);
+      box(g, C.sea, 19, .05, 9.5, 0, Y, 0);
       const Yr = Y + .34;
       for (let k = 0; k < 9; k++) {const b = -2.66 + k * .665, len = 13.6 - Math.abs(k - 4) * .55;const m = new T.Mesh(new T.CylinderGeometry(.31, .3, len, 9), C.balsa);m.rotation.z = Math.PI / 2;m.position.set(-.3, Y + .03 + .3, b);g.add(m);}
       for (const a of [-5, -1.5, 2, 5.4]) box(g, C.balsa, .22, .08, 6.2, a, Yr - .05, 0);
@@ -281,8 +295,8 @@
       const E = edgeFrame(R, di), faceIn = Math.atan2(E.n[0], E.n[1]), faceOut = faceIn + Math.PI, deskRot = Math.atan2(-E.e[1], E.e[0]);
       const desk = {a: E.at(3.4, 3.6)[0], b: E.at(3.4, 3.6)[1]};
       box(g, C.desk, 2.4, 1.05, .8, desk.a, Y, desk.b, deskRot);
-      {const [sa, sb] = E.at(3.4, 4.4);sign(g, ['Billetter · Tickets', `Kon-Tiki ${M.MUSEUMS.kontiki.price} kr`], 2.2, .55, sa, Y + 2.2, sb, faceIn, {bg: '#7a2414'});}
-      {const [sa, sb] = E.at(-3.4, 1.0);sign(g, ['Stamp card: find 5 things', 'steering oar · cabin · parrot · whale shark · stone head'], 3.4, .8, sa, Y + 2.2, sb, faceIn, {bg: '#bf360c'});}
+      {const [sa, sb] = E.at(3.4, 4.4);sign(g, ['Billetter · Tickets', `Kon-Tiki ${M.MUSEUMS.kontiki.price} kr`], 2.2, .55, sa, Y + 2.2, sb, faceOut, {bg: '#7a2414'});}
+      {const [sa, sb] = E.at(-3.4, 1.0);sign(g, ['Stamp card: find 5 things', 'steering oar · cabin · parrot · whale shark · stone head'], 3.4, .8, sa, Y + 2.2, sb, faceOut, {bg: '#bf360c'});}
       sign(g, ['KON-TIKI 1947', 'A raft of balsa logs: 101 days over the Pacific'], 4.2, .9, -8.6, Y + 2.0, 3.2, -Math.PI / 2, {bg: '#7a2414'});
       {const [ea, eb] = E.at(0, -.5);sign(g, ['KON-TIKI MUSEET'], 6, 1.2, ea, Y + 4.4, eb, faceOut, {bg: '#7a2414', ph: 102});}
       const plates = stampPlates(g, 'kontiki', Y, Yr);
@@ -363,10 +377,13 @@
     }
 
     // ================= Vigelandsparken =================
-    const VIG = (() => {const hunt = D.vig.hunt.map(([x, s, h, kind, pose, label], i) => ({i, x, s, h, kind, pose, label}));return {hunt, c: [-4200, 1040], mono: D.vig.mono};})();
+    const VIG = (() => {
+      const hunt = D.vig.hunt.map(([x0, s0, h0, kind, pose, label], i) => {const [x, s, h] = kind === 0 ? onParapet(x0, s0, h0) : [x0, s0, h0];return {i, x, s, h, kind, pose, label};});
+      const bridge = [];for (let i = 0; i < D.vig.bridge.length; i += 3) {const p = onParapet(D.vig.bridge[i], D.vig.bridge[i + 1], D.vig.bridge[i + 2]);if (!hunt.some(t => Math.hypot(t.x - p[0], t.s - p[1]) < 2.2) && !bridge.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.2)) bridge.push(p);}
+      return {hunt, bridge, c: [-4200, 1040], mono: D.vig.mono};})();
     // Where you stand to copy a statue: in front of it (on the bridge deck, on the plateau's step), facing its way; on the
     // crowded plateau a little further out or to one side when another statue stands there (the first free of a few places).
-    const OTHERS = (() => {const out = VIG.hunt.filter(t => t.kind < 2).map(t => [t.x, t.s]);for (const L of [D.vig.bridge, D.vig.plateau]) for (let i = 0; i < L.length; i += 3) out.push([L[i], L[i + 1]]);return out;})();
+    const OTHERS = (() => {const out = VIG.hunt.filter(t => t.kind < 2).map(t => [t.x, t.s]);for (const p of VIG.bridge) out.push([p[0], p[1]]);for (let i = 0; i < D.vig.plateau.length; i += 3) out.push([D.vig.plateau[i], D.vig.plateau[i + 1]]);return out;})();
     const SPOTS = VIG.hunt.map(t => {
       const d = t.kind === 2 ? 2.6 : t.kind === 3 ? 3.2 : t.kind === 1 ? 1.9 : 1.5, tries = [[0, d], [0, d + .7], [.55, d], [-.55, d], [.9, d + .4], [-.9, d + .4], [0, d + 1.4]];
       let first = null;
@@ -403,8 +420,8 @@
         }
       }
       // the other figures: the bridge (bronze on granite posts) and the plateau's groups (granite), one figure each
-      const B = D.vig.bridge, PL = D.vig.plateau;lo = true;
-      for (let i = 0; i < B.length; i += 3) if (clearOfSpots(B[i], B[i + 1])) placeStatue(B[i], B[i + 1], B[i + 2], M.DECOR[(i / 3 * 5 + 1) % M.DECOR.length], .9, C.bronze, 1.05, undefined, true);
+      const PL = D.vig.plateau;lo = true;
+      VIG.bridge.forEach(([x, s, h], k) => {if (clearOfSpots(x, s)) placeStatue(x, s, h, M.DECOR[(k * 5 + 1) % M.DECOR.length], .9, C.bronze, 1.05, undefined, true);});
       for (let i = 0; i < PL.length; i += 3) if (clearOfSpots(PL[i], PL[i + 1])) placeStatue(PL[i], PL[i + 1], PL[i + 2], ['hug', 'kneel', 'sitback', 'stoop', 'carry', 'lift', 'wrestle', 'think'][(i / 3) % 8], 1.1, C.granite, .45, undefined, (i / 3) % 3 !== 0);
       lo = false;sh.flush(g);done(g);
       for (const q of capGeo.values()) q.dispose();capGeo.clear();

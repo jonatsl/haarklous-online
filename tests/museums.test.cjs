@@ -87,7 +87,8 @@ test('the badges and the controls table know the museums', () => {
 const warn = console.warn;console.warn = () => {};const T = require(path.join(ROOT, 'vendor/three.min.js'));console.warn = warn;
 const ctx = () => new Proxy({}, {get: (o, k) => k in o ? o[k] : () => ({width: 40})});
 globalThis.document = globalThis.document || {createElement: () => ({getContext: () => ctx()}), querySelector: () => null};
-globalThis.WEST = {landmarks: [{kind: 'monolith', c: [-4258, 1047]}]};
+const VB = {kind: 'vbridge', a: [-4103.9, 1126.7], b: [-4021.8, 1181.7], w: 15};// the west map's Vigelandsbroen
+globalThis.WEST = {landmarks: [{kind: 'monolith', c: [-4258, 1047]}, VB]};
 require(path.join(ROOT, 'materials.js'));
 require(path.join(ROOT, 'game-museums.js'));
 const GM = window.GameMuseums;
@@ -107,6 +108,17 @@ function stats(g) {let meshes = 0, tris = 0;g.traverse(m => {if (m.isMesh && m.v
 test('the Monolith landmark is moved to its real place at load', () => {
   assert.deepEqual(globalThis.WEST.landmarks[0].c, D.vig.mono);
   assert.ok(globalThis.WEST.removed.length > 100, 'the drawn museums and the old houses are left out of the west map');
+});
+
+test('the bridge statues stand on the parapets of the game bridge, their pose spots on its deck', () => {
+  assert.equal(VB.figures, false, 'the landmark leaves out its simple figures');
+  const {mu} = make(), L = Math.hypot(VB.b[0] - VB.a[0], VB.b[1] - VB.a[1]), u = [(VB.b[0] - VB.a[0]) / L, (VB.b[1] - VB.a[1]) / L], v = [-u[1], u[0]], m = [(VB.a[0] + VB.b[0]) / 2, (VB.a[1] + VB.b[1]) / 2];
+  const ac = (x, s) => [(x - m[0]) * u[0] + (s - m[1]) * u[1], (x - m[0]) * v[0] + (s - m[1]) * v[1]];
+  const bridge = mu.test.hunt.filter(t => t.kind === 0);assert.equal(bridge.length, 10);
+  for (const t of bridge) {
+    const [a, c] = ac(t.x, t.s);assert.ok(Math.abs(Math.abs(c) - 7.15) < .01 && Math.abs(a) < L / 2 - 2, `${t.label} on a parapet (${a.toFixed(1)}, ${c.toFixed(1)})`);
+    const [pa, pc] = ac(...mu.test.poseSpot(t.i));assert.ok(Math.abs(pc) < 6.5 && Math.abs(pa) < L / 2, t.label + ': the pose spot is on the deck');
+  }
 });
 
 test('every site builds: few meshes, floors under the plates and desks, solids', () => {
