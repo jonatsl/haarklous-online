@@ -80,7 +80,7 @@
       if (pat === 'tan') head.push({g: sph(hd * .1, 6, 5), c: under, m: comp(e * hd * .4, hy + hd * .45, hz - hd * .72)});
       if (B.ears === 'drop') head.push({g: sph(hd * .62, 10, 8), c: pat === 'belly' ? main : main, m: comp(e * hd * .86, hy - hd * .2, hz + hd * .12, 0, 0, e * .25, .24, 1.05, .72)});
       else if (B.ears === 'prick') head.push({g: new T.ConeGeometry(hd * .38, hd * .95, 8), c: pat === 'saddle' ? 0x3a3936 : main, m: comp(e * hd * .5, hy + hd * 1.05, hz + hd * .05, -.1, 0, -e * .22, 1, 1, .5)});
-      else {head.push({g: new T.ConeGeometry(hd * .36, hd * .7, 8), c: main, m: comp(e * hd * .56, hy + hd * .92, hz + hd * .05, -.15, 0, -e * .35, 1, 1, .5)});head.push({g: new T.ConeGeometry(hd * .28, hd * .5, 8), c: main, m: comp(e * hd * .72, hy + hd * 1.18, hz - hd * .14, -1.9, 0, -e * .3, 1, 1, .5)});}
+      else head.push({g: sph(hd * .5, 10, 8), c: main, m: comp(e * hd * .78, hy + hd * .62, hz + hd * .12, -.2, 0, -e * .75, .3, .95, .7)});// semi-prick: up and out, the tip folds
     }
     // Legs: upper and lower lengths so the paws stand on the ground; the paw in the lower piece.
     const up = legTop * .5, lo = legTop * .5 - lr * .6;
@@ -106,7 +106,7 @@
     const headPivot = new T.Group();headPivot.position.set(0, D.ty + D.R * .35, -D.L * .5);body.add(headPivot);mesh(G.head, headPivot);
     const legs = [];
     for (const [k, front, sx] of [[0, true, -1], [1, true, 1], [2, false, -1], [3, false, 1]]) {
-      const top = new T.Group();top.position.set(sx * D.R * .55, D.legTop, front ? -D.L * .36 : D.L * .36);body.add(top);mesh(front ? G.fUp : G.hUp, top);
+      const top = new T.Group();top.position.set(sx * D.R * .55, D.legTop, front ? -D.L * .31 : D.L * .36);body.add(top);mesh(front ? G.fUp : G.hUp, top);
       const knee = new T.Group();knee.position.set(0, -D.up, 0);top.add(knee);mesh(front ? G.fLo : G.hLo, knee);
       legs.push({top, knee, front});
     }
@@ -407,7 +407,7 @@
     if (typeof window !== 'undefined') window.addEventListener('haarklous-progress', reload);
     return {tick(dt, ctx) {tick(dt, ctx);pupTick(dt);}, prompt, placePrompt, netState, remoteTick, drop, poi, reload, give, parks, parkAt,
       get dog() {return saved.dog;}, get D() {return D;}, get toy() {return toy;}, trail,
-      test: {give, clear() {saved.dog = null;write();dropDog();lead.visible = false;}, remote, pups}};
+      test: {give, throw: p => throwToy(p, null, H.player), sit: () => {D.mode = D.free ? 'stay' : 'sit';}, come: () => {D.mode = 'come';}, clear() {saved.dog = null;write();dropDog();lead.visible = false;}, remote, pups}};
   }
   const api = {model, dogGeos, create};
   return api;
