@@ -69,7 +69,7 @@
     }}
     {const rd = reader(tile.r);while (!rd.done) {
       const k = W.roadKinds[rd.u()], nm = rd.u(), n = rd.u(), p = line(rd, n, ox, os).map(r2);
-      d.roads.push({k, w: k === 'tram' ? 2.6 : k === 'rail' ? 3.6 : W.roadWidth[k], n: nm ? W.names[nm - 1] : null, p});
+      d.roads.push({k, w: k === 'tram' ? 2.6 : k === 'rail' ? 3.6 : W.roadWidth[k], n: nm ? W.names[(tile.nameBase || 0) + nm - 1] : null, p});// (a region's names follow the west's, map-regions.js)
     }}
     {const rd = reader(tile.a);while (!rd.done) {const k = W.areaKinds[rd.u()], n = rd.u();d.areas.push({k, o: line(rd, n, ox, os).map(r2)});}}
     // Car streets on bridges (issue #219): [road index, layer, under], in bridges-data.js's way format (road-surface.js).
@@ -91,8 +91,13 @@
     const P = (u, v) => [r2(u * best.ux - v * best.us), r2(u * best.us + v * best.ux)];
     return [P(best.u0, best.v0), P(best.u1, best.v0), P(best.u1, best.v1), P(best.u0, best.v1)];
   }
-  // Tile lookup on a 32 m lattice (tile edges are multiples of 16 m).
+  // Tile lookup on a 32 m lattice (tile edges are multiples of 16 m). Kept per data set while its tile list is the same.
+  const indexes = new WeakMap();
   function index(W) {
+    const had = indexes.get(W);if (had && had.n === W.tiles.length && had.tiles === W.tiles) return had.ix;
+    const ix = makeIndex(W);indexes.set(W, {n: W.tiles.length, tiles: W.tiles, ix});return ix;
+  }
+  function makeIndex(W) {
     const C = 32, tiles = W.tiles;let X0 = Infinity, S0 = Infinity, X1 = -Infinity, S1 = -Infinity;
     for (const t of tiles) {X0 = Math.min(X0, t.x0);S0 = Math.min(S0, t.s0);X1 = Math.max(X1, t.x1);S1 = Math.max(S1, t.s1);}
     const nx = Math.ceil((X1 - X0) / C) + 1, ns = Math.ceil((S1 - S0) / C) + 1, cells = new Int16Array(nx * ns).fill(-1);

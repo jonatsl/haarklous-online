@@ -1,32 +1,11 @@
-// The view from Grefsenkollen, round 2 (issue #237): the north-west from its own map data (nw-view.js), the far lights by whole
+// The view from Grefsenkollen, round 2 (issue #237): the far lights by whole
 // streets and whole buildings, the towers' crowns and the landmarks' lights (night-lights.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 globalThis.window = globalThis;
 const ROOT = path.join(__dirname, '..');
-const NW = require(path.join(ROOT, 'nw-view.js')), RAW = require(path.join(ROOT, 'nw-view-data.js')), NL = require(path.join(ROOT, 'night-lights.js'));
-
-test('north-west data: Vinderen, Slemdal and Holmen decode to streets, buildings and areas inside the box', () => {
-  const d = NW.decode(RAW);
-  assert.deepEqual([d.x0, d.s0, d.x1, d.s1], [-4800, -4400, -800, -1200]);
-  assert.ok(d.roads.length > 2000, `${d.roads.length} roads`);assert.ok(d.buildings.length > 3000, `${d.buildings.length} buildings`);assert.ok(d.areas.length > 100, `${d.areas.length} areas`);
-  for (const b of d.buildings) {
-    assert.ok(b.ring.length >= 3 && b.h > 0 && b.h <= 120);
-    const cx = b.ring.reduce((a, p) => a + p[0], 0) / b.ring.length, cs = b.ring.reduce((a, p) => a + p[1], 0) / b.ring.length;
-    assert.ok(cx > d.x0 - 60 && cx < d.x1 + 60 && cs > d.s0 - 60 && cs < d.s1 + 60, 'a building inside the box');
-  }
-  assert.ok(d.buildings.filter(b => b.hip).length > d.buildings.length / 3, 'mostly villas with hip roofs');
-  for (const r of d.roads) {assert.ok(r.p.length >= 4 && r.p.length % 2 === 0);assert.ok(r.w > 0);}
-  assert.ok(d.areas.some(a => a.k === 'wood') && d.areas.some(a => a.k === 'grass'), 'forest and parks are there to paint');
-  assert.ok(require('node:fs').statSync(path.join(ROOT, 'nw-view-data.js')).size < 900 * 1024, 'the data stays small');
-});
-
-test('north-west: a building\'s box lies along its longest wall', () => {
-  const b = NW.boxOf([[0, 0], [20, 0], [20, 8], [0, 8]]);
-  assert.ok(Math.abs(b.L - 20) < 1e-6 && Math.abs(b.W - 8) < 1e-6);assert.ok(Math.abs(b.x - 10) < 1e-6 && Math.abs(b.s - 4) < 1e-6);
-  const r = NW.boxOf([[0, 0], [0, 30], [-6, 30], [-6, 0]]);assert.ok(Math.abs(r.L - 30) < 1e-6 && Math.abs(r.W - 6) < 1e-6);
-});
+const NL = require(path.join(ROOT, 'night-lights.js'));// (the north-west of nw-view.js is real map now: the north region, issue #245, tests/map-regions.test.cjs)
 
 test('far street lamps: every lamp of a street has the street\'s number, so whole streets drop out far away', () => {
   const roads = [{k: 'residential', w: 6, p: [0, 0, 300, 0]}, {k: 'residential', w: 6, p: [0, 50, 300, 50]}, {k: 'primary', w: 11, p: [0, 100, 300, 100]}, {k: 'footway', w: 2, p: [0, 150, 300, 150]}];

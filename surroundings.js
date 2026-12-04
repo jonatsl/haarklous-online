@@ -134,7 +134,7 @@
     const RP = W.RIVER_PATH && W.RiverPath ? W.RIVER_PATH : null, pathIx = RP ? W.RiverPath.index(RP) : null, offPath = (x, s, r) => W.RiverPath ? W.RiverPath.clear(pathIx, x, s, r) : true;
     if (pathIx) for (const d of districts) d.trees = d.trees.filter(t => offPath(t.x, t.s, .4));
     const streets = W.RoadSurface.create({...RSW, bridges: bridgeWays, paths: RP ? W.RiverPath.pieces(RP, W.AKERSELVA) : [], slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika'].includes(CT.zoneAt(x, s))});
-    let westWorld = null, westHigh = false, nwView = null;// (westHigh: the camera is high up, the west's high view, issue #228)
+    let westWorld = null, westHigh = false;// (westHigh: the camera is high up, the west's high view, issue #228)
     const naturalLocal = RSW.natural, streetsHeight = streets.height;
     const relLocal = westTer ? (x, s) => westWorld && !RSW.gridFor(x, s) && westWorld.covers(x, s) ? westWorld.height(x, s) : streetsHeight(x, s) : streetsHeight;
     const yLocal = (x, s) => ground + relLocal(x, s), yNatural = (x, s) => ground + naturalLocal(x, s);
@@ -317,22 +317,17 @@
     // The far land's own material (issue #189): the aerial photo within ±9 km when it is on; elsewhere the town tile on low ground
     // and dark forest on the hills (aTown 1 … 0), from the attributes landTint() gives each vertex.
     const landMat = new T.MeshStandardMaterial({map: horizonTex, color: 0xffffff, roughness: 1}), landPhoto = {value: 0};
-    // (nwU: the north-west of the Grefsenkollen view painted from its own map data, nw-view.js, issue #237: shown over the tint)
-    const nwU = {uNW: {value: null}, uNWBox: {value: new T.Vector4(0, 0, 1, 1)}, uNWOn: {value: 0}};
+    // (the north-west of the Grefsenkollen view, nw-view.js of issue #237, is real map now: the north region of issue #245)
     landMat.onBeforeCompile = sh => {
-      sh.uniforms.uPhoto = landPhoto;Object.assign(sh.uniforms, nwU);
-      sh.vertexShader = 'attribute vec3 aTint;attribute float aTown;varying vec3 vTint;varying float vTown;varying vec2 vNWp;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTint = aTint;vTown = aTown;vNWp = position.xz;');
-      sh.fragmentShader = 'varying vec3 vTint;varying float vTown;varying vec2 vNWp;uniform float uPhoto;uniform sampler2D uNW;uniform vec4 uNWBox;uniform float uNWOn;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+      sh.uniforms.uPhoto = landPhoto;
+      sh.vertexShader = 'attribute vec3 aTint;attribute float aTown;varying vec3 vTint;varying float vTown;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTint = aTint;vTown = aTown;');
+      sh.fragmentShader = 'varying vec3 vTint;varying float vTown;uniform float uPhoto;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
         vec4 sampledDiffuseColor = texture2D(map, vMapUv);float inMap = uPhoto * step(abs(vMapUv.x - .5), .5) * step(abs(vMapUv.y - .5), .5);
         diffuseColor.rgb *= mix(mix(vTint, sampledDiffuseColor.rgb * .46, vTown), sampledDiffuseColor.rgb * .46, inMap);
         diffuseColor.a = mix(.95, .78, smoothstep(.2, .6, max(vTown, inMap)));// (GameLight's far snow leaves forest dark and towns grey-mottled, issue #228)
-        if (uNWOn > .5) {
-          vec2 nu = (vNWp - uNWBox.xy) / (uNWBox.zw - uNWBox.xy), ne = min(nu, 1.0 - nu);float nf = smoothstep(0.0, .015, min(ne.x, ne.y));
-          if (nf > 0.0) {vec4 nc = texture2D(uNW, vec2(nu.x, 1.0 - nu.y));diffuseColor.rgb = mix(diffuseColor.rgb, nc.rgb * .38, nf);diffuseColor.a = mix(diffuseColor.a, nc.a, nf);}
-        }
         #endif`);
     };
-    landMat.customProgramCacheKey = () => 'farLand1';
+    landMat.customProgramCacheKey = () => 'farLand2';
     // Under snow the forests out to the horizon (Nordmarka, the ridges) stay dark green-grey and the towns keep some of their
     // streets and walls: not one pale flat land (issue #228).
     landMat.userData.farGround = true;
@@ -997,8 +992,6 @@
     // The west of Oslo (issue #192): built tile by tile round the player by west-world.js, with the same paintings, facades,
     // trees and street surface as the district patches.
     if (westTer) {
-      // (and the north-west of the view from Grefsenkollen, view only, issue #237: built and painted the first time you are high up)
-      if (W.NwView && W.NW_VIEW && FL) nwView = W.NwView.create({T, d: W.NwView.decode(W.NW_VIEW), paintSteps: paintPatchSteps, groundY: apronY, landU: nwU, parent: geoFar});
       westWorld = W.WestWorld.create({T, W: WEST, CT, city, ground, terrain: westTer, natural: naturalLocal, globalHeight: streetsHeight, globalCovers, globalSets: RSW.sets, RoadSurface: W.RoadSurface,
         slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika', 'frogner'].includes(CT.zoneAt(x, s)),
         geoNear, geoFar, horizonMat, paint: paintPatch, paintSteps: paintPatchSteps, streetMesh, builder, cityBuilder, finish, add, cityWalls, cityRoof, farBuilding, cityMat, farMat, hashSeed, toWorld, toLocal, RoadBridges: W.RoadBridges, facadeFills,
@@ -1087,7 +1080,7 @@
       treeField.update(camera);
       // Ground: the tiles round the camera at once, then the nearest missing one within GROUND_REACH, one a frame.
       buildGround(l.x, l.s, 60);
-      if (westWorld) {const above = camera.y - yLocal(l.x, l.s);westHigh = W.WestWorld.highNow(westHigh, above, camera.y - ground);westWorld.update(l.x, l.s, above > 40, westHigh);if (nwView) nwView.update(westHigh);}
+      if (westWorld) {const above = camera.y - yLocal(l.x, l.s);westHigh = W.WestWorld.highNow(westHigh, above, camera.y - ground);westWorld.update(l.x, l.s, above > 40, westHigh);}
       {let best = null, bd = GROUND_REACH;for (const t of groundTiles) if (!t.done) {const dd = tileDist(t, l.x, l.s);if (dd < bd) {bd = dd;best = t;}}if (best) buildGroundTile(best);}
       if (!patches.length) return;
       for (const P of patches) {
@@ -1314,7 +1307,7 @@
     const horizonInfo = {y: (x, s) => apronY(x, s), regions, ground, hills: hills && hills.geometry,
       water: FL ? [] : [{x0: -600 - 3500, x1: -600 + 3500, s0: 6200 - 3000, s1: 6200 + 3000, y: fjord.position.y}],
       land: FL && {F: FL, seaY: ground - FL.door + .25, sea: (x, s) => W.FarLand.sea(FL, x, s), town: (x, s) => W.FarLand.town(FL, x, s)}};
-    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, streetLamps, horizon: horizonInfo, nwView, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
+    return {near, far, setImagery, setSun, setOvercast, setLight, FAR_LIGHT, farMat, cityMat, lampHeads, streetLamps, horizon: horizonInfo, get imageryState() {return imageryState;}, attribution: data.attribution, ground, heightWorld, toLocal, toWorld, terrainFloor, terrainFloors, obstacles, surfaceAt, trafficDistance, greenery, data, playHalf: PLAY_HALF, trees: allTrees, propKit: {bushGeo, bushMat, bushDepth: TK.depthMaterial, tree: TK.propTree, poleMat}, treeKit: TK, treeField,
       // (issue #231) a point (world x, z) in a street's passage through a building or on a taken-away shed: no parked vehicle there
       passageAt: (x, z) => {const l = toLocal(x, z);return !!passFound.list && (passFound.list.some(P => P.quads.some(q => BP.inside(l.x, l.s, q))) || passFound.goneRings.some(r => BP.inside(l.x, l.s, r)));},
       passages: passFound,

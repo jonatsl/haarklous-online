@@ -1,0 +1,41 @@
+"""The map regions built tile by tile (west-world.js): the west (issue #192) and the parts the owner circled (issue #245).
+
+Each region is fetched (tools/fetch-west.py --region <name>) and made (tools/make-west.py --region <name>) on its own and
+written to its own data file. In the game every region's tiles join window.WEST (map-regions.js), so the same code builds
+them: a tile is built when the player comes near and dropped again when far.
+
+Boxes are the game's local metres (x east, s south of Haarklous plass 17A). `rects` are the parts of the region (a tile
+lattice of 800 m from `lattice` is cut to them and round everything that is already on the map); `box` is their outline.
+"""
+
+REGIONS = {
+    # The west of Oslo (issue #192): St. Hanshaugen to Jar and Bekkestua.
+    'west': {'rects': [(-11200, -1200, -800, 4400)], 'lattice': (-11200, -1200),
+             'osm': 'west-osm.json.gz', 'dtm': 'west-dtm-4m', 'out': 'west-data.js', 'var': 'WEST', 'cache': 'haarklous-west-chunks'},
+    # The north and the north-west (issue #245, areas 1 and 2): Eiksmarka, Voksen, Bogstad, Sørkedalen's mouth, Tryvann,
+    # Frognerseteren, Vettakollen, Sognsvann, Kringsjå, Korsvoll, Nordberg, Tåsen, the first lit ski tracks of Nordmarka and the
+    # south of Maridalsvannet (round the Holmenkollen and Grefsenkollen patches).
+    'north': {'rects': [(-11200, -6400, -800, -1200), (-800, -4800, 2304, -3504)], 'lattice': (-11200, -6400),
+              'osm': 'north-osm.json.gz', 'dtm': 'north-dtm-4m', 'out': 'north-data.js', 'var': 'NORTH', 'cache': 'haarklous-north-chunks', 'chunk': 950, 'atlas_m': [4, 3.125]},
+    # The east (issue #245, area 3): Lillomarka's edge, Årvoll, Linderud, Veitvet, Bjerke, Økern, Alnabru, Hovin, Helsfyr,
+    # Bryn, Teisen, Østensjø, Manglerud, Ryen, Ekeberg and the shore below it.
+    'east': {'rects': [(2304, -4000, 5504, 1648), (1792, 1648, 5504, 4000), (-1600, 4000, 5504, 5600)], 'lattice': (-96, -4000),
+             'osm': 'east-osm.json.gz', 'dtm': 'east-dtm-4m', 'out': 'east-data.js', 'var': 'EAST', 'cache': 'haarklous-east-chunks', 'chunk': 950, 'atlas_m': [3.125, 3.125, 3.125]},
+}
+ORDER = ['west', 'north', 'east']   # the order their tiles join WEST (a tile's number never moves)
+
+
+def region(name):
+    r = dict(REGIONS[name])
+    r['name'] = name
+    xs = [v for q in r['rects'] for v in (q[0], q[2])]
+    ss = [v for q in r['rects'] for v in (q[1], q[3])]
+    r['box'] = (min(xs), min(ss), max(xs), max(ss))
+    return r
+
+
+def arg_region(argv):
+    """--region <name> (default west)."""
+    if '--region' in argv:
+        return region(argv[argv.index('--region') + 1])
+    return region('west')

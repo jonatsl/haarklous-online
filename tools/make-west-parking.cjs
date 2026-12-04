@@ -13,18 +13,23 @@
  * and low in between, so the west has about 3,000 motor vehicles. Car parks keep more of theirs.
  * Output: west-parking-data.js, window.WEST_PARKING = {source, cars, small} (GameParking.pack; also module.exports).
  */
+// More regions (issue #245): `--region north` / `--region east` plan the parked vehicles of north-data.js / east-data.js the same
+// way (their own extract assets/osm/<region>-parking-osm.json.gz, their own busy centres and seed) into <region>-parking-data.js
+// (window.MAP_PARKING_<REGION>). The game numbers them after the west's (12,598 and on), the north's first. The west's plan is
+// made on the west's own tiles as before (MapRegions.westOnly), so its numbers do not move.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
-const ASSET = path.join(ROOT, 'assets/osm/west-parking-osm.json.gz');
+const REGION = (() => {const i = process.argv.indexOf('--region');return i < 0 ? 'west' : process.argv[i + 1];})();
+const ASSET = path.join(ROOT, `assets/osm/${REGION}-parking-osm.json.gz`);
 const AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)';
 const MP = require('./make-parking.cjs');
 const {LAT0, LON0} = MP, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
 const local = (lat, lon) => [Math.round((lon - LON0) * KX * 10) / 10, Math.round(-(lat - LAT0) * 111320 * 10) / 10];
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 
-// The west's box (west-data.js x -11200..-800, s -1200..4400) plus 60 m, fetched in four strips.
-const BOX = {x0: -11260, s0: -1260, x1: -740, s1: 4460};
+// The west's box (west-data.js x -11200..-800, s -1200..4400) plus 60 m, fetched in four strips (a region: its box + 60 m).
+let BOX = {x0: -11260, s0: -1260, x1: -740, s1: 4460};
 const bboxOf = (x0, s0, x1, s1) => [LAT0 - s1 / 111320, LON0 + x0 / KX, LAT0 - s0 / 111320, LON0 + x1 / KX].map(v => v.toFixed(5)).join(',');
 async function overpass(query) {
   for (let n = 0; n < 12; n++) {
@@ -44,7 +49,7 @@ async function fetchAsset() {
   const seen = new Set(), ways = [], areas = [], nodes = [];
   const slim = e => {const o = {type: e.type, id: e.id, tags: {}};for (const [k, v] of Object.entries(e.tags || {})) if (MP.KEEP.test(k)) o.tags[k] = v;if (e.geometry) o.geometry = e.geometry.map(g => [+g.lat.toFixed(7), +g.lon.toFixed(7)]);if (e.lat !== undefined) o.at = [+e.lat.toFixed(7), +e.lon.toFixed(7)];return o;};
   const add = (list, els) => {for (const e of els) {const k = e.type + e.id;if (seen.has(k)) continue;seen.add(k);list.push(slim(e));}};
-  const n = 4, w = (BOX.x1 - BOX.x0) / n;
+  const n = REGION === 'west' ? 4 : Math.ceil((BOX.x1 - BOX.x0) / 1800), w = (BOX.x1 - BOX.x0) / n;
   for (let i = 0; i < n; i++) {
     const head = `[out:json][timeout:170][bbox:${bboxOf(BOX.x0 + i * w, BOX.s0, BOX.x0 + (i + 1) * w, BOX.s1)}];`;
     add(ways, await overpass(head + `(way[highway~"^(${CAR})$"][~"^parking"~"."];way[highway~"^(${CAR})$"][oneway];way[highway~"^(${CAR})$"][junction=roundabout];);out tags geom;`));
@@ -57,15 +62,25 @@ async function fetchAsset() {
   console.log(`Wrote ${path.relative(ROOT, ASSET)}`);
 }
 
-// ---------- The west's map ----------
-function westMap() {
+// ---------- The west's map (or a region's: its tiles, walkable as in the game with every region joined) ----------
+function westMap(region = REGION) {
   globalThis.window = globalThis;if (!window.DISTRICTS) window.DISTRICTS = [];
   for (const f of ['surroundings-data.js', 'gamle-oslo-data.js', 'myrens-data.js', 'loren-data.js', 'okern-data.js', 'mollergata-data.js', 'grefsen-data.js', 'holmenkollen-data.js', 'west-data.js']) require(path.join(ROOT, f));
+  const MR = require(path.join(ROOT, 'map-regions.js'));
+  for (const n of MR.NAMES) {const f = path.join(ROOT, n.toLowerCase() + '-data.js');if (fs.existsSync(f)) require(f);}
+  MR.joinAll(window);
   const District = require(path.join(ROOT, 'district.js')), WT = require(path.join(ROOT, 'west-tiles.js')), WW = require(path.join(ROOT, 'west-world.js'));
-  const D = window.SURROUNDINGS, W = window.WEST, Ds = window.DISTRICTS.map(d => District.decode(d)), half = D.terrain.half;
+  const D = window.SURROUNDINGS, Ds = window.DISTRICTS.map(d => District.decode(d)), half = D.terrain.half;
   const others = (x, s) => (Math.abs(x) <= half && Math.abs(s) <= half) || Ds.some(d => District.covers(d, x, s));
-  const tiles = W.tiles.map(t => {const d = WT.decode(W, t);d.trees = d.trees.concat(WT.seedTrees(d));return d;});
-  return {W, WT, tiles, play: WW.playBoxes(W, others, WT).map(b => b.play)};
+  if (region === 'west') {
+    const W = MR.westOnly(window.WEST);
+    const tiles = W.tiles.map(t => {const d = WT.decode(W, t);d.trees = d.trees.concat(WT.seedTrees(d));return d;});
+    return {W, WT, tiles, play: WW.playBoxes(W, others, WT).map(b => b.play)};
+  }
+  const W = window.WEST, R = (W.regions || []).find(q => q.name === region);if (!R) throw new Error('no map region ' + region + ' (run tools/make-west.py --region ' + region + ')');
+  const ks = [];for (let k = R.from; k < R.to; k++) ks.push(k);
+  const tiles = ks.map(k => {const d = WT.decode(W, W.tiles[k]);d.trees = d.trees.concat(WT.seedTrees(d));return d;}), boxes = WW.playBoxes(W, others, WT);
+  return {W, WT, tiles, ks, play: ks.map(k => boxes[k].play)};
 }
 
 // ---------- What OpenStreetMap says (the same reading as make-parking.cjs's osmData) ----------
@@ -132,9 +147,25 @@ const HOT = [
   [-6400, 1500, 420, .3],// Ullern, Hoff
   [-9400, -350, 350, .35]// Østerås
 ];
+// The new regions' busy places (issue #245).
+const HOT_REGIONS = {
+  north: [
+    [-2700, -3350, 260, .7],// Sognsvann's car park
+    [-5020, -4700, 220, .6],// Frognerseteren
+    [-6000, -5450, 300, .5],// Tryvann, the winter park
+    [-7300, -1750, 420, .4],// Voksen, Røa's north
+    [-7750, -3050, 300, .45],// Bogstad
+    [-2750, -2950, 450, .4],// Kringsjå
+    [-1900, -2400, 450, .4],// Nordberg, Korsvoll
+    [-1150, -1700, 420, .45],// Tåsen
+    [-3600, -1650, 400, .35],// Vettakollen's foot, Slemdal
+    [-8900, -1450, 420, .4]// Eiksmarka
+  ],
+  east: []
+};
 const BASE = .035;// everywhere else (villa streets)
 function keepChance(x, s, lot) {
-  let p = BASE;for (const [hx, hs, r, k] of HOT) {const d2 = ((x - hx) ** 2 + (s - hs) ** 2) / (r * r);if (d2 < 9) p = Math.max(p, k * Math.exp(-d2));}
+  let p = BASE;for (const [hx, hs, r, k] of REGION === 'west' ? HOT : HOT_REGIONS[REGION]) {const d2 = ((x - hx) ** 2 + (s - hs) ** 2) / (r * r);if (d2 < 9) p = Math.max(p, k * Math.exp(-d2));}
   return lot ? Math.min(1, p * 1.2 + .03) : p * .6;
 }
 // Seeded (the same on every computer): a hash of the place.
@@ -147,10 +178,13 @@ function planArgs(map, osm) {
   const points = [];for (const d of map.tiles) for (const t of d.trees) points.push(t.x, t.s);
   // Car parks: OpenStreetMap's public surface ones (the extract); without the extract the west map's parking areas.
   if (!osm.lots.length) osm.lots = map.tiles.flatMap(d => d.areas.filter(a => a.k === 'parking').map(a => ({p: a.o, k: 'surface', c: 0})));
-  return {roads, osm, water, rects: map.play, buildings, points, clear: [], seed: 219, margin: 4};
+  return {roads, osm, water, rects: map.play, buildings, points, clear: [], seed: {west: 219, north: 245, east: 246}[REGION], margin: 4};
 }
 function make() {
   const GP = require(path.join(ROOT, 'game-parking.js')), map = westMap(), osm = osmData(map), t0 = Date.now(), raw = GP.plan(planArgs(map, osm));
+  if (REGION !== 'west') {// (a region's vehicles only on its own tiles: the play boxes reach into the west's seams)
+    const ix = map.WT.index(map.W), mine = new Set(map.ks), own = c => mine.has(ix.at(c.x, c.s));raw.cars = raw.cars.filter(own);raw.small = raw.small.filter(own);
+  }
   const plan = {cars: thin(raw.cars, false), small: thin(raw.small, true)};
   return {plan, raw, osm, ms: Date.now() - t0, GP};
 }
@@ -161,10 +195,22 @@ function build() {
  * Per vehicle four integers (GameParking.unpack): x and s change from the one before (dm), heading (mrad), (type × 16 + colour) × 4 + where. */
 (function (d) {if (typeof module === 'object' && module.exports) module.exports = d;else window.WEST_PARKING = d;})(${JSON.stringify(out)});
 `;
+  if (REGION !== 'west') {
+    const R = REGION.toUpperCase(), rjs = `/* The parked vehicles of the ${REGION} region (issue #245): made by tools/make-west-parking.cjs --region ${REGION} with game-parking.js from ${REGION}-data.js and ${osm.source}. Data (c) OpenStreetMap contributors, ODbL 1.0.
+ * The game numbers them after the west's (12,598 and on; the north's, then the east's). Per vehicle four integers (GameParking.unpack). */
+(function (d) {if (typeof module === 'object' && module.exports) module.exports = d;else window.MAP_PARKING_${R} = d;})(${JSON.stringify(out)});
+`;
+    fs.writeFileSync(path.join(ROOT, REGION + '-parking-data.js'), rjs);
+    console.log(`Wrote ${REGION}-parking-data.js (${(rjs.length / 1024).toFixed(0)} KB): ${plan.cars.length} motor vehicles of ${raw.cars.length} planned, ${plan.small.length} bicycles and mopeds of ${raw.small.length}`);
+    return;
+  }
   fs.writeFileSync(path.join(ROOT, 'west-parking-data.js'), js);
   const by = {};for (const c of plan.cars) by[c.where] = (by[c.where] || 0) + 1;
   const types = {};for (const c of [...plan.cars, ...plan.small]) types[c.type] = (types[c.type] || 0) + 1;
   console.log(`Wrote west-parking-data.js (${(js.length / 1024).toFixed(0)} KB) in ${ms} ms: ${plan.cars.length} motor vehicles of ${raw.cars.length} planned (${Object.entries(by).map(([k, n]) => `${n} ${k}`).join(', ')}), ${plan.small.length} bicycles and mopeds of ${raw.small.length}; ${JSON.stringify(types)}; from ${osm.ways.length} tagged streets, ${osm.lots.length} car parks, ${osm.stops.length / 2} stops, ${osm.bikes.length / 3} bike parkings`);
 }
-module.exports = {make, westMap, keepChance, HOT};
-if (require.main === module) (async () => {if (process.argv.includes('--fetch')) await fetchAsset();build();})();
+module.exports = {make, westMap, keepChance, HOT, HOT_REGIONS};
+if (require.main === module) (async () => {
+  if (REGION !== 'west') {const map = westMap();const xs = map.tiles.flatMap(d => [d.x0, d.x1]), ss = map.tiles.flatMap(d => [d.s0, d.s1]);BOX = {x0: Math.min(...xs) - 60, s0: Math.min(...ss) - 60, x1: Math.max(...xs) + 60, s1: Math.max(...ss) + 60};}
+  if (process.argv.includes('--fetch')) await fetchAsset();build();
+})();

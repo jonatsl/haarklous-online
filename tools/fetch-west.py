@@ -1,7 +1,10 @@
 """Download the source data for the west of Oslo (issue #192: St. Hanshaugen, Majorstuen, Frogner, Skøyen, Ullern, Smestad,
 Lysaker, Jar and Bekkestua) into assets/osm/.
 
-    python tools/fetch-west.py [--osm-only | --dtm-only] [--from-cache]   (then python tools/make-west.py and python build.py)
+    python tools/fetch-west.py [--region west|north|east] [--osm-only | --dtm-only] [--from-cache]
+    (then python tools/make-west.py --region <the same> and python build.py)
+
+--region (issue #245): the region of tools/map_regions.py to fetch (default west); each has its own box, cache folder and files.
 
 The area is too big for one Overpass request, so it is fetched in chunks of about 1.9 x 1.9 km (cut in four when a server cannot answer; kept in a cache folder in the temp folder) and joined (each OSM element
 once). Writes:
@@ -28,8 +31,12 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from map_regions import arg_region  # noqa: E402
+
+REGION = arg_region(sys.argv)
 AGENT = 'haarklous-online/1.0 (game map build)'
-X0, S0, X1, S1 = -11232, -1232, -768, 4432
+X0, S0, X1, S1 = REGION['box'][0] - 32, REGION['box'][1] - 32, REGION['box'][2] + 32, REGION['box'][3] + 32
 KEEP = {'place', 'station', 'subway', 'building', 'building:levels', 'roof:levels', 'height', 'min_height', 'name', 'highway', 'footway', 'service', 'tunnel', 'layer',
         'location', 'railway', 'landuse', 'leisure', 'natural', 'amenity', 'waterway', 'water', 'man_made', 'bridge', 'area', 'covered', 'type', 'parking',
         'roof:shape', 'building:colour', 'roof:colour', 'building:material', 'tourism', 'historic', 'oneway', 'lanes', 'width'}
@@ -60,7 +67,10 @@ def chunks(x0, s0, x1, s1, size):
 
 def overpass(query, tries=30):
     mail = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'   # (the one that answered best in Dec 2026)
-    urls = (mail, 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter')
+    kumi = 'https://overpass.kumi.systems/api/interpreter'
+    urls = (mail, 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', kumi)
+    if REGION['name'] != 'west':   # (the one that answered on 4 Dec 2026, issue #245; the others were at capacity)
+        urls = ('https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', mail)
     for attempt in range(tries):                         # busy servers (504 / 429): wait longer each time, next mirror
         url = urls[attempt % len(urls)]
         try:
@@ -68,20 +78,23 @@ def overpass(query, tries=30):
             return json.loads(urllib.request.urlopen(req, timeout=150).read().decode('utf-8'))
         except Exception as e:
             print('  overpass', url, 'failed:', e, file=sys.stderr, flush=True)
-            time.sleep(8 + 4 * (attempt % 4))
+            # (the new regions back off harder: the servers ask for it when they are at capacity)
+            time.sleep(8 + 4 * (attempt % 4) if REGION['name'] == 'west' else min(240, 20 * 2 ** (attempt // len(urls))))
     return None
 
 
 # Each chunk is kept in a cache folder outside the project (a failed run goes on where it stopped); a chunk the servers
 # cannot answer is cut in four.
-CACHE = os.path.join(tempfile.gettempdir(), 'haarklous-west-chunks')
+CACHE = os.path.join(tempfile.gettempdir(), REGION['cache'])
 os.makedirs(CACHE, exist_ok=True)
 
 
 # Where west-data.js already exists, only the parts of the box near its tiles (+ 128 m) are fetched (the tile cut does not
 # depend on the OSM data): the old map's areas inside the box (the city centre) are skipped.
 TILES = []
-if os.path.exists(os.path.join(ROOT, 'west-data.js')):
+if REGION['name'] != 'west':        # (a new region: the parts of its box it is made of, + 128 m)
+    TILES = [(a - 128, b - 128, c + 128, d + 128) for a, b, c, d in REGION['rects']]
+elif os.path.exists(os.path.join(ROOT, 'west-data.js')):
     wsrc = open(os.path.join(ROOT, 'west-data.js'), encoding='utf-8').read()
     TILES = [(t['x0'] - 128, t['s0'] - 128, t['x1'] + 128, t['s1'] + 128) for t in json.loads(wsrc[wsrc.index('{'):wsrc.rindex('}') + 1])['tiles']]
 needed = lambda x0, s0, x1, s1: not TILES or any(a < x1 and c > x0 and b < s1 and d > s0 for a, b, c, d in TILES)
@@ -117,8 +130,9 @@ way->.w;rel(bw.w)->.r;
  node[man_made=chimney];way.w[man_made=chimney];node[natural=tree];
  node[place~"^(suburb|neighbourhood|quarter)$"];node[railway=station];node[railway=halt];way.w[tourism=attraction];way.w[historic];node[historic=memorial];);out geom;'''
     osm = overpass(query, 4 if x1 - x0 >= 400 else 30) if x1 - x0 < 400 or all(needed(*q) for q in quarters) else None   # a big chunk is cut sooner: small ones get through busy servers
-    if osm is not None:
-        osm['elements'] = [e for e in osm['elements'] if len(e.get('members', ())) < 400]
+    if osm is not None:   # (the forests of the marka are big relations: kept in the new regions, issue #245)
+        big_ok = lambda e: REGION['name'] != 'west' and (e.get('tags', {}).get('landuse') == 'forest' or e.get('tags', {}).get('natural') in ('wood', 'water'))
+        osm['elements'] = [e for e in osm['elements'] if len(e.get('members', ())) < 400 or big_ok(e)]
     if osm is None or osm.get('remark', '').lower().startswith('runtime error'):
         if x1 - x0 < 400:
             raise RuntimeError('Overpass failed')
@@ -132,11 +146,11 @@ way->.w;rel(bw.w)->.r;
     return osm
 
 
-osm_path = os.path.join(ROOT, 'assets/osm/west-osm.json.gz')
+osm_path = os.path.join(ROOT, 'assets/osm', REGION['osm'])
 if '--dtm-only' not in sys.argv:
     seen, elements = set(), []
     r7 = lambda v: round(v, 7)
-    for (x0, s0, x1, s1) in chunks(X0, S0, X1, S1, 1900):
+    for (x0, s0, x1, s1) in chunks(X0, S0, X1, S1, REGION.get('chunk', 1900)):
         osm = fetch_chunk(x0, s0, x1, s1)
         n0 = len(elements)
         for e in osm['elements']:
@@ -156,7 +170,8 @@ if '--dtm-only' not in sys.argv:
                 e.pop(k, None)
             elements.append(e)
         print(f'chunk x {x0:.0f}..{x1:.0f} s {s0:.0f}..{s1:.0f}: {len(osm["elements"])} elements, {len(elements) - n0} new', flush=True)
-    out = {'note': f'OpenStreetMap extract for the west of Oslo (issue #192), local box {(X0, S0, X1, S1)} (Overpass, in chunks). Data (c) OpenStreetMap contributors, ODbL 1.0.',
+    what = 'the west of Oslo (issue #192)' if REGION['name'] == 'west' else f"the {REGION['name']} region of issue #245"
+    out = {'note': f'OpenStreetMap extract for {what}, local box {(X0, S0, X1, S1)} (Overpass, in chunks). Data (c) OpenStreetMap contributors, ODbL 1.0.',
            'missing': MISSING, 'elements': elements}
     if MISSING:
         print('not downloaded yet (empty in this extract):', MISSING)
@@ -194,9 +209,9 @@ for cy in range(uy0, uy1, STEPM):
         r0 = (uy1 - by1) // 4; c0 = (bx0 - ux0) // 4                # row 0 = north
         dtm[r0:r0 + a.shape[0], c0:c0 + a.shape[1]] = a
         print(f'dtm chunk {bx0},{by0}: {a.shape}', flush=True)
-Image.fromarray(np.clip(np.round((dtm.astype(np.float64) + 10) * 100), 0, 65535).astype(np.uint16)).save(os.path.join(ROOT, 'assets/osm/west-dtm-4m.png'))
-with open(os.path.join(ROOT, 'assets/osm/west-dtm-4m.json'), 'w', encoding='utf-8', newline='\n') as f:
-    json.dump({'note': 'Kartverket DTM (nhm_dtm_topo_25833, CC BY 4.0) in west-dtm-4m.png: value = (height + 10 m) * 100, row 0 = north, 4 m cells (mean of 2 m).',
+Image.fromarray(np.clip(np.round((dtm.astype(np.float64) + 10) * 100), 0, 65535).astype(np.uint16)).save(os.path.join(ROOT, 'assets/osm', REGION['dtm'] + '.png'))
+with open(os.path.join(ROOT, 'assets/osm', REGION['dtm'] + '.json'), 'w', encoding='utf-8', newline='\n') as f:
+    json.dump({'note': f"Kartverket DTM (nhm_dtm_topo_25833, CC BY 4.0) in {REGION['dtm']}.png" + ': value = (height + 10 m) * 100, row 0 = north, 4 m cells (mean of 2 m).',
                'x0': ux0, 'y0': uy0, 'x1': ux1, 'y1': uy1, 'res': 4}, f)
     f.write('\n')
 print(f'DTM {W4}x{H4} cells ({dtm.min():.1f}..{dtm.max():.1f} m)')
