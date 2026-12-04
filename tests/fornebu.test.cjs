@@ -208,3 +208,9 @@ test('saves, merges, the lobby\'s best, pay', () => {
   assert.equal(F.payDrag({rt: .3, et4: 15, foul: false}, 0, false), 50);assert.equal(F.payDrag({rt: -.1, et4: 15, foul: true}, 0, true), 0);
   assert.equal(F.payJump(10, 0), 0);assert.equal(F.payJump(30.2, 0), 50);assert.equal(F.payLesson(F.LESSONS[0], 5000, 0), 120);
 });
+test('the controls guide has the Fornebu line inside a section, and the △ use for vehicles', () => {
+  const C = require(path.join(ROOT, 'controls-data.js')), G = C.GUIDE;
+  assert.ok(G.every(s => s && Array.isArray(s.items) && s.items.every(i => Array.isArray(i) && typeof i[0] === 'string' && typeof i[1] === 'string')));
+  assert.ok(G.some(s => s.items.some(i => i[0] === 'Fornebu, the old airport' && /drag strip/i.test(i[1]) && /drift/.test(i[1]))));
+  assert.match(JSON.stringify(C), /Fornebu: take a drag lane/);
+});
