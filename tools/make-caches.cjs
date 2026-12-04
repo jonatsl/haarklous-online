@@ -58,7 +58,7 @@ const LIST = [
   ['hovseter', 'Hovseterdalen', -7125, -1551, 't', 2, 0, 'A green valley in the west. A tree by the open field.'],
   ['lorttjern', 'Lorttjern', -3923, -6330, 'r', 5, 100, 'Deep in Nordmarka, north of Sognsvann: a small tarn in the forest. Stones near the water. Bring good shoes.'],
   // ---- West: Frognerparken, the palace, St. Hanshaugen, Bygdøy, Fornebu, Snarøya ----
-  ['monolitten', 'Vigelandsparken, the Monolith', -4258, 1047, 't', 2, 30, 'Over a hundred people carved in one stone. A tree near the plateau.'],
+  ['monolitten', 'Vigelandsparken, by the fountain', -4258, 1047, 't', 2, 30, 'Between the fountain and the Monolith steps: a tree by the path.'],
   ['vigelandsbroen', 'Vigelandsparken, the bridge', -4104, 1127, 't', 2, 0, 'The bridge with the statues, Sinnataggen too. A tree near its west end.'],
   ['frognerparken', 'Frognerparken', -3919, 853, 't', 1, 0, 'Oslo’s biggest park. A tree near the car park by the gate.'],
   ['slottsparken', 'Slottsparken', -2550, 2100, 't', 2, 30, 'The King’s park, open to all. A tree on the slope below the palace.'],
