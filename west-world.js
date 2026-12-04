@@ -396,7 +396,7 @@
           let lo = Infinity;for (const p of ring) lo = Math.min(lo, K.natural(p[0], p[1]));
           const g0 = ground + K.natural(cx, cs), bottom = ground + lo - STREET_DROP - .6, top = g0 + b.h, seed = (A.k * 104729 + b.i * 7919) % 1000003;
           Object.assign(b, {base: g0, bottom, top});
-          const look = CT.classify({style: b.style, kind: villa(b.kind, Math.abs(ringArea(ring)), b.h, cx), h: b.h, x: cx, s: cs, seed}), tint = new T.Color(look.tint), hs = K.hashSeed(seed);
+          const look = CT.classify({style: b.style, kind: villa(b.kind, Math.abs(ringArea(ring)), b.h, cx, A), h: b.h, x: cx, s: cs, seed}), tint = new T.Color(look.tint), hs = K.hashSeed(seed);
           K.cityWalls(set, ring, look, bottom, g0, top, tint, hs);K.cityRoof(set, ring, b.hip, top, look, hs);
           K.farBuilding(farSet, ring, b.hip, look, bottom, top, tint);
           if (b.cut && Number.isFinite(b.cut.fillY)) {b.city = {look, tint, seed: hs};fills.push([b, b.cut.P0, b.cut.P1, b.cut.fillY]);}// the wall above a place's front
