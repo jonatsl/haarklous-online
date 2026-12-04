@@ -5,6 +5,7 @@
  *   lib.roof(), lib.terrazzo(), lib.concrete(color), lib.fabric(color), lib.leather(color), lib.wood(color),
  *   lib.paint(color, roughness), lib.metal(color, roughness), lib.chrome(), lib.ceramic(), lib.glass(), lib.steelPlate(),
  *   lib.polymer(color), lib.glove(), lib.sleeve(), lib.leaves(color), lib.bark(), lib.rug(colors)
+ *   lib.rand() (seeded), lib.skipRand(n) (the same as n calls of rand, issue #242)
  *   lib.boxUV(mesh) writes UVs in metres from each face's local position, offset by the mesh position in its parent,
  *   so neighbouring boxes of one wall continue the same pattern. Materials set texture.repeat = 1 / tile size.
  *   lib.environment(scene) builds a soft daylight environment map (PMREM) for reflections.
@@ -18,6 +19,8 @@
     // Deterministic noise so textures look the same on every load.
     let seed = 1234567;
     const rand = () => {seed = (seed * 16807) % 2147483647;return seed / 2147483647;};
+    // skipRand(n): the same as n calls of rand() (issue #242: a painting made smaller keeps the numbers after it as they were).
+    const skipRand = n => {let r = 1n, b = 16807n, e = BigInt(Math.max(0, Math.floor(n)));const P = 2147483647n;while (e > 0n) {if (e & 1n) r = r * b % P;b = b * b % P;e >>= 1n;}seed = Number(BigInt(seed) * r % P);};
     const canvas = (w, h = w) => {const c = document.createElement('canvas');c.width = w;c.height = h;return c;};
     const memo = (key, make) => {if (!cache.has(key)) cache.set(key, make());return cache.get(key);};
     function texture(c, tile, color = true) {
@@ -367,7 +370,7 @@
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, rand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, rand, skipRand};
   }
   return {create};
 });
