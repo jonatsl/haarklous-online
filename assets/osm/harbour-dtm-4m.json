@@ -1,0 +1,23 @@
+{
+ "note": "Kartverket DTM (nhm_dtm_topo_25833, CC BY 4.0) in harbour-dtm-<island>-4m.png: value = (height + 10 m) * 100, row 0 = north, 4 m cells (mean of 2 m).",
+ "islands": {
+  "hovedoya": {
+   "x0": 260552,
+   "y0": 6646744,
+   "x1": 262184,
+   "y1": 6648184,
+   "res": 4,
+   "w": 408,
+   "h": 360
+  },
+  "gressholmen": {
+   "x0": 259560,
+   "y0": 6645696,
+   "x1": 261152,
+   "y1": 6646968,
+   "res": 4,
+   "w": 398,
+   "h": 318
+  }
+ }
+}

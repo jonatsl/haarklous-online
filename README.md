@@ -16,6 +16,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Friends can ride along in your vehicle: five in a car, four in the helicopter.
 - At Arsenalet below Torshovparken you choose weapons and camouflage and start missions as a robber or as the police (the bank, the money transport, dealing). Friends in your lobby can join a mission at the same board. In the fenced arena beside it you play gun game, free for all or team deathmatch against bots and friends.
 - Play prop hunt (hide and seek) with friends, or alone against the game's players: hiders turn into benches, bins, bikes and bushes, and a hunter looks for them. Stand in a purple ring at Haarklous plass, Olaf Ryes plass or the backyard of Rathkes gate 1 to start.
+- Take the boat taxi or the island ferry out to Hovedøya and Gressholmen, sit in the sauna raft by the Opera and jump into the fjord, or race a rowing boat or a sailing dinghy.
 - Walk or cycle Akerselva – turvei, a path along the river from Bjølsen to Vaterland.
 - Go up Grefsenkollen, the wooded hill above Storo, for the view over all of Oslo, by day and by night.
 - Jump in Holmenkollbakken, the big ski jump: take the lift up from the ski museum, sit on the start bar and fly. Time the take-off and land in a Telemark for points.
