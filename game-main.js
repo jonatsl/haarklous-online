@@ -751,6 +751,7 @@
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];
   let seasons = null, xmas = null, aurora = null, condUI = [];// Conditions, Christmas and the northern lights (issue #262; made at the end of the set-up)
   let rentals = null, jobs = null, oddJobs = null;// the e-scooter / city bike trips, the jobs and the odd jobs (made below, once the wallet exists)
+  let lobbyGames = null;// tag, capture the flag, the scavenger hunt and the Golden Cat heist (issue #257, made below with the odd jobs)
   const map = window.GameMap.create({data: mapData, toLocal: world.toLocal, toWorld, root: view, poi: () => [
     {x: homeLocal.x, s: homeLocal.s, color: '#e0703c', label: 'Home · 4th floor', glyph: '⌂'},
     {...world.toLocal(4.8, 14.2), color: '#b71c1c', label: 'Hostage rescue', glyph: '◎'},
@@ -787,6 +788,7 @@
     ...(homes ? homeSalePoi() : []),
     ...(rentals ? rentals.poi() : []),
     ...(oddJobs ? oddJobs.poi() : []),
+    ...(lobbyGames ? lobbyGames.poi() : []),// lobby games (issue #257)
     ...(drive ? drive.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
     ...westPoi,
@@ -885,6 +887,7 @@
     {const ap = arsenal ? arsenal.prompt() : null;if (ap) return ap;}
     // Jobs (issue #56): the order's pickup and the street door, and the job signs.
     {const op = oddJobs ? oddJobs.prompt(player) : null;if (op) return op;}// the odd jobs' boards, start signs and what a job asks for (issue #225)
+    {const lp = lobbyGames ? lobbyGames.prompt(player) : null;if (lp) return lp;}// the lobby games signs, the heist's lookout spot and safe (issue #257)
     {const dp = drive ? drive.prompt(player) : null;if (dp) return dp;}// a bus or tram terminus (issue #248)
     {const jp = player.mode === 'foot' ? jobs.prompt(player, lookTarget()) : null;if (jp) return jp;}
     const cp = gymPrompt();if (cp) return cp;
@@ -1118,6 +1121,15 @@
       // The dog's lead pulls you (a step through the walk world, so not through walls).
       moveActor: (p, dx, dz) => {const r = collision.move(walkWorld, {x: p.x, z: p.z}, {x: dx, z: dz}, 1.6, p.feet);p.x = r.x;p.z = r.z;},
       blockDist: (o, d, max) => {const mv = walkWorld.moving;walkWorld.moving = null;try {for (let t = .3; t < max; t += .3) {const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;if (collision.hitsSolid(walkWorld, {x, z}, y - .02, y + .02) || y < terrainAt(x, z) - .05) return t;}return Infinity;} finally {walkWorld.moving = mv;}}});
+  }
+  // ---------- Lobby games (issue #257, game-lobby-games.js): tag and capture the flag, a scavenger hunt, the Golden Cat heist ----------
+  if (window.GameLobbyGames && window.LobbyGames) {
+    lobbyGames = window.GameLobbyGames.create({T, lib, scene, data: window.LOBBY_GAMES, audio, store: window.localStorage});
+    const lgRects = window.Surroundings.walkRects(D.terrain.half, world.playHalf, DISTRICTS);
+    if (lobbyGames) {Object.assign(lobbyGames.ctx, {get player() {return player;}, camera, you: () => mp && mp.net.online ? mp.net.you : 0, now: gamesNow, peers: gamesPeers, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why),
+      toWorld, toLocal: world.toLocal, groundAt, clear: (x, z) => collision.canStand(walkWorld, {x, z}, 1.6, groundAt(x, z)), avatars: window.GameAvatars.create({T, lib}), vehicles: () => vehicles, occupied: i => !!mp && mp.occupied(i),
+      move: (p, dx, dz) => {const r = collision.move(walkWorld, {x: p.x, z: p.z}, {x: dx, z: dz}, 1.6, p.y);return {x: r.x, z: r.z, y: r.y};}, solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)},
+      waypoint: (x, s) => {map.waypoint = {x, s};}, play: g => startMinigame(g), inWorld: (x, s) => lgRects.some(r => x >= r.x0 && x <= r.x1 && s >= r.s0 && s <= r.s1)});lobbyGames.mountUi(view);}
   }
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const wpTo = w => {const l = world.toLocal(w.x, w.z);map.waypoint = {x: l.x, s: l.s};notice('Waypoint set – the purple pin and the minimap show the way.', 3);};
@@ -1878,6 +1890,7 @@
     if (lic.menu.open) lic.menu.input(input);
     if (arsenal && arsenal.menu.open) arsenal.menu.input(input);
     if (oddJobs && player.mode !== 'minigame') oddJobs.input(dt, input);
+    if (lobbyGames && player.mode !== 'minigame') lobbyGames.input(dt, input);// the lobby games sign's menu (issue #257)
     if (transit && transit.panel.open) transit.panel.input(input);
     if (storgata && storgata.talking) storgata.input(input, storgataCtx(), storgataResult);
     // The phone (issues #56, #247): D-pad → / P on foot or in a vehicle (not on the site machines, where → is the arm on a keyboard).
@@ -1934,7 +1947,7 @@
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);if (lobbyGames) lobbyGames.update(dt, camera);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -1991,7 +2004,7 @@
     for (const d of doors) if (d.anim) {d.anim.t = Math.min(1, d.anim.t + dt * 2.2);const e = d.anim.t < .5 ? 2 * d.anim.t * d.anim.t : 1 - Math.pow(-2 * d.anim.t + 2, 2) / 2;setDoor(d, d.anim.from + (d.anim.to - d.anim.from) * e);if (d.anim.t >= 1) {d.open = d.anim.to === 1;d.anim = null;doorsChanged = true;}}
     if (doorsChanged || caseGame?.active) updateDynamic();
     if (oddJobs) oddJobs.update(dt, input, {remotes: [...mp.remotes.values()], promptFree: !promptAction, blocked: !!(caseGame?.active || photo.active || gear?.open || bag || gymMenu || lic.menu.open || phoneUp() || quick || (arsenal && arsenal.armed) || pbBusy())});
-    promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || phoneUp() || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
+    promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || (lobbyGames && lobbyGames.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || phoneUp() || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
     weather.update(dt, camera, {indoor: weatherIndoor, windWorld: weatherWind});
     lightTick(dt, t);
     ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(musicTrack());}
@@ -2618,6 +2631,7 @@
     {const js = jobs.localState();if (js) Object.assign(s, js);}
     {const os = oddJobs && oddJobs.localState();if (os) Object.assign(s, os);}// your odd job's tool and sack (issue #225)
     {const ds = drive && drive.localState();if (ds) Object.assign(s, ds);}// the bell or horn of your bus or tram (issue #248)
+    {const lg = lobbyGames && lobbyGames.localState();if (lg) Object.assign(s, lg);}// st.lg: your lobby game (issue #257)
     return s;
   }
   // ---------- Chat ----------
@@ -3330,6 +3344,7 @@
   }
   window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
+  Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.assign(window.haarklousGame, {courts, pubGames, badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});

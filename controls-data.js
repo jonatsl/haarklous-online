@@ -27,12 +27,13 @@
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
+      ['lobbygames', 'Sign menu: start or join · lookout: warn "Police!" · the safe: set the number'],
       ['foot', 'Jump – tap for a small hop, hold for a high jump; crouching or lying down it stands you up'],
       ['camera', 'In the gallery: press twice to delete the photo'],
       ['vehicle', 'Car: hold for the handbrake – steer and the back slides out (drift) · bus and tram job: open / close the doors at a stop'],
@@ -65,7 +66,7 @@
       ['ski', 'Standing still: skis off · in a run: give up · on the T-bar: let go · result board: ski on'],
       ['skate', 'Slow: skates off (with a stick: off the rink) · in a shoot-out: stop it'],
       ['drone', 'Pack the drone away'],
-      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'], ['courts', 'Quit'], ['pubgames', 'Leave the game'],
+      ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'], ['courts', 'Quit'], ['pubgames', 'Leave the game'], ['lobbygames', 'Close the sign menu · leave the lookout spot or the safe'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
       ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s, tattoo or nail chair · face frame: cancel'],
       ['gym', 'Stop · leave the machine'],
@@ -90,6 +91,7 @@
       ['badminton', 'By a court in the hall: take a racket and play'],
       ['courts', 'On a pitch or court: play · hold, then let go: shoot (basketball: let go in the green)'],
       ['pubgames', 'At a dart board, bowling lane, shuffleboard table or quiz screen: play'],
+      ['lobbygames', 'At a lobby games sign: start or join tag, capture the flag or a scavenger hunt · at the red ring: the Golden Cat heist · in the heist: take the lookout spot, crack the safe'],
       ['transit', 'At a stop: the timetable · at an open door: get on, get off · by a free seat: sit down'],
       ['weapons', 'Reload (when there is nothing to use) · help a friend up'],
       ['paintball', 'Reload'],
@@ -171,7 +173,7 @@
       ['ski', 'Hold: tuck (faster, wider turns)'],
       ['skate', 'With a hockey stick: hold, then let go to shoot (full power lifts the puck)'],
       ['badminton', 'Swing (timing!), serve'],
-      ['courts', 'Hold to run'], ['pubgames', 'Hold, then let go to throw, bowl or slide (let go in the green)'],
+      ['courts', 'Hold to run'], ['pubgames', 'Hold, then let go to throw, bowl or slide (let go in the green)'], ['lobbygames', 'Lookout: warn · the safe: set the number'],
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
@@ -238,7 +240,7 @@
       ['ski', '←→ carve turns · ↑ skate (push off) · ↓ brake (snow-plough)'],
       ['skate', '↑ skate (strides) · ←→ turn on the edges · ↓ slow down'],
       ['badminton', 'Move (↑ toward the net) · when you hit: ↑ clear, ↓ drop, nothing: a drive · ←→ aim'],
-      ['courts', 'Run (onto the ball: it is yours)'], ['pubgames', 'Bowling, shuffleboard: ←→ where you let go'],
+      ['courts', 'Run (onto the ball: it is yours)'], ['pubgames', 'Bowling, shuffleboard: ←→ where you let go'], ['lobbygames', 'The safe: turn the dial slowly'],
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
@@ -249,7 +251,7 @@
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['gym', 'Turn the camera a little'], ['phone', 'Scroll · Camera: aim (selfie: turn round)'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['courts', 'Look round (the camera is behind you)'], ['pubgames', 'Aim'], ['lobbygames', 'The safe: turn the dial · lookout: look round'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['gym', 'Turn the camera a little'], ['phone', 'Scroll · Camera: aim (selfie: turn round)'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -395,6 +397,13 @@
       ['Where', 'Darts: Oche (three boards), Lincoln Sports Bar and Den Glade Munk · shuffleboard: Lincoln and Den Glade Munk · bowling: Billy Bob\'s in Torggata (two lanes) · quiz night: Lincoln and Den Glade Munk (🎯 🎳 ❓ on the map)'],
       ['Darts, bowling, shuffleboard', '□ at the board, lane or table · right stick aims · hold R2, let go in the green · bowling and shuffleboard: left stick ←→ where you stand; bowling: hold L2 as you let go for a hook · darts: 301, three darts a turn, exactly 0 wins · bowling: ten frames with strikes and spares · shuffleboard: four weights a round, first to 15 · players at the same table take turns · △ a new game · ○ leave'],
       ['Quiz night', 'A round every 4 minutes: □ by the screen joins · eight questions about Oslo and the game, 20 seconds each · D-pad ↑ → ↓ ←[[| or keys 1–4]] answers (the first answer counts) · everyone in the pub gets the same questions · 20 kr a right answer, 100 kr more for all eight']]},
+    {id: 'lobbygames', title: 'Lobby games and the Golden Cat heist', items: [
+      ['Where', 'The purple LOBBY GAMES signs in Torshovdalen and at Olaf Ryes plass (🏁 on the map, and on some job boards) · the heist: the red ring at Lilleborgbanen, Torshov (🐈)'],
+      ['Start or join', '□ at a sign opens its menu: ↑↓ choose, ✕ start or join, ○ close · a game someone in your lobby started can be joined from any sign · a game starts 20 s after you start it (alone: at once) and ends by itself'],
+      ['Tag', 'One player is it (a red cone over them) · touch someone and they are it · stay inside the orange posts and on foot · the least time as it wins · alone: you are it, tag the three runners against the clock'],
+      ['Capture the flag', 'Red against blue in Torshovdalen or Grünerløkka (Birkelunden against Olaf Ryes plass) · walk into the other flag to take it, bring it to your ring while your flag is at home · touch a flag carrier to send their flag home · first to 3 · alone: take the blue flag home while Vakt-Viggo chases you'],
+      ['Scavenger hunt', 'Six real places within 1 km of the sign, the same for everyone (on the right and on the big map, 🔎) · walk, run, ride or drive there · first to visit all six wins · alone: against the clock'],
+      ['The Golden Cat heist', 'Roles in the order you join: safe-cracker, lookout, driver · lookout: □ at the yellow ring, look round, ✕ / R2 when the police car comes · safe-cracker: □ at the safe, right stick / mouse turns the dial (left stick slowly), a click is the number, ✕ / R2 sets it (right, left, right); stop turning when the lookout warns · driver: a car to the blue ring, then everyone to Birkelunden before the time runs out, round the two police checks · alone you do the roles one after another']]},
     {id: 'climbing', title: 'Climbing gyms', items: [
       ['The gyms', 'Klatreverket Torshov at Myrens verksted (about 1 km west, by Akerselva; ropes, autobelays and bouldering), Klatreverket Løkka (Thorvald Meyers gate 9, the door is on the river side; bouldering), Vulkan klatresenter (Vulkan 13; ropes and three bouldering rooms), Klatreverket Løren (Kanonhallen; autobelays and bouldering islands, stairs up to the training walls on top) and Brak Buldring (Østerdalsgata 7A; bouldering on the 2nd and 3rd floors) – 🧗 on the map · pay the day ticket at the reception (□), one ticket per gym and day; the brattkort (Torshov or Vulkan) is good in every gym – shoes, harness and chalk are included'],
       ['Climbing', 'Look at a hold of a route and □ to start · [[hold L2 + R2 (or L1 + R1)|hold both mouse buttons (or Q + R)]] to grip; let go with one hand, look at the next hold and grip again · left stick moves your body (push up to stand tall) · ✕ jump for a far hold · □ chalk up, on lead: clip the next bolt and the anchor · ○ drop off / take, ○ again to be lowered'],
