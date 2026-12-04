@@ -8,11 +8,11 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet):
-- The Golden Cat heist can be won by three players, and lobby games are recorded (issue #315, ideas 36 and 39, PR #316): a good lookout means no strike, the same result, stars and pay on every screen, the getaway time from the real street route, the cat counts only in the driver's car, two who join at once get different roles; every lobby game played to its end is saved (played, won), and after a tag in capture the flag you cannot take a flag for 5 s.
-- IKEA Furuset, a real store you can drive to, walk into and buy furniture in (issue #313, idea 41, PR #314): the blue box at Strømsveien 303 with its yellow sign, a showroom with all 20 pieces in five room sets, and four tills; you pay the IKEA price and carry it home (no delivery fee); the phone's IKEA order still costs 199 kr for delivery.
+In pull requests (not merged yet): nothing right now.
 
 On `main`:
+- The Golden Cat heist can be won by three players, and lobby games are recorded (issue #315, ideas 36 and 39, PR #316, merged and live 4 Dec 2026): a good lookout means no strike, the same result, stars and pay on every screen, the getaway time from the real street route, the cat counts only in the driver's car, two who join at once get different roles; every lobby game played to its end is saved (played, won), and after a tag in capture the flag you cannot take a flag for 5 s.
+- IKEA Furuset, a real store you can drive to, walk into and buy furniture in (issue #313, idea 41, PR #314, merged and live 4 Dec 2026): the blue box at Strømsveien 303 with its yellow sign, a showroom with all 20 pieces in five room sets, and four tills; you pay the IKEA price and carry it home (no delivery fee); the phone's IKEA order still costs 199 kr for delivery.
 - Never stuck inside a building when put down on a slope, and Kon-Tiki's doorway closed (issue #309, PR #311, merged): put down by the game (a teleport, getting out of a car) where a building stands, you are moved out onto the street even on a slope; the doorway has a threshold and sides.
 - Museums and graffiti walls fixed (issue #303, ideas 1 and 21, PR #308, merged and live 4 Dec 2026): you walk into the Bygdøy museums through the door (Kon-Tiki at floor level, Folkemuseum's gate clear, Fram's deck stair) and stamp the plates; every graffiti wall at Blå stands on the ground and gives its prompt.
 - Call a taxi (issue #301, idea 46, PR #307, merged and live 4 Dec 2026): the phone's Taxi app calls a taxi to your waypoint or one of 15 places; it comes along the streets, you ride in the back seat with a running fare (stop early, or skip the ride), pay at the end, and others see it.
@@ -153,9 +153,20 @@ On `main`:
 - Ground with real detail up close (grass, asphalt, paving slabs, gravel, pavements and kerbs) with or without the aerial photo, and buildings that look like their part of town – Torshov brick and Harald Hals' plastered blocks, Grünerløkka's tenements with shop fronts, buff brick, wooden houses, new blocks – chosen from OpenStreetMap and Street View notes (issues #67 and #68, PR #81, merged).
 - Friends (needs an account): add a friend by their player name, they accept or decline; see which friends are online and in which lobby; Join goes straight into a friend's lobby, Invite asks them into yours (a message in their game, Options then ✕ to come); "friends can join my lobby" can be turned off; pause menu → Friends (L1 / N), with a red count of new requests and invites (issue #115, PR #117, merged).
 
-Live site: runs `main` (commit 2c73e62, build hash b87a26ad0536c1f5, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
+Live site: runs `main` (commit 736d40f, build hash e38d170d7253e743, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · The three gaps the completion check found (ideas 36, 39 and 41) are closed
+- **What was missing:** the check of the 50 ideas (entry below) called three ideas "works" too early. Idea 41 ("buy furniture at IKEA Furuset or a second-hand shop") had no IKEA store, only a phone order that nobody had run. Idea 36 ("tag and capture-the-flag across a district"): capture the flag had only been started alone. Idea 39 ("co-op heist with roles (driver, lookout, safe-cracker)"): never played by three players, never to its end with a real driver.
+- **Idea 41:** the real IKEA Furuset store is built (PR #314, entry below). In the browser a player drove the last 483 m with the pad, walked in, bought an armchair at the tills (2,490 kr, no delivery fee), placed it in the flat, and it was still there after a reload. The phone order was run from order to delivery (floor lamp, 798 kr with delivery, there after about a minute). A second look on the live build: every board and sign is readable, nothing floats; the bedroom set is pale (white pieces on a light floor) and the living-room price tags overlap from the entrance.
+- **Idea 36:** a tester played capture the flag with two real clients on a local server (Grünerløkka: Birkelunden against Olaf Ryes plass, 399 m apart, 503 m by street): take, carry, capture, tag and the 3 – 1 end agreed on both screens. Two faults (a won round was not recorded; no safe time after a tag) are fixed in PR #316.
+- **Idea 39:** the same tester played the heist with three real clients, one per role. Every step worked on all three screens, but no win was reached: a perfect lookout still cost one strike per patrol pass, and seven smaller faults (entry below). PR #316 fixed them; its builder won the heist with three clients (3 stars, 350 kr each).
+- **Independent re-check** (the first tester again, on the game downloaded from the live site, build e38d170d7253e743, local server, a scripted DualShock 4 for every role action, hooks only to move players to the start places): the heist was WON with three clients (Kari safe-cracker, Ola lookout, Nora driver; the same card on all three screens: 2 stars, 274 kr each, 0 strikes, 1 good warning, 19 s to spare; money 600 to 874 on each; played 1, won 1 saved on each). A too-early warning said "Too early" and did not block the good one; hiding held through the whole pass on three passes with 0 strikes; a failed heist showed the same reason on all three screens; the cat in the lookout's car at the goal did not count; two players joining at the same moment got different roles. Capture the flag: 5 s safe time after a tag (counted on the HUD), Red won 3 – 0, played and wins saved on both, the sign shows "You: played 1, won 1."
+- **Still there (issue #317):** the player who leaves a heist still gets the "started" notice once; a too-early warning still makes the safe-cracker hide 9 s; the win was driven with Traffic off (with traffic on the test autopilot got stuck 8 times; not known if a real player has trouble); at 14 to 20 fps the getaway only fit with the extra time for slow frames.
+- **Not checked:** a fail by three strikes on three screens, a police check on the getaway, the driver leaving mid-getaway, a mixed lobby of old and new builds, a round of capture the flag that ends on the clock, real players at real PCs, a real DualShock 4.
+- **Where:** nothing new in the code beyond PRs #314 and #316. The testers' tables and pictures were working files outside the repo.
+- **Status:** done on 4 Dec 2026. Live build e38d170d7253e743 (main 736d40f), 899 tests.
 
 ### 2026-12-04 · The Golden Cat heist can be won by three players, and lobby games with others are recorded (issue #315, ideas 36 and 39)
 - **Why:** the owner's ideas 39 ("Co-op heist with roles (driver, lookout, safe-cracker)") and 36 ("Tag and capture-the-flag across a district"). A tester played the heist with three real clients, one per role: every step worked, but no win was reached, and the code made a fair win close to impossible. Capture the flag worked, but a won game with others was not recorded.
@@ -174,7 +185,7 @@ Live site: runs `main` (commit 2c73e62, build hash b87a26ad0536c1f5, deployed 4 
 - **Online, mixed old and new clients:** the new fields ride in `st.lg` and older clients ignore them; `x` grows from 5 to 9 numbers, and an old client still reads the first five. With an old safe-cracker the new clients use the old rules (no driver check, no slow-frame time, pay from their own numbers). An old lookout's warnings still make a new cracker hide through the whole pass. An old player in capture the flag can still take a flag at once after a tag. Nobody crashes. No server change.
 - **Checked:** Node tests for each fault (`tests/lobby-games-fixes.test.cjs`, 10 tests; they fail on the old rules), the lobby games tests, the whole suite. In the browser, three game clients in one lobby on a local server, one per role, with a pad's input only (the test hooks only put the players at the red ring and gave licence B; the driver chose Traffic: Off in the settings, because the test's autopilot could not get past moving cars): the heist was **won**, and all three screens showed the same card (★★★, "Everyone in the crew gets 350 kr", 0 strikes, 1 good warning, 35 s to spare); each player's money went from 600 to 950 kr, and each save says played 1, won 1. Two heists that failed showed the same reason on all three screens ("Too slow …" and "Herr Grådig woke up …"). Capture the flag with two: after a tag the HUD counted down from 5 s and the flag could only be taken after that; red won 3 – 0, and the wins and games were saved on both. The PC ran the pages at 5 – 16 fps; the getaway's slow-frame time was about 70 s, without it the crew would have been too late.
 - **Not checked:** a lobby with an old client (only thought through), a real DualShock 4 (the test pad is made in the page), the driver leaving during the getaway (Node test only), the live server.
-- **Status:** branch `fix/heist-three-players`, PR #316 (not merged).
+- **Status:** PR #316 (Closes #315), merged and live 4 Dec 2026 (main 736d40f, build hash e38d170d7253e743). Re-checked on the live build: see the entry above. Leftovers: issue #317.
 
 ### 2026-12-04 · IKEA Furuset: a real store you can drive to, walk into and buy furniture in (issue #313, idea 41)
 - **Why:** the owner's idea 41 says "buy furniture at IKEA Furuset or a second-hand shop". The completion check found no IKEA store to walk into: IKEA was only a phone order, and that order had not been run.
@@ -206,7 +217,7 @@ Live site: runs `main` (commit 2c73e62, build hash b87a26ad0536c1f5, deployed 4 
   - Draw calls: the store adds 14 draw calls in the hall (87 with it and 73 without, in the same view; fewer triangles with it, because the walls hide the city). From Strømsveien: 136 calls and 328k triangles. Where the game starts, the store is not built.
   - The game file grows by 44 KB (21,128 KB).
 - **Where:** `ikea.js` (new, pure), `ikea-data.js` (new, generated), `game-ikea.js` (new), `tools/make-ikea.cjs` (new), `assets/osm/ikea-osm-2026-12-04.json.gz` (new), `tests/ikea.test.cjs` (new), `furnish.js` (`cost`, `bought`), `game-furnish.js` (`openIkea`, buy and carry home, the My flat row), `game-main.js` and `index.html` (wiring).
-- **Status:** PR #314 (Closes #313), not merged yet.
+- **Status:** PR #314 (Closes #313), merged and live 4 Dec 2026 (main 0def532, build hash dd28bee81b5f9280).
 
 ### 2026-12-04 · Never stuck inside a building when put down on a slope; Kon-Tiki's doorway closed (issue #309)
 - **What the tester found:** put down 8 m or 10 m in front of the graffiti wall by Blå, you could not move at all, and nothing seemed to be there. And at Kon-Tiki's door, jagged green ground showed at the bottom of the opening.
@@ -262,12 +273,12 @@ Live site: runs `main` (commit 2c73e62, build hash b87a26ad0536c1f5, deployed 4 
 | 33 | Football and basketball with a real ball | works | works: the ball bounces and slows; a basketball shot arcs |
 | 34 | Bowling, darts, shuffleboard in the pubs | works | works: bowled, threw darts (301), slid a shuffleboard weight |
 | 35 | Quiz night at a pub (Oslo questions) | works | works: 8 questions from a bank of 145, 92 about Oslo places |
-| 36 | Tag and capture the flag across a district | works | works: tag with two players; capture the flag started alone |
+| 36 | Tag and capture the flag across a district | works | works: tag with two players; capture the flag played to its end by two players, and again after PR #316 (safe time after a tag, the win recorded) |
 | 37 | Car meet for tuned cars | works | works: paint, underglow, rims; shown in a bay for a prize |
 | 38 | Shared photo album, photo of the week vote | works | works: a second account saw the picture and voted |
-| 39 | Co-op heist with roles | works | works: safe-cracker and lookout with two players |
+| 39 | Co-op heist with roles | works | was partly: with three players no fair win was possible; fixed in PR #316; re-check on the live build: won by three players, one per role, the same card and pay on all three screens |
 | 40 | Lobby scavenger hunt from real places | works | works: a hunt of six real places from 166 |
-| 41 | Furnish your flat (IKEA or second-hand shop) | works | works: bought at the second-hand shop, placed it, still there after a reload (IKEA is a phone order, not run) |
+| 41 | Furnish your flat (IKEA or second-hand shop) | works | works: bought at the second-hand shop, placed it, still there after a reload; since PR #314 also bought at the tills of the real IKEA Furuset store, and the phone order run from order to delivery |
 | 42 | Garage: keep and paint your vehicles | works | works: bought a box, painted a car, kept it, took it out |
 | 43 | A dog to walk in the parks | works | works: got a dog; it follows on the lead; dog parks |
 | 44 | Tattoos and a nail studio | works | works: a tattoo and nails; others see them |
