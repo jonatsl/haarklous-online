@@ -323,7 +323,8 @@ for kind, label, rx, opts in LANDMARK_NAMES:
     landmark_ids.add(e['id'])
     print('landmark', label, e['type'], e['id'], round(c.x), round(c.y), round(poly.area))
 # The Monolith on its plateau in Frognerparken (Vigelandsanlegget): a point landmark. OpenStreetMap has it as an artwork node
-# named exactly "Monolitten" (the extract may not hold it: then its known place, 59.92700 N, 10.70030 E, is used; not the pitch
+# named exactly "Monolitten" (the extract may not hold it: then its known place, 59.92767 N, 10.69890 E, is used: the middle of
+# OpenStreetMap's artwork way "Monolitten" (issue #255; the old fallback 59.92700, 10.70030 was 110 m off); not the pitch
 # "Monolitten kunstgressbane" or the kiosk).
 mono = None
 for e in (osm if IS_WEST else []):
@@ -332,7 +333,7 @@ for e in (osm if IS_WEST else []):
         mono = local(e)
         break
 if mono is None and IS_WEST:
-    mono = local({'lat': 59.92700, 'lon': 10.70030})
+    mono = local({'lat': 59.92767, 'lon': 10.69890})
 if IS_WEST:
     landmarks.append({'kind': 'monolith', 'name': 'Monolitten', 'c': [round(mono[0], 1), round(mono[1], 1)], 'top': 17.3})
     print('landmark Monolitten', round(mono[0]), round(mono[1]))

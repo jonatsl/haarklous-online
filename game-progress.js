@@ -40,13 +40,15 @@
   // haarklous-lobbygames-v1 (issue #257): tag, capture the flag, scavenger hunt and heist records (best times alone, best heist stars).
   // haarklous-fitness-v1, haarklous-pets-v1 (issue #260): your strength and stamina from the gyms (fitness.js); your dog (pets.js).
   // haarklous-winter-v1 (issue #251): winter sports in the north (best times for Korketrekkeren, the ski rounds, the biathlon; runs; day cards).
+  // haarklous-furnish-v1, haarklous-garage-v1 (issue #259): your furniture (placed and in boxes) and your garage boxes with the vehicles in them.
   // haarklous-busking-v1, haarklous-party-v1 (issue #258): busking on Karl Johan (best case, kr in all, songs); house parties thrown, dances.
+  // haarklous-museums-v1 (issue #255): the Bygdøy museums' tickets (the day) and stamp cards, the Vigeland statue hunt, the Ekeberg trail, dinners.
   // haarklous-caches-v1, haarklous-glide-v1, haarklous-story-v1 (issue #263): geocaches found (day, prizes); paraglider flights and
   // the best landing; the story chain "A day in Oslo" (where you are, the chapters done, whether it was offered).
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
     'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-busking-v1', 'haarklous-party-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1',
-    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-cityplaces-v1', 'haarklous-caches-v1', 'haarklous-glide-v1', 'haarklous-story-v1', ...SETTINGS];
+    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-cityplaces-v1', 'haarklous-museums-v1', 'haarklous-furnish-v1', 'haarklous-garage-v1', 'haarklous-caches-v1', 'haarklous-glide-v1', 'haarklous-story-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -77,6 +79,7 @@
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
       if (k === 'haarklous-winter-v1') {if (Object.values(plain(obj(t).n)).some(n => num(n) > 0)) return true;continue;}// issue #251
       if (k === 'haarklous-ice-v1') {const o = obj(t);if (num(o.rounds) > 0 || num(o.km) > 0) return true;continue;}// skating and hockey (issue #227)
+      if (k === 'haarklous-museums-v1') {const m = obj(t), n = v => Array.isArray(v) ? v.filter(Boolean).length : 0;if (n(m.vig) + n(m.eke) + num(m.meals) + Object.values(plain(m.st)).reduce((a, v) => a + n(v), 0) > 0) return true;continue;}// the museums, the statue hunt, the trail (issue #255)
       if (k === 'haarklous-water-v1') {const w = obj(t);if (num(plain(w.lap).n) + num(plain(w.dive).n) + num(w.slides) + num(plain(w.fish).n) + num(plain(w.grill).n) + num(plain(w.swim).m) > 0) return true;continue;}// by and in the water (issue #253)
       if (k === 'haarklous-badminton-v1') {if (num(obj(t).games) > 0) return true;continue;}
       if (k === 'haarklous-courts-v1') {const c = obj(t);if (num(plain(c.f).games) + num(plain(c.b).games) + num(plain(c.f).wins) + num(plain(c.b).wins) > 0) return true;continue;}// issue #256
@@ -86,6 +89,8 @@
       if (k === 'haarklous-races-v1') {if (Object.keys(plain(obj(t).best)).length) return true;continue;}// street races (issue #249)
       if (k === 'haarklous-skate-v1') {if (Object.keys(plain(obj(t).best)).length || num(obj(t).combos) > 0) return true;continue;}
       if (k === 'haarklous-tuning-v1') {if (num(obj(t).car) >= 0 && Array.isArray(obj(t).tune) && obj(t).tune.some(n => num(n) > 0)) return true;continue;}
+      if (k === 'haarklous-furnish-v1') {const f = obj(t);if (num(f.spent) > 0 || (f.boxes || []).length || String(f.items || '').length) return true;continue;}// furniture (issue #259)
+      if (k === 'haarklous-garage-v1') {if ((obj(t).own || []).length) return true;continue;}// the garage (issue #259)
       if (k === 'haarklous-oddjobs-v1') {if (Object.keys(plain(obj(t).done)).length) return true;continue;}
       if (k === 'haarklous-look-v1') {const l = obj(t);if ((l.own || []).length || l.start) return true;continue;}
       if (k === 'haarklous-fitness-v1') {if (num(obj(t).sessions) > 0) return true;continue;}// issue #260
@@ -163,6 +168,8 @@
     // Ice skating and hockey, badminton (issue #227): their own merges (ice-rules.js, badminton.js): the better of each number.
     // By and in the water (issue #253): water-fun.js merges (the best lap times, the best dives, the fish log).
     'haarklous-water-v1': (a, b) => {const WF = (typeof window === 'undefined' ? globalThis : window).WaterFun;return JSON.stringify(WF ? WF.merge(obj(a), obj(b)) : num(plain(obj(b).fish).n) > num(plain(obj(a).fish).n) ? obj(b) : obj(a));},
+    // The Bygdøy museums, the statue hunt, the trail (issue #255): museums.js merges (every stamp either side has, the later ticket).
+    'haarklous-museums-v1': (a, b) => {const MU = (typeof window === 'undefined' ? globalThis : window).Museums;return JSON.stringify(MU ? MU.merge(obj(a), obj(b)) : obj(b));},
     'haarklous-ice-v1': (a, b) => {const IR = (typeof window === 'undefined' ? globalThis : window).IceRules;return JSON.stringify(IR ? IR.merge(obj(a), obj(b)) : num(obj(b).rounds) > num(obj(a).rounds) ? obj(b) : obj(a));},
     'haarklous-badminton-v1': (a, b) => {const BD = (typeof window === 'undefined' ? globalThis : window).Badminton;return JSON.stringify(BD ? BD.merge(obj(a), obj(b)) : num(obj(b).games) > num(obj(a).games) ? obj(b) : obj(a));},
     // Ball courts and pub games (issue #256): ball-games.js and pub-games.js merge them (the better of each record).
@@ -178,6 +185,9 @@
     'haarklous-races-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).StreetRaces;return M ? M.merge(a, b) : b || a;},
     'haarklous-skate-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).SkateTricks;return M ? M.merge(a, b) : b || a;},
     'haarklous-tuning-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).CarTuning;return M ? M.merge(a, b) : b || a;},
+    // Furniture and the garage (issue #259): furnish.js and garage.js join their own two copies.
+    'haarklous-furnish-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Furnish;return M ? M.merge(a, b) : b || a;},
+    'haarklous-garage-v1': (a, b) => {const M = (typeof window === 'undefined' ? globalThis : window).Garage;return M ? M.merge(a, b) : b || a;},
     // Odd jobs (oddjobs.js merge): the better best of each job, the larger counts.
     'haarklous-oddjobs-v1': (a, b) => {
       const OJ = (typeof window === 'undefined' ? globalThis : window).OddJobs, x = obj(a), y = obj(b);
@@ -206,14 +216,6 @@
     for (const [k, v] of Object.entries(data)) if (synced[k] !== hash(v)) set[k] = v;
     for (const k of Object.keys(synced)) if (!(k in data) && KEYS.includes(k)) del.push(k);
     return {set, del};
-  }
-  // At most `max` keys in one save (the server takes 40, cloud/src/progress-check.js): the rest go in the next save, which
-  // follows straight after (the keys are more than 40 since issue #263; a first save into an account can have them all).
-  const SAVE_KEYS = 40;
-  function batch({set, del}, max = SAVE_KEYS) {
-    const ks = Object.keys(set);if (ks.length + del.length <= max) return {set, del, more: false};
-    const s = {};for (const k of ks.slice(0, max)) s[k] = set[k];
-    return {set: s, del: del.slice(0, Math.max(0, max - Math.min(max, ks.length))), more: true};
   }
 
   // ---------- The account's album: photos on the server ----------
@@ -248,7 +250,7 @@
     async function save({keepalive = false} = {}) {
       if (!user || !meta || meta.user !== user.id || stopped) return;
       if (saving) return saving;
-      const data = collect(store), {set, del, more} = batch(diff(data, meta.h));
+      const data = collect(store), {set, del} = diff(data, meta.h);
       if (!Object.keys(set).length && !del.length) return;
       const body = {set, del};keepalive = keepalive && JSON.stringify(body).length < KEEPALIVE_MAX;
       saving = (async () => {
@@ -256,7 +258,6 @@
           const r = await call('PUT', '/api/progress', body, {keepalive});
           for (const [k, v] of Object.entries(set)) meta.h[k] = hash(v);for (const k of del) delete meta.h[k];
           meta.at = r.at;write(META, meta);setStatus(`Progress saved to your account at ${clock()}.`);
-          if (more) setTimeout(() => {save();}, 300);// the rest of the keys
         } catch (e) {
           if (e.status === 401) {stopped = true;setStatus('Your login ran out – log in again to keep saving to your account.');}
           else setStatus(`Could not save to your account (${e.message}) – trying again soon.`);
@@ -339,5 +340,5 @@
     }
     return sync;
   }
-  return {KEYS, SETTINGS, START_MONEY, collect, apply, hasProgress, describe, merge, hashes, diff, batch, hash, create, RULES};
+  return {KEYS, SETTINGS, START_MONEY, collect, apply, hasProgress, describe, merge, hashes, diff, hash, create, RULES};
 });

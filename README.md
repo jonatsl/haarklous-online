@@ -27,6 +27,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Play tag, capture the flag or a scavenger hunt with everyone in your lobby (the purple LOBBY GAMES signs), or do the Golden Cat heist together: one cracks the safe, one keeps a lookout, one drives.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
 - Walk into Oslo S and take a train or Flytoget round the city, take a penalty shoot-out at Ullevaal, paint your own picture at MUNCH, and walk Akershus festning with a lantern at night.
+- Walk round the museums on Bygdøy (the polar ship Fram, the Kon-Tiki raft, the old houses of Norsk Folkemuseum), copy the statues' poses in Vigelandsparken, and have dinner with a view at Ekebergrestauranten.
 - Race on real streets against your own best run (a see-through ghost), do pennyboard tricks in real skate parks, and tune your car at the car meet on Grefsenkollen.
 - Work as a tram or bus driver on a real line, drive a taxi from the rank at Oslo S, or deliver food on a bike or a moped.
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.
@@ -35,7 +36,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Get a dog at a pet shop and walk it in the parks, get a tattoo or your nails done, and train in a gym to get stronger and fitter.
 - With an account you can put a picture of your own face on your player (My look → Face picture).
 - Visit the police station and the prison on Grønland, and drive a police car with blue lights and siren (L3 or H).
-- With the money you earn you can buy a flat: in the stairwells round Haarklous plass or in one of 55 real buildings round the city and in the west (the map shows which are for sale). It is yours alone: nobody else can own it or unlock its door.
+- With the money you earn you can buy a flat: in the stairwells round Haarklous plass or in one of 55 real buildings round the city and in the west (the map shows which are for sale). It is yours alone: nobody else can own it or unlock its door. Furnish it with pieces from a second-hand shop or IKEA, and keep your cars in a garage box off Trondheimsveien.
 - Choose Real conditions (in the start screen or the pause menu) and the game follows Oslo now: the real time, weather and season, with dark nights, lit windows and street lamps. Or choose the season, weather and time of day yourself. At Christmas there are lights in the streets and a Christmas market, and on rare clear nights you can see the northern lights.
 - In the flat in Rathkes gate 1C you can play records, watch TV from the sofa, move the chairs and turn on the lava lamp.
 - Job boards round the city (posters and screens) offer fifteen odd jobs, from hunting rats by Akerselva with an air rifle or a shovel to selling hot dogs at Majorstuen.

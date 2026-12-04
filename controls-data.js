@@ -27,12 +27,14 @@
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', street: 'Graffiti wall, busking, 17 May, house parties', cityplaces: 'Oslo S trains, Ullevaal penalties, MUNCH painting, the Akershus walk', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', home: 'Furniture in your flat, the garage', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines', museum: 'Museums, statues, the window table',
     glide: 'Paragliding (Grefsenkollen to Storo)', caches: 'Geocaching',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['home', 'Placing furniture: put it down (green: it fits; red: it says why not)'],
+      ['museum', 'At the window table in Ekebergrestauranten: order dinner'],
       ['caches', 'In the log: sign it (some boxes hold a small prize) · Geocaching app: make a cache your target (the waypoint)'],
       ['glide', 'Ready: run down the slope (the wing comes up) · in the air: hold just before the ground to flare (a soft landing)'],
       ['street', 'Busking: play the ✕ note · dancing: the next dance'],
@@ -65,6 +67,8 @@
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['home', 'Placing furniture: cancel'],
+      ['museum', 'Let go of the statue pose · stand up from the window table'],
       ['glide', 'Ready or running: stop and pack up the wing'],
       ['street', 'Graffiti: stop painting · busking: play the ○ note (hold it 1 s to stop) · dancing: stop'],
       ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
@@ -86,6 +90,8 @@
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['home', 'In your flat: the boxes by the door (take out a piece to place) · a placed piece: move it, sit on it, put it in the boxes · at the garage doors: take out your car, buy a box'],
+      ['museum', 'Holding a statue pose: let go · at the window table: order dinner'],
       ['caches', 'At a geocache: open the box and read the log'],
       ['glide', 'At the windsock by the Grefsenkollen viewpoint: lay out the wing'],
       ['street', 'Brenneriveien: paint the legal wall · Egertorget: busk · 17 May: buy at a stand · your living room: throw a house party (again: its menu) · the dance floor: dance'],
@@ -122,6 +128,7 @@
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
+      ['home', 'Placing furniture: back into the boxes · in a vehicle at the garage row: keep it in your box, paint and tune it'],
       ['street', 'Graffiti: the nozzle (thin, medium, fat, a roller in the grey of the wall to paint over a piece) · busking: play the △ note'],
       ['cityplaces', 'At the easel: undo'],
       ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
@@ -143,6 +150,7 @@
       ['phone', 'Camera: selfie on / off · on-screen keyboard: done'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
+      ['home', 'Placing furniture: turn it left'],
       ['street', 'Graffiti: the colour before'],
       ['winter', 'Cross-country: a left stride (as L2)'],
       ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
@@ -157,6 +165,7 @@
       ['look', 'The section before'],
       ['menu', 'Pause menu: friends']]},
     {id: 'r1', glyph: 'R1', name: 'R1', uses: [
+      ['home', 'Placing furniture: turn it right'],
       ['glide', 'Hold: the speed bar (faster, sinks more)'],
       ['street', 'Graffiti: the next colour'],
       ['winter', 'Cross-country: a right stride (as R2)'],
@@ -300,6 +309,7 @@
       ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['museum', 'Statue pose: turn the camera round you · at the window table: look round'],
       ['glide', 'Look round'],
       ['street', 'Graffiti: move the can (the mouse too)'],
       ['water', 'Look round (it swings back)'],
@@ -319,7 +329,7 @@
     Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly'], ['pubgames', 'Quiz: the fourth answer']]},
     Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)'], ['look', 'Face frame: zoom out']]},
     Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)'], ['look', 'Face frame: zoom in']]},
-    KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand'], ['pets', 'Tap: your dog sits / comes · hold and let go: throw']]},
+    KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand'], ['home', 'Placing furniture: turn it left'], ['pets', 'Tap: your dog sits / comes · hold and let go: throw']]},
     KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive'], ['skijump', 'In the air: lean forward']]},
     KeyE: {label: 'E', pad: 'square'},
     KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['oddjobs', 'Air rifle: reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
@@ -335,7 +345,7 @@
     KeyH: {label: 'H', uses: [['vehicle', 'Police car: blue lights → siren → off (as L3)']]},
     ShiftLeft: {label: 'Shift', pad: 'l3', uses: [['foot', 'Hold to run, tap to keep running'], ['ski', 'Hold: tuck'], ['winter', 'Hold: tuck · toboggan: lie back'], ['skate', 'Hold: sprint'], ['water', 'Swimming: hold to crawl'], ['air', 'Hold: look around'], ['drone', 'Hold: look around']]},
     KeyZ: {label: 'Z', uses: [['foot', 'Lie prone / stand up (as holding ○)']]},
-    KeyX: {label: 'X', uses: [['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)'], ['winter', 'Cross-country: a right stride (as R1)'], ['board', 'In the air: hold to spin right (as R1)']]},
+    KeyX: {label: 'X', uses: [['home', 'Placing furniture: turn it right (as R1)'], ['look', 'The next section (as R1)'], ['magic', 'Cast the chosen power (as R1)'], ['prophunt', 'Hider: lock or free the turning (as R1)'], ['site', 'Excavator: right track forward (as R1)'], ['skijump', 'On the bar: a higher gate (as R1)'], ['winter', 'Cross-country: a right stride (as R1)'], ['board', 'In the air: hold to spin right (as R1)']]},
     KeyC: {label: 'C', pad: 'circle'},
     KeyV: {label: 'V', pad: 'r3'},
     KeyB: {label: 'B', uses: [['foot', 'Badges and best scores (opens the pause menu)'], ['menu', 'Pause menu: badges']]},
@@ -387,7 +397,8 @@
       ['Passenger', 'Online: □ next to a vehicle someone is driving rides along (motorcycle, cars, helicopter, plane) · look around with the right stick · R3 first / third person · □ get out when stopped'],
       ['Taxi', 'On the phone (D-pad → / P) in a car as the driver: turn on taxi – see Jobs'],
       ['Street races', 'Three courses on real streets (🏁 on the map): Torshov-runden, Løkka-runden and the Grefsenkollen hill climb · drive any car, motorcycle or bicycle to the start arch, stop, △ starts a 3-2-1 · drive through every gate in order (the bright one, also your waypoint; any streets between) · hold △ to give up · medals and kroner by time · your best run drives beside you as a see-through ghost · the start arch shows the best time in your lobby'],
-      ['Car meet and tuning', 'Grefsenkollen car park (🔧 on the map): drive a car, van or motorcycle into the tuning tent, stop, △ · choose paint, rims, underglow, a spoiler and lowering – you see each one on the car before you pay · it becomes your car: everybody in your lobby sees it as it is · park it in a free bay by the cones for a score (and a few kroner once a day)']]},
+      ['Car meet and tuning', 'Grefsenkollen car park (🔧 on the map): drive a car, van or motorcycle into the tuning tent, stop, △ · choose paint, rims, underglow, a spoiler and lowering – you see each one on the car before you pay · it becomes your car: everybody in your lobby sees it as it is · park it in a free bay by the cones for a score (and a few kroner once a day)'],
+      ['Garage', 'The row of garages off Trondheimsveien, 300 m east of Haarklous plass (🚘 on the map): drive a car, van, motorcycle or bicycle up to it and △ · buy a box (1 200 kr, once; up to four) · keep the vehicle in your box (it drives in by itself) · paint and tune it there (the tuning menu) · on foot, □ at your door takes it out again: you sit in it, nose to the lane · your doors roll up when you come near']]},
     {id: 'bikes', title: 'Bicycles, mopeds, city bikes, e-scooters and the pennyboard', items: [
       ['Bicycles and mopeds', 'Every bicycle and moped parked in the streets can be ridden: □ get on · bicycle: R2 / W pedal (about 25 km/h on the flat, faster downhill), no licence · moped: R2 / W throttle (45 km/h at most), needs class B · L2 / S brake · left stick ←→ steer · R3 first / third person · □ get off: it stays where you leave it (online too)'],
       ['Pink pennyboard', 'One lies by the street door of 17A and one at Schous plass: □ picks it up – it is yours and goes in your bag · bag (D-pad ↓) → use it: put it down and step on · R2 / W push (hold for a steady rhythm, about 18 km/h on the flat, faster downhill) · left stick ←→ lean to carve · L2 / S foot brake · ✕ ollie (over a kerb) · R3 first / third person · □ step off (it stays there; □ beside it steps on again) · hold □ step off and pick it up · a kerb or wall hit fast, or stairs, and you fall off · smooth on asphalt, slow on gravel and grass'],
@@ -515,10 +526,15 @@
       ['Driver jobs', 'From the job boards or the phone (D-pad → / P) · Bike courier: ride a bicycle or a moped (the parked ones are free), stop at the café and at the street door – no need to get off; fast = a tip · Taxi: sit in a taxi at the rank by Oslo S (Jernbanetorget), or turn on taxi in any car · Bus and tram: □ at the blue ring at a terminus (🚌 🚋 on the map) · R2 drive, L2 brake, stop at the stop, ✕ doors open (people get on and off), ✕ doors closed, go · △ the tram\'s bell or the bus\'s horn · keep the timetable: too early costs as much as too late · □ when stopped gets you out and ends the job'],
       ['Shops', 'Joker and Kiwi at their real places: □ takes an item, pay at the till, □ at the machine returns empty bottles (2 kr each) · D-pad ↓ opens your bag · money: missions, jobs, disc golf, petanque, bottle deposit, new badges'],
       ['Flats', 'Flats are for sale in the eight stairwells round Haarklous plass and in 50 real buildings round the city, most of them in central Oslo (the green TIL SALGS signs beside the doors; the green ⌂ on the map – point at it or put the cross on it for the price) · □ on a stairwell flat’s door opens it for a look · a city flat: go in at its street door, then □ on the lift or the stair door takes you up (and back down) · □ on the sign: buy it with the money you have earned (you need an account, pause menu → Account) · a bought flat is yours alone: your name is on the door, only you unlock it, and it is on your map · one flat each; □ on your sign sells it again for 80 % · □ on a sign → All flats for sale: pick one for a waypoint'],
+      ['Furniture', 'For the flat you bought: the second-hand shop Bærekraftig Gjenbruk Ulven (🛋 on the map; □ at the counter: 8 pieces a day, it buys pieces back) or the My flat app on the phone (new from IKEA, delivered to your door in about a minute) · what you buy waits in boxes by your door: □ there, choose a piece · it stands in front of you: walk, R1 / L1 turn it, ✕ put it down (green: it fits, red: it says why not), △ back into the boxes, ○ cancel · □ on a placed piece: move it, sit on it, put it away · friends who visit see your furniture while you are at home'],
       ['Firepit', 'In the park in front of the building: □ sit on a bench, R2 have a beer, □ at the woodpile throws a log on the fire'],
       ['Drinks', 'Beer and aquavit in the apartment: each beer or sip = 30 s drunk'],
       ['Stashes', 'Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time']]},
     {id: 'places', title: 'Places to visit', items: [
+      // (issue #255) the Bygdøy museums, Vigelandsparken, Ekebergparken
+      ['Museums on Bygdøy', 'Frammuseet, Kon-Tiki Museet and Norsk Folkemuseum (🏛 on the map): walk in · □ at the desk or the ticket booth buys a ticket (good all day) · find the five brass plates (□ at each) to fill the stamp card · walk the deck of Fram, step onto the raft'],
+      ['Vigelandsparken statue hunt', '20 statues on the bridge, round the Monolith and the Wheel of Life (🗿, a number plate on each, Sinnataggen is one) · □ next to one: copy its pose (others in the lobby see it) · right stick turns the camera · ○ or □ lets go · 0/20 on the map'],
+      ['Ekebergparken', 'Ten sculptures along the paths (◆): □ at each for the trail card · Ekebergrestauranten (🍽): □ at the window table to sit, ✕ or □ orders dinner, the right stick looks over the city, ○ stands up'],
       ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
       // (issue #262) the Christmas market
       ['Christmas', 'From 20 November (or My choice: Christmas): lights across Karl Johans gate, Bogstadveien, Hegdehaugsveien, Torggata, Thorvald Meyers gate and Markveien, lit Christmas trees on Universitetsplassen, Stortorvet, Youngstorget, Olaf Ryes plass and Birkelunden, and the Christmas market Jul i Vinterland at Spikersuppa (🎄 on the map, to 30 December): □ at the counter of a stall buys gløgg, a waffle, burnt almonds or gingerbread · the Ferris wheel · skate on the rink when there is ice'],

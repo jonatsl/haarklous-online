@@ -223,7 +223,8 @@
         for (const sg of [-1, 1]) {
           const px = mx + v[0] * sg * (w / 2 - .35), ps = ms + v[1] * sg * (w / 2 - .35);box(px, ps, u, L, .7, top - .01, top + 1, M.granite);
           solid(rect(px, ps, u, L, .7), ground + lo - 1, top + 1);
-          const n = 14;for (let k = 0; k < n; k++) {const t = ((k + .5) / n - .5) * (L - 4), x = px + u[0] * t, s = ps + u[1] * t;box(x, s, u, .9, .9, top + 1, top + 1.3, M.granite);cyl(x, s, .28, .22, top + 1.3, top + 2.8, M.bronze, 7);ball(x, top + 3.05, s, .21, M.bronze, 6);}
+          // simple figures on the parapets, unless game-museums.js puts its statues there (l.figures === false, issue #255)
+          const n = l.figures === false ? 0 : 14;for (let k = 0; k < n; k++) {const t = ((k + .5) / n - .5) * (L - 4), x = px + u[0] * t, s = ps + u[1] * t;box(x, s, u, .9, .9, top + 1, top + 1.3, M.granite);cyl(x, s, .28, .22, top + 1.3, top + 2.8, M.bronze, 7);ball(x, top + 3.05, s, .21, M.bronze, 6);}
           for (const e of [-1, 1]) {const x = px + u[0] * e * (L / 2 - .5), s = ps + u[1] * e * (L / 2 - .5);cyl(x, s, .35, .3, top + 1, top + 5.5, M.granite, 8);ball(x, top + 5.9, s, .45, M.flagWhite, 8);}
         }
         bumps.push((x, s) => {const a = (x - mx) * u[0] + (s - ms) * u[1], c = (x - mx) * v[0] + (s - ms) * v[1];return Math.abs(a) <= L / 2 && Math.abs(c) <= w / 2 ? topRel : null;});
