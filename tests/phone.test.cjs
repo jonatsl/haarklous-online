@@ -141,3 +141,51 @@ test('messages: friends only, unread counts, the thread marks them read, kept sh
   // No longer friends: nothing is read or sent.
   assert.ok(w.friends.remove('k', 'o').answer.ok);assert.equal(ph.dmSend('k', 'o', 'hei').ok, false);assert.deepEqual(ph.dmUnread('o'), {});
 });
+
+test('the phone: apps, moving on the home screen, pictures made small, who may share where', () => {
+  const G = require('../game-phone.js');
+  const ids = G.APPS.map(a => a.id);
+  for (const id of ['map', 'messages', 'camera', 'roll', 'photos', 'album', 'week', 'jobs', 'taxi', 'rides', 'licences']) assert.ok(ids.includes(id), id);
+  assert.equal(new Set(ids).size, ids.length);
+  // A 3-column grid of 11: no wrap at the edges; down from the second-last row goes to the last icon.
+  assert.equal(G.gridMove(0, 'left', 11), 0);assert.equal(G.gridMove(0, 'right', 11), 1);assert.equal(G.gridMove(2, 'right', 11), 2);
+  assert.equal(G.gridMove(1, 'down', 11), 4);assert.equal(G.gridMove(8, 'down', 11), 10);assert.equal(G.gridMove(10, 'down', 11), 10);assert.equal(G.gridMove(10, 'up', 11), 7);
+  assert.equal(G.gridMove(9, 'right', 11), 10);assert.equal(G.gridMove(10, 'right', 11), 10);
+  // Pictures: at most 960 px on the long side (the Feed's rule), smaller and lower quality on each try.
+  const t = G.tries(1920, 1080);assert.deepEqual(t[0], {w: 960, h: 540, q: .82});assert.ok(t.every((x, i) => !i || (x.w < t[i - 1].w && x.q < t[i - 1].q)));
+  assert.deepEqual(G.tries(400, 300)[0], {w: 400, h: 300, q: .82});
+  assert.deepEqual(G.keepNewest([{id: 1}, {id: 5}, {id: 3}], 2), [1]);assert.deepEqual(G.keepNewest([{id: 1}], 12), []);
+  // Sharing: offline, guest, logged in; the album needs a lobby, the vote and the album a picture.
+  let r = G.shareRules({user: false, online: false, lobby: null, picture: true});assert.ok(!r.feed.ok && /online game/.test(r.feed.why));
+  r = G.shareRules({user: false, online: true, lobby: 'ABCD', picture: true});assert.ok(!r.feed.ok && !r.week.ok && !r.album.ok && /Log in/.test(r.album.why));
+  r = G.shareRules({user: true, online: true, lobby: null, picture: true});assert.ok(r.feed.ok && r.week.ok && !r.album.ok && /lobby/.test(r.album.why));
+  r = G.shareRules({user: true, online: true, lobby: 'ABCD', picture: false});assert.ok(r.feed.ok && !r.week.ok && !r.album.ok);
+  r = G.shareRules({user: true, online: true, lobby: 'ABCD', picture: true});assert.ok(r.feed.ok && r.week.ok && r.album.ok);
+  assert.equal(G.timeLeft(2 * 864e5 + 4 * 3600e3 + 5), '2 d 4 h');assert.equal(G.timeLeft(90 * 60e3), '1 h 30 min');assert.equal(G.timeLeft(20e3), '1 min');
+  assert.equal(G.FILTERS[0].css, '');assert.ok(G.FILTERS.length >= 5);
+});
+
+test('Messages: the lobby chat first, then friends with new messages, online, by name', () => {
+  const G = require('../game-phone.js');
+  const st = {friends: [{id: 'a', name: 'Åse', tag: '1000', online: false}, {id: 'b', name: 'Bjørn', tag: '2000', online: true}, {id: 'c', name: 'Cato', tag: '3000', online: false}]};
+  assert.deepEqual(G.threads(st, {c: 2}, 'ABCD').map(t => [t.id, t.unread]), [['lobby', 0], ['c', 2], ['b', 0], ['a', 0]]);
+  assert.equal(G.threads(null, {}, null)[0].name, 'Lobby chat');assert.equal(G.threads(st, {}, 'ABCD')[0].name, 'Lobby chat · ABCD');
+});
+
+test('the selfie camera: in front of the face, about an arm away, looking back', () => {
+  const G = require('../game-phone.js'), head = {x: 10, y: 1.6, z: 5};
+  // yaw 0 looks along -z: the camera is in front, at -z.
+  const c = G.selfieCam(head, 0, 0);assert.ok(c.z < head.z - .6 && Math.abs(c.x - head.x) < .2 && c.y > head.y);
+  const d = Math.hypot(c.x - head.x, c.y - head.y, c.z - head.z);assert.ok(d > .7 && d < .9, d);
+  const turned = G.selfieCam(head, Math.PI / 2, 0);assert.ok(turned.x < head.x - .6);
+  assert.ok(G.selfieCam(head, 0, -.6).y > G.selfieCam(head, 0, .6).y, 'look down: the phone goes up');
+});
+
+test('the wiring: Worker routes, the Friends object, the script tag, the controls, no feed panel any more', () => {
+  assert.match(src('cloud/src/index.js'), /handlePhone\(request, env, ctx\)/);
+  const fr = src('cloud/src/friends.js');assert.match(fr, /PHONE_SCHEMA/);assert.match(fr, /phoneFetch/);assert.match(fr, /'dm', 'dms'/);assert.match(fr, /publicImage/);
+  const html = src('index.html');assert.match(html, /<script src="game-phone.js"><\/script>/);assert.doesNotMatch(html, /game-feed\.js/);
+  const C = require('../controls-data.js');assert.ok(C.SITUATIONS.phone);assert.ok(C.GUIDE.some(g => g.id === 'phone'));
+  for (const b of ['cross', 'circle', 'square', 'triangle', 'r2', 'up', 'down', 'left', 'right', 'leftStick', 'rightStick']) assert.ok(C.BUTTONS.find(x => x.id === b).uses.some(u => u[0] === 'phone'), b);
+  const main = src('game-main.js');assert.doesNotMatch(main, /GameFeed|feed\.open/);assert.match(main, /GamePhone\.create/);assert.match(main, /phone\.shoot\(canvas/);
+});

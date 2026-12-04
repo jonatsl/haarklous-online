@@ -998,8 +998,15 @@
       ownDrone.position.copy(drone.pos);ownDrone.quaternion.copy(drone.q);
     }
     if (ownDrone) ownDrone.visible = third && m === 'drone';
+    const selfie = m === 'foot' && phone && phone.selfie;// the phone's selfie (issue #247): your figure, the phone held up in front
+    if (selfie) {
+      g = ownAvatar().group;const was = g.userData.selfieAt;g.position.set(player.x, player.feet + (player.jumpY || 0), player.z);g.rotation.set(0, player.yaw, 0);
+      speed = was && dt > 0 ? Math.min(8, Math.hypot(player.x - was.x, player.z - was.z) / dt) : 0;g.userData.selfieAt = {x: player.x, z: player.z};stance = player.stance === 'crouch' ? 'crouch' : 'stand';
+    }
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
-    g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});ownAv.update(dt, camera, false);
+    g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});
+    if (selfie && ownAv.joints) {const R = ownAv.joints.R;R.sh.rotation.set(1.85, 0, -.25);R.el.rotation.set(.15, 0, 0);}
+    ownAv.update(dt, camera, false);
   }
   function enterVehicle(v) {{const need = licAllowed(v);if (need) {notice(licNeedText(need, v.name), 5);mp.release(vehicles.indexOf(v), 'd');return false;}}if (v === caravan) gp = null;watch.hide();player.mode = 'vehicle';player.vehicle = v;player.siteView = player.third ? 1 : 0;player.lookYaw = 0;player.lookPitch = 0;player.chaseCam = null;orbit.yaw = orbit.pitch = 0;chase.reset();v.enter();fpHands(v, !player.third);updateDynamic();if (v.aircraft) setClip(.12, 1600);notice(v.help ? v.help : v.aircraft ? AIR_HELP[v.kind] : v.kind === 'excavator' ? 'Tracks: L1/L2 left, R1/R2 right · Left stick: swing / stick · Right stick: boom / bucket · R3 / V first / third person (the mouse turns the camera) · □ get out' : `R2 throttle · L2 brake / reverse · Left stick steer${v instanceof VH.Car ? ' · ✕ / Space handbrake: drift (throttle + steering hold the slide)' : ''} · Right stick look · R3 / V first / third person · □ get off`, v.aircraft || v.help ? 9 : 6);}
   function tryDrive(v) {
@@ -1087,7 +1094,7 @@
   if (window.GameOddJobs && window.OddJobs && window.GameWeapons) {
     oddJobs = window.GameOddJobs.create({T, lib, scene, overlay: overlayScene, view, data: window.ODDJOBS, audio, W: window.GameWeapons, store: window.localStorage});
     Object.assign(oddJobs.ctx, {get player() {return player;}, camera, groundAt, toWorld, toLocal: world.toLocal, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why), map, mark: id => markBadge(id),
-      cars: () => vehicles, avatars: window.GameAvatars.create({T, lib}), kayak, jobs, openPhone: () => openPhone(), startDrive: id => drive && drive.startFromBoard(id), addPant: n => wallet.addPant(n), snowy: () => (light ? light.snow : 0) > .2,
+      cars: () => vehicles, avatars: window.GameAvatars.create({T, lib}), kayak, jobs, openPhone: () => openPhone('taxi'), startDrive: id => drive && drive.startFromBoard(id), addPant: n => wallet.addPant(n), snowy: () => (light ? light.snow : 0) > .2,
       stopOld: () => {if (jobs.shift) jobs.stop('quit');}, kick: (pitch, yaw) => {player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch + pitch));player.yaw += yaw;},
       solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)},
       clear: (x, z) => collision.canStand(walkWorld, {x, z}, 1.6, groundAt(x, z)),
@@ -1231,12 +1238,12 @@
     input.r2 = v.speed < -.4 ? 1 : 0;input.l2 = v.speed > .4 ? 1 : 0;
     if (Math.abs(v.speed) < .5) exitVehicle();
   }
-  function phoneItems() {
-    const s = jobs.shift, dist = window.GameMap.distanceText, items = [], car = player.mode === 'vehicle' && player.vehicle && player.vehicle.kind === 'car' ? player.vehicle : null;
+  // The phone's job apps (issues #56, #247): Jobs, Taxi, Rides and Licences are lists in game-jobs.js's `phone`;
+  // the phone itself (home screen, Camera, Photos, Messages …) is game-phone.js.
+  function jobItems() {
+    const s = jobs.shift, items = [];
     if (s && s.kind === 'delivery') items.push({text: '🛵 Stop delivering', sub: `${s.n} delivered · ${Math.round(s.total)} kr this shift`, act: () => jobs.stop('phone')});
     else items.push({text: '🛵 Deliver food', sub: 'Pick up orders at cafés, restaurants, Joker and Kiwi and take them to street doors before the time runs out – walk, run, ride or drive', act: () => jobs.startDelivery(player)});
-    if (s && s.kind === 'taxi') items.push({text: '🚕 Turn the taxi off', sub: `${s.n} fare${s.n === 1 ? '' : 's'} · ${Math.round(s.total)} kr this shift`, act: () => jobs.stop('phone')});
-    else items.push({text: '🚕 Turn on taxi', sub: !lic.has('B') ? 'Taxi driving needs førerkort klasse B (Soria Moria Trafikkskole)' : car ? 'Pick up passengers and drive them where they want to go – smooth, fast driving earns tips' : 'Sit in a car as the driver first', off: !car || !lic.has('B'), act: () => jobs.startTaxi(car, vehicles.indexOf(car))});
     if (drive) {// the driver jobs (issue #248)
       const dj = drive.job;
       if (dj) items.push({text: `${dj.mode === 'tram' ? '🚋' : '🚌'} Stop the ${dj.mode} job`, sub: `${dj.n} stops · ${Math.round(dj.kr)} kr this shift`, act: () => drive.stop('phone')});
@@ -1246,17 +1253,44 @@
         items.push({text: '🚋 Tram driver', sub: 'The SL18 on its rails – keep the timetable', act: () => drive.startFromBoard('tram')});
       }
     }
+    items.push({text: '🚕 Taxi', sub: 'Turn on taxi in a car, or go to the taxi rank', keep: true, act: () => phoneApp('taxi', () => openPhone('jobs'))});
+    items.push({text: 'Close', act: () => {}});
+    return items;
+  }
+  function taxiItems() {
+    const s = jobs.shift, items = [], car = player.mode === 'vehicle' && player.vehicle && player.vehicle.kind === 'car' ? player.vehicle : null;
+    if (s && s.kind === 'taxi') items.push({text: '🚕 Turn the taxi off', sub: `${s.n} fare${s.n === 1 ? '' : 's'} · ${Math.round(s.total)} kr this shift`, act: () => jobs.stop('phone')});
+    else items.push({text: '🚕 Turn on taxi', sub: !lic.has('B') ? 'Taxi driving needs førerkort klasse B (Soria Moria Trafikkskole)' : car ? 'Pick up passengers and drive them where they want to go – smooth, fast driving earns tips' : 'Sit in a car as the driver first', off: !car || !lic.has('B'), act: () => jobs.startTaxi(car, vehicles.indexOf(car))});
+    if (drive && !(s && s.kind === 'taxi')) items.push({text: '🚖 The taxi rank at Oslo S', sub: 'Set the waypoint – sit in a taxi there and the shift starts', act: () => drive.startFromBoard('taxi')});
+    items.push({text: 'Close', act: () => {}});
+    return items;
+  }
+  function rideItems() {
+    const dist = window.GameMap.distanceText, items = [];
     if (rentals) {
       const t = rentals.trip;if (t && t.locked) items.push({text: `🔒 Your locked city bike · ${window.GameRentals.clock(t.t)}`, sub: `Set the waypoint to it – return it to a dock within ${window.GameRentals.NOT_RETURNED.afterS / 60} min of locking it`, act: () => wpTo(t.v)});
       const sc = rentals.nearestScooter(player);if (sc) items.push({text: `🛴 Nearest e-scooter · ${dist(sc.dist)}`, sub: `Set the waypoint · ${rentals.priceText('scooter')}`, act: () => wpTo(sc.v)});
       const dk = rentals.nearestDock(player);if (dk) items.push({text: `🚲 ${dk.dock.name} · ${dist(dk.dist)}`, sub: `${dk.dock.count.bike} bike${dk.dock.count.bike === 1 ? '' : 's'}, ${dk.dock.count.ebike} e-bike${dk.dock.count.ebike === 1 ? '' : 's'} free · set the waypoint · ${rentals.priceText('bike')} (e-bike ${window.GameRentals.PLANS.ebike.per_min_pricing[0].rate} kr/min)`, act: () => wpTo(dk.dock.centre)});
     }
-    items.push({text: `🪪 Licences · ${lic.count} of ${lic.total}`, sub: licTest ? `Your ${licTest.L.short} test is going on` : 'Your licences, and where to take the tests', keep: true, act: () => openLicPhone()});
+    if (!items.length) items.push({text: 'No e-scooter or city bike dock near', off: true, act: () => {}});
     items.push({text: 'Close', act: () => {}});
     return items;
   }
-  function openPhone() {watch.hide();jobs.phone.show(phoneItems, () => `📱 Jobs & rides · ${KR(wallet.money)}`);}
-  jobs.openPhone = openPhone;
+  function phoneApp(id, back) {
+    watch.hide();
+    if (id === 'licences') jobs.phone.show(licPhoneItems, () => `🪪 Licences · ${lic.count} of ${lic.total}`, back);
+    else if (id === 'taxi') jobs.phone.show(taxiItems, () => `🚕 Taxi · ${KR(wallet.money)}`, back);
+    else if (id === 'rides') jobs.phone.show(rideItems, () => '🛴 Rides', back);
+    else jobs.phone.show(jobItems, () => `🛵 Jobs · ${KR(wallet.money)}`, back);
+  }
+  // Takes out the phone on its home screen, or straight into an app ('jobs', 'taxi', 'photos', …).
+  function openPhone(app = 'home') {watch.hide();if (jobs.phone.open) jobs.phone.close();if (phone) phone.show(app);}
+  const phoneUp = () => jobs.phone.open || !!(phone && phone.isOpen);
+  const phoneAllowed = () => (player.mode === 'foot' || player.mode === 'vehicle') && !pbBusy() && !map.open && !caseGame?.active && !bag && !gymMenu && !lic.menu.open && !quick && !photo.active && !gear && !storgata?.talking;
+  jobs.openPhone = () => openPhone('jobs');
+  jobs.phone.onClose = () => setTimeout(() => {if (started && !paused && !(phone && phone.isOpen) && !jobs.phone.open && !map.open) lockPointer();}, 0);// (after a list: the mouse looks again)
+  // A picture with the phone (issue #247): one frame without the HUD, made small by the phone.
+  function phoneShot(t) {renderFrame(0, t, true);phone.shoot(canvas, placeName());if (!phone.selfie) huntPhoto();}
   // A friend's job (issue #56): riding along with a player who is delivering or driving a taxi, you see their job, follow
   // their waypoint and get half of each payment they get while you are aboard.
   let crew = null, jobHudKey = '';
@@ -1738,7 +1772,7 @@
   ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
   const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
   startNav.reset();
-  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && mp) renderMp();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
+  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && mp) renderMp();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) friends.close();if (p && phone && phone.isOpen) phone.close();}
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
@@ -1785,9 +1819,8 @@
     // Friends (issue #115): N opens the list from the game; Options / Esc closes it back to the pause menu.
     if (input.pressed.has('friends') && !paused && !caseGame?.active) {setPaused(true);friends.open();input.pressed.delete('friends');}
     if (input.pressed.has('options') && friends.isOpen) {friends.close();input.pressed.delete('options');}
-    // The feed (issue #184): O opens it from the game; Options / Esc closes it back to the pause menu.
-    if (input.pressed.has('feed') && !paused && !caseGame?.active) {setPaused(true);feed.open();input.pressed.delete('feed');}
-    if (input.pressed.has('options') && feed.isOpen) {feed.close();input.pressed.delete('options');}
+    // The feed (issue #184) is the phone's Photos app now (issue #247): O takes out the phone on it.
+    if (input.pressed.has('feed') && !paused && !phoneUp()) {if (phoneAllowed()) openPhone('photos');else notice('Take out the phone (D-pad → / P) on foot or in a vehicle: Photos is on it.', 3);input.pressed.delete('feed');}
     if (input.pressed.has('options') && !caseGame?.active) {if (map.open) map.toggle();else if (photo.gallery) photo.openGallery(false);else if (library && library.reading) {library.closeBook();input.pressed.delete('options');}else setPaused(!paused);}
     if (paused) {
       if (police) police.mute();// no siren in the pause menu (issue #140)
@@ -1796,11 +1829,10 @@
         if (input.pressed.has('circle') || input.pressed.has('r1') || input.pressed.has('badges')) badges.close();
         badges.scroll((input.pressed.has('down') ? 120 : 0) - (input.pressed.has('up') ? 120 : 0) + (input.move.y + input.look.y) * 900 * dt);
       } else if (friends.isOpen) friends.input(input);
-      else if (feed.isOpen) feed.input(input);
       else if (codePad) codePadInput(input);
       else if (input.pressed.has('r1') || input.pressed.has('badges')) badges.open();
       else if (input.pressed.has('l1') || input.pressed.has('friends')) friends.open();
-      else if (input.pressed.has('r3') || input.pressed.has('feed')) feed.open();
+      else if (input.pressed.has('r3') || input.pressed.has('feed')) {setPaused(false);if (phoneAllowed()) openPhone('photos');}
       else if (input.pressed.has('r2') || input.pressed.has('look')) openLook();// My look (issue #197)
       else {
         // The cursor (issue #198): ↑↓ / left stick move, ✕ presses, ←→ change a slider or a choice; the rest keeps its shortcuts.
@@ -1814,6 +1846,12 @@
       lightTick(dt, t);// the light and the snow change behind the pause menu too (its settings show at once)
       renderFrame(0, t);return;
     }
+    // The phone (issue #247) takes the buttons first while it is out (the Camera lets the sticks walk and look).
+    if (phone && phone.isOpen) {
+      if ((player.mode !== 'foot' && player.mode !== 'vehicle') || map.open) phone.close();
+      else if (phone.camOn && player.mode !== 'foot') phone.show('home');
+      else if (phone.input(input, dt) === 'shoot') phoneShot(t);
+    }
     // Chat: the controller's Share button opens quick chat; keyboard Enter / T opens the text box.
     if (input.pressed.has('share') && !map.open) {quick = quick ? null : {sel: 0, stick: false};renderQuick();}
     if (quick) quickInput(input);
@@ -1825,9 +1863,9 @@
     if (oddJobs && player.mode !== 'minigame') oddJobs.input(dt, input);
     if (transit && transit.panel.open) transit.panel.input(input);
     if (storgata && storgata.talking) storgata.input(input, storgataCtx(), storgataResult);
-    // The jobs phone (issue #56): D-pad → / P on foot or in a vehicle (not on the site machines, where → is the arm on a keyboard).
+    // The phone (issues #56, #247): D-pad → / P on foot or in a vehicle (not on the site machines, where → is the arm on a keyboard).
     if (jobs.phone.open) jobs.phone.input(input);
-    else if ((input.pressed.has('phone') || (input.pressed.has('right') && !player.vehicle?.site)) && (player.mode === 'foot' || player.mode === 'vehicle') && !pbBusy() && !map.open && !caseGame?.active && !bag && !gymMenu && !lic.menu.open && !quick && !photo.active && !gear && !storgata?.talking) {openPhone();input.pressed.delete('right');input.pressed.delete('phone');}
+    else if (!(phone && phone.isOpen) && (input.pressed.has('phone') || (input.pressed.has('right') && !player.vehicle?.site)) && phoneAllowed()) {openPhone();input.pressed.delete('right');input.pressed.delete('phone');}
     if (library && library.reading) library.readInput(input);
     if (caseGame?.active) {
       // The mission owns ✕ (begin), ○ (leave on panels), Options (pause), □ (door or reload), triggers.
@@ -1927,14 +1965,14 @@
       phEvents(prophunt.rules.events);
     }
     // Weapons, the arena and the missions (issue #179): R2 fires, L2 aims, □ reloads when there is nothing to use, △ changes weapon.
-    if (arsenal) arsenal.update(dt, input, {remotes: [...mp.remotes.values()], promptFree: !promptAction, blocked: !!(caseGame?.active || photo.active || gear?.open || bag || gymMenu || lic.menu.open || jobs.phone.open || quick || (paintball && paintball.busy) || (prophunt && prophunt.busy))});
+    if (arsenal) arsenal.update(dt, input, {remotes: [...mp.remotes.values()], promptFree: !promptAction, blocked: !!(caseGame?.active || photo.active || gear?.open || bag || gymMenu || lic.menu.open || phoneUp() || quick || (paintball && paintball.busy) || (prophunt && prophunt.busy))});
     {const fl = mp.fireLevel();fire.update(wdt, fl, camera);fireSoundT -= dt;if (fireSoundT <= 0) {fireSoundT = .25;const d = Math.hypot(player.x - FIRE_POS.x, player.z - FIRE_POS.z);audio.fire(fl, Math.max(0, 1 - d / 28));}}
     // Door animations.
     let doorsChanged = false;
     for (const d of doors) if (d.anim) {d.anim.t = Math.min(1, d.anim.t + dt * 2.2);const e = d.anim.t < .5 ? 2 * d.anim.t * d.anim.t : 1 - Math.pow(-2 * d.anim.t + 2, 2) / 2;setDoor(d, d.anim.from + (d.anim.to - d.anim.from) * e);if (d.anim.t >= 1) {d.open = d.anim.to === 1;d.anim = null;doorsChanged = true;}}
     if (doorsChanged || caseGame?.active) updateDynamic();
-    if (oddJobs) oddJobs.update(dt, input, {remotes: [...mp.remotes.values()], promptFree: !promptAction, blocked: !!(caseGame?.active || photo.active || gear?.open || bag || gymMenu || lic.menu.open || jobs.phone.open || quick || (arsenal && arsenal.armed) || pbBusy())});
-    promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || jobs.phone.open || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
+    if (oddJobs) oddJobs.update(dt, input, {remotes: [...mp.remotes.values()], promptFree: !promptAction, blocked: !!(caseGame?.active || photo.active || gear?.open || bag || gymMenu || lic.menu.open || phoneUp() || quick || (arsenal && arsenal.armed) || pbBusy())});
+    promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || phoneUp() || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
     weather.update(dt, camera, {indoor: weatherIndoor, windWorld: weatherWind});
     lightTick(dt, t);
     ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(musicTrack());}
@@ -2024,7 +2062,11 @@
     let dip = 0;if (player.dipT !== undefined) {player.dipT += dt;const k = player.dipT / .3;if (k >= 1) player.dipT = undefined;else dip = player.dipAmp * Math.sin(Math.PI * k);}// the landing dip
     camera.position.set(player.x, player.feet + player.eyeNow + player.jumpY - dip, player.z);
     camera.rotation.set(0, 0, 0, 'YXZ');camera.rotation.order = 'YXZ';camera.rotation.y = player.yaw + sway.y;camera.rotation.x = player.pitch + sway.p;camera.rotation.z = sway.r;
-    const fov = photo.active && photo.raised > .5 ? 70 / photo.zoom : caseGame?.active ? camera.fov : pbArmed() ? 70 / (1 + .45 * (prophunt && prophunt.armed ? prophunt.aim : paintball.aim)) : arsenal && arsenal.armed ? 70 / arsenal.zoom : oddJobs && oddJobs.zoom > 1 ? 70 / oddJobs.zoom : boostIs('speed') ? 82 : 70 + magicKick * 16;if (Math.abs(camera.fov - fov) > .01 && !caseGame?.active) {camera.fov = fov;camera.updateProjectionMatrix();}
+    if (phone && phone.selfie) {// the selfie (issue #247): the camera at arm's length in front of your face, looking back
+      const hx = camera.position.x, hy = camera.position.y - .04, hz = camera.position.z, c = window.GamePhone.selfieCam(camera.position, player.yaw, player.pitch);
+      camera.position.set(c.x, c.y, c.z);camera.up.set(0, 1, 0);camera.lookAt(hx, hy, hz);
+    }
+    const fov = phone && phone.camOn ? 70 / phone.zoom : photo.active && photo.raised > .5 ? 70 / photo.zoom : caseGame?.active ? camera.fov : pbArmed() ? 70 / (1 + .45 * (prophunt && prophunt.armed ? prophunt.aim : paintball.aim)) : arsenal && arsenal.armed ? 70 / arsenal.zoom : oddJobs && oddJobs.zoom > 1 ? 70 / oddJobs.zoom : boostIs('speed') ? 82 : 70 + magicKick * 16;if (Math.abs(camera.fov - fov) > .01 && !caseGame?.active) {camera.fov = fov;camera.updateProjectionMatrix();}
   }
   // ---------- Jumping (issue #144): a real jump with gravity; the maths is in walk-collision.js (stepAir) ----------
   // player.air = the jump's state {x, z, y (feet), vx, vz, vy, t, hold, takeoff, mantle}; while it lasts player.feet is the ground
@@ -2559,6 +2601,7 @@
   const chatLog = $('chatLog'), chatInput = $('chatInput'), QUICK = ['Hei! 👋', 'Skål! 🍺', 'Kom til bålet 🔥', 'Følg meg!', 'Hopp på!', 'Vent litt', 'Haha 😂', 'Ha det!', '⌨ Type a message…'];
   let quick = null;
   function chatLine(m, mine, old) {
+    if (phone) phone.chat(m, mine, old);
     const row = document.createElement('div');row.className = 'line' + (m.sys ? ' sys' : '');
     const who = document.createElement('b');who.textContent = (m.name || 'Player') + (m.sys ? ' ' : ': ');who.style.color = window.GameAvatars.slotCss(m.slot || 0);
     const txt = document.createElement('span');txt.textContent = m.text;row.append(who, txt);chatLog.append(row);while (chatLog.children.length > 30) chatLog.firstChild.remove();
@@ -2625,12 +2668,23 @@
     onApplied: () => window.dispatchEvent(new Event('haarklous-progress'))});
   window.addEventListener('haarklous-progress', () => {loadSens();badges.reload();renderSettings();});
   // Friends (issue #115): your friends, who is online and in which lobby, invites and joining (game-friends.js, cloud/src/friends.js).
+  let phone = null;// the phone (issue #247), made just below
   const friends = window.GameFriends.create({root: $('game'), button: $('friendsOpen'), account, notice, sound: kind => audio.sfx('beep', {gain: kind === 'invite' ? .7 : .4}),
     onGo: (code, name) => {setPaused(false);if (mp.net.connect(code)) notice(`Joining ${name}’s lobby…`, 3);},
-    toAccount: () => {$('acctStatus').scrollIntoView({block: 'center'});if (!$('acctForm').hidden) $('acctEmail').focus();}, onPost: () => feed.news()});
-  // The feed (issue #184): posts with pictures for your friends (game-feed.js, cloud/src/feed-rules.js).
-  const feed = window.GameFeed.create({root: $('game'), button: $('feedOpen'), account, notice, photos: () => photo.photos, keyboard: window.GameFriends, sound: () => audio.sfx('beep', {gain: .4})});
-  $('feedOpen').onclick = () => feed.open();
+    toAccount: () => {$('acctStatus').scrollIntoView({block: 'center'});if (!$('acctForm').hidden) $('acctEmail').focus();}, onPost: () => phone && phone.news(), onOther: m => phone && phone.friendMsg(m)});
+  // The phone (issue #247, game-phone.js): Map, Messages, Camera, Pictures, Photos (the feed of issue #184, cloud/src/feed-rules.js),
+  // the lobby Album and the Photo of the week (cloud/src/phone-rules.js), and the job apps (the lists above).
+  phone = window.GamePhone.create({T, lib, root: $('game'), account, friends, keyboard: window.GameFriends, notice,
+    sound: n => n === 'shutter' ? audio.sfx('shutter') : n === 'post' ? audio.sfx('quest', {gain: .5}) : n === 'message' ? audio.sfx('ding', {gain: .35}) : audio.sfx('click', {gain: .4}),
+    hooks: {
+      openMap: () => {if (!map.open) map.toggle(player);}, app: phoneApp,
+      lobby: () => ({code: mp && mp.net.online ? mp.net.code : null, online: !!(mp && mp.net.online)}), sendChat: text => mp.sendChat(text),
+      cameraPhotos: () => photo.photos, canCamera: () => player.mode === 'foot' ? '' : 'The phone camera works on foot.',
+      padNow: () => !!(window.GameKeyNames && window.GameKeyNames.device === 'pad'),
+      unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused && !map.open) lockPointer();},
+      prize: (kr, week, votes) => {earn(kr, `Photo of the week ${week.replace(/^\d+-W0?/, '')}: your picture won (${votes} vote${votes === 1 ? '' : 's'})`);markBadge('photo-week');}}});
+  overlayScene.add(phone.model);phone.model.position.set(.13, -.16, -.34);phone.model.rotation.set(.32, -.32, .06);
+  $('feedOpen').onclick = () => {setPaused(false);if (phoneAllowed()) openPhone('photos');};
   // Face pictures (issue #246): your own (saved with the account, chosen in My look → Face picture) and the other players'.
   if (window.GameFace) {
     face = window.GameFace.create({T, root: $('game'), account, notice, sound: n => audio.sfx(n === 'ding' ? 'ding' : 'click', {gain: .5}), hooks: {
@@ -2790,7 +2844,7 @@
     } catch {notice('The server did not answer – try again in a moment.', 4);}
     homeReg.busy = false;return done;
   }
-  const acctDone = err => {$('acctError').textContent = err;if (err) setNote('');if (!err) {$('acctPassword').value = '';if (account.user) {mp.net.setName(account.user.name);renderMp();}progress.userChanged(account.user);}friends.userChanged();feed.userChanged();if (face) face.userChanged();renderAccount();};
+  const acctDone = err => {$('acctError').textContent = err;if (err) setNote('');if (!err) {$('acctPassword').value = '';if (account.user) {mp.net.setName(account.user.name);renderMp();}progress.userChanged(account.user);}friends.userChanged();if (phone) phone.userChanged();if (face) face.userChanged();renderAccount();};
   $('acctMode').onclick = () => {acctMode = acctMode === 'signup' ? 'login' : 'signup';if (!$('acctName').value) $('acctName').value = mp.net.name;$('acctError').textContent = '';setNote('');renderAccount();};
   $('acctForm').onsubmit = async e => {
     e.preventDefault();const email = $('acctEmail').value, pw = $('acctPassword').value, signup = acctMode === 'signup';
@@ -2960,14 +3014,14 @@
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
-      else {const showWatch = watch.update(dt), showPhoto = photo.active && !photo.gallery && photo.raised < .5;photo.model.visible = showPhoto;if (showPhoto || showWatch || paintball?.marker.visible || prophunt?.marker?.visible || arsenal?.viewVisible || oddJobs?.viewVisible) {renderer.clearDepth();renderer.render(overlayScene, overlayCamera);}}
+      else {const showWatch = watch.update(dt), showPhoto = photo.active && !photo.gallery && photo.raised < .5, showPhone = !!(phone && phone.inHand && player.mode === 'foot');photo.model.visible = showPhoto;if (phone) phone.model.visible = showPhone;if (showPhoto || showWatch || showPhone || paintball?.marker.visible || prophunt?.marker?.visible || arsenal?.viewVisible || oddJobs?.viewVisible) {renderer.clearDepth();renderer.render(overlayScene, overlayCamera);}}
     }
     renderer.autoClear = true;
     if (wardrobe && !forPhoto) wardrobe.render(renderer);// the preview of your figure in a clothes shop or the wardrobe (issue #197)
     // Drunk: blur and a drifting double image.
     const dl = drunkLevel();
     const boostFilter = !boost ? '' : boost.kind === 'speed' ? ' saturate(1.35) contrast(1.06)' : boost.kind === 'jump' ? ' hue-rotate(-14deg) saturate(1.25)' : ' saturate(.35) contrast(1.15) brightness(.96)';
-    canvas.style.filter = ((dl ? `blur(${(dl * 2.2).toFixed(2)}px) saturate(${1 + dl * .3})` : '') + boostFilter).trim();
+    canvas.style.filter = ((dl ? `blur(${(dl * 2.2).toFixed(2)}px) saturate(${1 + dl * .3})` : '') + boostFilter + (phone && phone.liveFilter ? ' ' + phone.liveFilter : '')).trim();
     const fx = $('boostFx');fx.hidden = !boost;if (boost) fx.className = boost.kind;
     const bh = $('boost');bh.hidden = !boost;if (boost) bh.textContent = `${BOOSTS[boost.kind]} · ${Math.ceil(boost.t)} s`;
     ghost.hidden = !dl;
@@ -3059,7 +3113,7 @@
   }
   // ---- Magic (GameMagic): R1 / X casts the chosen power, D-pad ← / ← chooses, 1–4 cast one directly ----
   const POWER_KEYS = ['magic1', 'magic2', 'magic3', 'magic4'];
-  const magicAllowed = () => player.mode === 'foot' && !caseGame?.active && !pbBusy() && !photo.active && !gear && !bag && !gymMenu && !jobs.phone.open && !quick && !map.open &&
+  const magicAllowed = () => player.mode === 'foot' && !caseGame?.active && !pbBusy() && !photo.active && !gear && !bag && !gymMenu && !phoneUp() && !quick && !map.open &&
     !(storgata && storgata.talking) && !(route && route.running) && !(library && library.reading);
   function magicTick(dt, input) {
     magicKick = Math.max(0, magicKick - dt * 4);pushTick(dt);
@@ -3249,7 +3303,7 @@
   Object.assign(window.haarklousGame, {licences: lic, licBegin, licVehicle, openLicPlace, openLicPhone, schoolCar, schoolBike, LIC_SIGNS});
   Object.assign(window.haarklousGame, {police, policeCars});// issue #140
   Object.defineProperty(window.haarklousGame, 'licTest', {get: () => licTest});
-  Object.assign(window.haarklousGame, {cityCars, fleet, friends, feed, driftFx, driftScore, VH, penny});
+  Object.assign(window.haarklousGame, {cityCars, fleet, friends, phone, phoneShot, driftFx, driftScore, VH, penny});
   Object.assign(window.haarklousGame, {renderer, chase, orbit, toggleThird});Object.defineProperties(window.haarklousGame, {third: {get: () => player.third}, ownAvatar: {get: () => ownAv}, ownDrone: {get: () => ownDrone}});// third person (issue #129)
   // Minigolf (issue #114): paying, the bar's drinks (the same drunk effect as a beer), records and badges, the shared clock.
   if (mgl) {

@@ -25,7 +25,7 @@
   const ALIAS = {gallery: 'square', prone: 'circle', reload: 'square', view: 'r3', phone: 'right', badges: 'r1', friends: 'l1', feed: 'r3', delete: 'cross', cast: 'r1',
     magic1: 'r1', magic2: 'r1', magic3: 'r1', magic4: 'r1', siren: 'l3', look: 'r2', fps: 'share'};
   const SITUATIONS = {
-    foot: 'On foot', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
+    foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', skate: 'Ice skating and ice hockey', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
     throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, my look',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
@@ -50,6 +50,7 @@
       ['climbing', 'Jump for a far hold · belaying: hold to lower Siri'],
       ['flat', 'On the sofa or a chair: stand up'],
       ['look', 'Buy, wear what is yours, get the haircut · face picture: do the line (choosing a file needs a click or a tap) · face frame: save the picture'],
+      ['phone', 'Open the app · do the chosen button · Camera: take a picture'],
       ['menu', 'Choose, answer, take, send · open or close a list · start the game'],
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
@@ -65,6 +66,7 @@
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
       ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair · face frame: cancel'],
+      ['phone', 'Back · on the home screen: put the phone away'],
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
@@ -89,6 +91,7 @@
       ['climbing', 'Start a route · chalk up · on lead: clip the bolt and the anchor'],
       ['flat', 'Record player, TV, lava lamp, chairs · hold: mute the TV, sit on a chair'],
       ['look', 'Clothes shop: look at the clothes (at a rail or the counter) · barber: sit in a free chair · at home: open your wardrobe'],
+      ['phone', 'Camera: your pictures · on-screen keyboard: delete'],
       ['menu', 'Pause menu: back to your own lobby · on-screen keyboard: delete'],
       ['map', 'Remove the waypoint']]},
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
@@ -105,6 +108,7 @@
       ['weapons', 'Next weapon'],
       ['paintball', 'Admin: paint / reball · hold: leave'],
       ['prophunt', 'Hider: taunt · hold: leave'],
+      ['phone', 'Camera: selfie on / off · on-screen keyboard: done'],
       ['menu', 'Pause menu: enter a lobby code · on-screen keyboard: send']]},
     {id: 'l1', glyph: 'L1', name: 'L1', uses: [
       ['foot', 'Catacombs: torch on / off · tunnels under Oslo: head torch on / off'],
@@ -159,6 +163,7 @@
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
       ['look', 'Face frame: zoom in'],
+      ['phone', 'Camera: take a picture'],
       ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair, your face picture)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
       ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
@@ -175,12 +180,12 @@
       ['drone', 'FPV ↔ view from behind the drone'],
       ['skydive', 'Outside view'],
       ['kayak', 'First / third person'], ['board', 'First / third person'], ['skijump', 'Camera: first person → chase → TV'], ['ski', 'Chase camera ↔ first person'], ['skate', 'Chase camera ↔ first person'],
-      ['menu', 'Pause menu: the feed']]},
+      ['menu', 'Pause menu: the phone\'s Photos (the feed)']]},
     {id: 'options', glyph: 'Options', name: 'Options', uses: [
       ['foot', 'Pause and settings'],
       ['weapons', 'Hostage rescue: pause'],
       ['camera', 'Close the gallery'],
-      ['menu', 'Close the pause menu, badges, friends or the feed · close a book'],
+      ['menu', 'Close the pause menu, badges or friends · close a book'],
       ['map', 'Close the map'], ['start', 'Start']]},
     {id: 'share', glyph: 'Share', name: 'Share', uses: [
       ['foot', 'Quick chat: short messages to the others in your lobby'],
@@ -190,17 +195,21 @@
     {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
       ['foot', 'Look at your wristwatch'], ['camera', 'Zoom in (raised)'],
       ['paintball', 'Choose your team'], ['prophunt', 'Admin: more rounds'],
+      ['phone', 'Move · Camera: zoom in'],
       ['look', 'The item before'], ['menu', 'Move up']]},
     {id: 'down', glyph: 'D-pad ↓', name: 'D-pad down', uses: [
       ['foot', 'Your bag'], ['camera', 'Zoom out (raised)'],
       ['paintball', 'Choose your team'], ['prophunt', 'Admin: fewer rounds'],
+      ['phone', 'Move · Camera: zoom out'],
       ['look', 'The next item'], ['oddjobs', 'Hot dog stand: start the hot dog again'], ['menu', 'Move down']]},
     {id: 'left', glyph: 'D-pad ←', name: 'D-pad left', uses: [
       ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
+      ['phone', 'Move · Camera: the filter before'],
       ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
     {id: 'right', glyph: 'D-pad →', name: 'D-pad right', uses: [
-      ['foot', 'Phone: jobs, the nearest e-scooter and city bike dock, licences'], ['vehicle', 'Phone (taxi job)'], ['camera', 'Gallery: the next photo'],
+      ['foot', 'Take out the phone: map, messages, camera, photos, album, the photo of the week, jobs, taxi, rides, licences'], ['vehicle', 'The phone (taxi and the other jobs)'], ['camera', 'Gallery: the next photo'],
+      ['phone', 'Move · Camera: the next filter'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a higher gate'],
       ['look', 'The next colour'], ['oddjobs', 'Hot dog stand: bread'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume up']]},
     {id: 'leftStick', glyph: 'left stick', name: 'Left stick', uses: [
@@ -220,12 +229,13 @@
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
       ['look', 'Face frame: move the picture'],
+      ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['phone', 'Scroll · Camera: aim (selfie: turn round)'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -243,8 +253,8 @@
     KeyR: {label: 'R', uses: [['weapons', 'Reload'], ['oddjobs', 'Air rifle: reload'], ['paintball', 'Reload'], ['climbing', 'Grip with the right hand']]},
     KeyT: {label: 'T', uses: [['foot', 'Write a chat message']]},
     KeyY: {label: 'Y', pad: 'share'},
-    KeyO: {label: 'O', uses: [['foot', 'The feed (opens the pause menu)'], ['menu', 'Pause menu: the feed']]},
-    KeyP: {label: 'P', uses: [['foot', 'Phone (as D-pad →)'], ['vehicle', 'Phone (taxi job)']]},
+    KeyO: {label: 'O', uses: [['foot', 'The phone\'s Photos (the feed)'], ['menu', 'Pause menu: the phone\'s Photos']]},
+    KeyP: {label: 'P', uses: [['foot', 'Take out the phone (as D-pad →)'], ['vehicle', 'The phone'], ['phone', 'Put the phone away']]},
     KeyA: {label: 'A', pad: 'leftStick', uses: [['foot', 'Walk left'], ['vehicle', 'Steer left'], ['air', 'Pedals / rudder left'], ['drone', 'Yaw left'], ['kayak', 'Turn left'], ['skijump', 'Balance, roll left']]},
     KeyS: {label: 'S', pad: 'leftStick', uses: [['foot', 'Walk back'], ['vehicle', 'Brake, reverse (as L2)'], ['board', 'Foot brake (as L2)'], ['air', 'Collective / throttle down · plane: brakes'], ['drone', 'Thrust down'], ['kayak', 'Back-paddle'], ['skydive', 'Lean back · canopy: flare'], ['skijump', 'In-run: crouch · in the air: lean back']]},
     KeyD: {label: 'D', pad: 'leftStick', uses: [['foot', 'Walk right'], ['vehicle', 'Steer right'], ['air', 'Pedals / rudder right'], ['drone', 'Yaw right'], ['kayak', 'Turn right'], ['skijump', 'Balance, roll right']]},
@@ -281,10 +291,18 @@
       ['△', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone (keep holding △, ←/→ to choose, let go to take it out)'],
       ['D-pad ↑', 'Check the time on your wristwatch'],
       ['D-pad ↓', 'Your bag: what you bought (↑↓ choose, ✕ use, ○ close)'],
-      ['D-pad → / P', 'Phone: delivery and taxi jobs, the nearest e-scooter and city bike dock, your licences (and the drone test)'],
+      ['D-pad → / P', 'The phone (see “The phone”): map, messages, camera, photos, the lobby album, the photo of the week, jobs, taxi, rides, licences'],
       ['Touchpad', 'Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it · [[left stick moves the map, right stick zooms|drag the map, the mouse wheel zooms]] · ○ closes'],
       ['[[Share|Enter or T]]', '[[Quick chat with the other players in your lobby|Write to the other players in your lobby (Y: quick chat)]]'],
-      ['Options', 'Pause and settings · R1 / B there: badges, the photo hunt and your best scores · L1 / N: friends · R3 / O: the feed (posts and pictures for your friends)']]},
+      ['Options', 'Pause and settings · R1 / B there: badges, the photo hunt and your best scores · L1 / N: friends · R3 / O: the phone\'s Photos']]},
+    {id: 'phone', title: 'The phone', items: [
+      ['Take it out', 'D-pad → / P on foot or in a vehicle – the world goes on while you use it · [[D-pad or left stick moves, ✕ opens, ○ goes back (on the home screen ○ puts it away)|arrow keys or WASD move, Space opens, C goes back, P puts it away · or click with the mouse]]'],
+      ['Camera', 'R2 / ✕ takes a picture of what you see (no HUD) · △ selfie (the camera turns to you; the right stick turns you) · D-pad ←→ filter · D-pad ↑↓ / mouse wheel zoom · you can walk and look · □ your pictures · ○ back · the last 12 pictures stay on the phone'],
+      ['Photos', 'The feed: posts and pictures from you and your friends, ♡ like · the photo of the week at the top · share a picture with a caption (logged in) · R3 / O in the pause menu (O in the game) opens it'],
+      ['Photo of the week', 'Enter up to 3 of your pictures a week, vote once a week (not for your own; you can move your vote) · the winner is shown at the top of Photos all next week and gets a badge and 500 kr · weeks run Monday to Sunday, Oslo time · ⚑ reports a picture that is not OK'],
+      ['Album', 'The shared album of the lobby you are in: everyone in it can add pictures and see them (30 days)'],
+      ['Messages', 'The lobby chat, and messages with your friends (with an account) · [[✎ Write opens the on-screen keyboard (✕ type, □ delete, △ done)|click the line and type, Enter sends]]'],
+      ['Jobs, Taxi, Rides, Licences', 'The lists the phone always had: jobs, taxi on / off and the taxi rank, the nearest e-scooter and city bike dock, your licences (and the drone test)']]},
     {id: 'camera', title: 'Camera, binoculars and the FPV drone', items: [
       ['Camera', 'Tap △ to take it out (△ or ○ puts it away) · L2 raises it to your eyes · R2 takes a photo · □ / G: gallery (←/→ browse, ✕ / Delete twice deletes a photo, ○ closes) · zoom with [[D-pad ↑↓|↑↓, the mouse wheel or + −]] while it is raised · the right stick only looks, and you can walk'],
       ['Binoculars', 'Hold △, choose the binoculars, let go · L2 raises them · zoom 4–12× as with the camera'],
@@ -397,7 +415,7 @@
       ['Lobby', 'Up to twelve players per lobby – your lobby code is in the pause menu (△ there enters another code, □ goes back to your own lobby) · share the link to play together · voice chat in the pause menu'],
       ['Chat', '[[Share: quick chat (↑↓ choose, ✕ send, ○ close)|Enter or T: write a message (Enter sends, Esc cancels) · Y: quick chat]]'],
       ['Friends', 'L1 / N in the pause menu (N in the game too), with an account · add a friend by their player name (name#1234 when several players have that name; your own number is at the top of the list) – they accept or decline · see who is online and in which lobby · Join goes straight into a friend’s lobby, Invite asks them into yours (they get a message and press Options, then ✕) · “Friends can join my lobby” off = by invite only · ↑↓ choose, ←→ choose a button, ✕ do it, ○ back · on-screen keyboard: ✕ type, □ delete, △ send'],
-      ['Feed', 'R3 / O in the pause menu (O in the game too), with an account: write posts and share pictures with your friends'],
+      ['Photos', 'On the phone (D-pad → / P), with an account: share pictures and posts with your friends, the lobby album, the photo of the week, messages · R3 / O in the pause menu opens it'],
       ['Badges and photo hunt', 'R1 / B in the pause menu: your badges, the photo hunt and your best scores · photo hunt: take a good photo of each known place (in the picture, big enough – go closer or zoom in: L2, then [[D-pad ↑|↑ or the mouse wheel]] – and nothing in the way) · every new badge pays some kroner'],
       ['Account', 'Optional (email and password, in the pause menu): logged in, your money, bag, photos, badges, best scores, licences and settings are saved to your account by themselves and are there on any PC; without an account they stay in this browser']]}
   ];
