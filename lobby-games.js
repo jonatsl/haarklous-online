@@ -184,7 +184,7 @@
   function chaseStep(bot, to, dt, speed) {const dx = to[0] - bot.x, ds = to[1] - bot.s, d = Math.hypot(dx, ds);if (d < .05) return [0, 0];const v = Math.min(speed * dt, d);return [dx / d * v, ds / d * v];}
 
   // ---------- The heist ----------
-  const HEIST = {roles: ['c', 'l', 'd'], speed: 8, danger: 38, first: 14, gap: [26, 40], warnEarly: 25, hide: 9, strikes: 3, time: 150, look: 75, checkR: 22, checkCost: 25, pickupR: 14, dropR: 16};
+  const HEIST = {roles: ['c', 'l', 'd'], speed: 10, danger: 38, first: 10, gap: [10, 20], warnEarly: 25, hide: 9, strikes: 3, time: 150, look: 75, checkR: 22, checkCost: 25, pickupR: 14, dropR: 16};
   const ROLE = {c: 'safe-cracker', l: 'lookout', d: 'driver'};
   function roleFor(list, me) {const taken = list.filter(m => m.id !== me).map(m => m.lg.r);for (const r of HEIST.roles) if (!taken.includes(r)) return r;return 'l';}
   function routeLen(route) {const out = [0];for (let i = 1; i < route.length; i++) out.push(out[i - 1] + dist(route[i], route[i - 1]));return out;}
