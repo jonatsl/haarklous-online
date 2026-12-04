@@ -27,8 +27,12 @@ REGIONS = {
     # (Nansenparken), Snarøya, and the south tip of Bygdøy with Huk. (The west's own empty pieces along the fjord, Fornebu's
     # north and Bygdøy, are filled in west-data.js itself: tools/fetch-west.py --missing-only.)
     # Its tiles of open sea are kept (keep_sea), so the big map and the near water have no holes between Fornebu and Huk.
-    'fjord': {'rects': [(-11200, 4400, -7200, 7600), (-7200, 4400, -4800, 5200)], 'lattice': (-11200, 4400), 'keep_sea': True,
-              'osm': 'fjord-osm.json.gz', 'dtm': 'fjord-dtm-4m', 'out': 'fjord-data.js', 'var': 'FJORD', 'cache': 'haarklous-fjord-chunks', 'chunk': 950, 'atlas_m': [3.125, 3.125]},
+    # The last two parts are the west's two open-sea tiles that the west leaves out (83 off Fornebu's east side, 87 off
+    # Bygdøynes): plain sea here, so the big map and the water have no hole; heights from the west's model (dtm_more).
+    'fjord': {'rects': [(-11200, 4400, -7200, 7600), (-7200, 4400, -4800, 5200), (-7200, 3600, -6400, 4400), (-4000, 3600, -3200, 4400)],
+              'lattice': (-11200, 4400), 'keep_sea': True, 'dtm_more': ['west-dtm-4m'],
+              'fetch_boxes': [(-11232, 4368, -4768, 7632), (-7232, 3568, -6368, 4432), (-4032, 3568, -3168, 4432)],   # (the first box as fetched on 4 Dec, then the two sea tiles)
+              'osm': 'fjord-osm.json.gz', 'dtm': 'fjord-dtm-4m', 'out': 'fjord-data.js', 'var': 'FJORD', 'cache': 'haarklous-fjord-chunks', 'chunk': 950, 'atlas_m': [3.125, 3.125, 3.125, 3.125]},
 }
 ORDER = ['west', 'north', 'east', 'fjord']   # the order their tiles join WEST (a tile's number never moves)
 
