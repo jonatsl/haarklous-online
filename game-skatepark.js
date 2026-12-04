@@ -26,7 +26,7 @@
       const u = [Math.sin(p.yaw), Math.cos(p.yaw)], n = [u[1], -u[0]], ring = pairs(p.ring);
       const L = (a, b) => [p.c[0] + u[0] * a + n[0] * b, p.c[1] + u[1] * a + n[1] * b];// park frame -> local
       const w = toWorld(p.c[0], p.c[1]), wring = ring.map(([x, s]) => toWorld(x, s));
-      return {...p, u, n, ring, L, w, wring, items: SK.layout(p), built: null};
+      return {...p, u, n, ring, toL: L, w, wring, items: SK.layout(p), built: null};// (p.L stays the length)
     });
     const S = SK.newState();
     const parkAt = (x, z) => {for (const p of parks) {if (Math.abs(x - p.w.x) > 60 || Math.abs(z - p.w.z) > 60) continue;const l = toLocal(x, z);if (inside([l.x, l.s], p.ring)) return p;}return null;};
@@ -38,7 +38,7 @@
     // World point of a spot in an obstacle's frame (f forward = up its ramp, sd to the side) and its world yaw.
     function frame(p, o) {
       const ca = Math.cos(o.yaw), sa = Math.sin(o.yaw);
-      const at = (f, sd) => {const ab = [o.a + f * ca - sd * sa, o.b + f * sa + sd * ca], l = p.L(ab[0], ab[1]);return toWorld(l[0], l[1]);};
+      const at = (f, sd) => {const ab = [o.a + f * ca - sd * sa, o.b + f * sa + sd * ca], l = p.toL(ab[0], ab[1]);return toWorld(l[0], l[1]);};
       const c = at(0, 0), fw = at(1, 0), wf = {x: fw.x - c.x, z: fw.z - c.z};
       return {at, c, wf, yaw: Math.atan2(-wf.x, -wf.z)};
     }
@@ -54,9 +54,9 @@
       // The pad: a grid draped over the ground (3 cm up), the cells inside the park's outline.
       {
         const step = 1.5, na = Math.ceil(p.L / step) + 2, nb = Math.ceil(p.W / step) + 2, pos = [], idx = [], id = new Map();
-        const vtx = (i, j) => {const k = i * 1000 + j;if (id.has(k)) return id.get(k);const l = p.L(-p.L / 2 - step + i * step, -p.W / 2 - step + j * step), wp = toWorld(l[0], l[1]);pos.push(wp.x, ground(wp.x, wp.z) + .03, wp.z);id.set(k, pos.length / 3 - 1);return pos.length / 3 - 1;};
+        const vtx = (i, j) => {const k = i * 1000 + j;if (id.has(k)) return id.get(k);const l = p.toL(-p.L / 2 - step + i * step, -p.W / 2 - step + j * step), wp = toWorld(l[0], l[1]);pos.push(wp.x, ground(wp.x, wp.z) + .03, wp.z);id.set(k, pos.length / 3 - 1);return pos.length / 3 - 1;};
         for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) {
-          const l = p.L(-p.L / 2 - step + (i + .5) * step, -p.W / 2 - step + (j + .5) * step);if (!inside(l, p.ring)) continue;
+          const l = p.toL(-p.L / 2 - step + (i + .5) * step, -p.W / 2 - step + (j + .5) * step);if (!inside(l, p.ring)) continue;
           const a = vtx(i, j), b = vtx(i + 1, j), c = vtx(i + 1, j + 1), d = vtx(i, j + 1);idx.push(a, b, c, a, c, d);
         }
         const geo = new T.BufferGeometry();geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));geo.setIndex(idx);
@@ -80,7 +80,7 @@
         const wall = (f0, f1, s0, s1, top) => solids.push({points: [F.at(f0, s0), F.at(f1, s0), F.at(f1, s1), F.at(f0, s1)].map(q => ({x: q.x, z: q.z})), minY: gy - .3, maxY: gy + top, kind: 'skate'});
         if (o.k === 'kicker' || o.k === 'bank' || o.k === 'funbox') {
           // The profile (f, height) extruded across the width; f runs along -z of the group.
-          const deck = o.k === 'bank' ? 1.2 : 0, Lr = o.k === 'funbox' ? 1.7 : o.L, prof = o.k === 'funbox' ? [[-o.L / 2, 0], [-o.L / 2 + Lr, o.H], [o.L / 2 - Lr, o.H], [o.L / 2, 0]] : [[-o.L / 2, 0], [o.L / 2, o.H], [o.L / 2 + deck, o.H], [o.L / 2 + deck, 0]];
+          const deck = o.k === 'bank' ? 1.2 : 0, Lr = o.k === 'funbox' ? 1.7 : o.L, prof = o.k === 'funbox' ? [[-o.L / 2, 0], [-o.L / 2 + Lr, o.H], [o.L / 2 - Lr, o.H], [o.L / 2, 0]] : deck ? [[-o.L / 2, 0], [o.L / 2, o.H], [o.L / 2 + deck, o.H], [o.L / 2 + deck, 0]] : [[-o.L / 2, 0], [o.L / 2, o.H], [o.L / 2, 0]];// (no repeated point: ExtrudeGeometry makes NaN of it)
           const sh = new T.Shape(prof.map(([f, h]) => new T.Vector2(f, h)));
           const geo = new T.ExtrudeGeometry(sh, {depth: o.W, bevelEnabled: false});geo.translate(0, 0, -o.W / 2);geo.rotateY(Math.PI / 2);// x = f -> -z
           const m = new T.Mesh(geo, M);m.castShadow = m.receiveShadow = true;og.add(m);
@@ -207,7 +207,7 @@
       const s = document.createElement('span');s.className = 'skate-legend';s.innerHTML = '<i class="lg" style="background:#ff4fa3"></i>Skate parks: 🛹 ramps, rails and ledges for pennyboard tricks';box.insertBefore(s, box.querySelector('small'));
     }
     const poi = () => {legend();return parks.map(p => ({x: p.c[0], s: p.c[1], color: '#ff4fa3', label: `${p.name} (skate park${saved.best[p.id] ? `, best combo ${fmtN(saved.best[p.id])}` : ''})`, glyph: '🛹'}));};
-    const boardSpots = () => parks.map(p => {const q = SK.boardSpot(p), l = p.L(q.a, q.b), w = toWorld(l[0], l[1]);return {x: w.x, z: w.z, yaw: Math.atan2(-p.u[0], -p.u[1])};});
+    const boardSpots = () => parks.map(p => {const q = SK.boardSpot(p), l = p.toL(q.a, q.b), w = toWorld(l[0], l[1]);return {x: w.x, z: w.z, yaw: Math.atan2(-p.u[0], -p.u[1])};});
     return {tricks: {before, after, visual}, surfaceAt, tick, poi, boardSpots, parks, S, get saved() {return saved;}, parkAt,
       debug: {build, drop, grind: () => G, lines: p => p.built ? p.built.lines : []}};
   }
