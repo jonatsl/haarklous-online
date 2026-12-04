@@ -106,9 +106,15 @@
       if (!V.w) {V.w = ctx.createGain();V.w.connect(reverbSend);}
       const r = ctx.createGain();r.gain.value = reverb;node.connect(r);r.connect(V.w);return node;
     }
-    function play(V, src, at, end) {src.start(at);src.stop(end);V.src.push(src);if (end > V.end) V.end = end;}
+    function play(V, src, at, end) {src.start(at);src.stop(end);V.src.push(src);if (end >= V.end) {V.end = end;V.last = src;}}
+    // A finished voice stays connected to the output, and the browser keeps working on it (on the sound card's thread, every
+    // 128 samples) until the garbage collector frees it, which in a game this size can take minutes: thousands of finished
+    // footsteps, birds and effects made the sound fall behind (crackle, drop-outs; issue #244, measured on a real output).
+    // So a voice is taken off the output as soon as its last sound has ended.
+    function release(V) {if (V.off) return;V.off = true;for (const n of [V.g, V.p, V.w]) if (n) try {n.disconnect();} catch {}}
     function commit(V) {
       const t = now();for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < t) voices.splice(i, 1);
+      if (V.last) V.last.addEventListener('ended', () => release(V));else release(V);
       voices.push(V);
       while (voices.length > MAX_VOICES) {
         const old = voices.shift();

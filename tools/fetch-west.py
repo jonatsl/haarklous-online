@@ -1,10 +1,13 @@
 """Download the source data for the west of Oslo (issue #192: St. Hanshaugen, Majorstuen, Frogner, Skøyen, Ullern, Smestad,
 Lysaker, Jar and Bekkestua) into assets/osm/.
 
-    python tools/fetch-west.py [--region west|north|east] [--osm-only | --dtm-only] [--from-cache]
+    python tools/fetch-west.py [--region west|north|east] [--osm-only | --dtm-only] [--from-cache | --missing-only]
     (then python tools/make-west.py --region <the same> and python build.py)
 
 --region (issue #245): the region of tools/map_regions.py to fetch (default west); each has its own box, cache folder and files.
+--missing-only (issue #245, the fjord fill): fetch only the pieces the last extract lists as `missing` (a few polite tries each,
+a piece that still fails stays missing), then join from the cache as --from-cache does. Nothing else is fetched again, so the
+rest of the data (and the tiles made from it) stays as it was.
 
 The area is too big for one Overpass request, so it is fetched in chunks of about 1.9 x 1.9 km (cut in four when a server cannot answer; kept in a cache folder in the temp folder) and joined (each OSM element
 once). Writes:
@@ -67,11 +70,9 @@ def chunks(x0, s0, x1, s1, size):
 
 
 def overpass(query, tries=30):
-    mail = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'   # (the one that answered best in Dec 2026)
-    kumi = 'https://overpass.kumi.systems/api/interpreter'
-    urls = (mail, 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', kumi)
-    if REGION['name'] != 'west':   # (the one that answered on 4 Dec 2026, issue #245; the others were at capacity)
-        urls = ('https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', mail)
+    mail = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+    # (the one that answered on 4 Dec 2026, issue #245; the others were at capacity. The west's fjord pieces too.)
+    urls = ('https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', mail)
     for attempt in range(tries):                         # busy servers (504 / 429): wait longer each time, next mirror
         url = urls[attempt % len(urls)]
         try:
@@ -80,7 +81,7 @@ def overpass(query, tries=30):
         except Exception as e:
             print('  overpass', url, 'failed:', e, file=sys.stderr, flush=True)
             # (the new regions back off harder: the servers ask for it when they are at capacity)
-            time.sleep(8 + 4 * (attempt % 4) if REGION['name'] == 'west' else min(240, 20 * 2 ** (attempt // len(urls))))
+            time.sleep(min(240, 20 * 2 ** (attempt // len(urls))))
     return None
 
 
@@ -105,6 +106,7 @@ needed = lambda x0, s0, x1, s1: not TILES or any(a < x1 and c > x0 and b < s1 an
 # the data can be made while a busy server still holds some boxes back. Run without it later to fill them in.
 FROM_CACHE = '--from-cache' in sys.argv
 MISSING = []
+SMALL_TRIES = 6 if '--missing-only' in sys.argv else 30
 
 
 def fetch_chunk(x0, s0, x1, s1):
@@ -130,7 +132,7 @@ way->.w;rel(bw.w)->.r;
  way.w[natural];rel.r[natural][natural!~"^(bay|strait|coastline)$"];way.w[amenity~"^(parking|school|kindergarten|grave_yard)$"];way.w[waterway];
  node[man_made=chimney];way.w[man_made=chimney];node[natural=tree];
  node[place~"^(suburb|neighbourhood|quarter)$"];node[railway=station];node[railway=halt];way.w[tourism=attraction];way.w[historic];node[historic=memorial];);out geom;'''
-    osm = overpass(query, 4 if x1 - x0 >= 400 else 30) if x1 - x0 < 400 or all(needed(*q) for q in quarters) else None   # a big chunk is cut sooner: small ones get through busy servers
+    osm = overpass(query, 4 if x1 - x0 >= 400 else SMALL_TRIES) if x1 - x0 < 400 or all(needed(*q) for q in quarters) else None   # a big chunk is cut sooner: small ones get through busy servers
     if osm is not None:   # (the forests of the marka are big relations: kept in the new regions, issue #245)
         big_ok = lambda e: REGION['name'] != 'west' and (e.get('tags', {}).get('landuse') == 'forest' or e.get('tags', {}).get('natural') in ('wood', 'water'))
         osm['elements'] = [e for e in osm['elements'] if len(e.get('members', ())) < 400 or big_ok(e)]
@@ -148,6 +150,18 @@ way->.w;rel(bw.w)->.r;
 
 
 osm_path = os.path.join(ROOT, 'assets/osm', REGION['osm'])
+if '--missing-only' in sys.argv:
+    with gzip.open(osm_path, 'rt', encoding='utf-8') as f:
+        before = json.load(f).get('missing', [])
+    print(len(before), 'pieces missing before', flush=True)
+    for n, box in enumerate(before):
+        try:
+            osm = fetch_chunk(*box)
+            print(f'  piece {n + 1} / {len(before)} {box}: {len(osm["elements"])} elements', flush=True)
+        except RuntimeError as e:
+            print(f'  piece {n + 1} / {len(before)} {box}: still refused ({e})', flush=True)
+        time.sleep(3)   # (polite: one small request at a time, with a pause)
+    FROM_CACHE = True
 if '--dtm-only' not in sys.argv:
     seen, elements = set(), []
     r7 = lambda v: round(v, 7)

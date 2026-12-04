@@ -137,7 +137,13 @@
       const lean = (p, y) => {const t = Math.max(0, (y - kink) / (top - kink));return [p[0] - u[0] * 11 * t * t, p[1] - u[1] * 11 * t * t];};
       const alu = canvasTex(256, 256, (x, w, h) => {x.fillStyle = '#d9dcdf';x.fillRect(0, 0, w, h);for (let i = 0; i < w; i += 6) {x.fillStyle = `rgba(90,96,104,${.12 + (i % 24 === 0 ? .25 : 0)})`;x.fillRect(i, 0, 2, h);}for (let y = 0; y < h; y += 32) {x.fillStyle = 'rgba(40,46,52,.28)';x.fillRect(0, y, w, 3);}}, 4, 4.2);
       const mat = new T.MeshStandardMaterial({map: alu, roughness: .38, metalness: .55}), glass = new T.MeshStandardMaterial({color: 0x3a4a58, roughness: .2, metalness: .5});
-      put(wallsGeo(base, y0, yb + 4.5, yb), glass);put(capGeo(base, yb + 4.5), new T.MeshStandardMaterial({color: 0x9aa0a6, roughness: .6}));
+      // The door into the painting room (issue #254, game-munch.js): its passage is cut into the glass base (l.door.ring), with glass over it.
+      const shell = l.door ? l.door.ring : base;
+      put(wallsGeo(shell, y0, yb + 4.5, yb), glass);put(capGeo(shell, yb + 4.5), new T.MeshStandardMaterial({color: 0x9aa0a6, roughness: .6}));
+      if (l.door) {
+        const [E0, E1] = [l.door.E0, l.door.E1], m = [(E0[0] + E1[0]) / 2, (E0[1] + E1[1]) / 2], yd = yAt(m[0], m[1]) + 2.75, len = Math.hypot(E1[0] - E0[0], E1[1] - E0[1]), dn = l.door.n;
+        if (yb + 4.5 - yd > .1) {const lin = new T.BoxGeometry(len + .1, yb + 4.5 - yd, 1.3);lin.rotateY(-Math.atan2(E1[1] - E0[1], E1[0] - E0[0]));lin.translate(m[0] + dn[0] * .4, (yd + yb + 4.5) / 2, m[1] + dn[1] * .4);put(lin, glass);}
+      }
       // Facade in 1.2 m bands so the bend is smooth.
       for (let y = yb + 4.5; y < top - 1e-6; y += 1.2) {
         const y1 = Math.min(top, y + 1.2), lower = ring.map(p => lean(p, y));
@@ -151,7 +157,8 @@
       const signY = kink - 4, front = [c[0] - u[0] * (hl + .3), c[1] - u[1] * (hl + .3)];
       const sign = new T.Mesh(new T.PlaneGeometry(26, 6.5), new T.MeshStandardMaterial({map: signTex, transparent: true, roughness: .5, emissive: 0x550010}));
       sign.position.set(front[0], signY, front[1]);sign.rotation.y = Math.atan2(-u[0], -u[1]);sign.userData.noMerge = true;world.geoNear.add(sign);
-      obstacle(base, y0 - .5, top + 4);poi.push({x: c[0], s: c[1], label: 'MUNCH', glyph: '◼', color: '#c62828'});
+      obstacle(shell, y0 - .5, top + 4);poi.push({x: c[0], s: c[1], label: 'MUNCH', glyph: '◼', color: '#c62828'});
+      if (l.door) obstacles[obstacles.length - 1].voids = [{points: l.door.room.map(([x, s]) => toW(x, s)), minY: y0 - 1, maxY: yb + 4.35}];
     }
 
     // ---------- The Opera: a white roof you can walk up from the plaza ----------

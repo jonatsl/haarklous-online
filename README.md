@@ -6,7 +6,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 
 - The game starts at your apartment in Haarklous plass 17A, Torshov, Oslo.
 - The streets, buildings and ground heights are real. They come from OpenStreetMap and Kartverket.
-- The map goes west from Torshov over Majorstuen and Frogner to Lysaker, Jar and Bekkestua, north to Sognsvann, Tryvann, Frognerseteren and Bogstad, and east to Linderud, Tveita, Manglerud and Ekeberg.
+- The map goes west from Torshov over Majorstuen and Frogner to Lysaker, Jar and Bekkestua, out to Fornebu, Snarøya and Bygdøy, north to Sognsvann, Tryvann, Frognerseteren and Bogstad, and east to Linderud, Tveita, Manglerud and Ekeberg.
 - The streets are smooth to drive on, with a granite kerb between the road and the pavement.
 - You can walk, drive, ride, paddle and fly. There are cars, motorcycles, bikes, mopeds, e-scooters, a pink pennyboard, a kayak, aircraft and a drone.
 - Thousands of parked cars, vans, taxis, lorries, motorcycles, mopeds and bicycles line the streets and fill the car parks, and you can drive or ride them.
@@ -26,6 +26,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Play football and basketball on real pitches and courts, and darts, bowling, shuffleboard and a pub quiz in real pubs, alone or with friends.
 - Play tag, capture the flag or a scavenger hunt with everyone in your lobby (the purple LOBBY GAMES signs), or do the Golden Cat heist together: one cracks the safe, one keeps a lookout, one drives.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
+- Walk into Oslo S and take a train or Flytoget round the city, take a penalty shoot-out at Ullevaal, paint your own picture at MUNCH, and walk Akershus festning with a lantern at night.
 - Race on real streets against your own best run (a see-through ghost), do pennyboard tricks in real skate parks, and tune your car at the car meet on Grefsenkollen.
 - Work as a tram or bus driver on a real line, drive a taxi from the rank at Oslo S, or deliver food on a bike or a moped.
 - Go down the open hatch outside the 7-Eleven in Storgata into the service tunnels under the city. Your map draws the tunnels as you find them.

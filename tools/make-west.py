@@ -208,26 +208,43 @@ def to_utm33(lat, lon):                     # the same formula as generate-surro
     return x, y
 
 
-DTM = json.load(open(os.path.join(ROOT, 'assets/osm', REGION['dtm'] + '.json'), encoding='utf-8'))
-raw = np.array(Image.open(os.path.join(ROOT, 'assets/osm', REGION['dtm'] + '.png')), dtype=float) / 100 - 10
-# The terrain model has bad values over the sea (spots up to 194 m in the fjord: dark spikes in the far view). A cell over
-# 3 m with at least 70 % sea-level cells within 20 m round it is set to sea level (twice, for small clusters).
-for _ in range(2):
-    wet = (raw <= .05).astype(float); K_ = 5; pad_ = np.pad(wet, K_, mode='edge'); acc_ = np.zeros_like(wet)
-    for dy in range(-K_, K_ + 1):
-        for dx in range(-K_, K_ + 1):
-            acc_ += pad_[K_ + dy:K_ + dy + wet.shape[0], K_ + dx:K_ + dx + wet.shape[1]]
-    spikes = (raw > 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)
-    print('terrain model: sea spikes cleared', int(spikes.sum()))
-    raw[spikes] = 0.0
+def load_dtm(name):
+    D_ = json.load(open(os.path.join(ROOT, 'assets/osm', name + '.json'), encoding='utf-8'))
+    raw_ = np.array(Image.open(os.path.join(ROOT, 'assets/osm', name + '.png')), dtype=float) / 100 - 10
+    # The terrain model has bad values over the sea (spots up to 194 m in the fjord: dark spikes in the far view). A cell over
+    # 3 m with at least 70 % sea-level cells within 20 m round it is set to sea level (twice, for small clusters).
+    for _ in range(2):
+        wet = (raw_ <= .05).astype(float); K_ = 5; pad_ = np.pad(wet, K_, mode='edge'); acc_ = np.zeros_like(wet)
+        for dy in range(-K_, K_ + 1):
+            for dx in range(-K_, K_ + 1):
+                acc_ += pad_[K_ + dy:K_ + dy + wet.shape[0], K_ + dx:K_ + dx + wet.shape[1]]
+        spikes = (raw_ > 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)
+        print('terrain model', name + ': sea spikes cleared', int(spikes.sum()))
+        raw_[spikes] = 0.0
+    # Low noise over the sea (cells a few cm to 3 m) cut notches into a tile's sea where it meets the tile's edge: green specks
+    # on the water along the seam to the fjord region (issue #245, part 3). Only for the sea polygons (the ground keeps its heights).
+    sea_ = raw_.copy(); sea_[(raw_ > .05) & (raw_ <= 3) & (acc_ / (2 * K_ + 1) ** 2 > .7)] = 0.0
+    return D_, raw_, sea_
 
 
-def dtm_at(x, s_):
+# The region's own terrain model, and (dtm_more) others for the places it does not reach: the fjord's two open-sea tiles
+# by the west (fix/map-sea-and-legend) take the west's, which covers them.
+DTMS = [load_dtm(REGION['dtm'])] + [load_dtm(n) for n in REGION.get('dtm_more', [])]
+DTM, raw, sea_raw = DTMS[0]
+
+
+def dtm_at(x, s_, sea=False):
     ux, uy = to_utm33(LAT0 - s_ / 111320, LON0 + x / KX)
-    c, r = (ux - DTM['x0']) / DTM['res'] - .5, (DTM['y1'] - uy) / DTM['res'] - .5
-    c = min(max(c, 0), raw.shape[1] - 1.001); r = min(max(r, 0), raw.shape[0] - 1.001)
+    for D_, raw_, sea_ in DTMS:   # (the first that holds the point; else the region's own, at its edge)
+        if D_['x0'] <= ux <= D_['x1'] and D_['y0'] <= uy <= D_['y1']:
+            break
+    else:
+        D_, raw_, sea_ = DTMS[0]
+    g = sea_ if sea else raw_
+    c, r = (ux - D_['x0']) / D_['res'] - .5, (D_['y1'] - uy) / D_['res'] - .5
+    c = min(max(c, 0), g.shape[1] - 1.001); r = min(max(r, 0), g.shape[0] - 1.001)
     c0, r0 = int(c), int(r); fc, fr = c - c0, r - r0
-    return raw[r0, c0] * (1 - fc) * (1 - fr) + raw[r0, c0 + 1] * fc * (1 - fr) + raw[r0 + 1, c0] * (1 - fc) * fr + raw[r0 + 1, c0 + 1] * fc * fr
+    return g[r0, c0] * (1 - fc) * (1 - fr) + g[r0, c0 + 1] * fc * (1 - fr) + g[r0 + 1, c0] * (1 - fc) * fr + g[r0 + 1, c0 + 1] * fc * fr
 
 
 # The stair-door reference: the median of (DTM - other data) just across the shared edges.
@@ -746,6 +763,49 @@ for e in osm:
         stations.append({'name': t['name'], 'x': round(x, 1), 's': round(s_, 1), 'k': 'metro' if t.get('station') == 'subway' else 'tram' if t.get('station') == 'light_rail' else 'train'})
 
 
+# Named spots for later features (issue #245: the Bygdøy museums, the beaches at Huk, Fornebu's old runway and big car
+# parks): data only, not drawn. k museum / beach / runway / parking / stadium; a = area in m² (or l = length in m).
+def spot_kind(t):
+    if t.get('tourism') == 'museum' or t.get('building') == 'museum':
+        return 'museum'
+    if t.get('natural') == 'beach' or t.get('leisure') in ('bathing_place', 'beach_resort'):
+        return 'beach'
+    if t.get('aeroway') == 'runway' or t.get('historic') == 'runway' or re.search(r'rullebane|runway|landingsstripe', t.get('name', ''), re.I):
+        return 'runway'
+    if t.get('amenity') == 'parking':
+        return 'parking'
+    if t.get('leisure') == 'stadium':
+        return 'stadium'
+    return None
+
+
+spots = {}
+for e in osm:
+    t = tag(e)
+    k = t.get('name') and spot_kind(t)
+    if not k:
+        continue
+    item = {'name': t['name'], 'k': k}
+    if e['type'] == 'node':
+        x, s_ = local(e)
+    else:
+        polys = rings_of(e)
+        if polys:
+            g = unary_union(polys); c = g.representative_point(); x, s_ = c.x, c.y; item['a'] = round(g.area)
+        else:
+            pts = [local(p) for p in e.get('geometry', []) if p]
+            if len(pts) < 2:
+                continue
+            ln = LineString(pts); c = ln.interpolate(0.5, normalized=True); x, s_ = c.x, c.y; item['l'] = round(ln.length)
+    if tile_of(x, s_) < 0 or (k == 'parking' and item.get('a', 0) < 1500):   # (only the big car parks)
+        continue
+    item['x'], item['s'] = round(x), round(s_)
+    key = (item['name'], k)
+    if key not in spots or item.get('a', item.get('l', 0)) > spots[key].get('a', spots[key].get('l', 0)):
+        spots[key] = item
+spots = sorted(spots.values(), key=lambda p: (p['k'], p['name']))
+
+
 # ---------------- Encoding ----------------
 def varint(out, v):
     v = int(v); assert v >= 0, v
@@ -779,6 +839,34 @@ class Bits:
 
 
 b64 = lambda b: base64.b64encode(bytes(b)).decode('ascii')
+
+
+# The west's buildings keep their numbers (issue #245, the fjord fill): walk-in places and flats name a building by its tile
+# and its index there ('<tile>:<i>'), so when the west is made again (more OSM pieces), each tile lists the buildings it had
+# before first, in the same order, and the new ones after them.
+def split_records(s):
+    b, i, out = base64.b64decode(s), 0, []
+    def rv():
+        nonlocal i
+        v, m = 0, 1
+        while True:
+            c = b[i]; i += 1; v += (c & 127) * m; m *= 128
+            if not c & 128:
+                return v
+    while i < len(b):
+        i0 = i; n = rv()
+        for _ in range(2 * n + 2):
+            rv()
+        out.append(bytes(b[i0:i]))
+    return out
+
+
+OLD_B = {}
+if REGION['name'] == 'west' and os.path.exists(os.path.join(ROOT, REGION['out'])):
+    _src = open(os.path.join(ROOT, REGION['out']), encoding='utf-8').read()
+    for _t in json.loads(_src[_src.index('{'):_src.rindex('}') + 1])['tiles']:
+        OLD_B[(_t['x0'], _t['s0'], _t['x1'], _t['s1'])] = split_records(_t['b'])
+KEPT = {'tiles': 0, 'kept': 0, 'new': 0, 'lost': 0}
 land_polys_all = []
 tiles_out, sizes = [], {'h': 0, 'b': 0, 'r': 0, 'a': 0, 't': 0, 'sea': 0}
 for k, (x0, s0, x1, s1) in enumerate(rects):
@@ -806,9 +894,25 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
                 for kk in range(15, -1, -1):
                     bits.put((z >> kk) & 1)
     ox, os_ = x0 - PAD, s0 - PAD
-    bb = bytearray()
+    recs = []
     for ring, flags, hq in T[k]['b']:
-        varint(bb, len(ring)); varint(bb, flags); varint(bb, hq); put_line(bb, ring, ox, os_)
+        rec = bytearray(); varint(rec, len(ring)); varint(rec, flags); varint(rec, hq); put_line(rec, ring, ox, os_); recs.append(bytes(rec))
+    old = OLD_B.get((x0, s0, x1, s1))
+    if old is not None:   # (the buildings it had before first, in their order; see split_records)
+        at = {}
+        for i, rec in enumerate(recs):
+            at.setdefault(rec, []).append(i)
+        order = []
+        for rec in old:
+            if at.get(rec):
+                order.append(at[rec].pop(0))
+            else:
+                KEPT['lost'] += 1
+        taken = set(order)
+        KEPT['tiles'] += 1; KEPT['kept'] += len(order); KEPT['new'] += len(recs) - len(order)
+        order += [i for i in range(len(recs)) if i not in taken]
+        recs = [recs[i] for i in order]
+    bb = bytearray(b''.join(recs))
     rb = bytearray()
     for kind, nm, pts in T[k]['r']:
         varint(rb, kind); varint(rb, nm); varint(rb, len(pts)); put_line(rb, pts, ox, os_)
@@ -826,7 +930,7 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
         run = None; sc = s0 + jj * 4 + 2
         for ii in range(int((x1 - x0) / 4) + 1):
             xc = x0 + ii * 4 + 2
-            wet = xc < x1 and dtm_at(xc, sc) <= .05
+            wet = xc < x1 and dtm_at(xc, sc, True) <= .05
             if wet and run is None:
                 run = xc - 2
             elif not wet and run is not None:
@@ -838,9 +942,11 @@ for k, (x0, s0, x1, s1) in enumerate(rects):
         if land:
             sg = sg.difference(unary_union(land))
         sg = sg.buffer(-1).buffer(1).simplify(2.5)
-        sea = [[round(v, 1) for p in poly.exterior.coords[:-1] for v in p] for poly in getattr(sg, 'geoms', [sg]) if poly.geom_type == 'Polygon' and poly.area > 4000]
+        # (a point the simplifying moved off the tile's edge goes back onto it: else a hairline shows between two tiles' water)
+        snap = lambda v, a, b: a if abs(v - a) < 2.5 else b if abs(v - b) < 2.5 else round(v, 1)
+        sea = [[c for x_, y_ in poly.exterior.coords[:-1] for c in (snap(x_, x0, x1), snap(y_, s0, s1))] for poly in getattr(sg, 'geoms', [sg]) if poly.geom_type == 'Polygon' and poly.area > 4000]
     wet_share = sum(Polygon([(f[i], f[i + 1]) for i in range(0, len(f), 2)]).area for f in sea) / ((x1 - x0) * (s1 - s0))
-    if wet_share > .97 and not T[k]['b']:
+    if wet_share > .97 and not T[k]['b'] and not REGION.get('keep_sea'):
         print('tile', k, (x0, s0, x1, s1), 'is sea: left out')
         continue
     item = {'x0': x0, 's0': s0, 'x1': x1, 's1': s1, 'h': b64(bits.b), 'b': b64(bb), 'r': b64(rb), 'a': b64(ab), 't': b64(tb), 'sea': sea, 'nb': len(T[k]['b'])}
@@ -866,7 +972,7 @@ data = {
     'attribution': 'Map data © OpenStreetMap contributors (ODbL). Height data © Kartverket (CC BY 4.0).',
     'step': STEP, 'door': round(H_DOOR, 3), 'seaRel': SEA_REL, 'q': Q, 'pad': PAD,
     'names': names, 'roadKinds': ROAD_KINDS, 'roadWidth': ROAD_WIDTH, 'areaKinds': AREA_KINDS, 'kinds': KINDS,
-    'tiles': tiles_out, 'landmarks': landmarks, 'places': places, 'stations': stations,
+    'tiles': tiles_out, 'landmarks': landmarks, 'places': places, 'stations': stations, 'spots': spots,
 }
 if IS_WEST:
     out = (f'/* Generated by tools/make-west.py (issue #192: the west of Oslo, x {GX0}..{GX1}, s {GS0}..{GS1}, {len(tiles_out)} tiles). ' + data['attribution'] + ' */\n'
@@ -878,5 +984,7 @@ else:
            f'(typeof window === \'undefined\' ? globalThis : window).MAP_{REGION["var"]} = ' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + ';\n')
 with open(os.path.join(ROOT, REGION['out']), 'w', encoding='utf-8', newline='\n') as f:
     f.write(out)
-print(f'buildings {counts["kept"]} (hip roofs {counts["hip"]}, left to the old data {counts["old"]}), tiles {len(tiles_out)}, names {len(names)}, places {len(places)}, stations {len(stations)}, landmarks {[l["name"] for l in landmarks]}')
+print(f'buildings {counts["kept"]} (hip roofs {counts["hip"]}, left to the old data {counts["old"]}), tiles {len(tiles_out)}, names {len(names)}, places {len(places)}, spots {len(spots)}, stations {len(stations)}, landmarks {[l["name"] for l in landmarks]}')
 print(f'{len(out) // 1024} KB: ' + ', '.join(f'{k} {v // 1024}' for k, v in sizes.items()))
+if OLD_B:
+    print(f"buildings kept in their places: {KEPT['kept']} in {KEPT['tiles']} tiles, {KEPT['new']} new after them, {KEPT['lost']} no longer found (their numbers would move)")
