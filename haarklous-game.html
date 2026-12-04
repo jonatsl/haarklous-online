@@ -2506,27 +2506,85 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     // ---------- Static geometry merging (performance) ----------
     // Bakes every static mesh below `group` into one mesh per material (draw calls drop from hundreds to tens).
     // Meshes for which keep(mesh) is true, or under an object with userData.noMerge, stay as they are.
-    function mergeStatic(group, keep = () => false) {
+    // opt.share: opaque materials that are exactly alike (same type, values, colours and textures) share one bucket, so a
+    // group whose parts each made their own material still becomes few meshes (issue #242: the flat had 148 materials).
+    // A mesh marked by freeAfterUpload (below) loses its numbers after its first upload: never merged or read (issue #242).
+    const freed = o => {const P = o.geometry && o.geometry.attributes.position;return !P || !P.array.length || P.onUploadCallback !== T.BufferAttribute.prototype.onUploadCallback;};
+    function mergeStatic(group, keep = () => false, opt = {}) {
       group.updateMatrixWorld(true);
       const inv = new T.Matrix4().copy(group.matrixWorld).invert(), buckets = new Map(), removed = [];
+      const alike = new Map(), canon = mat => {if (!opt.share || !mat || mat.transparent) return mat;const k = materialKey(mat);if (k === null) return mat;if (!alike.has(k)) alike.set(k, mat);return alike.get(k);};
       const skip = o => {for (let p = o; p && p !== group; p = p.parent) if (p.userData.noMerge || !p.visible) return true;return false;};
       group.traverse(o => {
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o)) return;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep(o) || skip(o) || freed(o)) return;
         const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
         const parts = Array.isArray(o.material) ? (g.groups.length ? g.groups : [{start: 0, count: g.attributes.position.count, materialIndex: 0}]).map(gr => [o.material[gr.materialIndex], gr.start, gr.count]) : [[o.material, 0, g.attributes.position.count]];
-        for (const [mat, start, count] of parts) {
+        for (const [mat0, start, count] of parts) {
+          const mat = canon(mat0);
           if (!mat) continue;
-          if (!buckets.has(mat)) buckets.set(mat, {pos: [], nor: [], uv: [], cast: o.castShadow});
-          const b = buckets.get(mat), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+          // shared materials: things that cast no shadow stay apart from those that do
+          const bk = opt.share ? idOf(mat) + (o.castShadow ? 'c' : 'n') : mat;
+          if (!buckets.has(bk)) buckets.set(bk, {mat, pos: [], nor: [], uv: [], cast: o.castShadow});
+          const b = buckets.get(bk), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
           for (let i = start; i < start + count; i++) {b.pos.push(P.getX(i), P.getY(i), P.getZ(i));if (N) b.nor.push(N.getX(i), N.getY(i), N.getZ(i));else b.nor.push(0, 1, 0);if (U) b.uv.push(U.getX(i), U.getY(i));else b.uv.push(0, 0);}
           b.cast = b.cast || o.castShadow;
         }
         g.dispose();removed.push(o);
       });
       removed.forEach(o => o.parent && o.parent.remove(o));
-      buckets.forEach((b, mat) => {
-        const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));g.computeBoundingSphere();
+      buckets.forEach(b => {
+        const mat = b.mat, g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));g.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));g.computeBoundingSphere();
         const m = new T.Mesh(g, mat);m.castShadow = b.cast && !mat.transparent;m.receiveShadow = true;m.userData.merged = true;group.add(m);
+      });
+      return buckets.size;
+    }
+    // A text that is the same for two materials only when they would draw the same: every own value of the material (numbers,
+    // colours, vectors, plain objects such as defines), with textures, functions and other objects compared by identity.
+    // null when a value cannot be read safely (then the material is not shared).
+    const keyIds = new WeakMap();let keyNext = 1;
+    const idOf = o => {if (!keyIds.has(o)) keyIds.set(o, keyNext++);return keyIds.get(o);};
+    function materialKey(m) {
+      const parts = [m.type];
+      for (const k of Object.keys(m).sort()) {
+        if (k === 'uuid' || k === 'id' || k === 'name' || k === 'version' || k === '_listeners') continue;
+        const v = m[k];
+        if (v === null || v === undefined || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') parts.push(k + '=' + v);
+        else if (v.isColor) parts.push(k + '=' + v.r + ',' + v.g + ',' + v.b);
+        else if (v.isVector2 || v.isVector3 || v.isVector4 || v.isEuler) parts.push(k + '=' + v.toArray().join(','));
+        else if (Array.isArray(v) && v.every(x => x === null || typeof x !== 'object' && typeof x !== 'function')) parts.push(k + '=[' + v.join(',') + ']');
+        else if (typeof v === 'object' && !v.isTexture && Object.getPrototypeOf(v) === Object.prototype) {try {parts.push(k + '=' + JSON.stringify(v));} catch (e) {return null;}}
+        else parts.push(k + '=#' + idOf(v));
+      }
+      return parts.join('|');
+    }
+    // Merge the already merged meshes (mergeStatic's userData.merged children) of several groups into `target`, one mesh per
+    // material (issue #242: the neighbours' stair towers, built alike, become one mesh per material instead of one per tower).
+    // The groups must not move afterwards; their other children (doors …) stay where they are. Returns the number of meshes made.
+    function mergeInto(target, groups) {
+      target.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(target.matrixWorld).invert(), buckets = new Map(), v = new T.Vector3(), nm = new T.Matrix3();
+      for (const grp of groups) {
+        grp.updateMatrixWorld(true);
+        for (const o of [...grp.children]) {
+          if (!o.isMesh || !o.userData.merged || Array.isArray(o.material) || o.geometry.index || !o.visible || freed(o)) continue;
+          if (!buckets.has(o.material)) buckets.set(o.material, {list: [], n: 0, cast: false});
+          const b = buckets.get(o.material);b.list.push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]);b.n += o.geometry.attributes.position.count;b.cast = b.cast || o.castShadow;
+          grp.remove(o);
+        }
+      }
+      buckets.forEach((b, mat) => {
+        const pos = new Float32Array(b.n * 3), nor = new Float32Array(b.n * 3), uv = new Float32Array(b.n * 2);let k = 0;
+        for (const [g, m] of b.list) {
+          nm.getNormalMatrix(m);const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+          for (let i = 0; i < P.count; i++, k++) {
+            v.fromBufferAttribute(P, i).applyMatrix4(m);pos[k * 3] = v.x;pos[k * 3 + 1] = v.y;pos[k * 3 + 2] = v.z;
+            if (N) {v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();nor[k * 3] = v.x;nor[k * 3 + 1] = v.y;nor[k * 3 + 2] = v.z;} else nor[k * 3 + 1] = 1;
+            if (U) {uv[k * 2] = U.getX(i);uv[k * 2 + 1] = U.getY(i);}
+          }
+          g.dispose();
+        }
+        const g = new T.BufferGeometry();g.setAttribute('position', new T.BufferAttribute(pos, 3));g.setAttribute('normal', new T.BufferAttribute(nor, 3));g.setAttribute('uv', new T.BufferAttribute(uv, 2));g.computeBoundingSphere();
+        const mesh = new T.Mesh(g, mat);mesh.castShadow = b.cast;mesh.receiveShadow = true;mesh.userData.merged = true;target.add(mesh);
       });
       return buckets.size;
     }
@@ -2602,9 +2660,171 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         const target = pm.fromScene(env, .02);pm.dispose();return target.texture;
       });
     }
-    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
+    return {plaster, woodFloor, wallTiles, floorTiles, brick, facade, plinth, roof, terrazzo, concrete, fabric, leather, wood, paint, metal, chrome, ceramic, glass, steelPlate, polymer, glove, sleeve, dressHands, leaves, bark, rug, boxUV, environment, mergeStatic, mergeInto, freeAfterUpload, uploadStill, stillWaiting: () => waiting.size, stillStats, rand, skipRand};
   }
   return {create};
+});
+</script><script>/* The sun's shadow map is drawn only when it would look different, and still things are not drawn again for moving ones
+ * (issue #242, speed 2). Before, three.js drew every shadow caster into the shadow map every frame (about 1,300 draw calls at
+ * home). Now:
+ *   - the shadow box follows the player in steps of GRID metres (snap), so standing or walking slowly it does not move;
+ *   - each frame the casters the shadow map would draw are walked (the same choice as three.js: visible, castShadow, inside the
+ *     sun's box) and compared with the last frame: a caster that moved, turned, changed shape, instances or material is
+ *     "moving" for HOLD seconds after its last change; the others are "still";
+ *   - the still casters are drawn into their own map only when that would change: a still caster came, went or started to
+ *     move, a moving one stood still for HOLD seconds, the box or the sun moved, or `every` seconds passed;
+ *   - the moving casters (your car, people, doors that swing, the tram) are drawn into a second map whenever one of them
+ *     changed, and the two maps are joined (the nearer depth of the two, texel by texel) into the map the scene reads. That is
+ *     what drawing all casters together gives, so shadows look as before and moving shadows follow every frame.
+ *   pure:    GRID, HOLD, snap(v, grid), key(x, y, z, dir, reach, size) -> text, matrixSum(elements)
+ *   browser: create({T, renderer, light, every, hold}) -> {frame(scene, camera, centre {x, y, z}, dir, reach, dt) -> what is
+ *            drawn ('' | 'moving' | 'all'), force(), stats {frames, draws, all, still, moving}, count, why}
+ * The caller places the light from centre (snapped) itself; create sets renderer.shadowMap.autoUpdate = false and wraps
+ * renderer.shadowMap.render (three.js calls it inside renderer.render when needsUpdate is set).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameShadowCache = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const GRID = 2, HOLD = 1;
+  const snap = (v, grid = GRID) => Math.round(v / grid) * grid;
+  const key = (x, y, z, dir, reach, size) => [x, y, z, Math.round(dir.x * 2000), Math.round(dir.y * 2000), Math.round(dir.z * 2000), reach, size].join(',');
+  // One number for a world matrix: any move or turn changes it.
+  const W = [1, 1.7, 2.3, 0, 3.1, 3.7, 4.3, 0, 5.3, 5.9, 6.7, 0, 7.1, 7.9, 8.3, 0];
+  const matrixSum = e => {let t = 0;for (let i = 0; i < 15; i++) if (W[i]) t += e[i] * W[i];return t;};
+  // Joins two shadow maps: each texel keeps the nearer depth of the two, copied bit for bit.
+  const JOIN_VS = 'void main(){gl_Position=vec4(position.xy,0.0,1.0);}';
+  const JOIN_FS = `#include <packing>
+    uniform sampler2D a, b; uniform vec2 size;
+    void main(){vec2 uv = gl_FragCoord.xy / size;vec4 ta = texture2D(a, uv), tb = texture2D(b, uv);
+      gl_FragColor = unpackRGBAToDepth(ta) <= unpackRGBAToDepth(tb) ? ta : tb;}`;
+
+  function create({T, renderer, light, every = 2, hold = HOLD}) {
+    const sm = renderer.shadowMap;sm.autoUpdate = false;
+    const seen = new WeakMap(), stats = {frames: 0, draws: 0, all: 0, still: 0, moving: 0};
+    let now = 0, stamp = 0, lastKey = '', since = 0, forced = true, lastStill = -1, lastMoving = -1, lastCount = -1;
+    let cam = null, fr = null, why = null, count = 0, changed = false, stillDirty = false;
+    let still = [], moving = [], mode = '', stockNext = false;
+    function visit(o) {
+      if (o.visible === false) return;
+      if ((o.isMesh || o.isLine || o.isPoints) && o.castShadow && o.layers.test(cam.layers) && (o.frustumCulled === false || fr.intersectsObject(o))) {
+        count++;
+        const g = o.geometry, m = o.material, a = g.attributes.position;
+        let v = (a ? a.version : 0) + (g.index ? g.index.version * 3 : 0) + g.drawRange.start * 7 + (g.drawRange.count === Infinity ? 0 : g.drawRange.count * 11);
+        if (o.isInstancedMesh) v += o.instanceMatrix.version * 13 + o.count * 17;
+        if (Array.isArray(m)) for (let i = 0; i < m.length; i++) v += m[i].id * 19 + m[i].version * 23 + i;
+        else if (m) v += m.id * 19 + m.version * 23;
+        if (o.morphTargetInfluences) for (let i = 0; i < o.morphTargetInfluences.length; i++) v += o.morphTargetInfluences[i] * (29 + i);
+        const t = matrixSum(o.matrixWorld.elements);
+        let r = seen.get(o), moved;
+        if (!r) {r = {t, v, s: stamp, ch: now, still: false};seen.set(o, r);moved = true;}
+        else {moved = r.t !== t || r.v !== v || r.s !== stamp - 1 || o.isSkinnedMesh === true;r.t = t;r.v = v;r.s = stamp;if (moved) r.ch = now;}
+        const isStill = !moved && now - r.ch >= hold;
+        if (moved) {changed = true;why = why || o;}
+        if (isStill !== r.still) {stillDirty = true;r.still = isStill;}// started to move, or stood still long enough
+        (isStill ? still : moving).push(o);
+      }
+      const c = o.children;for (let i = 0; i < c.length; i++) visit(c[i]);
+    }
+    // Call before renderer.render(scene, camera), after the light and its target are placed. Returns what is drawn.
+    function frame(scene, camera, centre, dir, reach, dt = 0) {
+      stats.frames++;stamp++;since += dt;now += dt;
+      mode = '';
+      if (!sm.enabled || !light.castShadow) return mode;
+      const k = key(centre.x, centre.y, centre.z, dir, reach, light.shadow.mapSize.x);
+      light.updateMatrixWorld();light.target.updateMatrixWorld();light.shadow.updateMatrices(light);
+      cam = camera;fr = light.shadow.getFrustum();why = null;count = 0;changed = false;stillDirty = false;still = [];moving = [];
+      visit(scene);
+      const all = forced || k !== lastKey || since >= every || stillDirty || still.length !== lastStill;
+      if (all) mode = 'all';
+      else if (changed || moving.length !== lastMoving || count !== lastCount) mode = 'moving';
+      lastKey = k;lastStill = still.length;lastMoving = moving.length;lastCount = count;
+      stats.still = still.length;stats.moving = moving.length;
+      if (mode) {sm.needsUpdate = true;stats.draws++;if (all) {stats.all++;forced = false;since = 0;}}
+      return mode;
+    }
+
+    // ---- Drawing: the still casters into one map, the moving ones into another, then the two joined into the light's map.
+    const opts = {minFilter: T.NearestFilter, magFilter: T.NearestFilter};
+    let stillRT = null, movingRT = null;
+    const join = new T.ShaderMaterial({uniforms: {a: {value: null}, b: {value: null}, size: {value: new T.Vector2()}}, vertexShader: JOIN_VS, fragmentShader: JOIN_FS,
+      depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false});
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), join);quad.frustumCulled = false;
+    const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const sized = (rt, w, h) => rt && rt.width === w && rt.height === h;
+    const target = (rt, w, h) => {if (sized(rt, w, h)) return rt;if (rt) rt.dispose();const r = new T.WebGLRenderTarget(w, h, opts);r.texture.name = 'Shadow cache';return r;};
+    const orig = sm.render;
+    sm.render = function (lights, scene, camera) {
+      const sh = light.shadow;
+      // a render that wants no shadows (lib.uploadStill's quick upload pass turns needsUpdate off): three.js does nothing
+      if (!this.autoUpdate && !this.needsUpdate) return orig.call(this, lights, scene, camera);
+      // the first frame (three.js makes the map), or nothing chosen by frame() (deep mode): as three.js does it
+      if (stockNext || !mode || !sh.map || lights.indexOf(light) < 0) {if (!sh.map || stockNext) forced = true;stockNext = false;mode = '';return orig.call(this, lights, scene, camera);}
+      const others = lights.filter(l => l !== light), real = sh.map, w = real.width, h = real.height;
+      const rt = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
+      if (!sized(stillRT, w, h)) mode = 'all';// a new map size: the still map is empty
+      stillRT = target(stillRT, w, h);movingRT = target(movingRT, w, h);
+      if (others.length) {this.needsUpdate = true;orig.call(this, others, scene, camera);}
+      const draw = (into, hide) => {for (const o of hide) o.castShadow = false;sh.map = into;this.needsUpdate = true;try {orig.call(this, [light], scene, camera);} finally {sh.map = real;for (const o of hide) o.castShadow = true;}};
+      if (mode === 'all') draw(stillRT, moving);
+      draw(movingRT, still);
+      join.uniforms.a.value = stillRT.texture;join.uniforms.b.value = movingRT.texture;join.uniforms.size.value.set(w, h);
+      renderer.setRenderTarget(real);renderer.renderBufferDirect(quadCam, null, quad.geometry, join, quad, null);
+      renderer.setRenderTarget(rt, face, level);
+      this.needsUpdate = false;mode = '';
+    };
+    // stock(): the next drawing is three.js's own (all casters at once), to compare with (checks)
+    return {frame, force() {forced = true;}, stock() {stockNext = true;sm.needsUpdate = true;}, stats, get count() {return lastCount;}, get why() {return why;},
+      maps: () => ({still: stillRT, moving: movingRT})};
+  }
+  return {GRID, HOLD, snap, key, matrixSum, create};
+});
+</script><script>/* Still things keep their matrices (issue #242, speed 3). three.js recomputes every object's matrix and world matrix every
+ * frame (46,000 objects in the game's scene), although almost all of them never move. install(T) changes
+ * Object3D.updateMatrixWorld so that an object's matrix is composed again only when its position, rotation or scale changed
+ * (a one-number fingerprint of the ten values), and its world matrix only when that or its parent's changed. Moving things
+ * (vehicles, doors, people, lifts, the tram) work as before: changing position / rotation / scale is all they need.
+ * add() marks the added object, so a thing moved to another parent gets its new world matrix.
+ *   install(T) -> true the first time (it patches T.Object3D.prototype once); stats() -> {composed, worlds} since install;
+ *   trace(list | null): while a list is given, every object whose matrix is composed is pushed to it (for checks)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.SceneMatrices = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  let installed = null;
+  const counts = {composed: 0, worlds: 0};let traced = null;
+  // position, quaternion and scale in one number (weights chosen so that no ordinary change cancels out)
+  const print = o => {const p = o.position, q = o.quaternion, s = o.scale;
+    return p.x * 1.0137 + p.y * 1.6180 + p.z * 2.7183 + q._x * 3.1416 + q._y * 4.6692 + q._z * 5.8309 + q._w * 7.3891 + s.x * 11.0723 + s.y * 13.2971 + s.z * 17.9035;};
+  function install(T) {
+    if (installed === T) return false;
+    installed = T;
+    const P = T.Object3D.prototype, add = P.add;
+    P.updateMatrixWorld = function (force) {
+      if (this.matrixAutoUpdate) {
+        const h = print(this);
+        if (h !== this._mPrint) {this._mPrint = h;this.updateMatrix();counts.composed++;if (traced) traced.push(this);}
+      }
+      if (this.matrixWorldNeedsUpdate || force) {
+        if (this.parent === null) this.matrixWorld.copy(this.matrix);
+        else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
+        this.matrixWorldNeedsUpdate = false;force = true;counts.worlds++;
+      }
+      const c = this.children;
+      for (let i = 0, l = c.length; i < l; i++) {const ch = c[i];if (ch.matrixWorldAutoUpdate === true || force === true) ch.updateMatrixWorld(force);}
+    };
+    P.add = function (...objects) {
+      for (const o of objects) if (o && o !== this && o.isObject3D) o.matrixWorldNeedsUpdate = true;
+      return add.apply(this, objects);
+    };
+    return true;
+  }
+  return {install, print, stats: () => ({...counts}), trace(list) {traced = list;}};
 });
 </script><script>/* Furnishing for the realistic view: a generic living room and the bathroom as shown in the FINN listing
  * (white 15 cm wall tiles, wall-hung toilet in front of a tiled cistern box, white two-drawer vanity,
@@ -2853,12 +3073,22 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     return list;
   }
 
+  // Every tower uses the same materials (issue #242): fewer materials, and game-main can merge the towers into one mesh per material.
+  const SHARED = new WeakMap();
+  function materials(T, lib) {
+    if (SHARED.has(lib)) return SHARED.get(lib);
+    const M = {wallPaint: lib.plaster(0xe7e0cf), dado: lib.paint(0x52685a, .35), trim: lib.paint(0xefece4, .4), stone: lib.terrazzo(), brick: lib.brick(),
+      veneer: lib.wood(0x7a4a2a, .45), brass: lib.metal(0xc8a24a, .3), steel: lib.metal(0x2d3033, .5), handrailWood: lib.wood(0x5a3a22, .4), glass: lib.glass(),
+      panelWood: lib.wood(0x6d4126, .45), matFabric: lib.fabric(0x3c3631), mailMetal: lib.metal(0x6f7d74, .45), roof: lib.roof(), street: lib.wood(0x6b3f22, .4),
+      canopy: lib.concrete(0x9a9890), plate: lib.paint(0x1f3b5a, .5), board: lib.paint(0xc9b48a, .8),
+      globe: new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3}),
+      pick: new T.MeshBasicMaterial({visible: false})};// never drawn: what you aim at
+    SHARED.set(lib, M);return M;
+  }
   function create({T, lib, own = true, id = 'own', wallTop = 3.35, homes = []}) {
     const group = new T.Group();group.name = own ? 'Stairwell (Haarklous plass 17A)' : `Stairwell ${id}`;
     const inspectables = [], doors = [], homeDoors = [];
-    const wallPaint = lib.plaster(0xe7e0cf), dado = lib.paint(0x52685a, .35), trim = lib.paint(0xefece4, .4), stone = lib.terrazzo(), brick = lib.brick();
-    const veneer = lib.wood(0x7a4a2a, .45), brass = lib.metal(0xc8a24a, .3), steel = lib.metal(0x2d3033, .5), handrailWood = lib.wood(0x5a3a22, .4), glass = lib.glass();
-    const panelWood = lib.wood(0x6d4126, .45), matFabric = lib.fabric(0x3c3631), mailMetal = lib.metal(0x6f7d74, .45);
+    const MS = materials(T, lib), {wallPaint, dado, trim, stone, brick, veneer, brass, steel, handrailWood, glass, panelWood, matFabric, mailMetal} = MS;
     const mesh = (geometry, material, x, y, z, parent = group) => {const m = new T.Mesh(geometry, material);m.position.set(x, y, z);m.castShadow = m.receiveShadow = true;parent.add(m);return m;};
     const box = (w, h, d, x, y, z, material, parent = group) => {if (w <= 0 || h <= 0 || d <= 0) return null;const m = mesh(new T.BoxGeometry(w, h, d), material, x, y, z, parent);lib.boxUV(m);return m;};
     const span = (x0, x1, y0, y1, z0, z1, material, parent) => box(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, material, parent);
@@ -2897,7 +3127,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     facade(XL, XA, y, wallTop);
     // Ceiling over the top landing (with a loft hatch) and the bay's own roof slab at the eaves.
     span(XL, XA, top, top + .25, ZE, ZF, wallMats());
-    span(XL - .1, XA + .1, wallTop, wallTop + .12, ZF - .1, ZO + .25, lib.roof());
+    span(XL - .1, XA + .1, wallTop, wallTop + .12, ZF - .1, ZO + .25, MS.roof);
     span(-.6, .3, top - .02, top, 5.6, 6.6, trim);
 
     // ---- Landings, half landings, flights.
@@ -2944,11 +3174,14 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
         // The leaf is a little larger than the doorway and closes against the wall's flat side, so no gap shows round it.
         const lw = w + .05, hinge = new T.Group();hinge.position.set(flatFace - face * .03, yb, DOOR.z0 - .025);hinge.userData.noMerge = true;group.add(hinge);
         const leaf = new T.Mesh(new T.BoxGeometry(.045, 2.125, lw), veneer);leaf.position.set(0, 1.0625, lw / 2);leaf.castShadow = leaf.receiveShadow = true;lib.boxUV(leaf);hinge.add(leaf);
+        // The panels, handles and plates turn with the leaf: merged into one mesh per material under the hinge (issue #242).
+        const deco = new T.Group();hinge.add(deco);
         for (const f of [1, -1]) {
-          for (let p = 0; p < 3; p++) box(.004, .5, w - .2, f * .0245, .45 + p * .58, lw / 2, panelWood, hinge);
-          const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(f * .05, 1.02, lw - .12);hinge.add(handle);
-          box(.012, .14, .045, f * .029, 1.0, lw - .12, brass, hinge);
+          for (let p = 0; p < 3; p++) box(.004, .5, w - .2, f * .0245, .45 + p * .58, lw / 2, panelWood, deco);
+          const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(f * .05, 1.02, lw - .12);deco.add(handle);
+          box(.012, .14, .045, f * .029, 1.0, lw - .12, brass, deco);
         }
+        lib.mergeStatic(deco);
         const doorId = `home-${home.id}`;leaf.userData = {doorId, home: home.id, partName: `Flat door, floor ${n}`};inspectables.push(leaf);
         const door = {id: doorId, name: 'Flat door', hinge, leaf, open: false, openAngle: -face * Math.PI * .94, sound: 'flat', home: home.id};doors.push(door);
         // The plate beside the door (the owner's name, or the for-sale notice) is put up by game-homes.js.
@@ -2959,24 +3192,25 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       for (let p = 0; p < 3; p++) box(.004, .5, w - .2, face * .054, .45 + p * .58, 0, panelWood, g);
       const handle = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 10), brass);handle.rotation.x = Math.PI / 2;handle.position.set(face * .08, 1.02, -w / 2 + .09);g.add(handle);
       box(.012, .14, .045, face * .056, 1.0, -w / 2 + .09, brass, g);box(.006, .045, .12, face * .056, 1.48, 0, brass, g);
-      // The leaf stays separate (not merged) so aiming at it can report "locked".
+      // The leaf never moves: it is merged with the hall (issue #242); an invisible copy stays so aiming at it can report "locked".
       const leaf = new T.Mesh(new T.BoxGeometry(.045, 2.04, w - .01), veneer);leaf.position.set(face * .03, 1.02, 0);leaf.castShadow = leaf.receiveShadow = true;lib.boxUV(leaf);g.add(leaf);
-      leaf.userData = {lockedDoor: true, partName: `Flat door, floor ${n} · ${names[nameIndex++ % names.length]}`, keep: true};inspectables.push(leaf);
+      const pick = new T.Mesh(leaf.geometry, MS.pick);pick.position.copy(leaf.position);g.add(pick);
+      pick.userData = {lockedDoor: true, partName: `Flat door, floor ${n} · ${names[nameIndex++ % names.length]}`, keep: true};inspectables.push(pick);
       box(.5, .012, .75, side < 0 ? X0 + .3 : X1 - .3, yb + .006, (DOOR.z0 + DOOR.z1) / 2, matFabric);
     }
     for (let n = 1; n <= TOP; n++) {flatDoor(n, -1);if (n < TOP || !own) flatDoor(n, 1);}
 
     // Street door: glazed timber door, hinged at x .3, opening into the stair hall.
     const streetHinge = new T.Group();streetHinge.position.set(STREET.x0 + .04, GROUND, ZW + .02);streetHinge.userData.noMerge = true;group.add(streetHinge);
-    const sw = STREET.x1 - STREET.x0 - .08, streetLeaf = box(sw, 2.05, .055, sw / 2, 1.04, 0, lib.wood(0x6b3f22, .4), streetHinge);
+    const sw = STREET.x1 - STREET.x0 - .08, streetLeaf = box(sw, 2.05, .055, sw / 2, 1.04, 0, MS.street, streetHinge);
     const streetGlass = box(sw - .24, 1.2, .012, sw / 2, 1.3, .0, glass, streetHinge);streetGlass.castShadow = false;
     box(.03, .22, .03, sw - .09, 1.05, .05, brass, streetHinge);box(.03, .22, .03, sw - .09, 1.05, -.05, brass, streetHinge);
     const doorId = `${id}-street-door`;streetLeaf.userData.doorId = streetGlass.userData.doorId = doorId;inspectables.push(streetLeaf, streetGlass);
     doors.push({id: doorId, name: 'Street door', hinge: streetHinge, leaf: streetLeaf, open: false, openAngle: Math.PI / 2 * .95, sound: 'street'});
-    span(STREET.x0 - .35, STREET.x1 + .35, GROUND + 2.55, GROUND + 2.62, ZO, ZO + .7, lib.concrete(0x9a9890));
-    if (own) box(.22, .16, .02, (STREET.x0 + STREET.x1) / 2, GROUND + 2.75, ZO + .012, lib.paint(0x1f3b5a, .5));
+    span(STREET.x0 - .35, STREET.x1 + .35, GROUND + 2.55, GROUND + 2.62, ZO, ZO + .7, MS.canopy);
+    if (own) box(.22, .16, .02, (STREET.x0 + STREET.x1) / 2, GROUND + 2.75, ZO + .012, MS.plate);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {box(.06, .3, .34, X0 + .03, GROUND + 1.1 + j * .32, 9.35 + i * .36, mailMetal);box(.004, .03, .2, X0 + .062, GROUND + 1.22 + j * .32, 9.35 + i * .36, steel);}
-    box(.02, .7, .9, X0 + .01, GROUND + 1.4, 9.1, lib.paint(0xc9b48a, .8));
+    box(.02, .7, .9, X0 + .01, GROUND + 1.4, 9.1, MS.board);
     for (let n = 1; n <= TOP; n++) {
       const yb = levelY(n);
       // The painted band stops at the doorway of a flat you can go into.
@@ -2985,7 +3219,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       if (n < TOP || !own) band(X1 - .006, X1, 1);
     }
     for (let n = 0; n < TOP; n++) {const yh = levelY(n) + HALF;span(X0, X0 + .006, yh, yh + 1.1, ZH, ZW, dado);span(X1 - .006, X1, yh, yh + 1.1, ZH, ZW, dado);}
-    const globe = new T.MeshStandardMaterial({color: 0xfff6e6, emissive: 0xfff1d6, emissiveIntensity: 1.4, roughness: .3});
+    const globe = MS.globe;
     for (let n = 1; n <= TOP; n++) mesh(new T.SphereGeometry(.11, 14, 10), globe, .1, levelY(n) + 2.45, 6.2);
     for (let n = 0; n < TOP; n++) mesh(new T.SphereGeometry(.11, 14, 10), globe, .1, levelY(n) + HALF + 2.45, 10.0);
     mesh(new T.SphereGeometry(.09, 12, 10), globe, (STREET.x0 + STREET.x1) / 2 + .7, GROUND + 2.35, ZO + .12);
@@ -9799,7 +10033,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       const points = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([x, z]) => {const v = mesh.localToWorld(new T.Vector3(x, 0, z));return {x: v.x, z: v.z};});
       const c = mesh.getWorldPosition(new T.Vector3());return {points, minY: c.y - h / 2, maxY: c.y + h / 2};
     }
-    lib.mergeStatic(group, m => m.userData.doorId || m.userData.keep);
+    lib.mergeStatic(group, m => m.userData.doorId || m.userData.keep, {share: true});// alike materials share a mesh (issue #242)
     const spawnAreas = [...data.rooms.map(r => ({name: r.name, points: pts(r.polygon), ceilingHeight: heights[r.id]})), {name: 'Balcony', points: pts([[578, balTop], [648, balTop], [648, 108], [578, 108]]), ceilingHeight: Infinity}];
     return {group, floors, obstacles, doors, drinks, lights, heights, spawnAreas, xy, meshObstacle, rooms: data.rooms};
   }
@@ -11315,6 +11549,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         this.arms = new T.Group();g.add(this.arms);this.arms.visible = false;
         g.traverse(o => {if (o.isMesh) o.castShadow = true;});
         for (const m of [this.front, this.rw, this.steer]) m.userData.noMerge = true;lib.mergeStatic(g);
+        // The moving parts are merged inside themselves (issue #242): the wheels with their discs, the forks and clamps, the bars.
+        this.fw.userData.noMerge = this.bars.userData.noMerge = true;
+        for (const m of [this.fw, this.rw, this.steer, this.bars]) lib.mergeStatic(m);
       }
       seat() {const f = this.forward(), up = 1.58;return {x: this.x - f.x * .36, y: this.y + up * Math.cos(this.lean) - this.squash, z: this.z - f.z * .36, lateral: Math.sin(this.lean) * up, yaw: this.yaw, pitch: this.pitch, roll: this.lean};}
       enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('starter');this.engine = audio.engine('bike');this.rpm = 1300;}
@@ -11420,6 +11657,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       }
       // Forearms in the car frame, solved each frame from the shoulders to the wrists (they follow the wheel).
       P.arms = new T.Group();P.arms.visible = false;g.add(P.arms);P.forearms = [-1, 1].map(() => mesh(P.arms, new T.CapsuleGeometry(.036, .26, 6, 12), sleeve));
+      lib.mergeStatic(P.steeringWheel);// rim, spokes and hub turn together: one mesh (issue #242); the hidden hands stay
     }
     // The interior on its own, built once; cabin() gives a copy with its moving parts (wheel, hands, forearms) found.
     let cabinP = null;
@@ -13976,6 +14214,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     mesh(crate, new T.BoxGeometry(.42, .3, .3), crateM, 0, .15, 0);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {mesh(crate, new T.CylinderGeometry(.028, .03, .2, 10), bottleM, -.15 + i * .1, .36, -.09 + j * .09);mesh(crate, new T.CylinderGeometry(.014, .014, .02, 8), capM, -.15 + i * .1, .47, -.09 + j * .09);}
     obstacles.push(rect(cx, cz, ca, .5, .4, 0, .5));
+    // The stones, logs, benches, woodpile and crate never move: one mesh per material (issue #242: about 100 draw calls fewer).
+    // The flames, embers, smoke and the light stay as they are; the beer bottles keep their shadow.
+    if (lib.mergeStatic) {lib.mergeStatic(group, o => flames.includes(o));group.children.forEach(o => {if (o.userData.merged && o.material === bottleM) o.castShadow = true;});}
     // A log flying into the fire.
     const flying = [];
     function throwLog(from) {
@@ -15728,6 +15969,7 @@ window.CLIMBING_GYMS=[{"id":"lokka","name":"Klatreverket Løkka","address":"Thor
     // The bronze is solid: a 12-sided ring round the shoulder plate, up to the crown.
     const ring = [];for (let k = 0; k < 12; k++) {const a = k / 12 * Math.PI * 2, s = Math.sin(a);ring.push(toW(Math.cos(a) * (SHOULDER.rx + .05), SHOULDER.forward + s * (SHOULDER.rz + .05) * (s < 0 ? SHOULDER.back : 1)));}
     obstacles.push({points: ring, minY: base - .5, maxY: base + HEIGHT, kind: 'sculpture'});
+    if (lib.mergeStatic) lib.mergeStatic(group);// the head and the 28 steps never move: two draw calls (issue #242)
     group.updateMatrixWorld(true);
     return {group, obstacles, floors, at, yaw, base};
   }
@@ -20345,29 +20587,46 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     const sfx = (n, gain) => audio.sfx(n, gain === undefined ? {} : {gain});
     const ground = (x, z) => groundAt(x, z);
 
-    // ---- Soil mesh: 32 x 32-cell tiles, only changed tiles rebuilt (a few a frame), plus a skirt along the fence. ----
+    // ---- Soil mesh: 32 x 32-cell tiles, only changed tiles rebuilt (a few a frame), drawn in blocks; plus a skirt along the fence. ----
     const soilTex = lib.concrete(0xffffff);
     const soilMat = new T.MeshStandardMaterial({vertexColors: true, map: soilTex.map, normalMap: soilTex.normalMap, roughness: 1, metalness: 0});
     const cT = Math.cos(world.data ? world.data.geo.theta : 0), sT = Math.sin(world.data ? world.data.geo.theta : 0);
     const EX = {x: cT, z: -sT}, ES = {x: sT, z: cT};// world directions of local +x and +s
     const COL = {firm: [.5, .37, .24], loose: [.36, .25, .15], deep: [.64, .46, .29]};
-    const tiles = [];
+    // Soil tiles are drawn as blocks of BLK x BLK tiles, one mesh each (issue #242: 210 draw calls at home became about 15);
+    // a changed tile rewrites only its own part of the block's buffers (addUpdateRange).
+    const BLK = 4, blocks = new Map();
+    const tileSize = (ti, tj) => {const F = field, i0 = ti * TILE, j0 = tj * TILE, i1 = Math.min(F.nx - 1, i0 + TILE), j1 = Math.min(F.ns - 1, j0 + TILE);return {i0, j0, i1, j1, cw: i1 - i0 + 1, ch: j1 - j0 + 1};};
+    function blockOf(ti, tj) {
+      const F = field, bi = Math.floor(ti / BLK), bj = Math.floor(tj / BLK), key = bj * 4096 + bi;
+      let b = blocks.get(key);if (b) return b;
+      const offs = new Map(), idx = [];let nv = 0;
+      for (let y = bj * BLK; y < Math.min(F.tilesS, (bj + 1) * BLK); y++) for (let x = bi * BLK; x < Math.min(F.tilesX, (bi + 1) * BLK); x++) {
+        const t = tileSize(x, y);t.off = nv;offs.set(y * F.tilesX + x, t);
+        for (let j = 0; j < t.ch - 1; j++) for (let i = 0; i < t.cw - 1; i++) {const q = nv + j * t.cw + i, c = q + t.cw;idx.push(q, c, q + 1, q + 1, c, c + 1);}
+        nv += t.cw * t.ch;
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(nv * 3), 3));g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nv * 3), 3));
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(nv * 3), 3));g.setAttribute('uv', new T.BufferAttribute(new Float32Array(nv * 2), 2));
+      g.setIndex(idx);
+      const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
+      b = {mesh: m, g, offs, bounds: true};blocks.set(key, b);return b;
+    }
+    // After the first upload the page's copy of a block goes (lib.freeAfterUpload, issue #242 memory); a dug tile then makes
+    // the block's arrays again and fills all its tiles (the whole block is sent once more, and kept from then on).
     function buildTile(ti, tj) {
-      const F = field, i0 = ti * TILE, j0 = tj * TILE, i1 = Math.min(F.nx - 1, i0 + TILE), j1 = Math.min(F.ns - 1, j0 + TILE), cw = i1 - i0 + 1, ch = j1 - j0 + 1;
-      let tile = tiles[tj * F.tilesX + ti];
-      if (!tile) {
-        const g = new T.BufferGeometry(), n = cw * ch;
-        g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3));
-        g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3));g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
-        const idx = [];for (let j = 0; j < ch - 1; j++) for (let i = 0; i < cw - 1; i++) {const a = j * cw + i, b = a + 1, c = a + cw, d = c + 1;idx.push(a, c, b, b, c, d);}
-        g.setIndex(idx);
-        const m = new T.Mesh(g, soilMat);m.receiveShadow = true;m.castShadow = true;m.name = 'Soil';group.add(m);
-        tile = tiles[tj * F.tilesX + ti] = {mesh: m, g, cw, ch, i0, j0};
-        if (lib.freeAfterUpload) lib.freeAfterUpload(m);// (issue #242: the page's copy goes once on the graphics card; made again below when dug)
-      } else for (const a of Object.values(tile.g.attributes)) if (!a.array.length) a.array = new Float32Array(a.count * a.itemSize);
-      const P = tile.g.attributes.position.array, N = tile.g.attributes.normal.array, C = tile.g.attributes.color.array, U = tile.g.attributes.uv.array, H = F.H;
+      const blk = blockOf(ti, tj);
+      if (!blk.g.attributes.position.array.length) {
+        for (const a of Object.values(blk.g.attributes)) a.array = new Float32Array(a.count * a.itemSize);
+        for (const t of blk.offs.values()) fillTile(blk, t);
+      } else fillTile(blk, blk.offs.get(tj * field.tilesX + ti));
+    }
+    function fillTile(blk, tile) {
+      const F = field, {i0, j0, i1, j1, cw} = tile, base = tile.off;
+      const A = blk.g.attributes, P = A.position.array, N = A.normal.array, C = A.color.array, U = A.uv.array, H = F.H;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const k = j * F.nx + i, o = (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
+        const k = j * F.nx + i, o = base + (j - j0) * cw + (i - i0), w = F.nodeWorld(i, j);
         P[o * 3] = w.x;P[o * 3 + 1] = H[k];P[o * 3 + 2] = w.z;
         const gx = (H[j * F.nx + Math.min(F.nx - 1, i + 1)] - H[j * F.nx + Math.max(0, i - 1)]) / (2 * F.cell), gs = (H[Math.min(F.ns - 1, j + 1) * F.nx + i] - H[Math.max(0, j - 1) * F.nx + i]) / (2 * F.cell);
         let nx = -EX.x * gx - ES.x * gs, ny = 1, nz = -EX.z * gx - ES.z * gs;const l = Math.hypot(nx, ny, nz);nx /= l;ny /= l;nz /= l;
@@ -20376,11 +20635,13 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
         const loose = clamp((H[k] - F.Firm[k]) / .3, 0, 1), deep = clamp((F.Base[k] - H[k] - .3) / 2, 0, 1);
         for (let c = 0; c < 3; c++) C[o * 3 + c] = (COL.firm[c] + (COL.loose[c] - COL.firm[c]) * loose) * (1 - deep) + COL.deep[c] * deep;
       }
-      for (const a of ['position', 'normal', 'color', 'uv']) tile.g.attributes[a].needsUpdate = true;
-      tile.g.computeBoundingSphere();tile.g.computeBoundingBox();
+      for (const a of ['position', 'normal', 'color', 'uv']) {const at = A[a];at.addUpdateRange(base * at.itemSize, tile.cw * tile.ch * at.itemSize);at.needsUpdate = true;}
+      blk.bounds = true;
     }
+    const soilBounds = () => {for (const b of blocks.values()) if (b.bounds) {b.g.computeBoundingSphere();b.g.computeBoundingBox();b.bounds = false;}};
     for (let tj = 0; tj < field.tilesS; tj++) for (let ti = 0; ti < field.tilesX; ti++) buildTile(ti, tj);
-    field.dirty.clear();
+    field.dirty.clear();soilBounds();
+    for (const b of blocks.values()) {for (const at of Object.values(b.g.attributes)) at.clearUpdateRanges();if (lib.freeAfterUpload) lib.freeAfterUpload(b.mesh);}// the first upload sends it all
     {
       // Skirt: hides the step down to the coarse far terrain along the fence.
       const pos = [], col = [], idx = [];
@@ -20396,11 +20657,14 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
 
     // ---- Furniture: fence panels (walk and vehicle obstacles; the gate is a gap), offices, toilet, signs, pallets, lights. ----
     const obstacles = fenceObstacles(field, ground);
+    // The fence, offices, signs, lights and tracks never move: one merged mesh per material (issue #242: about 700 draw calls fewer).
+    const props = new T.Group();props.name = 'Site props (merged)';group.add(props);
     for (const p of field.props) {
       const g = models.prop(p.kind, p.len || 3.5);if (!g) continue;
-      g.position.set(p.x, ground(p.x, p.z) - .02, p.z);g.rotation.y = p.yaw;group.add(g);
+      g.position.set(p.x, ground(p.x, p.z) - .02, p.z);g.rotation.y = p.yaw;props.add(g);
     }
-    for (const tr of field.tracks) if (tr.length && models.track) {const m = models.track(tr);if (m) group.add(m);}
+    for (const tr of field.tracks) if (tr.length && models.track) {const m = models.track(tr);if (m) props.add(m);}
+    if (lib.mergeStatic) lib.mergeStatic(props);
 
     // ---- Machines ----
     const machines = [], loads = [];
@@ -20855,7 +21119,7 @@ window.SITE={"rect":{"x0":-160.0,"s0":368.0,"w":144.0,"d":96.0},"fence":{"x0":-1
     function update(dt) {
       field.step(dt);
       let budget = 6;for (const t of [...field.dirty]) {if (budget-- <= 0) break;buildTile(t % field.tilesX, Math.floor(t / field.tilesX));field.dirty.delete(t);}
-      syncLoads();
+      soilBounds();syncLoads();
     }
     return {field, group, machines, loads, obstacles, update, contains: (x, z, m) => field.contains(x, z, m), surface: (x, z) => field.surface(x, z)};
   }
@@ -29670,9 +29934,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     const yAt = (x, s) => world.yLocal(x, s), toW = (x, s) => world.toWorld(x, s);// yLocal is a world height (ground included)
     const pairs = flat => {const out = [];for (let i = 0; i < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);return out;};
     const area = ring => ring.reduce((a, p, i) => {const q = ring[(i + 1) % ring.length];return a + p[0] * q[1] - q[0] * p[1];}, 0) / 2;
+    // The far copies go into one group, merged at the end into one mesh per material (issue #242: 130 draw calls fewer).
+    const far = new T.Group();far.name = 'Landmark (far)';
     const put = (geo, mat, shadow = true) => {
       const m = new T.Mesh(geo, mat);m.castShadow = m.receiveShadow = shadow;m.userData.noMerge = true;m.name = 'Landmark';world.geoNear.add(m);
-      const f = new T.Mesh(geo, mat);f.name = 'Landmark (far)';world.geoFar.add(f);return m;
+      const f = new T.Mesh(geo, mat);f.name = 'Landmark (far)';far.add(f);return m;
     };
     const canvasTex = (w, h, draw, mw, mh) => {const c = document.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.wrapS = t.wrapT = T.RepeatWrapping;if (mw) t.repeat.set(1 / mw, 1 / mh);t.anisotropy = 8;return t;};
     // Geometry helpers in the local frame (x east, s south; y up). Walls carry uv in metres (u along, v up from vBase).
@@ -29838,6 +30104,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         obstacle([[x - r0, s - r0], [x + r0, s - r0], [x + r0, s + r0], [x - r0, s + r0]], y - 1, y + h);
       }
     }
+    if (lib.mergeStatic) lib.mergeStatic(far, () => false, {share: true});
+    far.traverse(o => {if (o.isMesh) {o.castShadow = false;o.receiveShadow = false;}});// as the copies were
+    world.geoFar.add(far);
     return {obstacles, vehicleObstacles, floors, poi};
   }
   return {create};
@@ -45146,6 +45415,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   'use strict';
   const T = window.THREE, D = window.SURROUNDINGS, collision = window.WalkCollision, padReader = window.GamepadControls;
   if (window.TexMemory) window.TexMemory.install(T);// canvas pictures are kept only on the graphics card once sent there (issue #242, texture-memory.js)
+  if (window.SceneMatrices) window.SceneMatrices.install(T);// still things keep their matrices (issue #242, scene-matrices.js)
   const view = document.getElementById('game'), loading = document.getElementById('loading');
   const $ = id => document.getElementById(id);
   let caseGame = null;
@@ -45164,6 +45434,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const sun = new T.DirectionalLight(0xfff3e0, 3.4);sun.castShadow = true;sun.shadow.mapSize.set(2048, 2048);sun.shadow.bias = -.0004;
   // normalBias removes the striped "shadow acne" that flickered on interior walls.
   sun.shadow.normalBias = .035;scene.add(sun, sun.target);
+  // The shadow map is drawn only when something in it changed (issue #242, shadow-cache.js); the scene's matrices are updated once a frame in renderFrame.
+  const shadowCache = window.GameShadowCache.create({T, renderer, light: sun});scene.matrixWorldAutoUpdate = false;
   const sky = new T.HemisphereLight(0xe3f4ff, 0xb9b09c, 1.7);scene.add(sky);
   const towerLamp = new T.PointLight(0xffe9c8, 0, 7, 1.6);scene.add(towerLamp);
 
@@ -45461,6 +45733,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const shootTargets = [];[apt.group, ownStair.group].forEach(g => g.traverse(o => {if (o.isMesh && !(o.material.transparent) && o.visible) shootTargets.push(o);}));
   const interactables = [];[apt.group, ...towers.map(t => t.stair.group)].forEach(g => g.traverse(o => {if (o.isMesh && (o.userData.doorId || o.userData.lockedDoor)) interactables.push(o);}));
   apt.drinks.forEach(d => d.object.traverse(o => {if (o.isMesh) {o.userData.drink = d;interactables.push(o);}}));
+  // The neighbours' stair towers never move: their walls, stairs and rails become one mesh per material for all of them (issue #242).
+  {const sg = new T.Group();sg.name = 'Stair towers (merged)';scene.add(sg);lib.mergeInto(sg, towers.filter(t => !t.own).map(t => t.stair.group));}
   interactables.push(...stash.hitboxes, ...shops.hitboxes, ...gyms.flatMap(g => g.hitboxes), ...(storgata ? storgata.hitboxes : []));
   interactables.push(...grl.flatMap(m => m.hitboxes || []), ...(homes ? homes.hitboxes : []));
   // Beds and your spawn point (issue #185, game-beds.js). A flat's bed counts as yours once the server's list says so.
@@ -46873,7 +47147,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   $('imagery').onchange = e => {try {localStorage.setItem('haarklous-aerial-imagery-v1', e.target.checked ? 'on' : 'off');} catch {}world.setImagery(e.target.checked);};
   let quality = 1;try {quality = +(localStorage.getItem('haarklous-quality') ?? 1);} catch {}
   $('quality').onchange = e => {quality = +e.target.value;try {localStorage.setItem('haarklous-quality', String(quality));} catch {}applyQuality();};
-  function applyQuality() {sun.castShadow = quality > 0;sun.shadow.mapSize.set(quality > 1 ? 4096 : 2048, quality > 1 ? 4096 : 2048);if (sun.shadow.map) {sun.shadow.map.dispose();sun.shadow.map = null;}pixelRatio = Math.min(window.devicePixelRatio || 1, [.8, 1.25, 2][quality]);renderer.setPixelRatio(pixelRatio);resize();}
+  function applyQuality() {sun.castShadow = quality > 0;sun.shadow.mapSize.set(quality > 1 ? 4096 : 2048, quality > 1 ? 4096 : 2048);if (sun.shadow.map) {sun.shadow.map.dispose();sun.shadow.map = null;}shadowCache.force();pixelRatio = Math.min(window.devicePixelRatio || 1, [.8, 1.25, 2][quality]);renderer.setPixelRatio(pixelRatio);resize();}
 
   // ---------- Frame update ----------
   const clock = new T.Clock();let fpsAvg = 30, lowFrames = 0, ambienceTimer = 0, promptTimer = 0, cullT = 0, remoteDyn = false, fireSoundT = 0;
@@ -48005,7 +48279,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       scene.fog.color.setHex(tDeep ? 0x1d1f22 : inTunnels ? 0x0c0d0e : 0x0a0807);scene.fog.density = tDeep ? .009 : inTunnels ? .03 : .045;
     } else if (deepSaved) {deepSaved = null;light.apply();}
     // Eyes get used to the dark: more exposure deep down.
-    if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;renderer.shadowMap.autoUpdate = !deep;renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : light.exposure;}
+    if (deep !== deepNow) {deepNow = deep;world.near.visible = !deep;shadowCache.force();if (deep) renderer.shadowMap.needsUpdate = true;renderer.toneMappingExposure = deep ? 1.6 : light.exposure;}
   }
   // Climbing a ladder between the tunnels and a hatch in the street (issue #188): you can look round on the way.
   function tunnelClimb(dt, input) {
@@ -48057,11 +48331,14 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   function renderFrame(dt, t, forPhoto = false) {
     // Sun shadow frustum follows the player (wide outdoors, tight indoors for crisp shadows).
     const flying = player.mode === 'drone' || player.vehicle?.aircraft, indoor = !flying && (inApartment() || towerAt(player.x, player.z, player.feet) || !!(mgl && mgl.inside(player.x, player.z, player.feet)) || !!(homes && homes.inside(player.x, player.z, player.feet)) || !!gym.zoneAt(player, player.feet) || catacomb?.state.inside || tunnels?.state.inside || !!(rathkes && rathkes.inside(player.x, player.z, player.feet)) || !!(police && police.inside(player.x, player.z, player.feet)) || !!(places && places.inside(player.x, player.z, player.feet))), reach = indoor ? 16 : 42;
-    if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
+    if (flying) {const c = camera.position;sun.target.position.set(c.x, Math.max(heightAt(c.x, c.z), c.y - 25), c.z);} else sun.target.position.set(player.x, player.feet, player.z);
+    {const p = sun.target.position, snap = window.GameShadowCache.snap;p.set(snap(p.x), snap(p.y), snap(p.z));}// in 2 m steps: the shadow map is drawn again only when needed (issue #242)
+    sun.position.copy(sun.target.position).addScaledVector(sunDir, indoor ? 45 : 110);sun.target.updateMatrixWorld();
     if (sun.shadow.camera.right !== reach) {Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: indoor ? 100 : 240});sun.shadow.camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
     if (lib.uploadStill) lib.uploadStill(renderer, [scene, farScene]);// (still meshes out of view so far: to the graphics card, a few a time, issue #242)
     farCamera.fov = camera.fov;farCamera.aspect = camera.aspect;farCamera.position.copy(camera.position);farCamera.quaternion.copy(camera.quaternion);farCamera.updateProjectionMatrix();farCamera.updateMatrixWorld();
+    scene.updateMatrixWorld();if (!deepNow) shadowCache.frame(scene, camera, sun.target.position, sunDir, reach, dt);// (scene.matrixWorldAutoUpdate is off: updated once here)
     renderer.autoClear = false;renderer.clear();if (!deepNow) renderer.render(farScene, farCamera);renderer.clearDepth();renderer.render(scene, camera);
     if (!forPhoto) {
       if (caseGame?.active) caseGame.renderOverlay(camera);
@@ -48344,7 +48621,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
+  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}});
   Object.assign(window.haarklousGame, {badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});

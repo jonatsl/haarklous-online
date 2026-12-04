@@ -9,6 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- Fewer draw calls (issue #242, part, PR #270, branch `perf/draw-calls`): shadows are drawn again only when something moves; still things are not worked out again every frame; still meshes merged. At home about 3,760 → 850–1,490 draw calls; nothing looks different.
 - Face pictures (issue #246, pull request #269): with an account, put your own picture on your player's face (My look → Face picture): choose a picture (or the camera on a phone), move and zoom it in a face frame, save; others in the lobby see it. A setting to show or hide other players' pictures; hide or report one player's picture in the pause menu; 5 new pictures a day.
 - Less memory for buildings and still meshes (issue #242, part, branch `perf/buildings`): the game tab keeps far fewer numbers in memory after the city is built; nothing looks or plays differently.
 - Continuous sound (issue #244, PR #268, branch `fix/sound`): the music is planned 8 s ahead, so a page that stands still makes no hole; a sound device that comes or goes makes no cut; silent sounds are taken off; less sound work.
@@ -124,6 +125,37 @@ On `main`:
 Live site: runs `main` (Worker version 3766909d, deployed 23 Nov 2026 after PR #138; `main` builds byte-for-byte to the live page), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Fewer draw calls, shadows drawn only when needed, still things keep their matrices (issue #242, speed 1–3)
+- **What:**
+  - **Shadows drawn only when needed** (`shadow-cache.js`, new): before, every frame drew every thing that casts a shadow into the sun's shadow map again (about 1,300 draw calls at home). Now the shadow box moves in steps of 2 m, and the still things are drawn into their own map only when something about them changes (a thing comes, goes, starts or stops moving, the sun turns, the box moves, or every 2 s). Moving things (cars, people, doors, the crane) are drawn into a second map whenever one of them moves, and the two maps are joined. So moving shadows follow every frame, and shadows near you look as before.
+  - **Still things keep their matrices** (`scene-matrices.js`, new): before, three.js worked out the position matrix of every one of about 43,000 things every frame. Now a thing's matrix is worked out again only when its position, turn or size changed.
+  - **Merged meshes:** the flat (alike materials share one mesh: 186 → 124 meshes), the neighbours' six stair towers (one mesh per material), the locked flat doors, the panels and handles of the flat doors that open, the construction site (soil in blocks of 4 × 4 tiles; fence, cabins, signs, lights and tracks in one mesh per material), the firepit, HODET N.N., the far landmark copies, a car's steering wheel, the Honda's wheels, forks and bars. Moving and colour-changing parts stay apart.
+  - **Shared materials:** alike materials in the stairwells and the flat are one material.
+  - Not done: hidden things are not taken out of the scene (aiming and positions of hidden things could break); parked cars are still about 25 draw calls each; shop price tags have a texture each.
+- **Why:** issue #242 (the owner: the game is slow; speed 1–3: fewer draw calls, shadows only when needed, still things not recomputed). The owner's rule: near things look exactly as today.
+- **Numbers:** headless Chrome on this shared PC, 1280 × 720, pixel ratio fixed at 1; `main` at 8fbcdd0 against this branch. Draw calls in one frame (main view / sun shadow / far view). The frame counted is one where the shadow map is drawn, because the check places the player again every 30 ms; standing still, the map was drawn in 1 of 39 frames, so at home most frames are about 850 calls.
+  - Home (the square): 3,758 → 1,487 draw calls (2,244 / 1,336 / 185 → 778 / 648 / 67); triangles 2.24 M → 1.98 M; 162 → 71 ms a frame.
+  - A district street (Olaf Ryes plass): 442 → 396 (248 / 89 / 112 → 256 / 90 / 56); 0.95 M → 0.99 M triangles; 112 → 62 ms.
+  - Majorstuen: 281 → 266 (116 / 61 / 111 → 140 / 66 / 67); 0.61 M → 0.69 M; 108 → 52 ms.
+  - Grefsenkollen viewpoint: 280 → 178 (74 / 19 / 193 → 69 / 17 / 97); 2.10 M → 1.93 M; 104 → 49 ms.
+  - The flat: 1,400 → 902 (732 / 629 / 46 → 461 / 402 / 46); 1.62 M → 1.71 M; 126 → 87 ms.
+  - Flat 501: 388 → 293 (194 / 61 / 140 → 190 / 53 / 57); 0.93 M → 0.93 M; 105 → 55 ms.
+  - The whole scene: things 46,475 → 43,117; meshes 33,600 → 30,172; shadow casters 24,138 → 20,964; materials 1,934 → 1,729.
+  - Working out matrices: 66 → 38 ms a frame in this pair of runs (earlier, with the PC less busy: 12–26 → 11–14 ms).
+  - The ms a frame are only a rough guide: other builders loaded the PC (2–13 fps in both runs). An earlier pair of runs gave the same picture (home 3,760 → 1,610 calls).
+  - Triangles change little: this work is about draw calls. The street and flat figures move with the people and cars in view.
+- **Where:** `shadow-cache.js` (new), `scene-matrices.js` (new), `materials.js` (`mergeStatic` share option, `mergeInto`, `materialKey`), `game-main.js` (the cache and the matrices wired in, stair towers merged, `haarklousGame.shadowCache`), `game-apartment.js`, `stairwell.js`, `game-sculpture.js`, `game-site.js`, `game-fire.js`, `game-landmarks.js`, `game-vehicles.js`, `index.html`, `tests/draw-calls.test.cjs` (new), `haarklous-game.html`.
+- **Checked:**
+  - `tests/draw-calls.test.cjs` (9 tests): the shadow cache's choices, the two maps joined, merging, shared materials, matrices, the firepit, meshes that let go of their numbers are not merged.
+  - The cached shadow map against three.js's own drawing of all casters, texel by texel: home 0.16 % of texels differ, a district street 1.7 %, Majorstuen 0.16 % (things that moved between the two reads).
+  - Moving things: 42,920 things checked after each frame, no wrong matrix; the flat's door turns 90°; a car driven 8.3 m, its wheels follow, the hands on the wheel show; the shadow map was drawn in 29 of 31 frames while driving.
+  - Pictures by day and night at the six spots, main and this branch side by side: home, the flat and flat 501 the same (mean difference 0.02–0.5 of 255). Grefsenkollen by day: only a badge pop-up in one of them. Majorstuen by day and the district street at night: in the main run the tram wire and the lamp light on the ground were missing; this branch matches the earlier main runs (timing of what is built near you, not this work).
+- **Not checked:**
+  - A real graphics card's fps (only headless Chrome on a busy PC); a real PS4 controller.
+  - The lifts, the tram and flags were only checked by the general matrix check, not one by one.
+- **Found, not from this work:** after a long walk (home → a district → Majorstuen → Grefsenkollen → the flat) the flat's walls, ceiling and wood floor are black, with 18 WebGL errors "texSubImage2D: Overload resolution failed". The same happens on `main` without this branch (at 1222a95 and 8fbcdd0); a short walk home → flat does not show it. It looks like `texture-memory.js` (PR #267): a picture whose canvas was let go is sent to the graphics card again.
+- **Status:** PR #270 (https://github.com/jonatsl/haarklous-online/pull/270), branch `perf/draw-calls`, not merged. Part of #242.
 
 ### 2026-12-04 · Face pictures: your own picture as your player's face (issue #246)
 - **What:**
