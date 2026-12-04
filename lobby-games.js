@@ -7,8 +7,11 @@
  *    tag:  it [seq, id, t, prev] (the newest "who is it" you know), ti: seconds you have been it (plus time out of bounds),
  *    ctf:  tm team 0 red | 1 blue, fc [flag team, picked up at] (the flag you carry), cp captures, tg [player id, t] (your last tag),
  *    hunt: v bits of the places you have been to, f when you had them all,
- *    heist: r role 'c' safe-cracker | 'l' lookout | 'd' driver, w [warnings, last warning t], x [phase, strikes, opened t, end t,
- *           result 0 on | 1 won | 2 lost] (the safe-cracker's: the heist's own state)}
+ *    heist: r role 'c' safe-cracker | 'l' lookout | 'd' driver, w [warnings, last warning t], sl seconds your game lost to slow
+ *           frames since the getaway started, x [phase, strikes, opened t (at a win: seconds left), end t, result 0 on | 1 won |
+ *           2 lost, why (FAIL code), crack s, good warnings, rules 2] (the safe-cracker's: the heist's own state; x[5..8] since
+ *           #315, an older safe-cracker sends only the first five),
+ *    e: 1 once your game is over (the result card): the session is no longer offered to join (#315)}
  * Times are seconds on the lobby clock (the server's; Date.now() alone). Player ids are numbers (the server's); the game's own
  * runners in a game alone are -1, -2, -3.
  */
@@ -29,7 +32,7 @@
     x: {id: 'x', name: 'The Golden Cat heist', icon: '🐈', dur: 900, count: 15}
   };
   const TAG = {range: 1.8, freeze: 3, noBack: 4};
-  const CTF = {pick: 2.4, home: 4, tag: 1.8};
+  const CTF = {pick: 2.4, home: 4, tag: 1.8, safe: 5};// safe: after a tag you cannot take a flag for 5 s (#315)
   const HUNT = {n: 6, radius: 1000, spacing: 140, away: 70};
 
   // ---------- Seeds ----------
@@ -62,12 +65,12 @@
     if (!lg || typeof lg !== 'object' || !Array.isArray(lg.s) || lg.s.length < 5) return null;
     const [key, g, a, t0, seed] = lg.s;
     if (typeof key !== 'string' || !GAMES[g] || !num(a) || !num(t0) || !num(seed)) return null;
-    const out = {s: [key.slice(0, 12), g, a | 0, t0, seed >>> 0], j: num(lg.j) ? lg.j : t0, n: num(lg.n) ? lg.n : 0};
+    const out = {s: [key.slice(0, 12), g, a | 0, t0, seed >>> 0], j: num(lg.j) ? lg.j : t0, n: num(lg.n) ? lg.n : 0};if (lg.e === 1) out.e = 1;
     const pair = (v, k) => Array.isArray(v) && v.length >= k && v.slice(0, k).every(num) ? v.slice(0, k) : null;
     if (g === 't') {const it = pair(lg.it, 3);if (it) out.it = [it[0] | 0, it[1], it[2], num(lg.it[3]) ? lg.it[3] : null];out.ti = num(lg.ti) ? Math.max(0, lg.ti) : 0;}
     if (g === 'c') {out.tm = lg.tm === 1 ? 1 : 0;const fc = pair(lg.fc, 2);if (fc && (fc[0] === 0 || fc[0] === 1)) out.fc = fc;out.cp = num(lg.cp) ? Math.max(0, lg.cp | 0) : 0;const tg = pair(lg.tg, 2);if (tg) out.tg = tg;}
     if (g === 'h') {out.v = num(lg.v) ? lg.v >>> 0 : 0;if (num(lg.f)) out.f = lg.f;}
-    if (g === 'x') {out.r = ['c', 'l', 'd'].includes(lg.r) ? lg.r : 'l';const w = pair(lg.w, 2);if (w) out.w = w;const x = pair(lg.x, 5);if (x) out.x = x;}
+    if (g === 'x') {out.r = ['c', 'l', 'd'].includes(lg.r) ? lg.r : 'l';const w = pair(lg.w, 2);if (w) out.w = w;if (pair(lg.x, 5)) out.x = lg.x.slice(0, 9).map(v => num(v) ? v : 0);if (num(lg.sl)) out.sl = clamp(lg.sl, 0, 3600);}
     return out;
   }
   // everyone in the session `key` (you included), in the order they joined
@@ -75,10 +78,12 @@
     return list.filter(m => m && m.lg && m.lg.s[0] === key).sort((a, b) => a.lg.j - b.lg.j || a.id - b.id);
   }
   // the sessions going on in the lobby that you are not in: {key, s, host (first member), count}
+  // (a game that is over is left out: someone in it shows the result card (e), or the heist's safe-cracker has a result)
   function sessions(list, now, mine) {
-    const by = new Map();
+    const by = new Map(), over = new Set();
+    for (const m of list) if (m && m.lg && (m.lg.e === 1 || (m.lg.s[1] === 'x' && m.lg.r === 'c' && m.lg.x && m.lg.x[4]))) over.add(m.lg.s[0]);
     for (const m of list) {
-      if (!m || !m.lg) continue;const s = m.lg.s, G = GAMES[s[1]];if (s[0] === mine || now > s[3] + G.dur + 5) continue;
+      if (!m || !m.lg) continue;const s = m.lg.s, G = GAMES[s[1]];if (s[0] === mine || now > s[3] + G.dur + 5 || over.has(s[0])) continue;
       const e = by.get(s[0]) || {key: s[0], s, count: 0, host: m};e.count++;if (m.lg.j < e.host.lg.j) e.host = m;by.set(s[0], e);
     }
     return [...by.values()];
@@ -131,7 +136,10 @@
     const team = mine.lg.tm, enemy = 1 - team, F = flagsNow(list), out = {};
     const carrying = F[enemy].carrier === me;
     if (mine.lg.fc && !carrying) out.dropped = true;// someone tagged you (or another got it first)
-    if (!carrying && !F[enemy].carrier && dist(myP, bases[enemy]) < CTF.pick) out.pick = enemy;
+    // tagged a moment ago: a few seconds before you can take a flag again (no taking it back at once at their ring)
+    let safe = 0;for (const m of list) if (m.lg.tg && m.lg.tg[0] === me && m.lg.tm !== team) safe = Math.max(safe, CTF.safe - (now - m.lg.tg[1]));
+    if (safe > 0 && safe <= CTF.safe) out.safe = safe;
+    if (!carrying && !F[enemy].carrier && !out.safe && dist(myP, bases[enemy]) < CTF.pick) out.pick = enemy;
     if (carrying && dist(myP, bases[team]) < CTF.home && !F[team].carrier) out.capture = true;
     // touch an enemy who carries your flag
     const c = F[team].carrier;
@@ -184,7 +192,12 @@
   function chaseStep(bot, to, dt, speed) {const dx = to[0] - bot.x, ds = to[1] - bot.s, d = Math.hypot(dx, ds);if (d < .05) return [0, 0];const v = Math.min(speed * dt, d);return [dx / d * v, ds / d * v];}
 
   // ---------- The heist ----------
-  const HEIST = {roles: ['c', 'l', 'd'], speed: 10, danger: 38, first: 10, gap: [10, 20], warnEarly: 25, hide: 9, strikes: 3, time: 150, look: 75, checkR: 22, checkCost: 25, pickupR: 14, dropR: 16};
+  // warnEarly: a warning is good up to 8 s before the patrol comes near (#315: was 25 s); hide: how long a false alarm makes the
+  // crew hide (a good warning: until that pass is over, hideAfter s after); pace / run / boardExtra size the getaway (getawayTime)
+  const HEIST = {roles: ['c', 'l', 'd'], speed: 10, danger: 38, first: 10, gap: [10, 20], warnEarly: 8, hide: 9, hideAfter: .5, strikes: 3, time: 150, look: 75, checkR: 22, checkCost: 25, pickupR: 14, dropR: 16,
+    pace: 9, run: 6, boardExtra: 10};
+  // why a heist failed (x[5]): the same text on every screen
+  const FAIL = {1: 'Herr Grådig woke up and called the police. The heist is off!', 2: 'Too slow – the police found the car. The cat goes back to Herr Grådig.', 3: 'The night is over.'};
   const ROLE = {c: 'safe-cracker', l: 'lookout', d: 'driver'};
   function roleFor(list, me) {const taken = list.filter(m => m.id !== me).map(m => m.lg.r);for (const r of HEIST.roles) if (!taken.includes(r)) return r;return 'l';}
   function routeLen(route) {const out = [0];for (let i = 1; i < route.length; i++) out.push(out[i - 1] + dist(route[i], route[i - 1]));return out;}
@@ -207,10 +220,42 @@
   }
   // the patrol is near the site office: turning the dial now is heard
   const danger = (pos, office) => !!pos && Math.hypot(pos.x - office[0], pos.s - office[1]) < HEIST.danger;
+  // when each pass is near the office: [{a, b}] (in, out; null: never), the same for everyone (the seed)
+  function dangerSpans(route, passes, office, step = .1) {
+    const L = routeLen(route);
+    return passes.map(P => {let a = null, b = null;for (let t = P.t; t <= P.t + P.len + 1e-9; t += step) if (danger(patrolAt(route, [P], t, L), office)) {if (a === null) a = t;b = t;}return a === null ? null : {a, b};});
+  }
+  // what a warning at t is about: {k: the pass (-1: none, a false alarm), good: before the patrol comes near, within warnEarly s}
+  function warnFor(spans, t) {
+    for (let k = 0; k < spans.length; k++) {const D = spans[k];if (!D) continue;if (t >= D.a - HEIST.warnEarly && t < D.a) return {k, good: true};if (t >= D.a && t <= D.b) return {k, good: false};}
+    return {k: -1, good: false};
+  }
   // a warning counts when the patrol is on its way in (on the street, not yet near the office, and not long before it comes)
-  function warnGood(route, passes, office, now) {
-    for (let k = 0; k <= HEIST.warnEarly; k += 1) {const p = patrolAt(route, passes, now + k);if (danger(p, office)) return k > 0 || !danger(patrolAt(route, passes, now), office);}
-    return false;
+  function warnGood(route, passes, office, now) {return warnFor(dangerSpans(route, passes, office), now).good;}
+  // the crew hides from a warning at t until: that pass is past the office (a good or late warning), or a short while (a false alarm)
+  function hideUntil(spans, t) {const w = warnFor(spans, t);return w.k >= 0 ? spans[w.k].b + HEIST.hideAfter : t + HEIST.hide;}
+  // hide now? warns: the times of the lookouts' last warnings
+  const hiding = (spans, warns, now) => warns.some(t => t <= now + .05 && now < hideUntil(spans, t));
+  // the getaway: the street route's length (m), the time (s) for it: the crew runs from the farthest spot (board m) to the car, gets
+  // in, and drives the streets at a steady pace with the bends (HEIST.pace), rounded up to 5 s
+  function getawayTime(L, board) {return Math.ceil((board / HEIST.run + HEIST.boardExtra + L / HEIST.pace) / 5) * 5;}
+  // how far it still is by the streets from p: to the nearest point of the route, then along it (route: [x, s] points; cum: routeLen)
+  function streetLeft(route, cum, p) {
+    let bd = Infinity, left = 0;const L = cum[cum.length - 1];
+    for (let i = 1; i < route.length; i++) {
+      const a = route[i - 1], b = route[i], dx = b[0] - a[0], ds = b[1] - a[1], q = dx * dx + ds * ds || 1, t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * ds) / q, 0, 1), d = Math.hypot(a[0] + dx * t - p[0], a[1] + ds * t - p[1]);
+      if (d < bd) {bd = d;left = d + L - (cum[i - 1] + (cum[i] - cum[i - 1]) * t);}
+    }
+    return route.length > 1 ? left : dist(route[0] || p, p);
+  }
+  // the cat counts at the drop only in the driver's car (when the crew has a driver): you (mode, v the vehicle's number) and the
+  // driver's online state (st.v, st.s 'd')
+  const inDriversCar = (you, dst) => !!you && you.mode === 'passenger' && you.v >= 0 && !!dst && dst.s === 'd' && dst.v === you.v;
+  // the getaway clock: the deadline, plus the time the crew's games lost to slow frames (x[8] >= 2: a safe-cracker of #315 or later)
+  function getawayLeft(x, mem, now) {
+    if (!x || x[0] < 2) return null;let lost = 0;
+    if (x[8] >= 2) for (const m of mem) if ((m.lg.r === 'c' || m.lg.r === 'd') && num(m.lg.sl)) lost = Math.max(lost, m.lg.sl);
+    return x[3] + lost - now;
   }
   // the dial: 40 numbers, three numbers to find (right, left, right), a click within half a number of the right one
   class Safe {
@@ -231,10 +276,16 @@
   }
   const spotted = (checks, p) => checks.some(c => Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < HEIST.checkR);
   // stars (1-3) and pay from how it went
+  // (#315: every computer works it out from the safe-cracker's x alone, so all see the same stars and pay: heistPay)
   function heistResult({strikes = 0, crack = 120, left = 0, good = 0, passes = 0}) {
     let stars = 1;if (strikes === 0) stars++;if (left > 30 && crack < 150) stars++;
     const pay = Math.round(120 + stars * 60 + Math.min(60, good * 15) + Math.max(0, Math.min(60, left)));
     return {stars: clamp(stars, 1, 3), pay, good, passes};
+  }
+  // the result from the shared state (x of a safe-cracker of #315 or later; an older one: the numbers this computer has, as before)
+  function heistPay(x, local = {}) {
+    const shared = x.length >= 9 && x[8] >= 2;
+    return heistResult({strikes: x[1], crack: shared ? x[6] : local.crack || 100, left: x[4] === 1 ? x[2] : 0, good: shared ? x[7] : local.good || 0});
   }
 
   // ---------- Saved records ----------
@@ -244,7 +295,15 @@
     const plain = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
     o = plain(o);const best = plain(o.best), out = {played: num(o.played) ? o.played : 0, wins: num(o.wins) ? o.wins : 0, best: {}};
     for (const k of ['tag', 'ctf', 'hunt', 'heist', 'heistStars']) if (num(best[k]) && best[k] > 0) out.best[k] = best[k];
+    const gs = plain(o.games);for (const g of Object.keys(GAMES)) {const v = gs[g];if (Array.isArray(v) && num(v[0]) && num(v[1])) (out.games || (out.games = {}))[g] = [Math.max(0, v[0] | 0), Math.max(0, v[1] | 0)];}
     return out;
+  }
+  // a game played to its end (alone or with others): played +1, won +1 (#315: before, only games alone and the heist counted);
+  // games: per game [played, won] (older saves have none: they start at 0)
+  function record(save, g, won) {
+    save.played++;if (won) save.wins++;
+    if (!save.games) save.games = {};const e = save.games[g] || (save.games[g] = [0, 0]);e[0]++;if (won) e[1]++;
+    return save;
   }
   // lower is better for times; heistStars: higher is better
   function better(save, k, v, higher) {const b = save.best[k];if (b === undefined || (higher ? v > b : v < b)) {save.best[k] = v;return true;}return false;}
@@ -252,5 +311,6 @@
 
   return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
     itNow, firstIt, tagTry, passIt, tagBoard, pickTeam, flagsNow, ctfScore, ctfStep, ctfWinner, decodePlaces, huntList, visit, bits, huntBoard,
-    fleeStep, chaseStep, roleFor, routeLen, patrolPasses, patrolAt, danger, warnGood, Safe, spotted, heistResult, STORE, readSave, better, clock};
+    fleeStep, chaseStep, roleFor, routeLen, patrolPasses, patrolAt, danger, dangerSpans, warnFor, warnGood, hideUntil, hiding, getawayTime, streetLeft,
+    inDriversCar, getawayLeft, FAIL, Safe, spotted, heistResult, heistPay, STORE, readSave, record, better, clock};
 });
