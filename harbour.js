@@ -148,12 +148,16 @@
     const r = Math.min(tr, t - tr - tc);return ramp + cruise + v * r - .5 * a * r * r;
   }
   // Line B1 (Ruter): Aker brygge (Rådhusbrygge 4) – Hovedøya – Gressholmen and back, on a 30 minute cycle, the same for everyone.
-  const FERRY = {period: 1800, dwell: 60, speed: 6, stops: ['radhus', 'hoved', 'gress']};
+  const FERRY = {period: 1800, dwell: 60, speed: 6, stops: ['radhus', 'hoved', 'gress'],
+    // where the 24 m ferry lies: alongside the quay, all of its hull in the sea, clear of the taxi's pier; its right side to the quay
+    // (found against the map's sea, see tests/harbour.test.cjs): [x, s, heading]
+    berth: {radhus: [-2500.5, 2898.5, 3.491], hoved: [-2509, 4160, 1.571], gress: [-2916, 5822.5, 1.134]}};
+  const berthOf = id => {const b = FERRY.berth[id];if (b) return {x: b[0], s: b[1], h: b[2]};const J = JETTIES.find(j => j.id === id);return {x: J.boat[0], s: J.boat[1], h: J.h};};
   function ferryLegs() {
     if (ferryLegs.c) return ferryLegs.c;
     const legs = [];let t = 0;const order = [...FERRY.stops, ...FERRY.stops.slice(1, -1).reverse(), FERRY.stops[0]];
     for (let i = 0; i + 1 < order.length; i++) {
-      const R = route(order[i], order[i + 1]), T = trip(R.pts), dur = tripTime(T, FERRY.speed, .5);
+      const R = route(order[i], order[i + 1]), a = berthOf(order[i]), b = berthOf(order[i + 1]), T = trip([[a.x, a.s], ...R.pts.slice(1, -1), [b.x, b.s]]), dur = tripTime(T, FERRY.speed, .5);
       legs.push({at: order[i], t0: t, t1: t + FERRY.dwell, kind: 'dock'});t += FERRY.dwell;
       legs.push({from: order[i], to: order[i + 1], T, t0: t, t1: t + dur, kind: 'sail'});t += dur;
     }
@@ -163,11 +167,14 @@
     const {legs, total} = ferryLegs(), period = Math.max(FERRY.period, Math.ceil(total / 60) * 60), t = ((ms / 1000) % period + period) % period;
     for (const L of legs) {
       if (t >= L.t0 && t < L.t1) {
-        if (L.kind === 'dock') {const J = JETTIES.find(j => j.id === L.at);return {dock: L.at, x: J.boat[0], s: J.boat[1], h: J.h, left: L.t1 - t, next: null};}
-        const d = tripAt(L.T, t - L.t0, FERRY.speed, .5), p = along(L.T, d);return {dock: null, x: p.x, s: p.s, h: p.h, from: L.from, to: L.to, left: L.t1 - t, d, L: L.T.L};
+        if (L.kind === 'dock') {const b = berthOf(L.at);return {dock: L.at, x: b.x, s: b.s, h: b.h, left: L.t1 - t, next: null};}
+        // (it turns from the berth's heading into the lane in its first 20 s, and back to the next berth's in its last 20 s)
+        const d = tripAt(L.T, t - L.t0, FERRY.speed, .5), p = along(L.T, d), turn = (h0, h1, k) => {k = k * k * (3 - 2 * k);return h0 + wrap(h1 - h0) * k;};
+        let h = p.h;const a = t - L.t0, z = L.t1 - t;if (a < 20) h = turn(berthOf(L.from).h, h, a / 20);else if (z < 20) h = turn(h, berthOf(L.to).h, 1 - z / 20);
+        return {dock: null, x: p.x, s: p.s, h, from: L.from, to: L.to, left: L.t1 - t, d, L: L.T.L};
       }
     }
-    const J = JETTIES.find(j => j.id === FERRY.stops[0]);return {dock: J.id, x: J.boat[0], s: J.boat[1], h: J.h, left: period - t, next: null};
+    const b = berthOf(FERRY.stops[0]);return {dock: FERRY.stops[0], x: b.x, s: b.s, h: b.h, left: period - t, next: null};
   }
   // When the ferry next lies at a jetty (seconds from ms), for the timetable on the sign.
   function ferryNext(ms, id) {

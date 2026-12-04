@@ -48,6 +48,7 @@
     const worldYaw = (x, s, h) => {const a = toW(x, s), b = toW(x + Math.sin(h), s - Math.cos(h));return Math.atan2(-(b.x - a.x), -(b.z - a.z));};
     const localHeading = (x, s, yaw) => {const w0 = toW(x, s), a = toL(w0.x - Math.sin(yaw), w0.z - Math.cos(yaw));return Math.atan2(a.x - x, -(a.s - s));};
     const nowMs = () => (o.now ? o.now() : Date.now());
+    let ferryShift = 0;const ferryNow = () => nowMs() + ferryShift;// (the tests move the ferry's clock)
     let save = H.readSave(store);
     const keep = () => {try {if (store) store.setItem(H.STORE, JSON.stringify(save));} catch (e) {/* private mode */}};
     const today = () => new Date().toISOString().slice(0, 10);
@@ -384,21 +385,23 @@
       if (kit && kit.rec) {
         const nearPath = (x, s) => I.paths.some(pa => pa.p.some((p, k) => {if (k === 0) return false;const a = pa.p[k - 1], dx = p[0] - a[0], ds = p[1] - a[1], L2 = dx * dx + ds * ds || 1, t = clamp(((x - a[0]) * dx + (s - a[1]) * ds) / L2, 0, 1);return Math.hypot(x - a[0] - dx * t, s - a[1] - ds * t) < 2.2;}));
         const inB = (x, s) => I.buildings.some(b => H.inRing(x, s, b.ring)) || (I.ruin && H.inRing(x, s, I.ruin));
-        for (let s = I.s0 + 3; s < I.s1; s += 6) for (let x = I.x0 + 3; x < I.x1; x += 6) {
-          if (recs.length > 1600) break;
+        // (a 6.5 m grid over the whole island; both islands are wooded: Gressholmen's woods are mostly not drawn in OSM)
+        for (let s = I.s0 + 3; s < I.s1; s += 6.5) for (let x = I.x0 + 3; x < I.x1; x += 6.5) {
           const jx = x + (hxs(x, s, 1) - .5) * 5, js = s + (hxs(x, s, 2) - .5) * 5, hh = H.heightOn(I, jx, js);if (hh < 1.6) continue;
           const a = I.areas.find(A => (A.k === 'wood' || A.k === 'scrub' || A.k === 'beach' || A.k === 'meadow') && H.inRing(jx, js, A.ring));
-          const dens = a ? (a.k === 'wood' ? .85 : a.k === 'scrub' ? .3 : 0) : .05;if (hxs(jx, js, 3) > dens) continue;
+          const dens = a ? (a.k === 'wood' ? .85 : a.k === 'scrub' ? .35 : a.k === 'meadow' ? .03 : 0) : I.key === 'gressholmen' ? .4 : .12;if (hxs(jx, js, 3) > dens) continue;
           if (nearPath(jx, js) || inB(jx, js)) continue;
           const ht = a && a.k === 'scrub' ? 3 + hxs(jx, js, 4) * 3 : 7 + hxs(jx, js, 5) * 9;
           recs.push(kit.rec(jx, islandY(I, jx, js), js, ht, I.key === 'hovedoya' ? 'broad' : 'wood'));
         }
+        if (recs.length > 7000) recs = recs.filter((r, k) => k % Math.ceil(recs.length / 7000) === 0);// (a budget: one picture each)
         if (recs.length) {imp = kit.impostors(g, recs, {cut: 'near', name: 'Island trees ' + I.name});src = kit.listSource(recs);}
       }
       // far copy (lifted a little over the far land's coarse ground)
       let farG = null;
       if (farRoot) {farG = new T.Group();farG.name = 'Island (far) ' + I.name;farG.position.y = 1.2;
-        const fg = new T.Mesh(geo, m.ground);fg.userData.sharedGeo = true;farG.add(fg);}// (the far land's own sea is round it)
+        const fg = new T.Mesh(geo, m.ground);fg.userData.sharedGeo = true;farG.add(fg);
+        if (recs.length && kit && kit.impostors) {const tg = new T.Group();tg.position.y = -1.2;farG.add(tg);kit.impostors(tg, recs, {cut: 'far', name: 'Island trees (far) ' + I.name});}}// the woods seen from afar (past the near camera's reach)// (the far land's own sea is round it)
       // walk: the island's ground is a floor of its own (the beaches go down into the water; deep water = swimming)
       const fl = [{name: 'Island ' + I.name, points: [[I.x0, I.s0], [I.x1, I.s0], [I.x1, I.s1], [I.x0, I.s1]].map(([x, s]) => toW(x, s)), height: p => {const l = toL(p.x, p.z);return islandY(I, l.x, l.s);}, ceilingHeight: Infinity, surfaceKind: 'grass'}];
       return {obj: g, far: farG, solids: sol, floors: fl, trees: src, imp};
@@ -665,7 +668,7 @@
     function ferryTick(dt, input, camera) {
       const R = ride, p = input.pressed;look(dt, input);
       if (p.has('r3') || p.has('view')) {cam = cam ? 0 : 1;camInit = false;}
-      const f = H.ferryAt(nowMs());ferryPos = f;
+      const f = H.ferryAt(ferryNow());ferryPos = f;
       if (f.dock && f.dock !== R.from && (p.has('square') || p.has('circle'))) {const J = H.JETTIES.find(j => j.id === f.dock);mark('ferry-b1');return done(atL(J.land[0], J.land[1], J.out + Math.PI, J.deckY));}
       if (f.dock && f.dock !== R.from) R.from = null;
       const a = ((R.seat % 4) - 1.5) * 1.1, b = 3 + Math.floor(R.seat / 4) * 2.5, sx = f.x + Math.cos(f.h) * a + Math.sin(f.h) * -b, ss = f.s + Math.sin(f.h) * a - Math.cos(f.h) * -b;
@@ -710,9 +713,9 @@
       if (J && Math.abs(y - J.deckY) < 1.2) {
         // ride along with someone's taxi that is waiting here
         for (const [id, rt] of remoteTaxis) {const st2 = taxiState(rt.R, rt.T, rt.t0, nowMs());if (rt.R.from.id === J.id && (st2.phase === 'boarding' || st2.phase === 'coming')) return {text: `□ Ride along in ${esc(rt.name)}'s boat taxi to ${rt.R.to.name} (free)`, act: () => callTaxi(rt.R.from, rt.R.to, rt.t0, true, 1 + (hash(id.length * 31 + (id.charCodeAt(0) || 0)) * 4 | 0))};}
-        const f = H.ferryAt(nowMs());
+        const f = H.ferryAt(ferryNow());
         if (J.ferry && f.dock === J.id) {const next = nextFerryStop(J.id);return {text: `□ Board the B1 ferry (Ruter, 42 kr)${next ? ' · next stop ' + next : ''}`, act: () => {if (o.pay && !o.pay(42)) {o.notice && o.notice('The ferry costs 42 kr: not enough money', 3);return;}audio.sfx('register');begin({kind: 'ferry', from: J.id, seat: (Math.random() * 12) | 0, cam: 1});}};}
-        const ferryTxt = J.ferry ? ` · ferry B1 in ${Math.ceil(H.ferryNext(nowMs(), J.id) / 60)} min` : '';
+        const ferryTxt = J.ferry ? ` · ferry B1 in ${Math.ceil(H.ferryNext(ferryNow(), J.id) / 60)} min` : '';
         return {text: `□ Call the boat taxi (from ${price(H.route(J.id, J.id === 'aker' ? 'radhus' : 'aker') || {pts: [[0, 0], [1, 1]]})} kr)${ferryTxt}`, act: () => taxiMenu(J)};
       }
       // the kayak hire
@@ -763,8 +766,12 @@
         }
       }
       // the B1 ferry: built while it is within 1.5 km
-      const f = H.ferryAt(nowMs());ferryPos = f;
-      if (Math.hypot(f.x - camL.x, f.s - camL.s) < 1500) {if (!ferryObj) {ferryObj = boat('ferry');root.add(ferryObj);}placeBoat(ferryObj, f.x, f.s, f.h, WATER + bob(t, .3));}
+      const f = H.ferryAt(ferryNow());ferryPos = f;
+      if (Math.hypot(f.x - camL.x, f.s - camL.s) < 1500) {if (!ferryObj) {ferryObj = boat('ferry');root.add(ferryObj);}placeBoat(ferryObj, f.x, f.s, f.h, WATER + bob(t, .3));
+        // at a stop: a gangway from its right side up (or down) to the quay
+        if (!ferryObj.userData.gw) {const gw = new T.Group(), pl = new T.Mesh(new T.BoxGeometry(2.8, .1, 1.3), mats().deck);pl.position.x = 1.4;gw.add(pl);for (const z of [-.62, .62]) {const r = new T.Mesh(new T.BoxGeometry(2.8, .05, .05), mats().steel);r.position.set(1.4, .9, z);gw.add(r);}gw.position.set(3.25, 1.05, 1.5);ferryObj.add(gw);ferryObj.userData.gw = gw;}
+        const gw = ferryObj.userData.gw;gw.visible = !!f.dock;
+        if (f.dock) {const q = [f.x + Math.cos(f.h) * 6 + Math.sin(f.h) * -1.5, f.s + Math.sin(f.h) * 6 - Math.cos(f.h) * -1.5], dy = groundL(q[0], q[1]) - (ferryObj.position.y + 1.05);gw.rotation.z = Math.atan2(clamp(dy, -1.2, 1.4), 2.8);}}
       else if (ferryObj) {disposeObj(ferryObj);ferryObj = null;}
       // my taxi after the trip: it lingers at the pier, then goes
       if (taxi && taxi.done) {const st = taxiState(taxi.R, taxi.T, taxi.t0, nowMs());if (st.phase === 'gone') taxi = null;}
@@ -831,7 +838,7 @@
     function finish() {if (ride && ride.trip && ride.trip.obj) disposeObj(ride.trip.obj);ride = null;setBoat(null);if (hud) showHud(null);if (board) board.hidden = true;}
     const stats = () => ({parts: parts.filter(P => P.built).map(P => P.key), ride: ride ? ride.kind : null, heat: Math.round(heat.heat * 100) / 100, ferry: ferryPos ? {dock: ferryPos.dock, x: Math.round(ferryPos.x), s: Math.round(ferryPos.s)} : null, ferryBuilt: !!ferryObj, taxi: taxi ? {from: taxi.from, to: taxi.to} : null, remoteBoats: remoteBoats.size, remoteTaxis: remoteTaxis.size, save});
     return {update, prompt, ride: rideTick, poseOwn, poseRemote, drop, netState, poi, end: finish, get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, stats, islands, sea, mask,
-      test: {get ride() {return ride;}, RAFT, KAYAK_HIRE, ROWING, SAILING, rowLane, sunsetNow, heat, build: () => {checkT = 0;}, groundL, islandY, WATER, DECK_Y,
+      test: {get ride() {return ride;}, sea, ferryShift: ms => {ferryShift = ms;}, RAFT, KAYAK_HIRE, ROWING, SAILING, rowLane, sunsetNow, heat, build: () => {checkT = 0;}, groundL, islandY, WATER, DECK_Y,
         raftSpot: (a, b) => {const q = RF(a, b), w = toW(q[0], q[1]);return {x: w.x, z: w.z, y: DECK_Y};}, sauna: i => startSauna(i || 0), swim: (x, s, h, dive) => startSwim(x, s, h || 0, !!dive),
         jump: () => {const q = RF(RB / 2 + .8, -4.4);startSwim(q[0], q[1], RAFT.h + Math.PI / 2, true);}, loyly: () => H.loyly(heat), setHeat: v => {heat.heat = v;},
         taxi: (from, to, soon = 0) => {const A = H.JETTIES.find(j => j.id === from), B = H.JETTIES.find(j => j.id === to);callTaxi(A, B, nowMs() + soon * 1000);}, skip: s => {if (ride) ride.skip = (ride.skip || 0) + s;},

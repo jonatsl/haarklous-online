@@ -74,6 +74,19 @@ test('the race courses and the sauna raft lie in the sea: the rowing lane is 500
   assert.ok(sl <= 2, `the sailing area has ${sl} of 24 points on land`);
   assert.ok(sea(GH.RAFT.x, GH.RAFT.s), 'the sauna raft floats');
 });
+test('boats at the quays: the taxi at every jetty and the ferry at its three stops lie in the water, the ferry alongside the quay', () => {
+  const M = seaMask(), sea = (x, s) => M.sea(x, s), P = (c, h, a, b) => [c[0] + Math.cos(h) * a + Math.sin(h) * b, c[1] + Math.sin(h) * a - Math.cos(h) * b];
+  const landIn = (c, h, L, B) => {let n = 0;for (let b = -L / 2; b <= L / 2; b += 1) for (let a = -B / 2; a <= B / 2; a += 1) {const p = P(c, h, a, b);if (!sea(p[0], p[1])) n++;}return n;};
+  for (const J of H.JETTIES) assert.equal(landIn(J.boat, J.h, 9, 3), 0, `the taxi at ${J.name}`);
+  for (const id of H.FERRY.stops) {
+    const b = H.FERRY.berth[id];assert.ok(b, id);assert.equal(landIn(b, b[2], 25, 7.4), 0, `the ferry's hull at ${id}`);
+    let quay = 0;for (let k = -10; k <= 10; k += 2.5) {const p = P(b, b[2], 3.3 + 2.4, k);if (!sea(p[0], p[1])) quay++;}
+    assert.ok(quay >= 7, `the ferry lies alongside the quay at ${id} (${quay} of 9)`);
+  }
+  // the ferry's legs between the berths keep to the water (its middle line, every 4 m)
+  let land = 0, n = 0;for (let t = 0; t < H.FERRY.period * 1000; t += 2000) {const f = H.ferryAt(t);n++;if (!sea(f.x, f.s)) land++;}
+  assert.equal(land, 0, `the ferry on land ${land} of ${n} times`);
+});
 test('the taxi trip: smooth speed and heading, it ends at the jetty', () => {
   const R = H.route('aker', 'gress'), T = H.trip(R.pts), dur = H.tripTime(T, 9, 1.2);
   assert.ok(dur > T.L / 9 && dur < T.L / 9 + 20);
