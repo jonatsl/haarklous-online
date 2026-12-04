@@ -2634,7 +2634,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     const seen = new WeakMap(), stats = {frames: 0, draws: 0, all: 0, still: 0, moving: 0};
     let now = 0, stamp = 0, lastKey = '', since = 0, forced = true, lastStill = -1, lastMoving = -1, lastCount = -1;
     let cam = null, fr = null, why = null, count = 0, changed = false, stillDirty = false;
-    let still = [], moving = [], mode = '';
+    let still = [], moving = [], mode = '', stockNext = false;
     function visit(o) {
       if (o.visible === false) return;
       if ((o.isMesh || o.isLine || o.isPoints) && o.castShadow && o.layers.test(cam.layers) && (o.frustumCulled === false || fr.intersectsObject(o))) {
@@ -2687,7 +2687,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     sm.render = function (lights, scene, camera) {
       const sh = light.shadow;
       // the first frame (three.js makes the map), or nothing chosen by frame() (deep mode): as three.js does it
-      if (!mode || !sh.map || lights.indexOf(light) < 0) {if (!sh.map) forced = true;return orig.call(this, lights, scene, camera);}
+      if (stockNext || !mode || !sh.map || lights.indexOf(light) < 0) {if (!sh.map || stockNext) forced = true;stockNext = false;mode = '';return orig.call(this, lights, scene, camera);}
       const others = lights.filter(l => l !== light), real = sh.map, w = real.width, h = real.height;
       const rt = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
       if (!sized(stillRT, w, h)) mode = 'all';// a new map size: the still map is empty
@@ -2701,7 +2701,9 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       renderer.setRenderTarget(rt, face, level);
       this.needsUpdate = false;mode = '';
     };
-    return {frame, force() {forced = true;}, stats, get count() {return lastCount;}, get why() {return why;}};
+    // stock(): the next drawing is three.js's own (all casters at once), to compare with (checks)
+    return {frame, force() {forced = true;}, stock() {stockNext = true;sm.needsUpdate = true;}, stats, get count() {return lastCount;}, get why() {return why;},
+      maps: () => ({still: stillRT, moving: movingRT})};
   }
   return {GRID, HOLD, snap, key, matrixSum, create};
 });
