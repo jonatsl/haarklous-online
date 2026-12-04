@@ -53165,7 +53165,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       // the roof over the room (at the building's own roof height: next to it, not over it)
       box(st, Wd, .3, D, M.dark, Wd / 2, fh - .17, D / 2);
       // the door frame and two glass leaves slid open
-      for (const s of [-1, 1]) {box(st, .14, dh, .36, M.steel, Wd / 2 + s * (dw / 2 - .07), dh / 2, .15);const leaf = new T.Mesh(new T.BoxGeometry(1.0, dh - .2, .04), M.glass);leaf.position.set(Wd / 2 + s * (dw / 2 - .6), dh / 2, .45);leaf.userData.noMerge = true;g.add(leaf);}
+      for (const s of [-1, 1]) {box(st, .14, dh, .36, M.steel, Wd / 2 + s * (dw / 2 - .07), dh / 2, .15);const leaf = new T.Mesh(new T.BoxGeometry(1.0, dh - .2, .04), M.glass);leaf.position.set(Wd / 2 + s * (dw / 2 - .6), dh / 2, .45);st.add(leaf);}
       box(st, dw, .16, .36, M.steel, Wd / 2, dh - .08, .15);
       // the board, the way to the trains and the gates
       const boardTex = canvasTex(1024, 448, drawBoard), boardMat = mk({map: boardTex, emissive: 0xffffff, emissiveMap: boardTex, emissiveIntensity: .85, roughness: .5});
@@ -53179,13 +53179,13 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       }, .7);
       plane(g, 6, 3, tunnel, Wd / 2, 1.5, D - e - .14, Math.PI);box(st, 6.3, .25, .2, M.dark, Wd / 2, 3.1, D - e - .12);
       const gates = [];
-      for (let k = 0; k < 5; k++) {const a = Wd / 2 - 2.6 + k * 1.3;box(st, .22, 1.05, 1.1, M.steel, a, .53, GB);const flap = new T.Mesh(new T.BoxGeometry(.5, .5, .03), M.glass);flap.position.set(a + .4, .8, GB);flap.userData.noMerge = true;g.add(flap);gates.push(a);}
+      for (let k = 0; k < 5; k++) {const a = Wd / 2 - 2.6 + k * 1.3;box(st, .22, 1.05, 1.1, M.steel, a, .53, GB);const flap = new T.Mesh(new T.BoxGeometry(.5, .5, .03), M.glass);flap.position.set(a + .4, .8, GB);st.add(flap);gates.push(a);}
       box(st, 5.6, .06, .06, M.steel, Wd / 2, 1.05, GB);
       // the ticket machines: two red ones (Vy and Ruter) on the left, a grey Flytoget machine on the right
       const screen = (title, sub, bg) => label(256, 384, (c, w, h) => {c.fillStyle = bg;c.fillRect(0, 0, w, h);c.fillStyle = '#e9eef3';c.fillRect(24, 60, w - 48, 170);c.fillStyle = '#1b1f24';c.font = 'bold 30px Segoe UI, Arial, sans-serif';c.textAlign = 'center';c.fillText('Billetter', w / 2, 120);c.font = '22px Segoe UI, Arial, sans-serif';c.fillText('Tickets', w / 2, 155);c.fillText(sub, w / 2, 200);c.fillStyle = '#fff';c.font = 'bold 34px Segoe UI, Arial, sans-serif';c.fillText(title, w / 2, 40);c.fillStyle = '#333';c.fillRect(w / 2 - 40, 280, 80, 10);}, .45);
       const machines = [];
       const machine = (a, bb, face, title, sub, bg, kind) => {
-        const m = new T.Group();m.position.set(a, 0, bb);m.rotation.y = face;g.add(m);
+        const m = new T.Group();m.position.set(a, 0, bb);m.rotation.y = face;st.add(m);// (merged with the hall: the glass, red and grey parts each draw in one go)
         box(m, .8, 1.85, .5, kind === 'fly' ? M.grey : M.red, 0, .925, 0);const s = new T.Mesh(new T.PlaneGeometry(.66, .99), screen(title, sub, kind === 'fly' ? '#4a5058' : '#c8202a'));s.position.set(0, 1.2, .26);m.add(s);
         machines.push({a, b: bb, kind, title});
       };
