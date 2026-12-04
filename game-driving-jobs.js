@@ -98,7 +98,7 @@
       constructor(slot) {
         super(HIDE + slot * 60, HIDE + 500, 0, 0, {lazy: true, length: KT.length});
         Object.assign(this, {radius: 1.3, width: KT.width, height: KT.height, kind: 'tram', name: 'SL18 tram', flies: false, lazy: true, built: false, job: 'tram', slot, cullDistance: 420, noPush: true,
-          dir: null, d: 0, doors: 0, doorF: 0, side: 0, idle: 0, bell: 0, secs: null, blocked: false,
+          dir: null, d: 0, doors: 0, doorF: 0, side: 0, idle: 0, bell: 0, secs: null, blocked: false, chaseRig: {dist: 24, up: 9, aim: 2.2, ahead: 4},// (x, z is the front car: the camera goes high over the 33 m tram)
           help: 'Tram: R2 power · L2 brake (hard: emergency brake) · ✕ open / close the doors at a stop · △ ring the bell · R3 / V first / third person · □ get out (ends the job)'});
         this.y = -500;this.hips = {};
       }
@@ -146,7 +146,7 @@
           if (this.speed > 0 && tramAhead(this, 1.5 + this.speed * .25)) {if (this.speed > 2.2 && this.onCrash) this.onCrash(this.speed);if (this.speed > 1) sfx('hit', {gain: Math.min(1, this.speed / 8)});this.speed = 0;this.blocked = true;} else this.blocked = false;
           if (this.engine) this.engine.set(Math.min(1.3, Math.abs(this.speed) / 14), (input.throttle || 0) > .1 && !this.doors ? .5 : 0);
         } else this.speed *= Math.max(0, 1 - dt * 2);
-        const lo = this.dir.start * TT.STEP + KT.length / 2, hi = this.dir.end * TT.STEP - 1;
+        const lo = Math.min(this.dir.start * TT.STEP + KT.length / 2, this.dir.stops[0] ? this.dir.stops[0].d : 1e9), hi = this.dir.end * TT.STEP - 1;
         this.d += this.speed * dt;if (this.d < lo) {this.d = lo;this.speed = Math.max(0, this.speed);}if (this.d > hi) {this.d = hi;this.speed = Math.min(0, this.speed);}
         this.pose();this.animate(dt);
       }
