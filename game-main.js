@@ -118,6 +118,11 @@
   const places = PLACE_PREP.length ? window.GamePlaces.create({T, world, avatars: window.GameAvatars.create({T, lib}), audio, hooks: placesHooks, preps: PLACE_PREP, District: window.District}) : null;
   const badHalls = BAD_PREP.map(plan => window.GameBadminton.createHall({T, lib, world, plan, audio, net: {peers: () => mp ? [...mp.remotes.values()] : [], now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now()}}));
   const grl = [library, pingpong, rathkes, kayak, cc, transit, mgl, police, places, ...badHalls].filter(Boolean);grl.forEach(m => {scene.add(m.group);m.group.updateMatrixWorld(true);});
+  // Ball courts and pub games (issue #256): football and basketball with a real ball (game-courts.js); darts, bowling, shuffleboard
+  // and quiz night in real pubs (game-pubgames.js). Both share st.golf with players at the same court or board (no server change).
+  const gamesPeers = () => mp ? [...mp.remotes.values()] : [], gamesNow = () => mp && mp.net.online ? mp.net.serverNow() : Date.now();
+  const courts = window.GameCourts ? window.GameCourts.create({T, lib, world, audio, store: window.localStorage, now: gamesNow, peers: gamesPeers, earn: (kr, why) => earn(kr, why), onFloors: (k, l, on) => iceFloors(k, l, on), onSolids: (k, l, on) => iceSolids(l, on)}) : null;
+  const pubGames = places && window.GamePubGames ? window.GamePubGames.create({T, scene, places, audio, store: window.localStorage, now: gamesNow, peers: gamesPeers, lobby: () => mp && mp.net.online ? mp.net.code : 'solo', play: g => startMinigame(g), earn: (kr, why) => earn(kr, why), toLocal: (x, z) => world.toLocal(x, z)}) : null;
   // Oslo S (issue #141): Tigeren on Jernbanetorget, the station front, and the people round the square (□ gives 10 kr to the one who asks).
   const oslos = window.GameOsloS && DISTRICTS.length ? window.GameOsloS.create({T, lib, world, avatars: window.GameAvatars.create({T, lib}), notice: (t, s) => notice(t, s),
     give: kr => {if (!wallet.pay(kr)) return false;walletT = 6;audio.sfx('coin');return true;}}) : null;
@@ -771,6 +776,7 @@
     ...landmarks.poi, ...(grefsen ? grefsen.poi : []), ...(skijump ? skijump.poi : []), ...(ski ? ski.poi : []), ...(ice ? ice.poi : []), ...(route ? route.poi() : []),
     ...(beds && beds.saved() && beds.owns(beds.saved().bed) === true ? [{...world.toLocal(beds.saved().x, beds.saved().z), color: '#5c6bc0', label: 'Your bed (spawn point)', glyph: '🛏', zoomLabel: 5}] : []),
     ...grl.flatMap(m => m.poi ? m.poi() : []),
+    ...(courts ? courts.poi() : []), ...(pubGames ? pubGames.poi() : []),// ball courts, pub games (issue #256)
     ...DISTRICTS.flatMap(d => d.stations).filter(st => !(transit && transit.stations.some(S => Math.hypot(S.sp.c[0] - st.x, S.sp.c[1] - st.s) < 400 && (S.sp.name.startsWith(st.name) || st.name.startsWith(S.sp.name))))).map(st => ({x: st.x, s: st.s, color: '#e65100', label: `${st.name} T`, glyph: 'T'})),// the metro stations are drawn by the transit overlay (issue #111)
     ...(catacomb ? catacomb.poi() : []),
     ...(tunnels ? tunnels.poi() : []),
@@ -910,7 +916,7 @@
     }
     {const t = mgl && mgl.prompt({x: player.x, z: player.z, y: player.feet}, lookTarget());if (t) return t;}
     {const b = fleet && player.mode === 'foot' ? fleet.lockedNear(player) : null;if (b) return {text: `🔒 Someone's ${b.name} – locked`, act: () => notice(`The ${b.name} is locked. City bikes and e-scooters are for hire.`, 3)};}
-    for (const g of [...discCourses, mini.petanque, ...(pingpong ? [pingpong] : []), ...badHalls]) {const t = g.near({x: player.x, z: player.z, y: player.feet});if (t) return {text: t, act: () => startMinigame(g)};}
+    for (const g of [...discCourses, mini.petanque, ...(pingpong ? [pingpong] : []), ...badHalls, ...(courts ? [courts] : [])]) {const t = g.near({x: player.x, z: player.z, y: player.feet});if (t) return {text: t, act: () => startMinigame(g)};}
     const o = lookTarget();
     if (o?.userData.drink && !o.userData.drink.used) {const d = o.userData.drink;return {text: d.kind === 'beer' ? '□ Drink a beer' : `□ Take a sip of ${d.name}`, act: () => drink(d)};}
     if (o?.userData.flatLift) return homeLiftPrompt(o.userData.flatLift);
@@ -1001,6 +1007,7 @@
       if (!ownDrone) {ownDrone = window.GameAvatars.create({T, lib}).drone();scene.add(ownDrone);}
       ownDrone.position.copy(drone.pos);ownDrone.quaternion.copy(drone.q);
     }
+    else if (m === 'minigame' && player.minigame && player.minigame.poseOwn) {const o = player.minigame.poseOwn(player);if (o) {g = ownAvatar().group;g.position.set(o.x, o.y, o.z);g.rotation.set(0, o.yaw, 0);stance = o.stance;speed = o.speed;}}// a ball court (issue #256)
     if (ownDrone) ownDrone.visible = third && m === 'drone';
     if (!g) {if (ownAv) ownAv.group.visible = false;return;}
     g.visible = true;ownAv.pose({stance, speed, dt, beer: beerT > 0, kick});ownAv.update(dt, camera, false);
@@ -1883,7 +1890,7 @@
     // Drunk effect: decays in real time.
     drunk = Math.max(0, drunk - dt);const dl = drunkLevel();
     if (boost && (boost.t -= dt) <= 0) {boost = null;audio.muffle(false);notice('The boost wears off.', 2);}
-    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);
+    const wdt = dt * worldScale();stash.update(dt);shopsTick(dt);storgataTick(dt);pickGym();for (const g of gyms) g.update(dt, player, camera);grunerTick(dt);homesTick(dt);if (route) route.tick(player, dt);world.update(camera.position);if (grefsen) grefsen.update(camera, dt);if (skijump) skijump.update(camera, dt, light);if (ski) ski.update(camera, dt, light);if (ice) ice.update(camera, dt, light);if (xmas && seasons) xmas.update(camera, dt, seasons.christmas);for (const h of badHalls) h.tickRemote(dt, player);if (courts) courts.tickRemote(dt, {x: player.x, y: player.feet, z: player.z});if (pubGames) pubGames.tickRemote(dt);
     // The jump planes move first, so a jumper's seat (and camera) is where the plane is this frame.
     updateJumpFlight(dt);updateGamePilot(dt);updateDoors(dt);
     licExaminer(input);
@@ -2873,8 +2880,8 @@
     if (!walking) {player.yaw -= input.mouse.dx * mouseScale + curve(input.look.x) * 2 * sensitivity.pad * dt;player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - input.mouse.dy * mouseScale - curve(input.look.y) * 1.4 * sensitivity.pad * dt));}
     const holding = input.r2 > .5 && !walking && !g.r2Wait;if (holding) g.charge = Math.min(1, (g.charge || 0) + dt / 1.2);
     const release = !holding && (g.charge || 0) > 0, power = g.charge || 0;if (release) g.charge = 0;
-    const r = g.update(dt * worldScale(), {aimYaw: player.yaw + (dl ? Math.sin(performance.now() / 600) * .05 * dl : 0), aimPitch: player.pitch, charge: g.charge || 0, power, release, alt: input.l2 > .5, hyzer: input.move.x, move: input.move, triangle: input.pressed.has('triangle'), cancel: input.pressed.has('circle'), drunk: dl, at: {x: player.x, z: player.z, y: player.feet}, skip: walking && input.pressed.has('square')}, camera) || {};
-    if (r.walk) {input.pressed.delete('square');input.pressed.delete('circle');updateFoot(dt, input, dl);return;}
+    const r = g.update(dt * worldScale(), {aimYaw: player.yaw + (dl ? Math.sin(performance.now() / 600) * .05 * dl : 0), aimPitch: player.pitch, charge: g.charge || 0, power, release, alt: input.l2 > .5, hyzer: input.move.x, move: input.move, triangle: input.pressed.has('triangle'), cancel: input.pressed.has('circle'), drunk: dl, at: {x: player.x, z: player.z, y: player.feet}, skip: walking && input.pressed.has('square'), raw: input, yaw: player.yaw}, camera) || {};
+    if (r.walk) {input.pressed.delete('square');input.pressed.delete('circle');updateFoot(dt, input, dl);if (g.afterFoot) g.afterFoot(camera, player, dt);return;}
     if (r.teleport) place(r.teleport.x, r.teleport.z, r.teleport.yaw, r.teleport.y);// y: a floor over the ground (Oslo Camping, issue #114)
     if (r.stand) {player.x = r.stand.x;player.z = r.stand.z;player.feet = r.stand.y ?? heightAt(player.x, player.z);}
     if (r.face !== undefined) {player.yaw = r.face;player.pitch = -.12;}
@@ -3258,7 +3265,7 @@
   }
   window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, transit, arsenal, place, skijump, ski, ice, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
-  Object.assign(window.haarklousGame, {badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
+  Object.assign(window.haarklousGame, {courts, pubGames, badHalls, library, pingpong, rathkes, living, kayak, startKayak, hushedFor: () => hushed});
   Object.assign(window.haarklousGame, {mapSide, lobbyArrows, beds, bedPrompt, wakeInBed});
   Object.assign(window.haarklousGame, {badges, huntSpots, huntPhoto, sightBlocked, SKY_TARGET, progress, account});
   Object.assign(window.haarklousGame, {rides, get rentals() {return rentals;}, jobs, openPhone, rentDrive, JOB_SIGNS});
