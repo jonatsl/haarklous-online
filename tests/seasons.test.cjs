@@ -28,7 +28,7 @@ test('the look of each season: summer is all zero (the game as before)', () => {
   const win = S.look(1, 22);assert.equal(win.bare, 1);assert.equal(win.grass[2], 1);
   const dec = S.look(12, 14);assert.equal(dec.bare, 1);assert.equal(dec.grass[2], 1);
   // every season's day in My choice is the season it says
-  for (const s of S.SEASONS) {const {month, day} = S.dateOf(s);assert.equal(S.seasonOf(month, day), s, s);}
+  for (const s of S.SEASONS) {const {month, day} = S.dateOf(s);assert.equal(S.seasonOf(month, day), s === 'may17' ? 'spring' : s, s);}// 17 May (issue #258) is a spring day
   // smooth through the year: no value outside 0..1
   for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d += 3) {const l = S.look(m, d);for (const v of [l.bare, l.autumn, l.spring, l.blossom, ...l.grass]) assert.ok(v >= 0 && v <= 1, `${m}/${d}`);}
 });

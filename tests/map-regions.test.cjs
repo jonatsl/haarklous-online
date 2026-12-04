@@ -119,7 +119,8 @@ if (REGIONS.includes('fjord')) test('fjord: Fornebu\'s old runway, Snarøya, Huk
   const inFlat = (x, s, o) => {let r = false;for (let i = 0, j = o.length - 2; i < o.length; j = i, i += 2) if ((o[i + 1] > s) !== (o[j + 1] > s) && x < (o[j] - o[i]) * (s - o[i + 1]) / (o[j + 1] - o[i + 1]) + o[i]) r = !r;return r;};
   let dry = 0;for (let x = -7800; x < -7300; x += 8) for (const s of [4388, 4396, 4404, 4412]) {const t = W.tiles[ix.at(x, s)];if (!WT.decode(W, t).sea.some(o => inFlat(x, s, o))) dry++;}
   assert.equal(dry, 0, `${dry} points of Lysakerfjorden by the seam are not sea`);
-  for (const [x, s] of [[-6800, 4800], [-7600, 6400]]) assert.equal(regionAt(x, s), 'fjord', 'open sea is kept as fjord tiles');
+  for (const [x, s] of [[-6800, 4800], [-7600, 6400], [-6800, 4000], [-3600, 4000]]) assert.equal(regionAt(x, s), 'fjord', 'open sea is kept as fjord tiles (also the two sea tiles the west leaves out, 83 and 87)');
+  for (const [x, s] of [[-6800, 4000], [-3600, 4000]]) assert.ok(WT.decode(W, W.tiles[ix.at(x, s)]).sea.some(o => inFlat(x, s, o)), 'plain sea there');
   const S = W.spots || [];
   for (const [re, k] of [[/Kon-Tiki/, 'museum'], [/Fram/, 'museum'], [/Vikingskip/, 'museum'], [/^Huk$/, 'beach'], [/Paradisbukta/, 'beach'], [/Norsk folkemuseum/i, 'parking'], [/Telenor Arena|Unity Arena/, 'parking'], [/touchdown|rullebane/i, 'runway']]) {
     const p = S.find(q => q.k === k && re.test(q.name));

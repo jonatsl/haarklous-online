@@ -19,6 +19,7 @@ import {CODE, ONLINE_MS, SCHEMA, createFriends} from './friends-rules.js';
 import {FEED, FEED_SCHEMA, createFeed} from './feed-rules.js';
 import {FACE, FACE_SCHEMA, createFaces} from './face-rules.js';
 import {PHONE, PHONE_SCHEMA, createPhone} from './phone-rules.js';
+import {GRAFFITI, GRAFFITI_SCHEMA, createGraffiti} from './graffiti-rules.js';
 
 export async function handleFriends(request, env, ctx) {
   if (!env.FRIENDS) return Response.json({error: 'Friends are not set up on this server'}, {status: 503});
@@ -102,15 +103,33 @@ export async function handlePhone(request, env, ctx) {
   return env.FRIENDS.get(env.FRIENDS.idFromName('world')).fetch(new Request('https://friends' + url.pathname.replace(/^\/api/, '') + url.search, {method: request.method, headers, body}));
 }
 
+// Graffiti walls (issue #258), stored in this object's database (graffiti-rules.js):
+//   GET /api/graffiti?wall=<0..2>&after=<id>   the wall's strokes newer than `after` (no login needed: the wall is public)
+//   POST /api/graffiti {wall, s}               one stroke (logged in, the page's own origin, small, rate-limited per account)
+export async function handleGraffiti(request, env, ctx) {
+  const json = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
+  if (!env.FRIENDS) return json({error: 'The graffiti walls are not set up on this server'}, 503);
+  const url = new URL(request.url), origin = request.headers.get('Origin'), obj = () => env.FRIENDS.get(env.FRIENDS.idFromName('world'));
+  if (url.pathname !== '/api/graffiti') return json({error: 'Not found'}, 404);
+  if (request.method === 'GET') return obj().fetch(new Request('https://friends/graffiti' + url.search, {headers: {'X-Uid': '-'}}));
+  if (request.method !== 'POST') return json({error: 'Not found'}, 404);
+  if (origin && origin !== url.origin) return json({error: 'Wrong origin'}, 403);
+  let user = null;try {user = await sessionUser(request, env, ctx);} catch {return json({error: 'The account server did not answer'}, 503);}
+  if (!user) return json({ok: false, why: 'Log in to keep your painting on the wall.'}, 401);
+  const len = Number(request.headers.get('Content-Length') || 0);if (len > 600) return json({ok: false, why: 'Too large'}, 413);
+  const body = await request.text();if (body.length > 600) return json({ok: false, why: 'Too large'}, 413);
+  return obj().fetch(new Request('https://friends/graffiti', {method: 'POST', headers: {'X-Uid': String(user.id), 'X-Name': encodeURIComponent(user.name || '')}, body}));
+}
 const OPS = new Set(['add', 'accept', 'decline', 'cancel', 'remove', 'invite', 'join', 'reply', 'joinable', 'state', 'lobby', 'dm', 'dms']);
 
 export class Friends {
   constructor(ctx) {
     this.ctx = ctx;const sql = ctx.storage.sql;
-    for (const s of [...SCHEMA, ...FEED_SCHEMA, ...FACE_SCHEMA, ...PHONE_SCHEMA]) sql.exec(s);
+    for (const s of [...SCHEMA, ...FEED_SCHEMA, ...FACE_SCHEMA, ...PHONE_SCHEMA, ...GRAFFITI_SCHEMA]) sql.exec(s);
     this.core = createFriends({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}}, {presence: uid => this.presence(uid)});
     this.feed = createFeed({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}});
     this.faces = createFaces({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}}, {rand: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32});
+    this.graffiti = createGraffiti({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}});
     this.phone = createPhone({all: (q, ...a) => [...sql.exec(q, ...a)], run: (q, ...a) => {sql.exec(q, ...a);}}, {lobbyOf: uid => (this.presence(uid) || {}).lobby || null});
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.rate = new Map();
@@ -140,6 +159,7 @@ export class Friends {
     if (new URL(request.url).pathname.startsWith('/feed')) return this.feedFetch(request, uid, name);
     if (new URL(request.url).pathname.startsWith('/face')) return this.faceFetch(request, uid, name);
     if (/^\/(week|album)/.test(new URL(request.url).pathname)) return this.phoneFetch(request, uid, name);
+    if (new URL(request.url).pathname === '/graffiti') return this.graffitiFetch(request, uid);
     const [client, ws] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(ws, [uid]);
     ws.serializeAttachment({uid, at: Date.now(), lobby: null, n: 0, max: 12, la: 0});
@@ -220,6 +240,15 @@ export class Friends {
     if (m && !m[1] && !m[3] && method === 'DELETE') return done(P.albumRemove(uid, m[2]));
     if (m && !m[1] && m[3] && method === 'POST') return done(P.report(uid, 'album', m[2], (await body()).why));
     return json({error: 'Not found'}, 404);
+  }
+  // Graffiti walls (see handleGraffiti). uid '-' = a read without a login.
+  async graffitiFetch(request, uid) {
+    const json = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
+    const url = new URL(request.url);
+    if (request.method === 'GET') {const r = this.graffiti.list(url.searchParams.get('wall'), url.searchParams.get('after'));return json({...r, limits: {keep: GRAFFITI.keep, perMin: GRAFFITI.perMin, perDay: GRAFFITI.perDay}}, r.ok ? 200 : 400);}
+    if (uid === '-') return json({error: 'Not found'}, 404);
+    let b = null;try {b = JSON.parse(await request.text());} catch {}if (!b || typeof b !== 'object') return json({ok: false, why: 'Bad request'}, 400);
+    const r = this.graffiti.add(uid, b.wall, b.s);return json(r, r.ok ? 200 : 400);
   }
   // Messages between friends (issue #247): {t: 'dm', id, text, q} sends; {t: 'dms', id, before} reads a thread (and marks it read).
   dmOp(ws, uid, m) {
