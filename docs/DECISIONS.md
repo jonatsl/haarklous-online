@@ -8,10 +8,10 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 
 ## Features (what the game has now)
 
-In pull requests (not merged yet):
-- Museums and graffiti walls fixed (issue #303, ideas 1 and 21, PR #308, branch `fix/museums-graffiti`): you walk into the Bygdøy museums through the door (Kon-Tiki at floor level, Folkemuseum's gate clear, Fram's deck stair) and stamp the plates; every graffiti wall at Blå stands on the ground and gives its prompt.
+In pull requests (not merged yet): nothing right now.
 
 On `main`:
+- Museums and graffiti walls fixed (issue #303, ideas 1 and 21, PR #308, merged and live 4 Dec 2026): you walk into the Bygdøy museums through the door (Kon-Tiki at floor level, Folkemuseum's gate clear, Fram's deck stair) and stamp the plates; every graffiti wall at Blå stands on the ground and gives its prompt.
 - Call a taxi (issue #301, idea 46, PR #307, merged and live 4 Dec 2026): the phone's Taxi app calls a taxi to your waypoint or one of 15 places; it comes along the streets, you ride in the back seat with a running fare (stop early, or skip the ride), pay at the end, and others see it.
 - Paragliding take-off and pennyboard tricks fixed (issue #302, PR #306, merged and live 4 Dec 2026): the wing no longer flies into young spruces on the launch slope; an ollie is a trick, spins and flips forgive a person's timing, the boards lie before a run-up and the trick buttons are on screen.
 - Korketrekkeren rides the whole run (issue #304, idea 15, PR #305, merged and live 4 Dec 2026): the toboggan run goes on down to Midtstuen station.
@@ -150,9 +150,71 @@ On `main`:
 - Ground with real detail up close (grass, asphalt, paving slabs, gravel, pavements and kerbs) with or without the aerial photo, and buildings that look like their part of town – Torshov brick and Harald Hals' plastered blocks, Grünerløkka's tenements with shop fronts, buff brick, wooden houses, new blocks – chosen from OpenStreetMap and Street View notes (issues #67 and #68, PR #81, merged).
 - Friends (needs an account): add a friend by their player name, they accept or decline; see which friends are online and in which lobby; Join goes straight into a friend's lobby, Invite asks them into yours (a message in their game, Options then ✕ to come); "friends can join my lobby" can be turned off; pause menu → Friends (L1 / N), with a red count of new requests and invites (issue #115, PR #117, merged).
 
-Live site: runs `main` (commit 02f46a0, build hash 6ad481c277995162, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
+Live site: runs `main` (commit ed89e52, build hash 72ccb33fc5d749f4, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-04 · Every one of the 50 ideas was checked in the game, and the six that fell short were fixed
+
+- **What:** two testers started each of the owner's 50 ideas in the final game (build 6ad481c277995162) and compared it with the idea's text, clause by clause. 44 worked as written, 6 worked only partly (1, 15, 21, 25, 30, 46), none was missing. Four fix pull requests followed (#305, #306, #307, #308). A third tester then did the six again on the LIVE build (1bfa04eb023b3431 and 72ccb33fc5d749f4) with real button input (a scripted DualShock 4 and the keyboard; test hooks only to get to a place and to set the season, the hour or the wallet): all six work. The face picture was checked the same way: a test picture is drawn on the player's head as another player in the lobby sees it (front and side), in My look, in a phone selfie, after a reload; the off setting hides it.
+- **Why:** the owner asked for all 50 ideas. The builders' own reports were not proof that each idea, as written, could be done by a player.
+- **Where:** nothing new in the code; the fixes are in the four entries below. The testers' tables and pictures were working files outside the repo.
+- **Status:** done on 4 Dec 2026. Live build 72ccb33fc5d749f4 (main ed89e52).
+- **Still not checked by a person:** a real DualShock 4, two real players at two PCs, real ears for the sound, the owner's PC.
+- **Seen on the way, not part of an idea** (issue #309 covers the first two): a spot 8 to 10 m in front of the graffiti wall by Blå where a player placed there cannot move; green ground showing in the Kon-Tiki doorway; the Folkemuseum gate stands alone with no fence, so you can walk round it; the taxi stops for traffic cars but does not read traffic lights itself; riding Korketrekkeren without braking is faster than with; a hard turn right after the paragliding take-off ends in the trees; the pennyboard notice covers the top of the screen for 8 s; a local test page joins the live lobby unless the URL has `?server=`.
+
+| # | Idea | First check | Now |
+|---|---|---|---|
+| 1 | Bygdøy museums you walk into (Fram, Kon-Tiki, Folkemuseum), small quests | partly | works: fixed in PR #308: Kon-Tiki floor at the door, Folkemuseum gate moved, Fram deck stair; ticket and stamps in all three |
+| 2 | Opera roof walk-up, sunset badge, sauna raft | works | works: walked up the roof; sunset badge; sat in the sauna |
+| 3 | Oslo S and the airport train as fast travel | works | works: 14 departures; rode to Skøyen and to the airport and back |
+| 4 | Vigelandsparken: pose like 20 statues | works | works: 20 statues counted; two poses gave 2/20 |
+| 5 | Ekebergparken: sculpture trail, view restaurant | works | works: trail card 1/10; ordered dinner at the window table |
+| 6 | Tryvann tower and winter park (more slopes, a chairlift) | works | works: 18 pistes, 8 lifts; rode the Tryvann Ekspress chairlift |
+| 7 | Sognsvann: lap, swimming, barbecue spot | works | works: 3.1 km lap started; swam; 7 grill places |
+| 8 | Akershus fortress, night ghost walk | works | works: lantern at night; walked stops 1 to 3 of 7 |
+| 9 | Aker Brygge and Tjuvholmen with a boat taxi | works | works: boat taxi Aker Brygge to Tjuvholmen |
+| 10 | Fornebu: drag strip and stunt area | works | works: quarter mile 19.08 s; long jump 20.9 m |
+| 11 | Tøyenbadet / Frognerbadet: diving boards, water slides | works | works: 3 m board jump with judges; 48 m slide |
+| 12 | Ullevaal: penalty shoot-out on match day | works | works: scored a penalty; full stands on a (faked) Saturday |
+| 13 | Botanical garden, Munch museum (paint your own Scream) | works | works: painted at the easel and saved it; 8 named plants |
+| 14 | Islands in the fjord by ferry or kayak | works | works: ferry B1 to Hovedøya; both islands built |
+| 15 | Korketrekkeren from Frognerseteren to Midtstuen | partly | works: fixed in PR #305: rides all 2,471 m without stopping, ends 43 m from Midtstuen station |
+| 16 | Food delivery on bike or moped, tips for speed | works | works: bike courier delivery: 62 kr + 28 kr tip |
+| 17 | Taxi and bus driver jobs on real routes | works | works: taxi fare with tip; bus 71 started with its real stops |
+| 18 | Tram driver: keep the timetable | works | works: tram 17, early / late shown at each stop |
+| 19 | Fishing in Akerselva and the fjord, fish log | works | works: trout in Akerselva, cod at Vippetangen; log 2 of 7 |
+| 20 | Geocaching over the whole map | works | works: 57 caches in all 9 regions; found and signed one |
+| 21 | Graffiti walls, others see it | partly | works: fixed in PR #308: all three walls give the prompt and take a stroke; a second player's stroke came from the server |
+| 22 | Busking at Karl Johan for coins | works | works: played at Egertorget; 160 kr |
+| 23 | Street races with checkpoints and ghost times | works | works: 8 gates, gold time, ghost on the second start |
+| 24 | Drift school at Fornebu with scores | works | works: lesson 1: 2,605 points, silver |
+| 25 | Pennyboard and skate park tricks, combo meter | partly | works: fixed in PR #306: ollie, 180, kickflip, manual, grind; combo of 3; pad and keyboard; two parks |
+| 26 | Cross-country skiing in Nordmarka, lit tracks | works | works: skied a round; lamps lit at night |
+| 27 | Ice skating at Frogner stadion and Spikersuppa | works | works: skated at both rinks |
+| 28 | Biathlon at Holmenkollen (ski and shoot) | works | works: skied the loop; prone shooting 3 hits of 3 |
+| 29 | Rowing and sailing regattas | works | works: scull race running; dinghy race round three marks |
+| 30 | Paragliding from Grefsenkollen to Storo | partly | works: fixed in PR #306: two flights landed 7.9 m and 7.6 m from the cross (54 and 56 points) |
+| 31 | 17 May parade: flags, brass band, ice cream | works | works: parade with band and flags; bought an ice cream |
+| 32 | House parties: guest list, music, dance floor | works | works: party menu with music and guest list; danced |
+| 33 | Football and basketball with a real ball | works | works: the ball bounces and slows; a basketball shot arcs |
+| 34 | Bowling, darts, shuffleboard in the pubs | works | works: bowled, threw darts (301), slid a shuffleboard weight |
+| 35 | Quiz night at a pub (Oslo questions) | works | works: 8 questions from a bank of 145, 92 about Oslo places |
+| 36 | Tag and capture the flag across a district | works | works: tag with two players; capture the flag started alone |
+| 37 | Car meet for tuned cars | works | works: paint, underglow, rims; shown in a bay for a prize |
+| 38 | Shared photo album, photo of the week vote | works | works: a second account saw the picture and voted |
+| 39 | Co-op heist with roles | works | works: safe-cracker and lookout with two players |
+| 40 | Lobby scavenger hunt from real places | works | works: a hunt of six real places from 166 |
+| 41 | Furnish your flat (IKEA or second-hand shop) | works | works: bought at the second-hand shop, placed it, still there after a reload (IKEA is a phone order, not run) |
+| 42 | Garage: keep and paint your vehicles | works | works: bought a box, painted a car, kept it, took it out |
+| 43 | A dog to walk in the parks | works | works: got a dog; it follows on the lead; dog parks |
+| 44 | Tattoos and a nail studio | works | works: a tattoo and nails; others see them |
+| 45 | Gym: strength and stamina change running and climbing | works | works: run speed 6.00 to 6.45 m/s, sprint 6 s to 40 s (climb not timed) |
+| 46 | Phone: map, messages, camera, taxi call (and the photo feed) | partly | works: fixed in PR #307: called a taxi, it drove 498 m to the player, rode, paid; map, messages, camera and Photos were there |
+| 47 | Seasons follow the real date; optional | works | works: Real conditions or My choice in the pause menu; a new game starts on My choice |
+| 48 | Moving traffic and pedestrians | works | works: 18 cars and 24 walkers moving on a main street |
+| 49 | Northern lights on rare clear nights, a badge | works | works: 32 nights in the year's calendar; seen on a clear winter night |
+| 50 | A day-in-Oslo story chain | works | works: the offer and 17 chapters; chapters started |
 
 ### 2026-12-04 · The Bygdøy museums can be walked into, and every graffiti wall stands on the ground (issue #303, ideas 1 and 21)
 - **What was wrong:** Kon-Tiki's hall floor was 5 m over the street at its door (the floor was put on the lowest ground in the hall, and the slope rises behind it), so the door was a wall you could not walk through; the ground drawn by the west tile also came up through the floor at the back. Folkemuseum's gate was the area's edge point nearest the car park, but a kept building stood right behind it, so the way in was blocked. Fram's deck stair was flat (floors added after the world is made lost their slope in `walk-collision.js` `addFloors`). Two of the three graffiti walls had no prompt: the long wall stood on a 4 m slope (its foot 3.3 m under the middle), and the corner wall was set on the bare height model, 5 m over the street you walk on.
@@ -163,7 +225,7 @@ Live site: runs `main` (commit 02f46a0, build hash 6ad481c277995162, deployed 4 
   - Graffiti: the walls are set on the street surface (`world.yLocal`); `tools/make-street-life.cjs` keeps a wall that stands (flat foot, free flat ground in front) and picks a new spot nearby for one that does not. The long wall and the corner wall moved to flat ground round Blå; the wall by Blå did not move. Number, order, names and size (9 × 3.2 m) are the same, and strokes are kept on the server per wall index in the wall's own coordinates (u, v), so the strokes already painted stay where they were painted on each wall.
 - **Checks:** `tests/museums-ground.test.cjs` (a player walks, with real walk-collision moves, from the street through the door to the desk, buys a ticket and walks to the plates in all three museums; Kon-Tiki's floor is at the door's ground; nothing blocks Folkemuseum's gate), `tests/graffiti-ground.test.cjs` (every wall on the ground, the prompt and a stroke at each), a new `tests/walk-collision.test.cjs` case (a ramp added later keeps its slope). Each fails without its fix. In the browser (the final merged build, a simulated DualShock 4): walked with the stick from the street into each museum, □ at the desk (ticket) and at the plates: Fram 3 stamps (the wheel up on the deck), Kon-Tiki 3, Folkemuseum 2; at each graffiti wall the prompt and a stroke with R2. The old build, same walks: Kon-Tiki's door 5 m up and the player under the floor (no desk, no stamps), Fram's deck not reached, Folkemuseum's old gate in front of a building, no prompt at the long wall and the corner. Draw calls / triangles at the Kon-Tiki plaza: 104 / 158 k without the hall, 128 / 159 k with it (the old hall: 109 / 163 k and 131 / 165 k); the hall is now built from 1,200 m, so these 24 calls count over the whole of Bygdøy.
 - **Where:** `game-museums.js`, `game-main.js`, `walk-collision.js`, `museums-data.js`, `tools/make-museums.cjs`, `game-graffiti.js`, `street-life-data.js`, `tools/make-street-life.cjs`, `tools/make-oddjobs.cjs`, the three tests.
-- **Status:** branch `fix/museums-graffiti`, PR #308 (Closes #303), not merged yet.
+- **Status:** PR #308 (Closes #303), merged and live 4 Dec 2026 (main ed89e52, build hash 72ccb33fc5d749f4).
 ### 2026-12-04 · Paragliding take-off and pennyboard tricks work for a player (issue #302, ideas 30 and 25)
 - **What was wrong (found by the idea-by-idea check):**
   - Paragliding: every take-off ended at once in "Oops – you flew into a roof". It was not a roof and not performance round 2 (PR #299 did not change the walking world): the young spruces that Grefsenkollen plants on the slope under the viewpoint rock (1.6–3.4 m, in the photo's view) stood 7–12 m out on the take-off line, and their trunks are solids near you. The wing leaves the ground 0.25 m up, so it flew into a 2.8 m spruce 7 m out, every time (the first builder flew only after moving the wing by hand). A boulder of the viewpoint also lay on the launch mat.
