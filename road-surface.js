@@ -12,7 +12,7 @@
  *    sharp and vertical whatever the grid. Both the drawn mesh (tile()) and the height query (height()) come from the same cut
  *    pieces, so they agree to rounding.
  * RoadSurface.create({natural(x, s), grids, gridFor(x, s), sets: [{roads, owns(x, s)}]}) -> {height(x, s), classAt(x, s),
- *   tile(grid, i0, j0, i1, j1, skipCell) -> {pos, nor, cls, index}, chains, stats}
+ *   tile(grid, i0, j0, i1, j1, skipCell) -> {pos, nor, cls, index}, tileSteps(same) -> a generator of it (a block a step), chains, stats}
  * Classes (vertex attribute aGround in the terrain shader): 0 other ground (the painting decides), 1 road, 2 kerb top, 3 kerb face,
  *   4 pavement (asphalt), 5 white edge line, 6 asphalt edge face, 7 pavement (granite slabs).
  * Local frame: x east, s south (metres); heights in the caller's units (metres relative to the stair door).
@@ -886,7 +886,10 @@
     // line, how far outside the nearest carriageway, how far outside the nearest pavement (both metres, 99 = far), 1 = granite
     // slabs), index. The terrain shader draws the road, the 18 cm granite kerb top, the pavement and the line from these numbers,
     // which are exact (linear) inside each piece, so the edges are sharp whatever the grid.
-    function tile(g, i0, j0, i1, j1, skipCell = () => false) {
+    // tileSteps: the same in steps, one block of 32 × 32 cells a step (issue #272: a 508 m tile stood the game still for over a
+    // second; surroundings.js builds the far ones a few milliseconds a frame). Each block fills the grid's lists itself.
+    function tile(...a) {const g = tileSteps(...a);let r;while (!(r = g.next()).done);return r.value;}
+    function* tileSteps(g, i0, j0, i1, j1, skipCell = () => false) {
       const pos = [], nor = [], str = [], index = [], shared = new Map();
       const st = g.step;
       const outN = (i, j) => {
@@ -954,6 +957,7 @@
             }
           }
         }
+        yield;
       }
       g.lists.clear();
       return {pos: new Float32Array(pos), nor: new Float32Array(nor), street: new Float32Array(str), index: pos.length / 3 > 65535 ? new Uint32Array(index) : new Uint16Array(index)};
@@ -1006,7 +1010,7 @@
     // On a path's band (or within `m` metres of it), issue #147: game-kayak.js keeps Akerselva's bridge ends off the turvei.
     const pScratch = [];
     const onPath = (x, s, m = 0) => hasPaths && near(x, s, pScratch).some(o => {const c = chains[o.c];return c.path && Math.abs(o.y) <= c.hw + m && o.t >= -m && o.t <= c.L + m;});
-    return {height, heightBase, classAt, tile, release, chains, near, profAt, stats, decks, decksAt, deckTop, onPath, bridges: BR, natural: natC, C, KERB_H, KERB_W, LINE_IN, LINE_W, DECK, PARAPET};
+    return {height, heightBase, classAt, tile, tileSteps, release, chains, near, profAt, stats, decks, decksAt, deckTop, onPath, bridges: BR, natural: natC, C, KERB_H, KERB_W, LINE_IN, LINE_W, DECK, PARAPET};
   }
   // The game world's ground as Surroundings uses it: the real ground (the old ±800 m square's 4 m grid, then the district patches'
   // 8 m grids, else the nearest data edge), the grids that are drawn (the old square within ±playHalf, the patches elsewhere) and

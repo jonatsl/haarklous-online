@@ -173,6 +173,15 @@
     const groundTiles = [], GROUND_REACH = 1000;
     const tileDist = (t, x, s) => Math.hypot(x - Math.max(t.x0, Math.min(t.x1, x)), s - Math.max(t.s0, Math.min(t.s1, s)));
     function buildGroundTile(t) {t.done = true;t.mesh = t.build();if (t.mesh) t.parent.add(t.mesh);}
+    // groundStep(job): runs a stepped tile's build for about 5 ms; true when done (its mesh added, unless the tile was built at once meanwhile)
+    let groundJob = null;
+    function groundStep(job, ms = 5) {
+      const t0 = performance.now();let r;
+      do {r = job.g.next();} while (!r.done && performance.now() - t0 < ms);
+      if (!r.done) return false;
+      if (!job.t.done) {job.t.done = true;job.t.mesh = r.value;if (r.value) job.t.parent.add(r.value);}
+      return true;
+    }
     function buildGround(x, s, radius = 60) {for (const t of groundTiles) if (!t.done && tileDist(t, x, s) < radius) buildGroundTile(t);if (westWorld) westWorld.ensure(x, s, radius);}
     // The old square's walkable ground (4 m grid): the inner ±300 m and the ring out to ±PLAY_HALF in eight tiles of about 508 m
     // (so the camera skips the ones out of view), cells wholly inside a `cut` rectangle (the paintball yard, the catacomb's
@@ -190,10 +199,11 @@
       for (let a = 0; a + 1 < cuts.length; a++) for (let b = 0; b + 1 < cuts.length; b++) {
         const [x0, s0] = at(cuts[a], cuts[b]), [x1, s1] = at(cuts[a + 1], cuts[b + 1]);
         if (hole > 0 && x0 >= -hole && x1 <= hole && s0 >= -hole && s1 <= hole) continue;// wholly the inner ground's
-        groundTiles.push({x0, s0, x1, s1, parent, done: false, build: () => {
-          const t = streets.tile(G, cuts[a], cuts[b], cuts[a + 1], cuts[b + 1], skip);
+        const steps = function* () {
+          const t = streets.tileSteps ? yield* streets.tileSteps(G, cuts[a], cuts[b], cuts[a + 1], cuts[b + 1], skip) : streets.tile(G, cuts[a], cuts[b], cuts[a + 1], cuts[b + 1], skip);
           return t.index.length ? streetMesh(t, mat, name, (x, s) => [(x + extent) / (2 * extent), 1 - (s + extent) / (2 * extent)]) : null;
-        }});
+        };
+        groundTiles.push({x0, s0, x1, s1, parent, done: false, steps, build: () => {const g = steps();let r;while (!(r = g.next()).done);return r.value;}});
       }
       return {tex, mat};
     }
@@ -1102,6 +1112,9 @@
       P.near.mat.map = P.near.tex = P.low;P.sharpTex.dispose();P.sharpTex = null;
       if (P.photo) {P.photo = false;if (imageryState === 'on') P.nearImagery = 'wanted';}
     }
+    // (the painter is made out here: one made inside sharpen's callback kept the finished painting job, and with it the
+    // 4096² canvas, 64 MB, alive for as long as the texture lived, issue #272)
+    const repaintOf = (d, size) => () => paintPatch(d, size);
     function sharpen(P, dist) {
       if (!paintJobs || P.lowSize >= P.nearSize) return;
       P.want = TXM.sharp(P.want, dist);
@@ -1110,7 +1123,7 @@
       const job = P.job = paintPatchSteps(P.d, P.nearSize);
       paintJobs.add(job, canvas => {
         if (P.job !== job) return;P.job = null;
-        const tex = groundTex(canvas), d = P.d, size = P.nearSize;TXP(tex, () => paintPatch(d, size));P.sharpTex = P.near.tex = P.near.mat.map = tex;if (renderer && renderer.initTexture) renderer.initTexture(tex);// (sent to the graphics card now, so the canvas can go)
+        const tex = groundTex(canvas);TXP(tex, repaintOf(P.d, P.nearSize));P.sharpTex = P.near.tex = P.near.mat.map = tex;if (renderer && renderer.initTexture) renderer.initTexture(tex);// (sent to the graphics card now, so the canvas can go)
         if (P.photo || imageryState === 'on') {P.photo = false;P.nearImagery = 'wanted';}// (the photo again, into the full-size painting)
       });
     }
@@ -1121,7 +1134,9 @@
       // Ground: the tiles round the camera at once, then the nearest missing one within GROUND_REACH, one a frame.
       buildGround(l.x, l.s, 60);
       if (westWorld) {const above = camera.y - yLocal(l.x, l.s);westHigh = W.WestWorld.highNow(westHigh, above, camera.y - ground);westWorld.update(l.x, l.s, above > 40, westHigh);}
-      {let best = null, bd = GROUND_REACH;for (const t of groundTiles) if (!t.done) {const dd = tileDist(t, l.x, l.s);if (dd < bd) {bd = dd;best = t;}}if (best) buildGroundTile(best);}
+      // (a tile that can be built in steps, the old square's ring, is built a few ms a frame, issue #272: one stood still 1.2 s)
+      if (groundJob && (groundJob.t.done || groundStep(groundJob))) groundJob = null;
+      else if (!groundJob) {let best = null, bd = GROUND_REACH;for (const t of groundTiles) if (!t.done) {const dd = tileDist(t, l.x, l.s);if (dd < bd) {bd = dd;best = t;}}if (best) {if (best.steps) {groundJob = {t: best, g: best.steps()};if (groundStep(groundJob)) groundJob = null;} else buildGroundTile(best);}}
       if (!patches.length) return;
       for (const P of patches) {
         const d = P.d, dist = Math.hypot(l.x - Math.max(d.x0, Math.min(d.x1, l.x)), l.s - Math.max(d.s0, Math.min(d.s1, l.s)));

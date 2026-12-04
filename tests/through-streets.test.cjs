@@ -20,7 +20,7 @@ function loadAll() {
   const b = Buffer.from(D.terrain.dm, 'base64'), raw = new Int16Array(b.buffer, b.byteOffset, b.length / 2), h = new Float32Array(raw.length);for (let i = 0; i < raw.length; i++) h[i] = raw[i] / 10;
   const W = RS.world({square: {h, n: D.terrain.n, half: D.terrain.half, step: D.terrain.step, roads: D.roads}, districts, DZ: District});
   const surface = RS.create({...W, bridges: RS.bridgesOf(window.BRIDGES, {kayak: window.AKERSELVA}), slabsAt: (x, s) => ['lokka', 'toyen', 'gronland', 'kampen', 'bjorvika'].includes(CT.zoneAt(x, s))});
-  return {D, districts, surface};
+  return {D, districts, surface, world: W};
 }
 const L = loadAll(), S = L.surface, D = L.D;
 require(path.join(ROOT, 'surroundings.js'));
@@ -262,4 +262,18 @@ test('passage geometry: cut walls, side walls facing the corridor, the ceiling i
   assert.equal(E.list.length, 0);assert.equal(E.ends.length, 1);
   // a shed of 3 x 3 m on a street's line is taken away
   const T2 = BP.find([[[9, 4], [12, 4], [12, 7], [9, 7]]], [chain]);assert.equal(T2.list.length, 0);assert.ok(T2.small.has(0));
+});
+
+// Issue #272: the old square's far ground tiles are built a few ms a frame (road-surface.js tileSteps): the same mesh as tile(),
+// also when height queries run between the steps (the walking and the cars ask every frame).
+test('tileSteps builds the same ground as tile, with height queries between its steps', () => {
+  const G = L.world.old, I = x => Math.round((x - G.x0) / G.step);
+  const i0 = I(300), j0 = I(-200), i1 = I(450), j1 = I(-50);
+  // (a first build of a place fills the grid's caches; its normals at block edges differ by up to 0.08 from a later build's,
+  // as before this change: compare with a build after it)
+  S.tile(G, i0, j0, i1, j1);const a = S.tile(G, i0, j0, i1, j1);
+  const gen = S.tileSteps(G, i0, j0, i1, j1);let r, steps = 0;
+  while (!(r = gen.next()).done) {steps++;S.height(-50 + steps, 40);S.height(350, -150 + steps);}
+  assert.ok(steps >= 4, 'more than one step: ' + steps);
+  for (const k of ['pos', 'nor', 'street', 'index']) assert.deepEqual(Array.from(r.value[k]), Array.from(a[k]), k);
 });
