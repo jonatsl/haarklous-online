@@ -6,7 +6,9 @@
  *   long side, b across, metres from its centre): a row of show bays (3.2 m apart) inside the car park, the tent at its end.
  * Browser: GameCarMeet.create({T, lib, scene, toWorld, toLocal, heightAt, audio, store, notice, earn, pay(kr) -> bool, markBadge,
  *   menu (the game's list menu), tuning (CarTuning.create(...)), fleet, vehicles, lobby: () => remotes, player: () => player}) ->
- *   {vehiclePrompt(v), vehicleInput(v, input), tick(dt, camera), localState() -> {tn} | null, poi(), saved, debug}
+ *   {vehiclePrompt(v), vehicleInput(v, input), tick(dt, camera), localState() -> {tn} | null, poi(), saved, debug,
+ *   open(v) the tuning menu anywhere (the garage, issue #259), setOwn(i, tune) that vehicle becomes your tuned car, busy};
+ *   onTune (set it: a function (i, tune)) is told each part you buy.
  */
 (function (root, factory) {
   const api = factory();
@@ -157,6 +159,7 @@
       const v = session.v, old = mine();
       if (session.i !== saved.car && old && old !== v && !remote.has(saved.car)) tuning.strip(old);
       saved.car = session.i;saved.tune = t;saved.name = v.name || '';persist();session.base = t.slice();session.tune = t.slice();tuning.apply(v, t);
+      if (api.onTune) api.onTune(session.i, t.slice());// the garage keeps the stored car's tune (issue #259)
       audio.sfx(kr ? 'register' : 'click');ctx.notice(`🔧 ${CT.PARTS[CT.ORDER[n]][j].name}${kr ? ` · ${KR(kr)}` : ''}. Others in your lobby see your car like this.`, 3.5);
       session.part = null;ctx.menu.show(session.top());
     }
@@ -186,14 +189,21 @@
       if (session && session.part !== null && ctx.menu.open) {const s = ctx.menu.sel;if (s !== session.sel) {session.sel = s;const t = session.base.slice();t[session.part] = s;session.tune = t;tuning.apply(session.v, t);}}
       if (session && (ctx.player().vehicle !== session.v || ctx.player().mode !== 'vehicle')) close();
     }
+    // The garage (issue #259, game-garage.js): a car taken out of your garage becomes your tuned car with its own parts.
+    function setOwn(i, tune) {
+      const v = vehicles[i];if (!v || !CT.canTune(v)) return;
+      const old = mine();if (old && old !== v && !remote.has(saved.car)) tuning.strip(old);
+      saved.car = i;saved.tune = CT.clean(tune);saved.name = v.name || '';persist();if (!remote.has(i)) tuning.apply(v, saved.tune);
+    }
     const localState = () => saved.car >= 0 && !CT.isStock(saved.tune) ? {tn: [saved.car, ...saved.tune]} : null;
     function legend() {
       const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.meet-legend')) return;
       const s = document.createElement('span');s.className = 'meet-legend';s.innerHTML = '<i class="lg" style="background:#9a3dff"></i>Car meet: 🔧 tune your car (drive into the tent, △), show it in a bay';box.insertBefore(s, box.querySelector('small'));
     }
     const poi = () => {legend();return [{x: M.c[0], s: M.c[1], color: '#9a3dff', label: `Car meet · ${M.name} (tuning tent)`, glyph: '🔧'}];};
-    return {vehiclePrompt, vehicleInput, tick, localState, poi, get saved() {return saved;}, bays, tent, plan: P, remote,
+    const api = {vehiclePrompt, vehicleInput, tick, localState, poi, get saved() {return saved;}, bays, tent, plan: P, remote, open: v => openMenu(v), setOwn, get busy() {return !!session;}, onTune: null,
       debug: {build, drop, built: () => built, open: v => openMenu(v), session: () => session}};
+    return api;
   }
   return {plan, create};
 });
