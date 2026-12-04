@@ -42099,7 +42099,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     const ground = (x, z, y) => H.groundAt ? H.groundAt(x, z, y + .6) : y;
 
     // ---------- Every frame ----------
-    let wasAway = false, homeT = 0, msgT = 0;
+    let wasAway = false, homeT = 0;
+    const toFollow = () => {D.mode = 'follow';D.ti = Math.max(0, trail.nearest(D.x, D.z).i);};// back on your path from where it is
     function tick(dt, {camera, input} = {}) {
       const pl = H.player;if (!pl || !saved.dog) {lead.visible = false;if (D.m) D.m.group.visible = false;return;}
       if (!D.m) {makeDog();const b = behind(pl);placeAt(b.x, pl.feet, b.z, pl.yaw);}
@@ -42146,6 +42147,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       // ---- What the dog does ----
       let tx = D.x, tz = D.z, want = 0, speedCap = run, sit = false, sniff = 0, look = 0;
       const towardMe = () => {tx = pl.x;tz = pl.z;};
+      if (D.mode === 'fetch' && !toy.on) toFollow();
       if (m !== 'foot') {// you sit, climb, are in a shop's chair, in the gym, at a game: it sits and waits where it is
         sit = Math.hypot(pl.x - D.x, pl.z - D.z) < 30;if (!sit) {towardMe();want = 2;}
       } else if (D.mode === 'fetch' && toy.on) {
@@ -42153,12 +42155,12 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
         if (Math.hypot(toy.x - D.x, toy.z - D.z) < .45 && toy.y - ground(toy.x, toy.z, toy.y) < .35) {toy.on = false;toy.mesh.visible = false;D.m.setCarry(toy.kind);D.carry = toy.kind;D.mode = 'return';sfx('pant', .3, D);}
       } else if (D.mode === 'return') {
         towardMe();want = .9;speedCap = run * .8;
-        if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.15) {D.m.setCarry(null);D.carry = null;D.mode = 'follow';toy.fetches++;D.wag = 1;sfx('bark', .6, D);
+        if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.15) {D.m.setCarry(null);D.carry = null;toFollow();toy.fetches++;D.wag = 1;sfx('bark', .6, D);
           if (toy.fetches === 1 || toy.fetches % 10 === 0) say(`${nameOf(saved.dog)} brings the ${toy.kind} back! (${toy.fetches} today) · good dog – □ pats it`, 3);}
       } else if (D.mode === 'stay' || D.mode === 'sit') {
-        sit = true;if (D.mode === 'sit' && Math.hypot(pl.x - D.x, pl.z - D.z) > 2.2) D.mode = 'follow';
+        sit = true;if (D.mode === 'sit' && Math.hypot(pl.x - D.x, pl.z - D.z) > 2.2) toFollow();
         if (D.mode === 'stay' && Math.hypot(pl.x - D.x, pl.z - D.z) > 40) D.mode = 'come';
-      } else if (D.mode === 'come') {towardMe();want = 1.2;if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.6) D.mode = 'follow';}
+      } else if (D.mode === 'come') {towardMe();want = 1.2;if (Math.hypot(pl.x - D.x, pl.z - D.z) < 1.6) toFollow();}
       else if (D.free) {
         // Free: close behind you while you walk; when you stand still it sniffs around near you; in a dog park, zoomies now and then.
         D.zoom -= dt;
@@ -42199,7 +42201,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       lead.visible = leadOn;
       if (leadOn) {
         const fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), hx = pl.x + fx * .25 + fz * .22, hz = pl.z + fz * .25 - fx * .22, hy = pl.feet + .92;
-        D.m.headPivot.localToWorld(V.set(0, D.dims.nk * .2, -D.dims.nk * .2));
+        D.m.headPivot.localToWorld(V.set(0, D.m.dims.nk * .2, -D.m.dims.nk * .2));
         const len = Math.hypot(V.x - hx, V.y - hy, V.z - hz), sag = Math.max(0, 1.9 - len) * .35, a = leadGeo.attributes.position;
         for (let i = 0; i < LN; i++) {const t = i / (LN - 1);a.setXYZ(i, hx + (V.x - hx) * t, hy + (V.y - hy) * t - Math.sin(t * PI) * sag, hz + (V.z - hz) * t);}
         a.needsUpdate = true;
