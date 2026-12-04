@@ -728,7 +728,7 @@
   };})();
   const mapData = !world.west ? mapData0 : Object.defineProperties({...mapData0}, {areas: {get: () => [...mapData0.areas, ...westMap().areas]},
     roads: {get: () => [...mapData0.roads, ...westMap().roads]}, buildings: {get: () => [...mapData0.buildings, ...westMap().buildings]}});
-  const westPoi = world.west ? [...window.WEST.landmarks.map(l => ({x: l.c[0], s: l.c[1], color: '#7b5e2a', label: l.name, glyph: '★'})),
+  const westPoi = world.west ? [...window.WEST.landmarks.filter(l => l.kind !== 'lift').map(l => ({x: l.c[0], s: l.c[1], color: '#7b5e2a', label: l.name, glyph: '★'})),
     ...window.WEST.places.filter(p => p.k === 's').map(p => ({x: p.x, s: p.s, color: '#5d6b7a', label: p.name, glyph: '•'})),
     ...window.WEST.stations.filter(st => st.k !== 'tram' && !(transit && st.name !== 'Nationaltheatret' && transit.stations.some(S => S.sp.name === st.name))).map(st =>// (the metro's own T marks its stations, issue #219)
        ({x: st.x, s: st.s, color: '#e65100', label: st.k === 'metro' ? `${st.name} T` : st.name, glyph: st.k === 'metro' ? 'T' : '🚆'}))] : [];

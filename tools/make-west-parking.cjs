@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
 const REGION = (() => {const i = process.argv.indexOf('--region');return i < 0 ? 'west' : process.argv[i + 1];})();
 const ASSET = path.join(ROOT, `assets/osm/${REGION}-parking-osm.json.gz`);
-const AGENT = 'haarklous-online/1.0 (game map build; https://haarklous-online.no)';
+const AGENT = 'haarklous-online/1.0 (game map build)';
 const MP = require('./make-parking.cjs');
 const {LAT0, LON0} = MP, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
 const local = (lat, lon) => [Math.round((lon - LON0) * KX * 10) / 10, Math.round(-(lat - LAT0) * 111320 * 10) / 10];
@@ -33,14 +33,15 @@ let BOX = {x0: -11260, s0: -1260, x1: -740, s1: 4460};
 const bboxOf = (x0, s0, x1, s1) => [LAT0 - s1 / 111320, LON0 + x0 / KX, LAT0 - s0 / 111320, LON0 + x1 / KX].map(v => v.toFixed(5)).join(',');
 async function overpass(query) {
   for (let n = 0; n < 12; n++) {
-    const url = SERVERS[n % SERVERS.length];
+    const list = REGION === 'west' ? SERVERS : ['https://overpass.openstreetmap.fr/api/interpreter', ...SERVERS];// (the one that answered in Dec 2026, issue #245)
+    const url = list[n % list.length];
     try {
       const r = await fetch(url, {method: 'POST', headers: {'User-Agent': AGENT, 'Content-Type': 'application/x-www-form-urlencoded'}, body: 'data=' + encodeURIComponent(query)});
       const text = await r.text();
       if (r.ok && text.trim().startsWith('{')) return JSON.parse(text).elements;
       console.log(`${url}: busy (${r.status})`);
     } catch (e) {console.log(`${url}: ${e.message}`);}
-    await new Promise(res => setTimeout(res, 8000));
+    await new Promise(res => setTimeout(res, REGION === 'west' ? 8000 : Math.min(240000, 20000 * 2 ** Math.floor(n / 4))));
   }
   throw new Error('Overpass did not answer');
 }
@@ -150,12 +151,12 @@ const HOT = [
 // The new regions' busy places (issue #245).
 const HOT_REGIONS = {
   north: [
-    [-2700, -3350, 260, .7],// Sognsvann's car park
-    [-5020, -4700, 220, .6],// Frognerseteren
+    [-2450, -3450, 260, .7],// Sognsvann's car park
+    [-5300, -4720, 260, .6],// Frognerseteren
     [-6000, -5450, 300, .5],// Tryvann, the winter park
     [-7300, -1750, 420, .4],// Voksen, Røa's north
     [-7750, -3050, 300, .45],// Bogstad
-    [-2750, -2950, 450, .4],// Kringsjå
+    [-2330, -3050, 450, .4],// Kringsjå
     [-1900, -2400, 450, .4],// Nordberg, Korsvoll
     [-1150, -1700, 420, .45],// Tåsen
     [-3600, -1650, 400, .35],// Vettakollen's foot, Slemdal
