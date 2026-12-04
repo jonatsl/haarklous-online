@@ -2610,7 +2610,6 @@
       if (b.dataset.fh) {const on = !face.settings.hidden.includes(b.dataset.fh);face.hide(b.dataset.fh, on);notice(on ? 'That face picture is hidden for you (the drawn face shows).' : 'That face picture shows again.', 3);renderMp();}
       if (b.dataset.fr && await ask(`Report ${b.dataset.name}'s face picture? It is hidden for you at once. After reports from several players it is hidden for everyone.`)) {await face.report(b.dataset.fr);renderMp();}
     });
-    Object.assign(window.haarklousGame, {face});
   }
   // A yes / no question over everything (✕ / ○ on the controller, or the buttons).
   let asking = null;
@@ -3243,6 +3242,7 @@
     dressMe(wardrobe.look);
     Object.assign(window.haarklousGame, {wardrobe, lib, openLook});
   }
+  Object.assign(window.haarklousGame, {face});// face pictures (issue #246)
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});
   // Real light and snow (issues #190, #191): the outdoor materials get snow on what faces up, the lamp pools and the headlights'

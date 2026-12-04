@@ -383,6 +383,15 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
 #lookMenu .more{text-align:right;opacity:.6}#lookMenu .help{margin-top:6px;color:#ffffffb3}
 #lookPreview{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:min(34vw,420px);height:min(76vh,640px);border-radius:14px;border:2px solid #ffffff40;box-shadow:0 8px 30px #0008;pointer-events:none}
 #lookPreview span{position:absolute;left:12px;top:8px;font:600 12px Segoe UI,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffffffa0}
+/* Face pictures (issue #246): the look screen's clickable section and the face frame. */
+#lookMenu.clicky{pointer-events:auto}#lookMenu.clicky div[data-i]{cursor:pointer}#lookMenu div.dim{opacity:.45}#lookMenu div.sel.dim{opacity:.7}
+#lookMenu .face-note{margin:4px 2px 0;font-size:12px;line-height:1.35;opacity:.85}#lookMenu .warn,#faceEdit .warn{color:#ffb4a8}
+#faceEdit{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:min(320px,46%);padding:12px;border-radius:12px;background:#0b0f14ee;border:1px solid #ffffff2a;display:flex;flex-direction:column;gap:6px;color:#fff;font-size:14px}
+#faceEdit[hidden]{display:none}#faceEdit small{opacity:.8}#faceEdit .face-note{margin:0;font-size:12px;opacity:.85}
+#faceEdit .fe-stage{display:flex;justify-content:center}#faceEdit canvas{width:246px;height:300px;border-radius:10px;touch-action:none;cursor:grab;background:#111}
+#faceEdit .fe-acts{display:flex;gap:8px}#faceEdit button{flex:1;padding:7px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700;cursor:pointer}#faceEdit button+button{background:#ffffff22;color:#fff}
+#faceEdit .fe-msg{margin:0;font-size:12px;color:#ffb4a8;min-height:1em}
+#mpPlayers .mp-face{margin-left:6px;padding:2px 8px;font-size:12px;border-radius:6px}
 </style>
 </head>
 <body>
@@ -1430,7 +1439,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['prophunt', 'Admin: hold to start'],
       ['climbing', 'Jump for a far hold · belaying: hold to lower Siri'],
       ['flat', 'On the sofa or a chair: stand up'],
-      ['look', 'Buy, wear what is yours, get the haircut'],
+      ['look', 'Buy, wear what is yours, get the haircut · face picture: do the line (choosing a file needs a click or a tap) · face frame: save the picture'],
       ['menu', 'Choose, answer, take, send · open or close a list · start the game'],
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
@@ -1445,7 +1454,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['drone', 'Pack the drone away'],
       ['throwing', 'Quit'], ['minigolf', 'Quit'], ['tabletennis', 'Quit'], ['badminton', 'Quit'],
       ['climbing', 'Let go, take (hang on the rope), again: be lowered · belaying: stop'],
-      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair'],
+      ['look', 'Leave (what you tried on and did not buy goes back) · get up from the barber\'s chair · face frame: cancel'],
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
@@ -1521,6 +1530,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['minigolf', 'Show the whole lane'], ['tabletennis', 'Smash'],
       ['climbing', 'Grip with the left hand · belaying: brake'],
       ['foot', 'Hangboard: hold L2 + R2 to hang'],
+      ['look', 'Face frame: zoom out'],
       ['menu', 'Pause menu: snow on the ground (none, when it snows, always)']]},
     {id: 'r2', glyph: 'R2', name: 'R2', uses: [
       ['oddjobs', 'Use the tool in your hands: shoot the air rifle, swing the shovel · hold: the snow shovel or the broom'],
@@ -1537,7 +1547,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['weapons', 'Fire'], ['paintball', 'Fire'], ['prophunt', 'Hunter: shoot'],
       ['throwing', 'Hold, then let go to throw'], ['minigolf', 'Hold, then let go to putt'], ['tabletennis', 'Swing, serve'],
       ['climbing', 'Grip with the right hand · belaying: take in the rope'],
-      ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair)']]},
+      ['look', 'Face frame: zoom in'],
+      ['menu', 'Pause menu: my look (your clothes, skin tone, the first time your hair, your face picture)']]},
     {id: 'l3', glyph: 'L3', name: 'L3 (press the left stick)', uses: [
       ['oddjobs', 'With a tool in your hands: run (R2 is the tool)'],
       ['foot', 'Run on / off (until you stop)'],
@@ -1597,12 +1608,13 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['transit', 'Stand up and walk through the vehicle'],
       ['throwing', 'Disc golf: ←→ hyzer / anhyzer'], ['minigolf', 'Fine aim'], ['tabletennis', '←→ move'],
       ['climbing', 'Move your body (push up to stand tall)'],
+      ['look', 'Face frame: move the picture'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
       ['air', 'Pitch and roll'], ['drone', 'Tilt (angle) or rotation rates (acro)'],
-      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round'], ['menu', 'Scroll'], ['map', 'Zoom']]},
+      ['minigolf', 'Aim'], ['skijump', 'On the bar and in the lift: look round · in the air: ↑ opens the V (as R2)'], ['ski', 'Look round (it swings back)'], ['skate', 'Look round (it swings back)'], ['look', 'Turn your figure round · face frame: ↑↓ zoom'], ['menu', 'Scroll'], ['map', 'Zoom']]},
     {id: 'ps', glyph: 'PS', name: 'PS button', uses: [['foot', 'Not used by the game']]}
   ];
   // Keys and mouse controls the game uses. pad: the controller button it does the same as (KEYMAP agrees); uses: its own extra uses.
@@ -1612,8 +1624,8 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     Digit2: {label: '2', uses: [['magic', 'Cast Glimt (blink) directly']]},
     Digit3: {label: '3', uses: [['magic', 'Cast Vindkast (gust) directly']]},
     Digit4: {label: '4', uses: [['magic', 'Light orb on / off directly']]},
-    Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)']]},
-    Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)']]},
+    Minus: {label: '−', uses: [['camera', 'Zoom out (raised; the key that types −)'], ['look', 'Face frame: zoom out']]},
+    Equal: {label: '+', uses: [['camera', 'Zoom in (raised; the key that types +)'], ['look', 'Face frame: zoom in']]},
     KeyQ: {label: 'Q', pad: 'l1', uses: [['climbing', 'Grip with the left hand']]},
     KeyW: {label: 'W', pad: 'leftStick', uses: [['foot', 'Walk forward'], ['vehicle', 'Throttle (as R2)'], ['board', 'Push (as R2)'], ['air', 'Collective / throttle up'], ['drone', 'Thrust up'], ['kayak', 'Paddle'], ['skydive', 'Lean forward, track · canopy: dive'], ['skijump', 'In the air: lean forward']]},
     KeyE: {label: 'E', pad: 'square'},
@@ -1642,9 +1654,9 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     Enter: {label: 'Enter', uses: [['foot', 'Write a chat message (Enter sends, Esc cancels)'], ['weapons', 'Hostage rescue: begin, a new case']]},
     Delete: {label: 'Delete', uses: [['camera', 'Gallery: press twice to delete a photo'], ['map', 'Remove the waypoint'], ['menu', 'On-screen keyboard: delete']]},
     ArrowUp: {label: '↑', pad: 'up'}, ArrowDown: {label: '↓', pad: 'down'}, ArrowLeft: {label: '←', pad: 'left', uses: [['site', 'Arrow keys: the blade, bucket, body or boom (as the right stick)']]}, ArrowRight: {label: '→', pad: 'right'},
-    MouseLeft: {label: 'left mouse', pad: 'r2'},
+    MouseLeft: {label: 'left mouse', pad: 'r2', uses: [['look', 'Face picture: click a line (a file window opens only on a click) · face frame: drag the picture']]},
     MouseRight: {label: 'right mouse', pad: 'l2', uses: [['air', 'Hold: look around (not the brakes)']]},
-    Wheel: {label: 'mouse wheel', uses: [['camera', 'Zoom (raised)'], ['weapons', 'Next weapon'], ['map', 'Zoom']]},
+    Wheel: {label: 'mouse wheel', uses: [['camera', 'Zoom (raised)'], ['look', 'Face frame: zoom'], ['weapons', 'Next weapon'], ['map', 'Zoom']]},
     MouseMove: {label: 'mouse', pad: 'rightStick', uses: [['air', 'Pitch and roll (mouse up = nose down)'], ['drone', 'Tilt (mouse up = nose down)'], ['map', 'Drag the map, click sets a waypoint']]}
   };
   // The "How to play" lists: sections, each [term, text]. Terms and texts use controller names (see game-keynames.js).
@@ -1751,6 +1763,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     {id: 'places', title: 'Places to visit', items: [
       ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
       ['Clothes shops and barbers', 'Eight clothes shops (cheap chain, sports, second-hand, street, one dear designer shop) and six barbers · in a clothes shop □ at a rail or the counter: ↑↓ choose, ←→ colour, L1 / R1 section, what you choose shows on you at once, ✕ buys it (or wears what is yours), ○ leaves and what you did not buy goes back · at a barber □ sits you in a free chair: you see yourself in the mirror; haircut, hair colour, beard, moustache or just a trim, ✕ pays and the barber cuts · R2 / L in the pause menu (or □ at your wardrobe at home): my look – put on what you own, choose your skin tone (and the first time your hair); others see your look'],
+      ['Face picture', 'Logged in: My look (R2 / L in the pause menu) → Face picture (L1 / R1 to the section) · click or tap "Choose a picture" (or take a photo on a phone) · [[left stick moves the picture, right stick ↑↓ or L2 / R2 zooms|drag the picture, the mouse wheel or + − zooms]], your eyes on the line · ✕ saves (others in your lobby see it; up to 5 new pictures a day) · "Remove my face picture" takes it off · "Show other players\' face pictures" on / off · pause menu → Multiplayer: hide or report one player\'s picture'],
       ['Beds', '□ beside a bed you may sleep in (your flat at 17A, a flat you own, Rathkes gate flat 501): sleep there – it is your spawn point: you start the game there and wake up there after being shot in a mission (🛏 on the map) · □ at the same bed again: start by the street door of 17A as before'],
       ['Tunnels under Oslo', 'The open hatch with a railing on the pavement outside the 7-Eleven in Storgata (⊙ on the map) leads down a steel stair into the service tunnels under the streets of the centre · the map is blank down here and draws the tunnels you see (north is up; green ↑ = a way out, its HUD line says which street you are under and which way you face) · L1 head torch · □ at a ladder: climb up to that hatch – after that □ on the hatch in the street takes you down again · □ turns valves and the break room\'s radio · twelve rubber ducks are hidden down there'],
       ['Police (Grønland)', 'Oslo politihus, Grønlandsleiret 44 (🚔 on the map): walk in through the glass doors, □ talk to the officer at the desk or take a queue ticket · behind the steel door: the glattceller – □ opens a cell door, □ on the hatch opens or closes it · Oslo fengsel (Botsen, 🔒) is behind the police station: □ opens the gates in the outer and inner wall, cross the yard to cell wing A, □ talk to the prison officer, □ open the cells'],
@@ -12898,6 +12911,275 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     decode, same, key, newState, load, save, owns, wearable, sanitize, canWear, withItem, merge, validKey,
     PROFILES, PROFILE_IDS, profiles, profileOf, shopRange, priceOf, barberMenu, barberPrice, randomLook, hash, rng};
 });
+</script><script>/* Face pictures (issue #246): "Allow players to upload an image (intended to be their own face) which will be their player's face."
+ *
+ * A logged-in player chooses a picture (a file, or the camera on a phone), moves and zooms it inside a face-shaped frame,
+ * sees it on their figure at once and saves it. The game makes it small first (OUT × OUT pixels, a JPEG of a few kB; the
+ * original file is never sent). The server (cloud/src/face-rules.js, in the Friends object beside the feed's pictures)
+ * keeps it with the account and gives it a random key; the player state carries `st.fc = "key.version"`, and other games
+ * fetch /api/face/img/<key>?v=<version> once and keep one small texture per player (disposed when the player leaves).
+ * On the figure (game-avatars.js `av.face(tex)`) the picture is painted on the front of the head by the head's own material
+ * (a shader that maps it from the front and fades it into the skin colour with a soft oval), so it wraps round the cheeks.
+ *
+ * Pure (Node-tested, tests/face.test.cjs):
+ *   ASPECT (the frame's width / height), OUT, MAX_ZOOM, startView(w, h), move(view, dx, dy, w, h), zoomBy(view, k, w, h),
+ *   srcRect(view, w, h) -> {sx, sy, sw, sh} (the part of the picture inside the frame), clampView
+ *   tag(key, ver) -> 'key.ver' | null, parseTag(s) -> {key, ver} | null
+ *   KEY ('haarklous-faces-v1', this browser only): {v, show, hidden: [keys]}; loadSettings(text), saveSettings(s), shows(s, key), hideKey(s, key, on)
+ * Browser: GameFace.create({T, root, account, notice, sound, store, hooks: {changed()}}) -> api (see the end of create()).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameFace = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  // The frame is a face's shape: a little narrower than high. The head's shader maps the square picture onto a box of the
+  // same shape (game-avatars.js FACE_BOX), so what is in the frame is what is on the head.
+  const ASPECT = .82, OUT = 128, MAX_ZOOM = 6, QUALITY = .86, KEY = 'haarklous-faces-v1';
+  const KEY_RE = /^[a-z2-9]{12}$/;
+
+  // ---------- The crop (in the picture's own pixels) ----------
+  // view = {cx, cy, zoom}: the frame's centre in the picture and how far in (1 = the biggest frame that fits).
+  function frameSize(w, h, zoom) {
+    const fw0 = w / h > ASPECT ? h * ASPECT : w, fh0 = fw0 / ASPECT;
+    return {fw: fw0 / zoom, fh: fh0 / zoom};
+  }
+  function clampView(v, w, h) {
+    const zoom = Math.max(1, Math.min(MAX_ZOOM, Number(v.zoom) || 1)), {fw, fh} = frameSize(w, h, zoom);
+    const cx = Math.max(fw / 2, Math.min(w - fw / 2, Number(v.cx) || 0)), cy = Math.max(fh / 2, Math.min(h - fh / 2, Number(v.cy) || 0));
+    return {cx, cy, zoom};
+  }
+  const startView = (w, h) => clampView({cx: w / 2, cy: h / 2, zoom: 1}, w, h);
+  const move = (v, dx, dy, w, h) => clampView({...v, cx: v.cx + dx, cy: v.cy + dy}, w, h);
+  const zoomBy = (v, k, w, h) => clampView({...v, zoom: v.zoom * k}, w, h);
+  function srcRect(v, w, h) {const {fw, fh} = frameSize(w, h, v.zoom);return {sx: v.cx - fw / 2, sy: v.cy - fh / 2, sw: fw, sh: fh};}
+
+  // ---------- The player state ----------
+  const tag = (key, ver) => key && KEY_RE.test(key) && ver > 0 ? `${key}.${ver | 0}` : null;
+  function parseTag(s) {
+    if (typeof s !== 'string') return null;const m = /^([a-z2-9]{12})\.(\d{1,7})$/.exec(s);
+    return m && +m[2] > 0 ? {key: m[1], ver: +m[2]} : null;
+  }
+
+  // ---------- Settings (this browser) ----------
+  function loadSettings(text) {
+    let o = null;try {o = JSON.parse(text);} catch {}
+    const hidden = o && Array.isArray(o.hidden) ? [...new Set(o.hidden.filter(k => typeof k === 'string' && KEY_RE.test(k)))].slice(-500) : [];
+    return {v: 1, show: !(o && o.show === false), hidden};
+  }
+  const saveSettings = s => JSON.stringify({v: 1, show: !!s.show, hidden: s.hidden});
+  const shows = (s, key) => !!s.show && !s.hidden.includes(key);
+  const hideKey = (s, key, on) => ({...s, hidden: on ? [...s.hidden.filter(k => k !== key), key] : s.hidden.filter(k => k !== key)});
+
+  // ---------- The browser part ----------
+  function create({T, root, account, notice, sound, store = typeof localStorage !== 'undefined' ? localStorage : null, hooks = {}, base = ''}) {
+    const say = (t, s = 4) => {if (notice) notice(t, s);};
+    const sfx = n => {if (sound) sound(n);};
+    let settings = loadSettings(store ? (() => {try {return store.getItem(KEY);} catch {return null;}})() : null);
+    const keep = () => {try {if (store) store.setItem(KEY, saveSettings(settings));} catch {}};
+    const loggedIn = () => !!(account && account.user);
+    const online = () => !!(account && account.available);
+    let own = null;// {key, ver, has, hidden, left}
+    let ownTex = null, ownTag = null, busy = false, lastWhy = '';
+    const changed = () => {if (hooks.changed) hooks.changed();};
+
+    // A texture from JPEG bytes (a Blob): decoded off the main thread, no canvas kept; the bitmap is let go once it is on
+    // the graphics card (the texture is never uploaded again).
+    async function texFrom(blob) {
+      const bmp = await createImageBitmap(blob, {imageOrientation: 'none', premultiplyAlpha: 'none'});
+      const tex = new T.Texture(bmp);tex.flipY = false;tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 2;tex.needsUpdate = true;
+      tex.onUpdate = () => {tex.onUpdate = null;try {if (bmp.close) setTimeout(() => bmp.close(), 0);} catch {}};
+      tex.userData.face = true;return tex;
+    }
+    const url = (key, ver) => `${base}/api/face/img/${key}?v=${ver}`;
+
+    // ---------- Your own picture ----------
+    async function refresh() {
+      if (!loggedIn() || !online()) {setOwn(null);return;}
+      try {
+        const r = await fetch(`${base}/api/face`, {credentials: 'same-origin'});const b = await r.json().catch(() => null);
+        if (!r.ok || !b) {setOwn(null);return;}
+        await setOwn(b);
+      } catch {setOwn(null);}
+    }
+    async function setOwn(b, blob) {
+      own = b && b.key ? {key: b.key, ver: b.ver | 0, has: !!b.has, hidden: !!b.hidden, left: b.left ?? null} : b ? {key: null, ver: 0, has: false, hidden: false, left: b.left ?? null} : null;
+      const want = own && own.has && !own.hidden ? tag(own.key, own.ver) : null;
+      if (want !== ownTag) {
+        if (ownTex) {ownTex.dispose();ownTex = null;}ownTag = want;
+        if (want) {
+          try {const bl = blob || await fetch(url(own.key, own.ver), {credentials: 'same-origin'}).then(r => r.ok ? r.blob() : null);if (bl && ownTag === want) ownTex = await texFrom(bl);} catch {}
+        }
+      }
+      changed();renderRows();
+    }
+    // What other players see in your state: only while you are logged in and the picture is shown.
+    const stateTag = () => loggedIn() && own && own.has && !own.hidden ? tag(own.key, own.ver) : null;
+    // The texture for your own figures (while editing: the live one from the frame).
+    const ownTexture = () => (ed && ed.tex) || (loggedIn() ? ownTex : null);
+
+    // ---------- Other players' pictures ----------
+    const cache = new Map();// key -> {ver, tex, users: Set(remote id), loading, failed}
+    const userKey = new Map();// remote id -> key
+    function forRemote(id, fc) {
+      const t = parseTag(fc);
+      if (!t || !settings.show || settings.hidden.includes(t.key) || !online()) {release(id);return null;}
+      if (userKey.get(id) !== t.key) {release(id);userKey.set(id, t.key);}
+      let e = cache.get(t.key);
+      if (e && e.ver !== t.ver && !e.loading) {if (e.tex) e.tex.dispose();e.tex = null;e.failed = false;e.ver = t.ver;}
+      if (!e) {e = {ver: t.ver, tex: null, users: new Set(), loading: false, failed: false};cache.set(t.key, e);}
+      e.users.add(id);
+      if (!e.tex && !e.loading && !e.failed) {
+        e.loading = true;const ver = e.ver;
+        fetch(url(t.key, ver), {credentials: 'same-origin'}).then(r => r.ok ? r.blob() : null).then(b => b && b.size < 60000 ? texFrom(b) : null).then(tex => {
+          e.loading = false;if (!tex) {e.failed = true;return;}
+          if (cache.get(t.key) !== e || e.ver !== ver || !e.users.size) {tex.dispose();return;}e.tex = tex;
+        }).catch(() => {e.loading = false;e.failed = true;});
+      }
+      return e.tex;
+    }
+    function release(id) {
+      const k = userKey.get(id);if (k == null) return;userKey.delete(id);
+      const e = cache.get(k);if (!e) return;e.users.delete(id);
+      if (!e.users.size) {if (e.tex) e.tex.dispose();cache.delete(k);}
+    }
+    // The setting and one player's picture (the lobby list in the pause menu).
+    function setShow(on) {settings = {...settings, show: !!on};keep();changed();renderRows();}
+    function hide(key, on) {if (!KEY_RE.test(key || '')) return;settings = hideKey(settings, key, on);keep();changed();}
+    async function report(key) {
+      if (!loggedIn()) {say('Log in to report a picture (pause menu → Account). You can hide it for yourself without an account.', 5);return false;}
+      try {
+        const r = await fetch(`${base}/api/face/report`, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key, why: 'game'})});
+        const b = await r.json().catch(() => ({}));
+        if (!b.ok) {say(b.why || 'The report could not be sent.', 4);return false;}
+        hide(key, true);say('Thank you – the picture is reported and hidden for you. After reports from several players it is hidden for everyone.', 6);return true;
+      } catch {say('The report could not be sent (no connection).', 4);return false;}
+    }
+
+    // ---------- The rows in the look screen (game-wardrobe.js shows them as the "Face picture" section) ----------
+    const fileEl = document.createElement('input');fileEl.type = 'file';fileEl.accept = 'image/*';fileEl.hidden = true;root.append(fileEl);
+    const camEl = document.createElement('input');camEl.type = 'file';camEl.accept = 'image/*';camEl.setAttribute('capture', 'user');camEl.hidden = true;root.append(camEl);
+    for (const el of [fileEl, camEl]) el.addEventListener('change', () => {const f = el.files && el.files[0];el.value = '';if (f) edit(f);});
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    function rows() {
+      const guest = !loggedIn(), why = !online() ? 'Face pictures need the online game (haarklous-online.no) and an account.' : guest ? 'Log in to use a face picture (pause menu → Account).' : null;
+      const out = [
+        {op: 'file', label: 'Choose a picture from this device…', dim: !!why},
+        ...(touch ? [{op: 'camera', label: 'Take a photo with the camera…', dim: !!why}] : []),
+        {op: 'remove', label: 'Remove my face picture', dim: !!why || !(own && own.has)},
+        {op: 'show', label: `Show other players' face pictures: <b>${settings.show ? 'on' : 'off'}</b>`, dim: false}
+      ];
+      const state = why ? `<span class="warn">${why}</span>` : !own ? 'Loading…' : own.hidden ? '<span class="warn">Your picture was hidden after reports from other players. Choose a new one to show a face again.</span>'
+        : own.has ? 'You have a face picture (others see it).' : 'No face picture: your figure has its drawn face.';
+      const left = own && own.left != null && !why ? ` · ${own.left} new picture${own.left === 1 ? '' : 's'} left today` : '';
+      const note = `<p class="face-note">${state}${left}</p><p class="face-note">Other players in your lobby see your face picture. Only upload a picture of yourself, or one you have the right to use. It is made small (${OUT} × ${OUT}) before it is sent; the file itself is never sent.</p>` +
+        (lastWhy ? `<p class="face-note warn">${esc(lastWhy)}</p>` : '');
+      return {rows: out, note};
+    }
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+    let rowsChanged = null;const renderRows = () => {if (rowsChanged) rowsChanged();};
+    // A row's action. A file window only opens from a click or a tap (the browser's rule): with the controller ✕ says so.
+    function act(op, fromClick) {
+      if (op === 'show') {setShow(!settings.show);sfx('click');return;}
+      if (!online()) {say('Face pictures need the online game (haarklous-online.no) and an account.', 5);return;}
+      if (!loggedIn()) {say('Log in to use a face picture (pause menu → Account).', 5);return;}
+      if (op === 'remove') {removeMine();return;}
+      if (op === 'file' || op === 'camera') {
+        // A key press or a click counts for the browser; a controller button does not (then the line must be clicked or tapped).
+        const ua = typeof navigator !== 'undefined' && navigator.userActivation;
+        if (!fromClick && ua && !ua.isActive) {if (hooks.unlock) hooks.unlock();say('Click or tap the line with the mouse or your finger: the browser opens a file window only on a click or a key.', 6);return;}
+        (op === 'camera' ? camEl : fileEl).click();
+      }
+    }
+    async function removeMine() {
+      if (busy || !own || !own.has) return;busy = true;
+      try {
+        const r = await fetch(`${base}/api/face`, {method: 'DELETE', credentials: 'same-origin'});const b = await r.json().catch(() => null);
+        if (r.ok && b) {lastWhy = '';await setOwn(b);say('Your face picture is removed. Your figure has its drawn face again.', 4);sfx('click');}
+        else say((b && b.why) || 'That did not work.', 4);
+      } catch {say('No connection to the server.', 4);}
+      busy = false;
+    }
+
+    // ---------- The frame: move and zoom (the picture moves under a fixed face-shaped frame) ----------
+    let ed = null;// {img (canvas, at most 1024), w, h, view, tex (the live 128² texture), out (its canvas), dirty, drag}
+    const box = document.createElement('div');box.id = 'faceEdit';box.hidden = true;root.append(box);
+    box.innerHTML = `<b>Face picture</b><small>Move and zoom: put your face inside the oval, your eyes on the line.</small>
+      <div class="fe-stage"><canvas width="246" height="300"></canvas></div>
+      <small class="fe-help">[[Left stick move · right stick ↑↓ or L2 / R2 zoom · right stick ←→ turn your figure|Drag or WASD move · mouse wheel or + − zoom]]</small>
+      <p class="face-note">Other players see this picture. Only use a picture of yourself, or one you have the right to use.</p>
+      <div class="fe-acts"><button type="button" data-fe="save">✕ Save</button><button type="button" data-fe="cancel">○ Cancel</button></div><p class="fe-msg"></p>`;
+    const cv = box.querySelector('canvas'), cx2 = cv.getContext('2d'), msg = box.querySelector('.fe-msg');
+    box.querySelector('[data-fe="save"]').onclick = () => save();box.querySelector('[data-fe="cancel"]').onclick = () => cancel();
+    cv.addEventListener('pointerdown', e => {if (!ed) return;ed.drag = {x: e.clientX, y: e.clientY};cv.setPointerCapture(e.pointerId);});
+    cv.addEventListener('pointermove', e => {if (!ed || !ed.drag) return;const k = srcRect(ed.view, ed.w, ed.h).sw / cv.width;ed.view = move(ed.view, -(e.clientX - ed.drag.x) * k, -(e.clientY - ed.drag.y) * k, ed.w, ed.h);ed.drag = {x: e.clientX, y: e.clientY};ed.dirty = true;});
+    cv.addEventListener('pointerup', () => {if (ed) ed.drag = null;});
+    cv.addEventListener('wheel', e => {if (!ed) return;e.preventDefault();ed.view = zoomBy(ed.view, Math.exp(-e.deltaY * .0015), ed.w, ed.h);ed.dirty = true;}, {passive: false});
+    async function edit(file) {
+      if (!loggedIn()) return;
+      if (!/^image\//.test(file.type || 'image/')) {say('That is not a picture.', 3);return;}
+      if (file.size > 40e6) {say('That file is too large (more than 40 MB).', 4);return;}
+      let bmp = null;try {bmp = await createImageBitmap(file);} catch {say('That picture could not be read. Try a JPEG or PNG.', 4);return;}
+      // A working copy of at most 1024 pixels; the big original goes at once.
+      const s = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), img = document.createElement('canvas');img.width = Math.max(1, Math.round(bmp.width * s));img.height = Math.max(1, Math.round(bmp.height * s));
+      img.getContext('2d').drawImage(bmp, 0, 0, img.width, img.height);if (bmp.close) bmp.close();
+      if (img.width < 32 || img.height < 32) {say('That picture is too small.', 4);return;}
+      const out = document.createElement('canvas');out.width = out.height = OUT;
+      const tex = new T.CanvasTexture(out);tex.userData.keepCanvas = true;tex.flipY = false;tex.colorSpace = T.SRGBColorSpace;
+      if (ed) stopEdit();
+      ed = {img, w: img.width, h: img.height, view: startView(img.width, img.height), out, tex, dirty: true, drag: null, t: 0};
+      lastWhy = '';msg.textContent = '';box.hidden = false;if (hooks.editing) hooks.editing(true);draw();changed();
+    }
+    function draw() {
+      if (!ed) return;const r = srcRect(ed.view, ed.w, ed.h), W = cv.width, H = cv.height;
+      cx2.fillStyle = '#111';cx2.fillRect(0, 0, W, H);cx2.drawImage(ed.img, r.sx, r.sy, r.sw, r.sh, 0, 0, W, H);
+      // Outside the face: darker; the oval; the eye line (the head's eyes sit 38 % down the frame).
+      cx2.save();cx2.fillStyle = 'rgba(8,10,14,.62)';cx2.beginPath();cx2.rect(0, 0, W, H);cx2.ellipse(W / 2, H / 2, W * .44, H * .46, 0, 0, Math.PI * 2, true);cx2.fill('evenodd');
+      cx2.strokeStyle = '#ffd166';cx2.lineWidth = 2;cx2.beginPath();cx2.ellipse(W / 2, H / 2, W * .44, H * .46, 0, 0, Math.PI * 2);cx2.stroke();
+      cx2.setLineDash([6, 6]);cx2.strokeStyle = 'rgba(255,255,255,.55)';cx2.beginPath();cx2.moveTo(W * .2, H * EYE_LINE);cx2.lineTo(W * .8, H * EYE_LINE);cx2.stroke();cx2.restore();
+      // The live picture for your figure.
+      const o = ed.out.getContext('2d');o.drawImage(ed.img, r.sx, r.sy, r.sw, r.sh, 0, 0, OUT, OUT);ed.tex.needsUpdate = true;ed.dirty = false;
+    }
+    // Every frame while the frame is open: the controller and the keys (from the look screen's update).
+    function input(inp, dt) {
+      if (!ed) return false;const p = inp.pressed;
+      if (p.has('cross')) {save();return true;}
+      if (p.has('circle')) {cancel();return true;}
+      const r = srcRect(ed.view, ed.w, ed.h), mx = Math.abs(inp.move.x) > .12 ? inp.move.x : 0, my = Math.abs(inp.move.y) > .12 ? inp.move.y : 0;
+      if (mx || my) {ed.view = move(ed.view, mx * r.sw * .6 * dt, my * r.sh * .6 * dt, ed.w, ed.h);ed.dirty = true;}
+      const ly = Math.abs(inp.look.y) > .15 ? -inp.look.y : 0, trig = (inp.r2 || 0) - (inp.l2 || 0), keys = (inp.held && inp.held.zoomIn ? 1 : 0) - (inp.held && inp.held.zoomOut ? 1 : 0);
+      const z = ly + (Math.abs(trig) > .1 ? trig : 0) + keys;
+      if (z) {ed.view = zoomBy(ed.view, Math.exp(z * 1.2 * dt), ed.w, ed.h);ed.dirty = true;}
+      ed.t += dt;if (ed.dirty && ed.t > 1 / 30) {ed.t = 0;draw();}
+      return true;
+    }
+    function stopEdit() {if (!ed) return;ed.tex.dispose();ed.out.width = ed.out.height = 0;ed.img.width = ed.img.height = 0;ed = null;box.hidden = true;if (hooks.editing) hooks.editing(false);}
+    function cancel() {stopEdit();changed();sfx('click');}
+    // Save: the frame's picture as a small JPEG (smaller again if it is somehow large), sent as bytes.
+    async function save() {
+      if (!ed || busy) return;busy = true;msg.textContent = 'Saving…';draw();
+      let blob = null;for (const q of [QUALITY, .75, .6]) {blob = await new Promise(res => ed.out.toBlob(res, 'image/jpeg', q));if (blob && blob.size < 30000) break;}
+      if (!blob) {busy = false;msg.textContent = 'The picture could not be made.';return;}
+      try {
+        const r = await fetch(`${base}/api/face`, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'image/jpeg'}, body: blob});
+        const b = await r.json().catch(() => null);
+        if (!r.ok || !b || !b.ok) {busy = false;msg.textContent = (b && b.why) || (r.status === 401 ? 'Log in first.' : 'That did not work.');lastWhy = msg.textContent;return;}
+        stopEdit();lastWhy = '';busy = false;await setOwn({...b, has: true, hidden: false}, blob);sfx('ding');
+        say(`Saved: your face picture (${Math.round(blob.size / 100) / 10} kB). Other players see it now.`, 5);
+      } catch {busy = false;msg.textContent = 'No connection to the server.';}
+    }
+    const EYE_LINE = .38;
+
+    return {
+      refresh, userChanged: () => refresh(), stateTag, ownTexture, forRemote, release, setShow, hide, report, rows, act, input, cancel, edit,
+      get settings() {return settings;}, get own() {return own;}, get editing() {return !!ed;}, get loggedIn() {return loggedIn();},
+      shows: key => shows(settings, key), set onRows(f) {rowsChanged = f;},
+      debug: {cache, userKey, view: () => ed && ed.view, draw}
+    };
+  }
+  return {ASPECT, OUT, MAX_ZOOM, KEY, KEY_RE, startView, move, zoomBy, srcRect, clampView, tag, parseTag, loadSettings, saveSettings, shows, hideKey, create};
+});
 </script><script>/* Other players: a jointed humanoid (jacket colour per player slot) with walk, crouch, prone, sit, drive and ride poses,
  * a beer bottle when drinking, a name tag and a chat bubble; plus a small FPV quad for players flying their drone.
  * GameAvatars.create({T, lib}) -> {avatar(slot, name, color) -> Avatar, drone() -> Group, SLOT_COLORS, looks}
@@ -12909,6 +13191,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
  * look(arr) (issue #197): a look from GameLook (hair style and colour, beard, moustache, skin, top, bottom, shoes, hat, glasses);
  * null = the default (the figure as it always was, the jacket in the avatar's colour). It only swaps shared geometries and
  * cached materials on the figure's meshes and shows or hides a few: nothing is built per frame.
+ * face(tex) (issue #246): a face picture (a texture from game-face.js, or null) painted on the front of the head by the head's
+ *   own material (FACE_BOX: a front projection that wraps round the cheeks, faded into the skin colour with a soft oval); the
+ *   drawn eyes and nose hide while it shows. Hair, beards, moustaches, hats and glasses stay on top. The material is the
+ *   figure's own (disposed with it); the texture belongs to the caller.
  * Geometries are shared by every figure (made once per three.js), materials are cached per colour (looks.material(...)).
  * The group's origin is between the feet and it faces -z (like the camera at yaw 0). For seated poses the origin is the hip.
  */
@@ -13058,7 +13344,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       eye: () => memo('eye', () => std({color: 0x222222})),
       glass: () => memo('bottle', () => std({color: 0x5a3a12, roughness: .15, metalness: .1, transparent: true, opacity: .85}))
     };
-    const S = {T, G, merge, hairGeo, hatHairGeo, beardGeo, tacheGeo, hatGeo, glassesGeo, topExtraGeo, topDetailGeo, hipGeo, shoeGeo, cuff, shortLeg, M};
+    // A face picture (issue #246): the head's material with the picture mapped from the front in the head sphere's own
+    // coordinates (r .112, the face looks along -z). FACE_BOX = the picture's box there: its width, height and centre height,
+    // the shape of game-face.js's frame (ASPECT .82 once the head's scale .92 × 1.08 is applied), the eyes 38 % down it
+    // (where the drawn eyes are). The figure's right (+x) is the picture's left, as when you look at a face. Outside a soft oval, and towards the back, the skin colour (the material's colour) shows.
+    const FACE_BOX = {w: .1925, h: .2, y: -.015};
+    function faceMaterial() {
+      const mat = new T.MeshStandardMaterial({color: 0xd9a988, roughness: .7}), u = {value: null};mat.userData.faceMap = u;
+      const f = v => v.toFixed(4);
+      mat.onBeforeCompile = sh => {
+        sh.uniforms.faceMap = u;
+        sh.vertexShader = 'varying vec3 vFaceP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFaceP = position;');
+        sh.fragmentShader = 'uniform sampler2D faceMap;\nvarying vec3 vFaceP;\n' + sh.fragmentShader.replace('#include <map_fragment>', ['#include <map_fragment>',
+          '{vec2 fuv = vec2(.5 - vFaceP.x / ' + f(FACE_BOX.w) + ', .5 - (vFaceP.y - (' + f(FACE_BOX.y) + ')) / ' + f(FACE_BOX.h) + ');',
+          'float a = (1. - smoothstep(.8, 1., length((fuv - .5) * 2.))) * smoothstep(.1, .4, -vFaceP.z / .112);',
+          'vec4 fc = texture2D(faceMap, clamp(fuv, 0., 1.));',
+          'diffuseColor.rgb = mix(diffuseColor.rgb, fc.rgb, a);}'].join('\n'));
+      };
+      mat.customProgramCacheKey = () => 'avatar-face-1';
+      return mat;
+    }
+    const S = {T, G, merge, faceMaterial, FACE_BOX, hairGeo, hatHairGeo, beardGeo, tacheGeo, hatGeo, glassesGeo, topExtraGeo, topDetailGeo, hipGeo, shoeGeo, cuff, shortLeg, M};
     SHARED.set(lib, S);return S;
   }
 
@@ -13086,7 +13392,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
       P.head = m(head, G.head, skin, 0, .02, 0, 'skin');P.head.scale.set(.92, 1.08, 1);
       P.hair = m(head, S.hairGeo.short, hair, 0, 0, 0, 'hair');
       P.nose = m(head, G.nose, skin, 0, 0, -.11, 'skin');
-      for (const s of [-1, 1]) m(head, G.eye, M.eye(), s * .04, .03, -.1).castShadow = false;
+      P.eyes = [-1, 1].map(s => {const e = m(head, G.eye, M.eye(), s * .04, .03, -.1);e.castShadow = false;return e;});
       P.beard = m(head, G.nose, hair, 0, 0, 0, 'hair');P.beard.visible = false;P.tache = m(head, G.nose, hair, 0, 0, 0, 'hair');P.tache.visible = false;P.tache.castShadow = false;
       P.hat = m(head, G.nose, jacket, 0, 0, 0, 'acc');P.hat.visible = false;P.glasses = m(head, G.nose, M.plain(0x111111), 0, 0, 0, 'acc');P.glasses.visible = false;P.glasses.castShadow = false;
       P.topExtra = m(torso, G.nose, jacket, 0, 0, 0, 'cloth');P.topExtra.visible = false;P.topDetail = m(torso, G.nose, jacket, 0, 0, 0, 'cloth');P.topDetail.visible = false;P.topDetail.castShadow = false;
@@ -13195,18 +13501,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
         const d = camera.position.distanceTo(g.getWorldPosition(tmp));tag.s.visible = showTag && !!nameNow && d < 90;const k = Math.max(1, d / 14);tag.s.scale.set(1.3 * k, .26 * k, 1);bubble.s.scale.set(2.4 * Math.max(1, d / 18), .7 * Math.max(1, d / 18), 1);
       }
       // ---- The look (issue #197) ----
-      let lookKey = '', worn = null, eyes = null, wornClothes = false;
+      let lookKey = '', worn = null, eyes = null, wornClothes = false, skinNow = skin, faceTex = null, faceMat = null;
       const cover = [];g.traverse(o => {if (o.isMesh && o.userData.role) cover.push(o);});
       // A changeable part: its shared geometry (null = not there) and its own material; hats and glasses remember whether the
       // look shows them (a suit hides them for a while).
       const setMesh = (o, geo, mat) => {if (geo) o.geometry = geo;o.visible = !!geo;o.userData.on = !!geo;o.userData.own = mat;};
       function look(arr) {
         const A = L ? L.decode(arr || null) : null, k = A ? A.join(',') : '';if (k === lookKey) return;lookKey = k;
-        if (!A) {paint();return;}
+        if (!A) {skinNow = skin;for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skin;faceOn();paint();return;}
         const F = L.F, hex = i => i ? L.CLOTH[i][1] : base, hairHex = L.HAIR_COLOURS[A[F.hairCol]][1], faceHex = A[F.faceCol] ? L.HAIR_COLOURS[A[F.faceCol] - 1][1] : hairHex;
         const top = L.TOPS[A[F.top]], bottom = L.BOTTOMS[A[F.bottom]], shoe = L.SHOES[A[F.shoes]], hat = L.HATS[A[F.hat]], gl = L.GLASSES[A[F.glasses]], hairId = L.HAIR[A[F.hair]].id;
         const skinM = M.skin(L.SKINS[A[F.skin]][1]), topM = M.cloth(hex(A[F.topCol]), top.print), botM = M.cloth(hex(A[F.bottomCol]), bottom.print), hairM = M.hair(hairHex), faceM = M.hair(faceHex);
-        for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skinM;
+        for (const o of [P.neck, P.head, P.nose, ...P.hands]) o.userData.own = skinM;skinNow = skinM;faceOn();
         P.torso.userData.own = topM;P.upper.forEach(o => {o.userData.own = topM;});P.fore.forEach(o => {o.userData.own = top.short ? skinM : topM;});
         const puff = top.shape === 'puffer' ? 1.13 : top.shape === 'coat' || top.shape === 'jacket' ? 1.04 : 1;P.torso.scale.set(puff, 1 + (puff - 1) * .3, .72 * puff);P.upper.forEach(o => o.scale.setScalar(puff > 1 ? 1 + (puff - 1) * 1.1 : 1));
         setMesh(P.topExtra, S.topExtraGeo[top.shape], topM);setMesh(P.topDetail, S.topDetailGeo[top.shape], top.shape === 'hoodie' ? M.cloth(new T.Color(hex(A[F.topCol])).multiplyScalar(.75).getHex()) : top.shape === 'shirt' || top.shape === 'coat' ? M.plain(0xf1efe8, .5) : top.shape === 'bunad' ? M.plain(0xd8d8d8, .25, .9) : M.plain(0x9aa0a6, .35, .8));
@@ -13234,19 +13540,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           if (o.userData.role === 'acc') {o.material = o.userData.own;o.visible = !!o.userData.on && !worn;continue;}
           o.material = worn && (!wornClothes || o.userData.role === 'cloth') ? worn : o.userData.own;
         }
-        if (eyes) eyes.visible = !!worn && !wornClothes;
+        const masked = !!worn && !wornClothes;
+        if (eyes) eyes.visible = masked;
+        // A face picture has its own eyes and nose; under a balaclava the drawn ones show again.
+        for (const e of P.eyes) e.visible = !faceMat || masked;
+      }
+      // The face picture (issue #246): the head's own material becomes the face material, in the skin's colour.
+      function faceOn() {
+        if (faceMat) faceMat.color.copy(skinNow.color);
+        P.head.userData.own = faceMat || skinNow;P.nose.userData.own = skinNow;P.nose.visible = !faceMat;
+      }
+      function face(tex) {
+        tex = tex || null;if (tex === faceTex) return;faceTex = tex;
+        if (!tex && faceMat) {faceMat.dispose();faceMat = null;}
+        if (tex) {if (!faceMat) faceMat = S.faceMaterial();faceMat.userData.faceMap.value = tex;}
+        faceOn();paint();
       }
       // A whole-body suit (issue #182): every mesh in the clothes, the skin or the hair takes the suit's material.
       function wear(mat, {clothes = false} = {}) {
         mat = mat || null;if (mat === worn && clothes === wornClothes) return;worn = mat;wornClothes = !!clothes;
         // The balaclava's eye opening: a flat band of skin round the eyes, just in front of the face.
-        if (worn && !eyes) {eyes = m(head, G.eyeBand, P.head.userData.own || skin, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
-        if (eyes) eyes.material = P.head.userData.own || skin;
+        if (worn && !eyes) {eyes = m(head, G.eyeBand, skinNow, 0, .03, -.097);eyes.scale.set(1, .34, .3);eyes.castShadow = false;}
+        if (eyes) eyes.material = skinNow;
         paint();
       }
       setName(name);pose({});look(null);
-      return {group: g, joints: {head, L: Lf.arm, R: R.arm, hips, torso, neck, legs: {L: Lf.leg, R: R.leg}}, parts: P, setName, say, pose, update, wear, look, get lookKey() {return lookKey;},
-        dispose() {g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();}};
+      return {group: g, joints: {head, L: Lf.arm, R: R.arm, hips, torso, neck, legs: {L: Lf.leg, R: R.leg}}, parts: P, setName, say, pose, update, wear, look, face, get lookKey() {return lookKey;}, get faceTex() {return faceTex;},
+        dispose() {g.traverse(o => {if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();});tag.tex.dispose();bubble.tex.dispose();if (faceMat) {faceMat.dispose();faceMat = null;}}};
     }
     const tmp = new T.Vector3();
     function drone() {
@@ -13386,7 +13706,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
  *   occupant(i, seat), remoteDriven(i), sendChat(text), sendDoor(id, open), sendObj(id, v), addWood(), fireLevel(), remotes, nameOf(id),
  *   sitTaken(spotId), setMic(on)}
  * ctx: {T, lib, scene, camera, vehicles, localState(), drivingIndex(), listener(), applyDoor(id, open, instant), applyObj(id, v), resetObjs(), onChat(line, mine),
- *   onStatus(), notice(text, s), fireDecayS, fireMax}
+ *   onStatus(), notice(text, s), fireDecayS, fireMax, faceFor(remote) -> texture | null, faceGone(id)}
+ * Face pictures (issue #246): st.fc = "key.version" (game-face.js); ctx.faceFor fetches it once and gives the texture (or null:
+ *   none, not loaded yet, or not shown by your settings); ctx.faceGone(id) lets it go when the player leaves.
  */
 (function (root, factory) {
   root.GameMultiplayer = factory();
@@ -13410,7 +13732,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
     }
     // Their look (issue #197): hair, beard, clothes … in st.lk (an older client sends none: the default look in their slot's colour).
     const dressRemote = r => {if (r.av.look) r.av.look(r.st && Array.isArray(r.st.lk) ? r.st.lk : null);};
-    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
+    function drop(id) {const r = remotes.get(id);if (!r) return;scene.remove(r.av.group);r.av.dispose();if (ctx.faceGone) ctx.faceGone(id);if (r.drone) scene.remove(r.drone);remotes.delete(id);voice.peerLeft(id);if (ctx.onDrop) ctx.onDrop(id);}
     function onMessage(m) {
       switch (m.t) {
         case 'welcome':
@@ -13502,6 +13824,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = window.RIV
           if (ctx.skyPose) ctx.skyPose(r, st, g);// skydiving: belly-down in freefall, a canopy over them (game-main)
           if (st.sit) stance = 'sit';
         }
+        if (ctx.faceFor) r.av.face(ctx.faceFor(r));// their face picture (issue #246)
         r.seen = true;r.av.pose({stance, speed: stance === 'stand' || stance === 'crouch' || stance === 'prone' || stance === 'climb' || stance === 'cycle' ? r.speed : 0, dt, beer: !!st.b, jump: !!st.j && !anchor, marker: ctx.holdsMarker ? ctx.holdsMarker(r.id) : false});if (ctx.afterPose) ctx.afterPose(r, st, g, dt);r.av.update(dt, cam, ctx.showTag ? ctx.showTag(r.id) : true);
         // Their drone.
         if (st.dr) {if (!r.drone) {r.drone = avatars.drone();scene.add(r.drone);}r.drone.visible = true;r.drone.position.set(st.dr[0], st.dr[1], st.dr[2]);r.drone.quaternion.set(st.dr[3], st.dr[4], st.dr[5], st.dr[6]);}
@@ -38059,6 +38382,10 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
  *   'wardrobe' (at home or from the pause menu: what you own, free; skin tone; the first time also hair style and colour, free),
  *   'barber' (sitting in a barber's chair: the camera looks at you in the mirror; haircut, hair colour, beard, beard colour,
  *   moustache, just a trim; ✕ pays, the barber snips for a moment, then the new look is yours).
+ * Face picture (issue #246, hooks.face = a GameFace): a "Face picture" section in the wardrobe screen (choose a picture, the
+ *   camera on a phone, remove it, show other players' pictures); the preview looks at your head while it is open, and the
+ *   face frame (GameFace's editor) takes the controls while you move and zoom. The rows can be clicked or tapped (a file
+ *   window only opens on a click). hooks.unlock() / hooks.lock() free and catch the mouse pointer for that.
  */
 (function (root, factory) {
   root.GameWardrobe = factory();
@@ -38079,7 +38406,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     // ---------- The screen ----------
     const panel = document.createElement('div');panel.id = 'lookMenu';panel.hidden = true;root.append(panel);
     const frame = document.createElement('div');frame.id = 'lookPreview';frame.hidden = true;root.append(frame);
-    const ui = {open: false, kind: null, place: null, cats: [], cat: 0, row: 0, col: 0, base: null, preview: null, yaw: 0, spin: true, stick: {x: false, y: false}, snip: 0, chair: null, cut: null};
+    const ui = {faceCat: false, open: false, kind: null, place: null, cats: [], cat: 0, row: 0, col: 0, base: null, preview: null, yaw: 0, spin: true, stick: {x: false, y: false}, snip: 0, chair: null, cut: null};
     const swatch = hex => `<i class="sw" style="background:#${new T.Color(hex).getHexString()}"></i>`;
     const clothHex = (i, slotHex) => i === 0 ? slotHex : L.CLOTH[i][1];
     const slotHex = () => window.GameAvatars.slotColor(hooks.slot ? hooks.slot() : 0);
@@ -38104,6 +38431,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
         out.push({label: 'Hair colour (free now)', rows: L.HAIR_COLOURS.map(([n, hex], i) => ({label: `${swatch(hex)} ${cap(n)}`, price: 0, colours: null, owned: () => true, apply: look => set(look, F.hairCol, i), act: () => wearIt(look => set(look, F.hairCol, i))}))});
       }
       out.push({label: 'Skin tone', rows: L.SKINS.map(([n, hex], i) => ({label: `${swatch(hex)} ${cap(n)}`, price: 0, colours: null, owned: () => true, apply: look => set(look, F.skin, i), act: () => wearIt(look => set(look, F.skin, i))}))});
+      if (hooks.face) {const fr = hooks.face.rows();out.push({label: 'Face picture', face: true, note: fr.note, rows: fr.rows.map(r => ({label: r.label, dim: r.dim, price: 0, colours: null, owned: () => true, apply: look => look, act: (c, click) => hooks.face.act(r.op, click)}))});}
       for (const slot of L.SLOT_IDS) {
         const S = L.SLOTS[slot], have = new Map();
         for (const k of state.own) {const [s, it, c] = k.split(':');if (s === slot) {if (!have.has(+it)) have.set(+it, []);have.get(+it).push(+c);}}
@@ -38195,6 +38523,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       if (!ui.open) return;
       if (ui.kind === 'wardrobe' && !state.start) {state.start = true;write();}
       if (ui.kind === 'barber') standUp();
+      if (hooks.face && hooks.face.editing) hooks.face.cancel();
+      if (ui.faceCat) {ui.faceCat = false;panel.classList.remove('clicky');if (hooks.lock) hooks.lock();}
       ui.open = false;panel.hidden = true;frame.hidden = true;
       if (hooks.player && hooks.player.mode === 'look') hooks.player.mode = 'foot';
       if (hooks.onLook) hooks.onLook(state.look);// what you tried on goes back: you wear what you own
@@ -38206,7 +38536,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       const av = selfAvatar(), p = ui.place, F3 = p.F, fd = [Math.sin(ch.c.face), Math.cos(ch.c.face)], d = F3.dir(fd[0], fd[1]);
       ui.chair = ch;ch.yaw = Math.atan2(-d[0], -d[2]);ch.dir = d;
       const [x, y, z] = F3.W3(ch.c.a, ch.c.b, ch.c.h + .05);ch.hip = {x, y, z};
-      av.group.position.set(x, y, z);av.group.rotation.set(0, ch.yaw, 0);av.group.visible = true;av.look(state.look);av.pose({stance: 'sit'});
+      av.group.position.set(x, y, z);av.group.rotation.set(0, ch.yaw, 0);av.group.visible = true;av.look(state.look);av.pose({stance: 'sit'});if (hooks.face) av.face(hooks.face.ownTexture());
       // The barber behind the chair, facing the mirror.
       p.staffAt(ch.c.a - fd[0] * .62, ch.c.b - fd[1] * .62, Math.atan2(-fd[0], -F3.sb * fd[1]));
       const m = p.mirrors[ch.k] || p.mirrors[0];ch.mirror = m;
@@ -38226,6 +38556,8 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       ui.preview = r.apply(ui.base, r.colours ? r.colours[ui.col] : 0);
       if (ui.cut) ui.preview = ui.cut.next;
       if (ui.kind === 'barber') {if (self) self.look(ui.preview);} else previewAvatar().look(ui.preview);
+      // The face picture's section: the mouse is free to click its lines (a file window opens only on a click).
+      const fc = !!cat.face;if (fc !== ui.faceCat) {ui.faceCat = fc;panel.classList.toggle('clicky', fc);if (fc && hooks.unlock) hooks.unlock();else if (!fc && hooks.lock) hooks.lock();}
       render();
     }
     function render() {
@@ -38241,12 +38573,13 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
           const price = ui.kind === 'wardrobe' ? '' : r.price === 0 ? (ui.kind === 'barber' ? '<em>now</em>' : '<em>free</em>') : `<em>${KR(r.price)}</em>`;
           const cols = r.colours ? `<span class="cols">${r.colours.map((ci, j) => `<i class="sw${sel && j === ui.col ? ' on' : ''}${r.owned(ci) && ui.kind === 'shop' ? ' own' : ''}" style="background:#${new T.Color(clothHex(ci, sh)).getHexString()}"></i>`).join('')}</span>` : '';
           const sub = sel && r.colours ? `<small>${cap(colName(c))}${ui.kind === 'shop' && own ? ' · yours already' : ''}</small>` : '';
-          rows += `<div class="${sel ? 'sel' : ''}"><span class="row"><span>${r.label}</span>${price}</span>${cols}${sub}</div>`;
+          rows += `<div class="${sel ? 'sel' : ''}${r.dim ? ' dim' : ''}" data-i="${i}"><span class="row"><span>${r.label}</span>${price}</span>${cols}${sub}</div>`;
         });
+        if (cat.note) rows += cat.note;
         if (cat.rows.length > 9) rows += `<small class="more">${ui.row + 1} of ${cat.rows.length}</small>`;
       }
       const r = cat && cat.rows[ui.row], c = r && r.colours ? r.colours[ui.col] : 0;
-      const what = !r ? '' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
+      const what = !r ? '' : cat.face ? '✕ Do it (or click / tap the line)' : ui.kind === 'shop' ? (r.owned(c) ? '✕ Wear it' : `✕ Buy ${KR(r.price)}`) : ui.kind === 'barber' ? (ui.cut ? '✂ The barber is at work …' : r.price ? `✕ Do it – ${KR(r.price)}` : 'Your look now') : '✕ Wear it';
       const help = ui.kind === 'barber' ? `${what} · ↑↓ choose · L1 / R1 section · right stick look · ○ stand up`
         : `${what} · ↑↓ choose${r && r.colours ? ' · ←→ colour' : ''} · L1 / R1 section · right stick turn · ○ ${ui.kind === 'shop' ? 'leave (what you tried on goes back)' : 'done'}`;
       panel.innerHTML = `<b>${title}</b><small>${KR(money)}${ui.kind === 'shop' ? ' · What you try on shows on you at once' : ui.kind === 'barber' ? ' · You see the new look in the mirror before you pay' : ' · Free: everything here is yours'}</small>` +
@@ -38254,12 +38587,20 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       frame.innerHTML = ui.kind === 'shop' ? '<span>Mirror</span>' : '<span>You</span>';
     }
 
+    // A click or a tap on a line: choose it and do it (the face picture's lines need this: a file window opens only on a click).
+    panel.addEventListener('click', e => {
+      const el = e.target.closest && e.target.closest('[data-i]');if (!el || !ui.open || ui.cut) return;const cat = ui.cats[ui.cat];if (!cat) return;
+      ui.row = +el.dataset.i;const r = cat.rows[ui.row];if (!r) return;refresh();r.act(r.colours ? r.colours[ui.col] : 0, true);
+    });
+    if (hooks.face) hooks.face.onRows = () => {if (ui.open && ui.kind === 'wardrobe') {ui.cats = wardrobeCats();refresh();}};
     // ---------- Every frame while open (player.mode 'look') ----------
     const edge = (v, k) => {const on = Math.abs(v) > .55, e = on && !ui.stick[k] ? Math.sign(v) : 0;ui.stick[k] = on;return e;};
     function update(dt, input, camera) {
       if (!ui.open) return;
-      ui.cam = camera;const p = input.pressed, cat = ui.cats[ui.cat];
-      if (!ui.cut) {
+      ui.cam = camera;const p = input.pressed, cat = ui.cats[ui.cat], faceEd = !!(hooks.face && hooks.face.editing);
+      panel.hidden = faceEd;// the face frame (GameFace) stands where the list was, and takes the controls
+      if (faceEd) hooks.face.input(input, dt);
+      else if (!ui.cut) {
         let dr = edge(input.move.y, 'y'), dc = edge(input.move.x, 'x');
         if (p.has('up')) dr = -1;if (p.has('down')) dr = 1;if (p.has('left')) dc = -1;if (p.has('right')) dc = 1;
         let dcat = (p.has('r1') || p.has('cast') ? 1 : 0) - (p.has('l1') ? 1 : 0);
@@ -38273,7 +38614,15 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       const turn = (input.look.x || 0) * 2.4 * dt + (input.mouse ? input.mouse.dx : 0) * .006;
       if (Math.abs(turn) > 1e-4) ui.spin = false;ui.yaw += turn + (ui.spin ? dt * .5 : 0);
       if (ui.kind === 'barber') barberTick(dt, camera);
-      else if (pv.av) {pv.av.group.rotation.y = ui.yaw;pv.av.pose({stance: 'stand', dt});}
+      else if (pv.av) {
+        // Your face picture's section and frame: the camera close on your head; it turns from side to side by itself to show
+        // how the picture wraps round, until you turn it.
+        const faceView = faceEd || !!(cat && cat.face);ui.faceT = (ui.faceT || 0) + dt;
+        pv.av.group.rotation.y = faceView && ui.spin ? Math.PI + Math.sin(ui.faceT * .9) * 1.1 : faceView ? Math.PI + ui.yaw : ui.yaw;pv.av.pose({stance: 'stand', dt});
+        if (hooks.face) pv.av.face(hooks.face.ownTexture());
+        const k = 1 - Math.exp(-dt * 6);ui.camK = (ui.camK || 0) + ((faceView ? 1 : 0) - (ui.camK || 0)) * k;const c = ui.camK;
+        pv.cam.position.set(0, 1.02 + (1.71 - 1.02) * c, 4.4 + (1.2 - 4.4) * c);pv.cam.lookAt(0, .93 + (1.69 - .93) * c, 0);
+      }
     }
     function barberTick(dt, camera) {
       const ch = ui.chair, av = self;if (!ch || !av) return;
@@ -45679,6 +46028,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (ownAv && ownAv.slot !== slot) {scene.remove(ownAv.group);ownAv.dispose();ownAv = null;}// online you got a new slot (jacket colour)
     if (!ownAv) {ownAv = window.GameAvatars.create({T, lib}).avatar(slot, '');ownAv.slot = slot;ownAv.group.visible = false;scene.add(ownAv.group);}
     if (wardrobe) ownAv.look(wardrobe.look);// your look (issue #197; the figure only changes when the look does)
+    if (face) ownAv.face(face.ownTexture());// your face picture (issue #246)
     return ownAv;
   }
   // After the vehicles and the lobby have moved this frame: your avatar in its seat, and the passenger's chase camera.
@@ -46427,7 +46777,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
   const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
   startNav.reset();
-  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
+  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && mp) renderMp();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) {friends.close();feed.close();}}
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
@@ -47018,6 +47368,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (!skyd.canopy) {const av = window.GameAvatars.create({T, lib});skyd.canopy = SKY.canopy(T, av.SLOT_COLORS[mySeat() % 12]);skyd.canopy.visible = false;scene.add(skyd.canopy);
       skyd.body = av.avatar(mySeat(), '');skyd.body.group.visible = false;scene.add(skyd.body.group);}// your own body, seen in the outside view
     if (skyd.body && wardrobe) skyd.body.look(wardrobe.look);// in your look (issue #197)
+    if (skyd.body && face && skyd.body.face) skyd.body.face(face.ownTexture());// and your face picture (issue #246)
     if (SKY.tooLow(agl)) {notice(`Too low (${Math.round(agl)} m): the parachute may not open in time – pull now: ✕ / Space!`, 4);return;}
     notice('Freefall! W / stick ↑ lean forward and track, S / ↓ lean back, A/D turn · tricks: □ / E front loop, ○ / C back loop, △ / F barrel roll · ✕ / Space pulls at about 1000 m · R3 / V outside view', 8);
   }
@@ -47213,6 +47564,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const r = v => Math.round(v * 100) / 100, q = v => Math.round(v * 1000) / 1000;
     const s = {p: [r(player.x), r(player.feet + (player.jumpY || 0)), r(player.z)], y: r(player.yaw), st: player.stance, b: beerT > 0 ? 1 : 0};
     if (wardrobe) {s.lk = wardrobe.look;const ws = wardrobe.netState();if (ws) Object.assign(s, ws);}// your look; in the barber's chair (issue #197)
+    if (face) {const fc = face.stateTag();if (fc) s.fc = fc;}// your face picture: "key.version", others fetch it once (issue #246)
     if (player.air && player.mode === 'foot') s.j = 1;// in the air: others see the jump pose (issue #144)
     if (player.mode === 'transit' && transit && transit.ride) {Object.assign(s, transit.localState());s.st = transit.ride.standing ? 'stand' : 'sit';}// standing: walking through the vehicle (issue #142)
     if ((player.mode === 'vehicle' || player.mode === 'passenger') && player.vehicle) {s.v = vehicles.indexOf(player.vehicle);s.s = player.mode === 'vehicle' ? 'd' : player.seat || 'p';}
@@ -47270,14 +47622,18 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     input.move.x = input.move.y = 0;['cross', 'circle', 'up', 'down', 'square', 'triangle'].forEach(b => input.pressed.delete(b));void moved;
   }
   // ---------- Lobby (pause menu) ----------
-  let codePad = null;
+  let codePad = null, face = null;// face: face pictures (issue #246, game-face.js), made beside the feed
   function renderMp() {
     const n = mp.net, el = $('mpStatus');if (!el) return;
     el.textContent = n.online ? `Online · lobby ${n.code} · ${n.players.size}/${n.max} players` : n.status === 'connecting' ? `Connecting to lobby ${n.code || ''}…` : n.status === 'full' ? `That lobby is full (${n.max} players).` : 'Offline – single player (no connection to the lobby server).';
     $('mpOwnCode').textContent = n.ownCode;$('mpHome').hidden = !n.code || n.code === n.ownCode;
     $('mpWhere').textContent = n.code && n.code !== n.ownCode ? `You are in lobby ${n.code}.` : 'You are in your own lobby – friends join with your code.';
     $('mpLink').textContent = `${location.protocol === 'https:' ? location.origin : 'https://' + n.base.replace(/^wss?:\/\//, '')}/?lobby=${n.code || n.ownCode}`;
-    $('mpPlayers').innerHTML = [...n.players.values()].sort((a, b) => a.slot - b.slot).map(p => `<li><i style="background:${window.GameAvatars.slotCss(p.slot)}"></i>${p.name.replace(/[<>&]/g, '')}${p.id === n.you ? ' (you)' : ''}${p.mic ? ' 🎙' : ''}</li>`).join('');
+    // A player with a face picture (issue #246): hide it for yourself, or report it.
+    const faceBtns = p => {const t = face && p.id !== n.you && window.GameFace.parseTag((mp.remotes.get(p.id)?.st || {}).fc);if (!t) return '';const on = face.settings.hidden.includes(t.key);
+      return ` <button type="button" class="mp-face" data-fh="${t.key}">${on ? 'Show their face picture' : 'Hide their face picture'}</button><button type="button" class="mp-face" data-fr="${t.key}" data-name="${p.name.replace(/[<>&"]/g, '')}">Report the picture</button>`;};
+    const ph = [...n.players.values()].sort((a, b) => a.slot - b.slot).map(p => `<li><i style="background:${window.GameAvatars.slotCss(p.slot)}"></i>${p.name.replace(/[<>&]/g, '')}${p.id === n.you ? ' (you)' : ''}${p.mic ? ' 🎙' : ''}${faceBtns(p)}</li>`).join('');
+    if ($('mpPlayers').innerHTML !== ph) $('mpPlayers').innerHTML = ph;
     if (document.activeElement !== $('mpName')) $('mpName').value = n.name;$('mpMic').checked = mp.voice.mic;
     const pad = $('codePad');pad.hidden = !codePad;if (codePad) pad.innerHTML = '<b>Join lobby</b><div class="slots">' + codePad.chars.map((c, i) => `<span class="${i === codePad.pos ? 'sel' : ''}">${c}</span>`).join('') + '</div><small>←→ move · ↑↓ change · ✕ join · ○ cancel</small>';
   }
@@ -47313,6 +47669,17 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // The feed (issue #184): posts with pictures for your friends (game-feed.js, cloud/src/feed-rules.js).
   const feed = window.GameFeed.create({root: $('game'), button: $('feedOpen'), account, notice, photos: () => photo.photos, keyboard: window.GameFriends, sound: () => audio.sfx('beep', {gain: .4})});
   $('feedOpen').onclick = () => feed.open();
+  // Face pictures (issue #246): your own (saved with the account, chosen in My look → Face picture) and the other players'.
+  if (window.GameFace) {
+    face = window.GameFace.create({T, root: $('game'), account, notice, sound: n => audio.sfx(n === 'ding' ? 'ding' : 'click', {gain: .5}), hooks: {
+      changed: () => {const tex = face.ownTexture();if (ownAv) ownAv.face(tex);if (skyd.body && skyd.body.face) skyd.body.face(tex);if (mp) renderMp();},
+      unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused) lockPointer();}}});
+    $('mpPlayers').addEventListener('click', async e => {
+      const b = e.target.closest && e.target.closest('button');if (!b || !face) return;
+      if (b.dataset.fh) {const on = !face.settings.hidden.includes(b.dataset.fh);face.hide(b.dataset.fh, on);notice(on ? 'That face picture is hidden for you (the drawn face shows).' : 'That face picture shows again.', 3);renderMp();}
+      if (b.dataset.fr && await ask(`Report ${b.dataset.name}'s face picture? It is hidden for you at once. After reports from several players it is hidden for everyone.`)) {await face.report(b.dataset.fr);renderMp();}
+    });
+  }
   // A yes / no question over everything (✕ / ○ on the controller, or the buttons).
   let asking = null;
   function ask(text) {
@@ -47461,7 +47828,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     } catch {notice('The server did not answer – try again in a moment.', 4);}
     homeReg.busy = false;return done;
   }
-  const acctDone = err => {$('acctError').textContent = err;if (err) setNote('');if (!err) {$('acctPassword').value = '';if (account.user) {mp.net.setName(account.user.name);renderMp();}progress.userChanged(account.user);}friends.userChanged();feed.userChanged();renderAccount();};
+  const acctDone = err => {$('acctError').textContent = err;if (err) setNote('');if (!err) {$('acctPassword').value = '';if (account.user) {mp.net.setName(account.user.name);renderMp();}progress.userChanged(account.user);}friends.userChanged();feed.userChanged();if (face) face.userChanged();renderAccount();};
   $('acctMode').onclick = () => {acctMode = acctMode === 'signup' ? 'login' : 'signup';if (!$('acctName').value) $('acctName').value = mp.net.name;$('acctError').textContent = '';setNote('');renderAccount();};
   $('acctForm').onsubmit = async e => {
     e.preventDefault();const email = $('acctEmail').value, pw = $('acctPassword').value, signup = acctMode === 'signup';
@@ -47511,6 +47878,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const p = d.leaf.getWorldPosition(new T.Vector3()), dist = Math.hypot(p.x - player.x, p.z - player.z);if (dist < 25) audio.sfx(open ? 'doorOpen' : 'doorClose', {gain: Math.max(.1, 1 - dist / 25)});
   }
   mp = window.GameMultiplayer.create({T, lib, scene, camera, vehicles, fireDecayS: fire.DECAY_S, fireMax: fire.MAX, localState, notice, audioContext: () => audio.context,
+    faceFor: r => face ? face.forRemote(r.id, r.st && r.st.fc) : null, faceGone: id => {if (face) face.release(id);},// face pictures (issue #246)
     drivingIndex: () => player.mode === 'vehicle' && player.vehicle ? vehicles.indexOf(player.vehicle) : gp ? caravanIndex() : -1,
     listener: () => ({x: player.x, y: player.feet + 1.5, z: player.z}), applyDoor, onChat: chatLine, onStatus: () => {renderMp();onLobbyChange();friends.lobby(mp.net.online ? mp.net.code : null, mp.net.players.size, mp.net.max);},
     applyObj: (id, v) => {if (/^skydoor[01]$/.test(id)) applySkyDoor(id, v);else if (living) living.apply(id, v, true);},
@@ -47937,11 +48305,13 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   if (window.GameWardrobe && window.GameLook) {
     wardrobe = window.GameWardrobe.create({T, lib, scene, root: view, audio, avatars: window.GameAvatars.create({T, lib}), hooks: {
       pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;}, money: () => wallet.money, kr: v => KR(v), notice, slot: mySeat, sitTaken: id => mp.sitTaken(id), player,
-      places: () => places ? places.places() : [], onLook: dressMe}});
+      places: () => places ? places.places() : [], onLook: dressMe, face,
+      unlock: () => {if (document.pointerLockElement === canvas) document.exitPointerLock();}, lock: () => {if (started && !paused) lockPointer();}}});
     if (places) {for (const p of places.places()) if (p.kind === 'clothes' || p.kind === 'barber') p.prompt = wardrobe.placePrompt;placesHooks.dress = wardrobe.dress;}
     dressMe(wardrobe.look);
     Object.assign(window.haarklousGame, {wardrobe, lib, openLook});
   }
+  Object.assign(window.haarklousGame, {face});// face pictures (issue #246)
   Object.assign(window.haarklousGame, {homes, homeReg, openHomeMenu, buyHome, sellHome, homeRefresh, homeDoorPrompt, homePlatePrompt});
   Object.assign(window.haarklousGame, {storgata, magic, magicFxApi: fx, castPower, GRONLAND, storgataAct, questWaypoint, collision});
   // Real light and snow (issues #190, #191): the outdoor materials get snow on what faces up, the lamp pools and the headlights'

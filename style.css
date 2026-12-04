@@ -361,3 +361,4 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
 #faceEdit .fe-stage{display:flex;justify-content:center}#faceEdit canvas{width:246px;height:300px;border-radius:10px;touch-action:none;cursor:grab;background:#111}
 #faceEdit .fe-acts{display:flex;gap:8px}#faceEdit button{flex:1;padding:7px;border-radius:8px;border:0;background:#ffd166;color:#111;font-weight:700;cursor:pointer}#faceEdit button+button{background:#ffffff22;color:#fff}
 #faceEdit .fe-msg{margin:0;font-size:12px;color:#ffb4a8;min-height:1em}
+#mpPlayers .mp-face{margin-left:6px;padding:2px 8px;font-size:12px;border-radius:6px}

@@ -165,7 +165,7 @@
     // A face picture (issue #246): the head's material with the picture mapped from the front in the head sphere's own
     // coordinates (r .112, the face looks along -z). FACE_BOX = the picture's box there: its width, height and centre height,
     // the shape of game-face.js's frame (ASPECT .82 once the head's scale .92 × 1.08 is applied), the eyes 38 % down it
-    // (where the drawn eyes are). Outside a soft oval, and towards the back, the skin colour (the material's colour) shows.
+    // (where the drawn eyes are). The figure's right (+x) is the picture's left, as when you look at a face. Outside a soft oval, and towards the back, the skin colour (the material's colour) shows.
     const FACE_BOX = {w: .1925, h: .2, y: -.015};
     function faceMaterial() {
       const mat = new T.MeshStandardMaterial({color: 0xd9a988, roughness: .7}), u = {value: null};mat.userData.faceMap = u;
@@ -174,7 +174,7 @@
         sh.uniforms.faceMap = u;
         sh.vertexShader = 'varying vec3 vFaceP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFaceP = position;');
         sh.fragmentShader = 'uniform sampler2D faceMap;\nvarying vec3 vFaceP;\n' + sh.fragmentShader.replace('#include <map_fragment>', ['#include <map_fragment>',
-          '{vec2 fuv = vec2(.5 + vFaceP.x / ' + f(FACE_BOX.w) + ', .5 - (vFaceP.y - (' + f(FACE_BOX.y) + ')) / ' + f(FACE_BOX.h) + ');',
+          '{vec2 fuv = vec2(.5 - vFaceP.x / ' + f(FACE_BOX.w) + ', .5 - (vFaceP.y - (' + f(FACE_BOX.y) + ')) / ' + f(FACE_BOX.h) + ');',
           'float a = (1. - smoothstep(.8, 1., length((fuv - .5) * 2.))) * smoothstep(.1, .4, -vFaceP.z / .112);',
           'vec4 fc = texture2D(faceMap, clamp(fuv, 0., 1.));',
           'diffuseColor.rgb = mix(diffuseColor.rgb, fc.rgb, a);}'].join('\n'));
