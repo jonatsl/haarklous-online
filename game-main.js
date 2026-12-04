@@ -248,7 +248,9 @@
   const siteField = SITE_DATA && window.GameSite ? window.GameSite.fieldFor(SITE_DATA, world) : null;
   const pbCtx = {};// filled in below, once the player, camera and lobby exist
   const pbRules = PB_DATA && window.GamePaintball ? new window.GamePaintball.Rules(PB_DATA, pbCtx) : null;
+  let fornebu = null;// Fornebu: the drag strip, drift school and stunt ground (issue #250, game-fornebu.js; made below)
   function groundAt(x, z, y) {
+    if (fornebu && y !== undefined) {const g = fornebu.groundAt(x, z);if (g !== null) return g;}// the drag strip and the stunt ramps (issue #250)
     if (cc && y !== undefined) {const g = cc.groundAt(x, z, y);if (g !== null) return g;}// Construction City's garage floors and ramps (vehicles give their height)
     if (kayak) {const g = kayak.groundAt(x, z, y);if (g !== null) return g;}// bridge decks over Akerselva (a vehicle well under one rides on under it, issue #147)
     if (world.bridges && y !== undefined) {const g = world.bridges.groundAt(x, z, y);if (g !== null) return g;}// road bridges (issue #139): on the deck or under it, by the height given
@@ -537,6 +539,7 @@
     fleet = window.GameFleet.create({T, lib, VH, scene, collision, plan, toWorld, localHeadingToYaw, heightAt, bikes, extra, ready, ok: q => {
       if ((cc && cc.cutsGround(q.x, q.z)) || (RB && RB.over(q.x, q.z))) return false;// (not on or under a road bridge, issue #139)
       if (atDoor(q)) {fleet.voidAtDoors = (fleet.voidAtDoors || 0) + 1;return false;}// in front of a shop's door: an empty number
+      if (window.FornebuSport) {const l = world.toLocal(q.x, q.z);if (window.FornebuSport.keepClear(l.x, l.s)) {fleet.voidFornebu = (fleet.voidFornebu || 0) + 1;return false;}}// Fornebu's drift school lot, drag strip, stunt ground (issue #250): an empty number
       if (world.passageAt && world.passageAt(q.x, q.z)) {fleet.voidInPassages = (fleet.voidInPassages || 0) + 1;return false;}// in a street's passage through a building (issue #231): an empty number, as before
       // not in a bus or tram lane (issue #111): the bus's swept path and the car's half width (a refused place keeps its number)
       if (transit && !q.small && transit.keepClear(q.x, q.z, (q.W || 1.8) / 2, .15)) {transit.parked.fleet = (transit.parked.fleet || 0) + 1;return false;}
@@ -824,7 +827,7 @@
     ...(city ? city.poi() : []),// Oslo S's trains, Ullevaal, MUNCH, the Botanical garden, Akershus (issue #254)
     ...(drive ? drive.poi() : []),
     ...(prophunt ? prophunt.poi() : []),
-    ...(skatepark ? skatepark.poi() : []), ...(races ? races.poi() : []), ...(meet ? meet.poi() : []), ...(garage ? garage.poi() : []), ...(furnish ? furnish.poi() : []),
+    ...(skatepark ? skatepark.poi() : []), ...(races ? races.poi() : []), ...(meet ? meet.poi() : []), ...(garage ? garage.poi() : []), ...(furnish ? furnish.poi() : []), ...(fornebu ? fornebu.poi() : []),
     ...westPoi,
     ...(xmas ? xmas.poi() : []),
     ...(harbour ? harbour.poi() : []),// the fjord: sauna raft, boat taxi, islands, regattas (issue #252)
@@ -907,7 +910,7 @@
     if (player.mode === 'jumpseat') return jumpseatPrompt();
     if (player.mode === 'transit') return null;
     if (player.mode === 'skydive' || player.mode === 'kayak' || player.mode === 'board' || player.mode === 'skijump' || player.mode === 'ski' || player.mode === 'skate' || player.mode === 'winter' || player.mode === 'water' || player.mode === 'harbour' || player.mode === 'museum') return null;
-    if (player.mode === 'vehicle') {const v = player.vehicle, extra = (races && races.vehiclePrompt(v)) || (meet && meet.vehiclePrompt(v)) || (garage && garage.vehiclePrompt(v));if (extra) return {text: Math.abs(v.speed) < 3 && !v.aircraft ? `${extra} · □ Get out` : extra, act: () => exitVehicle()};return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
+    if (player.mode === 'vehicle') {const v = player.vehicle, extra = (races && races.vehiclePrompt(v)) || (meet && meet.vehiclePrompt(v)) || (garage && garage.vehiclePrompt(v)) || (fornebu && fornebu.vehiclePrompt(v));if (extra) return {text: Math.abs(v.speed) < 3 && !v.aircraft ? `${extra} · □ Get out` : extra, act: () => exitVehicle()};return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: v.rental ? rentals.exitText(v) : `□ ${v.kind === 'motorcycle' || v.small ? 'Get off' : 'Get out'}`, act: () => exitVehicle()} : null;}
     if (player.mode === 'passenger') {const v = player.vehicle;return (v.aircraft ? v.grounded && v.speed < 3 : Math.abs(v.speed) < 3) ? {text: `□ ${v.kind === 'motorcycle' ? 'Get off' : 'Get out'}`, act: () => exitPassenger()} : null;}
     if (player.mode === 'sit') return player.sitSpot && player.sitSpot.prompt ? player.sitSpot.prompt() : {text: player.sitSpot && player.sitSpot.stand ? '□ Stand up' : '□ Stand up · R2 have a beer', act: () => standUp()};
     if (player.mode === 'climb' || player.mode === 'hang' || player.mode === 'belay') return null;
@@ -1195,6 +1198,8 @@
     const lobby = () => mp ? [...mp.remotes.values()] : [];
     if (window.GameRaces && window.StreetRaces && window.RACES) races = window.GameRaces.create({T, scene, toWorld, toLocal: world.toLocal, heightAt, audio, store: localStorage, notice, earn, markBadge, map, player: () => player, lobby});
     const tuning = window.CarTuning && fleet ? window.CarTuning.create({T, fleet}) : null;
+    if (window.GameFornebu && window.FornebuSport) fornebu = window.GameFornebu.create({T, lib, scene, toWorld, toLocal: world.toLocal, terrain: world.heightWorld, audio, store: localStorage, notice, earn, markBadge, player: () => player, lobby,
+      now: () => mp && mp.net.online ? mp.net.serverNow() : Date.now(), onSolids: (k, l, on) => world.west ? world.west.onSolids(k, l, on) : iceSolids(l, on), onFloors: (k, l, on) => world.west && world.west.onFloors ? world.west.onFloors(k, l, on) : iceFloors(k, l, on)});// issue #250 (floors in the walking and the vehicle worlds: a car needs a floor under it where the strip or a ramp is over the ground)
     if (tuning && window.GameCarMeet) meet = window.GameCarMeet.create({T, lib, scene, toWorld, toLocal: world.toLocal, heightAt, audio, store: localStorage, notice, earn, markBadge, menu: lic.menu, tuning, fleet, vehicles, lobby, player: () => player,
       pay: kr => {if (!wallet.pay(kr)) return false;walletT = 6;return true;}, onSolids: iceSolids});
   }
@@ -1204,6 +1209,7 @@
     ground: (x, z, hx, hz) => {if (hx !== undefined && world.bridges) {const y = world.bridges.alongAt(x, z, hx, hz);if (y !== null) return y;}return groundAt(x, z);},
     roads: [D.roads, ...DISTRICTS.map(d => d.roads)], selects: [$('trafficStart'), $('trafficPause')], storage: (() => {try {return localStorage;} catch {return null;}})(),
     hooks: {player: () => player, light: () => light.state, weather: () => weather.state, quiet: () => !!(races && races.race), blockers: () => vehicleBlockers,
+      keepOut: () => window.FornebuSport ? window.FornebuSport.trafficBoxes() : [],// no traffic cars or walkers on Fornebu's drag strip, drift school or stunt ground (issue #250)
       closed: () => window.STREET_LIFE && street.some(m => m.on === true) ? [{p: window.STREET_LIFE.route, hw: window.STREET_LIFE.hw}] : [],
       others: () => mp ? [...mp.remotes.values()].filter(r => r.seen).map(r => ({x: r.pos.x, z: r.pos.z, y: r.pos.y, r: .6})) : []}});
   for (const [k, at] of Object.entries(LIC_SIGNS)) {
@@ -2073,6 +2079,7 @@
     else updateFoot(dt, input, dl);
     if (penny) penny.tick(dt, input, player);
     if (skatepark) skatepark.tick(dt, camera, penny && penny.riding ? penny.board : null);if (races) races.tick(dt, camera);if (meet) meet.tick(dt, camera);// issue #249
+    if (fornebu) fornebu.tick(dt, camera);// issue #250
     if (player.air && player.mode !== 'foot' && player.mode !== 'minigame') {player.air = null;player.jumpY = player.jumpV = 0;}// got into a seat mid-jump
     // Other vehicles: parked ones idle (far ones are hidden and skipped), ones driven by other players are posed by the lobby.
     cullT -= dt;if (cullT <= 0) {cullT = .4;for (const v of vehicles) {const near = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < (v.cullDistance || 170);v.group.visible = near || v === player.vehicle;}remoteDyn = vehicles.some((v, i) => mp.remoteDriven(i));}
@@ -2251,6 +2258,7 @@
     if (input.pressed.has('square') && Math.abs(v.speed) < 3) {exitVehicle();return;}
     if (races) races.vehicleInput(v, input, dt);if (meet) meet.vehicleInput(v, input);// △ starts a race / opens the tuning tent (issue #249)
     if (garage) garage.vehicleInput(v, input);// △ at the garage row: keep it in your box, paint and tune it (issue #259)
+    if (fornebu) fornebu.vehicleInput(v, input, dt);// △ at Fornebu: a drag lane, a drift lesson, the gymkhana (issue #250)
     // Police cars (issue #140): L3 / H cycles blue lights → lights and siren → off (Shift, which is also L3 on the keyboard, does not).
     if (v.police && (input.pressed.has('siren') || (input.pressed.has('l3') && !keys.has('ShiftLeft')))) notice(v.cycleBlue(), 2.5);
     const steer = Math.abs(input.move.x) > .08 ? input.move.x : 0;
@@ -2718,6 +2726,7 @@
     if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (winter) Object.assign(s, winter.netState());if (harbour) Object.assign(s, harbour.netState());if (ice) Object.assign(s, ice.netState());if (water) Object.assign(s, water.netState());// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (skijump) Object.assign(s, skijump.netState());if (ski) Object.assign(s, ski.netState());if (winter) Object.assign(s, winter.netState());if (ice) Object.assign(s, ice.netState());if (water) Object.assign(s, water.netState());if (museums) {const ms = museums.netState();if (ms) Object.assign(s, ms);}// skating (issue #227): st.ice the skater, st.hk the shared hockey puck// ski jumping (issue #193): st.ski the skier, st.sjb your longest jump today; slalom (issue #194): st.ski kind 2, st.slb / st.gsb your best times today// the pennyboard (issue #195): [lean, push, tumbling]
     if (player.running) s.rn = 1;
+    if (fornebu) {const x = fornebu.localState();if (x) Object.assign(s, x);}// Fornebu: bests (fz), your drag lane (fd), last result (fr), issue #250
     {let sl = null;for (const m of street) {const x = m.localState();if (x) sl = Object.assign(sl || {}, x);}if (sl) s.sl = sl;}// street life (issue #258): st.sl = {g, gc, b, f, h, d}
     if (races) {const x = races.localState();if (x) Object.assign(s, x);}if (meet) {const x = meet.localState();if (x) Object.assign(s, x);}// your best race times (rb) and your tuned car (tn), issue #249
     if (furnish) {const fu = furnish.localState();if (fu) Object.assign(s, fu);}// your furniture while you are at your flat (st.fu, issue #259)
@@ -3486,7 +3495,7 @@
   Object.assign(window.haarklousGame, {licences: lic, licBegin, licVehicle, openLicPlace, openLicPhone, schoolCar, schoolBike, LIC_SIGNS});
   Object.assign(window.haarklousGame, {police, policeCars});// issue #140
   Object.defineProperty(window.haarklousGame, 'licTest', {get: () => licTest});
-  Object.assign(window.haarklousGame, {cityCars, fleet, friends, phone, phoneShot, driftFx, driftScore, VH, penny, skatepark, races, meet});
+  Object.assign(window.haarklousGame, {cityCars, fleet, friends, phone, phoneShot, driftFx, driftScore, VH, penny, skatepark, races, meet, fornebu});
   Object.assign(window.haarklousGame, {renderer, chase, orbit, toggleThird});Object.defineProperties(window.haarklousGame, {third: {get: () => player.third}, ownAvatar: {get: () => ownAv}, ownDrone: {get: () => ownDrone}});// third person (issue #129)
   // Minigolf (issue #114): paying, the bar's drinks (the same drunk effect as a beer), records and badges, the shared clock.
   if (mgl) {
