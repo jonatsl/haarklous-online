@@ -11,7 +11,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 In pull requests (not merged yet): nothing right now.
 
 On `main`:
-- Performance round 2 (issue #272, PR #299): no long stand-stills at the start, when you walk or drive off or reach the far west (the start went from 15–20 s still to a few seconds with an empty shader cache); less memory; the sea reflects the sky, and the white rectangle in the water is gone.
+- Performance round 2 (issue #272, PR #299, merged and live 4 Dec 2026): no long stand-stills at the start, when you walk or drive off or reach the far west (the start went from 15–20 s still to a few seconds with an empty shader cache); less memory; the sea reflects the sky, and the white rectangle in the water is gone.
 - Geocaching, paragliding and A day in Oslo (issue #263, ideas 20, 30 and 50, PR #297, merged and live 4 Dec 2026): 57 geocaches at real spots all over the map, with a Geocaching app on the phone (hints, a warm / cold meter) and a log to sign; paragliding from the Grefsenkollen viewpoint to a landing target on Disenjordet by Storo, with thermals, ridge lift and the real wind; Mia's story chain "A day in Oslo" that shows a new player the best places in 17 short paid stops (start, pause or leave it from the pause menu or the phone).
 - Fornebu, the old airport (issue #250, ideas 10 and 24, PR #295, merged and live 4 Dec 2026): a quarter-mile drag strip on the old runway's line with a light tree, split times, two lanes for two players and a ghost of your best run; a drift school with four lessons, an exam and a diploma on the Telenor Arena gravel car park; a stunt ground with a long jump, ramps and a gymkhana.
 - The fjord (issue #252, ideas 2, 9, 14 and 29, PR #291, merged and live 4 Dec 2026): a badge for the sunset from the top of the Opera roof; a sauna raft at Langkaia (heat meter, jump into the fjord, climb back up); a boat taxi between seven real jetties that others can ride along in; ferry B1 to Hovedøya and Gressholmen on a shared timetable, both islands built from OpenStreetMap and Kartverket; kayak hire in Bjørvika; a 500 m rowing race on Bestumkilen and a dinghy race off KNS with the real wind.
@@ -146,7 +146,7 @@ On `main`:
 - Ground with real detail up close (grass, asphalt, paving slabs, gravel, pavements and kerbs) with or without the aerial photo, and buildings that look like their part of town – Torshov brick and Harald Hals' plastered blocks, Grünerløkka's tenements with shop fronts, buff brick, wooden houses, new blocks – chosen from OpenStreetMap and Street View notes (issues #67 and #68, PR #81, merged).
 - Friends (needs an account): add a friend by their player name, they accept or decline; see which friends are online and in which lobby; Join goes straight into a friend's lobby, Invite asks them into yours (a message in their game, Options then ✕ to come); "friends can join my lobby" can be turned off; pause menu → Friends (L1 / N), with a red count of new requests and invites (issue #115, PR #117, merged).
 
-Live site: runs `main` (commit c5b7851, build hash 8acd6f67b174f35f, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
+Live site: runs `main` (commit 02f46a0, build hash 6ad481c277995162, deployed 4 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
 
@@ -194,7 +194,7 @@ Live site: runs `main` (commit c5b7851, build hash 8acd6f67b174f35f, deployed 4 
   - Issue points 3–5 (draw calls, mesh data, the night view against render size): not done.
 - **Not checked:** a real graphics card and the browser's own shader cache (the numbers are headless Chrome with an empty cache); a real DualShock 4; the owner's PC.
 - **Where:** new `light-pool.js`, `shader-warm.js`, `sky-reflection.js`, tests `tests/light-pool.test.cjs`, `tests/shader-warm.test.cjs`, `tests/sky-reflection.test.cjs`; changes in `walk-collision.js`, `materials.js`, `surroundings.js`, `road-surface.js`, `game-main.js`, `index.html`, `tests/collision-packed.test.cjs`, `tests/through-streets.test.cjs`, `docs/HANDOFF.md`. The whole suite: 851 tests pass. No Worker change, no sound change, no vehicle numbers moved.
-- **Status:** PR #299 (branch `perf/round-2`), not merged yet.
+- **Status:** merged in PR #299 (branch `perf/round-2`) and live on 4 Dec 2026 (main 02f46a0, build hash 6ad481c277995162). Issue #272 is closed.
 
 ### 2026-12-04 · Where the big run of 2 to 4 December ended
 - **What the owner asked (3 Dec 2026, night):** an optional fps display; then the six performance steps of issue #242; then, added during the run and before anything else, the sound fix of issue #244; the map built out to the three places circled in red on the owner's map picture, plus the fill of the fjord (Fornebu, Snarøya, Bygdøy); a face picture for your player; then all of the owner's "50 new ideas".
@@ -206,7 +206,7 @@ Live site: runs `main` (commit c5b7851, build hash 8acd6f67b174f35f, deployed 4 
   - Face picture (issue #246): PR #269.
   - The 50 ideas: #273 (16–18), #274 (33–35), #275 (47, 49), #277 and #280 (38, 46), #279 (36, 39, 40), #281 and #285 (43–45), #282 (6, 15, 26, 28), #283 (23, 25, 37), #284 (7, 11, 19), #288 (3, 8, 12, 13), #289 (21, 22, 31, 32), #291 and #296 (2, 9, 14, 29), #292 (41, 42), #293 (48), #294 (1, 4, 5), #295 (10, 24), #297 (20, 30, 50). Idea 27 (ice skating) was already in the game (PR #234, 3 Dec); idea 16 (food delivery) was there too, and #273 added the bike courier to it.
 - **Numbers at the end:** `main` c5b7851, live build hash 8acd6f67b174f35f (the live file was compared with the local build); 230 scripts; the game file 20,993 KB (Cloudflare's limit is 25 MB); 842 Node tests pass; 15,300 vehicles; 46 save keys (the server takes 120).
-- **Still open:** performance round 2 (issue #272, branch `perf/round-2`): stand-stills of 1–7 s while map pieces are built, texture memory, leftover draw calls, and the white patch in the water's sky reflection.
+- **Still open:** nothing. Performance round 2 (issue #272, PR #299) was merged and went live later the same day; see its entry above. It removed the white patch in the water's sky reflection and most of the long stand-stills.
 - **Not checked by a person:**
   - the sound with real ears, and with Bluetooth headphones;
   - a real DualShock 4 on the new things (only a pretend controller in the test browser);
@@ -218,7 +218,7 @@ Live site: runs `main` (commit c5b7851, build hash 8acd6f67b174f35f, deployed 4 
   - Two players do not see the same traffic cars (each game makes its own; the traffic lights are shared).
   - The Akershus ghost walk needs night (Real conditions at night, or night in My choice); with the default "always day" players get the history walk.
   - The water slide at Tøyenbadet looks like a flat ribbon.
-  - A white patch with straight sides in the water's sky reflection (older than this run); given to performance round 2.
+  - A white patch with straight sides in the water's sky reflection (older than this run): fixed in performance round 2 (PR #299).
   - The big map at its widest zoom is crowded with markers.
   - The gymkhana sign at Fornebu stands on the pavement of Forneburingen.
   - The Vigeland Monolith has two positions in the code: `west-data.js` and `museums-data.js` (`game-museums.js` moves it to the second at load).
