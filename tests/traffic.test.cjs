@@ -209,3 +209,19 @@ test('the same start and the same clock give the same traffic', () => {
   const go = () => {const e = env({cars: 14, walkers: 10, visible: () => false}), G = T.build(ways), S = new T.Sim({seed: 11});S.setGraph(G);S.validate(e, 1e9);S.refill(3);run(S, e, 20, 1 / 20);return S.cars.map(c => [c.id, c.x.toFixed(3), c.s.toFixed(3)].join()).join('|');};
   assert.equal(go(), go());
 });
+
+test('a closed street (the 17 May parade): cars stop before it, walkers turn round', () => {
+  const ways = [{k: 'primary', w: 11, p: [-200, 0, 200, 0], src: 0}];
+  const closed = [-6, 0, 6].map(s => ({x: 60, s, r: 9, vx: 0, vs: 0, kind: 'closed'}));
+  const e = env({obstacles: closed, walkers: 1}), {G, S} = sim(ways, e);
+  const east = G.lanes.find(l => !l.wrong && T.pointAt(l.pts, l.c, 1, {}).hx > 0);
+  const c = S.place(east.id, 120, 10);// (u 120 = x -80)
+  run(S, e, 25);
+  assert.ok(c.v < .05 && c.why === 'closed' && c.x < 60 - 9, 'stopped before it: ' + c.x);
+  const P = G.walks.find(w => !w.out);S.nearEdges = [];S.nearT = 99;
+  const W = {id: 1, walk: P.id, u: 0, dir: 1, mode: 0, link: null, v: 1.3, vWant: 1.3, lat: .45, latWant: .45, shiftNow: 0, phase: 0, wait: 0, x: 0, s: 0, hx: 1, hs: 0, y: 0, size: 1};
+  const right = T.pointAt(P.pts, P.c, 10, {}).hx > 0;W.dir = right ? 1 : -1;W.u = right ? 200 : P.L - 200;// (x 0, walking east)
+  S.walkPoint(W, W);S.walkers.push(W);
+  let maxX = -Infinity;run(S, e, 60, 1 / 20, () => {maxX = Math.max(maxX, W.x);});
+  assert.ok(maxX < 60 - 9 + .5, 'turned round before it: ' + maxX);
+});

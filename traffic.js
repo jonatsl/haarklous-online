@@ -303,7 +303,7 @@
     constructor({seed = 261} = {}) {
       this.rand = rng(seed);this.G = null;this.cars = [];this.walkers = [];this.nextId = 1;this.t = 0;this.fresh = 4;
       this.stats = {spawned: 0, gone: 0, stuck: 0, horn: 0, walkersSpawned: 0, validated: 0};this.cache = new Map();
-      this.tmp = {x: 0, s: 0, hx: 0, hs: 0};
+      this.tmp = {x: 0, s: 0, hx: 0, hs: 0};this.closed = [];
     }
     pick(list, weights) {let t = 0;for (const w of weights) t += w;let r = this.rand() * t;for (let i = 0; i < list.length; i++) {r -= weights[i];if (r <= 0) return list[i];}return list[list.length - 1];}
     refill(s = 3) {this.fresh = s;}
@@ -561,6 +561,7 @@
       }
       return out;
     }
+    inClosed(x, s) {for (const o of this.closed || []) if (Math.hypot(o.x - x, o.s - s) < o.r) return true;return false;}
     blockedAt(P, u) {if (!P.shift) return false;const i = Math.max(0, Math.min(P.shift.length - 1, Math.round(u / SAMPLE)));return P.shift[i] < 0;}
     spawnWalker(env, initial) {
       const G = this.G, near = this.nearEdges || [];if (!near.length) return null;
@@ -572,6 +573,7 @@
         if (d < (initial ? 8 : 25) || d > RING.walker) continue;
         if (!initial && d < 75 && env.visible(q.x, q.s)) continue;
         if (this.walkers.some(o => Math.hypot(o.x - q.x, o.s - q.s) < 3)) continue;
+        if (this.inClosed(q.x, q.s)) continue;
         const r = this.rand;
         const w = {id: this.nextId++, walk: P.id, u, dir: r() < .5 ? 1 : -1, mode: 0, link: null, v: 0, vWant: 1.15 + .4 * r(), lat: 0, latWant: 0, shiftNow: 0, phase: r() * 6.28, wait: 0,
           x: q.x, s: q.s, hx: q.hx, hs: q.hs, y: 0, jacket: JACKETS[Math.floor(r() * JACKETS.length)], skin: r() < .75 ? r() * .35 : .4 + r() * .6, hair: r(), legs: r(), size: .93 + .13 * r()};
@@ -642,12 +644,16 @@
           if (w.u >= w.link.L) {const to = w.link.to;w.mode = 0;w.walk = to.wi;w.u = to.u;w.dir = to.dir;w.link = null;}
         }
         w.phase += step / .7 * Math.PI;
-        this.walkPoint(w, q);w.x = q.x;w.s = q.s;w.hx = q.hx;w.hs = q.hs;
+        this.walkPoint(w, q);
+        // a closed street ahead (the parade): turn round on the pavement
+        if (w.mode === 0 && this.closed.length && this.inClosed(q.x + q.hx * 1.5, q.s + q.hs * 1.5)) {w.dir = -w.dir;w.u -= step * -w.dir;this.walkPoint(w, q);}
+        w.x = q.x;w.s = q.s;w.hx = q.hx;w.hs = q.hs;
       }
     }
     // ---- one frame
     step(dt, env) {
       const G = this.G;this.env = env;this.t = env.t;if (!G) return;dt = Math.min(dt, .1);
+      this.closed = env.obstacles.filter(o => o.kind === 'closed');// (streets closed for a while: no walkers there either)
       if (!this.nearT || (this.nearT -= dt) <= 0) {this.nearT = 1;this.nearEdges = G.near(env.px, env.ps, RING.car);}
       // cars: away, stuck out of sight, too many, a race on
       const wantCars = env.quiet ? 0 : env.cars;
