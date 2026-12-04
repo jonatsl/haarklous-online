@@ -113,7 +113,7 @@
     {id: 'triangle', glyph: '△', name: 'Triangle', uses: [
       ['oddjobs', 'Street musician: play the △ note · hot dog stand: onions'],
       ['foot', 'Tap: the photo camera · hold: choose camera, binoculars or FPV drone'],
-      ['camera', 'Put it away'],
+      ['camera', 'Put it away'], ['map', 'Show or hide the legend'],
       ['vehicle', 'Tram job: ring the bell · bus job: the horn · at the start arch of a street race: start the race (hold: give up) · in the tuning tent at the car meet: tune your car'],
       ['board', 'In the air: kickflip'],
       ['air', 'Jumper in the Caravan: the game\'s pilot flies you up'],
@@ -334,7 +334,7 @@
       ['D-pad ↑', 'Check the time on your wristwatch'],
       ['D-pad ↓', 'Your bag: what you bought (↑↓ choose, ✕ use, ○ close)'],
       ['D-pad → / P', 'The phone (see “The phone”): map, messages, camera, photos, the lobby album, the photo of the week, jobs, taxi, rides, licences'],
-      ['Touchpad', 'Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it · [[left stick moves the map, right stick zooms|drag the map, the mouse wheel zooms]] · ○ closes'],
+      ['Touchpad', 'Map · ✕ / click sets a waypoint (a purple pin shows the way until you are within 7 m) · □ / Delete removes it · [[left stick moves the map, right stick zooms|drag the map, the mouse wheel zooms]] · △ / F shows or hides the legend · ○ closes'],
       ['[[Share|Enter or T]]', '[[Quick chat with the other players in your lobby|Write to the other players in your lobby (Y: quick chat)]]'],
       ['Options', 'Pause and settings · R1 / B there: badges, the photo hunt and your best scores · L1 / N: friends · R3 / O: the phone\'s Photos']]},
     {id: 'phone', title: 'The phone', items: [
