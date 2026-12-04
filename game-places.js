@@ -67,6 +67,8 @@
     nails: {label: 'Nail studio', glyph: '💅', colour: '#c2185b', W: 7, D: 7, front: 'glass', staff: 'Negledesigner', hook: true},
     gym: {label: 'Gym', glyph: '🏋', colour: '#d84315', W: 12, D: 12, front: 'glass', staff: 'Resepsjonen', hook: true},
     pets: {label: 'Pet shop', glyph: '🐕', colour: '#6d8b2f', W: 8, D: 9, front: 'glass', staff: 'Dyrebutikk', hook: true},
+    // Issue #259: a real second-hand shop that sells furniture for your flat (game-furnish.js works through place.prompt).
+    brukt: {label: 'Second-hand furniture', glyph: '🛋', colour: '#8d5524', W: 12, D: 11, front: 'glass', staff: 'Selger', hook: true},
     cinema: {label: 'Cinema', glyph: '🎬', colour: '#b71c1c', W: 12, D: 11, front: 'glass', staff: 'Kino',
       menu: [M('popcorn', 'Popcorn (stor)', 89, {eat: 15, line: 'Salty, buttery popcorn. The film starts in an hour.'}), M('brus', 'Brus 0,5 l', 49, {eat: 5}), M('billett', 'Billett', 165, {line: 'A ticket for tonight. The salon opens when the film starts.'})]},
     swim: {label: 'Swimming hall', glyph: '🏊', colour: '#0277bd', W: 13, D: 11, front: 'glass', staff: 'Resepsjonen',
@@ -184,7 +186,7 @@
     books: 'Mo-Fr 10:00-19:00; Sa 10:00-17:00', sports: 'Mo-Fr 10:00-19:00; Sa 10:00-17:00', flowers: 'Mo-Fr 09:00-18:00; Sa 10:00-16:00', hardware: 'Mo-Fr 09:00-19:00; Sa 10:00-16:00',
     records: 'Mo-Fr 11:00-18:00; Sa 11:00-16:00', clothes: 'Mo-Fr 10:00-19:00; Sa 10:00-18:00', barber: 'Mo-Fr 09:00-18:00; Sa 10:00-15:00', cinema: 'Mo-Su 12:00-23:00',
     swim: 'Mo-Fr 07:00-19:30; Sa-Su 10:00-16:30', library: 'Mo-Th 10:00-19:00; Fr 11:00-16:00; Sa 10:00-16:00', post: 'Mo-Sa 07:00-23:00', bank: 'Mo-Fr 09:00-15:30', church: 'Mo-Su 10:00-16:00',
-    tattoo: 'Tu-Sa 11:00-19:00', nails: 'Mo-Fr 10:00-19:00; Sa 10:00-16:00', gym: 'Mo-Su 05:00-24:00', pets: 'Mo-Fr 10:00-19:00; Sa 10:00-17:00'};
+    tattoo: 'Tu-Sa 11:00-19:00', nails: 'Mo-Fr 10:00-19:00; Sa 10:00-16:00', gym: 'Mo-Su 05:00-24:00', pets: 'Mo-Fr 10:00-19:00; Sa 10:00-17:00', brukt: 'Tu-Fr 12:00-17:00; Sa 11:00-15:00'};
 
   // ---------- Cutting the rooms (before Surroundings.create) ----------
   const insidePoly = (p, ring) => {let r = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r;}return r;};
@@ -605,6 +607,27 @@
       for (const [a0, a1, b0, b1] of [[pa0, pa0 + 2.3, pb0, pb0 + .05], [pa0, pa0 + 2.3, pb1 - .05, pb1], [doorLeft ? pa0 + 2.25 : pa0, doorLeft ? pa0 + 2.3 : pa0 + .05, pb0, pb1]]) box(a0, a1, b0, b1, 0, .38, C.oak, 1);
       box(pa0, pa0 + 2.3, pb0, pb1, 0, .02, 0xd8c79a, 0);extras.pen = {a0: pa0, a1: pa0 + 2.3, b0: pb0, b1: pb1};
       cnt = backCounter(Math.min(2.6, W - 3), C.oak);
+    } else if (kind === 'brukt') {
+      // Issue #259: a second-hand furniture shop. Old sofas, armchairs, tables and lamps on the floor in rows, a shelf of
+      // vases and lamps, the counter at the back (game-furnish.js sells the furniture through place.prompt).
+      cnt = backCounter(Math.min(2.6, W - 3), C.oak);
+      const cols = [0x6b3e26, 0x2f5a3d, 0x8a2e2e, 0x3a4a6a, 0xb07a3a, 0x5a5a5a], sofa = (a, b, w, col, face) => {
+        box(a - w / 2, a + w / 2, b - .42, b + .42, 0, .42, col);box(a - w / 2, a + w / 2, b + face * .3 - .12, b + face * .3 + .12, .42, .82, col, 0);
+        for (const s of [-1, 1]) box(a + s * (w / 2 - .1) - .1, a + s * (w / 2 - .1) + .1, b - .42, b + .42, .42, .6, col, 0);
+        for (let k = 0; k < Math.floor(w / .7); k++) seats.push({a: a - w / 2 + .45 + k * .7, b: b - face * .08, h: .45, face: face > 0 ? Math.PI : 0});
+      };
+      const a0 = doorLeft ? 2.6 : IN + 1.2, a1 = doorLeft ? W - IN - 1.2 : W - 2.6;
+      for (let b = 3.2, row = 0; b < D - 2.6; b += 2.3, row++) {
+        let a = a0 + .2;
+        for (let k = 0; a < a1 - 1.0; k++) {
+          const kind2 = (row + k) % 4, col = cols[(row * 3 + k) % cols.length];
+          if (kind2 === 0 && a + 2.0 < a1) {sofa(a + 1.0, b, 2.0, col, 1);a += 2.6;}
+          else if (kind2 === 1) {box(a, a + .8, b - .4, b + .4, 0, .42, col);box(a, a + .8, b + .28, b + .4, .42, .85, col, 0);seats.push({a: a + .4, b: b - .05, h: .45, face: Math.PI});a += 1.3;}
+          else if (kind2 === 2 && a + 1.4 < a1) {box(a, a + 1.4, b - .45, b + .45, .7, .75, C.oak);for (const [x, z] of [[.05, -.4], [1.3, -.4], [.05, .35], [1.3, .35]]) box(a + x, a + x + .05, b + z, b + z + .05, 0, .7, C.oak, 0);a += 1.9;}
+          else {box(a, a + .9, b - .25, b + .25, 0, .8, 0x7a5232);for (const y of [.27, .54]) box(a + .03, a + .87, b - .26, b - .25, y - .01, y, C.gold, 0);box(a + .35, a + .55, b - .1, b + .1, .8, 1.15, 0xe8dcc0, 0);a += 1.4;}
+        }
+      }
+      wallShelf(doorLeft ? 'L' : 'R', 2.4, D - 1.6, [0xc9a64a, 0x2e7d32, 0xe8dcc0, 0x8a2e2e, 0x3a4a6a, 0xf3f3f0], 1.9, 4, .45, [.18, .25, .18]);
     } else if (kind === 'cinema') {
       cnt = backCounter(Math.min(5, W - 3), C.red);
       box(cnt.top.a + 1.0, cnt.top.a + 1.6, cnt.top.b - .25, cnt.top.b + .25, 1.05, 1.9, 'glass', 0);for (let k = 0; k < 20; k++) goods.push([cnt.top.a + 1.05 + (k % 5) * .1, cnt.top.b - .15 + Math.floor(k / 5) * .1, 1.1, .08, .08, .08, 0xfff3c4]);// popcorn
@@ -698,7 +721,7 @@
   // Wall and floor colours inside, per kind.
   const WALLS = {pub: [0x2f4a3a, 0x6b4a2e], church: [0xece6da, 0x9a7b55], cafe: [0xe9dccb, 0x8a6a4a], bakery: [0xf1e6d2, 0x9a7a55], records: [0x2a2a2e, 0x5a4a3a], barber: [0xdfe3e6, 0x3a3a3a],
     books: [0xefe9dc, 0x8a6a4a], monopolet: [0xf2f0ea, 0x8a7a6a], clothes: [0xf4f2ee, 0xb8ae9e], cinema: [0x3a1418, 0x2b2b2b], library: [0xf2efe6, 0x9a8a6a], flowers: [0xf2f5ee, 0x8a8a7a],
-    tattoo: [0x2c2a30, 0x4a4446], nails: [0xf6e9ee, 0xd9c9cf], gym: [0xe9e9e6, 0x2a2c2f], pets: [0xeef3e2, 0xa89a7a]};
+    tattoo: [0x2c2a30, 0x4a4446], nails: [0xf6e9ee, 0xd9c9cf], gym: [0xe9e9e6, 0x2a2c2f], pets: [0xeef3e2, 0xa89a7a], brukt: [0xece4d6, 0x7a5a3a]};
   const DEFAULT_WALL = [0xf2f1ec, 0xc9c5bc];
   const LAMP_COL = 0xfff4dc, ROOF_COL = 0x4a4d52, SLAB_COL = 0x9a9890, FRAME = {glass: 0x2b2d31, wood: 0x4a2e1c, stone: 0x8d8a84};
   const BUILD_NEAR = 60, DROP_FAR = 90, STAFF_NEAR = 28, STAFF_FAR = 40;
