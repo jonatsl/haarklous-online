@@ -27,11 +27,12 @@
   const SITUATIONS = {
     foot: 'On foot', phone: 'The phone', camera: 'Camera, binoculars', vehicle: 'Car, motorcycle, bike, e-scooter', site: 'Construction machines', air: 'Helicopter and plane',
     board: 'Pennyboard', drone: 'FPV drone', skydive: 'Skydiving', kayak: 'Kayak', skijump: 'Ski jumping (Holmenkollen)', ski: 'Skiing and slalom (Grefsenkleiva)', winter: 'Winter sports in the north (Tryvann, Korketrekkeren, ski rounds, biathlon)', skate: 'Ice skating and ice hockey', water: 'Swimming, diving, fishing, grilling', transit: 'Tram, bus, metro', oddjobs: 'Odd jobs (job boards)', weapons: 'Weapons and missions', paintball: 'Paintball', prophunt: 'Prop hunt',
-    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines',
+    throwing: 'Disc golf, petanque', minigolf: 'Minigolf', tabletennis: 'Table tennis', badminton: 'Badminton', courts: 'Football and basketball', pubgames: 'Pub games and quiz night', lobbygames: 'Lobby games and the heist', climbing: 'Climbing', magic: 'Magic', flat: 'Flat 501', look: 'Clothes shops, barbers, tattoo and nail studios, my look', pets: 'Your dog', gym: 'Gym machines', museum: 'Museums, statues, the window table',
     menu: 'Menus and lists', map: 'Map', start: 'Start screen'
   };
   const BUTTONS = [
     {id: 'cross', glyph: '✕', name: 'Cross', uses: [
+      ['museum', 'At the window table in Ekebergrestauranten: order dinner'],
       ['water', 'Dive tower: climb up · start the run-up, then ✕ again in the green to jump · fishing: strike when the float goes under · grill: turn the chosen sausage'],
       ['oddjobs', 'Job board: take the job · street musician: play the ✕ note · hot dog stand: serve'],
       ['lobbygames', 'Sign menu: start or join · lookout: warn "Police!" · the safe: set the number'],
@@ -60,6 +61,7 @@
       ['map', 'Set a waypoint at the cross'],
       ['start', 'Start (or what the cursor is on)']]},
     {id: 'circle', glyph: '○', name: 'Circle', uses: [
+      ['museum', 'Let go of the statue pose · stand up from the window table'],
       ['water', 'Swimming by the edge or a jetty: climb out · dive tower: step away · fishing: stop · grill: step back'],
       ['oddjobs', 'Job board: close the list · street musician: play the ○ note · hot dog stand: mustard'],
       ['foot', 'Tap: crouch · hold: lie prone'],
@@ -79,6 +81,7 @@
       ['menu', 'Close, back, leave'],
       ['map', 'Close the map']]},
     {id: 'square', glyph: '□', name: 'Square', uses: [
+      ['museum', 'Holding a statue pose: let go · at the window table: order dinner'],
       ['water', 'At a grill place: light your disposable grill or grill on a lit one · at a fishing spot: fish · Tøyenbadet: the diving boards, the slide, out to the reception · Frognerbadet: the gate, the tower · swimming by a tower: up again'],
       ['oddjobs', 'At a job board: open its list · at a job sign: start the job · pick up, hand over, deliver · hold: scrub the tags · air rifle: reload · street musician: the □ note · hot dog stand: ketchup'],
       ['foot', 'Use what you look at: doors, people, counters, shelves, drinks, seats, beds, games, missions, signs · get into a vehicle · in the tunnels: ladders, valves, the radio, the hatch'],
@@ -272,6 +275,7 @@
       ['phone', 'Move between the apps and buttons · Camera: walk'],
       ['menu', 'Move up and down'], ['map', 'Move the map']]},
     {id: 'rightStick', glyph: 'right stick', name: 'Right stick', uses: [
+      ['museum', 'Statue pose: turn the camera round you · at the window table: look round'],
       ['water', 'Look round (it swings back)'],
       ['foot', 'Look around'], ['vehicle', 'Look around · third person: turn the camera'],
       ['site', 'Blade, bucket, body or boom'],
@@ -467,6 +471,10 @@
       ['Drinks', 'Beer and aquavit in the apartment: each beer or sip = 30 s drunk'],
       ['Stashes', 'Three hidden crates around the neighbourhood: □ snort a line or use the needle for a random 30-second boost – 3× running speed, 3× jump height or bullet time']]},
     {id: 'places', title: 'Places to visit', items: [
+      // (issue #255) the Bygdøy museums, Vigelandsparken, Ekebergparken
+      ['Museums on Bygdøy', 'Frammuseet, Kon-Tiki Museet and Norsk Folkemuseum (🏛 on the map): walk in · □ at the desk or the ticket booth buys a ticket (good all day) · find the five brass plates (□ at each) to fill the stamp card · walk the deck of Fram, step onto the raft'],
+      ['Vigelandsparken statue hunt', '20 statues on the bridge, round the Monolith and the Wheel of Life (🗿, a number plate on each, Sinnataggen is one) · □ next to one: copy its pose (others in the lobby see it) · right stick turns the camera · ○ or □ lets go · 0/20 on the map'],
+      ['Ekebergparken', 'Ten sculptures along the paths (◆): □ at each for the trail card · Ekebergrestauranten (🍽): □ at the window table to sit, ✕ or □ orders dinner, the right stick looks over the city, ○ stands up'],
       ['Shops, cafés, pubs, churches', 'About 85 real places you can walk into (an icon for each kind on the map; ✓ once visited) · □ at the counter: order or pay · in grocery shops □ at a shelf takes it, pay at the till · □ at a table, stool or pew: sit down · pubs and Vinmonopolet follow the real alcohol rules and opening hours · what you buy to keep goes into your bag (D-pad ↓) · badges for 10, 30 and every place'],
       // (issue #262) the Christmas market
       ['Christmas', 'From 20 November (or My choice: Christmas): lights across Karl Johans gate, Bogstadveien, Hegdehaugsveien, Torggata, Thorvald Meyers gate and Markveien, lit Christmas trees on Universitetsplassen, Stortorvet, Youngstorget, Olaf Ryes plass and Birkelunden, and the Christmas market Jul i Vinterland at Spikersuppa (🎄 on the map, to 30 December): □ at the counter of a stall buys gløgg, a waffle, burnt almonds or gingerbread · the Ferris wheel · skate on the rink when there is ice'],

@@ -40,10 +40,11 @@
   // haarklous-lobbygames-v1 (issue #257): tag, capture the flag, scavenger hunt and heist records (best times alone, best heist stars).
   // haarklous-fitness-v1, haarklous-pets-v1 (issue #260): your strength and stamina from the gyms (fitness.js); your dog (pets.js).
   // haarklous-winter-v1 (issue #251): winter sports in the north (best times for Korketrekkeren, the ski rounds, the biathlon; runs; day cards).
+  // haarklous-museums-v1 (issue #255): the Bygdøy museums' tickets (the day) and stamp cards, the Vigeland statue hunt, the Ekeberg trail, dinners.
   // haarklous-oddjobs-v1 (issue #225): the odd jobs (oddjobs.js): the best shift of each job, shifts done, things done, kr earned.
   const KEYS = ['haarklous-wallet-v1', 'haarklous-records-v1', 'haarklous-badges-v1', 'haarklous-kayak-v1', 'haarklous-route-v1',
     'haarklous-klatreverket-v1', 'haarklous-catacomb-map-v1', 'haarklous-licences-v1', 'haarklous-storgata-v1', 'haarklous-underground-v1', 'haarklous-spawn-v1', 'haarklous-pennyboard-v1', 'haarklous-places-v1', 'haarklous-look-v1', 'haarklous-skijump-v1', 'haarklous-slalom-v1', 'haarklous-winter-v1', 'haarklous-oddjobs-v1', 'haarklous-ice-v1', 'haarklous-water-v1', 'haarklous-badminton-v1', 'haarklous-courts-v1', 'haarklous-pubgames-v1', 'haarklous-lobbygames-v1', 'haarklous-fitness-v1', 'haarklous-pets-v1',
-    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', ...SETTINGS];
+    'haarklous-races-v1', 'haarklous-skate-v1', 'haarklous-tuning-v1', 'haarklous-museums-v1', ...SETTINGS];
   const META = 'haarklous-progress-sync-v1', GUEST = 'haarklous-progress-guest-v1', DECLINED = 'haarklous-progress-declined-v1';
   const START_MONEY = 500, SAVE_EVERY = 20, KEEPALIVE_MAX = 60000;
 
@@ -70,6 +71,7 @@
       if (k === 'haarklous-slalom-v1') {if (num(obj(t).runs) > 0) return true;continue;}
       if (k === 'haarklous-winter-v1') {if (Object.values(plain(obj(t).n)).some(n => num(n) > 0)) return true;continue;}// issue #251
       if (k === 'haarklous-ice-v1') {const o = obj(t);if (num(o.rounds) > 0 || num(o.km) > 0) return true;continue;}// skating and hockey (issue #227)
+      if (k === 'haarklous-museums-v1') {const m = obj(t), n = v => Array.isArray(v) ? v.filter(Boolean).length : 0;if (n(m.vig) + n(m.eke) + num(m.meals) + Object.values(plain(m.st)).reduce((a, v) => a + n(v), 0) > 0) return true;continue;}// the museums, the statue hunt, the trail (issue #255)
       if (k === 'haarklous-water-v1') {const w = obj(t);if (num(plain(w.lap).n) + num(plain(w.dive).n) + num(w.slides) + num(plain(w.fish).n) + num(plain(w.grill).n) + num(plain(w.swim).m) > 0) return true;continue;}// by and in the water (issue #253)
       if (k === 'haarklous-badminton-v1') {if (num(obj(t).games) > 0) return true;continue;}
       if (k === 'haarklous-courts-v1') {const c = obj(t);if (num(plain(c.f).games) + num(plain(c.b).games) + num(plain(c.f).wins) + num(plain(c.b).wins) > 0) return true;continue;}// issue #256
@@ -153,6 +155,8 @@
     // Ice skating and hockey, badminton (issue #227): their own merges (ice-rules.js, badminton.js): the better of each number.
     // By and in the water (issue #253): water-fun.js merges (the best lap times, the best dives, the fish log).
     'haarklous-water-v1': (a, b) => {const WF = (typeof window === 'undefined' ? globalThis : window).WaterFun;return JSON.stringify(WF ? WF.merge(obj(a), obj(b)) : num(plain(obj(b).fish).n) > num(plain(obj(a).fish).n) ? obj(b) : obj(a));},
+    // The Bygdøy museums, the statue hunt, the trail (issue #255): museums.js merges (every stamp either side has, the later ticket).
+    'haarklous-museums-v1': (a, b) => {const MU = (typeof window === 'undefined' ? globalThis : window).Museums;return JSON.stringify(MU ? MU.merge(obj(a), obj(b)) : obj(b));},
     'haarklous-ice-v1': (a, b) => {const IR = (typeof window === 'undefined' ? globalThis : window).IceRules;return JSON.stringify(IR ? IR.merge(obj(a), obj(b)) : num(obj(b).rounds) > num(obj(a).rounds) ? obj(b) : obj(a));},
     'haarklous-badminton-v1': (a, b) => {const BD = (typeof window === 'undefined' ? globalThis : window).Badminton;return JSON.stringify(BD ? BD.merge(obj(a), obj(b)) : num(obj(b).games) > num(obj(a).games) ? obj(b) : obj(a));},
     // Ball courts and pub games (issue #256): ball-games.js and pub-games.js merge them (the better of each record).
