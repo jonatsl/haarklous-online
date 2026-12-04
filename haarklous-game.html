@@ -56482,7 +56482,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       sim.setGraph(G);centre = {x: px, s: ps};dirty = false;builds++;buildMs = performance.now() - t0;postsT = 0;
     }
     function clear() {
-      sim.cars.length = 0;sim.walkers.length = 0;for (const m of Object.values(meshes)) if (m) {m.count = 0;m.visible = false;}solidList.length = 0;
+      sim.cars.length = 0;sim.walkers.length = 0;for (const m of Object.values(meshes)) if (m) {m.count = 0;m.visible = false;}solidList.length = 0;postSig = '';
     }
     // ---------- probes: is a lane / a pavement free of solids? ----------
     const P = {x: 0, z: 0};
@@ -56512,12 +56512,12 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     const iWalk = new T.InstancedBufferAttribute(new Float32Array(CAP.walk * 2), 2), iJacket = new T.InstancedBufferAttribute(new Float32Array(CAP.walk * 3), 3), iLook = new T.InstancedBufferAttribute(new Float32Array(CAP.walk * 3), 3);
     for (const a of [iWalk, iJacket, iLook]) a.setUsage(T.DynamicDrawUsage);
     wGeo.setAttribute('iWalk', iWalk);wGeo.setAttribute('iJacket', iJacket);wGeo.setAttribute('iLook', iLook);
-    meshes.walk = inst(wGeo, wMat, CAP.walk, 'Traffic: walkers', true);
+    meshes.walk = inst(wGeo, wMat, CAP.walk, 'Traffic: walkers');// (no shadows: one draw call less each frame)
     meshes.post = inst(postGeometry(T), new T.MeshStandardMaterial({vertexColors: true, roughness: .55, metalness: .3}), CAP.post, 'Traffic: traffic lights', true);
     const glowMat = new T.MeshBasicMaterial({color: 0xffffff, toneMapped: false});glowMat.userData.noWorldLight = true;
     meshes.glow = inst(new T.PlaneGeometry(1, 1), glowMat, CAP.glow, 'Traffic: lamps');meshes.glow.setColorAt(0, new T.Color(1, 1, 1));meshes.glow.instanceColor.setUsage(T.DynamicDrawUsage);
     const M = new T.Matrix4(), M2 = new T.Matrix4(), Mb = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), V = new T.Vector3(), S = new T.Vector3(1, 1, 1), col = new T.Color();
-    const COL = {head: new T.Color(1, .93, .78), tail: new T.Color(.55, .02, .02), brake: new T.Color(1, .06, .04), red: new T.Color(1, .08, .05), amber: new T.Color(1, .62, .05), green: new T.Color(.15, 1, .5)};
+    const COL = {head: new T.Color(1, .93, .78), tail: new T.Color(.8, .04, .03), brake: new T.Color(1, .06, .04), red: new T.Color(1, .08, .05), amber: new T.Color(1, .62, .05), green: new T.Color(.15, 1, .5)};
     const pose = (x, y, z, yaw, pitch, sx = 1, sy = 1, sz = 1) => {E.set(pitch, yaw, 0);Q.setFromEuler(E);V.set(x, y, z);S.set(sx, sy, sz);return M.compose(V, Q, S);};
     let glowN = 0;
     function glow(base, lx, ly, lz, back, w, h, c) {
@@ -56526,7 +56526,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       meshes.glow.setMatrixAt(glowN, M2);meshes.glow.setColorAt(glowN, c);glowN++;
     }
     // ---------- traffic light posts near you ----------
-    let posts = [], postsT = 0;
+    let posts = [], postsT = 0, postSig = '';
     function placePosts(px, ps) {
       const G = sim.G;posts = [];if (!G) return;
       for (const n of G.nodes) {
@@ -56539,6 +56539,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
         }
       }
       posts.sort((a, b) => a.d - b.d);if (posts.length > CAP.post) posts.length = CAP.post;
+      // (only when they changed: the shadow cache draws the still shadows again when a still thing changes)
+      const sig = posts.map(q => q.lane).sort((a, b) => a - b).join() + '/' + builds;if (sig === postSig) return;postSig = sig;
       posts.forEach((q, i) => meshes.post.setMatrixAt(i, pose(q.x, q.y, q.z, q.yaw, 0)));
       meshes.post.count = posts.length;meshes.post.visible = posts.length > 0;meshes.post.instanceMatrix.needsUpdate = true;
     }
@@ -56592,7 +56594,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
       env.t = clock() / 1000;env.px = me.x;env.ps = me.s;env.cars = want.cars;env.walkers = want.walkers;env.quiet = !!(hooks.quiet && hooks.quiet());
       env.pyOk = pl.mode === 'foot';env.car = pl.mode === 'vehicle';env.carSpeed = pl.mode === 'vehicle' && pl.vehicle ? Math.abs(pl.vehicle.speed || 0) : 0;
       env.obstacles = obstacles(pl, dt);
-      sim.validate(env, sim.fresh > 0 ? 1500 : 300);
+      sim.validate(env, sim.fresh > 0 ? 800 : 300);
       sim.step(dt, env);
       bump(pl);
       draw(camera, L && L.lights > 0, dt);
@@ -56624,8 +56626,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
         // lamps: head and tail lights at night, brake lights when braking
         if (d < 160 && (night || c.brake)) {
           const LY = LIGHT_Y[c.type], hl = dim.L / 2 + .015;
-          if (night) for (const sx of [-1, 1]) glow(base, sx * LY.hw, LY.head, -hl, false, .24, .11, COL.head);
-          const tc = c.brake ? COL.brake : COL.tail;for (const sx of [-1, 1]) glow(base, sx * LY.tw, LY.tail, hl, true, .2, .13, tc);
+          if (night) for (const sx of [-1, 1]) glow(base, sx * LY.hw, LY.head, -hl, false, .26, .12, COL.head);
+          const tc = c.brake ? COL.brake : COL.tail, k = night ? 1.35 : 1;for (const sx of [-1, 1]) glow(base, sx * LY.tw, LY.tail, hl, true, .2 * k, .13 * k, tc);
         }
         // a solid for you and your car
         if (d < SOLID_R) {

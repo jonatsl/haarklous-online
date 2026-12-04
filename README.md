@@ -26,6 +26,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Play football and basketball on real pitches and courts, and darts, bowling, shuffleboard and a pub quiz in real pubs, alone or with friends.
 - Play tag, capture the flag or a scavenger hunt with everyone in your lobby (the purple LOBBY GAMES signs), or do the Golden Cat heist together: one cracks the safe, one keeps a lookout, one drives.
 - Trams, buses and the metro run on Ruter's real lines, about as often as the real ones. Every stop has a timetable (□ / E), and you can ride.
+- Cars and people move on the main streets and stop at traffic lights. Choose off, some or a lot in the start screen or the pause menu.
 - Walk into Oslo S and take a train or Flytoget round the city, take a penalty shoot-out at Ullevaal, paint your own picture at MUNCH, and walk Akershus festning with a lantern at night.
 - Race on real streets against your own best run (a see-through ghost), do pennyboard tricks in real skate parks, and tune your car at the car meet on Grefsenkollen.
 - Work as a tram or bus driver on a real line, drive a taxi from the rank at Oslo S, or deliver food on a bike or a moped.
