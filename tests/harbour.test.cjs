@@ -59,7 +59,7 @@ test('jetties: the boat lies in the sea and you stand on land; the taxi routes k
     const R = H.route(A.id, B.id);assert.ok(R, `${A.id} → ${B.id}`);
     const T = H.trip(R.pts);let land = 0;
     for (let d = 0; d < T.L; d += 3) {const p = H.along(T, d);if (!M.sea(p.x, p.s)) land++;}
-    assert.ok(land <= 2, `${A.id} → ${B.id}: ${land} samples on land`);// (a speck and a tile seam)
+    assert.equal(land, 0, `${A.id} → ${B.id}: ${land} samples on land`);
     assert.ok(T.L < 6000, `${A.id} → ${B.id}: ${T.L} m`);
   }
 });

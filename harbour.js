@@ -58,14 +58,25 @@
   // The map's own sea (the west's tiles, the district patches), the islands' heights, and beyond them the far land's 150 m grid.
   function seaMask({islands = [], W = null, WT = null, districts = [], far = null, FarLand = null}) {
     const ix = W && WT ? WT.index(W) : null, LAND = .15;
-    function why(x, s) {
-      for (const I of islands) if (covers(I, x, s)) return heightOn(I, x, s) < LAND ? 'island-sea' : 'island';
-      if (ix) {const t = ix.at(x, s);if (t >= 0) {const tile = W.tiles[t];return (tile.sea || []).some(f => inFlat(x, s, f)) ? 'tile-sea' : 'tile';}}
-      for (const d of districts) if (x >= d.x0 && x <= d.x1 && s >= d.s0 && s <= d.s1) return (d.sea || []).some(f => inFlat(x, s, f)) ? 'patch-sea' : 'patch';
-      if (far && FarLand && FarLand.covers(far, x, s)) return FarLand.height(far, x, s) < 1 ? 'far-sea' : 'far';
-      return 'none';
+    function raw(x, s) {
+      for (const I of islands) if (covers(I, x, s)) return [heightOn(I, x, s) < LAND ? 'island-sea' : 'island', I];
+      if (ix) {const t = ix.at(x, s);if (t >= 0) {const tile = W.tiles[t];return [(tile.sea || []).some(f => inFlat(x, s, f)) ? 'tile-sea' : 'tile', tile];}}
+      for (const d of districts) if (x >= d.x0 && x <= d.x1 && s >= d.s0 && s <= d.s1) return [(d.sea || []).some(f => inFlat(x, s, f)) ? 'patch-sea' : 'patch', d];
+      if (far && FarLand && FarLand.covers(far, x, s)) return [FarLand.height(far, x, s) < 1 ? 'far-sea' : 'far', null];
+      return ['none', null];
     }
-    return {why, sea: (x, s) => /sea$/.test(why(x, s))};
+    // The tiles' and patches' sea polygons stop a little short of their box: on a seam between two boxes, land with sea on both
+    // sides of the seam (4 m in and 4 m out) is sea.
+    const SEAM = 3, isSea = w => /sea$/.test(w);
+    function why(x, s) {
+      const [w, B] = raw(x, s);
+      if (isSea(w) || !B || (w !== 'tile' && w !== 'patch')) return w;
+      const x1 = B.x1 ?? B.x0, s1 = B.s1 ?? B.s0, d = [[x - B.x0, -1, 0], [x1 - x, 1, 0], [s - B.s0, 0, -1], [s1 - s, 0, 1]];
+      for (const [dist, ex, es] of d) if (dist < SEAM && isSea(raw(x + ex * (dist + 4), s + es * (dist + 4))[0]) && isSea(raw(x - ex * (4 - dist), s - es * (4 - dist))[0])) return 'seam-sea';
+      if (d.some(q => q[0] < SEAM) && [[-5, -5], [5, -5], [-5, 5], [5, 5]].every(([a, b]) => isSea(raw(x + a, s + b)[0]))) return 'seam-sea';// a corner of four boxes
+      return w;
+    }
+    return {why, sea: (x, s) => isSea(why(x, s))};
   }
 
   // ---------- Jetties, the boat taxi and the B1 ferry ----------

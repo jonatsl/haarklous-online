@@ -34,10 +34,10 @@
   const hxs = (x, s, k = 0) => hash(Math.imul(Math.round(x * 4), 73856093) ^ Math.imul(Math.round(s * 4), 19349663) ^ Math.imul(k + 1, 83492791));
   // The real places (OpenStreetMap, harbour-data.js places): the sauna raft (Oslo Badstuforening at Langkaia), the kayak hire
   // (Akerselva Padleklubb, Bjørvika), Oslo Roklubb's water on Bestumkilen, KNS at Dronningen.
-  const RAFT = {x: -1491.8, s: 3125.2, h: 45 * RAD, quay: [-1496.6, 3120.4], name: 'Oslo Badstuforening: the sauna raft at Langkaia'};
+  const RAFT = {x: -1488.0, s: 3129.0, h: 45 * RAD, quay: [-1491.3, 3125.7], name: 'Oslo Badstuforening: the sauna raft at Langkaia'};
   const KAYAK_HIRE = {x: -1149, s: 3381, name: 'Akerselva Padleklubb (kayak hire)'};
   const ROWING = {name: 'Bestumkilen (Oslo Roklubb)', start: [-5722, 1905], finish: [-6150, 2120], club: [-5614, 2094]};
-  const SAILING = {name: 'KNS, Dronningen', pier: [-4300, 3300], centre: [-3700, 3520], r: 230};
+  const SAILING = {name: 'KNS, Dronningen', pier: [-4300, 3300], centre: [-3400, 3850], r: 230};// the course in open water south of Tjuvholmen
 
   function create(o) {
     const W = typeof window === 'undefined' ? globalThis : window, H = W.Harbour, D = W.HARBOUR;
@@ -317,6 +317,7 @@
     let ferryObj = null, ferryPos = null;
 
     // ---------------- The islands (built near) ----------------
+    const lin = c => Math.pow(clamp01(c), 2.2);// vertex colours are linear
     function buildIsland(I) {
       const m = mats(), g = new T.Group();g.name = 'Island ' + I.name;
       const nx = I.nx, ns = I.ns, pos = new Float32Array(nx * ns * 3), col = new Float32Array(nx * ns * 3), idx = [];
@@ -330,7 +331,7 @@
         else {const a = I.areas.find(A => H.inRing(x, s, A.ring));c = a ? C[a.k] : C.grass;
           // steep ground is rock
           const sl = Math.abs(H.heightOn(I, x + 4, s) - H.heightOn(I, x - 4, s)) + Math.abs(H.heightOn(I, x, s + 4) - H.heightOn(I, x, s - 4));if (sl > 4.5) c = C.rock;}
-        const v = .9 + hxs(x, s) * .2;col[k * 3] = c[0] * v;col[k * 3 + 1] = c[1] * v;col[k * 3 + 2] = c[2] * v;
+        const v = .9 + hxs(x, s) * .2;col[k * 3] = lin(c[0] * v);col[k * 3 + 1] = lin(c[1] * v);col[k * 3 + 2] = lin(c[2] * v);
       }
       for (let j = 0; j < ns - 1; j++) for (let i = 0; i < nx - 1; i++) {const a = j * nx + i, b = a + 1, c2 = a + nx, d = c2 + 1;if (I.h[a] < -1.5 && I.h[b] < -1.5 && I.h[c2] < -1.5 && I.h[d] < -1.5) continue;idx.push(a, c2, b, b, c2, d);}
       const geo = new T.BufferGeometry();geo.setAttribute('position', new T.BufferAttribute(pos, 3));geo.setAttribute('color', new T.BufferAttribute(col, 3));geo.setIndex(idx);geo.computeVertexNormals();
@@ -354,7 +355,7 @@
         for (const b of I.buildings) {
           const ys = b.ring.map(p => groundL(p[0], p[1])), y0 = Math.min(...ys) - .3, top = Math.max(...ys) + b.h, hv = hash(Math.round(b.ring[0][0] * 7) ^ Math.round(b.ring[0][1] * 3));
           const c = b.h > 5 ? [.62, .6, .56] : hv < .45 ? [.55, .16, .12] : hv < .7 ? [.78, .6, .3] : [.9, .89, .84];
-          for (let k = 0; k < b.ring.length; k++) {const a = b.ring[k], q = b.ring[(k + 1) % b.ring.length];P.push(a[0], y0, a[1], q[0], y0, q[1], q[0], top, q[1], a[0], y0, a[1], q[0], top, q[1], a[0], top, a[1]);for (let r = 0; r < 6; r++) Cc.push(...c);}
+          for (let k = 0; k < b.ring.length; k++) {const a = b.ring[k], q = b.ring[(k + 1) % b.ring.length];P.push(a[0], y0, a[1], q[0], y0, q[1], q[0], top, q[1], a[0], y0, a[1], q[0], top, q[1], a[0], top, a[1]);for (let r = 0; r < 6; r++) Cc.push(lin(c[0]), lin(c[1]), lin(c[2]));}
           const tris = T.ShapeUtils.triangulateShape(b.ring.map(p => new T.Vector2(p[0], p[1])), []);for (const t of tris) for (const v of t) R.push(b.ring[v][0], top, b.ring[v][1]);
           sol.push(solid(b.ring.map(p => {const w = toW(p[0], p[1]);return [w.x, w.z];}), y0, top));
         }
@@ -397,7 +398,7 @@
       // far copy (lifted a little over the far land's coarse ground)
       let farG = null;
       if (farRoot) {farG = new T.Group();farG.name = 'Island (far) ' + I.name;farG.position.y = 1.2;
-        const fg = new T.Mesh(geo, m.ground);fg.userData.sharedGeo = true;farG.add(fg);const fw = new T.Mesh(wg, m.water);fw.userData.sharedGeo = true;farG.add(fw);}
+        const fg = new T.Mesh(geo, m.ground);fg.userData.sharedGeo = true;farG.add(fg);}// (the far land's own sea is round it)
       // walk: the island's ground is a floor of its own (the beaches go down into the water; deep water = swimming)
       const fl = [{name: 'Island ' + I.name, points: [[I.x0, I.s0], [I.x1, I.s0], [I.x1, I.s1], [I.x0, I.s1]].map(([x, s]) => {const w = toW(x, s);return [w.x, w.z];}), height: p => {const l = toL(p.x, p.z);return islandY(I, l.x, l.s);}, ceilingHeight: Infinity, surfaceKind: 'grass'}];
       return {obj: g, far: farG, solids: sol, floors: fl, trees: src, imp};
@@ -523,7 +524,8 @@
     }
     // --- boats you steer: kayak, scull, dinghy ---
     const WIND_MIN = 3;
-    function windNow() {const c = (o.weather && o.weather()) || {};const v = clamp(+c.wind || 0, 0, 14), from = +c.windFrom || 225;return {v: Math.max(WIND_MIN, v), from, real: v};}
+    let windSet = null;
+    function windNow() {if (windSet) return {...windSet, real: windSet.v};const c = (o.weather && o.weather()) || {};const v = clamp(+c.wind || 0, 0, 14), from = +c.windFrom || 225;return {v: Math.max(WIND_MIN, v), from, real: v};}
     function steerTick(dt, input, camera) {
       const R = ride, B = R.B, p = input.pressed, mv = input.move || {x: 0, y: 0};look(dt, input);R.t += dt;
       if (p.has('r3') || p.has('view')) {cam = cam ? 0 : 1;camInit = false;}
@@ -766,7 +768,7 @@
       if (taxi && taxi.done) {const st = taxiState(taxi.R, taxi.T, taxi.t0, nowMs());if (st.phase === 'gone') taxi = null;}
       // others' taxis
       for (const [id, rt] of remoteTaxis) {const st = taxiState(rt.R, rt.T, rt.t0, nowMs());if (st.phase === 'gone' || nowMs() - rt.seen > 5000) {disposeObj(rt.obj);remoteTaxis.delete(id);continue;}if (!rt.obj) {rt.obj = boat('taxi');root.add(rt.obj);}placeBoat(rt.obj, st.x, st.s, st.h, WATER + bob(t, .5));}
-      if (!ride && !sw) {if (heat.heat > .05 && raftPart.built && player && onRaft(toL(player.x, player.z).x, toL(player.x, player.z).s, player.feet)) showHud(heatHtml());else if (hud && !hud.hidden) showHud(null);}
+      if (!ride) {if (!sw && heat.heat > .05 && raftPart.built && player && onRaft(toL(player.x, player.z).x, toL(player.x, player.z).s, player.feet)) showHud(heatHtml());else if (hud && !hud.hidden) showHud(null);}
       if (steam && !(ride && ride.kind === 'sauna')) steam.material.opacity = Math.max(0, steam.material.opacity - dt * .5);
     }
 
@@ -833,7 +835,7 @@
         taxi: (from, to, soon = 0) => {const A = H.JETTIES.find(j => j.id === from), B = H.JETTIES.find(j => j.id === to);callTaxi(A, B, nowMs() + soon * 1000);}, skip: s => {if (ride) ride.skip = (ride.skip || 0) + s;},
         ferry: from => begin({kind: 'ferry', from, seat: 3, cam: 1}), kayak: (x, s, h) => startBoat('kayak', x, s, h || 0), row: () => {startBoat('row', rowLane.a[0], rowLane.a[1], rowLane.h);startRace('row');},
         sail: () => {const st = sailStart();startBoat('sail', st[0], st[1], 0);startRace('sail');}, boat: () => ride && ride.B, view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, setCam(c) {cam = c;camInit = false;},
-        stroke: side => {if (ride && ride.Ro) {const st = H.rowStroke(ride.Ro, ride.t, side);return st;}return null;}, windNow, layMarks, jetty: id => H.JETTIES.find(j => j.id === id), lift: () => {for (const P of parts) setOn(P, false);checkT = 0;}, freeze: v => {frozen = !!v;if (v) for (const P of parts) setOn(P, false);}}};
+        setWind: w => {windSet = w;}, stroke: side => {if (ride && ride.Ro) {const st = H.rowStroke(ride.Ro, ride.t, side);return st;}return null;}, windNow, layMarks, jetty: id => H.JETTIES.find(j => j.id === id), lift: () => {for (const P of parts) setOn(P, false);checkT = 0;}, freeze: v => {frozen = !!v;if (v) for (const P of parts) setOn(P, false);}}};
   }
   return {create, RAFT, KAYAK_HIRE, ROWING, SAILING};
 });
