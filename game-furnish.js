@@ -3,8 +3,10 @@
  * The owner's own flat (17A, apartment-data.js) and Rathkes gate 501 are never touched: only the flats players buy.
  *
  * Where to get furniture: the real second-hand shop Bærekraftig Gjenbruk Ulven (game-places.js kind 'brukt', OSM way 1354174067)
- *   sells 8 pieces a day and buys pieces back; the phone's My flat app orders new pieces from IKEA (delivered to your door after
- *   about a minute; IKEA Furuset is outside the map, so the shop is not built). Bought pieces wait in moving boxes by your door.
+ *   sells 8 pieces a day and buys pieces back; IKEA Furuset (game-ikea.js, issue #313: the real store at Strømsveien 303 in the
+ *   east map) sells all 20 new at its tills, and you carry them home (no delivery fee: openIkea, buy(p, 0, 'carry')); the phone's
+ *   My flat app orders new pieces from IKEA (199 kr, delivered to your door after about a minute). Bought pieces wait in moving
+ *   boxes by your door.
  * Placing (controller first): □ at the boxes → choose a piece; it stands in front of you on a 5 cm grid, flush to a wall when
  *   near one (green: fits, red: why not); R1 / L1 (keyboard X / Q) turn it, ✕ put it down, △ back into the boxes, ○ cancel. □ on a placed piece: move it, sit on it, put it back in the boxes.
  * Light: one merged mesh per flat (vertex colours), made only while game-homes has that flat built (you or a visitor in it);
@@ -12,8 +14,8 @@
  *
  * GameFurnish.create({T, homes, xf, store, notice, menu, pay(kr), earn(kr, why), money(), kr(v), sfx(name), mine() (your flat id,
  *   null, or undefined while not known), owned(id) (somebody owns it), player(), sit(spot), sitTaken(id), lobby(), solids(key, list),
- *   waypoint({x, z}), places()}) -> {tick(dt), input(dt, input) (true while placing), prompt(player), placePrompt, phone(phone, back),
- *   localState(), poi(), debug}
+ *   waypoint({x, z}), places(), ikea() (game-ikea's where(): the store's door, or null)}) -> {tick(dt), input(dt, input) (true while
+ *   placing), prompt(player), placePrompt, openIkea(piece?) (the tills' list, or one piece), phone(phone, back), localState(), poi(), debug}
  */
 (function (root, factory) {
   const api = factory();
@@ -167,17 +169,31 @@
       ctx.menu.show({title: () => `📦 Your boxes · ${address(s.flat)}`, note: () => `${s.items.length} of ${F.MAX} pieces placed. Choose one: it stands in front of you – R1 / L1 turn, ✕ put down.`,
         items: () => [...s.boxes.map((b, k) => ({label: `${nameOf(b[0])}`, sub: b[1] ? 'second-hand' : 'new, from IKEA', act: () => start('box', k)})), {label: 'Close', act: () => {}}]});
     }
-    // Buying: look 1 = second-hand (the shop's van brings it, free), 0 = IKEA (delivery to the door, 199 kr, about a minute).
-    function buy(p, look) {
+    // Buying: look 1 = second-hand (the shop's van brings it, free), 0 = IKEA: from the phone delivered to the door (199 kr, about
+    // a minute), at the tills of IKEA Furuset (how 'carry', issue #313) you carry it home yourself: no fee, in the boxes at once.
+    function buy(p, look, how = 'deliver') {
       const me = mine();if (!me) {ctx.notice('Buy a flat first: the furniture goes to your own flat (🏠 on the map; online and logged in).', 5);return false;}
       if (s.boxes.length + pending.length >= F.MAX_BOXES) {ctx.notice(`Your boxes are full (${F.MAX_BOXES}) – place some furniture first.`, 4);return false;}
       if (s.flat !== me) s = F.moveFlat(s, me);
-      const kr = F.price(p, look) + (look ? 0 : F.DELIVERY);
+      const kr = F.cost(p, look, how);
       if (!ctx.pay(kr)) {sfx('locked');ctx.notice(`Not enough money (${KR(kr)}).`, 3);return false;}
-      s.spent += kr;sfx('register');
-      if (look) {s.boxes.push([p, 1]);ctx.notice(`🛋 ${nameOf(p)} · ${KR(kr)}. The shop's van takes it to ${address(me)}: it waits in the boxes by your door.`, 5);}
-      else {pending.push({p, look: 0, t: 45});ctx.notice(`🚚 IKEA: your ${low(nameOf(p))} is on its way to ${address(me)} (about a minute) · ${KR(kr)} with delivery.`, 5);}
+      sfx('register');
+      if (look) {s = F.bought(s, p, 1, kr);ctx.notice(`🛋 ${nameOf(p)} · ${KR(kr)}. The shop's van takes it to ${address(me)}: it waits in the boxes by your door.`, 5);}
+      else if (how === 'carry') {s = F.bought(s, p, 0, kr);ctx.notice(`🛍️ IKEA Furuset: ${nameOf(p)} · ${KR(kr)}. You carry it home in its flat-pack box: it waits in the boxes by your door (${address(me)}).`, 6);}
+      else {s.spent += kr;pending.push({p, look: 0, t: 45});ctx.notice(`🚚 IKEA: your ${low(nameOf(p))} is on its way to ${address(me)} (about a minute) · ${KR(kr)} with delivery.`, 5);}
       persist();return true;
+    }
+    // IKEA Furuset's tills (game-ikea.js): every piece new at the IKEA price, carried home (no delivery fee); with a piece (its
+    // price tag) that piece first.
+    function openIkea(one) {
+      const note = () => mine() ? `New, at the IKEA price. You carry it home: it waits in the boxes by your door (${address(mine())}). No delivery fee (the phone's order costs ${KR(F.DELIVERY)} more).` : 'The furniture goes to your own flat – buy a flat first (🏠 on the map; online and logged in).';
+      const row = p => ({label: `${nameOf(p)}`, sub: `${KR(F.cost(p, 0, 'carry'))} · carry it home`, keep: true, act: () => buy(p, 0, 'carry')});
+      if (Number.isInteger(one) && F.PIECES[one]) {
+        ctx.menu.show({title: () => `🛋 ${nameOf(one)} · IKEA Furuset · ${KR(ctx.money())}`, note,
+          items: () => [{label: `Buy it · ${KR(F.cost(one, 0, 'carry'))}`, sub: 'You carry it home in its flat-pack box', act: () => buy(one, 0, 'carry')}, {label: 'All the furniture (the tills)', act: () => openIkea()}, {label: 'Close', act: () => {}}]});
+        return;
+      }
+      ctx.menu.show({title: () => `🛋 IKEA Furuset · ${KR(ctx.money())}`, note, items: () => [...F.PIECES.map((_, p) => row(p)), {label: 'Close', act: () => {}}]});
     }
     function placePrompt(pl, pc, {a, b}) {
       if (pl.mode !== 'foot' || pc.kind !== 'brukt') return null;
@@ -206,6 +222,7 @@
         if (me) out.push({text: `🏠 ${address(me)}`, sub: `${s.items.length} piece${s.items.length === 1 ? '' : 's'} placed · ${s.boxes.length} in the boxes by the door${pending.length ? ` · ${pending.length} on the way` : ''} · set the waypoint`, act: () => ctx.waypoint(homes.doorWorld(me))});
         else out.push({text: '🏠 No flat yet', sub: 'Buy a flat first (🏠 on the map; online and logged in) – then furnish it from here', off: true, act: () => {}});
         out.push({text: '🛋️ IKEA: order new furniture', sub: `Delivered to your door in about a minute · ${KR(F.DELIVERY)} delivery`, off: !me, act: () => ph.show(ikea, () => `🛋️ IKEA · ${KR(ctx.money())}`, home)});
+        const ik = ctx.ikea ? ctx.ikea() : null;if (ik) out.push({text: `🏬 ${ik.name}, ${ik.address}`, sub: 'Walk in, see it in the room sets, buy at the tills and carry it home: no delivery fee · set the waypoint', act: () => ctx.waypoint({x: ik.x, z: ik.z})});
         const sh = shop();if (sh) out.push({text: `♻️ ${sh.name}`, sub: 'Second-hand: cheaper, new pieces every day, and it buys pieces back · set the waypoint', act: () => ctx.waypoint(sh.counter)});
         out.push({text: 'Close', act: () => {}});return out;
       };
@@ -241,10 +258,10 @@
     }
     function legend() {
       const box = typeof document !== 'undefined' && document.querySelector('.map-legend');if (!box || box.querySelector('.furnish-legend')) return;
-      const el = document.createElement('span');el.className = 'furnish-legend';el.innerHTML = '<i class="lg" style="background:#8d5524"></i>🛋 Second-hand furniture (Ulven): furniture for your flat · IKEA delivery from the phone (My flat)';box.insertBefore(el, box.querySelector('small'));
+      const el = document.createElement('span');el.className = 'furnish-legend';el.innerHTML = '<i class="lg" style="background:#8d5524"></i>🛋 Second-hand furniture (Ulven): furniture for your flat · IKEA Furuset (blue) or IKEA delivery from the phone (My flat)';box.insertBefore(el, box.querySelector('small'));
     }
     const poi = () => {legend();return [];};// (the shop's marker is the places' own)
-    return {tick, input, prompt, placePrompt, phone, localState, poi, get placing() {return place;},
+    return {tick, input, prompt, placePrompt, openIkea, phone, localState, poi, get placing() {return place;},
       debug: {state: () => s, shown, remoteL, pending, buy, start, stop, putDown, persist, give: (p, look = 1) => {s.boxes.push([p, look]);persist();}, set: v => {s = v;persist();}, setMine: id => {testMine = id;}, input}};
   }
   return {create};
