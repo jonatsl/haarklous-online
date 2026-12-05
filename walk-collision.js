@@ -440,7 +440,11 @@
   const NEAR=[.12,.3,.5,.75], FAR=[.12,.3,.5,.75,1,1.3];
   function climbAt(world,p,dir,eyeHeight,from,maxTop,maxVault=maxTop,maxDrop=MAX_DROP,over=false) {
     const at=d=>({x:p.x+dir.x*(world.radius+d),z:p.z+dir.z*(world.radius+d)}), top=over ? Math.min(maxTop,maxVault) : maxTop;
-    for (let h=from;h<=top+.051;h+=.1) {
+    if (from>top+.051) return null;
+    // Every 10 cm up, and the highest height allowed itself as the last look: what one look finds must not hang on where the
+    // 10 cm steps happen to fall (issue #331: a car roof 1.6 m up was climbed from one take-off spot and not from the next).
+    for (let h=from,last=false;!last;h+=.1) {
+      if (h>=top+.05) {h=top+.05;last=true;}
       if (!canPass(world,p,eyeHeight,h,Infinity)) return null;// a low ceiling over you: no higher try can work
       for (const d of over ? FAR : NEAR) {
         const q=at(d);
@@ -689,18 +693,19 @@
         if (!keep && wl>.05) {
           const n={x:lx/lost,z:lz/lost}, dir={x:wish.x/wl,z:wish.z/wl}, into=dir.x*n.x+dir.z*n.z, base=s.takeoff ?? s.y, nc=s.noClimb;
           if (into>.25) {
-            // (Nothing to climb here is remembered while you stay near the same spot and push the same way: the search is not cheap.)
-            const same=nc && Math.hypot(s.x-nc.x,s.z-nc.z)<.4 && dir.x*nc.dx+dir.z*nc.dz>.9;
+            // Looked for from where the step ended (r: at the thing's side). Nothing to climb there is remembered while you stay
+            // on that spot and push the same way: the search is not cheap.
+            const same=nc && Math.hypot(r.x-nc.x,r.z-nc.z)<.15 && dir.x*nc.dx+dir.z*nc.dz>.9;
             let L=null, way=dir;
             if (!same) {
               const top=Math.min(base+JUMP.REACH,s.y+JUMP.REACH), ways=into<.985 ? [dir,n] : [dir];
               // Running, a thing no higher than a vault and not deep is vaulted in one go; else (and walking) a place to stand on it comes first.
-              for (const over of wl>JUMP.RUN ? [true,false] : [false]) for (const w of ways) if (!L) {L=climbAt(world,s,w,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop,over);way=w;}
-              if (!L) s.noClimb={x:s.x,z:s.z,dx:dir.x,dz:dir.z};
+              for (const over of wl>JUMP.RUN ? [true,false] : [false]) for (const w of ways) if (!L) {L=climbAt(world,r,w,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop,over);way=w;}
+              if (!L) s.noClimb={x:r.x,z:r.z,dx:dir.x,dz:dir.z};
             }
             if (L) {
-              s.mantle={t:0,x0:s.x,z0:s.z,y0:s.y,x1:L.x,z1:L.z,top:L.over,y1:L.vault ? L.over : L.y,vault:!!L.vault,dir:way,v:Math.hypot(s.vx,s.vz),T:L.vault ? JUMP.MANTLE*.7 : JUMP.MANTLE};
-              s.vx=s.vz=s.vy=0;out.mantle=true;out.vault=!!L.vault;return out;
+              s.mantle={t:0,x0:r.x,z0:r.z,y0:s.y,x1:L.x,z1:L.z,top:L.over,y1:L.vault ? L.over : L.y,vault:!!L.vault,dir:way,v:Math.hypot(s.vx,s.vz),T:L.vault ? JUMP.MANTLE*.7 : JUMP.MANTLE};
+              s.x=r.x;s.z=r.z;s.vx=s.vz=s.vy=0;out.mantle=true;out.vault=!!L.vault;return out;
             }
           }
         }

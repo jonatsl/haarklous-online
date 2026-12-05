@@ -203,6 +203,18 @@ test('#331: what is higher than the reach still stops, from any side; brushing a
   assert.ok(l.e && l.s.x<3 && l.s.y===0,`under a low ceiling: x ${l.s.x.toFixed(2)}`);
 });
 
+test('#331: a roof at the edge of the reach is climbed from every take-off spot, not from one and not from the next',()=>{
+  // The climb looked every 10 cm up from the feet, so whether the last look was high enough hung on the feet's height at
+  // that moment: a car roof 1.6 m up was climbed from one spot and stopped you from a spot 10 cm away.
+  for (const [top,climbs] of [[1.45,true],[1.6,true],[1.64,true],[1.8,false]]) {
+    const car=C.createWorld({floors:[ground()],obstacles:[box(3,-4,1.7,8,top)]});let n=0, up=0;
+    for (const dt of [1/20,1/30,1/60]) for (const [speed,hold] of [[6.5,.4],[6.5,.1],[3.5,.4],[3.5,.1]]) for (const turn of [0,.7]) for (let from=.05;from<=1.6;from+=.05) {
+      const r=jumpAt(car,{from,turn,speed,hold,dt});n++;if (r.e && r.s.y>top-.05 && r.s.x>3) up++;
+    }
+    assert.equal(up,climbs ? n : 0,`a ${top} m roof: climbed in ${up} of ${n} jumps`);
+  }
+});
+
 test('#331: the jump button: a press just before landing and just after walking off an edge still jumps',()=>{
   const dt=1/30;
   // On the ground: a press jumps at once, and only once.
