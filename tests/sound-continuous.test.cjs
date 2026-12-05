@@ -12,7 +12,7 @@ const M = globalThis.GameMusic;
 function fakeCtx(log, clock) {
   const param = v => ({value: v || 0, automationRate: 'a-rate', setTargetAtTime(x) {this.value = x;}, setValueAtTime(x) {this.value = x;}, linearRampToValueAtTime(x) {this.value = x;}, exponentialRampToValueAtTime(x) {this.value = x;}, cancelScheduledValues() {}});
   const node = o => Object.assign(o, {outs: [], connect(d) {log.connects++;this.outs.push(d);return d;}, disconnect(d) {log.disconnects++;this.outs = d ? this.outs.filter(x => x !== d) : [];}, addEventListener(e, f) {if (e === 'ended') (this.ended ||= []).push(f);}});
-  const ctx = {state: 'running', currentTime: 0, sampleRate: 4000, destination: node({dest: true}), made: {gains: [], sources: [], conv: []}, addEventListener() {},
+  const ctx = {state: 'running', currentTime: 0, sampleRate: 4000, destination: node({dest: true}), made: {gains: [], sources: [], conv: [], stereo: 0}, addEventListener() {},
     createGain() {const g = node({gain: param(1)});ctx.made.gains.push(g);return g;},
     createBiquadFilter: () => node({frequency: param(), Q: param(), gain: param()}),
     createOscillator() {const o = node({frequency: param(), start() {}, stop() {}});ctx.made.sources.push(o);return o;},
@@ -20,7 +20,7 @@ function fakeCtx(log, clock) {
       const s = node({start(at, off) {if (this.buffer && this.buffer.piece) log.starts.push({at, off: off || 0, dur: this.buffer.duration, now: ctx.currentTime, src: this});}, stop(at) {log.stops++;this.stopped = at === undefined ? ctx.currentTime : at;}});
       ctx.made.sources.push(s);return s;
     },
-    createBuffer: (c, l) => ({getChannelData: () => new Float32Array(l), duration: l / ctx.sampleRate}), createConvolver() {const c = node({conv: true});ctx.made.conv.push(c);return c;},
+    createBuffer(c, l) {const ch = [];if (c === 2) ctx.made.stereo++;return {getChannelData: i => ch[i] || (ch[i] = new Float32Array(l)), duration: l / ctx.sampleRate, length: l, numberOfChannels: c, piece: c === 2};}, createConvolver() {const c = node({conv: true});ctx.made.conv.push(c);return c;},
     createStereoPanner: () => node({pan: param()}), createWaveShaper: () => node({}),
     createDynamicsCompressor: () => node({comp: true, threshold: param(), knee: param(), ratio: param(), attack: param(), release: param()}),
     resume() {log.resumes++;if (!log.refuse) ctx.state = 'running';return Promise.resolve();},
@@ -41,7 +41,7 @@ function fakeClock(t) {
 
 // ---------- the music, rendered ahead ----------
 // The game's music engine on a fake context; a fake OfflineAudioContext whose render is ready `delay` seconds later.
-function musicRig(t, {delay = .3} = {}) {
+function musicRig(t, {delay = .3, keepBytes} = {}) {
   const log = newLog(), clock = fakeClock(t), ctx = fakeCtx(log, clock), timers = [], jobs = [];
   const rig = {log, ctx, clock, delay, fail: null, offline: 0, inFlightMax: 0};
   class Offline {
@@ -56,7 +56,9 @@ function musicRig(t, {delay = .3} = {}) {
   globalThis.document = {hidden: false, addEventListener() {}};globalThis.OfflineAudioContext = Offline;
   t.after(() => {globalThis.document = old.doc;globalThis.OfflineAudioContext = old.off;});
   globalThis.setInterval = f => {timers.push(f);return 0;};
-  const m = M.create(), dest = fakeCtx(newLog()).createGain();
+  // (timeouts of the engine run at the next step of the test's clock)
+  const later = [], st = globalThis.setTimeout;globalThis.setTimeout = f => {later.push(f);return 0;};t.after(() => {globalThis.setTimeout = st;});
+  const m = M.create(keepBytes ? {keepBytes} : undefined), dest = fakeCtx(newLog()).createGain();
   try {m.attach(ctx, dest);} finally {globalThis.setInterval = old.si;}
   // Time goes on in steps of 0.1 s: renders that are ready answer, then the engine's timer runs.
   rig.to = async s => {
@@ -65,9 +67,9 @@ function musicRig(t, {delay = .3} = {}) {
       for (const j of jobs.splice(0)) {
         if (rig.fail === 'never' || j.at > ctx.currentTime) jobs.push(j);
         else if (rig.fail === 'reject') j.rej(new Error('render failed'));
-        else j.res({duration: j.dur, piece: true});
+        else {const n = Math.round(j.dur * ctx.sampleRate), ch = [new Float32Array(n).fill(.25), new Float32Array(n).fill(-.5)];j.res({duration: j.dur, piece: true, length: n, numberOfChannels: 2, getChannelData: i => ch[i]});}
       }
-      await flush();timers.forEach(f => f());await flush();
+      await flush();for (const f of later.splice(0)) f();timers.forEach(f => f());await flush();
     }
   };
   // The page stands still: the sound card plays on, no timer runs, no render answers.
@@ -97,7 +99,7 @@ test('the music is rendered ahead in pieces off the sound thread: every piece st
   // Played pieces are taken off their lane; no live notes are made (nothing for the sound thread to synthesise).
   assert.ok(r.m.piecesPending <= 5, `pieces on the clock stay few (${r.m.piecesPending})`);
   assert.equal(r.m.notesPending, 0, 'no note is synthesised on the live context');
-  assert.equal(r.m.stats.pieces, s.length);
+  assert.equal(r.m.stats.pieces + r.m.stats.kept, s.length, 'every piece played was rendered ahead or came from memory');
 });
 
 test('a page that stands still for up to 11 s makes no hole in the rendered music', async t => {
@@ -187,6 +189,36 @@ test('a duck nobody asks for any more is let go after 20 s: the soundtrack canno
   // Not in a hidden tab (the record may play on there, with the soundtrack down).
   r.m.duck(.3);globalThis.document.hidden = true;await r.to(100);assert.equal(r.m.ducked, .3);
   globalThis.document.hidden = false;
+});
+
+test('a track is a loop: the second time round its pieces come from memory, nothing is rendered and no new buffers are made', async t => {
+  const r = musicRig(t), loop = M.tracks.main.seconds;r.m.play('main');
+  await r.to(loop + 25);const rendered = r.offline, made = r.ctx.made.stereo;
+  assert.ok(r.m.stats.kept >= 1, 'the loop has come round');
+  await r.to(loop * 3 + 25);
+  assert.ok(r.offline - rendered <= 1, `nothing more is rendered (${r.offline - rendered})`);
+  assert.ok(r.m.stats.kept > 40, `pieces from memory: ${r.m.stats.kept}`);
+  assert.ok(r.ctx.made.stereo - made <= 6, `the buffers that play are used again (${r.ctx.made.stereo - made} new ones in two loops)`);
+  assert.equal(r.m.stats.skips, 0);
+  const s = r.log.starts;for (let i = 1; i < s.length; i++) assert.ok(Math.abs(s[i].at - s[i - 1].at - barsS(s[i - 1])) < 1e-3, 'still one piece after the other on the bar lines');
+  // What is played from memory is what was rendered (16-bit: the fake's 0.25 and -0.5 come back within 1/30000).
+  const last = s[s.length - 1].src.buffer;assert.ok(Math.abs(last.getChannelData(0)[100] - .25) < 1e-4);assert.ok(Math.abs(last.getChannelData(1)[100] + .5) < 1e-4);
+  // The pieces are cut on a fixed grid and the loop ends on a piece's end: bar 0 always starts a piece.
+  assert.ok(s.some(p => Math.abs((p.at - s[0].at) - loop) < 1e-3), 'a piece starts exactly one loop after the start');
+  assert.ok(r.m.keptMB >= 0);
+});
+
+test('kept pieces have a limit: the track not played for the longest time goes first, never the one that plays', async t => {
+  // 4000 samples a second in the test: a 2-bar piece of the main track is 46,750 frames = 187 kB kept; the limit here is 3 MB
+  const r = musicRig(t, {keepBytes: 3e6});
+  r.m.play('main');await r.to(M.tracks.main.seconds + 20);
+  const a = r.offline;r.m.play('mission');await r.to(r.ctx.currentTime + M.tracks.mission.seconds + 20);
+  r.m.play('prophunt');await r.to(r.ctx.currentTime + M.tracks.prophunt.seconds + 20);
+  const b = r.offline, k = r.m.stats.kept;
+  // prophunt again: all from memory
+  await r.to(r.ctx.currentTime + 60);assert.ok(r.offline - b <= 1);assert.ok(r.m.stats.kept > k);
+  // main had to go (the oldest): it is rendered again
+  r.m.play('main');await r.to(r.ctx.currentTime + 40);assert.ok(r.offline - b >= 4, 'main is rendered again');
 });
 
 // ---------- the engine (game-audio.js) ----------

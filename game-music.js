@@ -459,7 +459,7 @@
   // AHEAD + AHEAD_MORE seconds (12 s) of music are still on the audio clock, so a page that stands still for up to 12 s less
   // the time a render takes (0.3-2 s) is not heard. A piece that is ready late (a longer stand-still, a PC that cannot render
   // fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
-  const PIECE_S = 7, TAIL_S = 5, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20;
+  const PIECE_S = 7, TAIL_S = 5, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20, KEEP_BYTES = 96e6;
   // How many bars the next piece has: one at first (so a track starts soon), then about PIECE_S.
   const pieceBars = (barLen, first) => first ? 1 : Math.max(1, Math.round(PIECE_S / barLen));
   // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
@@ -477,15 +477,16 @@
     return c.startRendering();
   }
 
-  function create() {
+  function create({keepBytes = KEEP_BYTES} = {}) {
     let ctx = null, kit = null, out = null, current = null, volume = .5, duckK = 1;
     const loadVolume = () => {try {const v = localStorage.getItem('haarklous-music-volume-v1');if (v !== null && v !== '') volume = Math.max(0, Math.min(1, +v));} catch {}};
     loadVolume();
     const lanes = {};
     // Test handle: bars scheduled, times the look-ahead ran out (the music had a hole), seconds of music lost that way;
-    // pieces rendered ahead, how long the last and the slowest one took (ms), times rendering ahead was given up (live
-    // synthesis from then on), and what watch() had to put right.
-    const stats = {bars: 0, skips: 0, lostS: 0, pieces: 0, renderMs: 0, renderMaxMs: 0, live: 0, fixes: 0};
+    // pieces rendered ahead and pieces played again from memory (kept), how long the last and the slowest render took (ms), the longest the page itself worked on one
+    // (putting its notes on the offline clock, ms), times rendering ahead was given up (live synthesis from then on), and
+    // what watch() had to put right.
+    const stats = {bars: 0, skips: 0, lostS: 0, pieces: 0, kept: 0, renderMs: 0, renderMaxMs: 0, buildMaxMs: 0, live: 0, fixes: 0};
     const level = () => volume * .8 * duckK;
     // Bars are rendered ahead when the browser can (see renderBars); `live` = it failed once, so the notes are synthesised
     // live from then on (as before issue #323).
@@ -553,6 +554,39 @@
     // Rendering ahead does not work here (an error, or no answer in RENDER_LIMIT_S): live synthesis from now on.
     function giveUp() {if (!live) {live = true;stats.live++;}}
     const back = L => {if (L.pend) {L.bar = L.pend.bar0;L.nextT = L.pend.t;}L.pend = null;L.busy = 0;L.gen++;};
+    // ---- pieces kept for the next time round (issue #323) ----
+    // A track is a loop, so a rendered piece is kept (16-bit, about 0.2 MB for a second of music) and played again the next time
+    // its bars come: after a track's first time round nothing is rendered any more (no work, and no garbage: every render
+    // left some 50 MB for the browser's memory clean-up, measured). Pieces are cut on a fixed grid of bars so they come
+    // round again; a track's first piece (one bar, wherever it starts) is not kept. At most KEEP_BYTES (96 MB) in all; the track
+    // not played for the longest time goes first. The buffers that play are used again too (`spare`).
+    const keptTracks = new Map(), spare = [];let keptBytes = 0;
+    const keyOf = L => (L.keepGrid ? 'r:' : 't:') + L.name;
+    const give = (buf, now) => {if (buf && buf.getChannelData && spare.length < 4) spare.push({buf, at: now + 1});};
+    function take(frames, now) {
+      for (let i = 0; i < spare.length; i++) if (spare[i].buf.length === frames && spare[i].at <= now) return spare.splice(i, 1)[0].buf;
+      return ctx.createBuffer(2, frames, ctx.sampleRate);
+    }
+    function keep(L, bar0, n, buf) {
+      if (!buf.getChannelData || buf.numberOfChannels !== 2) return;
+      const key = keyOf(L);let T = keptTracks.get(key);if (!T) keptTracks.set(key, T = {map: new Map(), bytes: 0, t: 0});
+      if (T.map.has(bar0)) return;
+      const frames = buf.length, chs = [buf.getChannelData(0), buf.getChannelData(1)];let peak = 1;
+      for (const d of chs) for (let i = 0; i < frames; i++) {const a = d[i] < 0 ? -d[i] : d[i];if (a > peak) peak = a;}
+      const k = 32767 / peak, data = chs.map(d => {const o = new Int16Array(frames);for (let i = 0; i < frames; i++) o[i] = d[i] * k;return o;});
+      T.map.set(bar0, {data, k: 1 / k, frames, n});T.bytes += frames * 4;keptBytes += frames * 4;T.t = ms();
+      // over the limit: the track not played for the longest time goes (never one that plays now); if none can go, this piece is not kept
+      while (keptBytes > keepBytes) {
+        let old = null;for (const [k2, T2] of keptTracks) if (k2 !== key && !(rec && keyOf(rec) === k2) && !(current && k2 === 't:' + current) && (!old || T2.t < keptTracks.get(old).t)) old = k2;
+        if (old) {keptBytes -= keptTracks.get(old).bytes;keptTracks.delete(old);} else {T.map.delete(bar0);T.bytes -= frames * 4;keptBytes -= frames * 4;break;}
+      }
+    }
+    function fromKept(L, bar0, n, now) {
+      const T = keptTracks.get(keyOf(L)), e = T && T.map.get(bar0);if (!e || e.n !== n) return null;
+      T.t = ms();const buf = take(e.frames, now);
+      for (let c = 0; c < 2; c++) {const d = buf.getChannelData(c), s = e.data[c], k = e.k;for (let i = 0; i < e.frames; i++) d[i] = s[i] * k;}
+      return buf;
+    }
     // Ask for the lane's next piece when, with it, less than AHEAD + AHEAD_MORE seconds would be left on the clock by the
     // time the piece after it is asked for (one render at a time per lane).
     function feed(L, now) {
@@ -560,15 +594,21 @@
       if (L.busy) {if (ms() - L.busy > RENDER_LIMIT_S * 1000) {back(L);giveUp();}return;}
       // A lane that has run dry (a long stand-still) starts again with a short piece, as a track that starts: it is ready sooner.
       if (L.nextT < now + .5) L.fresh = true;
-      const n = pieceBars(barLen, L.fresh);
-      if (L.nextT - now > AHEAD + AHEAD_MORE + (L.fresh ? 0 : n * barLen)) return;
       // The record stays on its bar lines (in step with the lobby): bars missed while the page stood still are left out.
       if (L.keepGrid && L.nextT < now) {const k = Math.ceil((now - L.nextT) / barLen);L.nextT += k * barLen;L.bar = (L.bar + k) % def.bars;}
-      const bar0 = L.bar, t = L.nextT, gen = L.gen, t0 = ms();
-      L.fresh = false;L.pend = {bar0, t};L.busy = t0;L.bar = (bar0 + n) % def.bars;L.nextT = t + n * barLen;
+      // The grid: pieces of `grid` bars from bar 0; a piece ends at the next grid line or at the end of the loop.
+      const grid = pieceBars(barLen, false), n = L.fresh ? 1 : Math.min(grid - L.bar % grid, def.bars - L.bar);
+      if (L.nextT - now > AHEAD + AHEAD_MORE + (L.fresh ? 0 : n * barLen)) return;
+      const bar0 = L.bar, t = L.nextT, gen = L.gen, t0 = ms(), whole = bar0 % grid === 0 && n === Math.min(grid, def.bars - bar0);
+      L.fresh = false;L.bar = (bar0 + n) % def.bars;L.nextT = t + n * barLen;
+      const had = whole ? fromKept(L, bar0, n, now) : null;
+      if (had) {stats.kept++;place(L, had, t, bar0, n, barLen);return;}
+      L.pend = {bar0, t};L.busy = t0;
       const fail = () => {if (gen === L.gen) back(L);giveUp();};
       let p;try {p = renderBars(L.name, def, bar0, n, ctx.sampleRate, L.ir || out.ir, L.wet ?? out.wet);} catch {fail();return;}
+      const built = ms() - t0;if (built > stats.buildMaxMs) stats.buildMaxMs = Math.round(built);
       p.then(buf => {
+        if (whole) setTimeout(() => {try {keep(L, bar0, n, buf);} catch {}}, 30);// (kept also when the lane has moved on: the bars come again)
         if (gen !== L.gen) return;L.busy = 0;L.pend = null;
         const took = Math.round(ms() - t0);stats.pieces++;stats.renderMs = took;if (took > stats.renderMaxMs) stats.renderMaxMs = took;
         place(L, buf, t, bar0, n, barLen);tick();
@@ -584,16 +624,16 @@
       }
       L.first = false;
       const src = ctx.createBufferSource();src.buffer = buf;src.connect(L.bus.dry);src.start(s.at, off);
-      L.pieces.push({end: s.at + buf.duration - off + .1, at: s.at - off + LEAD_S, bar0, n, barLen, src});stats.bars += n;
+      L.pieces.push({end: s.at + buf.duration - off + .1, at: s.at - off + LEAD_S, bar0, n, barLen, src, buf});stats.bars += n;
     }
     // A piece that has played to its end is taken off its lane (a finished node left on the output costs work, issue #244).
-    function sweepPieces(L, now) {let k = 0;for (const p of L.pieces) {if (p.end < now) {try {p.src.disconnect();} catch {}} else L.pieces[k++] = p;}L.pieces.length = k;}
+    function sweepPieces(L, now) {let k = 0;for (const p of L.pieces) {if (p.end < now) {try {p.src.disconnect();} catch {}give(p.buf, now);} else L.pieces[k++] = p;}L.pieces.length = k;}
     // A lane that went silent lets its pieces go. When it comes back it goes on with the bar after the one that was sounding.
     function drop(L, now) {
       let bar = L.pend ? L.pend.bar0 : L.bar;// nothing on the clock: the first bar that was not heard
       for (let i = L.pieces.length - 1; i >= 0; i--) {const p = L.pieces[i];if (now < p.at + p.n * p.barLen) bar = now <= p.at ? p.bar0 : (p.bar0 + Math.ceil((now - p.at) / p.barLen)) % L.def.bars;}
       L.bar = bar;
-      for (const p of L.pieces) {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}}
+      for (const p of L.pieces) {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}give(p.buf, now);}
       L.pieces.length = 0;
       L.gen++;L.busy = 0;L.pend = null;L.fresh = L.first = true;L.nextT = 0;
     }
@@ -637,7 +677,7 @@
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
     return {attach, play, setVolume, position, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
       get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats, get notesPending() {return kit ? kit.pending : 0;},
-      get rendering() {return rendering();}, get piecesPending() {let n = rec ? rec.pieces.length : 0;for (const L of Object.values(lanes)) n += L.pieces.length;return n;}};
+      get rendering() {return rendering();}, get keptMB() {return Math.round(keptBytes / 1048576);}, get piecesPending() {let n = rec ? rec.pieces.length : 0;for (const L of Object.values(lanes)) n += L.pieces.length;return n;}};
   }
 
   // Renders a track without the game (tests / previews): every bar is scheduled up front on an offline context.
