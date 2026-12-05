@@ -9,6 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
+- The sound does not cut out when the PC gets slow (issue #323): the music is made a few bars ahead on another thread and the sound thread only plays it, so no tune can overload the sound however dense it is; a watchdog wakes the sound, puts lost levels back and tells the player once when the browser wants a click; at most 40 sounds at once; in the pause menu "Sound quality" (Automatic, Full, Light) and a "Sound meter" (off at first: load, gaps, repairs); a test that fails when new sound code could leave sound on the output.
 - Better game sounds (issue #324, PR #327): footsteps made of a heel, the ground and a toe on ten grounds; car engines with gears, diesels, electric cars and a starter; hits that sound by their speed; cars, trams and buses heard going by; the city by hour, season, rain, fjord and river; menu sounds; motors and rail joints on the rides. All still made in the game, no sound files.
 - Different soundtracks (issue #325, PR #326): the open world plays a playlist of eleven original tunes in eleven styles that follows the time of day, the season, the weather and the place; "Soundtrack" in the pause menu (Automatic, a tune of your own, Off), a button for the next tune, a car radio with three stations, and a Music app on the phone.
 
@@ -160,6 +161,98 @@ On `main`:
 Live site: runs `main` (commit 6d0fd68, build hash f609369c652711a8, deployed 5 Dec 2026; the live file was compared with the local build), so everything above is online. Account emails (issue #55) wait for the user's Brevo key.
 
 ## Log
+
+### 2026-12-05 · The sound holds when the PC gets slow: the music is made ahead, off the sound thread; a watchdog, a sound meter, a guard test (issue #323)
+- **What the owner said:** "Make sure sound works fine and doesn't jitter or lag or cut out." Before that: "it sometimes often lags/jitters and it disappears completely for longer periods often. It needs to be continuous and can not cut out." Two rounds on issue #244 had fixed the holes in the music and the finished sounds left on the output; the owner still heard it.
+- **Measured first, on the game as it was** (main 5deb4f5, before the new soundtracks and the better game sounds; headless Chrome with the real graphics card and the real sound output, silent inside the page; an 18.5 minute session through the city, a drive from the far east to the far west, the tram, the phone, the sauna, the boat taxi, the ferry, the toboggan run, the paraglider, a taxi, lobby tag, IKEA, the story, night rain and the pause menu):
+  - 727 underruns in the session (10.9 s of sound not played: crackle and drop-outs), all of them in two stretches of 6 to 9 s, and 561 more (8.3 s) while the game loaded. A shorter run the same day lost 56 s of 166 s.
+  - The sound's clock ended 4.1 s behind the wall clock.
+  - The sound thread used 18 to 35 % of one CPU core all the time (64 % in the paraglider with the PC at full load). The browser's own load number was 0.18 to 0.37 in most scenes, 0.63 in the paraglider, 1.00 in the bad seconds.
+  - What the two rounds before had fixed held: no hole in the music's plan, no state change of the sound, no growing pile of sound nodes.
+  - Later the same day, main with the new soundtracks (1a77c25), each tune held for a minute with the PC at normal speed: "Torshov Evening" and the chiptune 0.25 of the sound thread, the funk tune 0.59 and the night drive 0.65 on average, both at 1.00 for seconds: 571 underruns (7.6 s) in four and a half minutes, the clock 3.1 s behind. So the denser tunes cut out without any slow moment of the PC.
+- **The causes, and what was changed:**
+  1. **The music was made live on the sound thread, and this PC gets very slow for some seconds at a time.** A log of every thread's CPU next to the Windows counter "% Processor Performance" showed it: the CPU's speed falls from about 120 % to 11 % for 6 to 9 s (power or heat, mostly just after a heavy stretch such as the game loading). Everything is then ten times slower; the sound thread, which needed a quarter of a core, needs more than a whole one and cannot keep up. With the picture stopped, the music alone was 0.15 to 0.25 of the sound thread's time and everything else together 0.02. The soundtracks' builder saw that the load follows the notes planned ahead (8 s of them), not the notes that sound. The runs here agree in part: the two dense tunes cost most (funk 0.59 with about 220 notes waiting, night drive 0.65 with about 200), but the chiptune has as many waiting (about 200) and costs 0.26, so what a note is made of counts too. Either way the answer is the same: no note is planned on the sound thread any more. **Change:** the music is now made a few bars ahead on another thread (the browser's `OfflineAudioContext`) and the sound thread only plays the finished piece. A piece is about 7 s of whole bars with a tail for notes and echo that ring on (5 s, or as long as the tune's notes need, so no note is cut off); the next piece starts on the bar line. At least 12 s are always ready. Pieces are kept (16-bit, at most 96 MB) and played again when the same bars come round. If making a piece fails or takes more than 25 s, the old live music takes over by itself. It is the same music: the same notes at the same times through the same echo. A planned note now costs the sound thread nothing, however dense the tune.
+  2. **Some sounds never came off the output.** The catacomb's and the tunnels' loops and their drips, squeaks and radio notes, and the record player, TV and dehumidifier of flat 501, stayed on the sound thread for ever once started; an effect from a direction with echo left a small part behind each time, and so did an effect from a direction that turned out silent (a car touched at walking speed). **Change:** these loops are now the engine's "beds" (taken off 3 s after they go silent, put back when they rise), the single sounds take themselves off when they end, the two leaks in the engine are closed.
+  3. **Nothing brought a lost level back.** When a level on the sound's way out was left at 0, the sound stayed gone (made on purpose in a test: silence for good). **Change:** the watchdog below.
+- **The watchdog** (once a second, only while the tab is shown):
+  - the sound is not running: it is woken; if the browser still refuses after 3 s, the player is told once that a click or a key starts it (the browser's rule for a page nobody has touched, as with a controller-only start). The first pieces of music are made already while the browser waits, so the music is there when the sound starts;
+  - the sound says it runs but its clock stands still (a sound device that went away without a word): one restart after 2 s, the device opened again after 6 s, the player told once after 10 s. Never for a clock that only runs slow, because a restart there would add a cut;
+  - the fixed levels on the way out are put back if something left them wrong; the music does the same for its own level and its current tune, and lets go of a "turn the music down" that nobody has asked for in 20 s.
+  - Every repair is counted and shown in the sound meter. A normal start is not a repair.
+- **The load guard:** at most 40 one-shot sounds and 160 sound sources at once; the oldest fades out in 30 ms when a new one needs the place. New setting **Sound quality** in the pause menu: Auto (the default), Full, Light. Light means fewer sounds at once (16 and 56) and no echo on the effects. Auto goes to Light by itself when the browser counts drop-outs in 3 of the last 10 seconds, and back after 45 quiet seconds (longer each time it has to go back to Light).
+- **The sound meter:** a new setting in the pause menu next to the fps display, off by default. Three small lines under the fps number: the sound's state and load in %, the drop-outs counted by the browser (how many, how many seconds) and the repairs, late music and the quality in use. It reads numbers once a second; when it is off it does nothing.
+- **The guard test** (`tests/sound-guard.test.cjs`) reads the game's source files and fails when new sound code breaks a rule: only the engine may connect to the output or make a sound context; a module that makes its own sound must take it off the output when it ends; a module's looping sound must be an engine bed; every effect and every footstep (the old ones and every recipe of `sound-recipes.js`) is played on a pretend sound system and must have an end, leave nothing on the output and stay inside the limits; every tune's notes must go through the kit's `send` and must not be cut off by their piece. It failed on the old catacomb and tunnel code, and on the joined game it found the silent-effect leak above.
+- **Before and after, the same session** (the same script on the same PC; load = the sound thread's share of its time, the browser's own number from DevTools, 1.00 = no time left; "thread" = the sound thread's share of one CPU core from the thread log, which only lists a thread above 4 %, so the small values read low). "This branch alone" is this fix on the old game; "joined game" is this fix with the soundtracks (#326) and the better game sounds (#327), which is what goes live:
+
+  | | Before (main 5deb4f5) | This branch alone | Joined game |
+  |---|---|---|---|
+  | Length | 1,111 s | 1,187 s | 1,098 s |
+  | Underruns in the session | 727 (10.9 s of sound) | 0 | 0 |
+  | Underruns while the game loaded | 561 (8.3 s) | 0 | 0 |
+  | The sound's clock behind the wall clock at the end | 4.09 s | 0.04 s | 0.03 s |
+  | Sound thread, share of one core: average / 95 % of the time under / highest | 27.5 % / 52 % / 103 % | 0.3 % / 4 % / 10 % | 2.9 % / 11 % / 15 % |
+  | Holes heard at the output | 0 | 0 | 0 |
+  | Music bars late or skipped | 0 | 0 | 0 |
+  | Music pieces made / played again from the kept ones | (live) | 25 / 162 (one tune, looping) | 171 / 26 (six tunes of the playlist) |
+  | A piece of about 7 s was made in: average / slowest | - | 0.9 s / 3.5 s | 1.2 s / 3.6 s |
+  | The game's memory (renderer process): average / highest | 1,740 / 2,356 MB | 1,820 / 2,915 MB | 2,036 / 3,456 MB |
+  | Seconds with the CPU at under half speed during the run | 2 stretches | none | none |
+
+  | Scene | Before: load average / highest, thread | This branch alone: load, thread | Joined game: load, thread |
+  |---|---|---|---|
+  | Standing still at the start | 0.18 / 0.22, 22 % | 0.02 / 0.03, 0.0 % | 0.03 / 0.05, 0.8 % |
+  | On foot at the start spot, 134 s (the figure stood still, see below) | 0.32 / 1.00, 30 % | 0.02 / 0.05, 0.5 % | 0.05 / 0.23, 3.9 % |
+  | Driving from the far east to the far west (15.8 km) | 0.27 / 0.74, 27 % | 0.03 / 0.08, 0.7 % | 0.08 / 0.23, 7.4 % |
+  | Tram, waiting and riding | 0.25 / 0.67, 26 % | 0.02 / 0.05, 0.2 % | 0.03 / 0.11, 0.9 % |
+  | Phone | 0.28 / 0.52, 27 % | 0.02 / 0.03, 0.4 % | 0.03 / 0.05, 0.9 % |
+  | Sauna | 0.25 / 0.39, 23 % | 0.02 / 0.06, 0.0 % | 0.04 / 0.08, 1.4 % |
+  | Boat taxi | 0.18 / 0.38, 18 % | 0.03 / 0.07, 0.9 % | 0.03 / 0.04, 0.9 % |
+  | Ferry | 0.26 / 0.57, 28 % | 0.03 / 0.04, 0.9 % | 0.03 / 0.04, 0.6 % |
+  | Toboggan run | 0.37 / 0.72, 35 % | 0.02 / 0.03, 0.0 % | 0.03 / 0.07, 1.3 % |
+  | Paraglider | 0.63 / 0.98, 64 % | 0.02 / 0.04, 0.0 % | 0.03 / 0.08, 1.3 % |
+  | Taxi, called and ridden | 0.27 / 0.54, 27 % | 0.02 / 0.04, 0.0 % | 0.03 / 0.06, 0.7 % |
+  | Lobby tag | 0.20 / 0.36, 20 % | 0.02 / 0.03, 0.0 % | 0.03 / 0.05, 1.1 % |
+  | IKEA | 0.21 / 0.31, 22 % | 0.02 / 0.03, 0.0 % | 0.03 / 0.04, 0.2 % |
+  | The story | 0.25 / 0.51, 24 % | 0.02 / 0.02, 0.0 % | 0.03 / 0.06, 0.6 % |
+  | Night rain | 0.22 / 0.49, 23 % | 0.02 / 0.03, 0.0 % | 0.03 / 0.06, 1.4 % |
+  | Pause menu | 0.20 / 0.31, 19 % | 0.02 / 0.03, 0.0 % | 0.03 / 0.06, 1.0 % |
+  | On foot at the end, 60 s (stood still) | 0.27 / 0.71, 26 % | 0.02 / 0.03, 0.0 % | 0.02 / 0.05, 0.1 % |
+
+  - The joined game costs the sound thread a little more than this branch alone (0.03 against 0.02 standing, 0.08 against 0.03 driving): that is the richer sound of #327 (the engine, the tyres and wind, the traffic going by, the water and gusts). Driving in the city measured four more times, 40 s at 50 km/h three times in each run: without #327 0.04 on average (highest 0.11), with #327 0.08 (highest 0.24 and 0.26, in the seconds with a crash and 30 to 58 sources at once).
+  - The music's level at its own output is the same within 1 dB before and after (this branch alone; with the playlist the tunes differ).
+  - The joined run had one quiet 0.1 s at the music's own output (a change of tune or a rest; nothing at the output as a whole).
+  - **The figure did not walk in these sessions.** The story offer "A day in Oslo" holds the buttons, and after it was closed the figure still stood (see the walking run below), so the two "on foot" rows are the city's sound without footsteps, before and after alike. In the "before" session the offer held the buttons; in the "after" sessions the test closed it with ○, which is also the button for crouching and lying down, so the figure lay down. A separate run with real walking on the joined game (the offer kept away without a button; 105 m and 139 footsteps in 70 s): load 0.03 on average and 0.09 at most at normal CPU speed; the CPU fell under half speed for nine of those seconds: 0.19 on average, 0.32 at most, no underrun.
+  - **The slow moments of the PC did not come in the long runs after the fix**, so those runs alone do not show them survived. Shorter runs do:
+    - Standing still for 70 s just after loading, where the CPU fell under half speed each time: before 588 underruns (8.9 s lost of 76 s) and, in a second run, 596 (8.9 s); with the music made ahead 0 underruns, through three slow stretches (load 0.02 normally, 0.19 to 0.27 in the slow stretches).
+    - The joined game, each of four tunes held for a minute: the CPU fell to 11 % during the funk tune; 0 underruns (load 0.07 on average in that minute, highest 0.37; a piece took up to 8 s to make then and none came late). Main with the soundtracks but without this fix, the same script at normal CPU speed: funk 0.59 on average and 378 underruns, night drive 0.65 and 103, 571 (7.6 s) in all; with the fix: funk 0.07, night drive 0.03, chiptune 0.03, "Torshov Evening" 0.03, no underrun.
+    - A city run of this branch with the soundtracks: six slow stretches in the first 80 s, no underrun in them (load 0.12 to 0.46).
+    - Not seen: a slow stretch while driving on the joined game. By the numbers (0.08 on average, 0.25 at most, times about nine) the loudest seconds of a drive would go over 1.00 there and crackle for that moment; Auto then goes to Light, which helps the effects and the echo but not the engine or the ambience.
+- **Memory:** making the music ahead leaves more for the browser's memory clean-up, and with the playlist pieces are made most of the time. The highest value in the long joined session was 3.46 GB (2.36 GB before). Most of it was each piece's echo hall: about 45 MB a piece, held until the next big clean-up. **The hall is now given back when the piece is done** (the last change of this pull request, made after the long session): 12 pieces of the funk tune left 640 and 700 MB the old way and 140 and 146 MB the new way. In the city run (4 minutes, the same script): highest 3.40 and 4.00 GB before the change, 2.64 and 2.60 GB after; on average 2.15 and 2.32 GB before, 1.92 and 1.96 GB after. The long session was not run again with it.
+- **Each "the sound stops and stays stopped" case, made on purpose** (seconds until the sound was back; "after" = the joined game):
+
+  | Case | Before | After |
+  |---|---|---|
+  | The sound context paused from outside (`suspend()`) | running again after 0.42 s | after 0.1 s |
+  | The level on the way out left at 0 | never back (10 s waited, then put back by hand; a 9.95 s hole) | back after 0.4 to 0.8 s (the watchdog looks once a second) |
+  | The music's level left at 0 | never back (15 s waited; a 14.3 s hole) | back within 0.4 s |
+  | The page stands still for 9 s | the music went on, 0.7 s of it lost | nothing lost |
+  | The page stands still for 14 s | the music fell silent, 5.4 s lost, back 0.2 s after | nothing lost, no silence |
+  | The page's CPU eight times slower for 20 s (DevTools) | no drop-out | no drop-out |
+  | The window minimised for 8 s | the sound goes on | the same |
+  | The page frozen for 8 s (as a sleeping tab) | sound at once when it wakes, the clock 8.1 s behind | the same |
+  | A page nobody has touched (the browser's start rule; a fake controller cannot count as a touch) | the sound waits, the player is told nothing; running 0.79 s after a click | the player is told after 3 s ("The browser has paused the sound. Click the game or press a key to start it again."); running 0.66 s after a click, the music heard 0.77 s after it |
+  | A sound device that goes away without a word (the clock stands still) | not possible to make in the test browser | the same; the repair is tested with a pretend sound system: restart at 2 s, device opened again at 6 s, the player told at 10 s |
+- **What the numbers cannot prove:** how it sounds. Nobody has listened: the measurements say the sound card got its sound in time, at the right level, with no hole, not that it is pleasant. Not checked: a real ear on speakers, Bluetooth headphones, the owner's PC on a normal day, a real sound device pulled out (the stuck-clock repair is tested with a pretend sound system only), a real controller for the browser's start rule, the PC going to sleep, Firefox and Safari (they do not count drop-outs, so the meter shows "–" there and Auto never goes to Light).
+- **Still true:**
+  - With the playlist a new tune comes every few minutes, so pieces are made most of the time (on another thread: about a fifth of one core while one is made, and more for the browser's memory clean-up); the kept pieces help only when a tune comes round again.
+  - While the game loads on a busy PC a tune can start a few seconds late.
+  - Light does not change the music (it costs the sound thread nothing now) and not the engines and the ambience.
+  - The meter's load number is an estimate, good to about a factor of two (a web page cannot read the browser's own number).
+- **Seen once and not explained:** in one of six 4-minute city runs (this branch with the soundtracks, before the hall change) 26 underruns (1.06 s of sound) came within two seconds while the sound thread had almost nothing to do (load 0.01 to 0.14, the CPU at full speed). The sound card's calls came late (24 to 35 ms apart; 21 is normal), right after the browser freed 530 MB in one clean-up. It did not come again: not in the long joined session (18 minutes), not in the three other city runs before the hall change, not in the two after it (the change makes such clean-ups about four times smaller). Whether the clean-up was the cause is not proven; if the owner still hears a short cut now and then, this is the first place to look (the sound meter's "gaps" line counts them).
+- **For the next sounds (what is left of the sound thread's time):** the whole game now uses 0.03 of it standing and 0.08 driving. In a slow moment of the PC everything costs about nine times more, so anything that plays all the time should stay small: one always-on source is about 0.1 %, an engine about 2 %, a simple bed about 0.1 %, the rain about 2 %. Effects are held by the limit (40 sounds, 160 sources). A tune can be as dense as the composer likes: it only has to be made faster than it plays (a 7 s piece takes 0.9 to 1.6 s here), and a note may ring up to 15 s past the end of its piece.
+- **Seen in other modules and left as they are:** the shots of `game-arsenal.js` do not go through the limit of 40 sounds (they take themselves off the output when they end), and `case-game.js` makes a new noise buffer for each shot.
+- **Where:** `game-music.js` (pieces made ahead, kept pieces, the tail that fits, `seek` with pieces, the music's watch), `game-audio.js` (watchdog, load guard, light sound, `loop()`, the leaks), new `game-sound-meter.js`, `game-main.js`, `index.html`, `style.css`, `controls-data.js` (the two new settings on the start and pause screens), `game-catacomb.js`, `game-underground.js`, `game-rathkes-living.js`; new tests `tests/sound-continuous.test.cjs` and `tests/sound-guard.test.cjs`; `docs/HANDOFF.md` ("Continuous sound, round 3").
+- **Status:** branch `fix/sound-continuous` (closes issue #323), in a pull request, not merged.
 
 ### 2026-12-05 · Better game sounds: footsteps, engines, crashes, menus, trams, water (issue #324)
 - **Why:** the owner asked for better game sounds. A list of every sound the game has (101 effect names, a dozen engines, the beds, 7 other modules with their own sounds) was made first, each judged from a rendering, and ranked by how often it is heard times how weak it was. The top of that list was made again, and the sounds a player would expect and did not get were added. All sound is still made in the game (no sound files).
