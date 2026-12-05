@@ -26,7 +26,7 @@ User goal: open world with normal walking as the base; pistol only in the hostag
 - One game browser at a time on this PC (a running game takes about 4 GB). Close every browser, `wrangler dev` and `workerd` you start.
 - After it is live: the DECISIONS entry's status says "merged and live" with the date, its line moves in the feature list, the issue is closed, the worktree is removed.
 
-### Better game sounds (issue #324, branch `feat/better-sounds`, in a pull request)
+### Better game sounds (issue #324, branch `feat/better-sounds`, PR #327, not merged)
 - **What it does:** the sounds a player hears most are made again from parts (layers, an attack and a decay, filters, a little change every play), and sounds that were missing are there. No sound files: everything is still made with Web Audio. Plain record: the DECISIONS entry "Better game sounds".
 - **Two files, two jobs:** `game-audio.js` is the engine (the context, voices, beds, the echo, the limiter, `sfx()`, `engine()`, `ambience()`); `sound-recipes.js` (new, `SoundRecipes`, UMD, loaded just before `game-audio.js`) only says what a sound is made of. The engine hands every recipe its helpers `H`: `{ctx, now(), rand(a, b), fin(v, d), noise(loop), voice(), vsend(V, node, echo), play(V, source, at, end), commit(V), out(node, echo), bed(gain, node), glide(param, v, t, tau), kr(...params), pacer(), env(gain, t, peak, attack, decay)}`. `sound-recipes.js` must be loaded first: without it the footsteps, the remade effects and the pass-by are silent (the engine's other sounds still play).
 - **List of the sounds in `sound-recipes.js`:**
