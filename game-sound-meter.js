@@ -29,7 +29,7 @@
   const readQuality = v => v === 'full' || v === 'light' ? v : 'auto';
   // What plays, in percent of the sound thread's time on the owner's PC at full speed (fitted to the browser's own load
   // numbers, DevTools renderCapacity, there; good to about a factor of two).
-  const COST = {fixed: 1.8, source: .1, bed: .1, engine: .9, piece: .03, liveMusic: 25};
+  const COST = {fixed: 1.8, source: .1, bed: .1, engine: 2, piece: .03, liveMusic: 25};
   function units(a, m) {
     return COST.fixed + (a.sources || 0) * COST.source + (a.beds || 0) * COST.bed + (a.engines || 0) * COST.engine
       + (m ? (m.pieces || 0) * COST.piece + (m.live ? COST.liveMusic : 0) : 0);

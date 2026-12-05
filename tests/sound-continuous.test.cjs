@@ -149,6 +149,22 @@ for (const how of ['throw', 'reject', 'never']) test(`rendering ahead that does 
   if (how === 'throw') assert.equal(r.m.stats.skips, 0, 'the first bar is on time');else assert.ok(r.m.stats.skips <= 1);
 });
 
+test('the hall of a finished piece is given back at once (a convolver with its hall holds about 45 MB until the browser cleans up)', async () => {
+  const made = [];
+  class Offline {constructor(ch, len, rate) {const c = fakeCtx(newLog(), {ms: 0});c.verbs = [];const cc = c.createConvolver;c.createConvolver = () => {const v = cc.call(c);c.verbs.push(v);return v;};
+    c.startRendering = () => {c.hallWhileRendering = c.verbs.map(v => v.buffer);return c.fail ? Promise.reject(new Error('no')) : Promise.resolve({duration: len / rate});};made.push(c);return c;}}
+  const def = dur => ({bpm: 120, beats: 4, bars: 8, render(k, bus, bar, t) {k.pad(bus, t, 60, dur, .5, 700);}}), hall = {hall: true};
+  await M.renderBars('hall-a', def(1), 0, 2, 1000, hall, .3, Offline);
+  assert.equal(made.length, 1);assert.equal(made[0].verbs.length, 1);assert.equal(made[0].hallWhileRendering[0], hall, 'the piece is rendered through the hall');
+  assert.equal(made[0].verbs[0].buffer, null, 'and the hall is let go when the piece is done');
+  // a piece that is built again for a longer tail lets the first one's hall go too
+  made.length = 0;await M.renderBars('hall-b', def(9), 0, 2, 1000, hall, .3, Offline);
+  assert.equal(made.length, 2);assert.equal(made[0].verbs[0].buffer, null);assert.equal(made[1].verbs[0].buffer, null);
+  // and so does a piece that fails
+  made.length = 0;const OfflineBad = class extends Offline {constructor(...a) {const c = super(...a);c.fail = true;return c;}};
+  await assert.rejects(M.renderBars('hall-a', def(1), 0, 2, 1000, hall, .3, OfflineBad));assert.equal(made[0].verbs[0].buffer, null);
+});
+
 test('no note is cut off by its piece: a piece whose notes ring longer than the tail is made again with a tail that fits', async () => {
   const made = [];
   class Offline {constructor(ch, len, rate) {const c = fakeCtx(newLog(), {ms: 0});c.len = len / rate;c.startRendering = () => {c.rendered = true;return Promise.resolve({duration: c.len});};made.push(c);return c;}}
@@ -436,8 +452,8 @@ test('the sound meter is off by default and costs nothing then; on, it reads the
   m.tick();await flush();
   for (let i = 0; i < 62; i++) {t += 1000 / 60;st.time += 1 / 60;m.tick();}
   assert.equal(reads, 2, 'one reading a second, not one a frame');
-  // what plays is 3.59 % on the reference PC (1.8 + 6 x .1 + 2 x .1 + .9 + 3 x .03); this PC is half as fast: 7 %
-  assert.match(el.textContent, /^sound running · load 7 %\ngaps 3 \(0\.3 s\) · repairs 2\nmusic late 2 · full$/);
+  // what plays is 4.69 % on the reference PC (1.8 + 6 x .1 + 2 x .1 + 2 + 3 x .03); this PC is half as fast: 9 %
+  assert.match(el.textContent, /^sound running · load 9 %\ngaps 3 \(0\.3 s\) · repairs 2\nmusic late 2 · full$/);
   // The sound's clock stood nearly still for a second: 100 %.
   t += 1000;st.time += .5;m.tick();assert.match(el.textContent, /load 100 %/);
   // The quality choice is remembered and given to the engine.

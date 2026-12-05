@@ -12848,14 +12848,19 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       const tail = Math.max(TAIL_S, def.tail || 0, tails[name] || 0), len = bars + tail;
       const c = new Offline(2, Math.ceil(len * sampleRate), sampleRate), kit = makeKit(c);
       const end = c.createGain(), dry = c.createGain(), wet = c.createGain();end.connect(c.destination);dry.connect(end);
-      if (ir && wetLevel) {const verb = c.createConvolver(), wg = c.createGain();verb.buffer = ir;wg.gain.value = wetLevel;wet.connect(verb);verb.connect(wg);wg.connect(end);}
+      let verb = null;
+      if (ir && wetLevel) {const wg = c.createGain();verb = c.createConvolver();verb.buffer = ir;wg.gain.value = wetLevel;wet.connect(verb);verb.connect(wg);wg.connect(end);}
+      // The hall of a finished piece is given back at once. A convolver with its hall holds about 45 MB, and the browser
+      // would free that only at its next big memory clean-up: half a gigabyte in one go after ten pieces.
+      const free = () => {if (verb) try {verb.buffer = null;} catch {}};
       for (let i = 0; i < n; i++) {const bar = (bar0 + i) % def.bars;def.render(kit, {dry, wet}, bar, LEAD_S + i * barLen, beat, barSeed(name, bar));}
       // No note may be cut off by its piece: a piece whose notes ring longer than the tail (plus a second for the echo of
       // their end) is built again with a tail that fits, and the track's later pieces get that tail at once.
       const need = kit.lastEnd + 1 - bars;
-      if (pass === 0 && need > tail + 1e-6 && tail < TAIL_MAX_S) {tails[name] = Math.min(TAIL_MAX_S, Math.ceil(need * 2) / 2);continue;}
+      if (pass === 0 && need > tail + 1e-6 && tail < TAIL_MAX_S) {free();tails[name] = Math.min(TAIL_MAX_S, Math.ceil(need * 2) / 2);continue;}
       end.gain.setValueAtTime(1, len - .25);end.gain.linearRampToValueAtTime(0, len);
-      return c.startRendering();
+      const p = c.startRendering();
+      return verb && p && p.then ? p.then(b => {free();return b;}, e => {free();throw e;}) : p;
     }
   }
 
