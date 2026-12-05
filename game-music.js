@@ -465,8 +465,10 @@
   // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
   function settle(t, now) {const at = t - LEAD_S;return at >= now + .02 ? {at, slip: 0} : {at: now + .05, slip: now + .05 - at};}
   // n bars from bar0 -> Promise<AudioBuffer> (stereo, LEAD_S of silence, the bars, TAIL_S of ringing; the last 0.25 s fades).
+  // A note must have ended TAIL_S - 1 s after the end of its piece's last bar (tests/sound-guard.test.cjs checks every track);
+  // a track with longer notes says so with `tail: seconds` in its definition.
   function renderBars(name, def, bar0, n, sampleRate, ir, wetLevel, Offline = OfflineAudioContext) {
-    const beat = 60 / def.bpm, barLen = beat * def.beats, len = LEAD_S + n * barLen + TAIL_S;
+    const beat = 60 / def.bpm, barLen = beat * def.beats, len = LEAD_S + n * barLen + Math.max(TAIL_S, def.tail || 0);
     const c = new Offline(2, Math.ceil(len * sampleRate), sampleRate), kit = makeKit(c);
     const end = c.createGain(), dry = c.createGain(), wet = c.createGain();end.connect(c.destination);dry.connect(end);
     if (ir && wetLevel) {const verb = c.createConvolver(), wg = c.createGain();verb.buffer = ir;wg.gain.value = wetLevel;wet.connect(verb);verb.connect(wg);wg.connect(end);}

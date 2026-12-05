@@ -13,6 +13,8 @@
 //     the connections: every source has a stop time, and when all have ended nothing of the effect is left on the output.
 //  5. Every music track (also tracks added by other files) is played through on the same fake: every node on a track's bus
 //     was sent through the kit's send() (so it has an end time), and when the notes have ended the bus is empty.
+//  6. Every music track rendered ahead in pieces (as in the browser): each source has a stop time, and no note rings on
+//     past the end of its piece (a piece is its bars plus a tail of GameMusic.TAIL_S; a longer note would be cut off).
 // What it cannot check: how a sound sounds, how much work it is for the sound thread (see the sound meter and
 // docs/HANDOFF.md "How to measure the sound"), and a one-shot built in a way no rule above describes.
 const test = require('node:test');
@@ -244,4 +246,32 @@ test('5. every music track: all notes go through the kit\'s send(), and the bus 
       assert.equal(onBus().length, 0, `${name}: nothing is left on the bus`);
     }
   } finally {globalThis.document = old.document;globalThis.setInterval = old.si;}
+});
+
+test('6. every music track rendered ahead: each source has a stop time, and no note rings on past the end of its piece', async () => {
+  require('../game-music.js');
+  const M = globalThis.GameMusic;
+  for (const f of scripts) if (!ENGINE.includes(f) && /GameMusic\.add[A-Za-z]*\(/.test(read(f))) require(path.join(root, f));
+  const old = {document: globalThis.document, si: globalThis.setInterval, off: globalThis.OfflineAudioContext};
+  globalThis.document = {hidden: false, addEventListener() {}};
+  try {
+    for (const name of Object.keys(M.tracks)) {
+      const info = M.tracks[name], pieces = [];
+      // a render answers at once with a buffer as long as the piece
+      globalThis.OfflineAudioContext = class {constructor(ch, len, rate) {const c = fakeCtx();c.len = len / rate;c.startRendering = () => Promise.resolve({duration: c.len});pieces.push(c);return c;}};
+      const ctx = fakeCtx(), timers = [];
+      globalThis.setInterval = f => {timers.push(f);return 0;};
+      const m = M.create();try {m.attach(ctx, ctx.createGain());} finally {globalThis.setInterval = old.si;}
+      assert.equal(m.rendering, true);
+      m.play(name);
+      for (let t = 0; t < info.seconds + 25; t += .1) {ctx.currentTime += .1;timers.forEach(f => f());for (let i = 0; i < 6; i++) await null;}
+      assert.ok(pieces.length * 7 > info.seconds, `${name}: the whole loop was rendered (${pieces.length} pieces)`);
+      assert.equal(m.stats.skips, 0, name);assert.equal(m.notesPending, 0, `${name}: no note on the live context`);
+      for (const c of pieces) for (const s of c.all) if (s.source) {
+        assert.ok(Number.isFinite(s.stopAt), `${name}: a source in a piece has no stop time`);
+        // (the last second of a piece is left for the echo of the note's end)
+        assert.ok(s.stopAt <= c.len - 1 + 1e-6, `${name}: a note ends ${(c.len - s.stopAt).toFixed(2)} s before the end of its piece; under 1 s it is cut off. A note may ring ${M.TAIL_S - 1} s past the last bar of its piece: make it shorter, or give the track "tail: seconds"`);
+      }
+    }
+  } finally {globalThis.document = old.document;globalThis.setInterval = old.si;globalThis.OfflineAudioContext = old.off;}
 });
