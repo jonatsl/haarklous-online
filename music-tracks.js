@@ -91,7 +91,7 @@
   // ---------- "Ring 3 etter mørket" – Neonfjord: synthwave for a night drive (F# minor, 108 bpm, 64 bars = 142.2 s) ----------
   // A 16th-note arpeggio, a gated pad, octave synth bass, 808 kick on every beat, a big snare, a saw lead.
   const NIGHTDRIVE = (() => {
-    const G = .72;
+    const G = .84;
     const C = {'F#m': [42, [57, 61, 66, 69]], D: [38, [57, 62, 66, 69]], A: [45, [57, 61, 64, 69]], E: [40, [56, 59, 64, 68]], 'C#m': [37, [56, 61, 64, 68]], 'C#': [37, [56, 61, 65, 68]]};
     const PA = ['F#m', 'D', 'A', 'E'], PB = ['D', 'E', 'C#m', 'F#m', 'D', 'E', 'A', 'C#'];
     const SECS = [['intro', 8], ['A', 16], ['B', 16], ['break', 8], ['B2', 8], ['outro', 8]], F = form(SECS);
@@ -188,7 +188,7 @@
   // ---------- "Glitter og frost" – Vinterlys: a winter tune (Bb major, 6/8: 168 eighths a minute, 64 bars = 137.1 s) ----------
   // Celesta tune, sleigh bells, pizzicato, warm pad, upright bass on the two big beats, whistle and strings later. Original, not a carol.
   const WINTER = (() => {
-    const G = 1.72;
+    const G = 1.52;
     const C = {Bb: [46, [53, 58, 62, 65]], Gm7: [43, [55, 58, 62, 65]], Ebadd9: [39, [55, 58, 63, 65]], F: [41, [53, 57, 60, 65]], 'Bb/D': [38, [53, 58, 62, 65]],
       Cm7: [36, [55, 58, 60, 63]], F7: [41, [53, 57, 60, 63]], F7sus4: [41, [53, 58, 60, 63]], Gm: [43, [55, 58, 62, 67]], Eb: [39, [55, 58, 63, 67]], Dm: [38, [53, 57, 62, 65]]};
     const PA = ['Bb', 'Gm7', 'Ebadd9', 'F', 'Bb/D', 'Ebadd9', 'Cm7', 'F7'], PB = ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Eb', 'Cm7', 'F7sus4'], PBR = ['Eb', 'F', 'Dm', 'Gm', 'Eb', 'F', 'Gm', 'F7'];
@@ -309,7 +309,9 @@
         if (sec !== 'intro') [[0, r, 1.2, .62], [1.5, near(v[1], 38, 50), .45, .45], [2.5, r, .6, .5], [3, near(v[2], 38, 52), .9, .45]].forEach(([b, m, d, vl]) => k.upright(bus, q(b), m, d * beat, vl * G));
         // Boom-bap: kick on 1 and the "and" of 3, snare on 2 and 4, swung hats with ghost notes.
         if (drums) {k.kick(bus, t, .6 * G);k.kick(bus, q(2.5), .5 * G);if (rnd() < .3) k.kick(bus, q(1.5), .3 * G);k.snare(bus, t + beat, .45 * G);k.snare(bus, t + beat * 3, .5 * G);}
-        if (sec !== 'intro' || i >= 2) for (let j = 0; j < 8; j++) k.hat(bus, q(j / 2), (j % 2 ? .22 : .35) * G);
+        // In the B parts and the solo the ride cymbal takes over ("ding, ding-a-ding"), and the hat only closes on 2 and 4.
+        if (sec === 'B' || sec === 'B2' || sec === 'solo') {for (const b of [0, 1, 1.5, 2, 3, 3.5]) k.ride(bus, q(b), (b % 1 ? .3 : .5) * G);k.hat(bus, q(1), .25 * G);k.hat(bus, q(3), .25 * G);}
+        else if (sec !== 'intro' || i >= 2) for (let j = 0; j < 8; j++) k.hat(bus, q(j / 2), (j % 2 ? .22 : .35) * G);
         if (drums && rnd() < .5) k.hat(bus, q(3.75), .15 * G);
         // The tune on electric piano (vibes with it later), and a solo over the A chords.
         if (sec === 'A') line(k, bus, 'epiano', t, beat, MA[i], .45 * G, 0, SW);
@@ -326,7 +328,7 @@
   // ---------- "Drosjefunk" – Løkka Groove Kollektiv: funk for driving (G minor / dorian, 102 bpm, 60 bars = 141.2 s) ----------
   // Clavinet 16ths, a bubbling synth bass, a horn riff you can hum, a synth lead in the B parts and alone in the third A part, tight drums.
   const FUNK = (() => {
-    const G = 1.19;
+    const G = 1.12;
     // [bass root, chord, bass tones (root, octave, fifth, seventh / sixth)]
     const C = {Gm9: [43, [58, 62, 65, 67], [43, 55, 50, 53]], C9: [36, [58, 62, 64, 67], [36, 48, 43, 46]], Ebmaj9: [39, [55, 58, 62, 65], [39, 51, 46, 50]],
       F6: [41, [57, 60, 62, 65], [41, 53, 48, 50]], Cm7: [36, [55, 58, 63, 67], [36, 48, 43, 46]], 'D7#9': [38, [54, 60, 65], [38, 50, 45, 48]]};
