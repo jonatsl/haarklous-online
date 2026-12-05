@@ -11,6 +11,7 @@ Haarklous online is a first-person open-world game that runs in your web browser
 - Trams, buses and the metro run on Ruter's real lines, trains leave from Oslo S, and cars and people move on the main streets.
 - There is a lot to do all over the city: jobs, shops, sports, minigames, races, museums, missions and games with friends. Your phone and the big map show where.
 - Earn money and buy clothes, a dog, or a flat of your own to furnish.
+- The music is a playlist of eleven soundtracks that follows the time, the weather and the place. Cars have a radio.
 - Choose Real conditions and the game follows Oslo now: the real time, weather and season, with dark nights, Christmas lights and, on rare nights, the northern lights.
 - Up to 12 players can play together in one lobby. With an optional account you keep your progress, add friends, share photos and put your own face on your player.
 - The game is one HTML file. A Cloudflare server connects the players and keeps the optional accounts.

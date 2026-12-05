@@ -139,6 +139,106 @@
       crackle(bus, t, len, rnd, vel = .5) {
         const hp = filt('highpass', 2500, .5), amp = gain(.03 * vel);hp.connect(amp);send(amp, bus, 0, t + len + .01);
         const n = 3 + Math.floor(rnd() * 5);for (let i = 0; i < n; i++) noise(t + rnd() * len, .0025).connect(hp);
+      },
+      // ---------- Added for the open-world soundtracks (music-tracks.js, issue #325); every note says when it ends ----------
+      // Saw lead (synthwave, funk): two detuned saws behind a low-pass that opens with the note, a late vibrato.
+      sawlead(bus, t, m, dur, vel = .5, cut = 2400) {
+        const f = mtof(m), lp = filt('lowpass', cut, 2), amp = gain(0), lfo = osc('sine', 5.5, t), lg = gain(0);
+        lp.frequency.setValueAtTime(cut * .35, t);lp.frequency.linearRampToValueAtTime(cut, t + .04);lp.frequency.setTargetAtTime(cut * .55, t + .05, .3);
+        lg.gain.setValueAtTime(0, t);lg.gain.linearRampToValueAtTime(f * .006, t + Math.min(.6, dur));lfo.connect(lg);
+        const os = [-6, 6].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);lg.connect(o.frequency);o.connect(lp);return o;});
+        lp.connect(amp);hold(amp.gain, t, .04 * vel, .01, Math.max(.02, dur - .03), .12);
+        const end = t + dur + .15;send(amp, bus, .35, end);[...os, lfo].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Gated pad: a saw pad chopped into steps (seconds) by its own volume.
+      gpad(bus, t, m, dur, vel = .5, step = .25, bright = 1500) {
+        const f = mtof(m), lp = filt('lowpass', bright, .6), amp = gain(0), p = amp.gain, lv = .026 * vel, on = Math.max(.03, step * .55);
+        const os = [-9, 9].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);o.connect(lp);return o;});
+        lp.connect(amp);p.setValueAtTime(0, t);
+        for (let s = t; s < t + dur - 1e-6; s += step) {p.setValueAtTime(0, s);p.linearRampToValueAtTime(lv, s + .006);p.setValueAtTime(lv, s + on);p.linearRampToValueAtTime(0, s + on + .02);}
+        const end = t + dur + .05;send(amp, bus, .45, end);os.forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Marimba: a sine with a short wooden overtone.
+      marimba(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), o1 = osc('sine', f, t), o2 = osc('sine', f * 3.93, t), g2 = gain(0), amp = gain(0);
+        g2.gain.setValueAtTime(.35, t);g2.gain.setTargetAtTime(0, t, .025);o1.connect(amp);o2.connect(g2).connect(amp);
+        amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.1 * vel, t + .002);amp.gain.setTargetAtTime(0, t + .002, Math.min(.32, .1 + dur * .2));
+        const end = t + 2;send(amp, bus, .3, end);[o1, o2].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Bowed fiddle: two saws, a bright body (peaking filter), a slow bow attack, vibrato that comes in late.
+      fiddle(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), hp = filt('highpass', 260, .7), pk = filt('peaking', 2800, 1.2), lp = filt('lowpass', 4200, .7), amp = gain(0), lfo = osc('sine', 5.8, t), lg = gain(0);pk.gain.value = 6;
+        lg.gain.setValueAtTime(0, t);lg.gain.linearRampToValueAtTime(f * .008, t + Math.min(.45, dur * .7));lfo.connect(lg);
+        const os = [-4, 4].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);lg.connect(o.frequency);o.connect(hp);return o;});
+        hp.connect(pk).connect(lp).connect(amp);hold(amp.gain, t, .036 * vel, Math.min(.07, dur * .3), Math.max(.03, dur - .05), .1);
+        const end = t + dur + .15;send(amp, bus, .4, end);[...os, lfo].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Upright (double) bass: a plucked round tone that dies away.
+      upright(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), o1 = osc('triangle', f, t), o2 = osc('sine', f * 2, t), g2 = gain(0), lp = filt('lowpass', 1400, .8), amp = gain(0);
+        lp.frequency.setValueAtTime(1400, t);lp.frequency.setTargetAtTime(420, t, .08);g2.gain.setValueAtTime(.4, t);g2.gain.setTargetAtTime(.05, t, .06);
+        o1.connect(lp);o2.connect(g2).connect(lp);lp.connect(amp);
+        const p = amp.gain, pk = .3 * vel;p.setValueAtTime(0, t);p.linearRampToValueAtTime(pk, t + .006);p.setTargetAtTime(pk * .3, t + .006, .2);p.setTargetAtTime(0, t + dur, .05);
+        const end = t + dur + .4;send(amp, bus, .08, end);[o1, o2].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Synth bass: a saw with a closing filter and a sine under it.
+      sub(bus, t, m, dur, vel = .5, cut = 800) {
+        const f = mtof(m), o = osc('sawtooth', f, t), s = osc('sine', f, t), lp = filt('lowpass', cut, 3), sg = gain(.6), amp = gain(0);
+        lp.frequency.setValueAtTime(cut, t);lp.frequency.setTargetAtTime(180 + f, t, .08);o.connect(lp).connect(amp);s.connect(sg).connect(amp);
+        hold(amp.gain, t, .13 * vel, .005, Math.max(.02, dur - .03), .04);const end = t + dur + .08;send(amp, bus, 0, end);[o, s].forEach(x => {x.start(t);x.stop(end);});
+      },
+      // Felt piano: soft hammer, a decay that is longer for low notes.
+      piano(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), o1 = osc('triangle', f, t), o2 = osc('sine', f * 2.003, t), g2 = gain(.25), lp = filt('lowpass', 900 + 1800 * vel, .5), amp = gain(0);
+        lp.frequency.setTargetAtTime(500 + f, t, .4);o1.connect(lp);o2.connect(g2).connect(lp);lp.connect(amp);
+        const p = amp.gain, pk = .12 * vel;p.setValueAtTime(0, t);p.linearRampToValueAtTime(pk, t + .004);p.setTargetAtTime(pk * .25, t + .004, .45 + .3 * Math.max(0, 84 - m) / 36);p.setTargetAtTime(0, t + dur, .18);
+        const end = t + dur + 1;send(amp, bus, .45, end);[o1, o2].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Clavinet: a square through a band-pass that closes (a small "wah"), short.
+      clav(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), o = osc('square', f, t), bp = filt('bandpass', f * 6, 1.8), amp = gain(0);
+        bp.frequency.setValueAtTime(Math.min(6000, f * 6), t);bp.frequency.setTargetAtTime(f * 2.5, t, .05);o.connect(bp).connect(amp);
+        amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.16 * vel, t + .002);amp.gain.setTargetAtTime(0, t + .002, Math.min(.12, dur * .5));
+        const end = t + dur + .4;send(amp, bus, .15, end);o.start(t);o.stop(end);
+      },
+      // Brass stab: two saws, the filter opens fast and closes.
+      stab(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), lp = filt('lowpass', 500, 1.2), amp = gain(0);
+        lp.frequency.setValueAtTime(500, t);lp.frequency.linearRampToValueAtTime(2600, t + .04);lp.frequency.setTargetAtTime(900, t + .05, .12);
+        const os = [-8, 8].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);o.connect(lp);return o;});
+        lp.connect(amp);hold(amp.gain, t, .034 * vel, .015, Math.max(.02, dur - .04), .06);const end = t + dur + .1;send(amp, bus, .3, end);os.forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Chip voice (square or triangle, nothing else), for the chiptune.
+      chip(bus, t, m, dur, vel = .5, type = 'square') {
+        const o = osc(type, mtof(m), t), amp = gain(0);o.connect(amp);hold(amp.gain, t, (type === 'triangle' ? .13 : .032) * vel, .003, Math.max(.01, dur - .02), .015);
+        const end = t + dur + .03;send(amp, bus, .12, end);o.start(t);o.stop(end);
+      },
+      // 808-style kick: a long sine that drops in pitch.
+      kick808(bus, t, vel = .6, len = .7) {
+        const o = osc('sine', 150, t), amp = gain(0);o.frequency.exponentialRampToValueAtTime(48, t + .09);
+        amp.gain.setValueAtTime(.6 * vel, t);amp.gain.setTargetAtTime(0, t + .03, len * .3);o.connect(amp);const end = t + len + .3;send(amp, bus, 0, end);o.start(t);o.stop(end);
+      },
+      snare(bus, t, vel = .5) {
+        const n = noise(t, .3), bp = filt('bandpass', 1900, .8), amp = gain(0), b = osc('triangle', 185, t), bg = gain(0);
+        b.frequency.exponentialRampToValueAtTime(150, t + .05);bg.gain.setValueAtTime(.8, t);bg.gain.setTargetAtTime(0, t, .03);
+        n.connect(bp).connect(amp);b.connect(bg).connect(amp);amp.gain.setValueAtTime(.15 * vel, t);amp.gain.setTargetAtTime(0, t + .005, .06);
+        send(amp, bus, .35, t + .3);b.start(t);b.stop(t + .3);
+      },
+      // Ride cymbal: high noise and one metallic ping.
+      ride(bus, t, vel = .4) {
+        const n = noise(t, .8), hp = filt('highpass', 6000, .5), amp = gain(0), o = osc('square', 3150, t), og = gain(0);
+        n.loop = true;og.gain.setValueAtTime(.25, t);og.gain.setTargetAtTime(0, t, .12);n.connect(hp).connect(amp);o.connect(og).connect(amp);
+        amp.gain.setValueAtTime(.05 * vel, t);amp.gain.setTargetAtTime(0, t + .002, .22);send(amp, bus, .2, t + .8);o.start(t);o.stop(t + .8);
+      },
+      // Sleigh bells: three fast, high little bursts.
+      jingle(bus, t, vel = .4) {
+        const bp = filt('bandpass', 7200, 3), amp = gain(0);bp.connect(amp);for (let i = 0; i < 3; i++) noise(t + i * .013, .03).connect(bp);
+        amp.gain.setValueAtTime(.09 * vel, t);amp.gain.setTargetAtTime(0, t + .03, .05);send(amp, bus, .3, t + .3);
+      },
+      // Soft rain on a window: a quiet hiss for the bar (one noise source).
+      drizzle(bus, t, len, vel = .5) {
+        const n = noise(t, len + .3), hp = filt('highpass', 2600, .5), lp = filt('lowpass', 9000, .5), amp = gain(0);n.loop = true;n.connect(hp).connect(lp).connect(amp);
+        hold(amp.gain, t, .012 * vel, .15, len, .15);send(amp, bus, .2, t + len + .3);
       }
     };
   }
@@ -159,7 +259,7 @@
     const MA2 = [
       [[0, 69, 1], [1, 73, 1], [2, 76, 2]], [[0, 74, 1.5], [1.5, 73, .5], [2, 71, 2]], [[0, 71, 1], [1, 74, 1], [2, 78, 1], [3, 76, 1]], [[0, 74, 3]],
       [[0, 81, 1.5], [1.5, 78, .5], [2, 76, 1], [3, 73, 1]], [[0, 74, 2], [2, 71, 1], [3, 69, 1]], [[0, 71, 1], [1, 69, 1], [2, 66, 2]], [[0, 69, 4]]];
-    return {title: 'Torshov Evening', bpm: 72, beats: 4, bars: 45, render(k, bus, bar, t, beat, rnd) {
+    return {title: 'Torshov Evening', artist: 'Kveldsro', style: 'calm lo-fi', bpm: 72, beats: 4, bars: 45, render(k, bus, bar, t, beat, rnd) {
       const sec = bar < 4 ? 'intro' : bar < 20 ? 'A' : bar < 36 ? 'B' : bar < 44 ? 'A2' : 'outro', len = beat * 4, sw = beat * .08;
       const ch = sec === 'B' ? B[(bar - 20) % 8] : sec === 'outro' ? A[0] : A[bar % 4];
       const calm = sec === 'intro' || sec === 'outro';
@@ -414,7 +514,12 @@
   const TRACKS = {main: MAIN, discgolf: DISC, petanque: PET, mission: MISSION, minigolf: GOLF, prophunt: SNEAK, lp1: JAZZ, lp2: BOSSA, lp3: DISCO, lp4: FOLK};
   const RECORDS = ['lp1', 'lp2', 'lp3', 'lp4'];
   const info = {};
-  for (const [name, d] of Object.entries(TRACKS)) info[name] = {title: d.title, artist: d.artist, style: d.style, record: !!d.record, bpm: d.bpm, beats: d.beats, bars: d.bars, seconds: d.bars * d.beats * 60 / d.bpm};
+  const describe = (name, d) => {info[name] = {title: d.title, artist: d.artist, style: d.style, record: !!d.record, bpm: d.bpm, beats: d.beats, bars: d.bars, seconds: d.bars * d.beats * 60 / d.bpm, open: !!d.open, when: d.when || null};};
+  for (const [name, d] of Object.entries(TRACKS)) describe(name, d);
+  // More tracks from other files (music-tracks.js, issue #325): GameMusic.addTrack(name, def), def like the ones above
+  // ({title, artist, style, bpm, beats, bars, render(k, bus, bar, t, beat, rnd)} plus `open` (an open-world tune), `when`, `meta`).
+  function addTrack(name, def) {if (!name || TRACKS[name] || !def || typeof def.render !== 'function' || !(def.bars > 0 && def.bpm > 0 && def.beats > 0)) return false;TRACKS[name] = def;describe(name, def);return true;}
+  const trackDef = name => TRACKS[name] || null;
   const barSeed = (name, bar) => mulberry32(bar * 977 + name.length * 31 + 13);
 
   // Shared output chain: master volume -> gentle compressor -> speakers; one generated hall reverb.
@@ -523,8 +628,12 @@
     }
     // Where the current track is: bar, seconds into the loop, loop length.
     if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);});
+    // Where a lane is on the audio clock (the soundtrack's playlist reads it to know when a tune ends: issue #325), and a seek
+    // (the playlist starts a tune from its first bar; tests jump near a tune's end). Bars already on the clock still play.
+    function laneInfo(name) {const L = lanes[name];if (!L) return null;return {bar: L.bar, nextT: L.nextT, barLen: 60 / L.def.bpm * L.def.beats, bars: L.def.bars, active: L.active, fading: !!L.until};}
+    function seek(name, bar = 0) {if (!ctx || !TRACKS[name]) return;const L = lane(name), n = L.def.bars;L.bar = ((Math.round(bar) % n) + n) % n;}
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
-    return {attach, play, setVolume, position, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
+    return {attach, play, setVolume, position, laneInfo, seek, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
       get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats, get notesPending() {return kit ? kit.pending : 0;}};
   }
 
@@ -537,5 +646,5 @@
     for (let t = .05, bar = startBar % def.bars; t < seconds; t += barLen, bar = (bar + 1) % def.bars) def.render(kit, bus, bar, t, beat, barSeed(name, bar));
     return c.startRendering();
   }
-  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD};
+  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD, addTrack, trackDef};
 });
