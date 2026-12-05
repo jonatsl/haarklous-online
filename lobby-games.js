@@ -27,13 +27,13 @@
   'use strict';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const GAMES = {
-    t: {id: 't', name: 'Tag', icon: '🏃', dur: 180, count: 12, solo: 'You are it: tag the three runners as fast as you can.',
+    t: {id: 't', name: 'Tag', noun: 'tag', icon: '🏃', dur: 180, count: 12, solo: 'You are it: tag the three runners as fast as you can.',
       text: 'One player is it. Touch someone to make them it. The one who was it for the shortest time wins.'},
-    c: {id: 'c', name: 'Capture the flag', icon: '🚩', dur: 420, count: 12, target: 3, solo: 'Take the blue flag home to your red base. A guard chases you: if he touches you, the flag goes back.',
+    c: {id: 'c', name: 'Capture the flag', noun: 'capture the flag', icon: '🚩', dur: 420, count: 12, target: 3, solo: 'Take the blue flag home to your red base. A guard chases you: if he touches you, the flag goes back.',
       text: 'Red against blue. Take the other team\'s flag to your own base while your flag is at home. Touch a flag carrier to send the flag back. First to 3.'},
-    h: {id: 'h', name: 'Scavenger hunt', icon: '🔎', dur: 1200, count: 20, n: 6, radius: 1000, solo: 'Six real places: visit them all against the clock. Walk, run, ride or drive.',
+    h: {id: 'h', name: 'Scavenger hunt', noun: 'scavenger hunt', icon: '🔎', dur: 1200, count: 20, n: 6, radius: 1000, solo: 'Six real places: visit them all against the clock. Walk, run, ride or drive.',
       text: 'Six real places, the same list for everyone. Visit them all; the first one to visit all six wins. Walk, run, ride or drive.'},
-    x: {id: 'x', name: 'The Golden Cat heist', icon: '🐈', dur: 900, count: 15},
+    x: {id: 'x', name: 'The Golden Cat heist', noun: 'Golden Cat heist', the: true, icon: '🐈', dur: 900, count: 15},
     // (#319) across the whole district: the same games, sized by tagPlan / ctfPlan (dur here: only when a session has no s[5])
     T: {id: 'T', base: 't', district: true, name: 'Tag across the district', icon: '🏃', dur: 360, count: 20, solo: 'You are it: tag the three runners somewhere in the district as fast as you can.',
       text: 'One player is it. Touch someone to make them it. The one who was it for the shortest time wins. The play zone shrinks round the middle of the district, so you meet; outside it, or not on foot, your time counts as time as it.'},
@@ -42,6 +42,12 @@
   };
   // tag -> t, capture the flag across the district -> c: the rules are the same, only the area and the sizes differ
   const baseOf = g => (GAMES[g] && GAMES[g].base) || g;
+  // (#317) a game's name inside a sentence: "Kari's Golden Cat heist", "Kari started the Golden Cat heist", "Kari's tag across
+  // the Sagene district" (the name in small letters, but a proper name keeps its capitals and "the" goes only where it fits)
+  const nounOf = (g, the = false) => {const b = GAMES[baseOf(g)] || {};return (the && b.the ? 'the ' : '') + (b.noun || String(b.name || g).toLowerCase());};
+  const across = (g, place) => GAMES[g] && GAMES[g].district && place ? ` across ${place}` : '';
+  const joinLine = (host, g, place) => `Join ${host}'s ${nounOf(g)}${across(g, place)}`;
+  const startedLine = (host, g, place) => `${host} started ${nounOf(g, true)}${across(g, place)}`;
   const TAG = {range: 1.8, freeze: 3, noBack: 4};
   const CTF = {pick: 2.4, home: 4, tag: 1.8, safe: 5};// safe: after a tag you cannot take a flag for 5 s (#315)
   const HUNT = {n: 6, radius: 1000, spacing: 140, away: 70};
@@ -195,6 +201,10 @@
   function zoneR(rmax, t, dur) {const f = clamp((t / dur - DIST.zoneFrom) / (DIST.zoneTo - DIST.zoneFrom), 0, 1);return rmax + (DIST.zoneMin - rmax) * f;}
   // in the play area: inside the outline (and, for tag across the district, inside the zone: zone = {c: [x, s], r})
   const inArea = (p, poly, zone) => inPoly(p, poly) && (!zone || dist(p, zone.c) <= zone.r);
+  // (#317) seconds as it in tag: the time you are it, or the time out of the area (or not on foot) – counted once, not twice
+  const tagTime = (isIt, out, dt) => isIt || out ? dt : 0;
+  // (#317) where the district's outline is: always on the big map; on the minimap only when the minimap is on (off at first)
+  const outlineTip = (place, minimapOn) => `The outline of ${place} is on the big map${minimapOn ? ' and the minimap' : ' (and on the minimap, if you turn it on in the pause menu)'}.`;
 
   // ---------- Scavenger hunt ----------
   // the places: "name|kind|x|s|r" rows -> [{name, k, x, s, r}]
@@ -221,7 +231,7 @@
 
   // ---------- The game's runners and guard (a game alone) ----------
   // a runner flees from the chaser and stays inside the arena (it slides along the border); returns the step [dx, ds]
-  function fleeStep(bot, from, poly, dt, speed) {
+  function fleeStep(bot, from, poly, dt, speed, zone = null) {
     let dx = bot.x - from[0], ds = bot.s - from[1];const d = Math.hypot(dx, ds) || 1;dx /= d;ds /= d;
     const calm = d > 28;// far away: a slow wander
     if (calm) {bot.wa = (bot.wa || 0) + (Math.sin(bot.x * .13 + bot.s * .07) * .8) * dt;dx = Math.cos(bot.wa);ds = Math.sin(bot.wa);}
@@ -229,8 +239,10 @@
     const v = calm ? speed * .35 : speed, look = 6;
     for (const turn of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
       const c = Math.cos(turn), s = Math.sin(turn), ex = dx * c - ds * s, es = dx * s + ds * c;
-      if (inPoly([bot.x + ex * look, bot.s + es * look], poly)) return [ex * v * dt, es * v * dt];
+      if (inArea([bot.x + ex * look, bot.s + es * look], poly, zone)) return [ex * v * dt, es * v * dt];
     }
+    // (#317) out of the shrinking zone of tag across a district: back toward its middle
+    if (zone && inPoly([bot.x, bot.s], poly)) {const k = dist([bot.x, bot.s], zone.c) || 1;return [(zone.c[0] - bot.x) / k * v * dt, (zone.c[1] - bot.s) / k * v * dt];}
     const q = nearestOnPoly([bot.x, bot.s], poly).p;const k = Math.hypot(q[0] - bot.x, q[1] - bot.s) || 1;return [(q[0] - bot.x) / k * v * dt, (q[1] - bot.s) / k * v * dt];
   }
   function chaseStep(bot, to, dt, speed) {const dx = to[0] - bot.x, ds = to[1] - bot.s, d = Math.hypot(dx, ds);if (d < .05) return [0, 0];const v = Math.min(speed * dt, d);return [dx / d * v, ds / d * v];}
@@ -294,6 +306,9 @@
     for (let k = 0; k < passes.length; k++) {const P = passes[k], D = spans[k];if (t < P.t || t > P.t + P.len) continue;return D && t > D.b ? 'gone' : 'early';}
     return 'none';
   }
+  // (#317) the lookout's tally by warnKind: a too-early warning is not a false alarm (nothing was there); one when the car is
+  // already there or driving away is too late. n = {good, early, late, gone, none}
+  const warnTally = n => {const k = x => n[x] || 0, late = k('late') + k('gone');return `${k('good')} good${k('early') ? `, ${k('early')} too early` : ''}${late ? `, ${late} too late` : ''}, ${k('none')} false`;};
   // the crew hides from a warning at t until: that pass is past the office (a good or late warning); a false alarm (no car out): a
   // short while (the crew cannot tell). (#317) A too-early warning (or one when the car drives away) does not make anyone hide:
   // the lookout's screen says so. Without passes (an older caller): as before #317
@@ -377,7 +392,7 @@
   function better(save, k, v, higher) {const b = save.best[k];if (b === undefined || (higher ? v > b : v < b)) {save.best[k] = v;return true;}return false;}
   const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
-  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, DIST, baseOf, durOf, slowOf, invites, ctfPlan, tagPlan, zoneR, inArea, warnKind, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
+  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, DIST, baseOf, nounOf, joinLine, startedLine, tagTime, outlineTip, warnTally, durOf, slowOf, invites, ctfPlan, tagPlan, zoneR, inArea, warnKind, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
     itNow, firstIt, tagTry, passIt, tagBoard, pickTeam, flagsNow, ctfScore, ctfStep, ctfWinner, decodePlaces, huntList, visit, bits, huntBoard,
     fleeStep, chaseStep, roleFor, settleRoles, routeLen, patrolPasses, patrolAt, danger, dangerSpans, warnFor, warnGood, hideUntil, hiding, getawayTime, streetLeft,
     inDriversCar, getawayLeft, FAIL, Safe, spotted, heistResult, heistPay, STORE, readSave, record, better, clock};

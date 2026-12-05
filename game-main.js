@@ -190,8 +190,9 @@
   const oksen = window.GameSculpture.createFountain({T, lib, world, at: OKSEN_AT, bearing: 204});scene.add(oksen.group);
   // Real weather (issue #23): MET Norway's forecast for Haarklous plass through the game's Worker (/weather), every hour. Clouds
   // dim the sun and grey the sky, fog thickens the haze, rain / sleet / snow fall around you outdoors, the wind blows them and is
-  // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day.
-  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.no/weather');
+  // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day. (#317) Which server: see
+  // GameWeather.urlFor (a page from any server asks that server; only the single file opened from disk asks the live site).
+  const WEATHER_URL = window.GameWeather.urlFor(location);
   const BASE_LIGHT = {sun: sun.intensity, sky: sky.intensity, fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), skyColor: sky.color.clone(), groundColor: sky.groundColor.clone()};
   // The near haze is tuned for a 450 m view on foot; when the view reaches further (flying, skydiving) it thins in step,
   // so the ground below is not washed out while the far layer beyond it looks clear.
@@ -1193,7 +1194,7 @@
     if (lobbyGames) {Object.assign(lobbyGames.ctx, {get player() {return player;}, camera, you: () => mp && mp.net.online ? mp.net.you : 0, now: gamesNow, peers: gamesPeers, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why),
       toWorld, toLocal: world.toLocal, groundAt, clear: (x, z) => collision.canStand(walkWorld, {x, z}, 1.6, groundAt(x, z)), avatars: window.GameAvatars.create({T, lib}), vehicles: () => vehicles, occupied: i => !!mp && mp.occupied(i),
       move: (p, dx, dz) => {const r = collision.move(walkWorld, {x: p.x, z: p.z}, {x: dx, z: dz}, 1.6, p.y);return {x: r.x, z: r.z, y: r.y};}, solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)},
-      waypoint: (x, s) => {map.waypoint = {x, s};}, play: g => startMinigame(g), inWorld: (x, s) => lgRects.some(r => x >= r.x0 && x <= r.x1 && s >= r.s0 && s <= r.s1)});lobbyGames.mountUi(view);}
+      waypoint: (x, s) => {map.waypoint = {x, s};}, minimap: () => !!map.minimap, play: g => startMinigame(g), inWorld: (x, s) => lgRects.some(r => x >= r.x0 && x <= r.x1 && s >= r.s0 && s <= r.s1)});lobbyGames.mountUi(view);}
   }
   // ---------- City places (issue #254, game-city-places.js): Oslo S's trains, the Ullevaal penalties, MUNCH and the Botanical garden, the Akershus ghost walk ----------
   const city = window.GameCityPlaces && window.CityPlaces ? window.GameCityPlaces.create({T, lib, world, audio, store: window.localStorage}) : null;

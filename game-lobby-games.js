@@ -183,7 +183,8 @@
       const s = [LG.newKey(), g, a, t0, (Math.random() * 4294967296) >>> 0];
       if (G[g].district) {const Z = DZ[a];s.push(g === 'T' ? Z.tag.dur : Z.ctf.dur);}// (#319) the round's length, in the session
       join(s);
-      if (others) ctx.notice(`${G[g].icon} ${G[g].name} starts in 20 s – the others in the lobby are asked to join.`, 5);
+      // (#317) this notice replaces the join notice, so a district game's says where the outline is here too
+      if (others) ctx.notice(`${G[g].icon} ${G[g].name} starts in 20 s – the others in the lobby are asked to join.${S && S.dz ? ' ' + LG.outlineTip(S.dz.name, !!(ctx.minimap && ctx.minimap())) : ''}`, S && S.dz ? 8 : 5);
     }
     function join(s) {
       if (mine) leave('switch');
@@ -194,14 +195,15 @@
       if (g === 't') mine.ti = 0;
       if (g === 'c') {mine.tm = LG.pickTeam(list);mine.cp = 0;}
       if (g === 'h') {mine.v = 0;S.list = LG.huntList(s[4], places(), (D.arenas[s[2]] || D.arenas[0]).post);}
-      if (g === 'x') {mine.r = LG.roleFor(list, me());S.passes = LG.patrolPasses(s[4], s[3], G.x.dur, H.patrol);S.L = LG.routeLen(H.patrol);S.good = 0;S.bad = 0;S.strikes = 0;S.warned = new Set();
+      if (g === 'x') {mine.r = LG.roleFor(list, me());S.passes = LG.patrolPasses(s[4], s[3], G.x.dur, H.patrol);S.L = LG.routeLen(H.patrol);S.good = 0;S.bad = 0;S.tally = {};S.strikes = 0;S.warned = new Set();
         S.spans = LG.dangerSpans(H.patrol, S.passes, H.office);S.goodK = new Set();S.seenW = new Map();S.lost = 0;// (#315: good warnings by pass, the time lost to slow frames)
         S.route = [];for (let i = 0; i + 1 < (H.getaway || []).length; i += 2) S.route.push([H.getaway[i], H.getaway[i + 1]]);if (S.route.length < 2) S.route = [H.pickup, H.drop];S.routeCum = LG.routeLen(S.route);}
       sfx('ding', {gain: .5});
-      if (g === 't' || g === 'c') ctx.waypoint(...(g === 'c' ? A.bases[mine.tm] : A.post));
+      // (#317) no waypoint to where you already stand (its "Waypoint reached." would cover the join notice at once)
+      if (g === 't' || g === 'c') {const to = g === 'c' ? A.bases[mine.tm] : A.post, L = myL();if (Math.hypot(to[0] - L[0], to[1] - L[1]) > 10) ctx.waypoint(...to);}
       else if (g === 'x') ctx.waypoint(...H.ring);
       const role = g === 'x' ? ` You are the ${LG.ROLE[mine.r]}.` : g === 'c' ? ` You are on the ${TEAM[mine.tm].name.toLowerCase()} team.` : '';
-      ctx.notice(`${G[wire].icon} ${S.dz ? `${G[g].name} across ${A.name}` : G[g].name}${g === 'h' || S.dz ? '' : ` · ${g === 'x' ? 'Lilleborgbanen, Torshov' : A.name}`}.${role}`, 5);
+      ctx.notice(`${G[wire].icon} ${S.dz ? `${G[g].name} across ${A.name}` : G[g].name}${g === 'h' || S.dz ? '' : ` · ${g === 'x' ? 'Lilleborgbanen, Torshov' : A.name}`}.${role}${S.dz ? ' ' + LG.outlineTip(A.name, !!(ctx.minimap && ctx.minimap())) : ''}`, S.dz ? 8 : 5);// (#317) once, where the outline is
     }
     const ownKeys = new Set();// (#317) the sessions you were in: no "started" notice for them
     function leave(why) {
@@ -268,12 +270,12 @@
     const menu = {open: false, sel: 0, stick: false, sign: null, items: [],
       show(sign) {
         this.sign = sign;const list = roster(), now = nowS(), items = [];
-        if (mine) items.push({leave: true, text: `Leave ${G[mine.s[1]].name}`});
-        for (const e of LG.sessions(list, now, mine && mine.s[0])) {const g = e.s[1], P = LG.phase(e.s, now), Ar = arenaOf(e.s);items.push({join: e.s, text: `Join ${e.host.name}'s ${G[LG.baseOf(g)].name.toLowerCase()}${G[g].district ? ` across ${Ar.name}` : ''}`, sub: `${G[g].icon} ${e.count} playing · ${P.ph === 'count' ? `starts in ${Math.ceil(P.left)} s` : `${LG.clock(P.left)} left`}${g === 'h' || g === 'x' ? '' : ` · ${Ar.short || Ar.name}`}`});}
+        if (mine) items.push({leave: true, text: `Leave ${LG.nounOf(mine.s[1], true)}${G[mine.s[1]].district ? ` across ${arenaOf(mine.s).name}` : ''}`});
+        for (const e of LG.sessions(list, now, mine && mine.s[0])) {const g = e.s[1], P = LG.phase(e.s, now), Ar = arenaOf(e.s);items.push({join: e.s, text: LG.joinLine(e.host.name, g, Ar.name), sub: `${G[g].icon} ${e.count} playing · ${P.ph === 'count' ? `starts in ${Math.ceil(P.left)} s` : `${LG.clock(P.left)} left`}${g === 'h' || g === 'x' ? '' : ` · ${Ar.short || Ar.name}`}`});}
         if (sign.kind === 'heist') items.push({start: 'x', text: `${G.x.icon} Start the Golden Cat heist`});
         else {
-          for (const g of ['t', 'c', 'h']) items.push({start: g, text: `${G[g].icon} Start ${G[g].name.toLowerCase()} here`});
-          const Z = DZ[sign.a];if (Z) for (const g of ['T', 'C']) items.push({start: g, text: `${G[g].icon} Start ${G[LG.baseOf(g)].name.toLowerCase()} across ${Z.name}`});// (#319)
+          for (const g of ['t', 'c', 'h']) items.push({start: g, text: `${G[g].icon} Start ${LG.nounOf(g)} here`});
+          const Z = DZ[sign.a];if (Z) for (const g of ['T', 'C']) items.push({start: g, text: `${G[g].icon} Start ${LG.nounOf(g)} across ${Z.name}`});// (#319)
         }
         this.items = items;this.sel = items.findIndex(i => !i.leave);if (this.sel < 0) this.sel = 0;this.open = true;if (menuEl) menuEl.hidden = false;this.render();sfx('click', {gain: .4});
       },
@@ -344,7 +346,7 @@
           if (w.good && !S.warned.has(w.k)) {S.warned.add(w.k);S.good++;S.flash = ['ok', 'Good warning! The crew hides until it has gone.'];sfx('ding', {gain: .5});}
           else if (w.good) S.flash = ['ok', 'They heard you the first time.'];
           // (#317) too early, or the car drives away: the crew does not hide (it keeps working); a false alarm: they hide 9 s
-          else {S.bad++;S.flash = ['warn', {late: 'Too late – it is already here! The crew hides.', early: 'Too early – the crew keeps working. Warn when it is nearly at the corner.', gone: 'It is driving away – the crew keeps working.', none: `Nothing there – a false alarm: the crew hides for ${HE.hide} s.`}[kind]];sfx('beep', {gain: .4});}
+          else {S.bad++;S.tally[kind] = (S.tally[kind] || 0) + 1;S.flash = ['warn', {late: 'Too late – it is already here! The crew hides.', early: 'Too early – the crew keeps working. Warn when it is nearly at the corner.', gone: 'It is driving away – the crew keeps working.', none: `Nothing there – a false alarm: the crew hides for ${HE.hide} s.`}[kind]];sfx('beep', {gain: .4});}
           S.flashT = 2.5;mine.w = [S.good + S.bad, r2(now)];
         }
       }
@@ -408,7 +410,7 @@
       if ((invT -= dt) <= 0) {
         invT = 1;const ses = LG.sessions(roster(), nowS(), mine && mine.s[0]), keys = new Set(ses.map(e => e.key));
         // (#317) never for a game you were in yourself (you just left it; it is listed until its players' "over" mark arrives)
-        for (const e of LG.invites(ses, lastSessions, ownKeys)) {const g = e.s[1], Ar = arenaOf(e.s);ctx.notice(`${G[g].icon} ${e.host.name} started ${G[LG.baseOf(g)].name.toLowerCase()}${g === 'x' ? ' (the heist ring at Lilleborgbanen)' : g === 'h' ? '' : G[g].district ? ` across ${Ar.name}` : ` at ${Ar.name}`} – join at any lobby games sign (🏁 on the map).`, 7);sfx('beep', {gain: .3});}
+        for (const e of LG.invites(ses, lastSessions, ownKeys)) {const g = e.s[1], Ar = arenaOf(e.s);ctx.notice(`${G[g].icon} ${LG.startedLine(e.host.name, g, Ar.name)}${g === 'x' ? ' (the heist ring at Lilleborgbanen)' : g === 'h' || G[g].district ? '' : ` at ${Ar.name}`} – join at any lobby games sign (🏁 on the map).`, 7);sfx('beep', {gain: .3});}
         lastSessions = keys;
       }
       if (!S) return;
@@ -467,12 +469,12 @@
         if (kind === 'guard') {const a = A.bases[1], c = A.bases[0], d = Math.hypot(c[0] - a[0], c[1] - a[1]);b.home = [a[0] + (c[0] - a[0]) / d * 14, a[1] + (c[1] - a[1]) / d * 14];b.x = b.home[0];b.s = b.home[1];}
       }
     }
-    function botsTick(dt, chaseTo) {
+    function botsTick(dt, chaseTo, zone = null) {
       const L = myL();
       for (const b of S.bots) {
         let st = [0, 0], speed = 0;
         if (!b.out) {
-          if (b.kind === 'runner') st = LG.fleeStep(b, L, S.A.poly, dt, 5.0);
+          if (b.kind === 'runner') st = LG.fleeStep(b, L, S.A.poly, dt, 5.0, zone);
           else if (chaseTo) st = LG.chaseStep(b, chaseTo, dt, 5.4);
           else st = LG.chaseStep(b, b.home, dt, 2.2);
           const d = stepW(st[0], st[1]), w = W(b.x, b.s), r = ctx.move ? ctx.move({x: w.x, z: w.z, y: b.y}, d.x, d.z) : {x: w.x + d.x, z: w.z + d.z, y: b.y};
@@ -509,8 +511,7 @@
       const claim = LG.itNow(mem);if (claim && (!mine.it || claim[0] !== mine.it[0] || claim[1] !== mine.it[1])) {if (mine.it && claim[1] === me() && mine.it[1] !== me()) {ctx.notice('You are IT! Touch someone.', 3);sfx('beep', {gain: .6});}mine.it = claim.slice();}
       const out = outOfArea(now) || !onFoot(), zone = zoneNow(now);
       if (P.ph === 'play') {
-        if (claim && claim[1] === me()) mine.ti = r2((mine.ti || 0) + dt);
-        if (out) mine.ti = r2((mine.ti || 0) + dt);
+        mine.ti = r2((mine.ti || 0) + LG.tagTime(!!claim && claim[1] === me(), out, dt));// (#317) once, not twice when it and out
         if (claim && claim[1] === me() && onFoot()) {const v = LG.tagTry(me(), claim, myL(), mem.filter(m => !m.self), now);if (v !== null) {mine.it = LG.passIt(claim, v, now);sfx('thud', {gain: .6});const who = mem.find(m => m.id === v);ctx.notice(`Tagged ${who ? who.name : 'them'}! Run!`, 2);}}
       }
       const itM = claim && mem.find(m => m.id === claim[1]);
@@ -529,19 +530,21 @@
         if (S.ping.txt) ping = `<span>📡 Nearest: ${S.ping.txt} <small>(ping every ${LG.DIST.ping} s)</small></span>`;
       }
       html += `<span class="big">${LG.clock(P.left)}</span>` + (iAm ? `<span class="warn">YOU ARE IT${frozen ? ` – wait ${Math.ceil(LG.TAG.freeze - (now - claim[2]))}` : ' – touch someone!'}</span>` : itM ? `<span>${esc(itM.name)} is it · ${whereText(myL(), posOf(itM))}</span>` : '<span>…</span>') + ping
-        + (zone ? `<span>The zone: ${km(zone.r)} round ${esc(S.dz.centreName)}${zone.r > LG.DIST.zoneMin + 1 ? ` · shrinking to ${LG.DIST.zoneMin} m` : ''} · you: ${LG.inArea(myL(), S.A.poly, zone) ? 'inside' : `outside, ${km(Math.max(0, Math.hypot(myL()[0] - zone.c[0], myL()[1] - zone.c[1]) - zone.r))} out`}</span>` : '')
+        + zoneLine(zone)
         + (out ? `<span class="warn">${S.dz ? 'Out of the zone or not on foot' : 'Out of the area or not on foot'}: it counts as time as it!</span>` : '') + slowNote()
         + board.map(e => `<small>${esc(e.name)} ${e.v.toFixed(0)} s</small>`).join(' · ') + '<small>Least time as it wins · leave at any lobby games sign</small>';
       hudShow(html);
     }
+    // (#319) the zone line of tag across a district (who is where: you)
+    const zoneLine = zone => zone ? `<span>The zone: ${km(zone.r)} round ${esc(S.dz.centreName)}${zone.r > LG.DIST.zoneMin + 1 ? ` · shrinking to ${LG.DIST.zoneMin} m` : ''} · you: ${LG.inArea(myL(), S.A.poly, zone) ? 'inside' : `outside, ${km(Math.max(0, Math.hypot(myL()[0] - zone.c[0], myL()[1] - zone.c[1]) - zone.r))} out`}</span>` : '';
     function soloTag(dt, now, P, html) {
-      botsTick(dt, null);
+      const zone = zoneNow(now);botsTick(dt, null, zone);// (#317) across a district the runners keep inside the shrinking zone
       const L = myL();
       for (const b of S.bots) if (!b.out && onFoot() && Math.hypot(b.x - L[0], b.s - L[1]) < LG.TAG.range) {b.out = true;sfx('thud', {gain: .6});ctx.notice(`Tagged ${b.m.name}!`, 2);}
       const left = S.bots.filter(b => !b.out), near = left.map(b => ({b, d: Math.hypot(b.x - L[0], b.s - L[1])})).sort((a, c) => a.d - c.d)[0];
       if (!left.length) {const t = now - S.s[3], best = LG.better(save, 'tag', Math.round(t));return finish(`<b>${G.t.icon} Tag alone – done!</b><span class="big">${LG.clock(t)}</span><small>All three runners tagged${best ? ' – your best' : ''}</small>`, 25, `Tag: three runners in ${LG.clock(t)}`, {won: true});}
       if (P.ph === 'end') return finish(`<b>${G.t.icon} Tag alone – time is up</b><span>${3 - left.length} of 3 tagged</span>`, 0, '', {won: false});
-      hudShow(html + `<span class="big">${LG.clock(P.left)}</span><span class="warn">YOU ARE IT – tag the runners</span><span>${3 - left.length} of 3 · nearest: ${esc(near.b.m.name)}, ${whereText(L, [near.b.x, near.b.s])}</span><small>Run with R2 / L3 · they stay inside the orange posts</small>`);
+      hudShow(html + `<span class="big">${LG.clock(P.left)}</span><span class="warn">YOU ARE IT – tag the runners</span><span>${3 - left.length} of 3 · nearest: ${esc(near.b.m.name)}, ${whereText(L, [near.b.x, near.b.s])}</span>${zoneLine(zone)}${slowNote()}<small>Run with R2 / L3 · they stay inside ${S.dz ? 'the zone (the circle on the map)' : 'the orange posts'}</small>`);
     }
 
     // ---- Capture the flag ----
@@ -679,7 +682,7 @@
       html += `<span>You: the ${role}${S.solo ? ' (alone: one role after another)' : ''}</span>`;
       if (x0 < 2) {
         const sf = S.safe;html += `<span>Strikes: ${S.strikes || (x ? x[1] : 0)} of ${HE.strikes}</span>`;
-        if (mine.r === 'l' || (S.solo && S.step === 'look')) html += `<span>${pat ? '<span class="warn">The police car is out there!</span>' : 'The street is quiet.'}</span><small>The yellow ring: □ takes the spot · ✕ / R2 warns "Police!" · warn when the car is nearly at the corner, not too early and not when it is already there · ${S.good} good, ${S.bad} false</small>`;
+        if (mine.r === 'l' || (S.solo && S.step === 'look')) html += `<span>${pat ? '<span class="warn">The police car is out there!</span>' : 'The street is quiet.'}</span><small>The yellow ring: □ takes the spot · ✕ / R2 warns "Police!" · warn when the car is nearly at the corner, not too early and not when it is already there · ${LG.warnTally({...S.tally, good: S.good})}</small>`;
         if (cracker && (!S.solo || S.step === 'crack')) html += (hide ? '<span class="warn big">HIDE! Stop turning – the police!</span>' : '') + (sf ? `<span class="dial">${String(Math.round(sf.pos) % 40).padStart(2, '0')}</span><span>${sf.combo.map((c, i) => i < sf.step ? `<b class="ok">${String(c).padStart(2, '0')}</b>` : i === sf.step ? '▢' : '·').join(' ')}</span>` : '')
           + '<small>□ at the safe · right stick / mouse turns the dial (left stick: slowly) · a click = the number · ✕ / R2 sets it · right, then left, then right · ○ step back</small>';
         if (mine.r === 'd' && !S.solo) {const c = nearestCar(H.pickup), inCar = ctx.player.mode === 'vehicle', ready = inCar && Math.hypot(Lp[0] - H.pickup[0], Lp[1] - H.pickup[1]) < HE.pickupR;html += `<span class="${ready ? 'ok' : ''}">${ready ? 'The car is ready at the blue ring. Wait for the cat!' : inCar ? `Drive to the blue ring behind the site office (${whereText(Lp, H.pickup)})` : `Take a car${c ? ` – the nearest free one is ${whereText(Lp, c.s)}` : ''}`}</span>`;}

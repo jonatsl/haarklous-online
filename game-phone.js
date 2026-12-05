@@ -13,6 +13,8 @@
  *   tries(w, h, side) -> the sizes and qualities to try when a picture must be made small · keepNewest(list, max) -> ids to drop
  *   shareRules({user, online, lobby, picture}) -> {feed, week, album: {ok, why}} · timeLeft(ms) -> '2 d 4 h'
  *   threads(state, unread, lobby) -> the Messages list · selfieCam(head, yaw, pitch, d) -> {x, y, z} (the selfie camera)
+ *   dropPicture(album, pic, sel) -> {album, sel} (#317: after deleting your album picture: one fewer in the count, the cursor on the
+ *   row above, never on someone else's Report) · reportAction(pic, key, confirm) -> the Report button ('Reported ✓' once sent)
  * GamePhone.create({root, account, friends, keyboard (GameFriends: OSK, osk), notice, sound, hooks}) -> phone:
  *   show(app = 'home'), close(), isOpen, app, input(input, dt) -> 'shoot' | null, shoot(canvas, place), camOn, selfie, zoom,
  *   liveFilter (CSS filter for the game canvas),
@@ -76,6 +78,15 @@
     if (!(ms > 0)) return 'now';const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24);
     return d ? `${d} d ${h % 24} h` : h ? `${h} h ${Math.floor(ms / 60e3) % 60} min` : `${Math.max(1, Math.floor(ms / 60e3))} min`;
   }
+  // (#317) your album picture deleted: the list and the count without it; the cursor goes to the row above (the rows are the
+  // lobby's header row, then one per picture), so it never lands lit on the next player's Report button
+  function dropPicture(album, pic, sel) {
+    const pictures = album.pictures.filter(q => q !== pic && q.id !== pic.id), gone = pictures.length < album.pictures.length;
+    return {album: {...album, pictures, count: Math.max(0, (album.count || 0) - (gone && !pic.hidden ? 1 : 0))}, sel: Math.max(0, sel - 1)};
+  }
+  // (#317) the Report button of someone else's picture: once you have reported it (the server says so, or you did in this session)
+  // it says so and does nothing more
+  const reportAction = (pic, key, confirm) => pic.reported ? {op: 'none', label: 'Reported ✓', off: true} : {op: key[0] === 'w' ? 'reportWeek' : 'report', label: confirm === key ? 'Report – sure?' : '⚑ Report', danger: true};
   // Who may share where (the buttons are grey with the reason).
   function shareRules({user, online, lobby, picture}) {
     const login = !online ? 'Sharing works in the online game (haarklous-online.no) with an account.' : !user ? 'Log in (pause menu → Account) to share. Your pictures stay on this phone.' : '';
@@ -165,6 +176,7 @@
     // ui: sel / act = the row and the button; osk = the on-screen keyboard; view = the screen inside an app.
     const ui = {open: false, app: 'home', view: null, home: 0, sel: 0, act: 0, osk: null, msg: '', confirm: null, stickY: false, stickX: false, sig: ''};
     const camS = {selfie: false, zoom: 1, filter: 0, held: false, shots: 0, shotT: 0};
+    const reported = new Set();// (#317) the pictures you reported in this session ('a' + id album, 'w' + id the week's)
     const data = {feed: {posts: [], more: false, loaded: false}, week: null, album: null, chat: [], dms: {}, unread: {}, fresh: 0, busy: false, roll: null, urls: []};
     let share = null;// {src: {kind: 'roll', id} | {kind: 'cam', data} | {kind: 'file', blob} | null, url, text, back}
     const ready = () => account.available && !!account.user;
@@ -249,7 +261,7 @@
       api('/week').then(r => {
         if (!r.ok) {say(r.status === 401 ? 'Log in to see the photo of the week.' : 'The photo of the week did not answer.');return;}
         const b = r.body;data.week = {week: String(b.week || ''), n: Number(b.n) || 0, endsAt: Number(b.endsAt) || 0, myVote: Number(b.myVote) || 0, left: Number(b.left) || 0,
-          entries: (Array.isArray(b.entries) ? b.entries : []).map(e => ({id: Number(e.id) || 0, by: {name: String((e.by && e.by.name) ?? ''), tag: String((e.by && e.by.tag) ?? '')}, mine: !!e.mine, text: String(e.text ?? ''), at: Number(e.at) || 0, votes: Number(e.votes) || 0, voted: !!e.voted})),
+          entries: (Array.isArray(b.entries) ? b.entries : []).map(e => ({id: Number(e.id) || 0, by: {name: String((e.by && e.by.name) ?? ''), tag: String((e.by && e.by.tag) ?? '')}, mine: !!e.mine, text: String(e.text ?? ''), at: Number(e.at) || 0, votes: Number(e.votes) || 0, voted: !!e.voted, reported: !!e.reported || reported.has('w' + e.id)})),
           winner: b.winner ? {week: String(b.winner.week), id: Number(b.winner.id) || 0, by: {name: String((b.winner.by && b.winner.by.name) ?? ''), tag: String((b.winner.by && b.winner.by.tag) ?? '')}, mine: !!b.winner.mine, text: String(b.winner.text ?? ''), votes: Number(b.winner.votes) || 0} : null};
         if (Number(b.prize) > 0) claim();
         render();
@@ -264,7 +276,7 @@
       if (!ready()) return;const a = data.album, before = more && a && a.pictures.length ? a.pictures[a.pictures.length - 1].id : 0;
       api('/album' + (before ? `?before=${before}` : '')).then(r => {
         if (r.status === 401) {say('Log in to see the album.');return;}
-        const b = r.body, got = (Array.isArray(b.pictures) ? b.pictures : []).map(p => ({id: Number(p.id) || 0, by: {name: String((p.by && p.by.name) ?? ''), tag: String((p.by && p.by.tag) ?? '')}, mine: !!p.mine, text: String(p.text ?? ''), at: Number(p.at) || 0, w: Number(p.w) || 4, h: Number(p.h) || 3, hidden: !!p.hidden}));
+        const b = r.body, got = (Array.isArray(b.pictures) ? b.pictures : []).map(p => ({id: Number(p.id) || 0, by: {name: String((p.by && p.by.name) ?? ''), tag: String((p.by && p.by.tag) ?? '')}, mine: !!p.mine, text: String(p.text ?? ''), at: Number(p.at) || 0, w: Number(p.w) || 4, h: Number(p.h) || 3, hidden: !!p.hidden, reported: !!p.reported || reported.has('a' + p.id)}));
         data.album = {lobby: b.lobby || null, why: b.ok === false ? String(b.why || '') : '', count: Number(b.count) || 0, left: Number(b.left) || 0, more: !!b.more, pictures: more && a ? [...a.pictures, ...got] : got};render();
       }).catch(() => say('No connection – try again.'));
     }
@@ -324,7 +336,7 @@
           if (!a.lobby) return {title: '👥 Album', note: `<p class="hp-note">${esc(a.why || 'Play in an online lobby to use its album.')} Every lobby has one album: everyone in it can add pictures and see them.</p>`, rows: []};
           const rows = [{key: 'add', html: `<b>Lobby ${esc(a.lobby)}</b> <small>${a.count} picture${a.count === 1 ? '' : 's'}</small>`, actions: [{op: 'newPic', label: '➕ Add a picture'}, {op: 'camera', label: '📷 Camera'}]}];
           for (const p of a.pictures) rows.push({key: 'a' + p.id, item: p, html: `<header>${who(p.by)}<small>${when(p.at)}${p.hidden ? ' · hidden after reports' : ''}</small></header><img class="pic" src="/api/album/img/${p.id}" alt="" loading="lazy" style="aspect-ratio:${p.w}/${p.h}">${caption(p.text)}`,
-            actions: p.mine ? [{op: 'delAlbum', label: ui.confirm === 'a' + p.id ? 'Delete – sure?' : 'Delete', danger: true}] : [{op: 'report', label: ui.confirm === 'r' + p.id ? 'Report – sure?' : '⚑ Report', danger: true}]});
+            actions: p.mine ? [{op: 'delAlbum', label: ui.confirm === 'a' + p.id ? 'Delete – sure?' : 'Delete', danger: true}] : [reportAction(p, 'r' + p.id, ui.confirm)]});
           if (a.more) rows.push({key: 'older', actions: [{op: 'olderAlbum', label: 'Older pictures'}]});
           return {title: '👥 Album', note: '<p class="hp-note">Everyone logged in who plays in this lobby sees these pictures and can add theirs (kept 30 days). Pictures reported by 3 players are hidden.</p>', rows};
         }
@@ -335,7 +347,7 @@
           if (W.winner) rows.push({key: 'win', cls: 'hp-win', html: `<header>🥇 <b>Last week's winner</b><small>${W.winner.votes} vote${W.winner.votes === 1 ? '' : 's'}</small></header><img class="pic" src="/api/feed/img/${W.winner.id}" alt=""><header>${who(W.winner.by)}</header>${caption(W.winner.text)}`, actions: []});
           rows.push({key: 'enter', html: `<b>Week ${W.n}</b> <small>voting ends in ${timeLeft(W.endsAt - Date.now())} · ${W.myVote ? 'you have voted ✓' : 'you have not voted yet'}</small>`, actions: [{op: 'newPic', label: `🏆 Enter a picture (${W.left} left)`, off: !W.left}]});
           for (const e of W.entries) rows.push({key: 'e' + e.id, item: e, cls: e.voted ? 'hp-win' : '', html: `<header>${who(e.by)}<small>${when(e.at)} · ${e.votes} vote${e.votes === 1 ? '' : 's'}</small></header><img class="pic" src="/api/feed/img/${e.id}" alt="" loading="lazy">${caption(e.text)}`,
-            actions: e.mine ? [{op: 'none', label: 'Your picture', off: true}] : [{op: 'vote', label: e.voted ? '✓ Your vote' : 'Vote', on: e.voted}, {op: 'reportWeek', label: ui.confirm === 'w' + e.id ? 'Report – sure?' : '⚑ Report', danger: true}]});
+            actions: e.mine ? [{op: 'none', label: 'Your picture', off: true}] : [{op: 'vote', label: e.voted ? '✓ Your vote' : 'Vote', on: e.voted}, reportAction(e, 'w' + e.id, ui.confirm)]});
           return {title: '🏆 Photo of the week', note: `<p class="hp-note">${W.entries.length ? 'One vote a week (you can move it until the week ends; not your own picture).' : 'No pictures in this week\'s vote yet: be the first!'} The winner shows at the top of Photos all next week and gets a badge and ${500} kr. Every player with an account sees the pictures in the vote.</p>`, rows};
         }
       }
@@ -461,9 +473,9 @@
         case 'like': {const on = !it.liked;it.liked = on;it.likes = Math.max(0, it.likes + (on ? 1 : -1));render();jsonPost(`/feed/${it.id}/like`, {on}).then(r => {if (r.ok && r.body.ok) {it.likes = r.body.likes;it.liked = r.body.liked;render();}}).catch(() => {});break;}
         case 'enter': jsonPost('/week/enter', {id: it.id}).then(r => {say(r.body.ok ? 'Entered in this week\'s vote.' : r.body.why || 'It could not be entered.');if (r.body.ok) loadWeek();}).catch(() => say('No connection – try again.'));break;
         case 'del': if (sure(it.id)) api(`/feed/${it.id}`, {method: 'DELETE'}).then(r => {if (r.ok) {data.feed.posts = data.feed.posts.filter(q => q !== it);say('Deleted.');} else say(r.body.why || 'Could not delete it.');});else say('Delete this post? Press Delete once more.');break;
-        case 'delAlbum': if (sure('a' + it.id)) api(`/album/${it.id}`, {method: 'DELETE'}).then(r => {if (r.ok && r.body.ok !== false) {data.album.pictures = data.album.pictures.filter(q => q !== it);say('Deleted.');} else say(r.body.why || 'Could not delete it.');});else say('Delete your picture from the album? Press once more.');break;
-        case 'report': if (sure('r' + it.id)) jsonPost(`/album/${it.id}/report`, {why: 'phone'}).then(r => {say(r.body.ok ? (r.body.hidden ? 'Reported. The picture is hidden now.' : 'Reported. Thank you.') : r.body.why || 'It could not be reported.');if (r.body.hidden) loadAlbum();});else say('Report this picture as not OK? Press once more.');break;
-        case 'reportWeek': if (sure('w' + it.id)) jsonPost('/week/report', {id: it.id, why: 'phone'}).then(r => {say(r.body.ok ? (r.body.hidden ? 'Reported. The picture is hidden now.' : 'Reported. Thank you.') : r.body.why || 'It could not be reported.');if (r.body.hidden) loadWeek();});else say('Report this picture as not OK? Press once more.');break;
+        case 'delAlbum': if (sure('a' + it.id)) api(`/album/${it.id}`, {method: 'DELETE'}).then(r => {if (r.ok && r.body.ok !== false) {const d = dropPicture(data.album, it, ui.sel);data.album = d.album;ui.sel = d.sel;ui.act = 0;ui.confirm = null;ui.scroll = true;say('Deleted.');} else say(r.body.why || 'Could not delete it.');});else say('Delete your picture from the album? Press once more.');break;
+        case 'report': if (sure('r' + it.id)) jsonPost(`/album/${it.id}/report`, {why: 'phone'}).then(r => {if (r.body.ok) {it.reported = true;reported.add('a' + it.id);}say(r.body.ok ? (r.body.hidden ? 'Reported. The picture is hidden now.' : 'Reported. Thank you.') : r.body.why || 'It could not be reported.');if (r.body.hidden) loadAlbum();});else say('Report this picture as not OK? Press once more.');break;
+        case 'reportWeek': if (sure('w' + it.id)) jsonPost('/week/report', {id: it.id, why: 'phone'}).then(r => {if (r.body.ok) {it.reported = true;reported.add('w' + it.id);}say(r.body.ok ? (r.body.hidden ? 'Reported. The picture is hidden now.' : 'Reported. Thank you.') : r.body.why || 'It could not be reported.');if (r.body.hidden) loadWeek();});else say('Report this picture as not OK? Press once more.');break;
         case 'vote': if (it.voted) {say('That is your vote. Vote for another picture to move it.');break;}jsonPost('/week/vote', {id: it.id}).then(r => {say(r.body.ok ? `You voted for ${it.by.name}'s picture.` : r.body.why || 'The vote did not count.');if (r.body.ok) {sound('post');loadWeek();}}).catch(() => say('No connection – try again.'));break;
       }
       render();
@@ -599,5 +611,5 @@
       debug: {ui, data, roll, share: () => share, startShare, choosePicture, send, go}
     };
   }
-  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, timeLeft, threads, selfieCam, SELFIE, create};
+  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, dropPicture, reportAction, timeLeft, threads, selfieCam, SELFIE, create};
 });

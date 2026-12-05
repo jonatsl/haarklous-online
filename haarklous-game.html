@@ -13487,6 +13487,8 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
  *   tries(w, h, side) -> the sizes and qualities to try when a picture must be made small · keepNewest(list, max) -> ids to drop
  *   shareRules({user, online, lobby, picture}) -> {feed, week, album: {ok, why}} · timeLeft(ms) -> '2 d 4 h'
  *   threads(state, unread, lobby) -> the Messages list · selfieCam(head, yaw, pitch, d) -> {x, y, z} (the selfie camera)
+ *   dropPicture(album, pic, sel) -> {album, sel} (#317: after deleting your album picture: one fewer in the count, the cursor on the
+ *   row above, never on someone else's Report) · reportAction(pic, key, confirm) -> the Report button ('Reported ✓' once sent)
  * GamePhone.create({root, account, friends, keyboard (GameFriends: OSK, osk), notice, sound, hooks}) -> phone:
  *   show(app = 'home'), close(), isOpen, app, input(input, dt) -> 'shoot' | null, shoot(canvas, place), camOn, selfie, zoom,
  *   liveFilter (CSS filter for the game canvas),
@@ -13550,6 +13552,15 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     if (!(ms > 0)) return 'now';const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24);
     return d ? `${d} d ${h % 24} h` : h ? `${h} h ${Math.floor(ms / 60e3) % 60} min` : `${Math.max(1, Math.floor(ms / 60e3))} min`;
   }
+  // (#317) your album picture deleted: the list and the count without it; the cursor goes to the row above (the rows are the
+  // lobby's header row, then one per picture), so it never lands lit on the next player's Report button
+  function dropPicture(album, pic, sel) {
+    const pictures = album.pictures.filter(q => q !== pic && q.id !== pic.id), gone = pictures.length < album.pictures.length;
+    return {album: {...album, pictures, count: Math.max(0, (album.count || 0) - (gone && !pic.hidden ? 1 : 0))}, sel: Math.max(0, sel - 1)};
+  }
+  // (#317) the Report button of someone else's picture: once you have reported it (the server says so, or you did in this session)
+  // it says so and does nothing more
+  const reportAction = (pic, key, confirm) => pic.reported ? {op: 'none', label: 'Reported ✓', off: true} : {op: key[0] === 'w' ? 'reportWeek' : 'report', label: confirm === key ? 'Report – sure?' : '⚑ Report', danger: true};
   // Who may share where (the buttons are grey with the reason).
   function shareRules({user, online, lobby, picture}) {
     const login = !online ? 'Sharing works in the online game (haarklous-online.no) with an account.' : !user ? 'Log in (pause menu → Account) to share. Your pictures stay on this phone.' : '';
@@ -13639,6 +13650,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // ui: sel / act = the row and the button; osk = the on-screen keyboard; view = the screen inside an app.
     const ui = {open: false, app: 'home', view: null, home: 0, sel: 0, act: 0, osk: null, msg: '', confirm: null, stickY: false, stickX: false, sig: ''};
     const camS = {selfie: false, zoom: 1, filter: 0, held: false, shots: 0, shotT: 0};
+    const reported = new Set();// (#317) the pictures you reported in this session ('a' + id album, 'w' + id the week's)
     const data = {feed: {posts: [], more: false, loaded: false}, week: null, album: null, chat: [], dms: {}, unread: {}, fresh: 0, busy: false, roll: null, urls: []};
     let share = null;// {src: {kind: 'roll', id} | {kind: 'cam', data} | {kind: 'file', blob} | null, url, text, back}
     const ready = () => account.available && !!account.user;
@@ -13723,7 +13735,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       api('/week').then(r => {
         if (!r.ok) {say(r.status === 401 ? 'Log in to see the photo of the week.' : 'The photo of the week did not answer.');return;}
         const b = r.body;data.week = {week: String(b.week || ''), n: Number(b.n) || 0, endsAt: Number(b.endsAt) || 0, myVote: Number(b.myVote) || 0, left: Number(b.left) || 0,
-          entries: (Array.isArray(b.entries) ? b.entries : []).map(e => ({id: Number(e.id) || 0, by: {name: String((e.by && e.by.name) ?? ''), tag: String((e.by && e.by.tag) ?? '')}, mine: !!e.mine, text: String(e.text ?? ''), at: Number(e.at) || 0, votes: Number(e.votes) || 0, voted: !!e.voted})),
+          entries: (Array.isArray(b.entries) ? b.entries : []).map(e => ({id: Number(e.id) || 0, by: {name: String((e.by && e.by.name) ?? ''), tag: String((e.by && e.by.tag) ?? '')}, mine: !!e.mine, text: String(e.text ?? ''), at: Number(e.at) || 0, votes: Number(e.votes) || 0, voted: !!e.voted, reported: !!e.reported || reported.has('w' + e.id)})),
           winner: b.winner ? {week: String(b.winner.week), id: Number(b.winner.id) || 0, by: {name: String((b.winner.by && b.winner.by.name) ?? ''), tag: String((b.winner.by && b.winner.by.tag) ?? '')}, mine: !!b.winner.mine, text: String(b.winner.text ?? ''), votes: Number(b.winner.votes) || 0} : null};
         if (Number(b.prize) > 0) claim();
         render();
@@ -13738,7 +13750,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (!ready()) return;const a = data.album, before = more && a && a.pictures.length ? a.pictures[a.pictures.length - 1].id : 0;
       api('/album' + (before ? `?before=${before}` : '')).then(r => {
         if (r.status === 401) {say('Log in to see the album.');return;}
-        const b = r.body, got = (Array.isArray(b.pictures) ? b.pictures : []).map(p => ({id: Number(p.id) || 0, by: {name: String((p.by && p.by.name) ?? ''), tag: String((p.by && p.by.tag) ?? '')}, mine: !!p.mine, text: String(p.text ?? ''), at: Number(p.at) || 0, w: Number(p.w) || 4, h: Number(p.h) || 3, hidden: !!p.hidden}));
+        const b = r.body, got = (Array.isArray(b.pictures) ? b.pictures : []).map(p => ({id: Number(p.id) || 0, by: {name: String((p.by && p.by.name) ?? ''), tag: String((p.by && p.by.tag) ?? '')}, mine: !!p.mine, text: String(p.text ?? ''), at: Number(p.at) || 0, w: Number(p.w) || 4, h: Number(p.h) || 3, hidden: !!p.hidden, reported: !!p.reported || reported.has('a' + p.id)}));
         data.album = {lobby: b.lobby || null, why: b.ok === false ? String(b.why || '') : '', count: Number(b.count) || 0, left: Number(b.left) || 0, more: !!b.more, pictures: more && a ? [...a.pictures, ...got] : got};render();
       }).catch(() => say('No connection – try again.'));
     }
@@ -13798,7 +13810,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
           if (!a.lobby) return {title: '👥 Album', note: `<p class="hp-note">${esc(a.why || 'Play in an online lobby to use its album.')} Every lobby has one album: everyone in it can add pictures and see them.</p>`, rows: []};
           const rows = [{key: 'add', html: `<b>Lobby ${esc(a.lobby)}</b> <small>${a.count} picture${a.count === 1 ? '' : 's'}</small>`, actions: [{op: 'newPic', label: '➕ Add a picture'}, {op: 'camera', label: '📷 Camera'}]}];
           for (const p of a.pictures) rows.push({key: 'a' + p.id, item: p, html: `<header>${who(p.by)}<small>${when(p.at)}${p.hidden ? ' · hidden after reports' : ''}</small></header><img class="pic" src="/api/album/img/${p.id}" alt="" loading="lazy" style="aspect-ratio:${p.w}/${p.h}">${caption(p.text)}`,
-            actions: p.mine ? [{op: 'delAlbum', label: ui.confirm === 'a' + p.id ? 'Delete – sure?' : 'Delete', danger: true}] : [{op: 'report', label: ui.confirm === 'r' + p.id ? 'Report – sure?' : '⚑ Report', danger: true}]});
+            actions: p.mine ? [{op: 'delAlbum', label: ui.confirm === 'a' + p.id ? 'Delete – sure?' : 'Delete', danger: true}] : [reportAction(p, 'r' + p.id, ui.confirm)]});
           if (a.more) rows.push({key: 'older', actions: [{op: 'olderAlbum', label: 'Older pictures'}]});
           return {title: '👥 Album', note: '<p class="hp-note">Everyone logged in who plays in this lobby sees these pictures and can add theirs (kept 30 days). Pictures reported by 3 players are hidden.</p>', rows};
         }
@@ -13809,7 +13821,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
           if (W.winner) rows.push({key: 'win', cls: 'hp-win', html: `<header>🥇 <b>Last week's winner</b><small>${W.winner.votes} vote${W.winner.votes === 1 ? '' : 's'}</small></header><img class="pic" src="/api/feed/img/${W.winner.id}" alt=""><header>${who(W.winner.by)}</header>${caption(W.winner.text)}`, actions: []});
           rows.push({key: 'enter', html: `<b>Week ${W.n}</b> <small>voting ends in ${timeLeft(W.endsAt - Date.now())} · ${W.myVote ? 'you have voted ✓' : 'you have not voted yet'}</small>`, actions: [{op: 'newPic', label: `🏆 Enter a picture (${W.left} left)`, off: !W.left}]});
           for (const e of W.entries) rows.push({key: 'e' + e.id, item: e, cls: e.voted ? 'hp-win' : '', html: `<header>${who(e.by)}<small>${when(e.at)} · ${e.votes} vote${e.votes === 1 ? '' : 's'}</small></header><img class="pic" src="/api/feed/img/${e.id}" alt="" loading="lazy">${caption(e.text)}`,
-            actions: e.mine ? [{op: 'none', label: 'Your picture', off: true}] : [{op: 'vote', label: e.voted ? '✓ Your vote' : 'Vote', on: e.voted}, {op: 'reportWeek', label: ui.confirm === 'w' + e.id ? 'Report – sure?' : '⚑ Report', danger: true}]});
+            actions: e.mine ? [{op: 'none', label: 'Your picture', off: true}] : [{op: 'vote', label: e.voted ? '✓ Your vote' : 'Vote', on: e.voted}, reportAction(e, 'w' + e.id, ui.confirm)]});
           return {title: '🏆 Photo of the week', note: `<p class="hp-note">${W.entries.length ? 'One vote a week (you can move it until the week ends; not your own picture).' : 'No pictures in this week\'s vote yet: be the first!'} The winner shows at the top of Photos all next week and gets a badge and ${500} kr. Every player with an account sees the pictures in the vote.</p>`, rows};
         }
       }
@@ -13935,9 +13947,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
         case 'like': {const on = !it.liked;it.liked = on;it.likes = Math.max(0, it.likes + (on ? 1 : -1));render();jsonPost(`/feed/${it.id}/like`, {on}).then(r => {if (r.ok && r.body.ok) {it.likes = r.body.likes;it.liked = r.body.liked;render();}}).catch(() => {});break;}
         case 'enter': jsonPost('/week/enter', {id: it.id}).then(r => {say(r.body.ok ? 'Entered in this week\'s vote.' : r.body.why || 'It could not be entered.');if (r.body.ok) loadWeek();}).catch(() => say('No connection – try again.'));break;
         case 'del': if (sure(it.id)) api(`/feed/${it.id}`, {method: 'DELETE'}).then(r => {if (r.ok) {data.feed.posts = data.feed.posts.filter(q => q !== it);say('Deleted.');} else say(r.body.why || 'Could not delete it.');});else say('Delete this post? Press Delete once more.');break;
-        case 'delAlbum': if (sure('a' + it.id)) api(`/album/${it.id}`, {method: 'DELETE'}).then(r => {if (r.ok && r.body.ok !== false) {data.album.pictures = data.album.pictures.filter(q => q !== it);say('Deleted.');} else say(r.body.why || 'Could not delete it.');});else say('Delete your picture from the album? Press once more.');break;
-        case 'report': if (sure('r' + it.id)) jsonPost(`/album/${it.id}/report`, {why: 'phone'}).then(r => {say(r.body.ok ? (r.body.hidden ? 'Reported. The picture is hidden now.' : 'Reported. Thank you.') : r.body.why || 'It could not be reported.');if (r.body.hidden) loadAlbum();});else say('Report this picture as not OK? Press once more.');break;
-        case 'reportWeek': if (sure('w' + it.id)) jsonPost('/week/report', {id: it.id, why: 'phone'}).then(r => {say(r.body.ok ? (r.body.hidden ? 'Reported. The picture is hidden now.' : 'Reported. Thank you.') : r.body.why || 'It could not be reported.');if (r.body.hidden) loadWeek();});else say('Report this picture as not OK? Press once more.');break;
+        case 'delAlbum': if (sure('a' + it.id)) api(`/album/${it.id}`, {method: 'DELETE'}).then(r => {if (r.ok && r.body.ok !== false) {const d = dropPicture(data.album, it, ui.sel);data.album = d.album;ui.sel = d.sel;ui.act = 0;ui.confirm = null;ui.scroll = true;say('Deleted.');} else say(r.body.why || 'Could not delete it.');});else say('Delete your picture from the album? Press once more.');break;
+        case 'report': if (sure('r' + it.id)) jsonPost(`/album/${it.id}/report`, {why: 'phone'}).then(r => {if (r.body.ok) {it.reported = true;reported.add('a' + it.id);}say(r.body.ok ? (r.body.hidden ? 'Reported. The picture is hidden now.' : 'Reported. Thank you.') : r.body.why || 'It could not be reported.');if (r.body.hidden) loadAlbum();});else say('Report this picture as not OK? Press once more.');break;
+        case 'reportWeek': if (sure('w' + it.id)) jsonPost('/week/report', {id: it.id, why: 'phone'}).then(r => {if (r.body.ok) {it.reported = true;reported.add('w' + it.id);}say(r.body.ok ? (r.body.hidden ? 'Reported. The picture is hidden now.' : 'Reported. Thank you.') : r.body.why || 'It could not be reported.');if (r.body.hidden) loadWeek();});else say('Report this picture as not OK? Press once more.');break;
         case 'vote': if (it.voted) {say('That is your vote. Vote for another picture to move it.');break;}jsonPost('/week/vote', {id: it.id}).then(r => {say(r.body.ok ? `You voted for ${it.by.name}'s picture.` : r.body.why || 'The vote did not count.');if (r.body.ok) {sound('post');loadWeek();}}).catch(() => say('No connection – try again.'));break;
       }
       render();
@@ -14073,7 +14085,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       debug: {ui, data, roll, share: () => share, startShare, choosePicture, send, go}
     };
   }
-  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, timeLeft, threads, selfieCam, SELFIE, create};
+  return {APPS, FILTERS, KEEP, gridMove, ago, fit, tries, keepNewest, shareRules, dropPicture, reportAction, timeLeft, threads, selfieCam, SELFIE, create};
 });
 </script><script>/* Saved progress (issue #54). Without an account the game keeps your progress in this browser as before (localStorage; the
  * photos in IndexedDB). Logged in, the same values are your account's: they come from the server when you log in, on any PC or
@@ -29092,6 +29104,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
  * GameWeather.haze(state, base = {near, far}) -> {overcast 0..1, near, far}   (pure): the haze densities (exp2 fog) for the near and
  *   far passes. Issue #190: rain, sleet and snow only thin the view a little (far buildings stay in sight; heavy snow shortens it
  *   a bit more); only fog weather makes real fog.
+ * GameWeather.urlFor({protocol, search}) -> the address to read the weather from (pure, #317): ?weather=<address> if given; a page
+ *   served by any server (the live site, a local `wrangler dev`, a test server) asks its own server ('/weather': a server with no
+ *   /weather answers nothing and the day stays sunny); only the built single file opened from disk (file:) asks the live site.
  * GameWeather.create({T, url, onChange}) -> {state, group (precipitation), load(), update(dt, camera, {indoor, windWorld})}
  */
 (function (root, factory) {
@@ -29187,7 +29202,9 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     api.load = load;
     return api;
   }
-  return {create, parse, classify, describe, haze};
+  const LIVE = 'https://haarklous-online.no/weather';
+  function urlFor(loc) {const q = new URLSearchParams((loc && loc.search) || '').get('weather');if (q) return q;return /^https?:$/.test((loc && loc.protocol) || '') ? '/weather' : LIVE;}
+  return {create, parse, classify, describe, haze, urlFor};
 });
 </script><script>/* Real light and snow on the ground (issues #190 and #191).
  * Pure parts (Node-tested, tests/light.test.cjs):
@@ -43502,13 +43519,13 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
   'use strict';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const GAMES = {
-    t: {id: 't', name: 'Tag', icon: '🏃', dur: 180, count: 12, solo: 'You are it: tag the three runners as fast as you can.',
+    t: {id: 't', name: 'Tag', noun: 'tag', icon: '🏃', dur: 180, count: 12, solo: 'You are it: tag the three runners as fast as you can.',
       text: 'One player is it. Touch someone to make them it. The one who was it for the shortest time wins.'},
-    c: {id: 'c', name: 'Capture the flag', icon: '🚩', dur: 420, count: 12, target: 3, solo: 'Take the blue flag home to your red base. A guard chases you: if he touches you, the flag goes back.',
+    c: {id: 'c', name: 'Capture the flag', noun: 'capture the flag', icon: '🚩', dur: 420, count: 12, target: 3, solo: 'Take the blue flag home to your red base. A guard chases you: if he touches you, the flag goes back.',
       text: 'Red against blue. Take the other team\'s flag to your own base while your flag is at home. Touch a flag carrier to send the flag back. First to 3.'},
-    h: {id: 'h', name: 'Scavenger hunt', icon: '🔎', dur: 1200, count: 20, n: 6, radius: 1000, solo: 'Six real places: visit them all against the clock. Walk, run, ride or drive.',
+    h: {id: 'h', name: 'Scavenger hunt', noun: 'scavenger hunt', icon: '🔎', dur: 1200, count: 20, n: 6, radius: 1000, solo: 'Six real places: visit them all against the clock. Walk, run, ride or drive.',
       text: 'Six real places, the same list for everyone. Visit them all; the first one to visit all six wins. Walk, run, ride or drive.'},
-    x: {id: 'x', name: 'The Golden Cat heist', icon: '🐈', dur: 900, count: 15},
+    x: {id: 'x', name: 'The Golden Cat heist', noun: 'Golden Cat heist', the: true, icon: '🐈', dur: 900, count: 15},
     // (#319) across the whole district: the same games, sized by tagPlan / ctfPlan (dur here: only when a session has no s[5])
     T: {id: 'T', base: 't', district: true, name: 'Tag across the district', icon: '🏃', dur: 360, count: 20, solo: 'You are it: tag the three runners somewhere in the district as fast as you can.',
       text: 'One player is it. Touch someone to make them it. The one who was it for the shortest time wins. The play zone shrinks round the middle of the district, so you meet; outside it, or not on foot, your time counts as time as it.'},
@@ -43517,6 +43534,12 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
   };
   // tag -> t, capture the flag across the district -> c: the rules are the same, only the area and the sizes differ
   const baseOf = g => (GAMES[g] && GAMES[g].base) || g;
+  // (#317) a game's name inside a sentence: "Kari's Golden Cat heist", "Kari started the Golden Cat heist", "Kari's tag across
+  // the Sagene district" (the name in small letters, but a proper name keeps its capitals and "the" goes only where it fits)
+  const nounOf = (g, the = false) => {const b = GAMES[baseOf(g)] || {};return (the && b.the ? 'the ' : '') + (b.noun || String(b.name || g).toLowerCase());};
+  const across = (g, place) => GAMES[g] && GAMES[g].district && place ? ` across ${place}` : '';
+  const joinLine = (host, g, place) => `Join ${host}'s ${nounOf(g)}${across(g, place)}`;
+  const startedLine = (host, g, place) => `${host} started ${nounOf(g, true)}${across(g, place)}`;
   const TAG = {range: 1.8, freeze: 3, noBack: 4};
   const CTF = {pick: 2.4, home: 4, tag: 1.8, safe: 5};// safe: after a tag you cannot take a flag for 5 s (#315)
   const HUNT = {n: 6, radius: 1000, spacing: 140, away: 70};
@@ -43670,6 +43693,10 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
   function zoneR(rmax, t, dur) {const f = clamp((t / dur - DIST.zoneFrom) / (DIST.zoneTo - DIST.zoneFrom), 0, 1);return rmax + (DIST.zoneMin - rmax) * f;}
   // in the play area: inside the outline (and, for tag across the district, inside the zone: zone = {c: [x, s], r})
   const inArea = (p, poly, zone) => inPoly(p, poly) && (!zone || dist(p, zone.c) <= zone.r);
+  // (#317) seconds as it in tag: the time you are it, or the time out of the area (or not on foot) – counted once, not twice
+  const tagTime = (isIt, out, dt) => isIt || out ? dt : 0;
+  // (#317) where the district's outline is: always on the big map; on the minimap only when the minimap is on (off at first)
+  const outlineTip = (place, minimapOn) => `The outline of ${place} is on the big map${minimapOn ? ' and the minimap' : ' (and on the minimap, if you turn it on in the pause menu)'}.`;
 
   // ---------- Scavenger hunt ----------
   // the places: "name|kind|x|s|r" rows -> [{name, k, x, s, r}]
@@ -43696,7 +43723,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
 
   // ---------- The game's runners and guard (a game alone) ----------
   // a runner flees from the chaser and stays inside the arena (it slides along the border); returns the step [dx, ds]
-  function fleeStep(bot, from, poly, dt, speed) {
+  function fleeStep(bot, from, poly, dt, speed, zone = null) {
     let dx = bot.x - from[0], ds = bot.s - from[1];const d = Math.hypot(dx, ds) || 1;dx /= d;ds /= d;
     const calm = d > 28;// far away: a slow wander
     if (calm) {bot.wa = (bot.wa || 0) + (Math.sin(bot.x * .13 + bot.s * .07) * .8) * dt;dx = Math.cos(bot.wa);ds = Math.sin(bot.wa);}
@@ -43704,8 +43731,10 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     const v = calm ? speed * .35 : speed, look = 6;
     for (const turn of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
       const c = Math.cos(turn), s = Math.sin(turn), ex = dx * c - ds * s, es = dx * s + ds * c;
-      if (inPoly([bot.x + ex * look, bot.s + es * look], poly)) return [ex * v * dt, es * v * dt];
+      if (inArea([bot.x + ex * look, bot.s + es * look], poly, zone)) return [ex * v * dt, es * v * dt];
     }
+    // (#317) out of the shrinking zone of tag across a district: back toward its middle
+    if (zone && inPoly([bot.x, bot.s], poly)) {const k = dist([bot.x, bot.s], zone.c) || 1;return [(zone.c[0] - bot.x) / k * v * dt, (zone.c[1] - bot.s) / k * v * dt];}
     const q = nearestOnPoly([bot.x, bot.s], poly).p;const k = Math.hypot(q[0] - bot.x, q[1] - bot.s) || 1;return [(q[0] - bot.x) / k * v * dt, (q[1] - bot.s) / k * v * dt];
   }
   function chaseStep(bot, to, dt, speed) {const dx = to[0] - bot.x, ds = to[1] - bot.s, d = Math.hypot(dx, ds);if (d < .05) return [0, 0];const v = Math.min(speed * dt, d);return [dx / d * v, ds / d * v];}
@@ -43769,6 +43798,9 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     for (let k = 0; k < passes.length; k++) {const P = passes[k], D = spans[k];if (t < P.t || t > P.t + P.len) continue;return D && t > D.b ? 'gone' : 'early';}
     return 'none';
   }
+  // (#317) the lookout's tally by warnKind: a too-early warning is not a false alarm (nothing was there); one when the car is
+  // already there or driving away is too late. n = {good, early, late, gone, none}
+  const warnTally = n => {const k = x => n[x] || 0, late = k('late') + k('gone');return `${k('good')} good${k('early') ? `, ${k('early')} too early` : ''}${late ? `, ${late} too late` : ''}, ${k('none')} false`;};
   // the crew hides from a warning at t until: that pass is past the office (a good or late warning); a false alarm (no car out): a
   // short while (the crew cannot tell). (#317) A too-early warning (or one when the car drives away) does not make anyone hide:
   // the lookout's screen says so. Without passes (an older caller): as before #317
@@ -43852,7 +43884,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
   function better(save, k, v, higher) {const b = save.best[k];if (b === undefined || (higher ? v > b : v < b)) {save.best[k] = v;return true;}return false;}
   const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
-  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, DIST, baseOf, durOf, slowOf, invites, ctfPlan, tagPlan, zoneR, inArea, warnKind, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
+  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, DIST, baseOf, nounOf, joinLine, startedLine, tagTime, outlineTip, warnTally, durOf, slowOf, invites, ctfPlan, tagPlan, zoneR, inArea, warnKind, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
     itNow, firstIt, tagTry, passIt, tagBoard, pickTeam, flagsNow, ctfScore, ctfStep, ctfWinner, decodePlaces, huntList, visit, bits, huntBoard,
     fleeStep, chaseStep, roleFor, settleRoles, routeLen, patrolPasses, patrolAt, danger, dangerSpans, warnFor, warnGood, hideUntil, hiding, getawayTime, streetLeft,
     inDriversCar, getawayLeft, FAIL, Safe, spotted, heistResult, heistPay, STORE, readSave, record, better, clock};
@@ -44042,7 +44074,8 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       const s = [LG.newKey(), g, a, t0, (Math.random() * 4294967296) >>> 0];
       if (G[g].district) {const Z = DZ[a];s.push(g === 'T' ? Z.tag.dur : Z.ctf.dur);}// (#319) the round's length, in the session
       join(s);
-      if (others) ctx.notice(`${G[g].icon} ${G[g].name} starts in 20 s – the others in the lobby are asked to join.`, 5);
+      // (#317) this notice replaces the join notice, so a district game's says where the outline is here too
+      if (others) ctx.notice(`${G[g].icon} ${G[g].name} starts in 20 s – the others in the lobby are asked to join.${S && S.dz ? ' ' + LG.outlineTip(S.dz.name, !!(ctx.minimap && ctx.minimap())) : ''}`, S && S.dz ? 8 : 5);
     }
     function join(s) {
       if (mine) leave('switch');
@@ -44053,14 +44086,15 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       if (g === 't') mine.ti = 0;
       if (g === 'c') {mine.tm = LG.pickTeam(list);mine.cp = 0;}
       if (g === 'h') {mine.v = 0;S.list = LG.huntList(s[4], places(), (D.arenas[s[2]] || D.arenas[0]).post);}
-      if (g === 'x') {mine.r = LG.roleFor(list, me());S.passes = LG.patrolPasses(s[4], s[3], G.x.dur, H.patrol);S.L = LG.routeLen(H.patrol);S.good = 0;S.bad = 0;S.strikes = 0;S.warned = new Set();
+      if (g === 'x') {mine.r = LG.roleFor(list, me());S.passes = LG.patrolPasses(s[4], s[3], G.x.dur, H.patrol);S.L = LG.routeLen(H.patrol);S.good = 0;S.bad = 0;S.tally = {};S.strikes = 0;S.warned = new Set();
         S.spans = LG.dangerSpans(H.patrol, S.passes, H.office);S.goodK = new Set();S.seenW = new Map();S.lost = 0;// (#315: good warnings by pass, the time lost to slow frames)
         S.route = [];for (let i = 0; i + 1 < (H.getaway || []).length; i += 2) S.route.push([H.getaway[i], H.getaway[i + 1]]);if (S.route.length < 2) S.route = [H.pickup, H.drop];S.routeCum = LG.routeLen(S.route);}
       sfx('ding', {gain: .5});
-      if (g === 't' || g === 'c') ctx.waypoint(...(g === 'c' ? A.bases[mine.tm] : A.post));
+      // (#317) no waypoint to where you already stand (its "Waypoint reached." would cover the join notice at once)
+      if (g === 't' || g === 'c') {const to = g === 'c' ? A.bases[mine.tm] : A.post, L = myL();if (Math.hypot(to[0] - L[0], to[1] - L[1]) > 10) ctx.waypoint(...to);}
       else if (g === 'x') ctx.waypoint(...H.ring);
       const role = g === 'x' ? ` You are the ${LG.ROLE[mine.r]}.` : g === 'c' ? ` You are on the ${TEAM[mine.tm].name.toLowerCase()} team.` : '';
-      ctx.notice(`${G[wire].icon} ${S.dz ? `${G[g].name} across ${A.name}` : G[g].name}${g === 'h' || S.dz ? '' : ` · ${g === 'x' ? 'Lilleborgbanen, Torshov' : A.name}`}.${role}`, 5);
+      ctx.notice(`${G[wire].icon} ${S.dz ? `${G[g].name} across ${A.name}` : G[g].name}${g === 'h' || S.dz ? '' : ` · ${g === 'x' ? 'Lilleborgbanen, Torshov' : A.name}`}.${role}${S.dz ? ' ' + LG.outlineTip(A.name, !!(ctx.minimap && ctx.minimap())) : ''}`, S.dz ? 8 : 5);// (#317) once, where the outline is
     }
     const ownKeys = new Set();// (#317) the sessions you were in: no "started" notice for them
     function leave(why) {
@@ -44127,12 +44161,12 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
     const menu = {open: false, sel: 0, stick: false, sign: null, items: [],
       show(sign) {
         this.sign = sign;const list = roster(), now = nowS(), items = [];
-        if (mine) items.push({leave: true, text: `Leave ${G[mine.s[1]].name}`});
-        for (const e of LG.sessions(list, now, mine && mine.s[0])) {const g = e.s[1], P = LG.phase(e.s, now), Ar = arenaOf(e.s);items.push({join: e.s, text: `Join ${e.host.name}'s ${G[LG.baseOf(g)].name.toLowerCase()}${G[g].district ? ` across ${Ar.name}` : ''}`, sub: `${G[g].icon} ${e.count} playing · ${P.ph === 'count' ? `starts in ${Math.ceil(P.left)} s` : `${LG.clock(P.left)} left`}${g === 'h' || g === 'x' ? '' : ` · ${Ar.short || Ar.name}`}`});}
+        if (mine) items.push({leave: true, text: `Leave ${LG.nounOf(mine.s[1], true)}${G[mine.s[1]].district ? ` across ${arenaOf(mine.s).name}` : ''}`});
+        for (const e of LG.sessions(list, now, mine && mine.s[0])) {const g = e.s[1], P = LG.phase(e.s, now), Ar = arenaOf(e.s);items.push({join: e.s, text: LG.joinLine(e.host.name, g, Ar.name), sub: `${G[g].icon} ${e.count} playing · ${P.ph === 'count' ? `starts in ${Math.ceil(P.left)} s` : `${LG.clock(P.left)} left`}${g === 'h' || g === 'x' ? '' : ` · ${Ar.short || Ar.name}`}`});}
         if (sign.kind === 'heist') items.push({start: 'x', text: `${G.x.icon} Start the Golden Cat heist`});
         else {
-          for (const g of ['t', 'c', 'h']) items.push({start: g, text: `${G[g].icon} Start ${G[g].name.toLowerCase()} here`});
-          const Z = DZ[sign.a];if (Z) for (const g of ['T', 'C']) items.push({start: g, text: `${G[g].icon} Start ${G[LG.baseOf(g)].name.toLowerCase()} across ${Z.name}`});// (#319)
+          for (const g of ['t', 'c', 'h']) items.push({start: g, text: `${G[g].icon} Start ${LG.nounOf(g)} here`});
+          const Z = DZ[sign.a];if (Z) for (const g of ['T', 'C']) items.push({start: g, text: `${G[g].icon} Start ${LG.nounOf(g)} across ${Z.name}`});// (#319)
         }
         this.items = items;this.sel = items.findIndex(i => !i.leave);if (this.sel < 0) this.sel = 0;this.open = true;if (menuEl) menuEl.hidden = false;this.render();sfx('click', {gain: .4});
       },
@@ -44203,7 +44237,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
           if (w.good && !S.warned.has(w.k)) {S.warned.add(w.k);S.good++;S.flash = ['ok', 'Good warning! The crew hides until it has gone.'];sfx('ding', {gain: .5});}
           else if (w.good) S.flash = ['ok', 'They heard you the first time.'];
           // (#317) too early, or the car drives away: the crew does not hide (it keeps working); a false alarm: they hide 9 s
-          else {S.bad++;S.flash = ['warn', {late: 'Too late – it is already here! The crew hides.', early: 'Too early – the crew keeps working. Warn when it is nearly at the corner.', gone: 'It is driving away – the crew keeps working.', none: `Nothing there – a false alarm: the crew hides for ${HE.hide} s.`}[kind]];sfx('beep', {gain: .4});}
+          else {S.bad++;S.tally[kind] = (S.tally[kind] || 0) + 1;S.flash = ['warn', {late: 'Too late – it is already here! The crew hides.', early: 'Too early – the crew keeps working. Warn when it is nearly at the corner.', gone: 'It is driving away – the crew keeps working.', none: `Nothing there – a false alarm: the crew hides for ${HE.hide} s.`}[kind]];sfx('beep', {gain: .4});}
           S.flashT = 2.5;mine.w = [S.good + S.bad, r2(now)];
         }
       }
@@ -44267,7 +44301,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       if ((invT -= dt) <= 0) {
         invT = 1;const ses = LG.sessions(roster(), nowS(), mine && mine.s[0]), keys = new Set(ses.map(e => e.key));
         // (#317) never for a game you were in yourself (you just left it; it is listed until its players' "over" mark arrives)
-        for (const e of LG.invites(ses, lastSessions, ownKeys)) {const g = e.s[1], Ar = arenaOf(e.s);ctx.notice(`${G[g].icon} ${e.host.name} started ${G[LG.baseOf(g)].name.toLowerCase()}${g === 'x' ? ' (the heist ring at Lilleborgbanen)' : g === 'h' ? '' : G[g].district ? ` across ${Ar.name}` : ` at ${Ar.name}`} – join at any lobby games sign (🏁 on the map).`, 7);sfx('beep', {gain: .3});}
+        for (const e of LG.invites(ses, lastSessions, ownKeys)) {const g = e.s[1], Ar = arenaOf(e.s);ctx.notice(`${G[g].icon} ${LG.startedLine(e.host.name, g, Ar.name)}${g === 'x' ? ' (the heist ring at Lilleborgbanen)' : g === 'h' || G[g].district ? '' : ` at ${Ar.name}`} – join at any lobby games sign (🏁 on the map).`, 7);sfx('beep', {gain: .3});}
         lastSessions = keys;
       }
       if (!S) return;
@@ -44326,12 +44360,12 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
         if (kind === 'guard') {const a = A.bases[1], c = A.bases[0], d = Math.hypot(c[0] - a[0], c[1] - a[1]);b.home = [a[0] + (c[0] - a[0]) / d * 14, a[1] + (c[1] - a[1]) / d * 14];b.x = b.home[0];b.s = b.home[1];}
       }
     }
-    function botsTick(dt, chaseTo) {
+    function botsTick(dt, chaseTo, zone = null) {
       const L = myL();
       for (const b of S.bots) {
         let st = [0, 0], speed = 0;
         if (!b.out) {
-          if (b.kind === 'runner') st = LG.fleeStep(b, L, S.A.poly, dt, 5.0);
+          if (b.kind === 'runner') st = LG.fleeStep(b, L, S.A.poly, dt, 5.0, zone);
           else if (chaseTo) st = LG.chaseStep(b, chaseTo, dt, 5.4);
           else st = LG.chaseStep(b, b.home, dt, 2.2);
           const d = stepW(st[0], st[1]), w = W(b.x, b.s), r = ctx.move ? ctx.move({x: w.x, z: w.z, y: b.y}, d.x, d.z) : {x: w.x + d.x, z: w.z + d.z, y: b.y};
@@ -44368,8 +44402,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       const claim = LG.itNow(mem);if (claim && (!mine.it || claim[0] !== mine.it[0] || claim[1] !== mine.it[1])) {if (mine.it && claim[1] === me() && mine.it[1] !== me()) {ctx.notice('You are IT! Touch someone.', 3);sfx('beep', {gain: .6});}mine.it = claim.slice();}
       const out = outOfArea(now) || !onFoot(), zone = zoneNow(now);
       if (P.ph === 'play') {
-        if (claim && claim[1] === me()) mine.ti = r2((mine.ti || 0) + dt);
-        if (out) mine.ti = r2((mine.ti || 0) + dt);
+        mine.ti = r2((mine.ti || 0) + LG.tagTime(!!claim && claim[1] === me(), out, dt));// (#317) once, not twice when it and out
         if (claim && claim[1] === me() && onFoot()) {const v = LG.tagTry(me(), claim, myL(), mem.filter(m => !m.self), now);if (v !== null) {mine.it = LG.passIt(claim, v, now);sfx('thud', {gain: .6});const who = mem.find(m => m.id === v);ctx.notice(`Tagged ${who ? who.name : 'them'}! Run!`, 2);}}
       }
       const itM = claim && mem.find(m => m.id === claim[1]);
@@ -44388,19 +44421,21 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
         if (S.ping.txt) ping = `<span>📡 Nearest: ${S.ping.txt} <small>(ping every ${LG.DIST.ping} s)</small></span>`;
       }
       html += `<span class="big">${LG.clock(P.left)}</span>` + (iAm ? `<span class="warn">YOU ARE IT${frozen ? ` – wait ${Math.ceil(LG.TAG.freeze - (now - claim[2]))}` : ' – touch someone!'}</span>` : itM ? `<span>${esc(itM.name)} is it · ${whereText(myL(), posOf(itM))}</span>` : '<span>…</span>') + ping
-        + (zone ? `<span>The zone: ${km(zone.r)} round ${esc(S.dz.centreName)}${zone.r > LG.DIST.zoneMin + 1 ? ` · shrinking to ${LG.DIST.zoneMin} m` : ''} · you: ${LG.inArea(myL(), S.A.poly, zone) ? 'inside' : `outside, ${km(Math.max(0, Math.hypot(myL()[0] - zone.c[0], myL()[1] - zone.c[1]) - zone.r))} out`}</span>` : '')
+        + zoneLine(zone)
         + (out ? `<span class="warn">${S.dz ? 'Out of the zone or not on foot' : 'Out of the area or not on foot'}: it counts as time as it!</span>` : '') + slowNote()
         + board.map(e => `<small>${esc(e.name)} ${e.v.toFixed(0)} s</small>`).join(' · ') + '<small>Least time as it wins · leave at any lobby games sign</small>';
       hudShow(html);
     }
+    // (#319) the zone line of tag across a district (who is where: you)
+    const zoneLine = zone => zone ? `<span>The zone: ${km(zone.r)} round ${esc(S.dz.centreName)}${zone.r > LG.DIST.zoneMin + 1 ? ` · shrinking to ${LG.DIST.zoneMin} m` : ''} · you: ${LG.inArea(myL(), S.A.poly, zone) ? 'inside' : `outside, ${km(Math.max(0, Math.hypot(myL()[0] - zone.c[0], myL()[1] - zone.c[1]) - zone.r))} out`}</span>` : '';
     function soloTag(dt, now, P, html) {
-      botsTick(dt, null);
+      const zone = zoneNow(now);botsTick(dt, null, zone);// (#317) across a district the runners keep inside the shrinking zone
       const L = myL();
       for (const b of S.bots) if (!b.out && onFoot() && Math.hypot(b.x - L[0], b.s - L[1]) < LG.TAG.range) {b.out = true;sfx('thud', {gain: .6});ctx.notice(`Tagged ${b.m.name}!`, 2);}
       const left = S.bots.filter(b => !b.out), near = left.map(b => ({b, d: Math.hypot(b.x - L[0], b.s - L[1])})).sort((a, c) => a.d - c.d)[0];
       if (!left.length) {const t = now - S.s[3], best = LG.better(save, 'tag', Math.round(t));return finish(`<b>${G.t.icon} Tag alone – done!</b><span class="big">${LG.clock(t)}</span><small>All three runners tagged${best ? ' – your best' : ''}</small>`, 25, `Tag: three runners in ${LG.clock(t)}`, {won: true});}
       if (P.ph === 'end') return finish(`<b>${G.t.icon} Tag alone – time is up</b><span>${3 - left.length} of 3 tagged</span>`, 0, '', {won: false});
-      hudShow(html + `<span class="big">${LG.clock(P.left)}</span><span class="warn">YOU ARE IT – tag the runners</span><span>${3 - left.length} of 3 · nearest: ${esc(near.b.m.name)}, ${whereText(L, [near.b.x, near.b.s])}</span><small>Run with R2 / L3 · they stay inside the orange posts</small>`);
+      hudShow(html + `<span class="big">${LG.clock(P.left)}</span><span class="warn">YOU ARE IT – tag the runners</span><span>${3 - left.length} of 3 · nearest: ${esc(near.b.m.name)}, ${whereText(L, [near.b.x, near.b.s])}</span>${zoneLine(zone)}${slowNote()}<small>Run with R2 / L3 · they stay inside ${S.dz ? 'the zone (the circle on the map)' : 'the orange posts'}</small>`);
     }
 
     // ---- Capture the flag ----
@@ -44538,7 +44573,7 @@ In the game, where do you take the day ticket in a climbing gym?|At the receptio
       html += `<span>You: the ${role}${S.solo ? ' (alone: one role after another)' : ''}</span>`;
       if (x0 < 2) {
         const sf = S.safe;html += `<span>Strikes: ${S.strikes || (x ? x[1] : 0)} of ${HE.strikes}</span>`;
-        if (mine.r === 'l' || (S.solo && S.step === 'look')) html += `<span>${pat ? '<span class="warn">The police car is out there!</span>' : 'The street is quiet.'}</span><small>The yellow ring: □ takes the spot · ✕ / R2 warns "Police!" · warn when the car is nearly at the corner, not too early and not when it is already there · ${S.good} good, ${S.bad} false</small>`;
+        if (mine.r === 'l' || (S.solo && S.step === 'look')) html += `<span>${pat ? '<span class="warn">The police car is out there!</span>' : 'The street is quiet.'}</span><small>The yellow ring: □ takes the spot · ✕ / R2 warns "Police!" · warn when the car is nearly at the corner, not too early and not when it is already there · ${LG.warnTally({...S.tally, good: S.good})}</small>`;
         if (cracker && (!S.solo || S.step === 'crack')) html += (hide ? '<span class="warn big">HIDE! Stop turning – the police!</span>' : '') + (sf ? `<span class="dial">${String(Math.round(sf.pos) % 40).padStart(2, '0')}</span><span>${sf.combo.map((c, i) => i < sf.step ? `<b class="ok">${String(c).padStart(2, '0')}</b>` : i === sf.step ? '▢' : '·').join(' ')}</span>` : '')
           + '<small>□ at the safe · right stick / mouse turns the dial (left stick: slowly) · a click = the number · ✕ / R2 sets it · right, then left, then right · ○ step back</small>';
         if (mine.r === 'd' && !S.solo) {const c = nearestCar(H.pickup), inCar = ctx.player.mode === 'vehicle', ready = inCar && Math.hypot(Lp[0] - H.pickup[0], Lp[1] - H.pickup[1]) < HE.pickupR;html += `<span class="${ready ? 'ok' : ''}">${ready ? 'The car is ready at the blue ring. Wait for the cat!' : inCar ? `Drive to the blue ring behind the site office (${whereText(Lp, H.pickup)})` : `Take a car${c ? ` – the nearest free one is ${whereText(Lp, c.s)}` : ''}`}</span>`;}
@@ -65009,8 +65044,9 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const oksen = window.GameSculpture.createFountain({T, lib, world, at: OKSEN_AT, bearing: 204});scene.add(oksen.group);
   // Real weather (issue #23): MET Norway's forecast for Haarklous plass through the game's Worker (/weather), every hour. Clouds
   // dim the sun and grey the sky, fog thickens the haze, rain / sleet / snow fall around you outdoors, the wind blows them and is
-  // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day.
-  const WEATHER_URL = new URLSearchParams(location.search).get('weather') || (/(^|\.)haarklous-online\.no$|workers\.dev$/.test(location.hostname) ? '/weather' : 'https://haarklous-online.no/weather');
+  // heard, and the pause screen shows it with the credit. Offline it stays as the fixed sunny day. (#317) Which server: see
+  // GameWeather.urlFor (a page from any server asks that server; only the single file opened from disk asks the live site).
+  const WEATHER_URL = window.GameWeather.urlFor(location);
   const BASE_LIGHT = {sun: sun.intensity, sky: sky.intensity, fog: scene.fog.density, farFog: farScene.fog.density, fogColor: scene.fog.color.clone(), skyColor: sky.color.clone(), groundColor: sky.groundColor.clone()};
   // The near haze is tuned for a 450 m view on foot; when the view reaches further (flying, skydiving) it thins in step,
   // so the ground below is not washed out while the far layer beyond it looks clear.
@@ -66012,7 +66048,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     if (lobbyGames) {Object.assign(lobbyGames.ctx, {get player() {return player;}, camera, you: () => mp && mp.net.online ? mp.net.you : 0, now: gamesNow, peers: gamesPeers, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why),
       toWorld, toLocal: world.toLocal, groundAt, clear: (x, z) => collision.canStand(walkWorld, {x, z}, 1.6, groundAt(x, z)), avatars: window.GameAvatars.create({T, lib}), vehicles: () => vehicles, occupied: i => !!mp && mp.occupied(i),
       move: (p, dx, dz) => {const r = collision.move(walkWorld, {x: p.x, z: p.z}, {x: dx, z: dz}, 1.6, p.y);return {x: r.x, z: r.z, y: r.y};}, solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)},
-      waypoint: (x, s) => {map.waypoint = {x, s};}, play: g => startMinigame(g), inWorld: (x, s) => lgRects.some(r => x >= r.x0 && x <= r.x1 && s >= r.s0 && s <= r.s1)});lobbyGames.mountUi(view);}
+      waypoint: (x, s) => {map.waypoint = {x, s};}, minimap: () => !!map.minimap, play: g => startMinigame(g), inWorld: (x, s) => lgRects.some(r => x >= r.x0 && x <= r.x1 && s >= r.s0 && s <= r.s1)});lobbyGames.mountUi(view);}
   }
   // ---------- City places (issue #254, game-city-places.js): Oslo S's trains, the Ullevaal penalties, MUNCH and the Botanical garden, the Akershus ghost walk ----------
   const city = window.GameCityPlaces && window.CityPlaces ? window.GameCityPlaces.create({T, lib, world, audio, store: window.localStorage}) : null;

@@ -189,3 +189,28 @@ test('the wiring: Worker routes, the Friends object, the script tag, the control
   for (const b of ['cross', 'circle', 'square', 'triangle', 'r2', 'up', 'down', 'left', 'right', 'leftStick', 'rightStick']) assert.ok(C.BUTTONS.find(x => x.id === b).uses.some(u => u[0] === 'phone'), b);
   const main = src('game-main.js');assert.doesNotMatch(main, /GameFeed|feed\.open/);assert.match(main, /GamePhone\.create/);assert.match(main, /phone\.shoot\(canvas/);
 });
+
+// (#317) what the phone showed wrong after a delete and a report
+test('the album and the vote say which pictures you reported; a deleted picture leaves the count and the cursor right', async () => {
+  const w = await world(), ph = w.phone, f = w.feed;w.lobby = {k: 'ABCD', o: 'ABCD', p: 'ABCD'};
+  const a = ph.albumAdd('k', jpeg()).id;w.t += 1;const b = ph.albumAdd('p', jpeg()).id;
+  assert.ok(ph.album('o').pictures.every(p => p.reported === false), 'nothing reported yet');
+  assert.ok(ph.report('o', 'album', a).ok);
+  const seen = ph.album('o').pictures;assert.equal(seen.find(p => p.id === a).reported, true, 'the reporter sees it after the list reloads');
+  assert.equal(seen.find(p => p.id === b).reported, false);assert.equal(ph.album('p').pictures.find(p => p.id === a).reported, false, 'only for the one who reported');
+  const e = f.post('k', 'Uka', jpeg()).id;assert.ok(ph.enter('k', e).ok);assert.equal(ph.week('o').entries[0].reported, false);
+  assert.ok(ph.report('o', 'week', e).ok);assert.equal(ph.week('o').entries[0].reported, true);assert.equal(ph.week('p').entries[0].reported, false);
+  // The game: the Report button says it was sent and does nothing more; before that, Report and Report – sure?
+  const G = require('../game-phone.js');
+  assert.deepEqual(G.reportAction({id: 5, reported: true}, 'r5', null), {op: 'none', label: 'Reported ✓', off: true});
+  assert.equal(G.reportAction({id: 5}, 'r5', null).label, '⚑ Report');assert.equal(G.reportAction({id: 5}, 'r5', 'r5').label, 'Report – sure?');
+  assert.equal(G.reportAction({id: 5}, 'w5', null).op, 'reportWeek');
+  // Deleting your own picture (row 2: the header is row 0): one fewer in the count, the cursor on the row above
+  const mine = {id: 9, mine: true}, other = {id: 8, mine: false}, top = {id: 10, mine: false};
+  const d = G.dropPicture({lobby: 'ABCD', count: 3, pictures: [top, mine, other]}, mine, 2);
+  assert.deepEqual(d.album.pictures, [top, other]);assert.equal(d.album.count, 2);assert.equal(d.sel, 1);
+  assert.equal(G.dropPicture({count: 1, pictures: [mine]}, mine, 1).sel, 0, 'the last one: back to the header row');
+  assert.equal(G.dropPicture({count: 2, pictures: [{...mine, hidden: true}, other]}, {...mine, hidden: true}, 1).album.count, 2, 'a hidden picture was not counted');
+  // and the phone uses them (the count and the cursor after a delete; the button after a report, kept after a reload)
+  const P = src('game-phone.js');assert.match(P, /dropPicture\(data\.album, it, ui\.sel\)/);assert.match(P, /reported\.add\('a' \+ it\.id\)/);assert.match(P, /reported\.has\('a' \+ p\.id\)/);
+});
