@@ -556,6 +556,8 @@
     function feed(L, now) {
       const def = L.def, barLen = 60 / def.bpm * def.beats;
       if (L.busy) {if (ms() - L.busy > RENDER_LIMIT_S * 1000) {back(L);giveUp();}return;}
+      // A lane that has run dry (a long stand-still) starts again with a short piece, as a track that starts: it is ready sooner.
+      if (L.nextT < now + .5) L.fresh = true;
       const n = pieceBars(barLen, L.fresh);
       if (L.nextT - now > AHEAD + AHEAD_MORE + (L.fresh ? 0 : n * barLen)) return;
       // The record stays on its bar lines (in step with the lobby): bars missed while the page stood still are left out.
