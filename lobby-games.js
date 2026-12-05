@@ -81,7 +81,8 @@
     let [key, g, a, t0, seed] = lg.s;
     if (typeof key !== 'string' || !GAMES[g] || !num(a) || !num(t0) || !num(seed)) return null;
     const out = {s: [key.slice(0, 12), g, a | 0, t0, seed >>> 0], j: num(lg.j) ? lg.j : t0, n: num(lg.n) ? lg.n : 0};if (lg.e === 1) out.e = 1;
-    if (GAMES[g].district) out.s.push(num(lg.s[5]) ? clamp(Math.round(lg.s[5]), 60, 3600) : GAMES[g].dur);// (#319) the round's length
+    const dist = !!GAMES[g].district;
+    if (dist) {out.s.push(num(lg.s[5]) ? clamp(Math.round(lg.s[5]), 60, 3600) : GAMES[g].dur);if (num(lg.sl)) out.sl = clamp(lg.sl, 0, 3600);}// (#319) the round's length; your time lost to slow frames
     g = baseOf(g);
     const pair = (v, k) => Array.isArray(v) && v.length >= k && v.slice(0, k).every(num) ? v.slice(0, k) : null;
     if (g === 't') {const it = pair(lg.it, 3);if (it) out.it = [it[0] | 0, it[1], it[2], num(lg.it[3]) ? lg.it[3] : null];out.ti = num(lg.ti) ? Math.max(0, lg.ti) : 0;}
@@ -108,10 +109,15 @@
   // a round's length: a district game's own (s[5]), else the game's
   // (#317) the sessions to tell you about: new ones someone else started, never one you were in yourself (you just left it, and
   // it is still listed until its players' "over" mark arrives). ses: sessions(); told: keys already told; own: keys you were in
+  // (#319) across a district the clock waits for the slowest game: the most any player in it lost to slow frames (st.lg.sl, s).
+  // The game caps a frame at 0.05 s, so below 20 fps a player moves slower than the real clock; the round is sized for 20 fps
+  // or more, and this gives a slower computer its lost time back (as the heist's getaway does since #315)
+  const slowOf = mem => mem.reduce((a, m) => Math.max(a, m && m.lg && num(m.lg.sl) ? m.lg.sl : 0), 0);
   function invites(ses, told, own) {return ses.filter(e => !told.has(e.key) && !own.has(e.key) && !e.host.self);}
   function durOf(s) {const G = GAMES[s[1]];return G && G.district && num(s[5]) ? clamp(s[5], 60, 3600) : G ? G.dur : 0;}
-  function phase(s, now) {
-    const t0 = s[3], dur = durOf(s);
+  // extra: seconds added to the clock (#319: across a district, the slowest player's time lost to slow frames, slowOf)
+  function phase(s, now, extra = 0) {
+    const t0 = s[3], dur = durOf(s) + extra;
     if (now < t0) return {ph: 'count', left: t0 - now};
     if (now < t0 + dur) return {ph: 'play', left: t0 + dur - now, t: now - t0};
     return {ph: 'end', left: 0, t: now - t0};
@@ -371,7 +377,7 @@
   function better(save, k, v, higher) {const b = save.best[k];if (b === undefined || (higher ? v > b : v < b)) {save.best[k] = v;return true;}return false;}
   const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
-  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, DIST, baseOf, durOf, invites, ctfPlan, tagPlan, zoneR, inArea, warnKind, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
+  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, DIST, baseOf, durOf, slowOf, invites, ctfPlan, tagPlan, zoneR, inArea, warnKind, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
     itNow, firstIt, tagTry, passIt, tagBoard, pickTeam, flagsNow, ctfScore, ctfStep, ctfWinner, decodePlaces, huntList, visit, bits, huntBoard,
     fleeStep, chaseStep, roleFor, settleRoles, routeLen, patrolPasses, patrolAt, danger, dangerSpans, warnFor, warnGood, hideUntil, hiding, getawayTime, streetLeft,
     inDriversCar, getawayLeft, FAIL, Safe, spotted, heistResult, heistPay, STORE, readSave, record, better, clock};

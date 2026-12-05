@@ -269,7 +269,7 @@
       show(sign) {
         this.sign = sign;const list = roster(), now = nowS(), items = [];
         if (mine) items.push({leave: true, text: `Leave ${G[mine.s[1]].name}`});
-        for (const e of LG.sessions(list, now, mine && mine.s[0])) {const g = e.s[1], P = LG.phase(e.s, now), Ar = arenaOf(e.s);items.push({join: e.s, text: `Join ${e.host.name}'s ${(G[g].district ? `${G[LG.baseOf(g)].name} across ${Ar.name}` : G[g].name).toLowerCase()}`, sub: `${G[g].icon} ${e.count} playing · ${P.ph === 'count' ? `starts in ${Math.ceil(P.left)} s` : `${LG.clock(P.left)} left`}${g === 'h' || g === 'x' ? '' : ` · ${Ar.short || Ar.name}`}`});}
+        for (const e of LG.sessions(list, now, mine && mine.s[0])) {const g = e.s[1], P = LG.phase(e.s, now), Ar = arenaOf(e.s);items.push({join: e.s, text: `Join ${e.host.name}'s ${G[LG.baseOf(g)].name.toLowerCase()}${G[g].district ? ` across ${Ar.name}` : ''}`, sub: `${G[g].icon} ${e.count} playing · ${P.ph === 'count' ? `starts in ${Math.ceil(P.left)} s` : `${LG.clock(P.left)} left`}${g === 'h' || g === 'x' ? '' : ` · ${Ar.short || Ar.name}`}`});}
         if (sign.kind === 'heist') items.push({start: 'x', text: `${G.x.icon} Start the Golden Cat heist`});
         else {
           for (const g of ['t', 'c', 'h']) items.push({start: g, text: `${G[g].icon} Start ${G[g].name.toLowerCase()} here`});
@@ -402,7 +402,7 @@
     function update(dt, camera) {
       // (#315) the time this computer's game lost to slow frames (game-main caps a frame at 0.05 s): the heist's getaway clock and
       // crack time make up for it; at most 0.2 s a frame, so a pause or a hidden tab does not count
-      {const pn = performance.now(), real = lastPn ? Math.min(.25, (pn - lastPn) / 1000) : dt;lastPn = pn;if (S && S.g === 'x') S.lost += Math.max(0, real - dt);}
+      {const pn = performance.now(), real = lastPn ? Math.min(.25, (pn - lastPn) / 1000) : dt;lastPn = pn;if (S && (S.g === 'x' || S.dz)) S.lost = (S.lost || 0) + Math.max(0, real - dt);}
       if ((nearT -= dt) <= 0) {nearT = .5;keepBuilt(camera.position);}
       // invitations: a game someone else started
       if ((invT -= dt) <= 0) {
@@ -412,7 +412,11 @@
         lastSessions = keys;
       }
       if (!S) return;
-      const now = nowS(), P = LG.phase(S.s, now), list = roster(), mem = inSession(list);
+      const now = nowS(), list = roster(), mem = inSession(list);
+      // (#319) across a district: the clock adds the slowest player's time lost to slow frames (st.lg.sl, counted from the start)
+      S.extra = S.dz ? LG.slowOf(mem) : 0;
+      const P = LG.phase(S.s, now, S.extra);
+      if (S.dz && P.ph === 'play' && !S.res) {if (S.lost0 === undefined) S.lost0 = S.lost || 0;mine.sl = r2((S.lost || 0) - S.lost0);}
       if (S.flashT > 0) S.flashT -= dt;
       if (P.ph === 'count' && S.g === 'x' && mine.r && mem.length > 1) {// (#315) two who joined at once: settle the roles the same way everywhere
         const r = LG.settleRoles(mem).get(me());if (r && r !== mine.r) {mine.r = r;ctx.notice(`🐈 Two of you joined at the same moment – you are now the ${LG.ROLE[r]}.`, 5);}
@@ -492,7 +496,9 @@
     const worldOf = m => {if (m.self) {const p = ctx.player;return new T.Vector3(p.x, p.feet !== undefined ? p.feet : yAt(p.x, p.z), p.z);}if (m.bot) {const b = S.bots[-m.id - 1];return b.av.group.position.clone();}return m.r ? m.r.pos.clone() : null;};
     const flash = () => S.flashT > 0 && S.flash ? `<span class="${S.flash[0]}">${esc(S.flash[1])}</span>` : '';
     // (#319) tag across a district: the zone shrinks round the district's middle
-    const zoneNow = now => S.dz && S.g === 't' ? {c: S.dz.centre, r: LG.zoneR(S.dz.rmax, Math.max(0, now - S.s[3]), LG.durOf(S.s))} : null;
+    const zoneNow = now => S.dz && S.g === 't' ? {c: S.dz.centre, r: LG.zoneR(S.dz.rmax, Math.max(0, now - S.s[3]), LG.durOf(S.s) + (S.extra || 0))} : null;
+    // (#319) the time added to a district game's clock for slow frames, when it is worth saying
+    const slowNote = () => S.dz && S.extra >= 5 ? `<small>+${Math.round(S.extra)} s on the clock: a game here ran below 20 fps</small>` : '';
     const outOfArea = now => !LG.inArea(myL(), S.A.poly, zoneNow(now));
 
     // ---- Tag ----
@@ -524,7 +530,7 @@
       }
       html += `<span class="big">${LG.clock(P.left)}</span>` + (iAm ? `<span class="warn">YOU ARE IT${frozen ? ` – wait ${Math.ceil(LG.TAG.freeze - (now - claim[2]))}` : ' – touch someone!'}</span>` : itM ? `<span>${esc(itM.name)} is it · ${whereText(myL(), posOf(itM))}</span>` : '<span>…</span>') + ping
         + (zone ? `<span>The zone: ${km(zone.r)} round ${esc(S.dz.centreName)}${zone.r > LG.DIST.zoneMin + 1 ? ` · shrinking to ${LG.DIST.zoneMin} m` : ''} · you: ${LG.inArea(myL(), S.A.poly, zone) ? 'inside' : `outside, ${km(Math.max(0, Math.hypot(myL()[0] - zone.c[0], myL()[1] - zone.c[1]) - zone.r))} out`}</span>` : '')
-        + (out ? `<span class="warn">${S.dz ? 'Out of the zone or not on foot' : 'Out of the area or not on foot'}: it counts as time as it!</span>` : '')
+        + (out ? `<span class="warn">${S.dz ? 'Out of the zone or not on foot' : 'Out of the area or not on foot'}: it counts as time as it!</span>` : '') + slowNote()
         + board.map(e => `<small>${esc(e.name)} ${e.v.toFixed(0)} s</small>`).join(' · ') + '<small>Least time as it wins · leave at any lobby games sign</small>';
       hudShow(html);
     }
@@ -566,7 +572,7 @@
         + (S.safeT > 0 ? `<span class="warn">Tagged – you can take a flag again in ${Math.ceil(S.safeT)} s</span>` : '')
         + (S.dz && theirs.carrier === me() ? `<span class="warn">Home to ${esc(A.baseNames[team])}: ${whereText(myL(), A.bases[team])} · on foot!</span>` : '')
         + (S.dz ? `<small>The bases: ${km(S.dz.straight)} apart, ${km(S.dz.street)} by the streets · on foot only with the flag</small>` : '')
-        + `<small>Touch the other flag to take it · bring it to your ring while your flag is home · first to ${target}</small>`;
+        + slowNote() + `<small>Touch the other flag to take it · bring it to your ring while your flag is home · first to ${target}</small>`;
       hudShow(html);
     }
     function flagsAt(mem) {

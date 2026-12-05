@@ -87,6 +87,17 @@ test('the clock, the score to win and the pay come from the street distance (cap
   for (const d of D) {const c = LG.ctfPlan(d.street), t = LG.tagPlan(d.rmax);assert.ok(c.dur >= 900 && c.dur <= 1500 && t.dur >= 240 && t.dur <= 600, d.name);}
 });
 
+test('a slow computer gets its lost time back: the clock adds the most any player lost to slow frames', () => {
+  const C = LG.readLg({s: ['K2', 'C', 0, 1000, 7, 1080], tm: 0, sl: 42.5}), D = LG.readLg({s: ['K2', 'C', 0, 1000, 7, 1080], tm: 1, sl: 3});
+  assert.equal(C.sl, 42.5);assert.equal(LG.readLg({s: ['K2', 'C', 0, 1000, 7, 1080], sl: 1e9}).sl, 3600);
+  assert.equal(LG.readLg({s: ['K5', 'c', 0, 1000, 7], sl: 9}).sl, undefined, 'the small game keeps its fixed clock');
+  const mem = [{lg: C}, {lg: D}, {lg: {s: C.s}}];
+  assert.equal(LG.slowOf(mem), 42.5);assert.equal(LG.slowOf([]), 0);
+  assert.equal(LG.phase(C.s, 1000 + 1100).ph, 'end');
+  assert.equal(LG.phase(C.s, 1000 + 1100, LG.slowOf(mem)).ph, 'play');
+  assert.equal(LG.phase(C.s, 1000 + 1080 + 42.5, LG.slowOf(mem)).ph, 'end');
+});
+
 test('inside or outside the play area: the outline, and for tag the shrinking zone', () => {
   const sq = [[0, 0], [1000, 0], [1000, 1000], [0, 1000]];
   assert.ok(LG.inArea([500, 500], sq));assert.ok(!LG.inArea([1100, 500], sq));assert.ok(!LG.inArea([-1, 500], sq));
