@@ -847,7 +847,10 @@
     ...street.flatMap(m => m.poi ? m.poi() : []),
     ...(winter ? winter.poi() : []),// winter sports in the north (issue #251)// the Christmas market, in its season (issue #262)
   ]});
-  if (transit) {map.overlay = transit.overlay;map.snap = transit.snap;transit.legend(view);}// the lines, stops and metro stations (issue #111); a waypoint on a station goes to its entrance (issue #143)
+  if (transit) {map.snap = transit.snap;transit.legend(view);}// a waypoint on a station goes to its entrance (issue #143)
+  // over the map: the transit lines, stops and metro stations (issue #111), and the play area of a running tag or capture the flag
+  // round, with tag's shrinking zone across a district (issue #319)
+  map.overlay = (g, o) => {if (transit) transit.overlay(g, o);if (lobbyGames) lobbyGames.overlay(g, o);};
   // Wristwatch (D-pad ↑) shares the first-person overlay with the photo camera.
   const watch = window.GameWatch.create({T, lib});overlayScene.add(watch.model);
   // Arsenalet's missions and the arena (issue #179): what they need of the player, the lobby and the walk world.

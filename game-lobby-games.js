@@ -10,6 +10,11 @@
  * Starting: the lobby games signs (🏁 on the map) open a menu: start tag, capture the flag or a scavenger hunt, or join one that
  *   someone in the lobby started (from any sign). The heist starts at its red ring. Alone, each game has a version against the
  *   clock (the game's runners, a guard, or you do the heist's roles one after another).
+ * Across the district (#319): each sign also starts tag (T) and capture the flag (C) across the whole district it stands in
+ *   (lobby-games-data.js districts: the real OSM outline cut to the built map, two bases at opposite ends, the zone's middle); the
+ *   outline (and tag's zone) is drawn on the big map and the minimap while such a game runs (overlay()). On foot only: you may get
+ *   anywhere any way, but you take, carry and tag only on foot (get on anything with the flag and it goes home; in tag it counts as
+ *   time as it).
  * Online: st.lg (see lobby-games.js); no server change.
  * Built only near: the signs and the heist's site office within 170 m (freed beyond 260 m); a game's flags, border posts, the
  *   game's runners, the patrol car and the police checks only while that game is on.
@@ -83,6 +88,11 @@
 
     // ---------------- The signs and the heist's site office (built near) ----------------
     const SIGNS = [...D.arenas.map((A, i) => ({kind: 'games', a: i, at: A.post, name: A.name})), {kind: 'heist', a: 0, at: H.ring, name: 'The Golden Cat'}];
+    // (#319) the district a sign stands in, as an arena: its outline, bases, names and the sizes from its distances
+    const DZ = (D.districts || []).map((d, i) => d && {...d, name: `the ${d.name} district`, short: d.name, post: (D.arenas[i] || D.arenas[0]).post, district: true,
+      ctf: LG.ctfPlan(d.street), tag: LG.tagPlan(d.rmax)});
+    const arenaOf = s => (G[s[1]] && G[s[1]].district ? DZ[s[2]] : null) || D.arenas[s[2]] || D.arenas[0];
+    const km = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
     let spotsFixed = false;
     function fixSpots() {// a sign that would stand in something: the nearest free spot (the same on every computer: the same map)
       if (spotsFixed || !ctx.clear) return;spotsFixed = true;
@@ -170,15 +180,17 @@
 
     function start(g, a) {
       const others = ctx.peers ? ctx.peers().length : 0, now = nowS(), t0 = Math.ceil(now + (others ? 20 : 4));
-      join([LG.newKey(), g, a, t0, (Math.random() * 4294967296) >>> 0]);
+      const s = [LG.newKey(), g, a, t0, (Math.random() * 4294967296) >>> 0];
+      if (G[g].district) {const Z = DZ[a];s.push(g === 'T' ? Z.tag.dur : Z.ctf.dur);}// (#319) the round's length, in the session
+      join(s);
       if (others) ctx.notice(`${G[g].icon} ${G[g].name} starts in 20 s – the others in the lobby are asked to join.`, 5);
     }
     function join(s) {
       if (mine) leave('switch');
       const list = roster().filter(m => m.lg && m.lg.s[0] === s[0]);
-      mine = {s: s.slice(), j: Math.round(nowS() * 10) / 10, n: (Math.random() * 1e6) | 0};
-      const g = s[1], A = D.arenas[s[2]] || D.arenas[0];
-      S = {s, g, a: s[2], A, solo: null, built: null, res: null, t: 0, said: new Set()};
+      mine = {s: s.slice(), j: Math.round(nowS() * 10) / 10, n: (Math.random() * 1e6) | 0};ownKeys.add(s[0]);
+      const wire = s[1], g = LG.baseOf(wire), A = arenaOf(s);// (#319) T / C play as t / c across a district (S.dz)
+      S = {s, g, wire, dz: A.district ? A : null, a: s[2], A, solo: null, built: null, res: null, t: 0, said: new Set()};
       if (g === 't') mine.ti = 0;
       if (g === 'c') {mine.tm = LG.pickTeam(list);mine.cp = 0;}
       if (g === 'h') {mine.v = 0;S.list = LG.huntList(s[4], places(), (D.arenas[s[2]] || D.arenas[0]).post);}
@@ -189,8 +201,9 @@
       if (g === 't' || g === 'c') ctx.waypoint(...(g === 'c' ? A.bases[mine.tm] : A.post));
       else if (g === 'x') ctx.waypoint(...H.ring);
       const role = g === 'x' ? ` You are the ${LG.ROLE[mine.r]}.` : g === 'c' ? ` You are on the ${TEAM[mine.tm].name.toLowerCase()} team.` : '';
-      ctx.notice(`${G[g].icon} ${G[g].name}${g === 'h' ? '' : ` · ${g === 'x' ? 'Lilleborgbanen, Torshov' : A.name}`}.${role}`, 5);
+      ctx.notice(`${G[wire].icon} ${S.dz ? `${G[g].name} across ${A.name}` : G[g].name}${g === 'h' || S.dz ? '' : ` · ${g === 'x' ? 'Lilleborgbanen, Torshov' : A.name}`}.${role}`, 5);
     }
+    const ownKeys = new Set();// (#317) the sessions you were in: no "started" notice for them
     function leave(why) {
       if (!S) {mine = null;return;}
       if (S.bots) for (const b of S.bots) {group.remove(b.av.group);b.av.dispose();}
@@ -204,7 +217,7 @@
     function buildGame() {
       if (S.built) return;const b = S.built = {g: new T.Group(), own: []};group.add(b.g);
       if (S.g === 't' || S.g === 'c') {
-        S.posts = LG.borderPosts(S.A.poly, 4);
+        S.posts = LG.borderPosts(S.A.poly, S.dz ? 6 : 4);
         const geo = new T.CylinderGeometry(.06, .06, 1.15, 6);geo.translate(0, .575, 0);b.own.push(geo);
         b.posts = new T.InstancedMesh(geo, M.tape, 140);b.posts.count = 0;b.posts.frustumCulled = false;b.g.add(b.posts);
         const cone = new T.ConeGeometry(.22, .45, 10);cone.rotateX(Math.PI);b.own.push(cone);b.it = new T.Mesh(cone, M.ring[1]);b.it.visible = false;b.g.add(b.it);
@@ -256,9 +269,12 @@
       show(sign) {
         this.sign = sign;const list = roster(), now = nowS(), items = [];
         if (mine) items.push({leave: true, text: `Leave ${G[mine.s[1]].name}`});
-        for (const e of LG.sessions(list, now, mine && mine.s[0])) {const g = e.s[1], P = LG.phase(e.s, now);items.push({join: e.s, text: `Join ${e.host.name}'s ${G[g].name.toLowerCase()}`, sub: `${G[g].icon} ${e.count} playing · ${P.ph === 'count' ? `starts in ${Math.ceil(P.left)} s` : `${LG.clock(P.left)} left`}${g === 'h' || g === 'x' ? '' : ` · ${D.arenas[e.s[2]].name}`}`});}
+        for (const e of LG.sessions(list, now, mine && mine.s[0])) {const g = e.s[1], P = LG.phase(e.s, now), Ar = arenaOf(e.s);items.push({join: e.s, text: `Join ${e.host.name}'s ${G[LG.baseOf(g)].name.toLowerCase()}${G[g].district ? ` across ${Ar.name}` : ''}`, sub: `${G[g].icon} ${e.count} playing · ${P.ph === 'count' ? `starts in ${Math.ceil(P.left)} s` : `${LG.clock(P.left)} left`}${g === 'h' || g === 'x' ? '' : ` · ${Ar.short || Ar.name}`}`});}
         if (sign.kind === 'heist') items.push({start: 'x', text: `${G.x.icon} Start the Golden Cat heist`});
-        else for (const g of ['t', 'c', 'h']) items.push({start: g, text: `${G[g].icon} Start ${G[g].name.toLowerCase()} here`});
+        else {
+          for (const g of ['t', 'c', 'h']) items.push({start: g, text: `${G[g].icon} Start ${G[g].name.toLowerCase()} here`});
+          const Z = DZ[sign.a];if (Z) for (const g of ['T', 'C']) items.push({start: g, text: `${G[g].icon} Start ${G[LG.baseOf(g)].name.toLowerCase()} across ${Z.name}`});// (#319)
+        }
         this.items = items;this.sel = items.findIndex(i => !i.leave);if (this.sel < 0) this.sel = 0;this.open = true;if (menuEl) menuEl.hidden = false;this.render();sfx('click', {gain: .4});
       },
       close() {this.open = false;if (menuEl) menuEl.hidden = true;},
@@ -269,6 +285,12 @@
         if (it.leave) card = `<h3>Leave the game</h3><p>You stop playing; the others play on.</p>`;
         else if (g) {
           const best = {t: save.best.tag, c: save.best.ctf, h: save.best.hunt, x: save.best.heistStars}[g], rec = save.games && save.games[g], recTxt = rec ? ` You: played ${rec[0]}, won ${rec[1]}.` : '';
+          const Z = G[g].district ? DZ[it.join ? it.join[2] : this.sign.a] : null;
+          if (Z) card = `<h3>${G[g].icon} ${esc(G[LG.baseOf(g)].name)} across ${esc(Z.name)}</h3><p>${esc(G[g].text)}</p><p>`
+            + (g === 'C' ? `Bases: <b>${esc(Z.baseNames[0])}</b> (red) and <b>${esc(Z.baseNames[1])}</b> (blue), ${km(Z.straight)} apart (${km(Z.street)} by the streets). First to ${Z.ctf.target} · ${LG.clock(Z.ctf.dur)} on the clock.`
+              : `The whole district, ${LG.clock(Z.tag.dur)}. The zone shrinks to ${LG.DIST.zoneMin} m round ${esc(Z.centreName)}; the one who is it gets the nearest player's direction every ${LG.DIST.ping} s.`)
+            + `</p><p class="dim">On foot: get there any way you like, but you ${g === 'C' ? 'take, carry and tag' : 'tag and are tagged'} only on foot${g === 'C' ? ' – get on a bike, a scooter, a board or into a car with the flag and it goes home' : ' – riding anything counts as time as it'}. The outline is on the map while you play.${lonely ? ` Alone: ${esc(G[g].solo)}` : ''}${recTxt}</p>`;
+          else
           card = `<h3>${G[g].icon} ${esc(G[g].name)}</h3>` + (g === 'x' ? `<p>Herr Grådig "found" the Golden Cat from the Torshov cat club and keeps it in the safe of his site office at Lilleborgbanen. Take it back to Birkelunden.</p><p><b>Safe-cracker</b>: turn the dial and feel for the clicks. <b>Lookout</b>: watch the street from the yellow ring and warn when the police car comes. <b>Driver</b>: bring a car to the blue ring and drive the crew to Birkelunden before the time runs out – round the police checks. The cat counts only in the driver's car.</p><p class="dim">With friends: each takes a role (in the order you join). Alone: you do the roles one after another.${best ? ` Your best: ${'★'.repeat(best)}` : ''}${recTxt}</p>`
             : `<p>${esc(G[g].text)}</p><p class="dim">${lonely ? `Alone: ${esc(G[g].solo)}` : 'Everyone in the lobby can join from any lobby games sign.'}${g === 'h' ? ' The six places are round this sign (within 1 km).' : ` Area: ${esc(this.sign.kind === 'heist' ? '' : D.arenas[it.join ? it.join[2] : this.sign.a].name)}.`}${best ? ` Your best alone: ${LG.clock(best)}.` : ''}${recTxt}</p>`);
         }
@@ -318,10 +340,11 @@
         if (raw.pressed) raw.pressed.delete('cross');
         if (now - (S.lastWarn || 0) > 2) {
           // (#315: the warning is about the pass whose danger comes next, by its number, so an early one never blocks the next pass)
-          S.lastWarn = now;const w = LG.warnFor(S.spans, now), P = LG.patrolAt(H.patrol, S.passes, now, S.L);
+          S.lastWarn = now;const w = LG.warnFor(S.spans, now), kind = LG.warnKind(S.spans, S.passes, now);
           if (w.good && !S.warned.has(w.k)) {S.warned.add(w.k);S.good++;S.flash = ['ok', 'Good warning! The crew hides until it has gone.'];sfx('ding', {gain: .5});}
           else if (w.good) S.flash = ['ok', 'They heard you the first time.'];
-          else {S.bad++;S.flash = ['warn', w.k >= 0 ? 'Too late – it is already here!' : P ? 'Too early – warn when it is nearly at the corner.' : 'Nothing there – a false alarm.'];sfx('beep', {gain: .4});}
+          // (#317) too early, or the car drives away: the crew does not hide (it keeps working); a false alarm: they hide 9 s
+          else {S.bad++;S.flash = ['warn', {late: 'Too late – it is already here! The crew hides.', early: 'Too early – the crew keeps working. Warn when it is nearly at the corner.', gone: 'It is driving away – the crew keeps working.', none: `Nothing there – a false alarm: the crew hides for ${HE.hide} s.`}[kind]];sfx('beep', {gain: .4});}
           S.flashT = 2.5;mine.w = [S.good + S.bad, r2(now)];
         }
       }
@@ -379,16 +402,21 @@
     function update(dt, camera) {
       // (#315) the time this computer's game lost to slow frames (game-main caps a frame at 0.05 s): the heist's getaway clock and
       // crack time make up for it; at most 0.2 s a frame, so a pause or a hidden tab does not count
-      {const pn = performance.now(), real = lastPn ? Math.min(.25, (pn - lastPn) / 1000) : dt;lastPn = pn;if (S && S.g === 'x') S.lost += Math.max(0, real - dt);}
+      {const pn = performance.now(), real = lastPn ? Math.min(.25, (pn - lastPn) / 1000) : dt;lastPn = pn;if (S && (S.g === 'x' || S.dz)) S.lost = (S.lost || 0) + Math.max(0, real - dt);}
       if ((nearT -= dt) <= 0) {nearT = .5;keepBuilt(camera.position);}
       // invitations: a game someone else started
       if ((invT -= dt) <= 0) {
         invT = 1;const ses = LG.sessions(roster(), nowS(), mine && mine.s[0]), keys = new Set(ses.map(e => e.key));
-        for (const e of ses) if (!lastSessions.has(e.key) && e.host.r) {const g = e.s[1];ctx.notice(`${G[g].icon} ${e.host.name} started ${G[g].name.toLowerCase()}${g === 'x' ? ' (the heist ring at Lilleborgbanen)' : g === 'h' ? '' : ` at ${D.arenas[e.s[2]].name}`} – join at any lobby games sign (🏁 on the map).`, 7);sfx('beep', {gain: .3});}
+        // (#317) never for a game you were in yourself (you just left it; it is listed until its players' "over" mark arrives)
+        for (const e of LG.invites(ses, lastSessions, ownKeys)) {const g = e.s[1], Ar = arenaOf(e.s);ctx.notice(`${G[g].icon} ${e.host.name} started ${G[LG.baseOf(g)].name.toLowerCase()}${g === 'x' ? ' (the heist ring at Lilleborgbanen)' : g === 'h' ? '' : G[g].district ? ` across ${Ar.name}` : ` at ${Ar.name}`} – join at any lobby games sign (🏁 on the map).`, 7);sfx('beep', {gain: .3});}
         lastSessions = keys;
       }
       if (!S) return;
-      const now = nowS(), P = LG.phase(S.s, now), list = roster(), mem = inSession(list);
+      const now = nowS(), list = roster(), mem = inSession(list);
+      // (#319) across a district: the clock adds the slowest player's time lost to slow frames (st.lg.sl, counted from the start)
+      S.extra = S.dz ? LG.slowOf(mem) : 0;
+      const P = LG.phase(S.s, now, S.extra);
+      if (S.dz && P.ph === 'play' && !S.res) {if (S.lost0 === undefined) S.lost0 = S.lost || 0;mine.sl = r2((S.lost || 0) - S.lost0);}
       if (S.flashT > 0) S.flashT -= dt;
       if (P.ph === 'count' && S.g === 'x' && mine.r && mem.length > 1) {// (#315) two who joined at once: settle the roles the same way everywhere
         const r = LG.settleRoles(mem).get(me());if (r && r !== mine.r) {mine.r = r;ctx.notice(`🐈 Two of you joined at the same moment – you are now the ${LG.ROLE[r]}.`, 5);}
@@ -467,15 +495,19 @@
     const posOf = m => m.self ? myL() : m.p;
     const worldOf = m => {if (m.self) {const p = ctx.player;return new T.Vector3(p.x, p.feet !== undefined ? p.feet : yAt(p.x, p.z), p.z);}if (m.bot) {const b = S.bots[-m.id - 1];return b.av.group.position.clone();}return m.r ? m.r.pos.clone() : null;};
     const flash = () => S.flashT > 0 && S.flash ? `<span class="${S.flash[0]}">${esc(S.flash[1])}</span>` : '';
-    const outOfArea = () => !LG.inPoly(myL(), S.A.poly);
+    // (#319) tag across a district: the zone shrinks round the district's middle
+    const zoneNow = now => S.dz && S.g === 't' ? {c: S.dz.centre, r: LG.zoneR(S.dz.rmax, Math.max(0, now - S.s[3]), LG.durOf(S.s) + (S.extra || 0))} : null;
+    // (#319) the time added to a district game's clock for slow frames, when it is worth saying
+    const slowNote = () => S.dz && S.extra >= 5 ? `<small>+${Math.round(S.extra)} s on the clock: a game here ran below 20 fps</small>` : '';
+    const outOfArea = now => !LG.inArea(myL(), S.A.poly, zoneNow(now));
 
     // ---- Tag ----
     function tagTick(dt, now, P, mem) {
       const b = S.built;let html = `<b>${G.t.icon} Tag · ${esc(S.A.name)}</b>`;
-      if (P.ph === 'count') {hudShow(html + `<span class="big">${Math.ceil(P.left)}</span><small>${mem.length} playing · get into the area (orange posts) · ${esc(G.t.text)}</small>`);return;}
+      if (P.ph === 'count') {hudShow(html + `<span class="big">${Math.ceil(P.left)}</span><small>${mem.length} playing · get into the area (${S.dz ? 'the outline on the map' : 'orange posts'}) · ${esc(G[S.wire].text)}</small>`);return;}
       if (S.solo) return soloTag(dt, now, P, html);
       const claim = LG.itNow(mem);if (claim && (!mine.it || claim[0] !== mine.it[0] || claim[1] !== mine.it[1])) {if (mine.it && claim[1] === me() && mine.it[1] !== me()) {ctx.notice('You are IT! Touch someone.', 3);sfx('beep', {gain: .6});}mine.it = claim.slice();}
-      const out = outOfArea() || !onFoot();
+      const out = outOfArea(now) || !onFoot(), zone = zoneNow(now);
       if (P.ph === 'play') {
         if (claim && claim[1] === me()) mine.ti = r2((mine.ti || 0) + dt);
         if (out) mine.ti = r2((mine.ti || 0) + dt);
@@ -486,11 +518,19 @@
       const board = LG.tagBoard(mem);
       if (P.ph === 'end') {
         const win = board[0], mineWon = win && win.id === me();
-        return finish(`<b>${G.t.icon} Tag – over</b><span class="big">${mineWon ? 'You win!' : `${esc(win ? win.name : '')} wins`}</span>${board.map((e, i) => `<small>${i + 1}. ${esc(e.name)}: ${e.v.toFixed(1)} s as it</small>`).join('')}`, mineWon ? 50 : 15, mineWon ? 'Tag: you won' : 'Tag', {won: mineWon});
+        const pay = S.dz ? S.dz.tag.pay : [50, 15];
+        return finish(`<b>${G.t.icon} Tag – over${S.dz ? ` · ${esc(S.dz.short)}` : ''}</b><span class="big">${mineWon ? 'You win!' : `${esc(win ? win.name : '')} wins`}</span>${board.map((e, i) => `<small>${i + 1}. ${esc(e.name)}: ${e.v.toFixed(1)} s as it</small>`).join('')}`, mineWon ? pay[0] : pay[1], mineWon ? 'Tag: you won' : 'Tag', {won: mineWon});
       }
       const iAm = claim && claim[1] === me(), frozen = iAm && now - claim[2] < LG.TAG.freeze;
-      html += `<span class="big">${LG.clock(P.left)}</span>` + (iAm ? `<span class="warn">YOU ARE IT${frozen ? ` – wait ${Math.ceil(LG.TAG.freeze - (now - claim[2]))}` : ' – touch someone!'}</span>` : itM ? `<span>${esc(itM.name)} is it · ${whereText(myL(), posOf(itM))}</span>` : '<span>…</span>')
-        + (out ? '<span class="warn">Out of the area or not on foot: it counts as time as it!</span>' : '')
+      // (#319) across a district: the one who is it gets the nearest player's direction every few seconds (a ping)
+      let ping = '';
+      if (S.dz && iAm) {
+        if (!S.ping || now - S.ping.t >= LG.DIST.ping) {const near = mem.filter(m => !m.self).map(m => ({m, d: Math.hypot(posOf(m)[0] - myL()[0], posOf(m)[1] - myL()[1])})).sort((a, c) => a.d - c.d)[0];S.ping = {t: now, txt: near ? `${esc(near.m.name)}: ${whereText(myL(), posOf(near.m))}` : ''};if (near) sfx('click', {gain: .3});}
+        if (S.ping.txt) ping = `<span>📡 Nearest: ${S.ping.txt} <small>(ping every ${LG.DIST.ping} s)</small></span>`;
+      }
+      html += `<span class="big">${LG.clock(P.left)}</span>` + (iAm ? `<span class="warn">YOU ARE IT${frozen ? ` – wait ${Math.ceil(LG.TAG.freeze - (now - claim[2]))}` : ' – touch someone!'}</span>` : itM ? `<span>${esc(itM.name)} is it · ${whereText(myL(), posOf(itM))}</span>` : '<span>…</span>') + ping
+        + (zone ? `<span>The zone: ${km(zone.r)} round ${esc(S.dz.centreName)}${zone.r > LG.DIST.zoneMin + 1 ? ` · shrinking to ${LG.DIST.zoneMin} m` : ''} · you: ${LG.inArea(myL(), S.A.poly, zone) ? 'inside' : `outside, ${km(Math.max(0, Math.hypot(myL()[0] - zone.c[0], myL()[1] - zone.c[1]) - zone.r))} out`}</span>` : '')
+        + (out ? `<span class="warn">${S.dz ? 'Out of the zone or not on foot' : 'Out of the area or not on foot'}: it counts as time as it!</span>` : '') + slowNote()
         + board.map(e => `<small>${esc(e.name)} ${e.v.toFixed(0)} s</small>`).join(' · ') + '<small>Least time as it wins · leave at any lobby games sign</small>';
       hudShow(html);
     }
@@ -507,8 +547,10 @@
     // ---- Capture the flag ----
     function ctfTick(dt, now, P, mem) {
       const b = S.built, A = S.A, team = mine.tm;let html = `<b>${G.c.icon} Capture the flag · ${esc(A.name)}</b>`;
-      if (P.ph === 'count') {hudShow(html + `<span class="big">${Math.ceil(P.left)}</span><span style="color:${TEAM[team].css}">You are ${TEAM[team].name} – your base: ${esc(A.baseNames[team])}</span><small>${mem.length} playing · ${esc(S.solo === null ? G.c.text : '')}</small>`);flagsAt(mem);return;}
+      if (P.ph === 'count') {hudShow(html + `<span class="big">${Math.ceil(P.left)}</span><span style="color:${TEAM[team].css}">You are ${TEAM[team].name} – your base: ${esc(A.baseNames[team])}${S.dz ? `, ${whereText(myL(), A.bases[team])}` : ''}</span><small>${mem.length} playing · ${esc(S.solo === null ? G[S.wire].text : '')}</small>`);flagsAt(mem);return;}
       if (S.solo) return soloCtf(dt, now, P, html);
+      // (#319) across a district the flag is carried on foot only: get on anything with it and it goes home
+      if (S.dz && P.ph === 'play' && mine.fc && !onFoot()) {delete mine.fc;ctx.notice('You got on something with the flag – it went back home. Carry it on foot!', 4);sfx('beep', {gain: .5});}
       if (P.ph === 'play' && onFoot()) {
         const st = LG.ctfStep(me(), mem, myL(), A.bases, now);
         if (st.dropped) {delete mine.fc;ctx.notice(`Tagged! The flag went back home – ${LG.CTF.safe} s before you can take a flag again.`, 3);sfx('beep', {gain: .5});}
@@ -518,17 +560,19 @@
         if (st.tag !== undefined) {mine.tg = [st.tag, r2(now)];sfx('thud', {gain: .6});ctx.notice('Tagged the flag carrier! Your flag goes home.', 3);}
       }
       flagsAt(mem);
-      const sc = LG.ctfScore(mem), win = LG.ctfWinner(sc, P.ph === 'end');
+      const target = S.dz ? S.dz.ctf.target : G.c.target, sc = LG.ctfScore(mem), win = LG.ctfWinner(sc, P.ph === 'end', target);
       if (win !== null) {
-        const mineWon = win === team;
-        return finish(`<b>${G.c.icon} Capture the flag – over</b><span class="big">${win < 0 ? 'A draw' : `${TEAM[win].name} wins!`}</span><span>Red ${sc[0]} – ${sc[1]} Blue</span>${mem.map(m => `<small style="color:${TEAM[m.lg.tm].css}">${esc(m.name)}: ${m.lg.cp || 0} capture${m.lg.cp === 1 ? '' : 's'}</small>`).join('')}`, mineWon ? 60 : 20, mineWon ? 'Capture the flag: your team won' : 'Capture the flag', {won: mineWon});
+        const mineWon = win === team, pay = S.dz ? S.dz.ctf.pay : [60, 20];
+        return finish(`<b>${G.c.icon} Capture the flag – over${S.dz ? ` · ${esc(S.dz.short)}` : ''}</b><span class="big">${win < 0 ? 'A draw' : `${TEAM[win].name} wins!`}</span><span>Red ${sc[0]} – ${sc[1]} Blue</span>${mem.map(m => `<small style="color:${TEAM[m.lg.tm].css}">${esc(m.name)}: ${m.lg.cp || 0} capture${m.lg.cp === 1 ? '' : 's'}</small>`).join('')}`, mineWon ? pay[0] : pay[1], mineWon ? 'Capture the flag: your team won' : 'Capture the flag', {won: mineWon});
       }
       const F = LG.flagsNow(mem), mineF = F[team], theirs = F[1 - team], nm = id => {const m = mem.find(q => q.id === id);return m ? (m.self ? 'you' : m.name) : '?';};
       html += `<span class="big"><span style="color:${TEAM[0].css}">${sc[0]}</span> – <span style="color:${TEAM[1].css}">${sc[1]}</span> · ${LG.clock(P.left)}</span><span style="color:${TEAM[team].css}">You are ${TEAM[team].name}</span>`
         + `<span>Their flag: ${theirs.carrier !== null ? `carried by ${esc(nm(theirs.carrier))}` : `at ${esc(A.baseNames[1 - team])}, ${whereText(myL(), A.bases[1 - team])}`}</span>`
         + `<span class="${mineF.carrier !== null ? 'warn' : ''}">Your flag: ${mineF.carrier !== null ? `taken by ${esc(nm(mineF.carrier))} – touch them!` : 'at home'}</span>`
         + (S.safeT > 0 ? `<span class="warn">Tagged – you can take a flag again in ${Math.ceil(S.safeT)} s</span>` : '')
-        + `<small>Touch the other flag to take it · bring it to your ring while your flag is home · first to ${G.c.target}</small>`;
+        + (S.dz && theirs.carrier === me() ? `<span class="warn">Home to ${esc(A.baseNames[team])}: ${whereText(myL(), A.bases[team])} · on foot!</span>` : '')
+        + (S.dz ? `<small>The bases: ${km(S.dz.straight)} apart, ${km(S.dz.street)} by the streets · on foot only with the flag</small>` : '')
+        + slowNote() + `<small>Touch the other flag to take it · bring it to your ring while your flag is home · first to ${target}</small>`;
       hudShow(html);
     }
     function flagsAt(mem) {
@@ -543,6 +587,7 @@
     }
     function soloCtf(dt, now, P, html) {
       const A = S.A, L = myL();if (!S.soloF) S.soloF = [{carrier: null}, {carrier: null}];
+      if (S.dz && S.soloF[1].carrier === 'me' && !onFoot()) {S.soloF[1].carrier = null;ctx.notice('You got on something with the flag – it went back home. Carry it on foot!', 4);}// (#319)
       const carrying = S.soloF[1].carrier === 'me';
       botsTick(dt, carrying ? L : null);
       const g = S.bots[0];
@@ -621,7 +666,7 @@
       if (cracker && x0 < 2) {
         // (#315) a good warning: hide until that pass is past the office (was 9 s, shorter than the 10.6 s the patrol is near)
         if (S.solo) hide = S.spans.some(D => D && now > D.a - 4 && now < D.b + HE.hideAfter);
-        else hide = LG.hiding(S.spans, mem.filter(m => m.lg.r === 'l' && m.lg.w).map(m => m.lg.w[1]), now);
+        else hide = LG.hiding(S.spans, mem.filter(m => m.lg.r === 'l' && m.lg.w).map(m => m.lg.w[1]), now, S.passes);// (#317) not for a too-early warning
         if (hide && !S.hid) sfx('beep', {gain: .5});S.hid = hide;
       }
       const left = x && x[0] >= 2 ? LG.getawayLeft(x, mem, now) : null;
@@ -655,7 +700,7 @@
     function finish(html, kr, why, rec) {
       if (S.res) return;S.res = {html, t: 10};hudShow(html);if (kr > 0 && ctx.earn) ctx.earn(kr, why);
       if (mine) mine.e = 1;// (#315) the game is over: others are no longer offered to join it
-      if (rec) {LG.record(save, S.g, !!rec.won);persist();}
+      if (rec) {LG.record(save, S.wire || S.g, !!rec.won);persist();}// (#319) across a district: its own count (T, C)
       if (S.bots) for (const b of S.bots) b.out = true;
     }
 
@@ -666,9 +711,20 @@
       const out = D.arenas.map((A, i) => ({x: SIGNS[i].at[0], s: SIGNS[i].at[1], label: `Lobby games: tag, capture the flag, scavenger hunt (${A.name})`, glyph: '🏁', color: '#8e24aa', kind: 'lobbygames', zoomLabel: 3}));
       out.push({x: H.ring[0], s: H.ring[1], label: 'The Golden Cat heist (1–4 players)', glyph: '🐈', color: '#b8860b', kind: 'lobbygames', zoomLabel: 3});
       if (S && S.g === 'h' && S.list) {const C = places();S.list.forEach((ci, b) => {const c = C[ci], done = mine && (mine.v & (1 << b));out.push({x: c.x, s: c.s, label: `${done ? '✓ ' : ''}${c.name}`, glyph: done ? '✓' : '🔎', color: done ? '#2e7d32' : '#6a1b9a', kind: 'lobbygames', zoomLabel: 1});});}
-      if (S && S.g === 'c') S.A.bases.forEach((q, k) => out.push({x: q[0], s: q[1], label: `${TEAM[k].name} base: ${S.A.baseNames[k]}`, glyph: '🚩', color: TEAM[k].css, kind: 'lobbygames', zoomLabel: 1}));
+      if (S && S.g === 'c') S.A.bases.forEach((q, k) => out.push({x: q[0], s: q[1], label: `${TEAM[k].name} base: ${S.A.baseNames[k]}`, glyph: '🚩', color: TEAM[k].css, kind: 'lobbygames', ...(S.dz ? {} : {zoomLabel: 1})}));// across a district: named however far out the map is
+      if (S && S.dz && S.g === 't') out.push({x: S.dz.centre[0], s: S.dz.centre[1], label: `The tag zone's middle: ${S.dz.centreName}`, glyph: '◎', color: '#8e24aa', kind: 'lobbygames'});
       if (S && S.g === 'x') {out.push({x: H.drop[0], s: H.drop[1], label: `The drop: ${H.dropName}`, glyph: '🐈', color: '#b8860b', kind: 'lobbygames', zoomLabel: 1});for (const c of H.checks) out.push({x: c.p[0], s: c.p[1], label: `Police check: ${c.name}`, glyph: '🚓', color: '#1e3a8a', kind: 'lobbygames', zoomLabel: 1});}
       return out;
+    }
+    // (#319) the play area on the big map and the minimap while tag or capture the flag runs: the outline, and tag's zone across a
+    // district. g: the map's canvas context, P(x, s) -> [u, v], k px per metre, d the pixel ratio
+    function overlay(g, {P, k, d = 1}) {
+      if (!S || (S.g !== 't' && S.g !== 'c') || !S.A || !S.A.poly) return;
+      g.save();g.lineWidth = Math.max(2, 3 * d);g.strokeStyle = 'rgba(142,36,170,.95)';g.setLineDash([8 * d, 5 * d]);g.beginPath();
+      S.A.poly.forEach(([x, s2], i) => {const [u, v] = P(x, s2);i ? g.lineTo(u, v) : g.moveTo(u, v);});g.closePath();g.stroke();
+      g.fillStyle = 'rgba(142,36,170,.07)';g.fill();g.setLineDash([]);
+      const z = zoneNow(nowS());if (z) {const [u, v] = P(z.c[0], z.c[1]);g.strokeStyle = 'rgba(255,138,101,.95)';g.lineWidth = Math.max(2, 2.5 * d);g.beginPath();g.arc(u, v, Math.max(2, z.r * k), 0, Math.PI * 2);g.stroke();}
+      g.restore();
     }
     const legend = () => {
       if (!doc) return;const box = doc.querySelector('.map-legend');if (!box || box.querySelector('.lobbygames-legend')) return;
@@ -676,9 +732,9 @@
       box.insertBefore(s, box.querySelector('small'));
     };
 
-    return {group, ctx, mountUi, poi, prompt, input, update, localState, menu, minigames: {lookout, safeGame},
+    return {group, ctx, mountUi, poi, overlay, prompt, input, update, localState, menu, minigames: {lookout, safeGame},
       get busy() {return menu.open;}, get active() {return !!S;},
-      test: {get S() {return S;}, get mine() {return mine;}, start, join, leave, roster, places, signs: SIGNS, built, finish: () => S && S.res, heistX, W, L: Lc, data: D,
+      test: {get S() {return S;}, get mine() {return mine;}, start, join, leave, roster, places, signs: SIGNS, built, districts: DZ, ownKeys, finish: () => S && S.res, heistX, W, L: Lc, data: D,
         save: () => save, safe: () => S && S.safe, open: () => {if (S && S.safe) {S.safe.step = 3;S.safe.open = true;}}, warn: () => lookout.update(0, {release: true, aimYaw: 0, aimPitch: 0, raw: {pressed: new Set()}})}};
   }
   root.GameLobbyGames = {create};

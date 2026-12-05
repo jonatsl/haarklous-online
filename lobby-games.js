@@ -12,6 +12,10 @@
  *           2 lost, why (FAIL code), crack s, good warnings, rules 2] (the safe-cracker's: the heist's own state; x[5..8] since
  *           #315, an older safe-cracker sends only the first five),
  *    e: 1 once your game is over (the result card): the session is no longer offered to join (#315)}
+ * Across the district (#319): game T (tag) and C (capture the flag) are the same games across the whole district the sign stands
+ *   in (lobby-games-data.js districts[arena]); s[5] is then the round's length (s), worked out from the district (tagPlan /
+ *   ctfPlan), so every computer has the same clock. An older client does not know T or C: readLg drops them, so it neither sees
+ *   nor joins such a game (and does not crash). A session of five (t, c) is the small area, as before.
  * Times are seconds on the lobby clock (the server's; Date.now() alone). Player ids are numbers (the server's); the game's own
  * runners in a game alone are -1, -2, -3.
  */
@@ -29,11 +33,22 @@
       text: 'Red against blue. Take the other team\'s flag to your own base while your flag is at home. Touch a flag carrier to send the flag back. First to 3.'},
     h: {id: 'h', name: 'Scavenger hunt', icon: '🔎', dur: 1200, count: 20, n: 6, radius: 1000, solo: 'Six real places: visit them all against the clock. Walk, run, ride or drive.',
       text: 'Six real places, the same list for everyone. Visit them all; the first one to visit all six wins. Walk, run, ride or drive.'},
-    x: {id: 'x', name: 'The Golden Cat heist', icon: '🐈', dur: 900, count: 15}
+    x: {id: 'x', name: 'The Golden Cat heist', icon: '🐈', dur: 900, count: 15},
+    // (#319) across the whole district: the same games, sized by tagPlan / ctfPlan (dur here: only when a session has no s[5])
+    T: {id: 'T', base: 't', district: true, name: 'Tag across the district', icon: '🏃', dur: 360, count: 20, solo: 'You are it: tag the three runners somewhere in the district as fast as you can.',
+      text: 'One player is it. Touch someone to make them it. The one who was it for the shortest time wins. The play zone shrinks round the middle of the district, so you meet; outside it, or not on foot, your time counts as time as it.'},
+    C: {id: 'C', base: 'c', district: true, name: 'Capture the flag across the district', icon: '🚩', dur: 1080, count: 20, target: 1, solo: 'Take the blue flag from the far end of the district home to your red base. A guard chases you: if he touches you, the flag goes back.',
+      text: 'Red against blue, the bases at opposite ends of the district. Take the other team\'s flag to your own base while your flag is at home. Touch a flag carrier to send the flag back.'}
   };
+  // tag -> t, capture the flag across the district -> c: the rules are the same, only the area and the sizes differ
+  const baseOf = g => (GAMES[g] && GAMES[g].base) || g;
   const TAG = {range: 1.8, freeze: 3, noBack: 4};
   const CTF = {pick: 2.4, home: 4, tag: 1.8, safe: 5};// safe: after a tag you cannot take a flag for 5 s (#315)
   const HUNT = {n: 6, radius: 1000, spacing: 140, away: 70};
+  // (#319) the sizes across a district: run m/s a player keeps up across the streets (with crossings and corners), spare s; tag: a
+  // hunter's pace, spare, the zone (from zoneFrom to zoneTo of the round it shrinks from the farthest edge to zoneMin m round the
+  // middle), how often the one who is it gets a ping of the nearest player
+  const DIST = {run: 4, spare: 180, tagRun: 5, tagSpare: 60, tagMin: 240, tagMax: 600, zoneMin: 60, zoneFrom: .2, zoneTo: .85, ping: 10};
 
   // ---------- Seeds ----------
   function hash(str) {let h = 2166136261;for (const c of String(str)) {h ^= c.codePointAt(0);h = Math.imul(h, 16777619);}return h >>> 0;}
@@ -63,9 +78,12 @@
   const num = v => typeof v === 'number' && Number.isFinite(v);
   function readLg(lg) {
     if (!lg || typeof lg !== 'object' || !Array.isArray(lg.s) || lg.s.length < 5) return null;
-    const [key, g, a, t0, seed] = lg.s;
+    let [key, g, a, t0, seed] = lg.s;
     if (typeof key !== 'string' || !GAMES[g] || !num(a) || !num(t0) || !num(seed)) return null;
     const out = {s: [key.slice(0, 12), g, a | 0, t0, seed >>> 0], j: num(lg.j) ? lg.j : t0, n: num(lg.n) ? lg.n : 0};if (lg.e === 1) out.e = 1;
+    const dist = !!GAMES[g].district;
+    if (dist) {out.s.push(num(lg.s[5]) ? clamp(Math.round(lg.s[5]), 60, 3600) : GAMES[g].dur);if (num(lg.sl)) out.sl = clamp(lg.sl, 0, 3600);}// (#319) the round's length; your time lost to slow frames
+    g = baseOf(g);
     const pair = (v, k) => Array.isArray(v) && v.length >= k && v.slice(0, k).every(num) ? v.slice(0, k) : null;
     if (g === 't') {const it = pair(lg.it, 3);if (it) out.it = [it[0] | 0, it[1], it[2], num(lg.it[3]) ? lg.it[3] : null];out.ti = num(lg.ti) ? Math.max(0, lg.ti) : 0;}
     if (g === 'c') {out.tm = lg.tm === 1 ? 1 : 0;const fc = pair(lg.fc, 2);if (fc && (fc[0] === 0 || fc[0] === 1)) out.fc = fc;out.cp = num(lg.cp) ? Math.max(0, lg.cp | 0) : 0;const tg = pair(lg.tg, 2);if (tg) out.tg = tg;}
@@ -83,15 +101,25 @@
     const by = new Map(), over = new Set();
     for (const m of list) if (m && m.lg && (m.lg.e === 1 || (m.lg.s[1] === 'x' && m.lg.r === 'c' && m.lg.x && m.lg.x[4]))) over.add(m.lg.s[0]);
     for (const m of list) {
-      if (!m || !m.lg) continue;const s = m.lg.s, G = GAMES[s[1]];if (s[0] === mine || now > s[3] + G.dur + 5 || over.has(s[0])) continue;
+      if (!m || !m.lg) continue;const s = m.lg.s;if (s[0] === mine || now > s[3] + durOf(s) + 5 || over.has(s[0])) continue;
       const e = by.get(s[0]) || {key: s[0], s, count: 0, host: m};e.count++;if (m.lg.j < e.host.lg.j) e.host = m;by.set(s[0], e);
     }
     return [...by.values()];
   }
-  function phase(s, now) {
-    const G = GAMES[s[1]], t0 = s[3];
+  // a round's length: a district game's own (s[5]), else the game's
+  // (#317) the sessions to tell you about: new ones someone else started, never one you were in yourself (you just left it, and
+  // it is still listed until its players' "over" mark arrives). ses: sessions(); told: keys already told; own: keys you were in
+  // (#319) across a district the clock waits for the slowest game: the most any player in it lost to slow frames (st.lg.sl, s).
+  // The game caps a frame at 0.05 s, so below 20 fps a player moves slower than the real clock; the round is sized for 20 fps
+  // or more, and this gives a slower computer its lost time back (as the heist's getaway does since #315)
+  const slowOf = mem => mem.reduce((a, m) => Math.max(a, m && m.lg && num(m.lg.sl) ? m.lg.sl : 0), 0);
+  function invites(ses, told, own) {return ses.filter(e => !told.has(e.key) && !own.has(e.key) && !e.host.self);}
+  function durOf(s) {const G = GAMES[s[1]];return G && G.district && num(s[5]) ? clamp(s[5], 60, 3600) : G ? G.dur : 0;}
+  // extra: seconds added to the clock (#319: across a district, the slowest player's time lost to slow frames, slowOf)
+  function phase(s, now, extra = 0) {
+    const t0 = s[3], dur = durOf(s) + extra;
     if (now < t0) return {ph: 'count', left: t0 - now};
-    if (now < t0 + G.dur) return {ph: 'play', left: t0 + G.dur - now, t: now - t0};
+    if (now < t0 + dur) return {ph: 'play', left: t0 + dur - now, t: now - t0};
     return {ph: 'end', left: 0, t: now - t0};
   }
 
@@ -151,6 +179,22 @@
     if (!ended) return null;
     return score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1;
   }
+
+  // ---------- Across the district (#319) ----------
+  // capture the flag: street = the bases' distance by the streets (m). A capture is a run there and back (2 x street) at DIST.run;
+  // 1.5 km or more: first to 1, else first to 2; the clock: that, plus DIST.spare for the start and the tags, rounded up to a
+  // minute. Pay grows with the distance (a won game, a lost one).
+  function ctfPlan(street) {
+    const target = street >= 1500 ? 1 : 2;
+    return {target, dur: Math.ceil((target * 2 * street / DIST.run + DIST.spare) / 60) * 60, pay: [Math.round(60 + street / 25), Math.round(20 + street / 100)]};
+  }
+  // tag: rmax = how far the farthest edge is from the zone's middle (m); the round: running that far at DIST.tagRun plus a minute,
+  // rounded up to a minute (4 – 10 minutes). Pay: the winner, the others
+  function tagPlan(rmax) {return {dur: clamp(Math.ceil((rmax / DIST.tagRun + DIST.tagSpare) / 60) * 60, DIST.tagMin, DIST.tagMax), pay: [Math.round(50 + rmax / 50), Math.round(15 + rmax / 200)]};}
+  // the tag zone's radius t s into a round of dur s: the whole district (rmax) at first, then smaller, zoneMin at the end
+  function zoneR(rmax, t, dur) {const f = clamp((t / dur - DIST.zoneFrom) / (DIST.zoneTo - DIST.zoneFrom), 0, 1);return rmax + (DIST.zoneMin - rmax) * f;}
+  // in the play area: inside the outline (and, for tag across the district, inside the zone: zone = {c: [x, s], r})
+  const inArea = (p, poly, zone) => inPoly(p, poly) && (!zone || dist(p, zone.c) <= zone.r);
 
   // ---------- Scavenger hunt ----------
   // the places: "name|kind|x|s|r" rows -> [{name, k, x, s, r}]
@@ -243,10 +287,23 @@
   }
   // a warning counts when the patrol is on its way in (on the street, not yet near the office, and not long before it comes)
   function warnGood(route, passes, office, now) {return warnFor(dangerSpans(route, passes, office), now).good;}
-  // the crew hides from a warning at t until: that pass is past the office (a good or late warning), or a short while (a false alarm)
-  function hideUntil(spans, t) {const w = warnFor(spans, t);return w.k >= 0 ? spans[w.k].b + HEIST.hideAfter : t + HEIST.hide;}
+  // (#317) what a warning at t was: good (in time), late (the car is at the office), early (the car is on the street but not near
+  // yet), gone (it has passed and drives away), none (no car on the street: a false alarm). passes: patrolPasses
+  function warnKind(spans, passes, t) {
+    const w = warnFor(spans, t);if (w.k >= 0) return w.good ? 'good' : 'late';
+    for (let k = 0; k < passes.length; k++) {const P = passes[k], D = spans[k];if (t < P.t || t > P.t + P.len) continue;return D && t > D.b ? 'gone' : 'early';}
+    return 'none';
+  }
+  // the crew hides from a warning at t until: that pass is past the office (a good or late warning); a false alarm (no car out): a
+  // short while (the crew cannot tell). (#317) A too-early warning (or one when the car drives away) does not make anyone hide:
+  // the lookout's screen says so. Without passes (an older caller): as before #317
+  function hideUntil(spans, t, passes) {
+    const w = warnFor(spans, t);if (w.k >= 0) return spans[w.k].b + HEIST.hideAfter;
+    if (passes) {const k = warnKind(spans, passes, t);if (k === 'early' || k === 'gone') return t;}
+    return t + HEIST.hide;
+  }
   // hide now? warns: the times of the lookouts' last warnings
-  const hiding = (spans, warns, now) => warns.some(t => t <= now + .05 && now < hideUntil(spans, t));
+  const hiding = (spans, warns, now, passes) => warns.some(t => t <= now + .05 && now < hideUntil(spans, t, passes));
   // the getaway: the street route's length (m), the time (s) for it: the crew runs from the farthest spot (board m) to the car, gets
   // in, and drives the streets at a steady pace with the bends (HEIST.pace), rounded up to 5 s
   function getawayTime(L, board) {return Math.ceil((board / HEIST.run + HEIST.boardExtra + L / HEIST.pace) / 5) * 5;}
@@ -320,7 +377,7 @@
   function better(save, k, v, higher) {const b = save.best[k];if (b === undefined || (higher ? v > b : v < b)) {save.best[k] = v;return true;}return false;}
   const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
-  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
+  return {GAMES, TAG, CTF, HUNT, HEIST, ROLE, KIND, DIST, baseOf, durOf, slowOf, invites, ctfPlan, tagPlan, zoneR, inArea, warnKind, hash, rng, newKey, inPoly, nearestOnPoly, borderPosts, readLg, members, sessions, phase,
     itNow, firstIt, tagTry, passIt, tagBoard, pickTeam, flagsNow, ctfScore, ctfStep, ctfWinner, decodePlaces, huntList, visit, bits, huntBoard,
     fleeStep, chaseStep, roleFor, settleRoles, routeLen, patrolPasses, patrolAt, danger, dangerSpans, warnFor, warnGood, hideUntil, hiding, getawayTime, streetLeft,
     inDriversCar, getawayLeft, FAIL, Safe, spotted, heistResult, heistPay, STORE, readSave, record, better, clock};
