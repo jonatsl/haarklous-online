@@ -2635,7 +2635,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
  * The load is an estimate, except at 100 %: the browser does not tell a page how busy the sound thread is. So it is what
  * is playing (one-shot sources, looping beds, engines, music), in percent as measured with DevTools on the owner's PC, times
  * how fast this PC is right now against that PC at full speed (a small piece of filter arithmetic timed once a second on
- * the game's own thread, about 1 ms; a PC that drops to a tenth of its speed shows ten times the load). 100 % is real: the
+ * the game's own thread, about 1.5 ms in all; a PC that drops to a tenth of its speed shows ten times the load). 100 % is real: the
  * sound's clock ran slower than the wall clock in the last second, so the thread did not keep up. Nothing is added to the
  * sound thread, and when the meter is off tick() returns at once.
  * The quality choice: "Automatic" (full; light for a while when gaps keep coming), "Full", "Light". The engine does it
@@ -2651,12 +2651,12 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
   'use strict';
   const KEY = 'haarklous-sound-meter-v1';// 'on' | 'off'
   const QKEY = 'haarklous-sound-quality-v1';// 'auto' | 'full' | 'light'
-  const EVERY = 1, BENCH_ROUNDS = 48, BENCH_TRIES = 3, REF_MS = 1;
+  const EVERY = 1, BENCH_ROUNDS = 48, BENCH_TRIES = 3, REF_MS = .45;// REF_MS: the bench on the owner's PC at full speed (0.4-0.5 ms in the game, 5 Dec 2026)
   const read = v => v === 'on';
   const readQuality = v => v === 'full' || v === 'light' ? v : 'auto';
   // What plays, in percent of the sound thread's time on the owner's PC at full speed (fitted to the browser's own load
   // numbers, DevTools renderCapacity, there; good to about a factor of two).
-  const COST = {fixed: 2, source: .15, bed: .7, engine: 2, piece: .05, liveMusic: 20};
+  const COST = {fixed: 1.8, source: .1, bed: .1, engine: .9, piece: .03, liveMusic: 25};
   function units(a, m) {
     return COST.fixed + (a.sources || 0) * COST.source + (a.beds || 0) * COST.bed + (a.engines || 0) * COST.engine
       + (m ? (m.pieces || 0) * COST.piece + (m.live ? COST.liveMusic : 0) : 0);

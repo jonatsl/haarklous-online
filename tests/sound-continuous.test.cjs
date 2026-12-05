@@ -435,8 +435,8 @@ test('the sound meter is off by default and costs nothing then; on, it reads the
   m.tick();await flush();
   for (let i = 0; i < 62; i++) {t += 1000 / 60;st.time += 1 / 60;m.tick();}
   assert.equal(reads, 2, 'one reading a second, not one a frame');
-  // what plays is 6.45 % on the reference PC (2 + 6 x .15 + 2 x .7 + 2 + 3 x .05); this PC is half as fast: 13 %
-  assert.match(el.textContent, /^sound running · load 13 %\ngaps 3 \(0\.3 s\) · repairs 2\nmusic late 2 · full$/);
+  // what plays is 3.59 % on the reference PC (1.8 + 6 x .1 + 2 x .1 + .9 + 3 x .03); this PC is half as fast: 7 %
+  assert.match(el.textContent, /^sound running · load 7 %\ngaps 3 \(0\.3 s\) · repairs 2\nmusic late 2 · full$/);
   // The sound's clock stood nearly still for a second: 100 %.
   t += 1000;st.time += .5;m.tick();assert.match(el.textContent, /load 100 %/);
   // The quality choice is remembered and given to the engine.
