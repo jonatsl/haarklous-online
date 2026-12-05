@@ -11,6 +11,11 @@
  *   passBy(H) -> {set({d, pan, approach, speed, kind, level} | null)} (the nearest passing car, van, tram or bus); hear(...).
  *   motor(H, kind) -> {set(level 0..1.3, power 0..1, speed m/s (optional), brake)} for the electric things you ride (MOTORS:
  *   ecar, ebus, tram, metro, train); carEngine(type) = the engine kind of a car type; shore(seaFn, x, s) = how near the sea is.
+ * Cheap on a slow PC (issue #333). A filter costs the sound card's thread about as much as a source and its gain together,
+ * so the noise layers of the engines, motors and the passing vehicle (combustion, intake, tyres, wind) play loops of noise
+ * that were filtered ONCE when first needed (bakeNoise / noiseLoop: plain arithmetic on the page, no sound file); a
+ * filter that moved with the speed is the loop's playing speed now. Each layer is a bed: off the output while it is silent
+ * (no intake off the throttle, no tyres standing still). With light sound (H.light()) an engine is its note and its tyres only.
  */
 (function (root, factory) {
   const api = factory();
@@ -115,6 +120,38 @@
     }
     return {real, imag};
   }
+  // ---------- Noise loops, filtered once (issue #333) ----------
+  // name: [filter, Hz, Q] as the live filter was (Web Audio's own formulas: a low-pass's Q is in dB, a band-pass's is not).
+  const BAKED = {comb: ['bandpass', 1100, .7], intake: ['bandpass', 2400, 1.2], road: ['lowpass', 400, 0], wind: ['bandpass', 900, .35]};
+  const BAKE_S = 2;
+  function biquad(type, f, q, sr) {
+    const w = 2 * Math.PI * clamp(f, 1, sr * .45) / sr, c = Math.cos(w), sn = Math.sin(w), a = type === 'lowpass' ? sn / (2 * Math.pow(10, q / 20)) : sn / (2 * Math.max(1e-3, q));
+    const b = type === 'lowpass' ? [(1 - c) / 2, 1 - c, (1 - c) / 2] : [a, 0, -a];
+    return [b[0] / (1 + a), b[1] / (1 + a), b[2] / (1 + a), -2 * c / (1 + a), (1 - a) / (1 + a)];
+  }
+  // `secs` of white noise through that filter (pure). The filter runs over the noise twice and the second round is kept:
+  // the end of the loop runs into its start as if the noise went round for ever (no click at the seam).
+  function bakeNoise(sr, type, f, q, secs = BAKE_S, rnd = Math.random) {
+    const n = Math.max(8, Math.round(sr * secs)), x = new Float32Array(n), y = new Float32Array(n), [b0, b1, b2, a1, a2] = biquad(type, f, q, sr);
+    for (let i = 0; i < n; i++) x[i] = rnd() * 2 - 1;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) {const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;x2 = x1;x1 = x[i];y2 = y1;y1 = v;y[i] = v;}
+    return y;
+  }
+  // A looping source of one of them (made when first needed, kept for the context: 2 s of mono each).
+  const loopBufs = new WeakMap();
+  function noiseLoop(H, name) {
+    const ctx = H.ctx;let L = loopBufs.get(ctx);if (!L) loopBufs.set(ctx, L = {});
+    if (!L[name]) {const [type, f, q] = BAKED[name], d = bakeNoise(ctx.sampleRate, type, f, q), b = ctx.createBuffer(1, d.length, ctx.sampleRate);b.getChannelData(0).set(d);L[name] = b;}
+    const s = ctx.createBufferSource();s.buffer = L[name];s.loop = true;return s;
+  }
+  // A filter that glided to `f` Hz is the loop played at f / (the Hz it was filtered at); a wider band of the same noise is
+  // louder by the root of that, so the level gets it too. tune(source, name, f, t, tau) -> that factor for the level.
+  function tune(H, s, name, f, t, tau) {const r = f / BAKED[name][1];if (s.playbackRate) {if (t === undefined) s.playbackRate.value = r;else H.glide(s.playbackRate, r, t, tau);}return Math.sqrt(r);}
+  const thin = H => !!(H.light && H.light());
+  const unbed = (H, ...gs) => {if (H.unbed) for (const g of gs) H.unbed(g);};
+  const QUIET = 2e-4;// a layer under this level (-74 dB) is not heard: it counts as silent, so its bed goes off the output
+
   function seeded(seed) {let s = seed >>> 0 || 1;return () => {s ^= s << 13;s >>>= 0;s ^= s >> 17;s ^= s << 5;s >>>= 0;return s / 4294967296;};}
   const waves = new WeakMap();
   function engine(H, kind) {
@@ -126,17 +163,18 @@
     const osc = ctx.createOscillator();osc.setPeriodicWave(W[kind]);
     const lp = ctx.createBiquadFilter();lp.type = 'lowpass';lp.Q.value = spec.q;
     const g = ctx.createGain();g.gain.value = 0;
-    // Combustion noise, its loudness beating with the engine's own waveform (no extra oscillator).
-    const n = H.noise(), nbp = ctx.createBiquadFilter(), am = ctx.createGain(), depth = ctx.createGain(), nG = ctx.createGain();
-    nbp.type = 'bandpass';nbp.frequency.value = 1100;nbp.Q.value = .7;am.gain.value = .35;depth.gain.value = .3;nG.gain.value = spec.noise;
-    osc.connect(depth).connect(am.gain);n.connect(nbp).connect(am).connect(nG).connect(lp);osc.connect(lp);lp.connect(g);H.out(g);
+    // Combustion noise, its loudness beating with the engine's own waveform (no extra oscillator). The noise's level
+    // (spec.noise) is in the two gains that set it; `am` is a bed on the exhaust filter (light sound: no combustion noise).
+    const cn = noiseLoop(H, 'comb'), am = ctx.createGain(), depth = ctx.createGain();
+    am.gain.value = .35 * spec.noise;depth.gain.value = .3 * spec.noise;
+    osc.connect(depth).connect(am.gain);cn.connect(am).connect(lp);osc.connect(lp);lp.connect(g);H.out(g);H.bed(am, am, lp, false);// (false: am.gain stays at audio rate, the engine's wave beats on it)
     // Intake under load.
-    const ibp = ctx.createBiquadFilter(), iG = ctx.createGain();ibp.type = 'bandpass';ibp.frequency.value = 2400;ibp.Q.value = 1.2;iG.gain.value = 0;n.connect(ibp).connect(iG);H.out(iG);
+    const inS = noiseLoop(H, 'intake'), iG = ctx.createGain();iG.gain.value = 0;inS.connect(iG);H.out(H.bed(iG));
     // The road: tyre rumble (low) and wind (wide, from about 40 km/h).
-    const rlp = ctx.createBiquadFilter(), rG = ctx.createGain();rlp.type = 'lowpass';rlp.frequency.value = 200;rlp.Q.value = 0;rG.gain.value = 0;n.connect(rlp).connect(rG);H.out(rG);
-    const wbp = ctx.createBiquadFilter(), wG = ctx.createGain();wbp.type = 'bandpass';wbp.frequency.value = 600;wbp.Q.value = .35;wG.gain.value = 0;n.connect(wbp).connect(wG);H.out(wG);
-    H.kr(osc.frequency, lp.frequency, g.gain, iG.gain, rlp.frequency, rG.gain, wbp.frequency, wG.gain);// (not am.gain: the engine's wave beats on it at audio rate)
-    osc.start(t);n.start(t);
+    const rdS = noiseLoop(H, 'road'), rG = ctx.createGain();rG.gain.value = 0;tune(H, rdS, 'road', 160);rdS.connect(rG);H.out(H.bed(rG));
+    const wdS = noiseLoop(H, 'wind'), wG = ctx.createGain();wG.gain.value = 0;tune(H, wdS, 'wind', 450);wdS.connect(wG);H.out(H.bed(wG));
+    H.kr(osc.frequency, lp.frequency, g.gain, depth.gain, rdS.playbackRate, wdS.playbackRate);// (not am.gain)
+    const src = [osc, cn, inS, rdS, wdS];osc.start(t);for (const x of src.slice(1)) x.start(t, H.rand(0, BAKE_S * .9));
     const pace = H.pacer();let lastRpm = 0, dipT = 0, jit = 0;
     return {
       spec,
@@ -147,17 +185,18 @@
         // A quick fall of the revs under power is a gear change: the note dips for a moment.
         if (lastRpm && lastRpm - rpm > 140 * fit && speed > 2) dipT = tt + .14;lastRpm = rpm;
         jit += (H.rand(-1, 1) * spec.jitter - jit) * .3;// the idle is never quite still
-        const r = rpm / spec.max, dip = tt < dipT ? .8 : 1;
+        const r = rpm / spec.max, dip = tt < dipT ? .8 : 1, few = thin(H);// light sound: the engine's note and the tyres only
         H.glide(osc.frequency, (rpm + jit * (1 - r)) / 120, tt, f);
         H.glide(lp.frequency, spec.lp[0] + spec.lp[1] * (.25 + .75 * throttle) * Math.min(1, r + .15), tt, q);
         H.glide(g.gain, spec.gain * (.4 + .6 * throttle) * (.65 + .35 * r) * dip, tt, q);
-        H.glide(am.gain, .25 + .2 * throttle, tt, q);
-        H.glide(iG.gain, spec.intake * throttle * Math.pow(r, 1.3) * dip, tt, q);
-        const sv = Math.min(1.3, speed / 30);
-        H.glide(rG.gain, spec.road * Math.pow(sv, 1.1) * (1 + .4 * clamp(brake, 0, 1)), tt, q);H.glide(rlp.frequency, 160 + speed * 22, tt, q);
-        H.glide(wG.gain, spec.wind * Math.min(1.4, Math.pow(speed / 35, 2)), tt, q);H.glide(wbp.frequency, 450 + speed * 28, tt, q);
+        H.glide(am.gain, few ? 0 : spec.noise * (.25 + .2 * throttle), tt, q);H.glide(depth.gain, few ? 0 : .3 * spec.noise, tt, q);
+        H.glide(iG.gain, few ? 0 : spec.intake * throttle * Math.pow(r, 1.3) * dip, tt, q);
+        const sv = Math.min(1.3, speed / 30), rl = spec.road * Math.pow(sv, 1.1) * (1 + .4 * clamp(brake, 0, 1)) * tune(H, rdS, 'road', 160 + speed * 22, tt, q);
+        H.glide(rG.gain, rl < QUIET ? 0 : rl, tt, q);
+        const wl = spec.wind * Math.min(1.4, Math.pow(speed / 35, 2)) * tune(H, wdS, 'wind', 450 + speed * 28, tt, q);
+        H.glide(wG.gain, few || wl < QUIET ? 0 : wl, tt, q);
       },
-      stop() {const tt = H.now();for (const x of [g, iG, rG, wG]) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of [osc, n]) try {s.stop();} catch {}for (const x of [g, iG, rG, wG]) try {x.disconnect();} catch {}}, 900);}
+      stop() {const tt = H.now();for (const x of [g, am, depth, iG, rG, wG]) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of src) try {s.stop();} catch {}unbed(H, am, iG, rG, wG);for (const x of [g, am, iG, rG, wG]) try {x.disconnect();} catch {}}, 900);}
     };
   }
 
@@ -183,17 +222,18 @@
     const o = ctx.createOscillator(), o2 = ctx.createOscillator(), o2G = ctx.createGain(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
     o.type = W[0];o2.type = 'sine';o2G.gain.value = .45;lp.type = 'lowpass';lp.frequency.value = W[4];lp.Q.value = .5;g.gain.value = 0;o.frequency.value = W[1];o2.frequency.value = W[1] * W[3];
     o.connect(lp);o2.connect(o2G).connect(lp);lp.connect(g);H.out(g);
-    const n = H.noise(), rlp = ctx.createBiquadFilter(), rG = ctx.createGain(), wbp = ctx.createBiquadFilter(), wG = ctx.createGain();
-    rlp.type = 'lowpass';rlp.frequency.value = M.rumble[1];rlp.Q.value = 0;rG.gain.value = 0;wbp.type = 'bandpass';wbp.frequency.value = 700;wbp.Q.value = .35;wG.gain.value = 0;
-    n.connect(rlp).connect(rG);H.out(rG);n.connect(wbp).connect(wG);H.out(wG);
-    const src = [o, o2, n], outs = [g, rG, wG];let C = null;
+    // Tyres or wheels, and the wind: loops of noise filtered once, each a bed (issue #333).
+    const rdS = noiseLoop(H, 'road'), rG = ctx.createGain(), wdS = noiseLoop(H, 'wind'), wG = ctx.createGain();
+    rG.gain.value = 0;wG.gain.value = 0;tune(H, rdS, 'road', M.rumble[1]);tune(H, wdS, 'wind', 700);
+    rdS.connect(rG);H.out(H.bed(rG));wdS.connect(wG);H.out(H.bed(wG));
+    const src = [o, o2], loops = [rdS, wdS], outs = [g, rG, wG], bedded = [rG, wG];let C = null;
     if (M.clack) {
       // The noise of the joints goes through a gain that an oscillator with the two-thump shape opens (audio rate: not k-rate).
-      const w = clackWave(), co = ctx.createOscillator(), depth = ctx.createGain(), cG = ctx.createGain(), clp = ctx.createBiquadFilter(), cOut = ctx.createGain();
+      const w = clackWave(), n = H.noise(), co = ctx.createOscillator(), depth = ctx.createGain(), cG = ctx.createGain(), clp = ctx.createBiquadFilter(), cOut = ctx.createGain();
       co.setPeriodicWave(ctx.createPeriodicWave(w.real, w.imag));co.frequency.value = 1;depth.gain.value = 1;cG.gain.value = .04;clp.type = 'lowpass';clp.frequency.value = 330;clp.Q.value = 1.2;cOut.gain.value = 0;
-      co.connect(depth).connect(cG.gain);n.connect(clp).connect(cG).connect(cOut);H.out(cOut);H.kr(co.frequency, cOut.gain);src.push(co);outs.push(cOut);C = {co, cOut};
+      co.connect(depth).connect(cG.gain);n.connect(clp).connect(cG).connect(cOut);H.out(H.bed(cOut));H.kr(co.frequency);src.push(co, n);outs.push(cOut);bedded.push(cOut);C = {co, cOut};
     }
-    H.kr(o.frequency, o2.frequency, g.gain, rlp.frequency, rG.gain, wbp.frequency, wG.gain);for (const s of src) s.start(t);
+    H.kr(o.frequency, o2.frequency, g.gain, rdS.playbackRate, wdS.playbackRate);for (const s of src) s.start(t);for (const s of loops) s.start(t, H.rand(0, BAKE_S * .9));
     const pace = H.pacer();
     return {
       spec: M,
@@ -203,11 +243,13 @@
         power = Math.max(clamp(H.fin(power), 0, 1), .6 * clamp(H.fin(brake), 0, 1));// braking feeds power back: the motor sings then too
         H.glide(o.frequency, f, tt, k);H.glide(o2.frequency, f * W[3], tt, k);
         H.glide(g.gain, (W[5] + W[6] * power) * Math.min(1, v / 2 + .12), tt, k);
-        H.glide(rG.gain, M.rumble[0] * Math.pow(Math.min(1.3, sv), 1.1), tt, k);H.glide(rlp.frequency, M.rumble[1] + M.rumble[2] * v, tt, k);
-        H.glide(wG.gain, M.wind * Math.min(1.5, sv * sv), tt, k);H.glide(wbp.frequency, 450 + v * 28, tt, k);
-        if (C) {H.glide(C.co.frequency, Math.max(.15, v / M.clack[1]), tt, k);H.glide(C.cOut.gain, M.clack[0] * Math.min(1, v / 5), tt, k);}
+        const few = thin(H), rl = M.rumble[0] * Math.pow(Math.min(1.3, sv), 1.1) * tune(H, rdS, 'road', M.rumble[1] + M.rumble[2] * v, tt, k);// light sound: the motor and the wheels only
+        H.glide(rG.gain, rl < QUIET ? 0 : rl, tt, k);
+        const wl = M.wind * Math.min(1.5, sv * sv) * tune(H, wdS, 'wind', 450 + v * 28, tt, k);
+        H.glide(wG.gain, few || wl < QUIET ? 0 : wl, tt, k);
+        if (C) {H.glide(C.co.frequency, Math.max(.15, v / M.clack[1]), tt, k);H.glide(C.cOut.gain, few ? 0 : M.clack[0] * Math.min(1, v / 5), tt, k);}
       },
-      stop() {const tt = H.now();for (const x of outs) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of src) try {s.stop();} catch {}for (const x of outs) try {x.disconnect();} catch {}}, 900);}
+      stop() {const tt = H.now();for (const x of outs) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of [...src, ...loops]) try {s.stop();} catch {}unbed(H, ...bedded);for (const x of outs) try {x.disconnect();} catch {}}, 900);}
     };
   }
 
@@ -426,21 +468,24 @@
     tram: {tone: 'triangle', f: [240, 55], tlp: 2400, tg: .025, nlp: [180, 22], ng: .32, clack: 1}, bus: {tone: 'triangle', f: [300, 60], tlp: 2600, tg: .02, nlp: [260, 38], ng: .22}};
   PASS.artic = PASS.bus;PASS.metro = PASS.tram;
   function passBy(H) {
-    const ctx = H.ctx, o = ctx.createOscillator(), olp = ctx.createBiquadFilter(), oG = ctx.createGain(), n = H.noise(), nlp = ctx.createBiquadFilter(), nG = ctx.createGain(), air = ctx.createBiquadFilter(), g = ctx.createGain(), P = ctx.createStereoPanner();
-    o.type = 'sawtooth';olp.type = 'lowpass';olp.Q.value = 0;nlp.type = 'lowpass';nlp.Q.value = 0;air.type = 'lowpass';air.Q.value = 0;air.frequency.value = 2000;g.gain.value = 0;oG.gain.value = 0;nG.gain.value = 0;o.frequency.value = 60;nlp.frequency.value = 400;olp.frequency.value = 600;
+    // (Issue #333: the tyres are a loop of noise filtered once, its playing speed is the filter that moved with the speed;
+    // the rail joints' beat is only made for a tram.)
+    const ctx = H.ctx, o = ctx.createOscillator(), olp = ctx.createBiquadFilter(), oG = ctx.createGain(), n = noiseLoop(H, 'road'), nG = ctx.createGain(), air = ctx.createBiquadFilter(), g = ctx.createGain(), P = ctx.createStereoPanner();
+    o.type = 'sawtooth';olp.type = 'lowpass';olp.Q.value = 0;air.type = 'lowpass';air.Q.value = 0;air.frequency.value = 2000;g.gain.value = 0;oG.gain.value = 0;nG.gain.value = 0;o.frequency.value = 60;olp.frequency.value = 600;
+    o.connect(olp).connect(oG).connect(air);n.connect(nG).connect(air);air.connect(g).connect(P);H.out(P);H.bed(g, P);// (no echo send: a bed must leave the output whole while silent)
+    H.kr(o.frequency, olp.frequency, oG.gain, n.playbackRate, air.frequency, g.gain, P.pan);o.start();n.start(0, H.rand(0, BAKE_S * .9));
     // Rail joints (trams): the wheels' rumble beats a little (an LFO on the noise level), faster with speed.
-    const lfo = ctx.createOscillator(), ld = ctx.createGain();lfo.type = 'sine';lfo.frequency.value = 2;ld.gain.value = 0;lfo.connect(ld).connect(nG.gain);
-    o.connect(olp).connect(oG).connect(air);n.connect(nlp).connect(nG).connect(air);air.connect(g).connect(P);H.out(P);H.bed(g, P);// (no echo send: a bed must leave the output whole while silent)
-    H.kr(o.frequency, olp.frequency, oG.gain, nlp.frequency, nG.gain, air.frequency, g.gain, P.pan, lfo.frequency, ld.gain);o.start();n.start();lfo.start();
-    let kind = '';
+    let kind = '', lfo = null, ld = null;
+    const beat = () => {lfo = ctx.createOscillator();ld = ctx.createGain();lfo.type = 'sine';lfo.frequency.value = 2;ld.gain.value = 0;lfo.connect(ld).connect(nG.gain);H.kr(lfo.frequency, ld.gain);lfo.start();};
     return {
       set(src, t = H.now()) {
         if (!src) {H.glide(g.gain, 0, t, .4);return;}
         const K = PASS[src.kind] || PASS.car;if (src.kind !== kind) {kind = src.kind;o.type = K.tone;H.glide(olp.frequency, K.tlp, t, .05);}
         const sp = Math.abs(src.speed || 0), dop = 343 / (343 - clamp(src.approach || 0, -40, 40)), d = Math.max(2, src.d);
         H.glide(o.frequency, (K.f[0] + K.f[1] * sp) * dop, t, .08);H.glide(oG.gain, K.tg * (.4 + Math.min(1, sp / 12)), t, .1);
-        H.glide(nlp.frequency, K.nlp[0] + K.nlp[1] * sp, t, .1);H.glide(nG.gain, K.ng * Math.min(1, sp / 10), t, .1);
-        H.glide(ld.gain, K.clack ? K.ng * .5 * Math.min(1, sp / 6) : 0, t, .2);H.glide(lfo.frequency, Math.max(.5, sp / 9), t, .2);
+        const wide = tune(H, n, 'road', K.nlp[0] + K.nlp[1] * sp, t, .1);H.glide(nG.gain, K.ng * Math.min(1, sp / 10) * wide, t, .1);
+        if (K.clack && !lfo) beat();
+        if (lfo) {H.glide(ld.gain, K.clack ? K.ng * .5 * Math.min(1, sp / 6) * wide : 0, t, .2);H.glide(lfo.frequency, Math.max(.5, sp / 9), t, .2);}
         H.glide(air.frequency, 700 + 7000 * Math.min(1, 12 / d), t, .1);H.glide(P.pan, src.pan || 0, t, .06);
         H.glide(g.gain, clamp(5 / d, 0, 1) * (src.level ?? 1), t, .08);
       }
@@ -472,13 +517,14 @@
         const outdoors = 1 - (s.indoor || 0), tr = traffic(s), near = Math.max(0, 1 - (s.traffic ?? 1e3) / 70);
         if (Math.random() < dt / 2.5) gustTo = R(H, .6, 1.6);gust += (gustTo - gust) * Math.min(1, dt * .8);
         if (Math.random() < dt / 4) densTo = R(H, .6, 1.3);dens += (densTo - dens) * Math.min(1, dt * .5);
-        const hl = .018 * near * near * tr.hiss * dens * (outdoors + .15 * (s.indoor || 0));
+        const few = thin(H);// light sound: none of these extra layers (the old beds stay: street, room, rain)
+        const hl = few ? 0 : .018 * near * near * tr.hiss * dens * (outdoors + .15 * (s.indoor || 0));
         if (hl > 1e-4 && !hiss) hiss = makeHiss();
         if (hiss) {H.glide(hiss.g.gain, hl, t, .5);H.glide(hiss.bp.frequency, 700 + 500 * near, t, .5);}
-        const rain = s.rain || 0, roof = !!s.roof, dl = rain * (roof ? .16 : .05 * outdoors + .006 * (s.indoor || 0));
+        const rain = s.rain || 0, roof = !!s.roof, dl = few ? 0 : rain * (roof ? .16 : .05 * outdoors + .006 * (s.indoor || 0));
         if (dl > 1e-4 && !drops) drops = makeDrops();
         if (drops) {H.glide(drops.g.gain, dl, t, .4);H.glide(drops.lp.frequency, roof ? 1600 : (s.indoor || 0) > .5 ? 1200 : 7000, t, .3);H.glide(drops.s.playbackRate, roof ? .6 : .8 + .4 * Math.min(1, rain), t, .5);}
-        const sea = clamp(s.sea || 0, 0, 1) * outdoors, river = clamp(s.river || 0, 0, 1) * outdoors, wl = .05 * sea + .045 * river;
+        const sea = clamp(s.sea || 0, 0, 1) * outdoors, river = clamp(s.river || 0, 0, 1) * outdoors, wl = few ? 0 : .05 * sea + .045 * river;
         if (wl > 1e-4 && !wat) wat = makeWater();
         if (wat) {H.glide(wat.g.gain, wl, t, .6);const k = river / (sea + river || 1);H.glide(wat.lp.frequency, 950 + 1700 * k, t, .6);H.glide(wat.depth.gain, .2 - .16 * k, t, .6);}
         return {gust, dens, level: tr.level};
@@ -486,5 +532,5 @@
     };
   }
 
-  return {hear, passBy, PASS, MOTORS, motor, clackWave, carEngine, shore, gait, stepPlan, STEP, GAIT, crashTier, carGear, GEARS, ENGINES, engineWave, engine, footstep, SFX, birdPlan, pickSpecies, SPECIES, traffic, bird, passingCar, ambience, kit};
+  return {BAKED, BAKE_S, biquad, bakeNoise, noiseLoop, hear, passBy, PASS, MOTORS, motor, clackWave, carEngine, shore, gait, stepPlan, STEP, GAIT, crashTier, carGear, GEARS, ENGINES, engineWave, engine, footstep, SFX, birdPlan, pickSpecies, SPECIES, traffic, bird, passingCar, ambience, kit};
 });

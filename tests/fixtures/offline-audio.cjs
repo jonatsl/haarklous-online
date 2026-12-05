@@ -290,6 +290,23 @@ class Context {
   addEventListener(e, f) {(this.listeners[e] ||= []).push(f);}
 }
 
+// An OfflineAudioContext on this renderer (issue #333): the music's pieces (game-music.js renderBars) and whole tunes can be
+// rendered in Node, for the level rule of a tune's start and for the join of two pieces. new Offline(channels, frames, rate).
+class Offline extends Context {
+  constructor(ch, len, sampleRate) {super(sampleRate);this.length = len;}
+  startRendering() {
+    const n = Math.ceil(this.length / BLOCK), sr = this.sampleRate, L = new Float32Array(n * BLOCK), R = new Float32Array(n * BLOCK);
+    for (let b = 0; b < n; b++) {
+      this.blockId++;this.blockT = this.currentTime;this.work = 0;
+      const o = this.destination.pull();L.set(o[0], b * BLOCK);R.set(o[1], b * BLOCK);
+      this.currentTime += BLOCK / sr;
+      for (const src of [...this.sources]) if (src.stopT <= this.currentTime) src.fireEnded();
+    }
+    const buf = new AudioBuf(2, this.length, sr);buf.ch[0].set(L.subarray(0, this.length));buf.ch[1].set(R.subarray(0, this.length));
+    return Promise.resolve(buf);
+  }
+}
+
 // The whole sandbox: a context plus window / document / timers on the render clock.
 function sim({sampleRate = 48000, seed = 1} = {}) {
   const ctx = new Context(sampleRate);
@@ -353,4 +370,4 @@ function wav(path, chans, sr = 48000) {
   fs.writeFileSync(path, b);
 }
 
-module.exports = {sim, measure, wav, BLOCK};
+module.exports = {sim, measure, wav, BLOCK, Offline, Context};

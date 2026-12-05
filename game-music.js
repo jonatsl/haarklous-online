@@ -34,7 +34,14 @@
     // Pitches and filter cutoffs are worked out once per 128 samples ('k-rate'), not for every sample: the same sound for much
     // less work on the sound card's thread (issue #244). Not the electric piano's carrier: its frequency is modulated at audio rate.
     const kr = p => {try {p.automationRate = 'k-rate';} catch {}};
-    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;kr(o.frequency);o.frequency.setValueAtTime(f, t);return o;};
+    // (Issue #333: the pitch is set on the oscillator itself, not only as an event at the note's start. A 'k-rate' value
+    // is read once per 128 samples, at the block's first sample; an event at the note's start, inside a block, came too late
+    // for that block, so every note began with up to 2.7 ms at the oscillator's own 440 Hz. That moved the note's phase by
+    // an amount that depends on where its start falls in the blocks, which is different in every render: the same drone
+    // from two pieces added up to a bump of 2-6.6 dB where they overlap. The same for a filter: at() below.)
+    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;kr(o.frequency);o.frequency.value = f;o.frequency.setValueAtTime(f, t);return o;};
+    // A value from the first sample on, and as an event at t (for the ramps that follow it).
+    const at = (p, v, t) => {p.value = v;p.setValueAtTime(v, t);};
     const gain = v => {const g = ctx.createGain();g.gain.value = v;return g;};
     const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();kr(b.frequency);kr(b.Q);kr(b.gain);b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
     const noise = (t, dur) => {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.start(t, Math.random() * 1.5);s.stop(t + dur);return s;};
@@ -89,7 +96,7 @@
       // Plucked steel string (guitar, mandolin): bright attack that darkens quickly.
       pluck(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('sawtooth', f, t), o2 = osc('triangle', f * 1.003, t), lp = filt('lowpass', 3200, 1.5), amp = gain(0);
-        lp.frequency.setValueAtTime(800 + 3200 * vel, t);lp.frequency.setTargetAtTime(f * 1.5 + 200, t, .07);
+        at(lp.frequency, 800 + 3200 * vel, t);lp.frequency.setTargetAtTime(f * 1.5 + 200, t, .07);
         o.connect(lp);o2.connect(lp);lp.connect(amp);amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.1 * vel, t + .003);amp.gain.setTargetAtTime(0, t + .003, Math.min(.45, dur * .4));
         send(amp, bus, .3, t + dur + 2);[o, o2].forEach(x => {x.start(t);x.stop(t + dur + 2);});
       },
@@ -109,7 +116,7 @@
       },
       drone(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('sawtooth', f, t), s = osc('sine', f / 2, t), lp = filt('lowpass', 160, 2), amp = gain(0), sg = gain(.8);
-        lp.frequency.setValueAtTime(140, t);lp.frequency.linearRampToValueAtTime(280, t + dur / 2);lp.frequency.linearRampToValueAtTime(140, t + dur);
+        at(lp.frequency, 140, t);lp.frequency.linearRampToValueAtTime(280, t + dur / 2);lp.frequency.linearRampToValueAtTime(140, t + dur);
         o.connect(lp);s.connect(sg).connect(amp);lp.connect(amp);hold(amp.gain, t, .1 * vel, .6, dur, .8);
         send(amp, bus, .3, t + dur + .9);[o, s].forEach(x => {x.start(t);x.stop(t + dur + .9);});
       },
@@ -146,7 +153,7 @@
       // Saw lead (synthwave, funk): two detuned saws behind a low-pass that opens with the note, a late vibrato.
       sawlead(bus, t, m, dur, vel = .5, cut = 2400) {
         const f = mtof(m), lp = filt('lowpass', cut, 2), amp = gain(0), lfo = osc('sine', 5.5, t), lg = gain(0);
-        lp.frequency.setValueAtTime(cut * .35, t);lp.frequency.linearRampToValueAtTime(cut, t + .04);lp.frequency.setTargetAtTime(cut * .55, t + .05, .3);
+        at(lp.frequency, cut * .35, t);lp.frequency.linearRampToValueAtTime(cut, t + .04);lp.frequency.setTargetAtTime(cut * .55, t + .05, .3);
         lg.gain.setValueAtTime(0, t);lg.gain.linearRampToValueAtTime(f * .006, t + Math.min(.6, dur));lfo.connect(lg);
         const os = [-6, 6].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);lg.connect(o.frequency);o.connect(lp);return o;});
         lp.connect(amp);hold(amp.gain, t, .04 * vel, .01, Math.max(.02, dur - .03), .12);
@@ -199,7 +206,7 @@
       // Clavinet: a square through a band-pass that closes (a small "wah"), short.
       clav(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('square', f, t), bp = filt('bandpass', f * 6, 1.8), amp = gain(0);
-        bp.frequency.setValueAtTime(Math.min(6000, f * 6), t);bp.frequency.setTargetAtTime(f * 2.5, t, .05);o.connect(bp).connect(amp);
+        at(bp.frequency, Math.min(6000, f * 6), t);bp.frequency.setTargetAtTime(f * 2.5, t, .05);o.connect(bp).connect(amp);
         amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.16 * vel, t + .002);amp.gain.setTargetAtTime(0, t + .002, Math.min(.12, dur * .5));
         const end = t + dur + .4;send(amp, bus, .15, end);o.start(t);o.stop(end);
       },
@@ -566,7 +573,7 @@
   // fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
   const PIECE_S = 7, TAIL_S = 5, TAIL_MAX_S = 16, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20, KEEP_BYTES = 96e6;
   // How many bars the next piece has: about FIRST_S of music at first (so a track starts soon), then about PIECE_S.
-  const FIRST_S = 3, HOLD_K = .4;
+  const FIRST_S = 3, HOLD_K = .4, REPAIR_S = .03;
   const pieceBars = (barLen, first) => Math.max(1, Math.round((first ? FIRST_S : PIECE_S) / barLen));
   // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
   function settle(t, now) {const at = t - LEAD_S;return at >= now + .02 ? {at, slip: 0} : {at: now + .05, slip: now + .05 - at};}
@@ -770,7 +777,12 @@
     function watch(now) {
       if (duckK < 1 && now - duckT > DUCK_HOLD_S && !(typeof document !== 'undefined' && document.hidden)) {duckK = 1;setLevel(.8);stats.fixes++;}
       const want = level(), g = out.master.gain;
-      if (now - levelT > 3 && Math.abs(g.value - want) > .02 + want * .1) {g.cancelScheduledValues(now);g.setValueAtTime(want, now);levelT = now;stats.fixes++;}
+      // (Issue #333: the level goes back over 30 ms; put back in one step it made a click.)
+      if (now - levelT > 3 && !(Math.abs(g.value - want) <= .02 + want * .1)) {
+        const from = g.value;g.cancelScheduledValues(now);
+        if (Number.isFinite(from)) {g.setValueAtTime(from, now);g.linearRampToValueAtTime(want, now + REPAIR_S);} else g.value = want;
+        levelT = now;stats.fixes++;
+      }
       const L = current ? lanes[current] : null;
       if (current && !(L && L.active && L.on && !L.until)) {const name = current;current = undefined;play(name);stats.fixes++;}
       else if (L && now - L.fadeT > 4 && L.bus.dry.gain.value < .9) {fade(L, 1, .5);stats.fixes++;}

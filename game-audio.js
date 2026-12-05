@@ -20,15 +20,42 @@
  * Better sounds (issue #324): footsteps, the car / motorbike / moped engines (with tyres and wind), crashes by speed, UI and
  * door sounds, birds by season and hour, passing cars and the street, rain drops are built in sound-recipes.js
  * (window.SoundRecipes, loaded before this file); this file hands it the helpers `H` and keeps the engine.
+ * A slow PC (issue #333: crackle in a car while the PC ran at a tenth of its speed for some seconds). Measured: the dearest
+ * thing on the sound card's thread is the echo (a convolver: about 5 % of that thread at full speed while it has sound to
+ * work on, an engine about 0.5 %). In a car the echo's send was open a little (the car counts as indoors), so every car
+ * passing in the street and every bird woke it, for an echo 47 dB under the sound: not heard, but paid for. So:
+ *   - a sound gets an echo send only where the echo can be heard (echo(): its share times the echo's level is at least
+ *     HALL_MIN); nothing else feeds the convolver, and with nothing to work on it sleeps;
+ *   - the tyre squeal is a bed (off the output while the tyres hold), the engines' noise layers are loops filtered once;
+ *   - light sound also thins what plays all the time (H.light(): engines, the passing vehicle, the ambience's layers),
+ *     with the sounds' own short glides;
+ *   - 'auto' goes light when the PC itself turns slow (a fixed piece of work timed once a second against this PC's own best;
+ *     AudioContext.renderCapacity where the browser has it), before the sound card runs dry, and back when it is fast again.
+ *   create({probe}): probe() -> the milliseconds that piece of work took (the tests give their own).
  */
 (function (root, factory) {
   root.GameAudio = factory();
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const MAX_VOICES = 40, MAX_SOURCES = 160, LIGHT_VOICES = 16, LIGHT_SOURCES = 56, LIGHT_HOLD_S = 45;
-  function create() {
+  // An echo under this share of its sound (-40 dB) is not heard and not made. The PC is slow when the timed work takes
+  // SLOW_K times this PC's best for SLOW_S seconds running; light sound for that reason ends after FAST_HOLD_S fast seconds.
+  const HALL_MIN = .01, SLOW_K = 2.5, FAST_K = 1.6, SLOW_S = 2, FAST_HOLD_S = 20, REPAIR_S = .03;
+  // The timed work: sums over a small array, the same every time; sized once so it takes about 1.5 ms on this PC at its best
+  // (the browser's clock has steps of 0.1 ms). Returns milliseconds, or 0 when the clock did not move.
+  function makeProbe() {
+    const a = new Float64Array(2048);for (let i = 0; i < a.length; i++) a[i] = (i * 7919 % 1013) / 1013;
+    const work = n => {let x = 0;const t0 = performance.now();for (let k = 0; k < n; k++) for (let i = 0; i < a.length; i++) x += a[i] * a[(i + k) & 2047];return performance.now() - t0 + (x > 1e300 ? 1 : 0);};
+    let n = 0;
+    return () => {
+      if (!n) {n = 8;let ms = work(n);for (let i = 0; i < 9 && ms > 0 && ms < 1.2; i++) {n *= 2;ms = work(n);}return ms;}
+      return work(n);
+    };
+  }
+  function create(opts = {}) {
     const SR = (typeof window !== 'undefined' && window.SoundRecipes) || globalThis.SoundRecipes || null;// sound-recipes.js (issue #324)
     let ctx = null, bus, master, dry, reverbSend, convolver, noiseBuf, amb = null;
+    let hall = 0;// the level the echo's send glides to: 0 outdoors, up to .12 in a room, .6 in a stairwell (tickAmbience)
     const rand = (a, b) => a + Math.random() * (b - a);
     const fin = (v, d = 0) => Number.isFinite(v) ? v : d;// nothing non-finite ever goes to an AudioParam
     function init() {
@@ -48,6 +75,9 @@
       convolver = ctx.createConvolver();const len = ctx.sampleRate * 1.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) {const ch = ir.getChannelData(c);for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 400 ? i / 400 : 1);}
       convolver.buffer = ir;reverbSend = ctx.createGain();reverbSend.gain.value = 0;if (!light) reverbSend.connect(convolver);convolver.connect(master);
+      // The browser's own number for the sound thread's load, where it has one (not in Chrome 158).
+      const rc = ctx.renderCapacity;
+      if (rc && rc.start && rc.addEventListener) try {rc.addEventListener('update', e => {cap = {load: fin(e.averageLoad, 0), peak: fin(e.peakLoad, 0), ms: performance.now()};});rc.start({updateInterval: 1});} catch {}
       startAmbience();watch();return true;
     }
     // ---------- Keeping the sound on ----------
@@ -57,7 +87,8 @@
     // started, reopens = the output device opened again, levels = an output gain put back, blockedS / stuckS = seconds the
     // context was not running / its clock stood still (tab visible), told = problems the player was told about,
     // stolen = one-shot sounds cut short by the voice and source limits.
-    const stats = {wakes: 0, restarts: 0, reopens: 0, levels: 0, blockedS: 0, stuckS: 0, told: 0, stolen: 0, lights: 0};
+    // lights = times the sound went light, early = of those, the times because the PC turned slow (before any gap).
+    const stats = {wakes: 0, restarts: 0, reopens: 0, levels: 0, blockedS: 0, stuckS: 0, told: 0, stolen: 0, lights: 0, early: 0};
     const levels = [];// [AudioParam, value]: the output chain's fixed levels (the watchdog puts them back)
     function wake(force) {
       if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || restarting) return;
@@ -83,25 +114,46 @@
     //    output is stopped and started, after 6 s the device is opened again, after 10 s the player is told once. Not for a
     //    clock that only runs slow: that is a busy PC, and a restart would only add a cut (0.1-0.5 s, issue #244).
     //  - A level of the output chain is not what the engine set (a gain left at 0): it is put back.
-    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, fell: false, said: {}, u: -1, bad: [], clean: 0, hold: LIGHT_HOLD_S};
+    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, fell: false, said: {}, u: -1, bad: [], clean: 0, hold: LIGHT_HOLD_S, why: ''};
     // Sound quality (issue #323). 'light' = fewer one-shot sounds at once and no echo (the echo is the dearest single thing
     // on the sound card's thread); 'full' = everything; 'auto' (the default) = full, and light for a while when the browser
     // reports that the sound card ran dry (underruns) in 3 of the last 10 seconds. It goes back to full after LIGHT_HOLD_S
     // without an underrun; each time it has to go light again that wait doubles (to 12 minutes at most), so it does not flap.
-    let quality = 'auto', light = false;
+    // Issue #333: light also thins what plays all the time (the recipes ask light(): an engine is its note and its tyres,
+    // no passing vehicle, the ambience without its extra layers and its wind and street as one bed); every one of these
+    // glides out in a fraction of a second and is then off the output. And 'auto' does not wait for the sound card to run
+    // dry: it goes light when the PC itself has turned slow (see slowPc), and back after FAST_HOLD_S fast seconds.
+    let quality = 'auto', light = false, cap = null;
     function setLight(on) {
       if (light === on) return;light = on;if (on) stats.lights++;
-      if (ctx) try {if (on) reverbSend.disconnect(convolver);else reverbSend.connect(convolver);} catch {}
+      if (!ctx) return;
+      // The echo: its send fades in 0.1 s, then it is taken off the convolver (which sleeps with nothing to work on).
+      try {if (on) {glide(reverbSend.gain, 0, now(), .03);setTimeout(() => {if (light) try {reverbSend.disconnect(convolver);} catch {}}, 150);} else reverbSend.connect(convolver);} catch {}
     }
-    function setQuality(q) {quality = q === 'full' || q === 'light' ? q : 'auto';wd.bad.length = 0;wd.clean = 0;wd.hold = LIGHT_HOLD_S;setLight(quality === 'light');return quality;}
+    function setQuality(q) {quality = q === 'full' || q === 'light' ? q : 'auto';wd.bad.length = 0;wd.clean = 0;wd.hold = LIGHT_HOLD_S;wd.why = '';sp.n = 0;setLight(quality === 'light');return quality;}
+    // How fast the PC is now (once a second): the timed work against the best this PC has done. ratio 1 = at its best,
+    // 9 = nine times slower (a laptop that saves power or is too warm does this for seconds: every thread slows, the sound
+    // card's too). slow = seconds running that it was SLOW_K times slower, or that the browser's own load number was high.
+    const probe = opts.probe || makeProbe(), sp = {best: Infinity, ratio: 1, n: 0, fast: true};
+    function slowPc() {
+      let ms = 0;try {ms = +probe();} catch {}
+      if (ms > 0) {if (ms < sp.best) sp.best = ms;sp.ratio = ms / sp.best;}
+      const busy = cap && performance.now() - cap.ms < 3000 && cap.load > .5;
+      sp.fast = !busy && sp.ratio < FAST_K;sp.n = busy || sp.ratio >= SLOW_K ? sp.n + 1 : 0;
+      return sp.n >= SLOW_S;
+    }
     function loadGuard(fair) {
-      const pb = ctx.playbackStats;if (!pb) return;
-      const u = pb.underrunEvents, d = wd.u >= 0 && fair ? u - wd.u : 0;wd.u = u;
+      const pb = ctx.playbackStats, u = pb ? pb.underrunEvents : 0, d = pb && wd.u >= 0 && fair ? u - wd.u : 0;wd.u = u;
       if (quality !== 'auto' || !fair) return;
+      const slow = slowPc();
       wd.bad.push(d > 0 ? 1 : 0);if (wd.bad.length > 10) wd.bad.shift();
-      if (!light) {if (wd.bad.reduce((a, b) => a + b, 0) >= 3) {setLight(true);wd.clean = 0;}}
-      else if (d > 0) wd.clean = 0;
-      else if (++wd.clean >= wd.hold) {setLight(false);wd.bad.length = 0;wd.hold = Math.min(720, wd.hold * 2);}
+      if (!light) {
+        if (wd.bad.reduce((a, b) => a + b, 0) >= 3) {setLight(true);wd.clean = 0;wd.why = 'gaps';}
+        else if (slow) {setLight(true);wd.clean = 0;wd.why = 'slow';stats.early++;}
+      }
+      else if (d > 0) {wd.clean = 0;wd.why = 'gaps';}
+      else if (!sp.fast) wd.clean = 0;
+      else if (++wd.clean >= (wd.why === 'slow' ? FAST_HOLD_S : wd.hold)) {setLight(false);wd.bad.length = 0;if (wd.why !== 'slow') wd.hold = Math.min(720, wd.hold * 2);wd.why = '';}
     }
     function tell(kind) {if (wd.said[kind]) return;wd.said[kind] = true;stats.told++;if (api.onproblem) try {api.onproblem(kind);} catch {}}
     function watchdog() {
@@ -118,14 +170,22 @@
         if (dT < dMs / 1000 * .05) {wd.stuck++;stats.stuckS += dMs / 1000;if (wd.stuck === 2) restart();else if (wd.stuck === 6) reopen();else if (wd.stuck === 10) tell('dead');}
         else {wd.stuck = 0;wd.said.dead = false;}
       }
-      for (const [p, v] of levels) if (Math.abs(p.value - v) > 1e-3) {try {p.cancelScheduledValues(t);p.setValueAtTime(v, t);} catch {}p.value = v;stats.levels++;}
+      // (Issue #333: the level goes back over 30 ms. Put back in one step it made a click, a jump of 0.05 at -26 dBFS.)
+      for (const [p, v] of levels) if (!(Math.abs(p.value - v) <= 1e-3)) {repair(p, v, t);stats.levels++;}
+    }
+    function repair(p, v, t) {
+      const from = p.value;
+      try {p.cancelScheduledValues(t);if (!Number.isFinite(from)) throw 0;p.setValueAtTime(from, t);p.linearRampToValueAtTime(v, t + REPAIR_S);} catch {try {p.value = v;} catch {}}
     }
     function watch() {
       ctx.onstatechange = () => {if (ctx.state !== 'running') {wd.fell = wd.ran;wake(true);} else {if (wd.fell) stats.wakes++;wd.fell = false;wd.ran = true;}};// a wake = it ran, stopped and runs again (not the first start)
       if (ctx.addEventListener) ctx.addEventListener('error', restart);
       document.addEventListener('visibilitychange', () => {if (!document.hidden) wake(true);});
       for (const e of ['focus', 'pageshow', 'gamepadconnected']) window.addEventListener(e, () => wake(true));
-      for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
+      // The browser starts the sound only at the player's own touch: a mouse button or a finger (down or up), or a key that
+      // is not Shift, Ctrl or Alt alone. Which of these it takes differs by browser and version, so every one tries; the
+      // first the browser accepts starts the sound (issue #333). A controller button is not one of them in Chrome.
+      for (const e of ['pointerdown', 'mousedown', 'pointerup', 'click', 'keydown', 'keyup', 'touchstart', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
       // A resume the browser turned down is tried again every second (before, only a click, key or focus tried again).
       if (ctx.state === 'running') wd.ran = true;setInterval(watchdog, 1000);
       const md = navigator.mediaDevices;
@@ -133,7 +193,11 @@
     }
     const now = () => ctx.currentTime;
     function noise(loop = true) {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.loop = loop;s.loopStart = Math.random();return s;}
-    function out(node, reverb = 0) {node.connect(dry);if (reverb) {const g = ctx.createGain();g.gain.value = reverb;node.connect(g);g.connect(reverbSend);}return node;}
+    // The echo of a sound is only made where it can be heard (issue #333): `v` is the share of the sound that goes to the
+    // echo; times the echo's level now it must be at least HALL_MIN (-40 dB under the sound itself). Outdoors and in a car,
+    // bus or tram that is never so; in a room for a door, in a stairwell for everything. No echo with light sound.
+    const echo = v => !light && v * hall >= HALL_MIN ? v : 0;
+    function out(node, reverb = 0) {node.connect(dry);reverb = echo(reverb);if (reverb) {const g = ctx.createGain();g.gain.value = reverb;node.connect(g);g.connect(reverbSend);}return node;}
     // (The gain is 0 from the start: a new gain node is 1 until its first event, and Chrome lets one sample of a source
     // that starts in the same instant through at full level - a click, up to -4 dBFS on the old gravel step; issue #324.)
     function env(gainNode, t, peak, attack, decay) {peak = fin(peak);gainNode.gain.value = 0;gainNode.gain.setValueAtTime(0, t);gainNode.gain.linearRampToValueAtTime(peak, t + attack);gainNode.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);}
@@ -154,7 +218,10 @@
     // level has been 0 for 3 s is taken off the output, so the sound card's thread does no work for it while it is silent;
     // it is put back the moment its level rises (issue #244: less work on that thread when the PC is busy).
     const beds = [];
-    function bed(g, node = g, to = dry) {kr(g.gain);const b = {node, to, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
+    // (k = false: the level stays at audio rate, for a gain that another sound beats on.)
+    function bed(g, node = g, to = dry, k = true) {if (k) kr(g.gain);const b = {node, to, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
+    // A bed that is over (an engine that stopped): out of the list.
+    function unbed(g) {const b = g && g.gain && g.gain._bed;if (!b) return;const i = beds.indexOf(b);if (i >= 0) beds.splice(i, 1);g.gain._bed = null;}
     function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(b.to);} catch {}}}
     // For another module's forever-looping sound (the catacomb, the tunnels, the flat's record, TV and dehumidifier): `g` is
     // the gain that sets its level, `node` what is connected to `output` (g itself, or the last node after it). It becomes a
@@ -167,7 +234,7 @@
     // With light sound (see setQuality) the limits are LIGHT_VOICES and LIGHT_SOURCES.
     const voices = [];
     function voice(pan, verb = 0) {
-      const g = ctx.createGain(), V = {g, w: null, p: null, src: [], end: 0};
+      const g = ctx.createGain(), V = {g, w: null, p: null, src: [], end: 0};verb = echo(verb);
       // (The panner's own echo send is V.w: release() takes it off too. It was left on the echo's input before, issue #323.)
       if (pan != null && ctx.createStereoPanner) {const P = ctx.createStereoPanner();P.pan.value = Math.max(-1, Math.min(1, fin(pan)));g.connect(P);P.connect(dry);if (verb) {V.w = ctx.createGain();V.w.gain.value = verb;P.connect(V.w);V.w.connect(reverbSend);}V.p = P;}
       else g.connect(dry);
@@ -175,7 +242,7 @@
     }
     // Into a voice: dry, plus `reverb` of it to the echo (with a pan, the panner already has the voice's echo).
     function vsend(V, node, reverb = 0) {
-      node.connect(V.g);if (V.p || !reverb) return node;
+      node.connect(V.g);if (V.p) return node;reverb = echo(reverb);if (!reverb) return node;
       if (!V.w) {V.w = ctx.createGain();V.w.connect(reverbSend);}
       const r = ctx.createGain();r.gain.value = reverb;node.connect(r);r.connect(V.w);return node;
     }
@@ -199,13 +266,13 @@
 
     // ---------- Ambience ----------
     function startAmbience() {
-      const wind = noise(), windF = ctx.createBiquadFilter(), windG = ctx.createGain();windF.type = 'lowpass';windF.frequency.value = 420;windG.gain.value = 0;wind.connect(windF).connect(windG);out(windG);wind.start();
+      const wind = noise(), windF = ctx.createBiquadFilter(), windG = ctx.createGain();windF.type = 'lowpass';windF.frequency.value = 420;windG.gain.value = 0;wind.connect(windF).connect(windG);out(bed(windG));wind.start();
       const traffic = noise(), trafF = ctx.createBiquadFilter(), trafG = ctx.createGain();trafF.type = 'lowpass';trafF.frequency.value = 260;trafG.gain.value = 0;traffic.connect(trafF).connect(trafG);out(trafG);traffic.start();
       const room = noise(), roomF = ctx.createBiquadFilter(), roomG = ctx.createGain();roomF.type = 'lowpass';roomF.frequency.value = 140;roomG.gain.value = 0;room.connect(roomF).connect(roomG);out(bed(roomG));room.start();
       const hum = ctx.createOscillator(), humG = ctx.createGain();hum.frequency.value = 100;hum.type = 'sine';humG.gain.value = 0;hum.connect(humG);out(bed(humG));hum.start();
       // Rain (real weather, issue #23): a soft hiss, louder in heavier rain, muffled indoors.
       const rain = noise(), rainF = ctx.createBiquadFilter(), rainG = ctx.createGain();rainF.type = 'bandpass';rainF.frequency.value = 2600;rainF.Q.value = .5;rainG.gain.value = 0;rain.connect(rainF).connect(rainG);out(bed(rainG));rain.start();
-      kr(windG.gain, windF.frequency, trafG.gain, rainF.frequency, reverbSend.gain);
+      kr(windF.frequency, trafG.gain, rainF.frequency, reverbSend.gain);
       amb = {windG, windF, trafG, roomG, humG, rainG, rainF, state: {indoor: 0, green: .5, traffic: 0, height: 0, stair: false, kitchen: false, rain: 0, windSpeed: 4, day: 1, night: 0, share: 1, bare: 0, roof: false}, birdTimer: 0, carTimer: 3, last: now()};
       setInterval(tickAmbience, 120);// a timer, not the frame loop: the ambience goes on at any frame rate
     }
@@ -217,12 +284,14 @@
       // Extra layers and the hour (issue #324): gusts, the street's ebb and flow and its hiss, quieter at night, rain drops.
       const X = SR ? (amb.x ||= SR.ambience(H)).tick(s, t, dt) : {gust: 1, dens: 1, level: 1};
       const windK = Math.min(2.2, .45 + (s.windSpeed || 0) / 7);// the real wind speed (m/s) makes the wind louder or quieter
-      set(amb.windG.gain, ((.012 + .03 * Math.min(1, s.height / 12)) * outdoors + .004 * s.indoor) * windK * X.gust);
+      // Light sound: the wind and the street are one bed (both are low noise; the street's bed takes the wind's level).
+      const windL = ((.012 + .03 * Math.min(1, s.height / 12)) * outdoors + .004 * s.indoor) * windK * X.gust;
+      set(amb.windG.gain, light ? 0 : windL);
       set(amb.rainG.gain, (s.rain || 0) * (.05 * outdoors + .012 * s.indoor));glide(amb.rainF.frequency, s.indoor > .5 ? 900 : 2600, t, .3);
       amb.windF.frequency.setTargetAtTime(300 + 260 * (.5 + .5 * Math.sin(t * .23)) + 200 * Math.sin(t * .071), t, .8);
-      const tr = Math.max(0, 1 - s.traffic / 70);set(amb.trafG.gain, (.012 + .05 * tr * tr * X.dens) * X.level * (outdoors + .25 * s.indoor));
+      const tr = Math.max(0, 1 - s.traffic / 70), trafL = (.012 + .05 * tr * tr * X.dens) * X.level * (outdoors + .25 * s.indoor);set(amb.trafG.gain, light ? Math.hypot(trafL, windL) : trafL);
       set(amb.roomG.gain, .03 * s.indoor);set(amb.humG.gain, s.kitchen ? .006 : 0);
-      glide(reverbSend.gain, s.stair ? .6 : s.indoor * .12, t, .3);tendBeds(t);
+      hall = fin(s.stair ? .6 : s.indoor * .12);glide(reverbSend.gain, light ? 0 : hall, t, .3);tendBeds(t);
       for (const k in passers) if (performance.now() - passers[k].ms > 400) passers[k].set(null, t);// not told for a while (paused, off): quiet
       // Birds: more frequent near trees and in the park, rare indoors.
       amb.birdTimer -= dt;
@@ -317,7 +386,7 @@
     function passBy(slot, src, camera) {
       if (!ctx || ctx.state !== 'running' || !SR) return;
       if (!passers[slot]) {if (!src) return;passers[slot] = SR.passBy(H);}
-      passers[slot].ms = performance.now();if (!src || !camera) {passers[slot].set(null);return;}
+      passers[slot].ms = performance.now();if (!src || !camera || light) {passers[slot].set(null);return;}// (light sound: no passing vehicle; it glides out and its bed leaves the output)
       const e = camera.matrixWorld.elements, c = camera.position, h = SR.hear(c.x, c.z, e[0], e[2], fin(src.x), fin(src.z), fin(src.vx), fin(src.vz));
       passers[slot].set({...h, speed: Math.hypot(fin(src.vx), fin(src.vz)), kind: src.kind, level: src.level});
     }
@@ -488,7 +557,7 @@
     function heliEngine() {
       const t = now(), n = noise(), bp = ctx.createBiquadFilter(), am = ctx.createGain(), slapG = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
       bp.type = 'bandpass';bp.frequency.value = 260;bp.Q.value = .9;am.gain.value = .35;lfo.type = 'sawtooth';depth.gain.value = .65;lfo.connect(depth).connect(am.gain);
-      slapG.gain.value = 0;n.connect(bp).connect(am).connect(slapG);out(slapG, .08);
+      slapG.gain.value = 0;n.connect(bp).connect(am).connect(slapG);out(slapG);// (it had an echo send of .08: 48 dB under the rotor in an aircraft, never heard, and it kept the convolver awake; issue #333)
       const rumble = noise(), rlp = ctx.createBiquadFilter(), rG = ctx.createGain();rlp.type = 'lowpass';rlp.frequency.value = 110;rG.gain.value = 0;rumble.connect(rlp).connect(rG);out(rG);
       const tur = ctx.createOscillator(), tur2 = ctx.createOscillator(), tG = ctx.createGain();tur.type = 'sine';tur2.type = 'triangle';tG.gain.value = 0;tur.connect(tG);tur2.connect(tG);out(tG);
       const tail = ctx.createOscillator(), tlp = ctx.createBiquadFilter(), tailG = ctx.createGain();tail.type = 'sawtooth';tlp.type = 'lowpass';tlp.frequency.value = 420;tailG.gain.value = 0;tail.connect(tlp).connect(tailG);out(tailG);
@@ -509,10 +578,11 @@
       const t = now(), n = noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), of = ctx.createBiquadFilter(), og = ctx.createGain();
       bp.type = 'bandpass';bp.frequency.value = 1500;bp.Q.value = 7;g.gain.value = 0;n.connect(bp).connect(g);
       o.type = 'sawtooth';o.frequency.value = 780;lfo.frequency.value = 6.5;depth.gain.value = 35;lfo.connect(depth).connect(o.frequency);of.type = 'bandpass';of.frequency.value = 1600;of.Q.value = 2;og.gain.value = .35;o.connect(of).connect(og).connect(g);
-      kr(g.gain, bp.frequency, o.frequency);out(g);n.start(t);o.start(t);lfo.start(t);const pace = pacer();
+      // A bed (issue #333): the tyres hold nearly all the time, and its nine nodes ran on the output for the whole drive.
+      kr(bp.frequency, o.frequency);out(bed(g));n.start(t);o.start(t);lfo.start(t);const pace = pacer();
       return {
-        set(level, speed = 0) {const tt = now(), k = Math.max(.05, pace()), l = Math.max(0, Math.min(1, fin(level)));glide(g.gain, .085 * l * Math.min(1, .4 + l), tt, k);glide(bp.frequency, 1150 + Math.min(900, fin(speed) * 35), tt, k);glide(o.frequency, 700 + Math.min(300, fin(speed) * 12), tt, k);},
-        stop() {const tt = now();glide(g.gain, 0, tt, .08);setTimeout(() => {try {n.stop();o.stop();lfo.stop();} catch {}try {g.disconnect();} catch {}}, 700);}
+        set(level, speed = 0) {const tt = now(), k = Math.max(.05, pace()), l = Math.max(0, Math.min(1, fin(level)));glide(g.gain, .085 * l * Math.min(1, .4 + l), tt, k);if (!(l > 0)) return;glide(bp.frequency, 1150 + Math.min(900, fin(speed) * 35), tt, k);glide(o.frequency, 700 + Math.min(300, fin(speed) * 12), tt, k);},
+        stop() {const tt = now();glide(g.gain, 0, tt, .08);setTimeout(() => {try {n.stop();o.stop();lfo.stop();} catch {}unbed(g);try {g.disconnect();} catch {}}, 700);}
       };
     }
     // Pennyboard wheels (issue #195): a rumble that rises with the speed and gets rougher on gravel and grass, and the
@@ -562,13 +632,16 @@
     function snapshot() {
       let v = 0, n = 0;if (ctx) {const t = now();for (const V of voices) if (V.end >= t) {v++;n += V.src.length;}}
       const pb = ctx && ctx.playbackStats;let on = 0;for (const b of beds) if (b.on) on++;
-      return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: light ? LIGHT_VOICES : MAX_VOICES, maxSources: light ? LIGHT_SOURCES : MAX_SOURCES, beds: on, engines, quality, light,
+      // pcSlow = how many times slower than its best the PC is now (1 = at its best); load / peak = the browser's own
+      // number for the sound thread (null where it has none); echo = the echo's level now.
+      return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: light ? LIGHT_VOICES : MAX_VOICES, maxSources: light ? LIGHT_SOURCES : MAX_SOURCES, beds: on, engines, quality, light, why: wd.why,
+        pcSlow: Math.round(sp.ratio * 10) / 10, load: cap ? cap.load : null, peak: cap ? cap.peak : null, echo: hall,
         underruns: pb ? pb.underrunEvents : null, underrunS: pb ? pb.underrunDuration : null, totalS: pb ? pb.totalDuration : null, ...stats, repairs: stats.wakes + stats.restarts + stats.reopens + stats.levels};
     }
     // The helpers sound-recipes.js builds its sounds with (issue #324): the engine's own, nothing new.
-    const H = {get ctx() {return ctx;}, now, rand, fin, noise, voice, vsend, play, commit, out, bed, glide, kr, pacer, env};
+    const H = {get ctx() {return ctx;}, now, rand, fin, noise, voice, vsend, play, commit, out, bed, unbed, glide, kr, pacer, env, light: () => light};
     const api = {resume, ambience, footstep, sfx, engine: kind => counted(engine(kind)), passBy, fire, water, siren, rush, skiHiss, muffle, loop, glide, stats: snapshot, setQuality, get quality() {return quality;}, ondevicechange: null, onproblem: null, get context() {return ctx;}, get output() {return bus || null;}};
     return api;
   }
-  return {create, MAX_VOICES, MAX_SOURCES, LIGHT_VOICES, LIGHT_SOURCES};
+  return {create, MAX_VOICES, MAX_SOURCES, LIGHT_VOICES, LIGHT_SOURCES, HALL_MIN, SLOW_K, SLOW_S, FAST_HOLD_S, REPAIR_S};
 });

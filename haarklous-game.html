@@ -11215,6 +11215,11 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
  *   passBy(H) -> {set({d, pan, approach, speed, kind, level} | null)} (the nearest passing car, van, tram or bus); hear(...).
  *   motor(H, kind) -> {set(level 0..1.3, power 0..1, speed m/s (optional), brake)} for the electric things you ride (MOTORS:
  *   ecar, ebus, tram, metro, train); carEngine(type) = the engine kind of a car type; shore(seaFn, x, s) = how near the sea is.
+ * Cheap on a slow PC (issue #333). A filter costs the sound card's thread about as much as a source and its gain together,
+ * so the noise layers of the engines, motors and the passing vehicle (combustion, intake, tyres, wind) play loops of noise
+ * that were filtered ONCE when first needed (bakeNoise / noiseLoop: plain arithmetic on the page, no sound file); a
+ * filter that moved with the speed is the loop's playing speed now. Each layer is a bed: off the output while it is silent
+ * (no intake off the throttle, no tyres standing still). With light sound (H.light()) an engine is its note and its tyres only.
  */
 (function (root, factory) {
   const api = factory();
@@ -11319,6 +11324,38 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     }
     return {real, imag};
   }
+  // ---------- Noise loops, filtered once (issue #333) ----------
+  // name: [filter, Hz, Q] as the live filter was (Web Audio's own formulas: a low-pass's Q is in dB, a band-pass's is not).
+  const BAKED = {comb: ['bandpass', 1100, .7], intake: ['bandpass', 2400, 1.2], road: ['lowpass', 400, 0], wind: ['bandpass', 900, .35]};
+  const BAKE_S = 2;
+  function biquad(type, f, q, sr) {
+    const w = 2 * Math.PI * clamp(f, 1, sr * .45) / sr, c = Math.cos(w), sn = Math.sin(w), a = type === 'lowpass' ? sn / (2 * Math.pow(10, q / 20)) : sn / (2 * Math.max(1e-3, q));
+    const b = type === 'lowpass' ? [(1 - c) / 2, 1 - c, (1 - c) / 2] : [a, 0, -a];
+    return [b[0] / (1 + a), b[1] / (1 + a), b[2] / (1 + a), -2 * c / (1 + a), (1 - a) / (1 + a)];
+  }
+  // `secs` of white noise through that filter (pure). The filter runs over the noise twice and the second round is kept:
+  // the end of the loop runs into its start as if the noise went round for ever (no click at the seam).
+  function bakeNoise(sr, type, f, q, secs = BAKE_S, rnd = Math.random) {
+    const n = Math.max(8, Math.round(sr * secs)), x = new Float32Array(n), y = new Float32Array(n), [b0, b1, b2, a1, a2] = biquad(type, f, q, sr);
+    for (let i = 0; i < n; i++) x[i] = rnd() * 2 - 1;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) {const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;x2 = x1;x1 = x[i];y2 = y1;y1 = v;y[i] = v;}
+    return y;
+  }
+  // A looping source of one of them (made when first needed, kept for the context: 2 s of mono each).
+  const loopBufs = new WeakMap();
+  function noiseLoop(H, name) {
+    const ctx = H.ctx;let L = loopBufs.get(ctx);if (!L) loopBufs.set(ctx, L = {});
+    if (!L[name]) {const [type, f, q] = BAKED[name], d = bakeNoise(ctx.sampleRate, type, f, q), b = ctx.createBuffer(1, d.length, ctx.sampleRate);b.getChannelData(0).set(d);L[name] = b;}
+    const s = ctx.createBufferSource();s.buffer = L[name];s.loop = true;return s;
+  }
+  // A filter that glided to `f` Hz is the loop played at f / (the Hz it was filtered at); a wider band of the same noise is
+  // louder by the root of that, so the level gets it too. tune(source, name, f, t, tau) -> that factor for the level.
+  function tune(H, s, name, f, t, tau) {const r = f / BAKED[name][1];if (s.playbackRate) {if (t === undefined) s.playbackRate.value = r;else H.glide(s.playbackRate, r, t, tau);}return Math.sqrt(r);}
+  const thin = H => !!(H.light && H.light());
+  const unbed = (H, ...gs) => {if (H.unbed) for (const g of gs) H.unbed(g);};
+  const QUIET = 2e-4;// a layer under this level (-74 dB) is not heard: it counts as silent, so its bed goes off the output
+
   function seeded(seed) {let s = seed >>> 0 || 1;return () => {s ^= s << 13;s >>>= 0;s ^= s >> 17;s ^= s << 5;s >>>= 0;return s / 4294967296;};}
   const waves = new WeakMap();
   function engine(H, kind) {
@@ -11330,17 +11367,18 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     const osc = ctx.createOscillator();osc.setPeriodicWave(W[kind]);
     const lp = ctx.createBiquadFilter();lp.type = 'lowpass';lp.Q.value = spec.q;
     const g = ctx.createGain();g.gain.value = 0;
-    // Combustion noise, its loudness beating with the engine's own waveform (no extra oscillator).
-    const n = H.noise(), nbp = ctx.createBiquadFilter(), am = ctx.createGain(), depth = ctx.createGain(), nG = ctx.createGain();
-    nbp.type = 'bandpass';nbp.frequency.value = 1100;nbp.Q.value = .7;am.gain.value = .35;depth.gain.value = .3;nG.gain.value = spec.noise;
-    osc.connect(depth).connect(am.gain);n.connect(nbp).connect(am).connect(nG).connect(lp);osc.connect(lp);lp.connect(g);H.out(g);
+    // Combustion noise, its loudness beating with the engine's own waveform (no extra oscillator). The noise's level
+    // (spec.noise) is in the two gains that set it; `am` is a bed on the exhaust filter (light sound: no combustion noise).
+    const cn = noiseLoop(H, 'comb'), am = ctx.createGain(), depth = ctx.createGain();
+    am.gain.value = .35 * spec.noise;depth.gain.value = .3 * spec.noise;
+    osc.connect(depth).connect(am.gain);cn.connect(am).connect(lp);osc.connect(lp);lp.connect(g);H.out(g);H.bed(am, am, lp, false);// (false: am.gain stays at audio rate, the engine's wave beats on it)
     // Intake under load.
-    const ibp = ctx.createBiquadFilter(), iG = ctx.createGain();ibp.type = 'bandpass';ibp.frequency.value = 2400;ibp.Q.value = 1.2;iG.gain.value = 0;n.connect(ibp).connect(iG);H.out(iG);
+    const inS = noiseLoop(H, 'intake'), iG = ctx.createGain();iG.gain.value = 0;inS.connect(iG);H.out(H.bed(iG));
     // The road: tyre rumble (low) and wind (wide, from about 40 km/h).
-    const rlp = ctx.createBiquadFilter(), rG = ctx.createGain();rlp.type = 'lowpass';rlp.frequency.value = 200;rlp.Q.value = 0;rG.gain.value = 0;n.connect(rlp).connect(rG);H.out(rG);
-    const wbp = ctx.createBiquadFilter(), wG = ctx.createGain();wbp.type = 'bandpass';wbp.frequency.value = 600;wbp.Q.value = .35;wG.gain.value = 0;n.connect(wbp).connect(wG);H.out(wG);
-    H.kr(osc.frequency, lp.frequency, g.gain, iG.gain, rlp.frequency, rG.gain, wbp.frequency, wG.gain);// (not am.gain: the engine's wave beats on it at audio rate)
-    osc.start(t);n.start(t);
+    const rdS = noiseLoop(H, 'road'), rG = ctx.createGain();rG.gain.value = 0;tune(H, rdS, 'road', 160);rdS.connect(rG);H.out(H.bed(rG));
+    const wdS = noiseLoop(H, 'wind'), wG = ctx.createGain();wG.gain.value = 0;tune(H, wdS, 'wind', 450);wdS.connect(wG);H.out(H.bed(wG));
+    H.kr(osc.frequency, lp.frequency, g.gain, depth.gain, rdS.playbackRate, wdS.playbackRate);// (not am.gain)
+    const src = [osc, cn, inS, rdS, wdS];osc.start(t);for (const x of src.slice(1)) x.start(t, H.rand(0, BAKE_S * .9));
     const pace = H.pacer();let lastRpm = 0, dipT = 0, jit = 0;
     return {
       spec,
@@ -11351,17 +11389,18 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
         // A quick fall of the revs under power is a gear change: the note dips for a moment.
         if (lastRpm && lastRpm - rpm > 140 * fit && speed > 2) dipT = tt + .14;lastRpm = rpm;
         jit += (H.rand(-1, 1) * spec.jitter - jit) * .3;// the idle is never quite still
-        const r = rpm / spec.max, dip = tt < dipT ? .8 : 1;
+        const r = rpm / spec.max, dip = tt < dipT ? .8 : 1, few = thin(H);// light sound: the engine's note and the tyres only
         H.glide(osc.frequency, (rpm + jit * (1 - r)) / 120, tt, f);
         H.glide(lp.frequency, spec.lp[0] + spec.lp[1] * (.25 + .75 * throttle) * Math.min(1, r + .15), tt, q);
         H.glide(g.gain, spec.gain * (.4 + .6 * throttle) * (.65 + .35 * r) * dip, tt, q);
-        H.glide(am.gain, .25 + .2 * throttle, tt, q);
-        H.glide(iG.gain, spec.intake * throttle * Math.pow(r, 1.3) * dip, tt, q);
-        const sv = Math.min(1.3, speed / 30);
-        H.glide(rG.gain, spec.road * Math.pow(sv, 1.1) * (1 + .4 * clamp(brake, 0, 1)), tt, q);H.glide(rlp.frequency, 160 + speed * 22, tt, q);
-        H.glide(wG.gain, spec.wind * Math.min(1.4, Math.pow(speed / 35, 2)), tt, q);H.glide(wbp.frequency, 450 + speed * 28, tt, q);
+        H.glide(am.gain, few ? 0 : spec.noise * (.25 + .2 * throttle), tt, q);H.glide(depth.gain, few ? 0 : .3 * spec.noise, tt, q);
+        H.glide(iG.gain, few ? 0 : spec.intake * throttle * Math.pow(r, 1.3) * dip, tt, q);
+        const sv = Math.min(1.3, speed / 30), rl = spec.road * Math.pow(sv, 1.1) * (1 + .4 * clamp(brake, 0, 1)) * tune(H, rdS, 'road', 160 + speed * 22, tt, q);
+        H.glide(rG.gain, rl < QUIET ? 0 : rl, tt, q);
+        const wl = spec.wind * Math.min(1.4, Math.pow(speed / 35, 2)) * tune(H, wdS, 'wind', 450 + speed * 28, tt, q);
+        H.glide(wG.gain, few || wl < QUIET ? 0 : wl, tt, q);
       },
-      stop() {const tt = H.now();for (const x of [g, iG, rG, wG]) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of [osc, n]) try {s.stop();} catch {}for (const x of [g, iG, rG, wG]) try {x.disconnect();} catch {}}, 900);}
+      stop() {const tt = H.now();for (const x of [g, am, depth, iG, rG, wG]) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of src) try {s.stop();} catch {}unbed(H, am, iG, rG, wG);for (const x of [g, am, iG, rG, wG]) try {x.disconnect();} catch {}}, 900);}
     };
   }
 
@@ -11387,17 +11426,18 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     const o = ctx.createOscillator(), o2 = ctx.createOscillator(), o2G = ctx.createGain(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
     o.type = W[0];o2.type = 'sine';o2G.gain.value = .45;lp.type = 'lowpass';lp.frequency.value = W[4];lp.Q.value = .5;g.gain.value = 0;o.frequency.value = W[1];o2.frequency.value = W[1] * W[3];
     o.connect(lp);o2.connect(o2G).connect(lp);lp.connect(g);H.out(g);
-    const n = H.noise(), rlp = ctx.createBiquadFilter(), rG = ctx.createGain(), wbp = ctx.createBiquadFilter(), wG = ctx.createGain();
-    rlp.type = 'lowpass';rlp.frequency.value = M.rumble[1];rlp.Q.value = 0;rG.gain.value = 0;wbp.type = 'bandpass';wbp.frequency.value = 700;wbp.Q.value = .35;wG.gain.value = 0;
-    n.connect(rlp).connect(rG);H.out(rG);n.connect(wbp).connect(wG);H.out(wG);
-    const src = [o, o2, n], outs = [g, rG, wG];let C = null;
+    // Tyres or wheels, and the wind: loops of noise filtered once, each a bed (issue #333).
+    const rdS = noiseLoop(H, 'road'), rG = ctx.createGain(), wdS = noiseLoop(H, 'wind'), wG = ctx.createGain();
+    rG.gain.value = 0;wG.gain.value = 0;tune(H, rdS, 'road', M.rumble[1]);tune(H, wdS, 'wind', 700);
+    rdS.connect(rG);H.out(H.bed(rG));wdS.connect(wG);H.out(H.bed(wG));
+    const src = [o, o2], loops = [rdS, wdS], outs = [g, rG, wG], bedded = [rG, wG];let C = null;
     if (M.clack) {
       // The noise of the joints goes through a gain that an oscillator with the two-thump shape opens (audio rate: not k-rate).
-      const w = clackWave(), co = ctx.createOscillator(), depth = ctx.createGain(), cG = ctx.createGain(), clp = ctx.createBiquadFilter(), cOut = ctx.createGain();
+      const w = clackWave(), n = H.noise(), co = ctx.createOscillator(), depth = ctx.createGain(), cG = ctx.createGain(), clp = ctx.createBiquadFilter(), cOut = ctx.createGain();
       co.setPeriodicWave(ctx.createPeriodicWave(w.real, w.imag));co.frequency.value = 1;depth.gain.value = 1;cG.gain.value = .04;clp.type = 'lowpass';clp.frequency.value = 330;clp.Q.value = 1.2;cOut.gain.value = 0;
-      co.connect(depth).connect(cG.gain);n.connect(clp).connect(cG).connect(cOut);H.out(cOut);H.kr(co.frequency, cOut.gain);src.push(co);outs.push(cOut);C = {co, cOut};
+      co.connect(depth).connect(cG.gain);n.connect(clp).connect(cG).connect(cOut);H.out(H.bed(cOut));H.kr(co.frequency);src.push(co, n);outs.push(cOut);bedded.push(cOut);C = {co, cOut};
     }
-    H.kr(o.frequency, o2.frequency, g.gain, rlp.frequency, rG.gain, wbp.frequency, wG.gain);for (const s of src) s.start(t);
+    H.kr(o.frequency, o2.frequency, g.gain, rdS.playbackRate, wdS.playbackRate);for (const s of src) s.start(t);for (const s of loops) s.start(t, H.rand(0, BAKE_S * .9));
     const pace = H.pacer();
     return {
       spec: M,
@@ -11407,11 +11447,13 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
         power = Math.max(clamp(H.fin(power), 0, 1), .6 * clamp(H.fin(brake), 0, 1));// braking feeds power back: the motor sings then too
         H.glide(o.frequency, f, tt, k);H.glide(o2.frequency, f * W[3], tt, k);
         H.glide(g.gain, (W[5] + W[6] * power) * Math.min(1, v / 2 + .12), tt, k);
-        H.glide(rG.gain, M.rumble[0] * Math.pow(Math.min(1.3, sv), 1.1), tt, k);H.glide(rlp.frequency, M.rumble[1] + M.rumble[2] * v, tt, k);
-        H.glide(wG.gain, M.wind * Math.min(1.5, sv * sv), tt, k);H.glide(wbp.frequency, 450 + v * 28, tt, k);
-        if (C) {H.glide(C.co.frequency, Math.max(.15, v / M.clack[1]), tt, k);H.glide(C.cOut.gain, M.clack[0] * Math.min(1, v / 5), tt, k);}
+        const few = thin(H), rl = M.rumble[0] * Math.pow(Math.min(1.3, sv), 1.1) * tune(H, rdS, 'road', M.rumble[1] + M.rumble[2] * v, tt, k);// light sound: the motor and the wheels only
+        H.glide(rG.gain, rl < QUIET ? 0 : rl, tt, k);
+        const wl = M.wind * Math.min(1.5, sv * sv) * tune(H, wdS, 'wind', 450 + v * 28, tt, k);
+        H.glide(wG.gain, few || wl < QUIET ? 0 : wl, tt, k);
+        if (C) {H.glide(C.co.frequency, Math.max(.15, v / M.clack[1]), tt, k);H.glide(C.cOut.gain, few ? 0 : M.clack[0] * Math.min(1, v / 5), tt, k);}
       },
-      stop() {const tt = H.now();for (const x of outs) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of src) try {s.stop();} catch {}for (const x of outs) try {x.disconnect();} catch {}}, 900);}
+      stop() {const tt = H.now();for (const x of outs) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of [...src, ...loops]) try {s.stop();} catch {}unbed(H, ...bedded);for (const x of outs) try {x.disconnect();} catch {}}, 900);}
     };
   }
 
@@ -11630,21 +11672,24 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     tram: {tone: 'triangle', f: [240, 55], tlp: 2400, tg: .025, nlp: [180, 22], ng: .32, clack: 1}, bus: {tone: 'triangle', f: [300, 60], tlp: 2600, tg: .02, nlp: [260, 38], ng: .22}};
   PASS.artic = PASS.bus;PASS.metro = PASS.tram;
   function passBy(H) {
-    const ctx = H.ctx, o = ctx.createOscillator(), olp = ctx.createBiquadFilter(), oG = ctx.createGain(), n = H.noise(), nlp = ctx.createBiquadFilter(), nG = ctx.createGain(), air = ctx.createBiquadFilter(), g = ctx.createGain(), P = ctx.createStereoPanner();
-    o.type = 'sawtooth';olp.type = 'lowpass';olp.Q.value = 0;nlp.type = 'lowpass';nlp.Q.value = 0;air.type = 'lowpass';air.Q.value = 0;air.frequency.value = 2000;g.gain.value = 0;oG.gain.value = 0;nG.gain.value = 0;o.frequency.value = 60;nlp.frequency.value = 400;olp.frequency.value = 600;
+    // (Issue #333: the tyres are a loop of noise filtered once, its playing speed is the filter that moved with the speed;
+    // the rail joints' beat is only made for a tram.)
+    const ctx = H.ctx, o = ctx.createOscillator(), olp = ctx.createBiquadFilter(), oG = ctx.createGain(), n = noiseLoop(H, 'road'), nG = ctx.createGain(), air = ctx.createBiquadFilter(), g = ctx.createGain(), P = ctx.createStereoPanner();
+    o.type = 'sawtooth';olp.type = 'lowpass';olp.Q.value = 0;air.type = 'lowpass';air.Q.value = 0;air.frequency.value = 2000;g.gain.value = 0;oG.gain.value = 0;nG.gain.value = 0;o.frequency.value = 60;olp.frequency.value = 600;
+    o.connect(olp).connect(oG).connect(air);n.connect(nG).connect(air);air.connect(g).connect(P);H.out(P);H.bed(g, P);// (no echo send: a bed must leave the output whole while silent)
+    H.kr(o.frequency, olp.frequency, oG.gain, n.playbackRate, air.frequency, g.gain, P.pan);o.start();n.start(0, H.rand(0, BAKE_S * .9));
     // Rail joints (trams): the wheels' rumble beats a little (an LFO on the noise level), faster with speed.
-    const lfo = ctx.createOscillator(), ld = ctx.createGain();lfo.type = 'sine';lfo.frequency.value = 2;ld.gain.value = 0;lfo.connect(ld).connect(nG.gain);
-    o.connect(olp).connect(oG).connect(air);n.connect(nlp).connect(nG).connect(air);air.connect(g).connect(P);H.out(P);H.bed(g, P);// (no echo send: a bed must leave the output whole while silent)
-    H.kr(o.frequency, olp.frequency, oG.gain, nlp.frequency, nG.gain, air.frequency, g.gain, P.pan, lfo.frequency, ld.gain);o.start();n.start();lfo.start();
-    let kind = '';
+    let kind = '', lfo = null, ld = null;
+    const beat = () => {lfo = ctx.createOscillator();ld = ctx.createGain();lfo.type = 'sine';lfo.frequency.value = 2;ld.gain.value = 0;lfo.connect(ld).connect(nG.gain);H.kr(lfo.frequency, ld.gain);lfo.start();};
     return {
       set(src, t = H.now()) {
         if (!src) {H.glide(g.gain, 0, t, .4);return;}
         const K = PASS[src.kind] || PASS.car;if (src.kind !== kind) {kind = src.kind;o.type = K.tone;H.glide(olp.frequency, K.tlp, t, .05);}
         const sp = Math.abs(src.speed || 0), dop = 343 / (343 - clamp(src.approach || 0, -40, 40)), d = Math.max(2, src.d);
         H.glide(o.frequency, (K.f[0] + K.f[1] * sp) * dop, t, .08);H.glide(oG.gain, K.tg * (.4 + Math.min(1, sp / 12)), t, .1);
-        H.glide(nlp.frequency, K.nlp[0] + K.nlp[1] * sp, t, .1);H.glide(nG.gain, K.ng * Math.min(1, sp / 10), t, .1);
-        H.glide(ld.gain, K.clack ? K.ng * .5 * Math.min(1, sp / 6) : 0, t, .2);H.glide(lfo.frequency, Math.max(.5, sp / 9), t, .2);
+        const wide = tune(H, n, 'road', K.nlp[0] + K.nlp[1] * sp, t, .1);H.glide(nG.gain, K.ng * Math.min(1, sp / 10) * wide, t, .1);
+        if (K.clack && !lfo) beat();
+        if (lfo) {H.glide(ld.gain, K.clack ? K.ng * .5 * Math.min(1, sp / 6) * wide : 0, t, .2);H.glide(lfo.frequency, Math.max(.5, sp / 9), t, .2);}
         H.glide(air.frequency, 700 + 7000 * Math.min(1, 12 / d), t, .1);H.glide(P.pan, src.pan || 0, t, .06);
         H.glide(g.gain, clamp(5 / d, 0, 1) * (src.level ?? 1), t, .08);
       }
@@ -11676,13 +11721,14 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
         const outdoors = 1 - (s.indoor || 0), tr = traffic(s), near = Math.max(0, 1 - (s.traffic ?? 1e3) / 70);
         if (Math.random() < dt / 2.5) gustTo = R(H, .6, 1.6);gust += (gustTo - gust) * Math.min(1, dt * .8);
         if (Math.random() < dt / 4) densTo = R(H, .6, 1.3);dens += (densTo - dens) * Math.min(1, dt * .5);
-        const hl = .018 * near * near * tr.hiss * dens * (outdoors + .15 * (s.indoor || 0));
+        const few = thin(H);// light sound: none of these extra layers (the old beds stay: street, room, rain)
+        const hl = few ? 0 : .018 * near * near * tr.hiss * dens * (outdoors + .15 * (s.indoor || 0));
         if (hl > 1e-4 && !hiss) hiss = makeHiss();
         if (hiss) {H.glide(hiss.g.gain, hl, t, .5);H.glide(hiss.bp.frequency, 700 + 500 * near, t, .5);}
-        const rain = s.rain || 0, roof = !!s.roof, dl = rain * (roof ? .16 : .05 * outdoors + .006 * (s.indoor || 0));
+        const rain = s.rain || 0, roof = !!s.roof, dl = few ? 0 : rain * (roof ? .16 : .05 * outdoors + .006 * (s.indoor || 0));
         if (dl > 1e-4 && !drops) drops = makeDrops();
         if (drops) {H.glide(drops.g.gain, dl, t, .4);H.glide(drops.lp.frequency, roof ? 1600 : (s.indoor || 0) > .5 ? 1200 : 7000, t, .3);H.glide(drops.s.playbackRate, roof ? .6 : .8 + .4 * Math.min(1, rain), t, .5);}
-        const sea = clamp(s.sea || 0, 0, 1) * outdoors, river = clamp(s.river || 0, 0, 1) * outdoors, wl = .05 * sea + .045 * river;
+        const sea = clamp(s.sea || 0, 0, 1) * outdoors, river = clamp(s.river || 0, 0, 1) * outdoors, wl = few ? 0 : .05 * sea + .045 * river;
         if (wl > 1e-4 && !wat) wat = makeWater();
         if (wat) {H.glide(wat.g.gain, wl, t, .6);const k = river / (sea + river || 1);H.glide(wat.lp.frequency, 950 + 1700 * k, t, .6);H.glide(wat.depth.gain, .2 - .16 * k, t, .6);}
         return {gust, dens, level: tr.level};
@@ -11690,7 +11736,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     };
   }
 
-  return {hear, passBy, PASS, MOTORS, motor, clackWave, carEngine, shore, gait, stepPlan, STEP, GAIT, crashTier, carGear, GEARS, ENGINES, engineWave, engine, footstep, SFX, birdPlan, pickSpecies, SPECIES, traffic, bird, passingCar, ambience, kit};
+  return {BAKED, BAKE_S, biquad, bakeNoise, noiseLoop, hear, passBy, PASS, MOTORS, motor, clackWave, carEngine, shore, gait, stepPlan, STEP, GAIT, crashTier, carGear, GEARS, ENGINES, engineWave, engine, footstep, SFX, birdPlan, pickSpecies, SPECIES, traffic, bird, passingCar, ambience, kit};
 });
 </script><script>/* Procedural game audio (Web Audio API, no sound files).
  * Ambience: birds (more near trees and in the park), wind (stronger outdoors and up high), traffic hum and passing cars
@@ -11714,15 +11760,42 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
  * Better sounds (issue #324): footsteps, the car / motorbike / moped engines (with tyres and wind), crashes by speed, UI and
  * door sounds, birds by season and hour, passing cars and the street, rain drops are built in sound-recipes.js
  * (window.SoundRecipes, loaded before this file); this file hands it the helpers `H` and keeps the engine.
+ * A slow PC (issue #333: crackle in a car while the PC ran at a tenth of its speed for some seconds). Measured: the dearest
+ * thing on the sound card's thread is the echo (a convolver: about 5 % of that thread at full speed while it has sound to
+ * work on, an engine about 0.5 %). In a car the echo's send was open a little (the car counts as indoors), so every car
+ * passing in the street and every bird woke it, for an echo 47 dB under the sound: not heard, but paid for. So:
+ *   - a sound gets an echo send only where the echo can be heard (echo(): its share times the echo's level is at least
+ *     HALL_MIN); nothing else feeds the convolver, and with nothing to work on it sleeps;
+ *   - the tyre squeal is a bed (off the output while the tyres hold), the engines' noise layers are loops filtered once;
+ *   - light sound also thins what plays all the time (H.light(): engines, the passing vehicle, the ambience's layers),
+ *     with the sounds' own short glides;
+ *   - 'auto' goes light when the PC itself turns slow (a fixed piece of work timed once a second against this PC's own best;
+ *     AudioContext.renderCapacity where the browser has it), before the sound card runs dry, and back when it is fast again.
+ *   create({probe}): probe() -> the milliseconds that piece of work took (the tests give their own).
  */
 (function (root, factory) {
   root.GameAudio = factory();
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const MAX_VOICES = 40, MAX_SOURCES = 160, LIGHT_VOICES = 16, LIGHT_SOURCES = 56, LIGHT_HOLD_S = 45;
-  function create() {
+  // An echo under this share of its sound (-40 dB) is not heard and not made. The PC is slow when the timed work takes
+  // SLOW_K times this PC's best for SLOW_S seconds running; light sound for that reason ends after FAST_HOLD_S fast seconds.
+  const HALL_MIN = .01, SLOW_K = 2.5, FAST_K = 1.6, SLOW_S = 2, FAST_HOLD_S = 20, REPAIR_S = .03;
+  // The timed work: sums over a small array, the same every time; sized once so it takes about 1.5 ms on this PC at its best
+  // (the browser's clock has steps of 0.1 ms). Returns milliseconds, or 0 when the clock did not move.
+  function makeProbe() {
+    const a = new Float64Array(2048);for (let i = 0; i < a.length; i++) a[i] = (i * 7919 % 1013) / 1013;
+    const work = n => {let x = 0;const t0 = performance.now();for (let k = 0; k < n; k++) for (let i = 0; i < a.length; i++) x += a[i] * a[(i + k) & 2047];return performance.now() - t0 + (x > 1e300 ? 1 : 0);};
+    let n = 0;
+    return () => {
+      if (!n) {n = 8;let ms = work(n);for (let i = 0; i < 9 && ms > 0 && ms < 1.2; i++) {n *= 2;ms = work(n);}return ms;}
+      return work(n);
+    };
+  }
+  function create(opts = {}) {
     const SR = (typeof window !== 'undefined' && window.SoundRecipes) || globalThis.SoundRecipes || null;// sound-recipes.js (issue #324)
     let ctx = null, bus, master, dry, reverbSend, convolver, noiseBuf, amb = null;
+    let hall = 0;// the level the echo's send glides to: 0 outdoors, up to .12 in a room, .6 in a stairwell (tickAmbience)
     const rand = (a, b) => a + Math.random() * (b - a);
     const fin = (v, d = 0) => Number.isFinite(v) ? v : d;// nothing non-finite ever goes to an AudioParam
     function init() {
@@ -11742,6 +11815,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       convolver = ctx.createConvolver();const len = ctx.sampleRate * 1.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) {const ch = ir.getChannelData(c);for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 400 ? i / 400 : 1);}
       convolver.buffer = ir;reverbSend = ctx.createGain();reverbSend.gain.value = 0;if (!light) reverbSend.connect(convolver);convolver.connect(master);
+      // The browser's own number for the sound thread's load, where it has one (not in Chrome 158).
+      const rc = ctx.renderCapacity;
+      if (rc && rc.start && rc.addEventListener) try {rc.addEventListener('update', e => {cap = {load: fin(e.averageLoad, 0), peak: fin(e.peakLoad, 0), ms: performance.now()};});rc.start({updateInterval: 1});} catch {}
       startAmbience();watch();return true;
     }
     // ---------- Keeping the sound on ----------
@@ -11751,7 +11827,8 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // started, reopens = the output device opened again, levels = an output gain put back, blockedS / stuckS = seconds the
     // context was not running / its clock stood still (tab visible), told = problems the player was told about,
     // stolen = one-shot sounds cut short by the voice and source limits.
-    const stats = {wakes: 0, restarts: 0, reopens: 0, levels: 0, blockedS: 0, stuckS: 0, told: 0, stolen: 0, lights: 0};
+    // lights = times the sound went light, early = of those, the times because the PC turned slow (before any gap).
+    const stats = {wakes: 0, restarts: 0, reopens: 0, levels: 0, blockedS: 0, stuckS: 0, told: 0, stolen: 0, lights: 0, early: 0};
     const levels = [];// [AudioParam, value]: the output chain's fixed levels (the watchdog puts them back)
     function wake(force) {
       if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || restarting) return;
@@ -11777,25 +11854,46 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     //    output is stopped and started, after 6 s the device is opened again, after 10 s the player is told once. Not for a
     //    clock that only runs slow: that is a busy PC, and a restart would only add a cut (0.1-0.5 s, issue #244).
     //  - A level of the output chain is not what the engine set (a gain left at 0): it is put back.
-    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, fell: false, said: {}, u: -1, bad: [], clean: 0, hold: LIGHT_HOLD_S};
+    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, fell: false, said: {}, u: -1, bad: [], clean: 0, hold: LIGHT_HOLD_S, why: ''};
     // Sound quality (issue #323). 'light' = fewer one-shot sounds at once and no echo (the echo is the dearest single thing
     // on the sound card's thread); 'full' = everything; 'auto' (the default) = full, and light for a while when the browser
     // reports that the sound card ran dry (underruns) in 3 of the last 10 seconds. It goes back to full after LIGHT_HOLD_S
     // without an underrun; each time it has to go light again that wait doubles (to 12 minutes at most), so it does not flap.
-    let quality = 'auto', light = false;
+    // Issue #333: light also thins what plays all the time (the recipes ask light(): an engine is its note and its tyres,
+    // no passing vehicle, the ambience without its extra layers and its wind and street as one bed); every one of these
+    // glides out in a fraction of a second and is then off the output. And 'auto' does not wait for the sound card to run
+    // dry: it goes light when the PC itself has turned slow (see slowPc), and back after FAST_HOLD_S fast seconds.
+    let quality = 'auto', light = false, cap = null;
     function setLight(on) {
       if (light === on) return;light = on;if (on) stats.lights++;
-      if (ctx) try {if (on) reverbSend.disconnect(convolver);else reverbSend.connect(convolver);} catch {}
+      if (!ctx) return;
+      // The echo: its send fades in 0.1 s, then it is taken off the convolver (which sleeps with nothing to work on).
+      try {if (on) {glide(reverbSend.gain, 0, now(), .03);setTimeout(() => {if (light) try {reverbSend.disconnect(convolver);} catch {}}, 150);} else reverbSend.connect(convolver);} catch {}
     }
-    function setQuality(q) {quality = q === 'full' || q === 'light' ? q : 'auto';wd.bad.length = 0;wd.clean = 0;wd.hold = LIGHT_HOLD_S;setLight(quality === 'light');return quality;}
+    function setQuality(q) {quality = q === 'full' || q === 'light' ? q : 'auto';wd.bad.length = 0;wd.clean = 0;wd.hold = LIGHT_HOLD_S;wd.why = '';sp.n = 0;setLight(quality === 'light');return quality;}
+    // How fast the PC is now (once a second): the timed work against the best this PC has done. ratio 1 = at its best,
+    // 9 = nine times slower (a laptop that saves power or is too warm does this for seconds: every thread slows, the sound
+    // card's too). slow = seconds running that it was SLOW_K times slower, or that the browser's own load number was high.
+    const probe = opts.probe || makeProbe(), sp = {best: Infinity, ratio: 1, n: 0, fast: true};
+    function slowPc() {
+      let ms = 0;try {ms = +probe();} catch {}
+      if (ms > 0) {if (ms < sp.best) sp.best = ms;sp.ratio = ms / sp.best;}
+      const busy = cap && performance.now() - cap.ms < 3000 && cap.load > .5;
+      sp.fast = !busy && sp.ratio < FAST_K;sp.n = busy || sp.ratio >= SLOW_K ? sp.n + 1 : 0;
+      return sp.n >= SLOW_S;
+    }
     function loadGuard(fair) {
-      const pb = ctx.playbackStats;if (!pb) return;
-      const u = pb.underrunEvents, d = wd.u >= 0 && fair ? u - wd.u : 0;wd.u = u;
+      const pb = ctx.playbackStats, u = pb ? pb.underrunEvents : 0, d = pb && wd.u >= 0 && fair ? u - wd.u : 0;wd.u = u;
       if (quality !== 'auto' || !fair) return;
+      const slow = slowPc();
       wd.bad.push(d > 0 ? 1 : 0);if (wd.bad.length > 10) wd.bad.shift();
-      if (!light) {if (wd.bad.reduce((a, b) => a + b, 0) >= 3) {setLight(true);wd.clean = 0;}}
-      else if (d > 0) wd.clean = 0;
-      else if (++wd.clean >= wd.hold) {setLight(false);wd.bad.length = 0;wd.hold = Math.min(720, wd.hold * 2);}
+      if (!light) {
+        if (wd.bad.reduce((a, b) => a + b, 0) >= 3) {setLight(true);wd.clean = 0;wd.why = 'gaps';}
+        else if (slow) {setLight(true);wd.clean = 0;wd.why = 'slow';stats.early++;}
+      }
+      else if (d > 0) {wd.clean = 0;wd.why = 'gaps';}
+      else if (!sp.fast) wd.clean = 0;
+      else if (++wd.clean >= (wd.why === 'slow' ? FAST_HOLD_S : wd.hold)) {setLight(false);wd.bad.length = 0;if (wd.why !== 'slow') wd.hold = Math.min(720, wd.hold * 2);wd.why = '';}
     }
     function tell(kind) {if (wd.said[kind]) return;wd.said[kind] = true;stats.told++;if (api.onproblem) try {api.onproblem(kind);} catch {}}
     function watchdog() {
@@ -11812,14 +11910,22 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
         if (dT < dMs / 1000 * .05) {wd.stuck++;stats.stuckS += dMs / 1000;if (wd.stuck === 2) restart();else if (wd.stuck === 6) reopen();else if (wd.stuck === 10) tell('dead');}
         else {wd.stuck = 0;wd.said.dead = false;}
       }
-      for (const [p, v] of levels) if (Math.abs(p.value - v) > 1e-3) {try {p.cancelScheduledValues(t);p.setValueAtTime(v, t);} catch {}p.value = v;stats.levels++;}
+      // (Issue #333: the level goes back over 30 ms. Put back in one step it made a click, a jump of 0.05 at -26 dBFS.)
+      for (const [p, v] of levels) if (!(Math.abs(p.value - v) <= 1e-3)) {repair(p, v, t);stats.levels++;}
+    }
+    function repair(p, v, t) {
+      const from = p.value;
+      try {p.cancelScheduledValues(t);if (!Number.isFinite(from)) throw 0;p.setValueAtTime(from, t);p.linearRampToValueAtTime(v, t + REPAIR_S);} catch {try {p.value = v;} catch {}}
     }
     function watch() {
       ctx.onstatechange = () => {if (ctx.state !== 'running') {wd.fell = wd.ran;wake(true);} else {if (wd.fell) stats.wakes++;wd.fell = false;wd.ran = true;}};// a wake = it ran, stopped and runs again (not the first start)
       if (ctx.addEventListener) ctx.addEventListener('error', restart);
       document.addEventListener('visibilitychange', () => {if (!document.hidden) wake(true);});
       for (const e of ['focus', 'pageshow', 'gamepadconnected']) window.addEventListener(e, () => wake(true));
-      for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
+      // The browser starts the sound only at the player's own touch: a mouse button or a finger (down or up), or a key that
+      // is not Shift, Ctrl or Alt alone. Which of these it takes differs by browser and version, so every one tries; the
+      // first the browser accepts starts the sound (issue #333). A controller button is not one of them in Chrome.
+      for (const e of ['pointerdown', 'mousedown', 'pointerup', 'click', 'keydown', 'keyup', 'touchstart', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
       // A resume the browser turned down is tried again every second (before, only a click, key or focus tried again).
       if (ctx.state === 'running') wd.ran = true;setInterval(watchdog, 1000);
       const md = navigator.mediaDevices;
@@ -11827,7 +11933,11 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     }
     const now = () => ctx.currentTime;
     function noise(loop = true) {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.loop = loop;s.loopStart = Math.random();return s;}
-    function out(node, reverb = 0) {node.connect(dry);if (reverb) {const g = ctx.createGain();g.gain.value = reverb;node.connect(g);g.connect(reverbSend);}return node;}
+    // The echo of a sound is only made where it can be heard (issue #333): `v` is the share of the sound that goes to the
+    // echo; times the echo's level now it must be at least HALL_MIN (-40 dB under the sound itself). Outdoors and in a car,
+    // bus or tram that is never so; in a room for a door, in a stairwell for everything. No echo with light sound.
+    const echo = v => !light && v * hall >= HALL_MIN ? v : 0;
+    function out(node, reverb = 0) {node.connect(dry);reverb = echo(reverb);if (reverb) {const g = ctx.createGain();g.gain.value = reverb;node.connect(g);g.connect(reverbSend);}return node;}
     // (The gain is 0 from the start: a new gain node is 1 until its first event, and Chrome lets one sample of a source
     // that starts in the same instant through at full level - a click, up to -4 dBFS on the old gravel step; issue #324.)
     function env(gainNode, t, peak, attack, decay) {peak = fin(peak);gainNode.gain.value = 0;gainNode.gain.setValueAtTime(0, t);gainNode.gain.linearRampToValueAtTime(peak, t + attack);gainNode.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);}
@@ -11848,7 +11958,10 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // level has been 0 for 3 s is taken off the output, so the sound card's thread does no work for it while it is silent;
     // it is put back the moment its level rises (issue #244: less work on that thread when the PC is busy).
     const beds = [];
-    function bed(g, node = g, to = dry) {kr(g.gain);const b = {node, to, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
+    // (k = false: the level stays at audio rate, for a gain that another sound beats on.)
+    function bed(g, node = g, to = dry, k = true) {if (k) kr(g.gain);const b = {node, to, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
+    // A bed that is over (an engine that stopped): out of the list.
+    function unbed(g) {const b = g && g.gain && g.gain._bed;if (!b) return;const i = beds.indexOf(b);if (i >= 0) beds.splice(i, 1);g.gain._bed = null;}
     function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(b.to);} catch {}}}
     // For another module's forever-looping sound (the catacomb, the tunnels, the flat's record, TV and dehumidifier): `g` is
     // the gain that sets its level, `node` what is connected to `output` (g itself, or the last node after it). It becomes a
@@ -11861,7 +11974,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // With light sound (see setQuality) the limits are LIGHT_VOICES and LIGHT_SOURCES.
     const voices = [];
     function voice(pan, verb = 0) {
-      const g = ctx.createGain(), V = {g, w: null, p: null, src: [], end: 0};
+      const g = ctx.createGain(), V = {g, w: null, p: null, src: [], end: 0};verb = echo(verb);
       // (The panner's own echo send is V.w: release() takes it off too. It was left on the echo's input before, issue #323.)
       if (pan != null && ctx.createStereoPanner) {const P = ctx.createStereoPanner();P.pan.value = Math.max(-1, Math.min(1, fin(pan)));g.connect(P);P.connect(dry);if (verb) {V.w = ctx.createGain();V.w.gain.value = verb;P.connect(V.w);V.w.connect(reverbSend);}V.p = P;}
       else g.connect(dry);
@@ -11869,7 +11982,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     }
     // Into a voice: dry, plus `reverb` of it to the echo (with a pan, the panner already has the voice's echo).
     function vsend(V, node, reverb = 0) {
-      node.connect(V.g);if (V.p || !reverb) return node;
+      node.connect(V.g);if (V.p) return node;reverb = echo(reverb);if (!reverb) return node;
       if (!V.w) {V.w = ctx.createGain();V.w.connect(reverbSend);}
       const r = ctx.createGain();r.gain.value = reverb;node.connect(r);r.connect(V.w);return node;
     }
@@ -11893,13 +12006,13 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
 
     // ---------- Ambience ----------
     function startAmbience() {
-      const wind = noise(), windF = ctx.createBiquadFilter(), windG = ctx.createGain();windF.type = 'lowpass';windF.frequency.value = 420;windG.gain.value = 0;wind.connect(windF).connect(windG);out(windG);wind.start();
+      const wind = noise(), windF = ctx.createBiquadFilter(), windG = ctx.createGain();windF.type = 'lowpass';windF.frequency.value = 420;windG.gain.value = 0;wind.connect(windF).connect(windG);out(bed(windG));wind.start();
       const traffic = noise(), trafF = ctx.createBiquadFilter(), trafG = ctx.createGain();trafF.type = 'lowpass';trafF.frequency.value = 260;trafG.gain.value = 0;traffic.connect(trafF).connect(trafG);out(trafG);traffic.start();
       const room = noise(), roomF = ctx.createBiquadFilter(), roomG = ctx.createGain();roomF.type = 'lowpass';roomF.frequency.value = 140;roomG.gain.value = 0;room.connect(roomF).connect(roomG);out(bed(roomG));room.start();
       const hum = ctx.createOscillator(), humG = ctx.createGain();hum.frequency.value = 100;hum.type = 'sine';humG.gain.value = 0;hum.connect(humG);out(bed(humG));hum.start();
       // Rain (real weather, issue #23): a soft hiss, louder in heavier rain, muffled indoors.
       const rain = noise(), rainF = ctx.createBiquadFilter(), rainG = ctx.createGain();rainF.type = 'bandpass';rainF.frequency.value = 2600;rainF.Q.value = .5;rainG.gain.value = 0;rain.connect(rainF).connect(rainG);out(bed(rainG));rain.start();
-      kr(windG.gain, windF.frequency, trafG.gain, rainF.frequency, reverbSend.gain);
+      kr(windF.frequency, trafG.gain, rainF.frequency, reverbSend.gain);
       amb = {windG, windF, trafG, roomG, humG, rainG, rainF, state: {indoor: 0, green: .5, traffic: 0, height: 0, stair: false, kitchen: false, rain: 0, windSpeed: 4, day: 1, night: 0, share: 1, bare: 0, roof: false}, birdTimer: 0, carTimer: 3, last: now()};
       setInterval(tickAmbience, 120);// a timer, not the frame loop: the ambience goes on at any frame rate
     }
@@ -11911,12 +12024,14 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       // Extra layers and the hour (issue #324): gusts, the street's ebb and flow and its hiss, quieter at night, rain drops.
       const X = SR ? (amb.x ||= SR.ambience(H)).tick(s, t, dt) : {gust: 1, dens: 1, level: 1};
       const windK = Math.min(2.2, .45 + (s.windSpeed || 0) / 7);// the real wind speed (m/s) makes the wind louder or quieter
-      set(amb.windG.gain, ((.012 + .03 * Math.min(1, s.height / 12)) * outdoors + .004 * s.indoor) * windK * X.gust);
+      // Light sound: the wind and the street are one bed (both are low noise; the street's bed takes the wind's level).
+      const windL = ((.012 + .03 * Math.min(1, s.height / 12)) * outdoors + .004 * s.indoor) * windK * X.gust;
+      set(amb.windG.gain, light ? 0 : windL);
       set(amb.rainG.gain, (s.rain || 0) * (.05 * outdoors + .012 * s.indoor));glide(amb.rainF.frequency, s.indoor > .5 ? 900 : 2600, t, .3);
       amb.windF.frequency.setTargetAtTime(300 + 260 * (.5 + .5 * Math.sin(t * .23)) + 200 * Math.sin(t * .071), t, .8);
-      const tr = Math.max(0, 1 - s.traffic / 70);set(amb.trafG.gain, (.012 + .05 * tr * tr * X.dens) * X.level * (outdoors + .25 * s.indoor));
+      const tr = Math.max(0, 1 - s.traffic / 70), trafL = (.012 + .05 * tr * tr * X.dens) * X.level * (outdoors + .25 * s.indoor);set(amb.trafG.gain, light ? Math.hypot(trafL, windL) : trafL);
       set(amb.roomG.gain, .03 * s.indoor);set(amb.humG.gain, s.kitchen ? .006 : 0);
-      glide(reverbSend.gain, s.stair ? .6 : s.indoor * .12, t, .3);tendBeds(t);
+      hall = fin(s.stair ? .6 : s.indoor * .12);glide(reverbSend.gain, light ? 0 : hall, t, .3);tendBeds(t);
       for (const k in passers) if (performance.now() - passers[k].ms > 400) passers[k].set(null, t);// not told for a while (paused, off): quiet
       // Birds: more frequent near trees and in the park, rare indoors.
       amb.birdTimer -= dt;
@@ -12011,7 +12126,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     function passBy(slot, src, camera) {
       if (!ctx || ctx.state !== 'running' || !SR) return;
       if (!passers[slot]) {if (!src) return;passers[slot] = SR.passBy(H);}
-      passers[slot].ms = performance.now();if (!src || !camera) {passers[slot].set(null);return;}
+      passers[slot].ms = performance.now();if (!src || !camera || light) {passers[slot].set(null);return;}// (light sound: no passing vehicle; it glides out and its bed leaves the output)
       const e = camera.matrixWorld.elements, c = camera.position, h = SR.hear(c.x, c.z, e[0], e[2], fin(src.x), fin(src.z), fin(src.vx), fin(src.vz));
       passers[slot].set({...h, speed: Math.hypot(fin(src.vx), fin(src.vz)), kind: src.kind, level: src.level});
     }
@@ -12182,7 +12297,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     function heliEngine() {
       const t = now(), n = noise(), bp = ctx.createBiquadFilter(), am = ctx.createGain(), slapG = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
       bp.type = 'bandpass';bp.frequency.value = 260;bp.Q.value = .9;am.gain.value = .35;lfo.type = 'sawtooth';depth.gain.value = .65;lfo.connect(depth).connect(am.gain);
-      slapG.gain.value = 0;n.connect(bp).connect(am).connect(slapG);out(slapG, .08);
+      slapG.gain.value = 0;n.connect(bp).connect(am).connect(slapG);out(slapG);// (it had an echo send of .08: 48 dB under the rotor in an aircraft, never heard, and it kept the convolver awake; issue #333)
       const rumble = noise(), rlp = ctx.createBiquadFilter(), rG = ctx.createGain();rlp.type = 'lowpass';rlp.frequency.value = 110;rG.gain.value = 0;rumble.connect(rlp).connect(rG);out(rG);
       const tur = ctx.createOscillator(), tur2 = ctx.createOscillator(), tG = ctx.createGain();tur.type = 'sine';tur2.type = 'triangle';tG.gain.value = 0;tur.connect(tG);tur2.connect(tG);out(tG);
       const tail = ctx.createOscillator(), tlp = ctx.createBiquadFilter(), tailG = ctx.createGain();tail.type = 'sawtooth';tlp.type = 'lowpass';tlp.frequency.value = 420;tailG.gain.value = 0;tail.connect(tlp).connect(tailG);out(tailG);
@@ -12203,10 +12318,11 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       const t = now(), n = noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), of = ctx.createBiquadFilter(), og = ctx.createGain();
       bp.type = 'bandpass';bp.frequency.value = 1500;bp.Q.value = 7;g.gain.value = 0;n.connect(bp).connect(g);
       o.type = 'sawtooth';o.frequency.value = 780;lfo.frequency.value = 6.5;depth.gain.value = 35;lfo.connect(depth).connect(o.frequency);of.type = 'bandpass';of.frequency.value = 1600;of.Q.value = 2;og.gain.value = .35;o.connect(of).connect(og).connect(g);
-      kr(g.gain, bp.frequency, o.frequency);out(g);n.start(t);o.start(t);lfo.start(t);const pace = pacer();
+      // A bed (issue #333): the tyres hold nearly all the time, and its nine nodes ran on the output for the whole drive.
+      kr(bp.frequency, o.frequency);out(bed(g));n.start(t);o.start(t);lfo.start(t);const pace = pacer();
       return {
-        set(level, speed = 0) {const tt = now(), k = Math.max(.05, pace()), l = Math.max(0, Math.min(1, fin(level)));glide(g.gain, .085 * l * Math.min(1, .4 + l), tt, k);glide(bp.frequency, 1150 + Math.min(900, fin(speed) * 35), tt, k);glide(o.frequency, 700 + Math.min(300, fin(speed) * 12), tt, k);},
-        stop() {const tt = now();glide(g.gain, 0, tt, .08);setTimeout(() => {try {n.stop();o.stop();lfo.stop();} catch {}try {g.disconnect();} catch {}}, 700);}
+        set(level, speed = 0) {const tt = now(), k = Math.max(.05, pace()), l = Math.max(0, Math.min(1, fin(level)));glide(g.gain, .085 * l * Math.min(1, .4 + l), tt, k);if (!(l > 0)) return;glide(bp.frequency, 1150 + Math.min(900, fin(speed) * 35), tt, k);glide(o.frequency, 700 + Math.min(300, fin(speed) * 12), tt, k);},
+        stop() {const tt = now();glide(g.gain, 0, tt, .08);setTimeout(() => {try {n.stop();o.stop();lfo.stop();} catch {}unbed(g);try {g.disconnect();} catch {}}, 700);}
       };
     }
     // Pennyboard wheels (issue #195): a rumble that rises with the speed and gets rougher on gravel and grass, and the
@@ -12256,15 +12372,18 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     function snapshot() {
       let v = 0, n = 0;if (ctx) {const t = now();for (const V of voices) if (V.end >= t) {v++;n += V.src.length;}}
       const pb = ctx && ctx.playbackStats;let on = 0;for (const b of beds) if (b.on) on++;
-      return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: light ? LIGHT_VOICES : MAX_VOICES, maxSources: light ? LIGHT_SOURCES : MAX_SOURCES, beds: on, engines, quality, light,
+      // pcSlow = how many times slower than its best the PC is now (1 = at its best); load / peak = the browser's own
+      // number for the sound thread (null where it has none); echo = the echo's level now.
+      return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: light ? LIGHT_VOICES : MAX_VOICES, maxSources: light ? LIGHT_SOURCES : MAX_SOURCES, beds: on, engines, quality, light, why: wd.why,
+        pcSlow: Math.round(sp.ratio * 10) / 10, load: cap ? cap.load : null, peak: cap ? cap.peak : null, echo: hall,
         underruns: pb ? pb.underrunEvents : null, underrunS: pb ? pb.underrunDuration : null, totalS: pb ? pb.totalDuration : null, ...stats, repairs: stats.wakes + stats.restarts + stats.reopens + stats.levels};
     }
     // The helpers sound-recipes.js builds its sounds with (issue #324): the engine's own, nothing new.
-    const H = {get ctx() {return ctx;}, now, rand, fin, noise, voice, vsend, play, commit, out, bed, glide, kr, pacer, env};
+    const H = {get ctx() {return ctx;}, now, rand, fin, noise, voice, vsend, play, commit, out, bed, unbed, glide, kr, pacer, env, light: () => light};
     const api = {resume, ambience, footstep, sfx, engine: kind => counted(engine(kind)), passBy, fire, water, siren, rush, skiHiss, muffle, loop, glide, stats: snapshot, setQuality, get quality() {return quality;}, ondevicechange: null, onproblem: null, get context() {return ctx;}, get output() {return bus || null;}};
     return api;
   }
-  return {create, MAX_VOICES, MAX_SOURCES, LIGHT_VOICES, LIGHT_SOURCES};
+  return {create, MAX_VOICES, MAX_SOURCES, LIGHT_VOICES, LIGHT_SOURCES, HALL_MIN, SLOW_K, SLOW_S, FAST_HOLD_S, REPAIR_S};
 });
 </script><script>/* Procedural soundtrack (Web Audio API, no sound files). Every track is composed here as notes and synthesised live,
  * scheduled bar by bar 8 s ahead on the audio clock (see `due`), and loops seamlessly. Since issue #323 the bars are
@@ -12302,7 +12421,14 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // Pitches and filter cutoffs are worked out once per 128 samples ('k-rate'), not for every sample: the same sound for much
     // less work on the sound card's thread (issue #244). Not the electric piano's carrier: its frequency is modulated at audio rate.
     const kr = p => {try {p.automationRate = 'k-rate';} catch {}};
-    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;kr(o.frequency);o.frequency.setValueAtTime(f, t);return o;};
+    // (Issue #333: the pitch is set on the oscillator itself, not only as an event at the note's start. A 'k-rate' value
+    // is read once per 128 samples, at the block's first sample; an event at the note's start, inside a block, came too late
+    // for that block, so every note began with up to 2.7 ms at the oscillator's own 440 Hz. That moved the note's phase by
+    // an amount that depends on where its start falls in the blocks, which is different in every render: the same drone
+    // from two pieces added up to a bump of 2-6.6 dB where they overlap. The same for a filter: at() below.)
+    const osc = (type, f, t) => {const o = ctx.createOscillator();o.type = type;kr(o.frequency);o.frequency.value = f;o.frequency.setValueAtTime(f, t);return o;};
+    // A value from the first sample on, and as an event at t (for the ramps that follow it).
+    const at = (p, v, t) => {p.value = v;p.setValueAtTime(v, t);};
     const gain = v => {const g = ctx.createGain();g.gain.value = v;return g;};
     const filt = (type, f, q = .7) => {const b = ctx.createBiquadFilter();kr(b.frequency);kr(b.Q);kr(b.gain);b.type = type;b.frequency.value = f;b.Q.value = q;return b;};
     const noise = (t, dur) => {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.start(t, Math.random() * 1.5);s.stop(t + dur);return s;};
@@ -12357,7 +12483,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       // Plucked steel string (guitar, mandolin): bright attack that darkens quickly.
       pluck(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('sawtooth', f, t), o2 = osc('triangle', f * 1.003, t), lp = filt('lowpass', 3200, 1.5), amp = gain(0);
-        lp.frequency.setValueAtTime(800 + 3200 * vel, t);lp.frequency.setTargetAtTime(f * 1.5 + 200, t, .07);
+        at(lp.frequency, 800 + 3200 * vel, t);lp.frequency.setTargetAtTime(f * 1.5 + 200, t, .07);
         o.connect(lp);o2.connect(lp);lp.connect(amp);amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.1 * vel, t + .003);amp.gain.setTargetAtTime(0, t + .003, Math.min(.45, dur * .4));
         send(amp, bus, .3, t + dur + 2);[o, o2].forEach(x => {x.start(t);x.stop(t + dur + 2);});
       },
@@ -12377,7 +12503,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       },
       drone(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('sawtooth', f, t), s = osc('sine', f / 2, t), lp = filt('lowpass', 160, 2), amp = gain(0), sg = gain(.8);
-        lp.frequency.setValueAtTime(140, t);lp.frequency.linearRampToValueAtTime(280, t + dur / 2);lp.frequency.linearRampToValueAtTime(140, t + dur);
+        at(lp.frequency, 140, t);lp.frequency.linearRampToValueAtTime(280, t + dur / 2);lp.frequency.linearRampToValueAtTime(140, t + dur);
         o.connect(lp);s.connect(sg).connect(amp);lp.connect(amp);hold(amp.gain, t, .1 * vel, .6, dur, .8);
         send(amp, bus, .3, t + dur + .9);[o, s].forEach(x => {x.start(t);x.stop(t + dur + .9);});
       },
@@ -12414,7 +12540,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       // Saw lead (synthwave, funk): two detuned saws behind a low-pass that opens with the note, a late vibrato.
       sawlead(bus, t, m, dur, vel = .5, cut = 2400) {
         const f = mtof(m), lp = filt('lowpass', cut, 2), amp = gain(0), lfo = osc('sine', 5.5, t), lg = gain(0);
-        lp.frequency.setValueAtTime(cut * .35, t);lp.frequency.linearRampToValueAtTime(cut, t + .04);lp.frequency.setTargetAtTime(cut * .55, t + .05, .3);
+        at(lp.frequency, cut * .35, t);lp.frequency.linearRampToValueAtTime(cut, t + .04);lp.frequency.setTargetAtTime(cut * .55, t + .05, .3);
         lg.gain.setValueAtTime(0, t);lg.gain.linearRampToValueAtTime(f * .006, t + Math.min(.6, dur));lfo.connect(lg);
         const os = [-6, 6].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);lg.connect(o.frequency);o.connect(lp);return o;});
         lp.connect(amp);hold(amp.gain, t, .04 * vel, .01, Math.max(.02, dur - .03), .12);
@@ -12467,7 +12593,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       // Clavinet: a square through a band-pass that closes (a small "wah"), short.
       clav(bus, t, m, dur, vel = .5) {
         const f = mtof(m), o = osc('square', f, t), bp = filt('bandpass', f * 6, 1.8), amp = gain(0);
-        bp.frequency.setValueAtTime(Math.min(6000, f * 6), t);bp.frequency.setTargetAtTime(f * 2.5, t, .05);o.connect(bp).connect(amp);
+        at(bp.frequency, Math.min(6000, f * 6), t);bp.frequency.setTargetAtTime(f * 2.5, t, .05);o.connect(bp).connect(amp);
         amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.16 * vel, t + .002);amp.gain.setTargetAtTime(0, t + .002, Math.min(.12, dur * .5));
         const end = t + dur + .4;send(amp, bus, .15, end);o.start(t);o.stop(end);
       },
@@ -12834,7 +12960,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   // fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
   const PIECE_S = 7, TAIL_S = 5, TAIL_MAX_S = 16, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20, KEEP_BYTES = 96e6;
   // How many bars the next piece has: about FIRST_S of music at first (so a track starts soon), then about PIECE_S.
-  const FIRST_S = 3, HOLD_K = .4;
+  const FIRST_S = 3, HOLD_K = .4, REPAIR_S = .03;
   const pieceBars = (barLen, first) => Math.max(1, Math.round((first ? FIRST_S : PIECE_S) / barLen));
   // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
   function settle(t, now) {const at = t - LEAD_S;return at >= now + .02 ? {at, slip: 0} : {at: now + .05, slip: now + .05 - at};}
@@ -13038,7 +13164,12 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     function watch(now) {
       if (duckK < 1 && now - duckT > DUCK_HOLD_S && !(typeof document !== 'undefined' && document.hidden)) {duckK = 1;setLevel(.8);stats.fixes++;}
       const want = level(), g = out.master.gain;
-      if (now - levelT > 3 && Math.abs(g.value - want) > .02 + want * .1) {g.cancelScheduledValues(now);g.setValueAtTime(want, now);levelT = now;stats.fixes++;}
+      // (Issue #333: the level goes back over 30 ms; put back in one step it made a click.)
+      if (now - levelT > 3 && !(Math.abs(g.value - want) <= .02 + want * .1)) {
+        const from = g.value;g.cancelScheduledValues(now);
+        if (Number.isFinite(from)) {g.setValueAtTime(from, now);g.linearRampToValueAtTime(want, now + REPAIR_S);} else g.value = want;
+        levelT = now;stats.fixes++;
+      }
       const L = current ? lanes[current] : null;
       if (current && !(L && L.active && L.on && !L.until)) {const name = current;current = undefined;play(name);stats.fixes++;}
       else if (L && now - L.fadeT > 4 && L.bus.dry.gain.value < .9) {fade(L, 1, .5);stats.fixes++;}
@@ -13832,8 +13963,8 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     const kr = p => {try {p.automationRate = 'k-rate';} catch {}};
     const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), w = ctx.createOscillator(), wg = ctx.createGain(), amp = ctx.createGain();
     n.buffer = buf;bp.type = 'bandpass';bp.Q.value = 2.2;kr(bp.frequency);kr(w.frequency);
-    bp.frequency.setValueAtTime(900, t);bp.frequency.linearRampToValueAtTime(3400, t + dur * .45);bp.frequency.linearRampToValueAtTime(1500, t + dur);
-    w.type = 'sine';w.frequency.setValueAtTime(2600, t);w.frequency.exponentialRampToValueAtTime(700, t + dur * .5);w.frequency.exponentialRampToValueAtTime(1900, t + dur);
+    bp.frequency.value = 900;bp.frequency.setValueAtTime(900, t);bp.frequency.linearRampToValueAtTime(3400, t + dur * .45);bp.frequency.linearRampToValueAtTime(1500, t + dur);
+    w.type = 'sine';w.frequency.value = 2600;w.frequency.setValueAtTime(2600, t);// (.value too: a k-rate value set only by an event at t is 440 Hz until the next block; issue #333)w.frequency.exponentialRampToValueAtTime(700, t + dur * .5);w.frequency.exponentialRampToValueAtTime(1900, t + dur);
     wg.gain.value = .12;const g = amp.gain, pk = .22 * level;// (peak about -18 dB at the default music volume: heard over the tune that fades, not a jump)
     g.setValueAtTime(0, t);g.linearRampToValueAtTime(pk, t + .02);g.setValueAtTime(pk, t + dur * .3);g.linearRampToValueAtTime(pk * .35, t + dur * .5);g.linearRampToValueAtTime(pk * .8, t + dur * .7);g.linearRampToValueAtTime(0, t + dur);
     n.connect(bp).connect(amp);w.connect(wg).connect(amp);amp.connect(out);
