@@ -259,7 +259,7 @@
     const MA2 = [
       [[0, 69, 1], [1, 73, 1], [2, 76, 2]], [[0, 74, 1.5], [1.5, 73, .5], [2, 71, 2]], [[0, 71, 1], [1, 74, 1], [2, 78, 1], [3, 76, 1]], [[0, 74, 3]],
       [[0, 81, 1.5], [1.5, 78, .5], [2, 76, 1], [3, 73, 1]], [[0, 74, 2], [2, 71, 1], [3, 69, 1]], [[0, 71, 1], [1, 69, 1], [2, 66, 2]], [[0, 69, 4]]];
-    return {title: 'Torshov Evening', bpm: 72, beats: 4, bars: 45, render(k, bus, bar, t, beat, rnd) {
+    return {title: 'Torshov Evening', artist: 'Kveldsro', style: 'calm lo-fi', bpm: 72, beats: 4, bars: 45, render(k, bus, bar, t, beat, rnd) {
       const sec = bar < 4 ? 'intro' : bar < 20 ? 'A' : bar < 36 ? 'B' : bar < 44 ? 'A2' : 'outro', len = beat * 4, sw = beat * .08;
       const ch = sec === 'B' ? B[(bar - 20) % 8] : sec === 'outro' ? A[0] : A[bar % 4];
       const calm = sec === 'intro' || sec === 'outro';

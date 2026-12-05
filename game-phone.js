@@ -45,7 +45,8 @@
     {id: 'fish', icon: '🎣', label: 'Fish log', bg: '#4fb38a,#1f6e52'},
     {id: 'furniture', icon: '🛋️', label: 'My flat', bg: '#c58b4e,#7a4e25'},// your flat: IKEA delivery, the second-hand shop (issue #259)
     {id: 'caches', icon: '📦', label: 'Geocaching', bg: '#a1887f,#5d4037'},
-    {id: 'story', icon: '📖', label: 'A day in Oslo', bg: '#ffb74d,#e65100'}
+    {id: 'story', icon: '📖', label: 'A day in Oslo', bg: '#ffb74d,#e65100'},
+    {id: 'music', icon: '🎵', label: 'Music', bg: '#b56bff,#5b2a9c'}// the soundtrack: now playing, next, the list, the mode (issue #325)
   ];
   const FILTERS = [
     {id: 'none', name: 'Normal', css: ''},
@@ -399,7 +400,7 @@
       if (ui.app === 'camera' && app !== 'camera') H.unlock();
       ui.app = app;ui.view = view;ui.sel = 0;ui.act = 0;ui.osk = null;ui.msg = '';ui.confirm = null;ui.sig = '';screen.scrollTop = 0;
       if (app === 'map') {H.openMap();close();return;}
-      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish' || app === 'furniture' || app === 'caches' || app === 'story') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
+      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish' || app === 'furniture' || app === 'caches' || app === 'story' || app === 'music') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
       if (app === 'camera') {const why = H.canCamera();if (why) {ui.app = 'home';say(why);return;}camS.held = true;H.lock();}
       if (app === 'photos') {data.fresh = 0;loadFeed();loadWeek();}
       if (app === 'week') loadWeek();

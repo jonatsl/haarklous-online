@@ -142,9 +142,9 @@
   // Slow felt piano (tune and broken chords), a soft pad, rain on the window, soft brushes in the B parts, warm strings at the end.
   const RAIN = (() => {
     const G = 1;
-    const C = {Am9: [45, [55, 60, 64, 67]], Fmaj7: [41, [53, 57, 60, 64]], 'C/E': [40, [55, 60, 64, 71]], 'G/B': [47, [55, 59, 62, 69]], Dm9: [38, [53, 57, 60, 64]],
+    const C = {Am9: [45, [55, 60, 64, 67]], Fmaj7: [41, [53, 57, 60, 64]], 'C/E': [40, [55, 60, 64, 71]], 'G/B': [47, [55, 59, 62, 69]], Dm7: [38, [53, 57, 60, 62]], Fadd9: [41, [53, 57, 60, 67]],
       G7sus4: [43, [53, 60, 62, 67]], Cmaj7: [36, [55, 60, 64, 71]], Am7: [45, [55, 60, 64, 67]], Em7: [40, [55, 59, 62, 64]], E: [40, [56, 59, 64, 68]]};
-    const PA = ['Am9', 'Fmaj7', 'C/E', 'G/B'], PB = ['Dm9', 'G7sus4', 'Cmaj7', 'Am7', 'Dm9', 'Em7', 'Fmaj7', 'E'];
+    const PA = ['Am9', 'Fmaj7', 'C/E', 'G/B'], PB = ['Dm7', 'G7sus4', 'Cmaj7', 'Am7', 'Dm7', 'Em7', 'Fadd9', 'E'];
     const SECS = [['intro', 4], ['A', 8], ['B', 8], ['A2', 8], ['B2', 8], ['outro', 4]], F = form(SECS);
     const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, B: PB, B2: PB, outro: PA});
     const MA = [
@@ -153,7 +153,7 @@
       [[0, 76, 1.5], [1.5, 79, .5], [2, 76, 1], [3, 72, 1]], [[0, 74, 1.5], [1.5, 72, .5], [2, 69, 2]],
       [[0, 67, 1], [1, 72, 1], [2, 71, 1], [3, 67, 1]], [[0, 69, 2], [2, 71, 2]]];
     const MA2 = MA.slice(0, 4).concat([
-      [[0, 76, 1], [1, 79, 1], [2, 81, 1.5], [3.5, 79, .5]], [[0, 77, 2], [2, 76, 1], [3, 72, 1]],
+      [[0, 76, 1], [1, 79, 1], [2, 81, 1.5], [3.5, 79, .5]], [[0, 76, 2], [2, 74, 1], [3, 72, 1]],
       [[0, 74, 1.5], [1.5, 72, .5], [2, 71, 2]], [[0, 69, 3], [3, 71, 1]]]);
     const MB = [
       [[0, 77, 1.5], [1.5, 76, .5], [2, 74, 1], [3, 69, 1]], [[0, 72, 2], [2, 74, 1], [3, 72, 1]],
@@ -161,7 +161,7 @@
       [[0, 77, 1], [1, 81, 1], [2, 79, 1], [3, 77, 1]], [[0, 79, 1.5], [1.5, 76, .5], [2, 74, 2]],
       [[0, 72, 1], [1, 76, 1], [2, 77, 1], [3, 76, 1]], [[0, 71, 2], [2, 68, 2]]];
     return {title: 'Regnvær i Sagene', artist: 'Grå Mandag', style: 'rainy day piano', bpm: 66, beats: 4, bars: 40, open: true,
-      when: {weather: ['rain', 'sleet', 'fog', 'cloudy'], need: ['weather']},
+      when: {weather: ['rain', 'sleet', 'fog'], need: ['weather']},
       meta: {key: 'A minor', scale: pcs('A B C D E F G'), strong: [0, 2], melody: ['piano'], bass: ['bass'], sections: SECS, chord},
       render(k, bus, bar, t, beat, rnd) {
         const [sec, i] = F[bar], [r, v] = chord(bar), len = beat * 4;
@@ -291,12 +291,12 @@
       [[0, 75, 1], [1, 70, 1], [2, 67, 2]], [[0, 70, 2], [2.5, 72, .5], [3, 74, 1]]];
     const MB = [
       [[0, 79, 1.5], [1.5, 80, .5], [2, 84, 2]], [[0, 83, 1.5], [1.5, 80, .5], [2, 77, 1], [3, 74, 1]],
-      [[0, 75, 2], [2, 79, 1], [3, 82, 1]], [[0, 80, 1], [1, 77, .5], [1.5, 73, 1.5], [3, 79, 1]],
+      [[0, 75, 2], [2, 79, 1], [3, 82, 1]], [[0, 82, 1], [1, 77, .5], [1.5, 73, 1.5], [3, 79, 1]],
       [[0, 84, 1.5], [1.5, 82, .5], [2, 79, 2]], [[0, 82, 1], [1, 79, 1], [2, 77, 1], [3, 74, 1]],
       [[0, 75, 1.5], [1.5, 77, .5], [2, 79, 2]], [[0, 77, 3], [3, 75, 1]]];
     const near = (m, lo, hi) => {while (m > hi) m -= 12;while (m < lo) m += 12;return m;};
     return {title: 'Støvete plater', artist: 'Kaffekoppen Beats', style: 'jazz-hop', bpm: 86, beats: 4, bars: 48, open: true,
-      when: {time: ['day', 'evening', 'night'], place: ['city']},
+      when: {place: ['city']},
       meta: {key: 'Eb major', scale: pcs('Eb F G Ab Bb C D'), strong: [0, 2], melody: ['epiano', 'bell'], bass: ['upright'], sections: SECS, chord},
       render(k, bus, bar, t, beat, rnd) {
         const [sec, i] = F[bar], [r, v] = chord(bar), q = b => t + sw(b, SW) * beat;
@@ -323,7 +323,7 @@
   })();
 
   // ---------- "Drosjefunk" – Løkka Groove Kollektiv: funk for driving (G minor / dorian, 102 bpm, 60 bars = 141.2 s) ----------
-  // Clavinet 16ths, a bubbling synth bass, a horn riff you can hum, a synth lead in the B parts, tight drums.
+  // Clavinet 16ths, a bubbling synth bass, a horn riff you can hum, a synth lead in the B parts and alone in the third A part, tight drums.
   const FUNK = (() => {
     const G = 1;
     // [bass root, chord, bass tones (root, octave, fifth, seventh / sixth)]
@@ -338,7 +338,13 @@
       [[0, 74, 1.5], [1.5, 75, .5], [2, 79, 1.5], [3.5, 77, .5]], [[0, 74, 1], [1, 72, 1], [2, 69, 2]],
       [[0, 70, 1.5], [1.5, 72, .5], [2, 74, 1], [3, 77, 1]], [[0, 79, 2.5], [3, 77, .5], [3.5, 74, .5]],
       [[0, 74, 1.5], [1.5, 75, .5], [2, 79, 1], [3, 82, 1]], [[0, 81, 1.5], [1.5, 79, .5], [2, 77, 2]],
-      [[0, 75, 1], [1, 74, 1], [2, 72, 1], [3, 70, 1]], [[0, 78, 2], [2, 81, 1], [3, 84, 1]]];
+      [[0, 75, 1], [1, 74, 1], [2, 72, 1], [3, 70, 1]], [[0, 77, 2], [2, 81, 1], [3, 84, 1]]];
+    // The third A part: the synth takes the tune alone, a question and an answer (then the toms).
+    const MA3 = [
+      [[0, 79, .5], [.5, 77, .5], [1, 74, 1], [2.5, 77, .5], [3, 79, 1]], [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 70, 1]],
+      [[0, 79, .5], [.5, 82, .5], [1, 81, 1], [2.5, 79, .5], [3, 77, 1]], [[0, 76, 2], [2.5, 74, .5], [3, 72, 1]],
+      [[0, 79, .5], [.5, 77, .5], [1, 74, 1], [2.5, 77, .5], [3, 79, 1]], [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 70, 1]],
+      [[0, 74, .5], [.5, 77, .5], [1, 79, 1]], [[0, 76, .5], [.5, 79, .5], [1, 82, 1]]];
     const BASS = [[0, 0, .4], [.75, 0, .2], [1, 1, .2], [1.5, 2, .4], [2, 0, .4], [2.75, 3, .2], [3, 0, .3], [3.5, 1, .2], [3.75, 2, .2]];
     const CLAV = [[0, .9], [.5, .6], [.75, .5], [1.5, .7], [2.25, .55], [2.5, .7], [3, .6], [3.75, .5]];
     return {title: 'Drosjefunk', artist: 'Løkka Groove Kollektiv', style: 'funk', bpm: 102, beats: 4, bars: 60, open: true,
@@ -359,6 +365,7 @@
         if ((sec !== 'intro' || i >= 2) && groove) CLAV.forEach(([b, vl]) => strum(k, bus, 'clav', t + b * beat, v.slice(-3), s * .7, vl * .55 * G, .004));
         // The horn riff, doubled an octave down; the synth lead in the B parts.
         if (horns) {const rf = (sec === 'A2' || sec === 'A4') && i % 4 >= 2 ? RIFF2 : RIFF;line(k, bus, 'stab', t, beat, rf[i % 2], .7 * G);line(k, bus, 'stab', t, beat, rf[i % 2], .45 * G, -12);}
+        if (sec === 'A3') line(k, bus, 'sawlead', t, beat, MA3[i], .55 * G, 0);
         if (sec === 'B') {line(k, bus, 'sawlead', t, beat, MB[i], .55 * G, 0);v.forEach(m => k.pad(bus, t, m, beat * 4, .35 * G, 1100));}
         if (sec === 'B2') {line(k, bus, 'sawlead', t, beat, MB[i], .6 * G, 0);if (i % 2) strum(k, bus, 'stab', t + beat * 3.5, v.slice(-3), beat * .4, .5 * G, .003);}
       }};
@@ -421,7 +428,7 @@
     const SECS = [['intro', 4], ['A', 8], ['B', 8], ['A2', 8], ['outro', 8]], F = form(SECS);
     const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, B: PB, outro: PA});
     const MA = [[[0, 77, 2], [2, 80, 2]], [[0, 75, 3], [3, 72, 1]], [[0, 73, 2], [2, 77, 2]], [[0, 72, 4]], [[0, 70, 1], [1, 73, 1], [2, 77, 2]], [[0, 72, 3], [3, 70, 1]], [[0, 68, 2], [2, 73, 2]], [[0, 72, 4]]];
-    const MB = [[[0, 80, 1.5], [1.5, 77, .5], [2, 75, 2]], [[0, 72, 4]], [[0, 73, 1.5], [1.5, 77, .5], [2, 80, 2]], [[0, 84, 3], [3, 82, 1]], [[0, 82, 2], [2, 78, 2]], [[0, 77, 4]], [[0, 75, 2], [2, 73, 2]], [[0, 72, 2], [2, 68, 2]]];
+    const MB = [[[0, 80, 1.5], [1.5, 77, .5], [2, 75, 2]], [[0, 72, 4]], [[0, 73, 1.5], [1.5, 77, .5], [2, 80, 2]], [[0, 84, 3], [3, 82, 1]], [[0, 82, 2], [2, 80, 2]], [[0, 77, 4]], [[0, 75, 2], [2, 73, 2]], [[0, 72, 2], [2, 68, 2]]];
     return {title: 'Etter midnatt', artist: 'Stille Gater', style: 'ambient night', bpm: 60, beats: 4, bars: 36, open: true,
       when: {time: ['night'], need: ['time']},
       meta: {key: 'Db major', scale: pcs('Db Eb F Gb Ab Bb C'), strong: [0, 2], melody: ['bell', 'piano'], bass: ['bass'], sections: SECS, chord},
@@ -435,7 +442,7 @@
         if (sec === 'B' && i % 2 === 0) {k.kick(bus, t, .16 * G);k.kick(bus, t + beat * .4, .1 * G);}
         if (sec === 'A') line(k, bus, 'bell', t, beat, MA[i], .45 * G);
         if (sec === 'B') line(k, bus, 'piano', t, beat, MB[i], .42 * G);
-        if (sec === 'A2') {line(k, bus, 'bell', t, beat, MA[i], .5 * G);line(k, bus, 'piano', t, beat, MA[i], .2 * G, -24);}
+        if (sec === 'A2') {line(k, bus, 'bell', t, beat, MA[i], .5 * G);if (i % 2 === 0) line(k, bus, 'piano', t, beat, MA[i], .22 * G, -12);}// (the piano answers from below every other bar, on chord tones)
         if (sec === 'outro' && i < 4) line(k, bus, 'bell', t, beat, MA[i + 4], .3 * G);
       }};
   })();
@@ -458,6 +465,10 @@
       [[0, 76, 1], [1, 79, 1], [2, 83, 1.5], [3.5, 81, .5]], [[0, 81, 2], [2, 76, 2]],
       [[0, 77, .5], [.5, 79, .5], [1, 81, 1], [2, 84, 1], [3, 81, 1]], [[0, 83, 1.5], [1.5, 81, .5], [2, 79, 1], [3, 77, 1]],
       [[0, 76, 1], [1, 79, 1], [2, 84, 2]], [[0, 84, 3], [3.5, 79, .5]]];
+    // Another second half for the A tune (the third and the fifth time).
+    const MA2 = MA.slice(0, 4).concat([
+      [[0, 79, .5], [.5, 84, .5], [1, 88, 1], [2, 86, .5], [2.5, 84, .5], [3, 79, 1]], [[0, 81, 1], [1, 84, .5], [1.5, 81, .5], [2, 76, 2]],
+      [[0, 77, .5], [.5, 81, .5], [1, 84, .5], [1.5, 81, .5], [2, 77, 1], [3, 81, 1]], [[0, 79, 2], [2, 83, 1], [3, 86, 1]]]);
     const MBR = [[[0, 75, 1], [1, 80, 1], [2, 84, 2]], [[0, 82, 1], [1, 77, 1], [2, 86, 2]], [[0, 84, 4]], [[0, 79, 2], [2, 84, 2]]];
     const MBRH = [[[0, 72, 1], [1, 75, 1], [2, 80, 2]], [[0, 77, 1], [1, 74, 1], [2, 82, 2]], [[0, 79, 4]], [[0, 76, 2], [2, 79, 2]]];// (the bridge's harmony: chord tones below)
     // A third below in the key (C major).
@@ -466,7 +477,7 @@
     // The harmony note: a chord tone 2-5 semitones under the tune's note, else the third below.
     const under = (m, v) => {let best = null;for (const c of v) for (let x = c; x < m; x += 12) if (m - x >= 2 && m - x <= 5 && (best === null || x > best)) best = x;return best === null ? third(m) : best;};
     return {title: 'Pikselparken', artist: 'Bitbyen', style: 'chiptune', bpm: 140, beats: 4, bars: 80, open: true,
-      when: {time: ['day'], place: ['city']},
+      when: {time: ['day'], place: ['city'], weight: .5},
       meta: {key: 'C major', scale: pcs('C D E F G A B'), strong: [0, 2], melody: ['chip'], melodyLow: 66, melodyVel: .8, bass: ['chip'], bassBelow: 52, sections: SECS, chord},
       render(k, bus, bar, t, beat, rnd) {
         const [sec, i] = F[bar], [r, v] = chord(bar), s = beat / 4, e = beat / 2;
@@ -480,7 +491,7 @@
         for (let j = 0; j < 8; j++) k.hat(bus, t + j * e, (j % 2 ? .2 : .3) * G);
         if (sec === 'break' && i >= 6) for (let j = 0; j < 16; j++) k.snare(bus, t + j * s, (.12 + j * .02) * G);
         // The lead (and its harmony).
-        const lead = {A: MA, A2: MA, A3: MA, A4: MA, A5: MA, B: MB, B2: MB}[sec];
+        const lead = {A: MA, A2: MA, A3: MA2, A4: MA, A5: MA2, B: MB, B2: MB}[sec];
         if (lead) line(k, bus, 'chip', t, beat, lead[i], .85 * G);
         if (sec === 'A2' || sec === 'A4' || sec === 'B2' || sec === 'A5') line(k, bus, 'chip', t, beat, lead[i].map(([b, m, d]) => [b, under(m, v), d]), .5 * G);
         if (sec === 'bridge') {line(k, bus, 'chip', t, beat, MBR[i % 4], .85 * G);line(k, bus, 'chip', t, beat, MBRH[i % 4], .45 * G);}
