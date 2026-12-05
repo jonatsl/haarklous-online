@@ -258,7 +258,7 @@ test('6. every music track rendered ahead: each source has a stop time, and no n
     for (const name of Object.keys(M.tracks)) {
       const info = M.tracks[name], pieces = [];
       // a render answers at once with a buffer as long as the piece
-      globalThis.OfflineAudioContext = class {constructor(ch, len, rate) {const c = fakeCtx();c.len = len / rate;c.startRendering = () => Promise.resolve({duration: c.len});pieces.push(c);return c;}};
+      globalThis.OfflineAudioContext = class {constructor(ch, len, rate) {const c = fakeCtx();c.len = len / rate;c.startRendering = () => {pieces.push(c);return Promise.resolve({duration: c.len});};return c;}};
       const ctx = fakeCtx(), timers = [];
       globalThis.setInterval = f => {timers.push(f);return 0;};
       const m = M.create();try {m.attach(ctx, ctx.createGain());} finally {globalThis.setInterval = old.si;}
@@ -270,7 +270,7 @@ test('6. every music track rendered ahead: each source has a stop time, and no n
       for (const c of pieces) for (const s of c.all) if (s.source) {
         assert.ok(Number.isFinite(s.stopAt), `${name}: a source in a piece has no stop time`);
         // (the last second of a piece is left for the echo of the note's end)
-        assert.ok(s.stopAt <= c.len - 1 + 1e-6, `${name}: a note ends ${(c.len - s.stopAt).toFixed(2)} s before the end of its piece; under 1 s it is cut off. A note may ring ${M.TAIL_S - 1} s past the last bar of its piece: make it shorter, or give the track "tail: seconds"`);
+        assert.ok(s.stopAt <= c.len - 1 + 1e-6, `${name}: a note ends ${(c.len - s.stopAt).toFixed(2)} s before the end of its piece; under 1 s it is cut off. A piece is made as long as its notes need (see renderBars); the longest tail is ${M.TAIL_MAX_S} s: make the note shorter`);
       }
     }
   } finally {globalThis.document = old.document;globalThis.setInterval = old.si;globalThis.OfflineAudioContext = old.off;}

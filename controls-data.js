@@ -247,6 +247,7 @@
       ['winter', 'Hold: tuck (downhill and cross-country) · toboggan: lie back (as R2)'],
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
+      ['foot', 'Music: the next tune of the soundtrack'],
       ['harbour', 'Boats: first / third person'],
       ['glide', 'First person or behind the wing'],
       ['taxi', 'In the back seat: the view from behind the taxi, or the back seat'],
@@ -273,6 +274,7 @@
     {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
       ['cityplaces', 'At the easel: the brush before'],
       ['foot', 'Look at your wristwatch'], ['camera', 'Zoom in (raised)'],
+      ['vehicle', 'Music: the next tune (of the radio station in a car)'],
       ['paintball', 'Choose your team'], ['prophunt', 'Admin: more rounds'], ['pubgames', 'Quiz: the answer marked ↑'],
       ['phone', 'Move · Camera: zoom in'],
       ['look', 'The item before'], ['menu', 'Move up']]},
@@ -286,6 +288,7 @@
       ['water', 'Dive tower: a lower board · grill: the sausage to the left'],
       ['cityplaces', 'At the easel: the colour before'],
       ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'], ['pubgames', 'Quiz: the answer marked ←'],
+      ['vehicle', 'Car radio: the next station (Neon 108, Torshov Lo-fi, Fjord og Fjell, Radio off)'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
       ['phone', 'Move · Camera: the filter before'],
       ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
@@ -581,6 +584,13 @@
       ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
       ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
       ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
+    {id: 'music', title: 'Music: the soundtracks and the car radio', items: [
+      // (issue #325)
+      ['Soundtracks', 'The open world plays a playlist of eleven tunes: when one has played through, the next fades in · which tunes come follows the time of day, the season, the weather and where you are (city or nature, on foot or riding); there is a rain tune, a winter tune and a late-night tune · the small games keep their own music'],
+      ['Next tune', 'R3 on foot · D-pad ↑ in a vehicle · the name of the tune and who plays it shows for a moment'],
+      ['Car radio', 'In a car the music is the radio: D-pad ← changes the station – Neon 108 (synth, funk, chip tunes), Torshov Lo-fi (calm beats, jazz, piano), Fjord og Fjell (acoustic, folk, bells) or Radio off · the station stays for the session · out of the car your walking music comes back'],
+      ['Your own pick', 'Pause menu, Soundtrack: Automatic, one tune by name (it loops) or Off – it is saved · the phone (D-pad → / P) has a Music app with the same list, next and the tune before'],
+      ['Volume', 'Pause menu: Music volume (D-pad ←→ there)']]},
     {id: 'settings', title: 'Conditions (season, weather, light), snow, the fps display and the sound', items: [
       // (issue #262: Conditions took over the Real light box)
       ['Conditions', 'On the start screen and in the pause menu (↑↓ to the line, ←→ changes it): Real conditions – the date, season, weather and light as in Oslo now (dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way) · or My choice – the season (spring, summer, autumn, winter or Christmas), the weather (the real weather or your own) and the time of day (always day, the Oslo clock or an hour), remembered · each player chooses for themselves; with Real conditions everyone online sees the same'],

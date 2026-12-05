@@ -149,6 +149,22 @@ for (const how of ['throw', 'reject', 'never']) test(`rendering ahead that does 
   if (how === 'throw') assert.equal(r.m.stats.skips, 0, 'the first bar is on time');else assert.ok(r.m.stats.skips <= 1);
 });
 
+test('no note is cut off by its piece: a piece whose notes ring longer than the tail is made again with a tail that fits', async () => {
+  const made = [];
+  class Offline {constructor(ch, len, rate) {const c = fakeCtx(newLog(), {ms: 0});c.len = len / rate;c.startRendering = () => {c.rendered = true;return Promise.resolve({duration: c.len});};made.push(c);return c;}}
+  const def = dur => ({bpm: 120, beats: 4, bars: 8, render(k, bus, bar, t) {if (bar === 1) k.pad(bus, t, 60, dur, .5, 700);}});
+  // bars of 2 s; a pad of 3 s in the last bar of the piece: the usual tail is enough
+  await M.renderBars('short-notes', def(3), 0, 2, 1000, null, 0, Offline);
+  assert.equal(made.length, 1);assert.ok(Math.abs(made[0].len - (.02 + 4 + M.TAIL_S)) < .01);
+  // a pad of 9 s: it would be cut at 5 s. The piece is built again, longer; only the second one is rendered.
+  made.length = 0;await M.renderBars('long-notes', def(9), 0, 2, 1000, null, 0, Offline);
+  assert.equal(made.length, 2);assert.equal(!!made[0].rendered, false);assert.equal(made[1].rendered, true);
+  assert.ok(made[1].len >= .02 + 2 + 9 + 1 - .01, `the piece (${made[1].len} s) holds the note (it starts at 2 s and is 9 s long) and a second of echo`);
+  assert.ok(made[1].len <= .02 + 4 + M.TAIL_MAX_S + .01);
+  // the track's next piece gets that tail at once
+  made.length = 0;await M.renderBars('long-notes', def(9), 0, 2, 1000, null, 0, Offline);assert.equal(made.length, 1);assert.equal(made[0].rendered, true);
+});
+
 test('a track that fades out lets its pieces go, and comes back at the bar after the one that sounded', async t => {
   const r = musicRig(t);r.m.play('main');await r.to(30);
   const stops = r.log.stops;r.m.play('mission');await r.to(34);

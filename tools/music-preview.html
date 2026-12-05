@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Haarklous online – listen to the soundtracks</title>
+<!-- A small page outside the game (issue #325): open it in a browser (double-click) to hear each tune or to save it as a WAV file.
+     It loads the game's own music files, so what you hear is what the game plays. Not part of the game file.
+     Scripts can drive it too: musicPreview.job(name, kind) -> {stats, files: [{file, sr, ch, b64}]} (kind: full | min | seam | all),
+     musicPreview.samplerPart(name, seconds) and musicPreview.noise() (the radio's tuning noise). -->
+<style>
+  body {font: 15px/1.4 system-ui, Arial, sans-serif;margin: 24px auto;max-width: 860px;padding: 0 12px;background: #14171c;color: #e8ebf0;}
+  h1 {font-size: 22px;} table {border-collapse: collapse;width: 100%;} td, th {padding: 6px 8px;border-bottom: 1px solid #2c323c;text-align: left;}
+  button {font: inherit;padding: 4px 10px;border-radius: 6px;border: 1px solid #55617a;background: #232a36;color: inherit;cursor: pointer;} button:hover {background: #2f394a;}
+  .small {color: #9aa5b5;font-size: 13px;} #status {min-height: 1.4em;color: #ffd166;}
+</style>
+<h1>The soundtracks of Haarklous online</h1>
+<p class="small">Play: the tune starts from its first bar and loops (as when you pick it in the game). WAV: the first minute as a sound file. Sampler: 15 seconds of every tune in one file.</p>
+<p><button id="stop">Stop</button> <button id="sampler">Save the sampler (15 s of each)</button> <button id="noise">Radio tuning noise</button> <span id="status"></span></p>
+<table id="list"><tr><th>Tune</th><th>Who</th><th>Style</th><th>Tempo</th><th>Length</th><th></th></tr></table>
+<script src="../game-music.js"></script>
+<script src="../music-tracks.js"></script>
+<script src="../soundtrack.js"></script>
+<script>
+'use strict';
+const M = GameMusic, NAMES = GameSoundtrack.openTracks(M.tracks), EXTRA = Object.keys(M.tracks).filter(n => !NAMES.includes(n));
+const b64 = u8 => {let s = '';for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));return btoa(s);};
+// 16-bit samples of a part of a buffer (stereo, or mono = the mean of left and right).
+function pcm16(buf, from = 0, to = buf.length, mono = false) {
+  const ch = mono ? 1 : 2, n = to - from, out = new Int16Array(n * ch), L = buf.getChannelData(0), R = buf.getChannelData(Math.min(1, buf.numberOfChannels - 1));
+  const q = v => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
+  for (let i = 0; i < n; i++) {if (mono) out[i] = q((L[from + i] + R[from + i]) / 2);else {out[2 * i] = q(L[from + i]);out[2 * i + 1] = q(R[from + i]);}}
+  return out;
+}
+function wavBytes(int16, sr, ch) {
+  const h = new DataView(new ArrayBuffer(44)), n = int16.length * 2, W = (o, s) => {for (let i = 0; i < s.length; i++) h.setUint8(o + i, s.charCodeAt(i));};
+  W(0, 'RIFF');h.setUint32(4, 36 + n, true);W(8, 'WAVE');W(12, 'fmt ');h.setUint32(16, 16, true);h.setUint16(20, 1, true);h.setUint16(22, ch, true);h.setUint32(24, sr, true);h.setUint32(28, sr * ch * 2, true);h.setUint16(32, ch * 2, true);h.setUint16(34, 16, true);W(36, 'data');h.setUint32(40, n, true);
+  return new Blob([h.buffer, int16.buffer], {type: 'audio/wav'});
+}
+function stats(buf, from = 0, to = buf.length) {
+  let peak = 0, sum = 0, clip = 0, n = 0, dc = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) {const d = buf.getChannelData(c);for (let i = from; i < to; i++) {const v = d[i], a = Math.abs(v);if (a > peak) peak = a;if (a >= .999) clip++;sum += v * v;dc += v;n++;}}
+  return {peakDb: +(20 * Math.log10(peak + 1e-12)).toFixed(2), rmsDb: +(10 * Math.log10(sum / n + 1e-20)).toFixed(2), clip, dc: +(dc / n).toFixed(5)};
+}
+const file = (name, sr, int16, ch) => ({file: name, sr, ch, b64: b64(new Uint8Array(int16.buffer))});
+// A long render in parts of about 20 s (one long render gets slow: its cost grows with the square of the notes waiting).
+// Each part starts 4 s early so the reverb, the tails and the compressor are as in one render; 20 ms crossfade at the joins.
+async function renderBars(name, fromBar, bars, sr) {
+  const info = M.tracks[name], barLen = 60 / info.bpm * info.beats, seg = Math.max(1, Math.round(20 / barLen)), pre = Math.ceil(4 / barLen), xf = Math.round(.02 * sr);
+  const n = Math.round(bars * barLen * sr), L = new Float32Array(n), R = new Float32Array(n);
+  for (let b = 0; b < bars; b += seg) {
+    const p = b ? pre : 0, nb = Math.min(seg, bars - b), buf = await M.renderOffline(name, (p + nb) * barLen + .12, sr, ((fromBar + b - p) % info.bars + info.bars) % info.bars);
+    const src = Math.round((.05 + p * barLen) * sr), dst = Math.round(b * barLen * sr), len = Math.min(n, Math.round((b + nb) * barLen * sr)) - dst, l = buf.getChannelData(0), r = buf.getChannelData(Math.min(1, buf.numberOfChannels - 1));
+    for (let i = 0; i < len; i++) {L[dst + i] = l[src + i];R[dst + i] = r[src + i];}
+    // The join: fade from the part before (it rendered 20 ms more than it owns) into this one.
+    if (b) for (let i = 0; i < xf && i < len; i++) {const k = i / xf;L[dst + i] = renderBars.tail[0][i] * (1 - k) + l[src + i] * k;R[dst + i] = renderBars.tail[1][i] * (1 - k) + r[src + i] * k;}
+    renderBars.tail = [l.slice(src + len, src + len + xf), r.slice(src + len, src + len + xf)];
+  }
+  return {numberOfChannels: 2, length: n, sampleRate: sr, getChannelData: c => c ? R : L};
+}
+// Renders for the proofs. full: the whole loop once (22 kHz mono: the level and the loud and quiet parts); min: the first
+// 60 s (44.1 kHz stereo, to listen); seam: 10 s across the loop seam (the last 5 s, then the first 5 s again).
+async function job(name, kind = 'all') {
+  const info = M.tracks[name], barLen = 60 / info.bpm * info.beats, files = [], st = {};
+  if (kind === 'all' || kind === 'full') {
+    const sr = 22050, full = await renderBars(name, 0, info.bars, sr);
+    st.loop = stats(full);
+    const w = [];for (let t = 0; t + 5 <= info.seconds; t += 5) w.push(stats(full, Math.round(t * sr), Math.round((t + 5) * sr)).rmsDb);st.windowsDb = w;
+    files.push(file(name + '-loop-22k.wav', sr, pcm16(full, 0, full.length, true), 1));
+  }
+  if (kind === 'all' || kind === 'min') {const sr = 44100, m = await renderBars(name, 0, Math.ceil(60 / barLen), sr), n = Math.round(60 * sr);files.push(file(name + '-first-60s.wav', sr, pcm16(m, 0, n), 2));st.min = stats(m, 0, n);}
+  if (kind === 'all' || kind === 'seam') {
+    // Start some bars before the end, so the reverb and the tails are as in the game; cut 5 s each side of the seam.
+    const sr = 44100, nb = Math.ceil(9 / barLen), seamT = .05 + nb * barLen, s = await M.renderOffline(name, seamT + 5.2, sr, info.bars - nb);
+    files.push(file(name + '-seam-10s.wav', sr, pcm16(s, Math.round((seamT - 5) * sr), Math.round((seamT + 5) * sr)), 2));
+    st.seam = {before: stats(s, Math.round((seamT - 1) * sr), Math.round(seamT * sr)), after: stats(s, Math.round(seamT * sr), Math.round((seamT + 1) * sr))};
+  }
+  return {stats: st, files};
+}
+// The bar where a tune's first A part starts (its own `meta.sections`), 4 for the old tune.
+function firstA(name) {const d = M.trackDef(name);let b = 0;if (d.meta && d.meta.sections) for (const [n, len] of d.meta.sections) {if (/^A/.test(n)) return b;b += len;}return name === 'main' ? 12 : 0;}
+// One part of the sampler: `seconds` of a tune from its first A part (2 s of run-in so the reverb is there), faded in and out.
+async function samplerPart(name, seconds = 15) {
+  const sr = 44100, info = M.tracks[name], barLen = 60 / info.bpm * info.beats, start = firstA(name), pre = Math.max(1, Math.ceil(2 / barLen));
+  const buf = await M.renderOffline(name, pre * barLen + seconds + .3, sr, (start - pre + info.bars) % info.bars), from = Math.round((.05 + pre * barLen) * sr), n = Math.round(seconds * sr), out = pcm16(buf, from, from + n), f = Math.round(.25 * sr);
+  for (let i = 0; i < f; i++) {const k = i / f;for (const j of [2 * i, 2 * i + 1, 2 * (n - 1 - i), 2 * (n - 1 - i) + 1]) out[j] = Math.round(out[j] * k);}
+  return {name, file: file(name + '-sampler-part.wav', sr, out, 2), stats: stats(buf, from, from + n)};
+}
+// The radio's tuning noise, twice (0.3 s apart), through the game's level.
+async function noise() {
+  const sr = 44100, c = new OfflineAudioContext(2, Math.round(1.8 * sr), sr);GameSoundtrack.tuneNoise(c, c.destination, .1, 1);GameSoundtrack.tuneNoise(c, c.destination, 1, 1);
+  const buf = await c.startRendering();return {stats: stats(buf), files: [file('radio-tuning-noise.wav', sr, pcm16(buf), 2)]};
+}
+window.musicPreview = {job, samplerPart, noise, names: NAMES, firstA, wavBytes};
+
+// ---------- The page ----------
+const $ = id => document.getElementById(id), say = t => {$('status').textContent = t;};
+let ctx = null, player = null;
+function live() {if (!ctx) {ctx = new AudioContext();player = M.create();player.attach(ctx);player.setVolume(.6);}ctx.resume();return player;}
+function save(blob, name) {const a = document.createElement('a');a.href = URL.createObjectURL(blob);a.download = name;a.click();setTimeout(() => URL.revokeObjectURL(a.href), 5000);}
+const unb64 = s => {const b = atob(s), u = new Uint8Array(b.length);for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);return new Int16Array(u.buffer);};
+function row(n) {
+  const i = M.tracks[n], tr = document.createElement('tr'), td = t => {const d = document.createElement('td');d.textContent = t;tr.append(d);return d;};
+  td(i.title);td(i.artist || '');td(i.style || (i.record ? 'record' : 'small game'));td(`${i.bpm} bpm`);td(GameSoundtrack.clock(i.seconds));
+  const b = td(''), play = document.createElement('button'), wav = document.createElement('button');play.textContent = 'Play';wav.textContent = 'WAV';b.append(play, ' ', wav);
+  play.onclick = () => {const p = live();p.play(null);p.seek(n, 0);setTimeout(() => p.play(n), 50);say(`Playing ${i.title}`);};
+  wav.onclick = async () => {say(`Rendering ${i.title} …`);const r = await job(n, 'min');const f = r.files[0];save(wavBytes(unb64(f.b64), f.sr, f.ch), f.file);say(`Saved ${f.file} (peak ${r.stats.min.peakDb} dB, RMS ${r.stats.min.rmsDb} dB)`);};
+  $('list').append(tr);
+}
+for (const n of NAMES) row(n);
+for (const n of EXTRA) row(n);
+$('stop').onclick = () => {if (player) player.play(null);say('');};
+$('noise').onclick = () => {live();GameSoundtrack.tuneNoise(ctx, ctx.destination, ctx.currentTime + .05, 1);};
+$('sampler').onclick = async () => {
+  const parts = [];for (const n of NAMES) {say(`Sampler: ${M.tracks[n].title} …`);parts.push(unb64((await samplerPart(n)).file.b64));}
+  const gap = new Int16Array(Math.round(.4 * 44100) * 2), all = new Int16Array(parts.reduce((a, p) => a + p.length + gap.length, 0));let o = 0;for (const p of parts) {all.set(p, o);o += p.length + gap.length;}
+  save(wavBytes(all, 44100, 2), 'haarklous-soundtracks-sampler.wav');say('Saved the sampler.');
+};
+</script>
+</html>

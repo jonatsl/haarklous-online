@@ -41,6 +41,7 @@ html,body{margin:0;height:100%;background:#0d1114;color:var(--ink);font:15px/1.4
 #game[data-case] #crosshair{display:none}
 #prompt{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:#0009;font-weight:600;white-space:nowrap;pointer-events:none}
 #notice{position:absolute;left:50%;top:14%;transform:translateX(-50%);max-width:min(720px,90%);padding:8px 16px;border-radius:8px;background:#000a;text-align:center;pointer-events:none}
+#soundBox{position:absolute;right:8px;top:20px;padding:1px 5px;border-radius:4px;background:#0007;font:600 11px/1.25 ui-monospace,Consolas,monospace;color:#e8f0f4;pointer-events:none;z-index:5;white-space:pre;text-align:right}
 #fpsBox{position:absolute;right:8px;top:2px;padding:1px 5px;border-radius:4px;background:#0007;font:600 11px/1.2 ui-monospace,Consolas,monospace;color:#e8f0f4;pointer-events:none;z-index:5}
 #speedo{position:absolute;right:22px;bottom:18px;font:700 22px/1 ui-monospace,Consolas,monospace;text-shadow:0 1px 3px #000;pointer-events:none}
 #drunk{position:absolute;left:22px;top:18px;padding:5px 12px;border-radius:14px;background:#7a3b10cc;font-weight:700;pointer-events:none}
@@ -432,6 +433,7 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
     <div id="gearMenu" hidden><div class="gm-item" data-i="0"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="27" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Camera</b><small>Take photos · gallery</small></div><div class="gm-item" data-i="1"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle cx="13" cy="32" r="8"/><circle cx="35" cy="32" r="8"/><path d="M6 29l4-17h7l3 17M42 29l-4-17h-7l-3 17M20 22h8"/></g></svg><b>Binoculars</b><small>Look far · zoom 4–12×</small></div><div class="gm-item" data-i="2"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="7"/><circle cx="37" cy="11" r="7"/><circle cx="11" cy="37" r="7"/><circle cx="37" cy="37" r="7"/><path d="M16 16l16 16M32 16L16 32"/></g><rect x="19" y="19" width="10" height="10" rx="2" fill="currentColor"/></svg><b>FPV drone</b><small>Fly it in first person</small></div><p>Keep holding △ · ←/→ (or ↑/↓) to choose · release to take it out</p></div>
     <div id="osd" hidden></div>
     <div id="fpsBox" data-raw hidden></div>
+    <div id="soundBox" data-raw hidden></div>
     <div id="chat"><div id="chatLog" aria-live="polite" data-raw></div><input id="chatInput" maxlength="200" autocomplete="off" placeholder="Say something… (Enter sends, Esc cancels)" hidden></div>
     <div id="quickChat" hidden></div>
     <section id="start" class="overlay" hidden>
@@ -474,13 +476,16 @@ kbd.kc{display:inline-block;min-width:1.5em;padding:0 .4em;margin:0 .05em;border
         <p><button id="lookOpen" type="button">My look</button> <span class="small">R2 / L · put on the clothes you own and choose your skin tone (the first time your hair too); new clothes in the clothes shops, haircuts and beards at the barbers</span></p>
         <p><button id="feedOpen" type="button">Photos</button> <span class="small">R3 / O · opens the phone's Photos: pictures and posts from you and your friends, the photo of the week (needs an account) · the phone: D-pad → / P in the game</span></p>
         <label>Music volume <output id="musicOut"></output><input id="musicVol" type="range" min="0" max="1" step="0.05"></label>
-        <p class="small">D-pad ←/→ changes the music volume. Now playing: <span id="nowPlaying">–</span></p>
+        <label>Soundtrack <select id="soundtrackPick"></select></label>
+        <p class="small">D-pad ←/→ changes the music volume. Now playing: <span id="nowPlaying">–</span> · in the game: R3 on foot or D-pad ↑ in a vehicle plays the next tune; in a car D-pad ← changes the radio station</p>
         <label class="row"><input id="minimapOn" type="checkbox"> Minimap – round, in the bottom-left corner, turns with you; always on during a disc golf round</label>
         <div id="pauseConditions" class="conditions"></div>
         <label>Snow on the ground <select id="snowGround"><option value="off">No snow on the ground</option><option value="auto">Snow lands when it snows</option><option value="always">Always snow on the ground</option></select></label>
         <p id="lightLine" class="small">[[L2 changes the snow setting.|]]</p>
         <p id="weatherLine" class="small">Weather: loading the real weather…</p>
         <label class="row"><input id="fpsOn" type="checkbox"> Show fps – frames per second and ms a frame, small in the top-right corner ([[Share|I]] switches it)</label>
+        <label class="row"><input id="soundMeterOn" type="checkbox"> Sound meter – load, gaps and repairs of the sound, small in the top-right corner (tell us these numbers when the sound is wrong)</label>
+        <label>Sound quality <select id="soundQuality"><option value="auto">Automatic – lighter by itself when the sound stutters</option><option value="full">Full</option><option value="light">Light – fewer sounds at once, no echo (for a slow PC)</option></select></label>
         <label>Traffic and people on the main streets <select id="trafficPause"><option value="off">Off</option><option value="some">Some</option><option value="lots">A lot</option></select></label>
         <section class="mp acct">
           <h3>Account <small>(optional)</small></h3>
@@ -1819,6 +1824,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['winter', 'Hold: tuck (downhill and cross-country) · toboggan: lie back (as R2)'],
       ['skate', 'Hold: sprint']]},
     {id: 'r3', glyph: 'R3', name: 'R3 (press the right stick)', uses: [
+      ['foot', 'Music: the next tune of the soundtrack'],
       ['harbour', 'Boats: first / third person'],
       ['glide', 'First person or behind the wing'],
       ['taxi', 'In the back seat: the view from behind the taxi, or the back seat'],
@@ -1845,6 +1851,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     {id: 'up', glyph: 'D-pad ↑', name: 'D-pad up', uses: [
       ['cityplaces', 'At the easel: the brush before'],
       ['foot', 'Look at your wristwatch'], ['camera', 'Zoom in (raised)'],
+      ['vehicle', 'Music: the next tune (of the radio station in a car)'],
       ['paintball', 'Choose your team'], ['prophunt', 'Admin: more rounds'], ['pubgames', 'Quiz: the answer marked ↑'],
       ['phone', 'Move · Camera: zoom in'],
       ['look', 'The item before'], ['menu', 'Move up']]},
@@ -1858,6 +1865,7 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['water', 'Dive tower: a lower board · grill: the sausage to the left'],
       ['cityplaces', 'At the easel: the colour before'],
       ['magic', 'Choose the power'], ['camera', 'Gallery: the photo before'], ['pubgames', 'Quiz: the answer marked ←'],
+      ['vehicle', 'Car radio: the next station (Neon 108, Torshov Lo-fi, Fjord og Fjell, Radio off)'],
       ['prophunt', 'Hider: turn your thing · out: watch someone else · admin: arena'], ['paintball', 'Admin: game'], ['skijump', 'On the bar: a lower gate'],
       ['phone', 'Move · Camera: the filter before'],
       ['look', 'The colour before'], ['oddjobs', 'Hot dog stand: a lompe'], ['menu', 'Change a slider, a choice or a tab · pause menu: music volume down']]},
@@ -2153,13 +2161,22 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
       ['Oslo S', 'Jernbanetorget in front of Østbanehallen (🚉 on the map), with Tigeren, the bronze tiger · the man by the tiger asks for a few kroner: □ gives him 10 kr'],
       ['Deichman Grünerløkka', '□ on a real book: “The Inner Game of Tennis” on the sports shelf, Moby-Dick on the reading table (○ closes it) · don’t run or talk loudly on voice chat inside – the librarian will shush you'],
       ['Further south', 'The world goes on down Trondheimsveien to Gamle Oslo, Ensjø and Bjørvika – real streets, ground heights and buildings, the churches, MUNCH and the Opera\'s walkable roof']]},
-    {id: 'settings', title: 'Conditions (season, weather, light), snow and the fps display', items: [
+    {id: 'music', title: 'Music: the soundtracks and the car radio', items: [
+      // (issue #325)
+      ['Soundtracks', 'The open world plays a playlist of eleven tunes: when one has played through, the next fades in · which tunes come follows the time of day, the season, the weather and where you are (city or nature, on foot or riding); there is a rain tune, a winter tune and a late-night tune · the small games keep their own music'],
+      ['Next tune', 'R3 on foot · D-pad ↑ in a vehicle · the name of the tune and who plays it shows for a moment'],
+      ['Car radio', 'In a car the music is the radio: D-pad ← changes the station – Neon 108 (synth, funk, chip tunes), Torshov Lo-fi (calm beats, jazz, piano), Fjord og Fjell (acoustic, folk, bells) or Radio off · the station stays for the session · out of the car your walking music comes back'],
+      ['Your own pick', 'Pause menu, Soundtrack: Automatic, one tune by name (it loops) or Off – it is saved · the phone (D-pad → / P) has a Music app with the same list, next and the tune before'],
+      ['Volume', 'Pause menu: Music volume (D-pad ←→ there)']]},
+    {id: 'settings', title: 'Conditions (season, weather, light), snow, the fps display and the sound', items: [
       // (issue #262: Conditions took over the Real light box)
       ['Conditions', 'On the start screen and in the pause menu (↑↓ to the line, ←→ changes it): Real conditions – the date, season, weather and light as in Oslo now (dark when it is dark in Oslo: lit windows, street lamps and your headlights light the way) · or My choice – the season (spring, summer, autumn, winter or Christmas), the weather (the real weather or your own) and the time of day (always day, the Oslo clock or an hour), remembered · each player chooses for themselves; with Real conditions everyone online sees the same'],
       ['Seasons', 'Spring: fresh green leaves and blossom · summer: full green · autumn: yellow, orange and red leaves, straw-coloured grass · winter: bare trees, dull grass and snow on the ground (spruces and pines stay green) · the days are as long as in Oslo on that date'],
       ['Northern lights', 'On rare clear, dark nights (more often in winter; the same nights for everyone with Real conditions): green curtains low over the northern sky – Grefsenkollen is a good place to watch · My choice: tick "Northern lights" to see them at night · a badge the first time you see them'],
       ['Snow on the ground', 'In the pause menu[[ (L2 changes it)|]]: none, when it snows (it lands while it snows and melts slowly when it is warm), or always · My choice: winter and Christmas have snow lying, the other seasons only when your weather is snow'],
-      ['Show fps', 'Off at first · the box on the start screen or in the pause menu, [[Share in the pause menu|the I key]] switches it: a small “60 fps · 16.7 ms” in the top-right corner (frames per second, and the time of one frame) · remembered on this PC']]},
+      ['Show fps', 'Off at first · the box on the start screen or in the pause menu, [[Share in the pause menu|the I key]] switches it: a small “60 fps · 16.7 ms” in the top-right corner (frames per second, and the time of one frame) · remembered on this PC'],
+      ['Sound meter', 'Off at first · the box in the pause menu: three small lines under the fps display – the state of the sound and its load (how much of its time the sound needs; 100 % = it did not keep up), gaps (times and seconds the sound card ran dry since the game started) and repairs (what the game had to put right), music that was late and the sound quality in use · tell us these numbers when the sound is wrong · remembered on this PC'],
+      ['Sound quality', 'In the pause menu: Automatic (full sound; lighter by itself for a while when gaps keep coming), Full, or Light for a slow PC (fewer sounds at once, no echo) · the music is the same in all three · remembered on this PC']]},
     {id: 'licences', title: 'Licences', items: [
       ['Licences', 'Driving a vehicle needs its licence (riding along does not): class B for cars and A for motorcycles at Soria Moria Trafikkskole on Vogts gate, class C (the tipper and parked lorries), the machine certificate (dozer, excavators, wheel loader, hauler) and the crane certificate at the site office by the construction site\'s north gate, PPL(A) (planes) and PPL(H) (the helicopter) at the flight school by the airstrip, the drone certificate A1/A3 on the phone (free) · bikes, e-scooters and the kayak need no licence'],
       ['The tests', '□ at the sign: five questions (↑↓ choose, ✕ answer, at most one wrong), then the practical test in the test vehicle: the rings in order (orange = next, green = stop or land there), keep the speed limit, do not crash, finish in time · a failed test says why; try again for the fee · phone (D-pad → / P) · Licences: the list, the way to each test place, stop a test']]},
@@ -2607,6 +2624,120 @@ window.APARTMENT={"title":"Haarklous plass 17A · proposed kitchen + bedroom","c
     return api;
   }
   return {KEY, EVERY, format, read, create};
+});
+</script><script>/* The sound meter and the sound quality choice (issue #323).
+ * The meter: a small box under the fps display, off by default, remembered on this PC, switched with the "Sound meter" box
+ * in the pause menu. It is for telling us numbers when the sound is wrong on a PC:
+ *   "sound running · load 12 %"   the sound context's state, and how much of its time the sound card's thread needs
+ *   "gaps 3 (0.4 s) · repairs 0"  times (and seconds) the sound card ran dry since the game started (the browser's own
+ *                                 count, playbackStats), and what the engine's watchdog had to repair
+ *   "music late 0 · full"         bars of music that were ready late, and the sound quality in use (full / light)
+ * The load is an estimate, except at 100 %: the browser does not tell a page how busy the sound thread is. So it is what
+ * is playing (one-shot sources, looping beds, engines, music), in percent as measured with DevTools on the owner's PC, times
+ * how fast this PC is right now against that PC at full speed (a small piece of filter arithmetic timed once a second on
+ * the game's own thread, about 1 ms; a PC that drops to a tenth of its speed shows ten times the load). 100 % is real: the
+ * sound's clock ran slower than the wall clock in the last second, so the thread did not keep up. Nothing is added to the
+ * sound thread, and when the meter is off tick() returns at once.
+ * The quality choice: "Automatic" (full; light for a while when gaps keep coming), "Full", "Light". The engine does it
+ * (game-audio.js setQuality); this module only remembers the choice on this PC.
+ *   pure:    KEY, QKEY, read(v), readQuality(v), units(audio, music), load(units, speed, rate), bench(now), format(s) -> text
+ *   browser: create({el, boxes, select, storage, audio, music, now, bench}) -> {on, set(v), toggle(), tick(), text, quality, benchMs, setQuality(q)}
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameSoundMeter = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const KEY = 'haarklous-sound-meter-v1';// 'on' | 'off'
+  const QKEY = 'haarklous-sound-quality-v1';// 'auto' | 'full' | 'light'
+  const EVERY = 1, BENCH_ROUNDS = 48, BENCH_TRIES = 3, REF_MS = 1;
+  const read = v => v === 'on';
+  const readQuality = v => v === 'full' || v === 'light' ? v : 'auto';
+  // What plays, in percent of the sound thread's time on the owner's PC at full speed (fitted to the browser's own load
+  // numbers, DevTools renderCapacity, there; good to about a factor of two).
+  const COST = {fixed: 2, source: .15, bed: .7, engine: 2, piece: .05, liveMusic: 20};
+  function units(a, m) {
+    return COST.fixed + (a.sources || 0) * COST.source + (a.beds || 0) * COST.bed + (a.engines || 0) * COST.engine
+      + (m ? (m.pieces || 0) * COST.piece + (m.live ? COST.liveMusic : 0) : 0);
+  }
+  // 0..1, or null when not known yet. speed = this PC's time for the bench against REF_MS (1 = the owner's PC at full speed,
+  // 10 = ten times slower); rate = the sound's clock against the wall clock.
+  function load(u, speed, rate) {
+    if (rate !== null && rate < .97) return 1;
+    if (!(speed > 0)) return null;
+    return Math.min(1, u * speed / 100);
+  }
+  function format(s) {
+    const l = s.load === null || s.load === undefined ? '–' : Math.round(s.load * 100);
+    const gaps = s.underruns === null || s.underruns === undefined ? '–' : `${s.underruns}${s.underruns ? ` (${s.underrunS < 10 ? s.underrunS.toFixed(1) : Math.round(s.underrunS)} s)` : ''}`;
+    return `sound ${s.state} · load ${l} %\ngaps ${gaps} · repairs ${s.repairs || 0}\nmusic late ${s.late || 0} · ${s.light ? 'light' : 'full'}`;
+  }
+  // How fast this PC is right now: a fixed piece of filter arithmetic (the kind of work the sound thread does), timed on the
+  // game's own thread; the best of three, so a moment of waiting does not count -> ms (REF_MS on the owner's PC at full speed)
+  const WORK = new Float32Array(4096);
+  function work(rounds) {
+    let y1 = 0, y2 = 0, s = 0;
+    for (let r = 0; r < rounds; r++) for (let i = 0; i < 4096; i++) {
+      const x = (i & 63) * .01 - .3, y = .2 * x + 1.5 * y1 - .7 * y2;
+      y2 = y1;y1 = y;WORK[i] = y;s += y;
+    }
+    return s;
+  }
+  function bench(now, rounds = BENCH_ROUNDS) {
+    let best = Infinity;
+    for (let k = 0; k < BENCH_TRIES; k++) {const t0 = now();work(rounds);const d = now() - t0;if (d < best) best = d;}
+    return Math.max(best, .05);
+  }
+  function create({el, boxes = [], select, storage, audio, music, now = () => performance.now(), bench: speedTest = bench} = {}) {
+    let on = false, quality = 'auto';
+    try {on = read(storage && storage.getItem(KEY));quality = readQuality(storage && storage.getItem(QKEY));} catch {}
+    let last = null, lastT = 0, benchMs = 0;
+    const api = {
+      get on() {return on;},
+      get quality() {return quality;},
+      get benchMs() {return benchMs;},
+      text: '', state: null,
+      set(v) {
+        on = !!v;
+        try {storage && storage.setItem(KEY, on ? 'on' : 'off');} catch {}
+        for (const b of boxes) if (b) b.checked = on;
+        if (el) {el.hidden = !on;if (on) el.textContent = api.text = 'sound …';}
+        last = null;
+        return on;
+      },
+      toggle() {return api.set(!on);},
+      setQuality(q) {
+        quality = readQuality(q);
+        try {storage && storage.setItem(QKEY, quality);} catch {}
+        if (select) select.value = quality;
+        if (audio && audio.setQuality) audio.setQuality(quality);
+        return quality;
+      },
+      // once a frame: costs nothing when off; when on, one reading a second
+      tick() {
+        if (!on) return;
+        const t = now();
+        if (last !== null && (t - last) / 1000 < EVERY) return;
+        const a = audio.stats(), dt = last === null ? 0 : (t - last) / 1000;
+        // the sound's clock against the wall clock (only over a fair second: not after the page itself stood still)
+        const rate = a.state === 'running' && dt > .5 && dt < 2.5 ? (a.time - lastT) / dt : null;
+        last = t;lastT = a.time;
+        benchMs = speedTest(now);
+        const m = music ? {pieces: music.piecesPending || 0, live: !music.rendering && !!music.current} : null;
+        api.state = {state: a.state, load: load(units(a, m), benchMs / REF_MS, rate), underruns: a.underruns, underrunS: a.underrunS || 0,
+          repairs: a.repairs + (music ? music.stats.fixes || 0 : 0), late: music ? music.stats.skips : 0, light: a.light};
+        api.text = format(api.state);
+        if (el) el.textContent = api.text;
+      }
+    };
+    for (const b of boxes) if (b) {b.checked = on;b.addEventListener('change', e => api.set(e.target.checked));}
+    if (select) {select.value = quality;select.addEventListener('change', e => api.setQuality(e.target.value));}
+    if (el) el.hidden = !on;
+    if (audio && audio.setQuality) audio.setQuality(quality);
+    return api;
+  }
+  return {KEY, QKEY, EVERY, COST, REF_MS, read, readQuality, units, load, format, bench, work, create};
 });
 </script><script>/* Procedural physically based materials for the realistic first-person view.
  * Every texture is painted on a canvas at start-up, so the viewer stays offline and self-contained.
@@ -11083,11 +11214,17 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
  * one-shot sounds at once (the oldest gives way), engines glide (smoother when the frame rate is low) and only write a value
  * that changed, nothing non-finite reaches an AudioParam, and the sound starts again by itself after the browser or a
  * device change paused it (issue #244: a device change no longer stops and starts the output).
+ * Issue #323: a watchdog (once a second: a context that is not running, a clock that stands still, an output level that is
+ * not what was set) repairs and counts; stats() gives the numbers for the sound meter; loop() / glide() let another module's
+ * forever-looping sound go off the output while it is silent; a limit on sources as well as voices.
+ *   stats() -> {state, voices, sources, beds, engines, underruns, underrunS, totalS, wakes, restarts, reopens, levels, ...}
+ *   onproblem: set by the game; called once with 'blocked' (the browser wants a click or a key) or 'dead' (no repair helped)
  */
 (function (root, factory) {
   root.GameAudio = factory();
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const MAX_VOICES = 40, MAX_SOURCES = 160, LIGHT_VOICES = 16, LIGHT_SOURCES = 56, LIGHT_HOLD_S = 45;
   function create() {
     let ctx = null, bus, master, dry, reverbSend, convolver, noiseBuf, amb = null;
     const rand = (a, b) => a + Math.random() * (b - a);
@@ -11103,16 +11240,23 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       bus = ctx.createGain();bus.gain.value = .82;bus.connect(lim).connect(ctx.destination);
       master = ctx.createGain();master.gain.value = .8;master.connect(bus);
       dry = ctx.createGain();dry.connect(master);
+      levels.push([bus.gain, .82], [master.gain, .8], [dry.gain, 1]);
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);const d = noiseBuf.getChannelData(0);for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       // Stairwell/indoor echo: a generated decaying impulse response.
       convolver = ctx.createConvolver();const len = ctx.sampleRate * 1.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) {const ch = ir.getChannelData(c);for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 400 ? i / 400 : 1);}
-      convolver.buffer = ir;reverbSend = ctx.createGain();reverbSend.gain.value = 0;reverbSend.connect(convolver);convolver.connect(master);
+      convolver.buffer = ir;reverbSend = ctx.createGain();reverbSend.gain.value = 0;if (!light) reverbSend.connect(convolver);convolver.connect(master);
       startAmbience();watch();return true;
     }
     // ---------- Keeping the sound on ----------
     // The browser can pause the context (no click yet, a hidden tab, a device change); every way back calls wake().
     let wakeMs = -1e9, restarting = false, devTimer = 0;
+    // What the watchdog saw and did (issue #323): wakes = a stopped context started again, restarts = the output stopped and
+    // started, reopens = the output device opened again, levels = an output gain put back, blockedS / stuckS = seconds the
+    // context was not running / its clock stood still (tab visible), told = problems the player was told about,
+    // stolen = one-shot sounds cut short by the voice and source limits.
+    const stats = {wakes: 0, restarts: 0, reopens: 0, levels: 0, blockedS: 0, stuckS: 0, told: 0, stolen: 0, lights: 0};
+    const levels = [];// [AudioParam, value]: the output chain's fixed levels (the watchdog puts them back)
     function wake(force) {
       if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || restarting) return;
       const ms = performance.now();if (!force && ms - wakeMs < 250) return;wakeMs = ms;
@@ -11123,19 +11267,65 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // uses now. (A device that only came or went is not a reason: the browser moves the sound to the new default device by
     // itself, and stopping the output for it made a cut of 0.1-0.5 s at every 'devicechange', issue #244.)
     function restart() {
-      if (!ctx || ctx.state !== 'running' || restarting) return;restarting = true;
+      if (!ctx || ctx.state !== 'running' || restarting) return;restarting = true;stats.restarts++;
       // A device that is gone can leave suspend() or resume() unanswered: after 3 s wake() may try again (it used to wait for ever).
       const done = () => {if (!restarting) return;restarting = false;if (ctx.state !== 'running') wake(true);};setTimeout(done, 3000);
       ctx.suspend().then(() => ctx.resume()).catch(() => {}).then(done);
     }
+    // Open the output device again (it went away without a word): to no device and back to the PC's own.
+    function reopen() {if (!ctx.setSinkId) return;stats.reopens++;try {ctx.setSinkId({type: 'none'}).then(() => ctx.setSinkId('')).catch(() => {});} catch {}}
+    // The watchdog (issue #323): once a second, while the tab is visible, the sound is checked and brought back.
+    //  - The context is not running (the browser paused it: no click yet, another app or the PC's sleep took the device):
+    //    wake(); after 3 s the player is told once that a click or a key starts the sound (the browser asks for that).
+    //  - The context says "running" but its clock stands still (the output device went away without a word): after 2 s the
+    //    output is stopped and started, after 6 s the device is opened again, after 10 s the player is told once. Not for a
+    //    clock that only runs slow: that is a busy PC, and a restart would only add a cut (0.1-0.5 s, issue #244).
+    //  - A level of the output chain is not what the engine set (a gain left at 0): it is put back.
+    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, fell: false, said: {}, u: -1, bad: [], clean: 0, hold: LIGHT_HOLD_S};
+    // Sound quality (issue #323). 'light' = fewer one-shot sounds at once and no echo (the echo is the dearest single thing
+    // on the sound card's thread); 'full' = everything; 'auto' (the default) = full, and light for a while when the browser
+    // reports that the sound card ran dry (underruns) in 3 of the last 10 seconds. It goes back to full after LIGHT_HOLD_S
+    // without an underrun; each time it has to go light again that wait doubles (to 12 minutes at most), so it does not flap.
+    let quality = 'auto', light = false;
+    function setLight(on) {
+      if (light === on) return;light = on;if (on) stats.lights++;
+      if (ctx) try {if (on) reverbSend.disconnect(convolver);else reverbSend.connect(convolver);} catch {}
+    }
+    function setQuality(q) {quality = q === 'full' || q === 'light' ? q : 'auto';wd.bad.length = 0;wd.clean = 0;wd.hold = LIGHT_HOLD_S;setLight(quality === 'light');return quality;}
+    function loadGuard(fair) {
+      const pb = ctx.playbackStats;if (!pb) return;
+      const u = pb.underrunEvents, d = wd.u >= 0 && fair ? u - wd.u : 0;wd.u = u;
+      if (quality !== 'auto' || !fair) return;
+      wd.bad.push(d > 0 ? 1 : 0);if (wd.bad.length > 10) wd.bad.shift();
+      if (!light) {if (wd.bad.reduce((a, b) => a + b, 0) >= 3) {setLight(true);wd.clean = 0;}}
+      else if (d > 0) wd.clean = 0;
+      else if (++wd.clean >= wd.hold) {setLight(false);wd.bad.length = 0;wd.hold = Math.min(720, wd.hold * 2);}
+    }
+    function tell(kind) {if (wd.said[kind]) return;wd.said[kind] = true;stats.told++;if (api.onproblem) try {api.onproblem(kind);} catch {}}
+    function watchdog() {
+      if (!ctx || ctx.state === 'closed' || document.hidden) {wd.ms = 0;return;}
+      const ms = performance.now(), t = ctx.currentTime, dMs = wd.ms ? ms - wd.ms : 0, dT = t - wd.t;wd.ms = ms;wd.t = t;
+      const fair = dMs > 500 && dMs < 2500;// a fair second: the timer itself did not stand still
+      if (ctx.state !== 'running') {
+        wake();if (fair) {wd.down++;stats.blockedS += dMs / 1000;if (wd.down >= 3) tell('blocked');}
+        wd.stuck = 0;return;
+      }
+      if (wd.down) {wd.down = 0;wd.said.blocked = false;}
+      loadGuard(fair);
+      if (fair && !restarting) {
+        if (dT < dMs / 1000 * .05) {wd.stuck++;stats.stuckS += dMs / 1000;if (wd.stuck === 2) restart();else if (wd.stuck === 6) reopen();else if (wd.stuck === 10) tell('dead');}
+        else {wd.stuck = 0;wd.said.dead = false;}
+      }
+      for (const [p, v] of levels) if (Math.abs(p.value - v) > 1e-3) {try {p.cancelScheduledValues(t);p.setValueAtTime(v, t);} catch {}p.value = v;stats.levels++;}
+    }
     function watch() {
-      ctx.onstatechange = () => {if (ctx.state !== 'running') wake(true);};
+      ctx.onstatechange = () => {if (ctx.state !== 'running') {wd.fell = wd.ran;wake(true);} else {if (wd.fell) stats.wakes++;wd.fell = false;wd.ran = true;}};// a wake = it ran, stopped and runs again (not the first start)
       if (ctx.addEventListener) ctx.addEventListener('error', restart);
       document.addEventListener('visibilitychange', () => {if (!document.hidden) wake(true);});
       for (const e of ['focus', 'pageshow', 'gamepadconnected']) window.addEventListener(e, () => wake(true));
       for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
       // A resume the browser turned down is tried again every second (before, only a click, key or focus tried again).
-      setInterval(() => {if (!document.hidden) wake();}, 1000);
+      if (ctx.state === 'running') wd.ran = true;setInterval(watchdog, 1000);
       const md = navigator.mediaDevices;
       if (md && md.addEventListener) md.addEventListener('devicechange', () => {clearTimeout(devTimer);devTimer = setTimeout(() => {wake(true);if (api.ondevicechange) try {api.ondevicechange();} catch {}}, 1200);});
     }
@@ -11149,7 +11339,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (!Number.isFinite(v)) return;const last = param._to;
       if (last !== undefined && Math.abs(v - last) <= 1e-4 + Math.abs(last) * 2e-3) return;
       param._to = v;param.setTargetAtTime(v, t, tau);
-      const b = param._bed;if (b) {if (v > 1e-6) {b.zeroT = -1;if (!b.on) {b.on = true;b.node.connect(dry);}} else if (b.zeroT < 0) b.zeroT = t;}
+      const b = param._bed;if (b) {if (v > 1e-6) {b.zeroT = -1;if (!b.on) {b.on = true;b.node.connect(b.to);}} else if (b.zeroT < 0) b.zeroT = t;}
     }
     // Sounds that glide all the time (engines, beds, the ambience) work out their values once per 128 samples ('k-rate')
     // instead of for every sample: a filter whose cutoff glides worked out its coefficients 48,000 times a second, an
@@ -11160,14 +11350,22 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // level has been 0 for 3 s is taken off the output, so the sound card's thread does no work for it while it is silent;
     // it is put back the moment its level rises (issue #244: less work on that thread when the PC is busy).
     const beds = [];
-    function bed(g, node = g) {kr(g.gain);const b = {node, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
-    function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(dry);} catch {}}}
+    function bed(g, node = g, to = dry) {kr(g.gain);const b = {node, to, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
+    function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(b.to);} catch {}}}
+    // For another module's forever-looping sound (the catacomb, the tunnels, the flat's record, TV and dehumidifier): `g` is
+    // the gain that sets its level, `node` what is connected to `output` (g itself, or the last node after it). It becomes a
+    // bed on the output; the module sets its level with glide(g.gain, v, t, tau) (issue #323).
+    function loop(g, node = g) {if (!init()) return g;return bed(g, node, bus);}
     // One-shot sounds are voices with their own gain. When more than MAX_VOICES play at once, the oldest fades out in
-    // 30 ms and its sources stop (a storm of paintballs or footsteps cannot overload the sound).
-    const MAX_VOICES = 40, voices = [];
+    // 30 ms and its sources stop (a storm of paintballs or footsteps cannot overload the sound). The same when the voices
+    // together have more than MAX_SOURCES oscillators and noise players: a few rich effects cost as much as many plain ones
+    // (issue #323: whatever effects are added, a burst cannot take more of the sound card's thread than this).
+    // With light sound (see setQuality) the limits are LIGHT_VOICES and LIGHT_SOURCES.
+    const voices = [];
     function voice(pan, verb = 0) {
       const g = ctx.createGain(), V = {g, w: null, p: null, src: [], end: 0};
-      if (pan != null && ctx.createStereoPanner) {const P = ctx.createStereoPanner();P.pan.value = Math.max(-1, Math.min(1, fin(pan)));g.connect(P);out(P, verb);V.p = P;}
+      // (The panner's own echo send is V.w: release() takes it off too. It was left on the echo's input before, issue #323.)
+      if (pan != null && ctx.createStereoPanner) {const P = ctx.createStereoPanner();P.pan.value = Math.max(-1, Math.min(1, fin(pan)));g.connect(P);P.connect(dry);if (verb) {V.w = ctx.createGain();V.w.gain.value = verb;P.connect(V.w);V.w.connect(reverbSend);}V.p = P;}
       else g.connect(dry);
       return V;
     }
@@ -11184,11 +11382,12 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // So a voice is taken off the output as soon as its last sound has ended.
     function release(V) {if (V.off) return;V.off = true;for (const n of [V.g, V.p, V.w]) if (n) try {n.disconnect();} catch {}}
     function commit(V) {
-      const t = now();for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < t) voices.splice(i, 1);
+      const t = now();let n = V.src.length;for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < t) voices.splice(i, 1);else n += voices[i].src.length;
       if (V.last) V.last.addEventListener('ended', () => release(V));else release(V);
       voices.push(V);
-      while (voices.length > MAX_VOICES) {
-        const old = voices.shift();
+      const maxV = light ? LIGHT_VOICES : MAX_VOICES, maxS = light ? LIGHT_SOURCES : MAX_SOURCES;
+      while (voices.length > maxV || (n > maxS && voices.length > 1)) {
+        const old = voices.shift();n -= old.src.length;stats.stolen++;
         for (const g of [old.g, old.w]) if (g) {const p = g.gain;p.cancelScheduledValues(t);p.setValueAtTime(p.value, t);p.linearRampToValueAtTime(0, t + .03);}
         for (const s of old.src) try {s.stop(t + .04);} catch {}
       }
@@ -11556,13 +11755,25 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (!init()) return;if (!muffleF) {muffleF = ctx.createBiquadFilter();muffleF.type = 'lowpass';muffleF.frequency.value = 20000;master.disconnect();master.connect(muffleF).connect(bus);}
       muffleF.frequency.setTargetAtTime(on ? 700 : 20000, now(), .25);
     }
-    const api = {resume, ambience, footstep, sfx, engine, fire, water, siren, rush, skiHiss, muffle, ondevicechange: null, get context() {return ctx;}, get output() {return bus || null;}};
+    // The numbers for the sound meter and the tests (issue #323). sources = oscillators and noise players of the one-shot
+    // sounds playing now; beds / engines = looping sounds on the output; underruns from the browser (playbackStats).
+    let engines = 0;
+    const counted = e => {if (!ctx) return e;engines++;const stop = e.stop;let off = false;e.stop = function () {if (!off) {off = true;engines--;}return stop.apply(this, arguments);};return e;};
+    function snapshot() {
+      let v = 0, n = 0;if (ctx) {const t = now();for (const V of voices) if (V.end >= t) {v++;n += V.src.length;}}
+      const pb = ctx && ctx.playbackStats;let on = 0;for (const b of beds) if (b.on) on++;
+      return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: light ? LIGHT_VOICES : MAX_VOICES, maxSources: light ? LIGHT_SOURCES : MAX_SOURCES, beds: on, engines, quality, light,
+        underruns: pb ? pb.underrunEvents : null, underrunS: pb ? pb.underrunDuration : null, totalS: pb ? pb.totalDuration : null, ...stats, repairs: stats.wakes + stats.restarts + stats.reopens + stats.levels};
+    }
+    const api = {resume, ambience, footstep, sfx, engine: kind => counted(engine(kind)), fire, water, siren, rush, skiHiss, muffle, loop, glide, stats: snapshot, setQuality, get quality() {return quality;}, ondevicechange: null, onproblem: null, get context() {return ctx;}, get output() {return bus || null;}};
     return api;
   }
-  return {create};
+  return {create, MAX_VOICES, MAX_SOURCES, LIGHT_VOICES, LIGHT_SOURCES};
 });
 </script><script>/* Procedural soundtrack (Web Audio API, no sound files). Every track is composed here as notes and synthesised live,
- * scheduled bar by bar 8 s ahead on the audio clock (see `due`), and loops seamlessly.
+ * scheduled bar by bar 8 s ahead on the audio clock (see `due`), and loops seamlessly. Since issue #323 the bars are
+ * worked out off the sound card's thread (an OfflineAudioContext renders a few bars into a buffer, see `renderBars`); the
+ * sound card's thread only plays the buffers. Live synthesis stays as the way back when that is not possible.
  *   main      "Torshov Evening" – calm lo-fi / ambient (electric piano, pad, soft bass, brushed drums, bells), D major,
  *                                  72 bpm, 45 bars = exactly 150 s (2.5 minutes)
  *   discgolf  "Fairway Breeze"  – breezy acoustic guitar picking, shaker, claps, whistled tune, G major, 96 bpm, 32 bars = 80 s
@@ -11604,12 +11815,12 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // sound card's thread, every 128 samples) until the garbage collector frees it, which in a game this size can be minutes:
     // thousands of finished notes made the sound fall behind (crackle, drop-outs; issue #244, measured on a real output). So each
     // note says when it ends (`end`, on the audio clock) and sweep() takes ended notes off the bus.
-    const ended = [];
-    function send(node, bus, wet, end) {node.connect(bus.dry);let g = null;if (wet) {g = gain(wet);node.connect(g);g.connect(bus.wet);}ended.push([end + .1, node, g]);}
+    const ended = [];let lastEnd = 0;// lastEnd: when the last note of all ends (a rendered piece must be that long)
+    function send(node, bus, wet, end) {if (end > lastEnd) lastEnd = end;node.connect(bus.dry);let g = null;if (wet) {g = gain(wet);node.connect(g);g.connect(bus.wet);}ended.push([end + .1, node, g]);}
     function sweep(now) {let k = 0;for (const e of ended) {if (e[0] < now) {try {e[1].disconnect();} catch {}if (e[2]) try {e[2].disconnect();} catch {}} else ended[k++] = e;}ended.length = k;}
     // Attack to a level, hold, then release (linear ramps: no clicks, and they always reach zero).
     function hold(p, t, level, attack, dur, release) {p.setValueAtTime(0, t);p.linearRampToValueAtTime(level, t + attack);p.setValueAtTime(level, t + Math.max(attack, dur));p.linearRampToValueAtTime(0, t + Math.max(attack, dur) + release);}
-    return {sweep, get pending() {return ended.length;},
+    return {sweep, get pending() {return ended.length;}, get lastEnd() {return lastEnd;},
       // Rhodes-like electric piano: two-operator FM with a decaying index plus a short tine.
       epiano(bus, t, m, dur, vel = .5) {
         const f = mtof(m), car = osc('sine', f, t), mod = osc('sine', f, t), mg = gain(0), amp = gain(0), tine = osc('sine', f * 4.02, t), tg = gain(0);
@@ -11702,6 +11913,106 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       crackle(bus, t, len, rnd, vel = .5) {
         const hp = filt('highpass', 2500, .5), amp = gain(.03 * vel);hp.connect(amp);send(amp, bus, 0, t + len + .01);
         const n = 3 + Math.floor(rnd() * 5);for (let i = 0; i < n; i++) noise(t + rnd() * len, .0025).connect(hp);
+      },
+      // ---------- Added for the open-world soundtracks (music-tracks.js, issue #325); every note says when it ends ----------
+      // Saw lead (synthwave, funk): two detuned saws behind a low-pass that opens with the note, a late vibrato.
+      sawlead(bus, t, m, dur, vel = .5, cut = 2400) {
+        const f = mtof(m), lp = filt('lowpass', cut, 2), amp = gain(0), lfo = osc('sine', 5.5, t), lg = gain(0);
+        lp.frequency.setValueAtTime(cut * .35, t);lp.frequency.linearRampToValueAtTime(cut, t + .04);lp.frequency.setTargetAtTime(cut * .55, t + .05, .3);
+        lg.gain.setValueAtTime(0, t);lg.gain.linearRampToValueAtTime(f * .006, t + Math.min(.6, dur));lfo.connect(lg);
+        const os = [-6, 6].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);lg.connect(o.frequency);o.connect(lp);return o;});
+        lp.connect(amp);hold(amp.gain, t, .04 * vel, .01, Math.max(.02, dur - .03), .12);
+        const end = t + dur + .15;send(amp, bus, .35, end);[...os, lfo].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Gated pad: a saw pad chopped into steps (seconds) by its own volume.
+      gpad(bus, t, m, dur, vel = .5, step = .25, bright = 1500) {
+        const f = mtof(m), lp = filt('lowpass', bright, .6), amp = gain(0), p = amp.gain, lv = .026 * vel, on = Math.max(.03, step * .55);
+        const os = [-9, 9].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);o.connect(lp);return o;});
+        lp.connect(amp);p.setValueAtTime(0, t);
+        for (let s = t; s < t + dur - 1e-6; s += step) {p.setValueAtTime(0, s);p.linearRampToValueAtTime(lv, s + .006);p.setValueAtTime(lv, s + on);p.linearRampToValueAtTime(0, s + on + .02);}
+        const end = t + dur + .05;send(amp, bus, .45, end);os.forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Marimba: a sine with a short wooden overtone.
+      marimba(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), o1 = osc('sine', f, t), o2 = osc('sine', f * 3.93, t), g2 = gain(0), amp = gain(0);
+        g2.gain.setValueAtTime(.35, t);g2.gain.setTargetAtTime(0, t, .025);o1.connect(amp);o2.connect(g2).connect(amp);
+        amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.1 * vel, t + .002);amp.gain.setTargetAtTime(0, t + .002, Math.min(.32, .1 + dur * .2));
+        const end = t + 2;send(amp, bus, .3, end);[o1, o2].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Bowed fiddle: two saws, a bright body (peaking filter), a slow bow attack, vibrato that comes in late.
+      fiddle(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), hp = filt('highpass', 260, .7), pk = filt('peaking', 2800, 1.2), lp = filt('lowpass', 4200, .7), amp = gain(0), lfo = osc('sine', 5.8, t), lg = gain(0);pk.gain.value = 6;
+        lg.gain.setValueAtTime(0, t);lg.gain.linearRampToValueAtTime(f * .008, t + Math.min(.45, dur * .7));lfo.connect(lg);
+        const os = [-4, 4].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);lg.connect(o.frequency);o.connect(hp);return o;});
+        hp.connect(pk).connect(lp).connect(amp);hold(amp.gain, t, .036 * vel, Math.min(.07, dur * .3), Math.max(.03, dur - .05), .1);
+        const end = t + dur + .15;send(amp, bus, .4, end);[...os, lfo].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Upright (double) bass: a plucked round tone that dies away.
+      upright(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), o1 = osc('triangle', f, t), o2 = osc('sine', f * 2, t), g2 = gain(0), lp = filt('lowpass', 1400, .8), amp = gain(0);
+        lp.frequency.setValueAtTime(1400, t);lp.frequency.setTargetAtTime(420, t, .08);g2.gain.setValueAtTime(.4, t);g2.gain.setTargetAtTime(.05, t, .06);
+        o1.connect(lp);o2.connect(g2).connect(lp);lp.connect(amp);
+        const p = amp.gain, pk = .3 * vel;p.setValueAtTime(0, t);p.linearRampToValueAtTime(pk, t + .006);p.setTargetAtTime(pk * .3, t + .006, .2);p.setTargetAtTime(0, t + dur, .05);
+        const end = t + dur + .4;send(amp, bus, .08, end);[o1, o2].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Synth bass: a saw with a closing filter and a sine under it.
+      sub(bus, t, m, dur, vel = .5, cut = 800) {
+        const f = mtof(m), o = osc('sawtooth', f, t), s = osc('sine', f, t), lp = filt('lowpass', cut, 3), sg = gain(.6), amp = gain(0);
+        lp.frequency.setValueAtTime(cut, t);lp.frequency.setTargetAtTime(180 + f, t, .08);o.connect(lp).connect(amp);s.connect(sg).connect(amp);
+        hold(amp.gain, t, .13 * vel, .005, Math.max(.02, dur - .03), .04);const end = t + dur + .08;send(amp, bus, 0, end);[o, s].forEach(x => {x.start(t);x.stop(end);});
+      },
+      // Felt piano: soft hammer, a decay that is longer for low notes.
+      piano(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), o1 = osc('triangle', f, t), o2 = osc('sine', f * 2.003, t), g2 = gain(.25), lp = filt('lowpass', 900 + 1800 * vel, .5), amp = gain(0);
+        lp.frequency.setTargetAtTime(500 + f, t, .4);o1.connect(lp);o2.connect(g2).connect(lp);lp.connect(amp);
+        const p = amp.gain, pk = .12 * vel;p.setValueAtTime(0, t);p.linearRampToValueAtTime(pk, t + .004);p.setTargetAtTime(pk * .25, t + .004, .45 + .3 * Math.max(0, 84 - m) / 36);p.setTargetAtTime(0, t + dur, .18);
+        const end = t + dur + 1;send(amp, bus, .45, end);[o1, o2].forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Clavinet: a square through a band-pass that closes (a small "wah"), short.
+      clav(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), o = osc('square', f, t), bp = filt('bandpass', f * 6, 1.8), amp = gain(0);
+        bp.frequency.setValueAtTime(Math.min(6000, f * 6), t);bp.frequency.setTargetAtTime(f * 2.5, t, .05);o.connect(bp).connect(amp);
+        amp.gain.setValueAtTime(0, t);amp.gain.linearRampToValueAtTime(.16 * vel, t + .002);amp.gain.setTargetAtTime(0, t + .002, Math.min(.12, dur * .5));
+        const end = t + dur + .4;send(amp, bus, .15, end);o.start(t);o.stop(end);
+      },
+      // Brass stab: two saws, the filter opens fast and closes.
+      stab(bus, t, m, dur, vel = .5) {
+        const f = mtof(m), lp = filt('lowpass', 500, 1.2), amp = gain(0);
+        lp.frequency.setValueAtTime(500, t);lp.frequency.linearRampToValueAtTime(2600, t + .04);lp.frequency.setTargetAtTime(900, t + .05, .12);
+        const os = [-8, 8].map(c => {const o = osc('sawtooth', f * Math.pow(2, c / 1200), t);o.connect(lp);return o;});
+        lp.connect(amp);hold(amp.gain, t, .034 * vel, .015, Math.max(.02, dur - .04), .06);const end = t + dur + .1;send(amp, bus, .3, end);os.forEach(o => {o.start(t);o.stop(end);});
+      },
+      // Chip voice (square or triangle, nothing else), for the chiptune.
+      chip(bus, t, m, dur, vel = .5, type = 'square') {
+        const o = osc(type, mtof(m), t), amp = gain(0);o.connect(amp);hold(amp.gain, t, (type === 'triangle' ? .13 : .032) * vel, .003, Math.max(.01, dur - .02), .015);
+        const end = t + dur + .03;send(amp, bus, .12, end);o.start(t);o.stop(end);
+      },
+      // 808-style kick: a long sine that drops in pitch.
+      kick808(bus, t, vel = .6, len = .7) {
+        const o = osc('sine', 150, t), amp = gain(0);o.frequency.exponentialRampToValueAtTime(48, t + .09);
+        amp.gain.setValueAtTime(.6 * vel, t);amp.gain.setTargetAtTime(0, t + .03, len * .3);o.connect(amp);const end = t + len + .3;send(amp, bus, 0, end);o.start(t);o.stop(end);
+      },
+      snare(bus, t, vel = .5) {
+        const n = noise(t, .3), bp = filt('bandpass', 1900, .8), amp = gain(0), b = osc('triangle', 185, t), bg = gain(0);
+        b.frequency.exponentialRampToValueAtTime(150, t + .05);bg.gain.setValueAtTime(.8, t);bg.gain.setTargetAtTime(0, t, .03);
+        n.connect(bp).connect(amp);b.connect(bg).connect(amp);amp.gain.setValueAtTime(.15 * vel, t);amp.gain.setTargetAtTime(0, t + .005, .06);
+        send(amp, bus, .35, t + .3);b.start(t);b.stop(t + .3);
+      },
+      // Ride cymbal: high noise and one metallic ping.
+      ride(bus, t, vel = .4) {
+        const n = noise(t, .8), hp = filt('highpass', 6000, .5), amp = gain(0), o = osc('square', 3150, t), og = gain(0);
+        n.loop = true;og.gain.setValueAtTime(.25, t);og.gain.setTargetAtTime(0, t, .12);n.connect(hp).connect(amp);o.connect(og).connect(amp);
+        amp.gain.setValueAtTime(.05 * vel, t);amp.gain.setTargetAtTime(0, t + .002, .22);send(amp, bus, .2, t + .8);o.start(t);o.stop(t + .8);
+      },
+      // Sleigh bells: three fast, high little bursts.
+      jingle(bus, t, vel = .4) {
+        const bp = filt('bandpass', 7200, 3), amp = gain(0);bp.connect(amp);for (let i = 0; i < 3; i++) noise(t + i * .013, .03).connect(bp);
+        amp.gain.setValueAtTime(.09 * vel, t);amp.gain.setTargetAtTime(0, t + .03, .05);send(amp, bus, .3, t + .3);
+      },
+      // Soft rain on a window: a quiet hiss for the bar (one noise source).
+      drizzle(bus, t, len, vel = .5) {
+        const n = noise(t, len + .3), hp = filt('highpass', 2600, .5), lp = filt('lowpass', 9000, .5), amp = gain(0);n.loop = true;n.connect(hp).connect(lp).connect(amp);
+        hold(amp.gain, t, .012 * vel, .15, len, .15);send(amp, bus, .2, t + len + .3);
       }
     };
   }
@@ -11722,7 +12033,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     const MA2 = [
       [[0, 69, 1], [1, 73, 1], [2, 76, 2]], [[0, 74, 1.5], [1.5, 73, .5], [2, 71, 2]], [[0, 71, 1], [1, 74, 1], [2, 78, 1], [3, 76, 1]], [[0, 74, 3]],
       [[0, 81, 1.5], [1.5, 78, .5], [2, 76, 1], [3, 73, 1]], [[0, 74, 2], [2, 71, 1], [3, 69, 1]], [[0, 71, 1], [1, 69, 1], [2, 66, 2]], [[0, 69, 4]]];
-    return {title: 'Torshov Evening', bpm: 72, beats: 4, bars: 45, render(k, bus, bar, t, beat, rnd) {
+    return {title: 'Torshov Evening', artist: 'Kveldsro', style: 'calm lo-fi', bpm: 72, beats: 4, bars: 45, render(k, bus, bar, t, beat, rnd) {
       const sec = bar < 4 ? 'intro' : bar < 20 ? 'A' : bar < 36 ? 'B' : bar < 44 ? 'A2' : 'outro', len = beat * 4, sw = beat * .08;
       const ch = sec === 'B' ? B[(bar - 20) % 8] : sec === 'outro' ? A[0] : A[bar % 4];
       const calm = sec === 'intro' || sec === 'outro';
@@ -11977,7 +12288,12 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   const TRACKS = {main: MAIN, discgolf: DISC, petanque: PET, mission: MISSION, minigolf: GOLF, prophunt: SNEAK, lp1: JAZZ, lp2: BOSSA, lp3: DISCO, lp4: FOLK};
   const RECORDS = ['lp1', 'lp2', 'lp3', 'lp4'];
   const info = {};
-  for (const [name, d] of Object.entries(TRACKS)) info[name] = {title: d.title, artist: d.artist, style: d.style, record: !!d.record, bpm: d.bpm, beats: d.beats, bars: d.bars, seconds: d.bars * d.beats * 60 / d.bpm};
+  const describe = (name, d) => {info[name] = {title: d.title, artist: d.artist, style: d.style, record: !!d.record, bpm: d.bpm, beats: d.beats, bars: d.bars, seconds: d.bars * d.beats * 60 / d.bpm, open: !!d.open, when: d.when || null};};
+  for (const [name, d] of Object.entries(TRACKS)) describe(name, d);
+  // More tracks from other files (music-tracks.js, issue #325): GameMusic.addTrack(name, def), def like the ones above
+  // ({title, artist, style, bpm, beats, bars, render(k, bus, bar, t, beat, rnd)} plus `open` (an open-world tune), `when`, `meta`).
+  function addTrack(name, def) {if (!name || TRACKS[name] || !def || typeof def.render !== 'function' || !(def.bars > 0 && def.bpm > 0 && def.beats > 0)) return false;TRACKS[name] = def;describe(name, def);return true;}
+  const trackDef = name => TRACKS[name] || null;
   const barSeed = (name, bar) => mulberry32(bar * 977 + name.length * 31 + 13);
 
   // Shared output chain: master volume -> gentle compressor -> speakers; one generated hall reverb.
@@ -11988,7 +12304,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     const reverb = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 3.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) {const ch = ir.getChannelData(c);let lp = 0;for (let i = 0; i < len; i++) {lp += ((Math.random() * 2 - 1) - lp) * .35;ch[i] = lp * Math.pow(1 - i / len, 2.6) * (i < 600 ? i / 600 : 1);}}
     reverb.buffer = ir;const wet = ctx.createGain();wet.gain.value = .55;reverb.connect(wet).connect(master);
-    return {master, reverb};
+    return {master, reverb, ir, wet: .55};
   }
 
   // ---------- The music's clock (issue #244) ----------
@@ -12010,27 +12326,77 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     return {list, lost};
   }
 
-  function create() {
+  // ---------- Bars rendered ahead, off the sound card's thread (issue #323) ----------
+  // Synthesised live, the music was most of the work of the sound card's thread (measured: 13-30 % of its time, against 2 %
+  // without the music). When the PC slows down for a few seconds (measured on the owner's PC: every thread about five times
+  // slower for 6-9 s at a time) that thread could not keep up: crackle and drop-outs for seconds. So the notes of the next
+  // bars are now worked out by an OfflineAudioContext (a thread of its own, not the sound card's) into one stereo buffer, with
+  // the hall's echo in it, and the sound card's thread only plays that buffer. A piece is PIECE_S long plus TAIL_S for the
+  // notes and the echo that ring on; the next piece starts on the bar line, over that tail. The next piece is asked for while
+  // AHEAD + AHEAD_MORE seconds (12 s) of music are still on the audio clock, so a page that stands still for up to 12 s less
+  // the time a render takes (0.3-2 s) is not heard. A piece that is ready late (a longer stand-still, a PC that cannot render
+  // fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
+  const PIECE_S = 7, TAIL_S = 5, TAIL_MAX_S = 16, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20, KEEP_BYTES = 96e6;
+  // How many bars the next piece has: about FIRST_S of music at first (so a track starts soon), then about PIECE_S.
+  const FIRST_S = 3, HOLD_K = .4;
+  const pieceBars = (barLen, first) => Math.max(1, Math.round((first ? FIRST_S : PIECE_S) / barLen));
+  // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
+  function settle(t, now) {const at = t - LEAD_S;return at >= now + .02 ? {at, slip: 0} : {at: now + .05, slip: now + .05 - at};}
+  // n bars from bar0 -> Promise<AudioBuffer> (stereo, LEAD_S of silence, the bars, TAIL_S of ringing; the last 0.25 s fades).
+  // No note is cut off: a piece is made as long as its notes need (a tail of TAIL_S at least, TAIL_MAX_S at most; a track
+  // may also say `tail: seconds`). tests/sound-guard.test.cjs checks every track.
+  const tails = {};// track -> the tail its pieces need (learned from its notes; at least TAIL_S)
+  function renderBars(name, def, bar0, n, sampleRate, ir, wetLevel, Offline = OfflineAudioContext) {
+    const beat = 60 / def.bpm, barLen = beat * def.beats, bars = LEAD_S + n * barLen;
+    for (let pass = 0; ; pass++) {
+      const tail = Math.max(TAIL_S, def.tail || 0, tails[name] || 0), len = bars + tail;
+      const c = new Offline(2, Math.ceil(len * sampleRate), sampleRate), kit = makeKit(c);
+      const end = c.createGain(), dry = c.createGain(), wet = c.createGain();end.connect(c.destination);dry.connect(end);
+      if (ir && wetLevel) {const verb = c.createConvolver(), wg = c.createGain();verb.buffer = ir;wg.gain.value = wetLevel;wet.connect(verb);verb.connect(wg);wg.connect(end);}
+      for (let i = 0; i < n; i++) {const bar = (bar0 + i) % def.bars;def.render(kit, {dry, wet}, bar, LEAD_S + i * barLen, beat, barSeed(name, bar));}
+      // No note may be cut off by its piece: a piece whose notes ring longer than the tail (plus a second for the echo of
+      // their end) is built again with a tail that fits, and the track's later pieces get that tail at once.
+      const need = kit.lastEnd + 1 - bars;
+      if (pass === 0 && need > tail + 1e-6 && tail < TAIL_MAX_S) {tails[name] = Math.min(TAIL_MAX_S, Math.ceil(need * 2) / 2);continue;}
+      end.gain.setValueAtTime(1, len - .25);end.gain.linearRampToValueAtTime(0, len);
+      return c.startRendering();
+    }
+  }
+
+  function create({keepBytes = KEEP_BYTES} = {}) {
     let ctx = null, kit = null, out = null, current = null, volume = .5, duckK = 1;
     const loadVolume = () => {try {const v = localStorage.getItem('haarklous-music-volume-v1');if (v !== null && v !== '') volume = Math.max(0, Math.min(1, +v));} catch {}};
     loadVolume();
     const lanes = {};
-    // Test handle: bars scheduled, times the look-ahead ran out (the music had a hole), seconds of music lost that way.
-    const stats = {bars: 0, skips: 0, lostS: 0};
+    // Test handle: bars scheduled, times the look-ahead ran out (the music had a hole), seconds of music lost that way;
+    // pieces rendered ahead and pieces played again from memory (kept), how long the last and the slowest render took (ms), the longest the page itself worked on one
+    // (putting its notes on the offline clock, ms), times rendering ahead was given up (live synthesis from then on), and
+    // what watch() had to put right.
+    const stats = {bars: 0, skips: 0, lostS: 0, pieces: 0, kept: 0, renderMs: 0, renderMaxMs: 0, buildMaxMs: 0, live: 0, fixes: 0};
     const level = () => volume * .8 * duckK;
+    // Bars are rendered ahead when the browser can (see renderBars); `live` = it failed once, so the notes are synthesised
+    // live from then on (as before issue #323).
+    let live = false;
+    const rendering = () => !live && typeof OfflineAudioContext === 'function';
+    const ms = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
     // The record player (issue #116): its own lane into `recOut` (not the soundtrack's master), which the game routes through
     // the room (volume by distance, pan, walls); a small room reverb of its own.
-    let rec = null, recOut = null, recVerb = null;
+    let rec = null, recOut = null, recVerb = null, recIr = null;
     // dest: the game's one output (game-audio.js `output`, through its limiter); the speakers when not given.
     function attach(c, dest) {
       if (ctx || !c) return;ctx = c;kit = makeKit(ctx);out = chain(ctx, level(), dest || ctx.destination);
       recOut = ctx.createGain();recVerb = ctx.createConvolver();
-      {const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);for (let ch = 0; ch < 2; ch++) {const d = ir.getChannelData(ch);for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * (i < 300 ? i / 300 : 1);}recVerb.buffer = ir;const wet = ctx.createGain();wet.gain.value = .35;recVerb.connect(wet).connect(recOut);}
+      {const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);for (let ch = 0; ch < 2; ch++) {const d = ir.getChannelData(ch);for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * (i < 300 ? i / 300 : 1);}recVerb.buffer = recIr = ir;const wet = ctx.createGain();wet.gain.value = .35;recVerb.connect(wet).connect(recOut);}
       // The timer only tops up what is on the audio clock; coming back to the tab or the sound starting again tops up at once.
       setInterval(tick, 100);ctx.addEventListener('statechange', tick);
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {if (!document.hidden) tick();});
       const want = current;current = undefined;play(want);
     }
+    // What a lane needs for its pieces: the ones on the clock, a count that drops the answer of an old render, the render
+    // in flight (when it began, what it renders), and two flags for a lane that starts (a first, short piece; no "hole" counted).
+    // `held`: a first piece that took long to render (a busy PC, as when the game loads) waits for the piece after it, so
+    // the track starts a little later instead of starting and stopping again.
+    const pieced = L => Object.assign(L, {pieces: [], gen: 0, busy: 0, pend: null, held: null, fresh: true, first: true});
     // Put a record on: `pos` = seconds into it (it loops); a negative pos = seconds until the music starts, with the needle's
     // thump and crackle from `needle` seconds before that. The music starts on a bar line, so every player is in step.
     function recordPlay(name, pos, needle = 1.4) {
@@ -12041,23 +12407,28 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       let bar = 0, startT = now - pos;
       if (pos >= 0) {const p = pos % len;bar = Math.ceil(p / barLen - 1e-6);startT = now + bar * barLen - p;bar %= def.bars;}
       else {const rnd = mulberry32(7), from = Math.max(now, startT - needle);if (startT - needle >= now - .05) kit.kick(bus, from + .02, .18);for (let t = from; t < startT; t += .5) kit.crackle(bus, t, .5, rnd, 1.6);}
-      rec = {name, def, bus, bar, nextT: startT, barLen};tick();return true;
+      rec = pieced({name, def, bus, bar, nextT: startT, barLen, keepGrid: true, ir: recIr, wet: .35});tick();return true;
     }
     function recordStop(fadeS = .35) {
       if (!rec || !ctx) {rec = null;return;}
-      const r = rec, now = ctx.currentTime;rec = null;
+      const r = rec, now = ctx.currentTime;rec = null;r.gen++;
       for (const g of [r.bus.dry.gain, r.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(0, now + fadeS);}
-      setTimeout(() => {try {r.bus.dry.disconnect();r.bus.wet.disconnect();} catch {}}, (fadeS + 3) * 1000);
+      setTimeout(() => {for (const p of r.pieces) {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}}r.pieces.length = 0;try {r.bus.dry.disconnect();r.bus.wet.disconnect();} catch {}}, (fadeS + 3) * 1000);
     }
     // The soundtrack steps back (0..1) while a record or the TV is heard.
-    function duck(k) {k = Math.max(0, Math.min(1, k));if (Math.abs(k - duckK) < .01) return;duckK = k;if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .4);}
+    let levelT = -1e9;// when the master's level was last changed on purpose (watch() waits for the glide)
+    const setLevel = tau => {if (!out) return;out.master.gain.setTargetAtTime(level(), ctx.currentTime, tau);levelT = ctx.currentTime;};
+    // The module that ducks says so again and again (the flat: every frame); a duck nobody has asked for in DUCK_HOLD_S is
+    // let go by watch(), so the soundtrack cannot stay turned down after its reason is gone (issue #323).
+    let duckT = -1e9;
+    function duck(k) {k = Math.max(0, Math.min(1, k));if (ctx) duckT = ctx.currentTime;if (Math.abs(k - duckK) < .01) return;duckK = k;setLevel(.4);}
     function lane(name) {
-      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;lanes[name] = {name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0, on: false};}
+      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;lanes[name] = pieced({name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0, on: false, fadeT: 0});}
       return lanes[name];
     }
     // A lane that has faded out is taken off the output, so the bars it had already put on the clock cost nothing.
     function wire(L, on) {if (L.on === on) return;L.on = on;try {if (on) {L.bus.dry.connect(out.master);L.bus.wet.connect(out.reverb);} else {L.bus.dry.disconnect();L.bus.wet.disconnect();}} catch {}}
-    function fade(L, to, dur) {const now = ctx.currentTime;for (const g of [L.bus.dry.gain, L.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(to, now + dur);}}
+    function fade(L, to, dur) {const now = ctx.currentTime;L.fadeT = now;for (const g of [L.bus.dry.gain, L.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(to, now + dur);}}
     // Crossfade to a track (null = silence). A track that comes back continues where it left off (after the bars it had
     // already put on the clock, so two bars never play over each other).
     function play(name) {
@@ -12067,28 +12438,152 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (name) {const L = lane(name);wire(L, true);if (!L.active) {L.active = true;L.nextT = Math.max(L.nextT, ctx.currentTime + .12);}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
       tick();
     }
+    // ---- pieces rendered ahead (see renderBars) ----
+    // Rendering ahead does not work here (an error, or no answer in RENDER_LIMIT_S): live synthesis from now on.
+    function giveUp() {if (!live) {live = true;stats.live++;}}
+    const back = L => {const p = L.held || L.pend;if (p) {L.bar = p.bar0;L.nextT = p.t;}L.pend = L.held = null;L.busy = 0;L.gen++;};
+    // ---- pieces kept for the next time round (issue #323) ----
+    // A track is a loop, so a rendered piece is kept (16-bit, about 0.2 MB for a second of music) and played again the next time
+    // its bars come: after a track's first time round nothing is rendered any more (no work, and no garbage: every render
+    // left some 50 MB for the browser's memory clean-up, measured). Pieces are cut on a fixed grid of bars so they come
+    // round again; a track's first piece (one bar, wherever it starts) is not kept. At most KEEP_BYTES (96 MB) in all; the track
+    // not played for the longest time goes first. The buffers that play are used again too (`spare`).
+    const keptTracks = new Map(), spare = [];let keptBytes = 0;
+    const keyOf = L => (L.keepGrid ? 'r:' : 't:') + L.name;
+    const give = (buf, now) => {if (buf && buf.getChannelData && spare.length < 4) spare.push({buf, at: now + 1});};
+    function take(frames, now) {
+      for (let i = 0; i < spare.length; i++) if (spare[i].buf.length === frames && spare[i].at <= now) return spare.splice(i, 1)[0].buf;
+      return ctx.createBuffer(2, frames, ctx.sampleRate);
+    }
+    function keep(L, bar0, n, buf) {
+      if (!buf.getChannelData || buf.numberOfChannels !== 2) return;
+      const key = keyOf(L);let T = keptTracks.get(key);if (!T) keptTracks.set(key, T = {map: new Map(), bytes: 0, t: 0});
+      if (T.map.has(bar0)) return;
+      const frames = buf.length, chs = [buf.getChannelData(0), buf.getChannelData(1)];let peak = 1;
+      for (const d of chs) for (let i = 0; i < frames; i++) {const a = d[i] < 0 ? -d[i] : d[i];if (a > peak) peak = a;}
+      const k = 32767 / peak, data = chs.map(d => {const o = new Int16Array(frames);for (let i = 0; i < frames; i++) o[i] = d[i] * k;return o;});
+      T.map.set(bar0, {data, k: 1 / k, frames, n});T.bytes += frames * 4;keptBytes += frames * 4;T.t = ms();
+      // over the limit: the track not played for the longest time goes (never one that plays now); if none can go, this piece is not kept
+      while (keptBytes > keepBytes) {
+        let old = null;for (const [k2, T2] of keptTracks) if (k2 !== key && !(rec && keyOf(rec) === k2) && !(current && k2 === 't:' + current) && (!old || T2.t < keptTracks.get(old).t)) old = k2;
+        if (old) {keptBytes -= keptTracks.get(old).bytes;keptTracks.delete(old);} else {T.map.delete(bar0);T.bytes -= frames * 4;keptBytes -= frames * 4;break;}
+      }
+    }
+    function fromKept(L, bar0, n, now) {
+      const T = keptTracks.get(keyOf(L)), e = T && T.map.get(bar0);if (!e || e.n !== n) return null;
+      T.t = ms();const buf = take(e.frames, now);
+      for (let c = 0; c < 2; c++) {const d = buf.getChannelData(c), s = e.data[c], k = e.k;for (let i = 0; i < e.frames; i++) d[i] = s[i] * k;}
+      return buf;
+    }
+    // Ask for the lane's next piece when, with it, less than AHEAD + AHEAD_MORE seconds would be left on the clock by the
+    // time the piece after it is asked for (one render at a time per lane).
+    function feed(L, now) {
+      const def = L.def, barLen = 60 / def.bpm * def.beats;
+      if (L.busy) {if (ms() - L.busy > RENDER_LIMIT_S * 1000) {back(L);giveUp();}return;}
+      // A lane that has run dry (a long stand-still) starts again with a short piece, as a track that starts: it is ready sooner.
+      if (L.nextT < now + .5) L.fresh = true;
+      // The record stays on its bar lines (in step with the lobby): bars missed while the page stood still are left out.
+      if (L.keepGrid && L.nextT < now) {const k = Math.ceil((now - L.nextT) / barLen);L.nextT += k * barLen;L.bar = (L.bar + k) % def.bars;}
+      // The grid: pieces of `grid` bars from bar 0; a piece ends at the next grid line or at the end of the loop.
+      const grid = pieceBars(barLen, false), n = L.fresh ? Math.min(pieceBars(barLen, true), def.bars - L.bar) : Math.min(grid - L.bar % grid, def.bars - L.bar);
+      if (L.nextT - now > AHEAD + AHEAD_MORE + (L.fresh ? 0 : n * barLen)) return;
+      const bar0 = L.bar, t = L.nextT, gen = L.gen, t0 = ms(), whole = bar0 % grid === 0 && n === Math.min(grid, def.bars - bar0);
+      L.fresh = false;L.bar = (bar0 + n) % def.bars;L.nextT = t + n * barLen;
+      const had = whole ? fromKept(L, bar0, n, now) : null;
+      if (had) {stats.kept++;place(L, had, t, bar0, n, barLen);return;}
+      L.pend = {bar0, t};L.busy = t0;
+      const fail = () => {if (gen === L.gen) back(L);giveUp();};
+      let p;try {p = renderBars(L.name, def, bar0, n, ctx.sampleRate, L.ir || out.ir, L.wet ?? out.wet);} catch {fail();return;}
+      const built = ms() - t0;if (built > stats.buildMaxMs) stats.buildMaxMs = Math.round(built);
+      p.then(buf => {
+        if (whole) setTimeout(() => {try {keep(L, bar0, n, buf);} catch {}}, 30);// (kept also when the lane has moved on: the bars come again)
+        if (gen !== L.gen) return;L.busy = 0;L.pend = null;
+        const took = Math.round(ms() - t0);stats.pieces++;stats.renderMs = took;if (took > stats.renderMaxMs) stats.renderMaxMs = took;
+        if (L.held) {
+          // the first piece waited for this one: both go on the clock now, one after the other
+          const h = L.held, late = settle(h.t, ctx.currentTime).slip;L.held = null;
+          place(L, h.buf, h.t, h.bar0, h.n, barLen);place(L, buf, t + late, bar0, n, barLen);
+        } else if (L.first && !L.keepGrid && took > HOLD_K * n * barLen * 1000) L.held = {buf, t, bar0, n};
+        else place(L, buf, t, bar0, n, barLen);
+        tick();
+      }, fail);
+    }
+    // A rendered piece goes on the audio clock at its bar line; late, it starts at once (the lane slips by that much; the
+    // record starts inside the piece instead and stays on its bar lines).
+    function place(L, buf, t, bar0, n, barLen) {
+      const now = ctx.currentTime, s = settle(t, now);let off = 0;
+      if (s.slip > 0) {
+        if (L.keepGrid) {off = s.slip;if (off > buf.duration - .2) return;}
+        else {L.nextT += s.slip;if (!L.first) {stats.skips++;stats.lostS += s.slip;}}
+      }
+      L.first = false;
+      const src = ctx.createBufferSource();src.buffer = buf;src.connect(L.bus.dry);src.start(s.at, off);
+      L.pieces.push({end: s.at + buf.duration - off + .1, at: s.at - off + LEAD_S, bar0, n, barLen, src, buf});stats.bars += n;
+    }
+    // A piece that has played to its end is taken off its lane (a finished node left on the output costs work, issue #244).
+    function sweepPieces(L, now) {let k = 0;for (const p of L.pieces) {if (p.end < now) {try {p.src.disconnect();} catch {}give(p.buf, now);} else L.pieces[k++] = p;}L.pieces.length = k;}
+    // A lane that went silent lets its pieces go. When it comes back it goes on with the bar after the one that was sounding.
+    function drop(L, now) {
+      let bar = L.held ? L.held.bar0 : L.pend ? L.pend.bar0 : L.bar;// nothing on the clock: the first bar that was not heard
+      for (let i = L.pieces.length - 1; i >= 0; i--) {const p = L.pieces[i];if (now < p.at + p.n * p.barLen) bar = now <= p.at ? p.bar0 : (p.bar0 + Math.ceil((now - p.at) / p.barLen)) % L.def.bars;}
+      L.bar = bar;
+      for (const p of L.pieces) {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}give(p.buf, now);}
+      L.pieces.length = 0;
+      L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = L.first = true;L.nextT = 0;
+    }
+    // Once a second: is the music where it should be? The master's level as set (volume, a record's duck), the current
+    // track's lane on the output and faded in. Anything else is put right and counted (issue #323: the music must not stay gone).
+    let watchT = 0;
+    function watch(now) {
+      if (duckK < 1 && now - duckT > DUCK_HOLD_S && !(typeof document !== 'undefined' && document.hidden)) {duckK = 1;setLevel(.8);stats.fixes++;}
+      const want = level(), g = out.master.gain;
+      if (now - levelT > 3 && Math.abs(g.value - want) > .02 + want * .1) {g.cancelScheduledValues(now);g.setValueAtTime(want, now);levelT = now;stats.fixes++;}
+      const L = current ? lanes[current] : null;
+      if (current && !(L && L.active && L.on && !L.until)) {const name = current;current = undefined;play(name);stats.fixes++;}
+      else if (L && now - L.fadeT > 4 && L.bus.dry.gain.value < .9) {fade(L, 1, .5);stats.fixes++;}
+    }
     function tick() {
       if (!ctx || ctx.state !== 'running') return;
       const now = ctx.currentTime;kit.sweep(now);
+      if (now - watchT > 1 || now < watchT) {watchT = now;watch(now);}
       for (const L of Object.values(lanes)) {
+        sweepPieces(L, now);
         if (!L.active) continue;
-        if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);continue;}
+        if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);if (L.pieces.length || L.busy) drop(L, now);continue;}
+        if (rendering()) {if (!L.until) feed(L, now);continue;}
         const beat = 60 / L.def.bpm, d = due(L, now, beat * L.def.beats, L.def.bars);
         if (d.lost > 0) {stats.skips++;stats.lostS += d.lost;}
         for (const [bar, t] of d.list) {stats.bars++;L.def.render(kit, L.bus, bar, t, beat, barSeed(L.name, bar));}
       }
       // The record keeps its own clock (in step with the lobby): bars missed while the page stood still are skipped, not squeezed in.
-      if (rec) {const beat = 60 / rec.def.bpm, d = due(rec, now, rec.barLen, rec.def.bars, AHEAD, true);for (const [bar, t] of d.list) rec.def.render(kit, rec.bus, bar, t, beat, barSeed(rec.name, bar));}
+      if (rec) {
+        sweepPieces(rec, now);
+        if (rendering()) feed(rec, now);
+        else {const beat = 60 / rec.def.bpm, d = due(rec, now, rec.barLen, rec.def.bars, AHEAD, true);for (const [bar, t] of d.list) rec.def.render(kit, rec.bus, bar, t, beat, barSeed(rec.name, bar));}
+      }
     }
     function setVolume(v) {
       volume = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;try {localStorage.setItem('haarklous-music-volume-v1', String(volume));} catch {}
-      if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);
+      setLevel(.1);
     }
     // Where the current track is: bar, seconds into the loop, loop length.
-    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);});
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();setLevel(.1);});
+    // Where a lane is on the audio clock (the soundtrack's playlist reads it to know when a tune ends: issue #325), and a seek
+    // (the playlist starts a tune from its first bar; tests jump near a tune's end). Live bars already on the clock still play.
+    // With pieces: the piece that sounds now plays to the end of its bars, the ones only waiting on the clock are let go, so
+    // the new bar comes next (within one piece, about 7 s) and the lane's bar and nextT stay true for laneInfo().
+    function laneInfo(name) {const L = lanes[name];if (!L) return null;return {bar: L.bar, nextT: L.nextT, barLen: 60 / L.def.bpm * L.def.beats, bars: L.def.bars, active: L.active, fading: !!L.until};}
+    function seek(name, bar = 0) {
+      if (!ctx || !TRACKS[name]) return;const L = lane(name), n = L.def.bars, now = ctx.currentTime;L.bar = ((Math.round(bar) % n) + n) % n;
+      if (!rendering()) return;
+      let end = 0, k = 0;
+      for (const p of L.pieces) {if (p.at <= now) {L.pieces[k++] = p;end = Math.max(end, p.at + p.n * p.barLen);} else {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}give(p.buf, now);}}
+      L.pieces.length = k;L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = true;L.nextT = end > now ? end : L.active ? now + .12 : 0;
+    }
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
-    return {attach, play, setVolume, position, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
-      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats, get notesPending() {return kit ? kit.pending : 0;}};
+    return {attach, play, setVolume, position, laneInfo, seek, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
+      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats, get notesPending() {return kit ? kit.pending : 0;},
+      get rendering() {return rendering();}, get keptMB() {return Math.round(keptBytes / 1048576);}, get piecesPending() {let n = rec ? rec.pieces.length : 0;for (const L of Object.values(lanes)) n += L.pieces.length;return n;}};
   }
 
   // Renders a track without the game (tests / previews): every bar is scheduled up front on an offline context.
@@ -12100,7 +12595,750 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     for (let t = .05, bar = startBar % def.bars; t < seconds; t += barLen, bar = (bar + 1) % def.bars) def.render(kit, bus, bar, t, beat, barSeed(name, bar));
     return c.startRendering();
   }
-  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD};
+  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD, addTrack, trackDef, settle, pieceBars, renderBars, PIECE_S, TAIL_S, TAIL_MAX_S, tailOf: name => Math.max(TAIL_S, TRACKS[name] && TRACKS[name].tail || 0, tails[name] || 0)};
+});
+</script><script>/* More open-world soundtracks (issue #325): ten original tunes, written as notes for game-music.js's synth kit, added with
+ * GameMusic.addTrack(name, def) after game-music.js has loaded. The open world plays them as a playlist (soundtrack.js).
+ *   morning    "Første trikk"          Kaffe & Sykkel         bright morning: felt piano, glockenspiel, whistle, upright bass   A major   92 bpm  56 bars 146.1 s
+ *   nightdrive "Ring 3 etter mørket"   Neonfjord              synthwave: arpeggio, gated pad, saw lead, four on the floor       F# minor 108 bpm  64 bars 142.2 s
+ *   rain       "Regnvær i Sagene"      Grå Mandag             rainy day: slow felt piano, soft pad, rain on the window          A minor   66 bpm  40 bars 145.5 s
+ *   winter     "Glitter og frost"      Vinterlys              winter: celesta, sleigh bells, pizzicato, warm pad (6/8)          Bb major 168 (8ths) 64 bars 137.1 s
+ *   summer     "Bryggekanten"          Paradisbukta Trio      summer by the fjord: offbeat guitar, marimba, one-drop drums      E major   80 bpm  48 bars 144.0 s
+ *   jazzhop    "Støvete plater"        Kaffekoppen Beats      jazz-hop: swung drums, upright bass, electric piano, vibes        Eb major  86 bpm  48 bars 133.9 s
+ *   funk       "Drosjefunk"            Løkka Groove Kollektiv funk: clavinet, horn stabs, slap-style synth bass, synth lead      G minor  102 bpm  60 bars 141.2 s
+ *   folk       "Seterdans"             Spelemannslaget Hasle  Nordic folk: fiddle, drone, foot stamps, springar lilt (3/4)       D dorian 126 bpm  96 bars 137.1 s
+ *   night      "Etter midnatt"         Stille Gater           ambient late night: slow pad, bells, felt piano, almost no drums  Db major  60 bpm  36 bars 144.0 s
+ *   chip       "Pikselparken"          Bitbyen                chiptune: square lead, triangle bass, fast arpeggios               C major  140 bpm  80 bars 137.1 s
+ * Each def: {title, artist, style, bpm, beats, bars, open: true, when (where it fits: soundtrack.js), meta (for the music check:
+ * key, scale, strong beats, melody / bass voices, sections, chord(bar)), render(k, bus, bar, t, beat, rnd)}.
+ * Notes are [beat, midi, beats]. Every tune ends in a bar that leads back into its first, so the loop has no seam.
+ * G in each tune is its level trim: set so that every tune is about as loud as "Torshov Evening" (measured on offline renders).
+ * GameMusicTracks.defs -> {name: def} (the tunes as added), GameMusicTracks.NAMES (their order).
+ */
+(function (root, factory) {
+  const api = factory(root.GameMusic);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.GameMusicTracks = api;
+})(typeof window === 'undefined' ? globalThis : window, function (M) {
+  'use strict';
+  // ---------- Helpers ----------
+  // A swung off-beat: an eighth on "and" comes `amt` beats late.
+  const sw = (b, amt) => amt && Math.abs(b % 1 - .5) < 1e-6 ? b + amt : b;
+  function line(k, bus, voice, t, beat, notes, vel, shift = 0, swing = 0) {for (const [b, m, d] of notes) k[voice](bus, t + sw(b, swing) * beat, m + shift, d * beat, vel);}
+  const strum = (k, bus, voice, t, notes, dur, vel, spread = .012) => notes.forEach((m, i) => k[voice](bus, t + i * spread, m, dur, vel));
+  // The form: [[section, bars], ...] -> per bar [section, bar in section].
+  const form = list => {const at = [];for (const [n, len] of list) for (let i = 0; i < len; i++) at.push([n, i]);return at;};
+  const pcs = names => names.split(' ').map(n => ({C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11})[n]);
+  // A tune's chord at a bar, from its form and a progression per section.
+  const chordFn = (F, C, prog) => bar => {const [sec, i] = F[bar], p = prog[sec];return C[p[i % p.length]];};
+
+  // ---------- "Første trikk" – Kaffe & Sykkel: a bright morning (A major, 92 bpm, 56 bars = 146.1 s) ----------
+  // Felt piano in broken chords all the way, glockenspiel tune (A), whistled tune (B), upright bass, shaker, brushes, snaps.
+  const MORNING = (() => {
+    const G = 1.41;
+    const C = {A: [45, [57, 64, 69, 71, 73]], 'C#m7': [49, [56, 61, 64, 68, 71]], Dadd9: [50, [57, 62, 66, 69, 76]], E: [52, [59, 64, 68, 71, 76]], Esus4: [52, [57, 59, 64, 69, 71]],
+      'F#m7': [42, [57, 61, 64, 66, 69]], Dmaj9: [38, [57, 62, 64, 66, 69]], 'A/C#': [37, [57, 61, 64, 69, 71]], E2: [40, [56, 59, 64, 68, 71]], Bm7: [35, [57, 62, 66, 69]],
+      Dmaj7: [38, [57, 62, 66, 69, 73]], E7: [40, [59, 62, 64, 68]], Dlow: [38, [57, 62, 66, 69, 76]], Esus4low: [40, [57, 59, 64, 69]]};
+    const PA = ['A', 'C#m7', 'Dadd9', 'E'], PB = ['F#m7', 'Dmaj9', 'A/C#', 'E2', 'F#m7', 'Bm7', 'Dmaj7', 'E7'];
+    const F = form([['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['break', 4], ['A3', 8], ['B2', 8], ['outro', 8]]);
+    const prog = {intro: ['A', 'C#m7', 'Dadd9', 'Esus4'], A: PA, A2: PA, A3: PA, B: PB, B2: PB, break: ['Dlow', 'Dlow', 'Bm7', 'Esus4low'], outro: ['A', 'C#m7', 'Dadd9', 'E', 'A', 'C#m7', 'Dadd9', 'Esus4']};
+    const chord = chordFn(F, C, prog);
+    const MA = [
+      [[0, 76, 1], [1, 73, .5], [1.5, 76, .5], [2, 81, 1.5], [3.5, 80, .5]], [[0, 80, 1.5], [1.5, 76, .5], [2, 73, 2]],
+      [[0, 74, 1], [1, 76, .5], [1.5, 78, 1], [2.5, 81, .5], [3, 78, 1]], [[0, 76, 3], [3, 71, .5], [3.5, 73, .5]],
+      [[0, 76, 1], [1, 73, .5], [1.5, 76, .5], [2, 83, 1.5], [3.5, 81, .5]], [[0, 80, 1], [1, 81, .5], [1.5, 80, .5], [2, 76, 2]],
+      [[0, 78, 1.5], [1.5, 76, .5], [2, 74, 1], [3, 73, 1]], [[0, 71, 2], [2, 73, .5], [2.5, 74, .5], [3, 76, 1]]];
+    const MA2 = MA.slice(0, 4).concat([
+      [[0, 81, 1], [1, 80, .5], [1.5, 78, .5], [2, 76, 1.5], [3.5, 73, .5]], [[0, 76, 2], [2, 80, 1], [3, 83, 1]],
+      [[0, 81, 1.5], [1.5, 78, .5], [2, 74, 1], [3, 78, 1]], [[0, 76, 2], [2, 71, 1], [3, 73, 1]]]);
+    const MB = [
+      [[0, 81, 1.5], [1.5, 80, .5], [2, 78, 1], [3, 76, 1]], [[0, 78, 2], [2, 76, 1], [3, 73, 1]],
+      [[0, 76, 1], [1, 73, 1], [2, 69, 1.5], [3.5, 71, .5]], [[0, 73, 1], [1, 71, 1], [2, 68, 2]],
+      [[0, 81, 1.5], [1.5, 83, .5], [2, 81, 1], [3, 78, 1]], [[0, 78, 1.5], [1.5, 76, .5], [2, 74, 2]],
+      [[0, 76, 1], [1, 78, 1], [2, 81, 1], [3, 83, 1]], [[0, 80, 2.5], [3, 76, 1]]];
+    const MBR = [[[0, 78, 4]], [[0, 81, 2], [2, 78, 2]], [[0, 78, 3], [3, 74, 1]], [[0, 76, 4]]];
+    const ARP = [0, 2, 1, 3, 2, 4, 3, 1];
+    return {title: 'Første trikk', artist: 'Kaffe & Sykkel', style: 'bright morning', bpm: 92, beats: 4, bars: 56, open: true,
+      when: {time: ['morning', 'day'], place: ['city', 'nature']},
+      meta: {key: 'A major', scale: pcs('A B C# D E F# G#'), strong: [0, 2], melody: ['bell', 'whistle'], bass: ['upright'], sections: [['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['break', 4], ['A3', 8], ['B2', 8], ['outro', 8]], gain: G, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [r, v] = chord(bar), e = beat / 2, end = sec === 'outro' && i >= 6, soft = sec === 'intro' || end;
+        // Felt piano: broken chords in eighths (whole chords in the break).
+        if (sec === 'break') {strum(k, bus, 'piano', t, v, beat * 3.8, .34 * G, .035);if (i % 2) k.piano(bus, t + beat * 2.5, v[v.length - 1] + 12, beat, .2 * G);}
+        else ARP.forEach((ix, j) => k.piano(bus, t + j * e, v[ix % v.length], beat * Math.min(1.5, 4.1 - j / 2), (j === 0 ? .44 : j % 2 ? .27 : .33) * (soft ? .85 : 1) * G));
+        // Upright bass: root and octave, a bounce on the "and" of 2.
+        if (sec === 'break') k.upright(bus, t, r, beat * 3.5, .5 * G);
+        else if (sec !== 'intro' && !end) {const o = r + 12 > 55 ? r - 12 : r + 12;[[0, r, 1.4, .62], [1.5, r, .4, .4], [2, o, .9, .5], [3, r, .5, .45]].forEach(([b, m, d, vl]) => k.upright(bus, t + b * beat, m, d * beat, vl * G));}
+        // Shaker, brushes, finger snaps.
+        const drums = ['A2', 'B', 'A3', 'B2'].includes(sec) || (sec === 'outro' && i < 4);
+        if (sec !== 'intro' && sec !== 'break' && !end) for (let j = 0; j < 8; j++) k.shaker(bus, t + j * e, (j % 2 ? .32 : .5) * G);
+        if (drums) {k.kick(bus, t, .45 * G);k.kick(bus, t + beat * 2.5, .32 * G);k.brush(bus, t + beat, .6 * G);k.brush(bus, t + beat * 3, .65 * G);if (rnd() < .35) k.brush(bus, t + beat * 3.75, .25 * G);}
+        if (sec === 'B' || sec === 'B2') {k.clap(bus, t + beat, .22 * G);k.clap(bus, t + beat * 3, .25 * G);}
+        // The tunes.
+        if (sec === 'intro' && i % 2) k.bell(bus, t, v[v.length - 1] + 12, beat, .25 * G);
+        if (sec === 'A') line(k, bus, 'bell', t, beat, MA[i], .5 * G);
+        if (sec === 'A2') {line(k, bus, 'bell', t, beat, MA2[i], .5 * G);line(k, bus, 'whistle', t, beat, MA2[i], .3 * G, -12);}
+        if (sec === 'A3') {line(k, bus, 'bell', t, beat, MA[i], .55 * G);line(k, bus, 'piano', t, beat, MA[i], .22 * G, -12);}
+        if (sec === 'B') {line(k, bus, 'whistle', t, beat, MB[i], .7 * G);if (rnd() < .6) k.bell(bus, t + beat * 3.5, v[v.length - 1] + 12, e, .18 * G);}
+        if (sec === 'B2') {line(k, bus, 'whistle', t, beat, MB[i], .75 * G);line(k, bus, 'bell', t, beat, MB[i], .22 * G);}
+        if (sec === 'break') line(k, bus, 'whistle', t, beat, MBR[i], .55 * G);
+        if (sec === 'outro' && i < 4) line(k, bus, 'bell', t, beat, MA[i + 4], .45 * G);
+        if (sec === 'outro' && (i === 4 || i === 5)) line(k, bus, 'bell', t, beat, MA[i - 4].slice(0, 3), .3 * G);
+      }};
+  })();
+
+  // ---------- "Ring 3 etter mørket" – Neonfjord: synthwave for a night drive (F# minor, 108 bpm, 64 bars = 142.2 s) ----------
+  // A 16th-note arpeggio, a gated pad, octave synth bass, 808 kick on every beat, a big snare, a saw lead.
+  const NIGHTDRIVE = (() => {
+    const G = .84;
+    const C = {'F#m': [42, [57, 61, 66, 69]], D: [38, [57, 62, 66, 69]], A: [45, [57, 61, 64, 69]], E: [40, [56, 59, 64, 68]], 'C#m': [37, [56, 61, 64, 68]], 'C#': [37, [56, 61, 65, 68]]};
+    const PA = ['F#m', 'D', 'A', 'E'], PB = ['D', 'E', 'C#m', 'F#m', 'D', 'E', 'A', 'C#'];
+    const SECS = [['intro', 8], ['A', 16], ['B', 16], ['break', 8], ['B2', 8], ['outro', 8]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: PA, A: PA, B: PB, break: PA, B2: PB, outro: PA});
+    const MA = [
+      [[0, 73, 1.5], [1.5, 76, .5], [2, 78, 1], [3, 76, .5], [3.5, 73, .5]], [[0, 74, 2], [2, 73, 1], [3, 69, 1]],
+      [[0, 76, 1.5], [1.5, 73, .5], [2, 69, 1], [3, 71, 1]], [[0, 68, 3], [3, 71, 1]],
+      [[0, 73, 1.5], [1.5, 76, .5], [2, 78, 1], [3, 81, 1]], [[0, 81, 1.5], [1.5, 78, .5], [2, 74, 2]],
+      [[0, 76, 1], [1, 78, .5], [1.5, 76, .5], [2, 73, 2]], [[0, 71, 2], [2, 68, 1], [3, 69, 1]]];
+    const MB = [
+      [[0, 78, 1], [1, 81, 1], [2, 78, 1], [3, 74, 1]], [[0, 76, 1.5], [1.5, 80, .5], [2, 83, 2]],
+      [[0, 80, 2], [2, 76, 1], [3, 73, 1]], [[0, 78, 3], [3, 76, 1]],
+      [[0, 78, 1], [1, 81, 1], [2, 85, 1], [3, 81, 1]], [[0, 83, 1.5], [1.5, 80, .5], [2, 76, 2]],
+      [[0, 76, 1], [1, 78, 1], [2, 81, 2]], [[0, 80, 2], [2, 77, 2]]];
+    const ARP = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 3, 1, 2];
+    return {title: 'Ring 3 etter mørket', artist: 'Neonfjord', style: 'synthwave', bpm: 108, beats: 4, bars: 64, open: true,
+      when: {time: ['evening', 'night'], drive: true, place: ['city']},
+      meta: {key: 'F# minor', scale: pcs('F# G# A B C# D E'), strong: [0, 2], melody: ['sawlead'], bass: ['sub'], gain: G, sections: SECS, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [r, v] = chord(bar), s = beat / 4, e = beat / 2, len = beat * 4;
+        const fadeOut = sec === 'outro' ? Math.max(0, 1 - Math.max(0, i - 3) / 5) : 1;
+        // Gated pad (16ths), brighter in the choruses.
+        if (!(sec === 'outro' && i === 7)) v.forEach(m => k.gpad(bus, t, m, len, (sec === 'intro' ? .45 + i * .05 : sec === 'break' ? .6 : .75) * G, s, sec === 'B' || sec === 'B2' ? 2200 : 1500));
+        else v.forEach(m => k.pad(bus, t, m, len, .7 * G, 900));
+        // The arpeggio: chord tones in 16ths, its filter opens through the intro.
+        const tones = [v[1], v[2], v[3], v[1] + 12], cut = sec === 'intro' ? 700 + i * 180 : sec === 'break' ? 1300 : 2100;
+        if (!(sec === 'outro' && i === 7)) ARP.forEach((ix, j) => k.pulse(bus, t + j * s, tones[ix], s * 1.5, (j % 4 === 0 ? .62 : .4) * fadeOut * G, cut));
+        // Octave bass in eighths (long notes in the break).
+        if (sec === 'break') k.sub(bus, t, r, len * .95, .6 * G, 500);
+        else if (sec !== 'intro' && !(sec === 'outro' && i >= 6)) for (let j = 0; j < 8; j++) k.sub(bus, t + j * e, j % 2 ? r + 12 : r, e * .8, (j % 2 ? .5 : .62) * G, 900);
+        // Drums: four on the floor, snare on 2 and 4, open hats on the off-beats (16ths in the choruses).
+        const full = sec === 'A' || sec === 'B' || sec === 'B2' || (sec === 'outro' && i < 4);
+        if (full || (sec === 'intro' && i >= 4)) for (let q = 0; q < 4; q++) k.kick808(bus, t + q * beat, (sec === 'intro' ? .35 : .55) * G, .45);
+        if (full) {k.snare(bus, t + beat, .55 * G);k.snare(bus, t + beat * 3, .6 * G);for (let q = 0; q < 4; q++) k.hat(bus, t + (q + .5) * beat, .4 * G, true);}
+        if ((sec === 'intro' && i >= 6) || sec === 'break') for (let q = 0; q < 4; q++) k.hat(bus, t + (q + .5) * beat, .25 * G);
+        if (sec === 'B' || sec === 'B2') {for (let q = 0; q < 16; q++) if (q % 2) k.hat(bus, t + q * s, .18 * G);k.clap(bus, t + beat * 3, .3 * G);}
+        if (sec === 'break' && i >= 6) for (let q = 0; q < (i === 6 ? 8 : 16); q++) k.snare(bus, t + q * (i === 6 ? e : s), (.15 + q / (i === 6 ? 8 : 16) * .35) * G);
+        // The lead.
+        if (sec === 'A') {line(k, bus, 'sawlead', t, beat, MA[i % 8], .6 * G);if (i >= 8) line(k, bus, 'bell', t, beat, MA[i % 8], .18 * G);}
+        if (sec === 'B') line(k, bus, 'sawlead', t, beat, MB[i % 8], (i >= 8 ? .7 : .62) * G, 0);
+        if (sec === 'B2') {line(k, bus, 'sawlead', t, beat, MB[i], .7 * G);line(k, bus, 'bell', t, beat, MB[i], .2 * G);}
+        if (sec === 'break' && i < 6) line(k, bus, 'bell', t, beat, MA[i], .3 * G);
+        if (sec === 'outro' && i < 4) line(k, bus, 'sawlead', t, beat, MA[i + 4], .5 * G);
+        if (sec === 'intro' && i === 7) k.bell(bus, t + beat * 3, 73, beat, .2 * G);
+      }};
+  })();
+
+  // ---------- "Regnvær i Sagene" – Grå Mandag: a rainy day (A minor, 66 bpm, 40 bars = 145.5 s) ----------
+  // Slow felt piano (tune and broken chords), a soft pad, rain on the window, soft brushes in the B parts, warm strings at the end.
+  const RAIN = (() => {
+    const G = 1.36;
+    const C = {Am9: [45, [55, 60, 64, 67]], Fmaj7: [41, [53, 57, 60, 64]], 'C/E': [40, [55, 60, 64, 71]], 'G/B': [47, [55, 59, 62, 69]], Dm7: [38, [53, 57, 60, 62]], Fadd9: [41, [53, 57, 60, 67]],
+      G7sus4: [43, [53, 60, 62, 67]], Cmaj7: [36, [55, 60, 64, 71]], Am7: [45, [55, 60, 64, 67]], Em7: [40, [55, 59, 62, 64]], E: [40, [56, 59, 64, 68]]};
+    const PA = ['Am9', 'Fmaj7', 'C/E', 'G/B'], PB = ['Dm7', 'G7sus4', 'Cmaj7', 'Am7', 'Dm7', 'Em7', 'Fadd9', 'E'];
+    const SECS = [['intro', 4], ['A', 8], ['B', 8], ['A2', 8], ['B2', 8], ['outro', 4]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, B: PB, B2: PB, outro: PA});
+    const MA = [
+      [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 71, 1]], [[0, 72, 3], [3, 69, 1]],
+      [[0, 67, 1], [1, 71, 1], [2, 74, 1.5], [3.5, 72, .5]], [[0, 71, 2.5], [2.5, 72, .5], [3, 74, 1]],
+      [[0, 76, 1.5], [1.5, 79, .5], [2, 76, 1], [3, 72, 1]], [[0, 74, 1.5], [1.5, 72, .5], [2, 69, 2]],
+      [[0, 67, 1], [1, 72, 1], [2, 71, 1], [3, 67, 1]], [[0, 69, 2], [2, 71, 2]]];
+    const MA2 = MA.slice(0, 4).concat([
+      [[0, 76, 1], [1, 79, 1], [2, 81, 1.5], [3.5, 79, .5]], [[0, 76, 2], [2, 74, 1], [3, 72, 1]],
+      [[0, 74, 1.5], [1.5, 72, .5], [2, 71, 2]], [[0, 69, 3], [3, 71, 1]]]);
+    const MB = [
+      [[0, 77, 1.5], [1.5, 76, .5], [2, 74, 1], [3, 69, 1]], [[0, 72, 2], [2, 74, 1], [3, 72, 1]],
+      [[0, 71, 1.5], [1.5, 72, .5], [2, 76, 2]], [[0, 72, 3], [3, 71, 1]],
+      [[0, 77, 1], [1, 81, 1], [2, 79, 1], [3, 77, 1]], [[0, 79, 1.5], [1.5, 76, .5], [2, 74, 2]],
+      [[0, 72, 1], [1, 76, 1], [2, 77, 1], [3, 76, 1]], [[0, 71, 2], [2, 68, 2]]];
+    return {title: 'Regnvær i Sagene', artist: 'Grå Mandag', style: 'rainy day piano', bpm: 66, beats: 4, bars: 40, open: true,
+      when: {weather: ['rain', 'sleet', 'fog'], need: ['weather']},
+      meta: {key: 'A minor', scale: pcs('A B C D E F G'), strong: [0, 2], melody: ['piano'], bass: ['bass'], gain: G, sections: SECS, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [r, v] = chord(bar), len = beat * 4;
+        k.drizzle(bus, t, len, .9 * G);k.crackle(bus, t, len, rnd, .35 * G);
+        // Pad (not in the first A) and the left hand: the bass note, then the chord broken slowly.
+        if (sec !== 'A') v.forEach(m => k.pad(bus, t, m, len + .2, (sec === 'intro' || sec === 'outro' ? .7 : .5) * G, 700));
+        k.piano(bus, t, r + 12 > 52 ? r : r + 12, beat * 3.6, .3 * G);
+        [[.5, 0], [1, 1], [1.5, 2], [2.5, 3]].forEach(([b, ix]) => k.piano(bus, t + b * beat, v[ix], beat * (3.4 - b), .2 * G));
+        if (sec !== 'intro') k.bass(bus, t, r, beat * 3.5, .4 * G);
+        // Brushes and a soft kick in the B parts.
+        if (sec === 'B' || sec === 'B2') {k.kick(bus, t, .3 * G);k.brush(bus, t + beat, .45 * G);k.brush(bus, t + beat * 3, .5 * G);if (rnd() < .4) k.kick(bus, t + beat * 2.5, .18 * G);}
+        if (sec === 'B2') [v[1], v[2]].forEach(m => k.strings(bus, t, m, len, .55 * G));
+        // The tune (right hand), with bells over it the second time.
+        if (sec === 'A') line(k, bus, 'piano', t, beat, MA[i], .5 * G);
+        if (sec === 'A2') {line(k, bus, 'piano', t, beat, MA2[i], .5 * G);line(k, bus, 'bell', t, beat, MA2[i], .16 * G, 12);}
+        if (sec === 'B') line(k, bus, 'piano', t, beat, MB[i], .5 * G);
+        if (sec === 'B2') {line(k, bus, 'piano', t, beat, MB[i], .52 * G);if (i >= 4) line(k, bus, 'bell', t, beat, MB[i], .14 * G);}
+        if (sec === 'outro' && i < 2) line(k, bus, 'piano', t, beat, MA[i], .38 * G);
+        if (sec === 'intro' && i === 3) k.bell(bus, t + beat * 2, 74, beat * 2, .18 * G);
+      }};
+  })();
+
+  // ---------- "Glitter og frost" – Vinterlys: a winter tune (Bb major, 6/8: 168 eighths a minute, 64 bars = 137.1 s) ----------
+  // Celesta tune, sleigh bells, pizzicato, warm pad, upright bass on the two big beats, whistle and strings later. Original, not a carol.
+  const WINTER = (() => {
+    const G = 1.52;
+    const C = {Bb: [46, [53, 58, 62, 65]], Gm7: [43, [55, 58, 62, 65]], Ebadd9: [39, [55, 58, 63, 65]], F: [41, [53, 57, 60, 65]], 'Bb/D': [38, [53, 58, 62, 65]],
+      Cm7: [36, [55, 58, 60, 63]], F7: [41, [53, 57, 60, 63]], F7sus4: [41, [53, 58, 60, 63]], Gm: [43, [55, 58, 62, 67]], Eb: [39, [55, 58, 63, 67]], Dm: [38, [53, 57, 62, 65]]};
+    const PA = ['Bb', 'Gm7', 'Ebadd9', 'F', 'Bb/D', 'Ebadd9', 'Cm7', 'F7'], PB = ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Eb', 'Cm7', 'F7sus4'], PBR = ['Eb', 'F', 'Dm', 'Gm', 'Eb', 'F', 'Gm', 'F7'];
+    const SECS = [['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['bridge', 8], ['A3', 8], ['B2', 8], ['A4', 8], ['outro', 4]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, A3: PA, A4: PA, B: PB, B2: PB, bridge: PBR, outro: ['Bb', 'Gm7', 'Ebadd9', 'F7']});
+    // In eighths (6 a bar).
+    const MA = [
+      [[0, 74, 2], [2, 77, 1], [3, 82, 3]], [[0, 81, 2], [2, 79, 1], [3, 77, 3]], [[0, 79, 3], [3, 75, 2], [5, 77, 1]], [[0, 72, 4], [4, 74, 1], [5, 72, 1]],
+      [[0, 74, 2], [2, 77, 1], [3, 82, 2], [5, 84, 1]], [[0, 86, 3], [3, 82, 3]], [[0, 84, 2], [2, 82, 1], [3, 79, 2], [5, 77, 1]], [[0, 77, 3], [3, 75, 2], [5, 72, 1]]];
+    const MB = [
+      [[0, 79, 3], [3, 82, 2], [5, 81, 1]], [[0, 79, 2], [2, 75, 1], [3, 70, 3]], [[0, 74, 2], [2, 77, 1], [3, 81, 2], [5, 82, 1]], [[0, 84, 4], [4, 81, 2]],
+      [[0, 82, 3], [3, 86, 2], [5, 84, 1]], [[0, 82, 2], [2, 79, 1], [3, 75, 3]], [[0, 75, 2], [2, 77, 1], [3, 79, 2], [5, 81, 1]], [[0, 82, 2], [2, 81, 2], [4, 77, 2]]];
+    const MBR = [
+      [[0, 70, 1], [1, 75, 1], [2, 79, 1], [3, 75, 1], [4, 70, 1], [5, 67, 1]], [[0, 72, 1], [1, 77, 1], [2, 81, 1], [3, 77, 1], [4, 72, 1], [5, 69, 1]],
+      [[0, 74, 1], [1, 77, 1], [2, 81, 1], [3, 86, 2], [5, 81, 1]], [[0, 79, 3], [3, 74, 3]],
+      [[0, 79, 1], [1, 75, 1], [2, 70, 1], [3, 75, 1], [4, 79, 1], [5, 82, 1]], [[0, 81, 2], [2, 77, 1], [3, 72, 3]],
+      [[0, 74, 1], [1, 79, 1], [2, 82, 1], [3, 86, 3]], [[0, 84, 2], [2, 81, 1], [3, 75, 2], [5, 72, 1]]];
+    return {title: 'Glitter og frost', artist: 'Vinterlys', style: 'winter bells', bpm: 168, beats: 6, bars: 64, open: true,
+      when: {season: ['winter', 'christmas'], need: ['season']},
+      meta: {key: 'Bb major', scale: pcs('Bb C D Eb F G A'), strong: [0, 3], melody: ['bell', 'whistle', 'pluck'], bass: ['upright'], gain: G, sections: SECS, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [r, v] = chord(bar), len = beat * 6;
+        v.forEach(m => k.pad(bus, t, m, len + .2, (sec === 'intro' || sec === 'outro' ? .75 : .55) * G, 800));
+        if (sec !== 'intro') {k.upright(bus, t, r, beat * 2.6, .6 * G);k.upright(bus, t + beat * 3, v[0] - 12, beat * 2.6, .5 * G);}
+        // Celesta broken chords in the intro and the outro; pizzicato on the off-beats elsewhere.
+        if (sec === 'intro' || sec === 'outro') [0, 1, 2, 3, 2, 1].forEach((ix, j) => k.bell(bus, t + j * beat, v[ix] + 12, beat, (j ? .22 : .3) * G));
+        else for (const b of [2, 5]) strum(k, bus, 'pluck', t + b * beat, v.slice(1), beat * .4, .22 * G, .006);
+        // Sleigh bells, a soft kick on 1, brush on the second big beat.
+        if (sec !== 'intro' && sec !== 'A' && sec !== 'outro') for (let j = 0; j < 6; j++) k.jingle(bus, t + j * beat, (j === 0 || j === 3 ? .5 : .28) * G);
+        if (sec !== 'intro' && sec !== 'outro') {k.kick(bus, t, .32 * G);k.brush(bus, t + beat * 3, .5 * G);}
+        // The tunes.
+        if (sec === 'A') line(k, bus, 'bell', t, beat, MA[i], .55 * G);
+        if (sec === 'A2') {line(k, bus, 'bell', t, beat, MA[i], .5 * G);line(k, bus, 'whistle', t, beat, MA[i], .32 * G, -12);}
+        if (sec === 'B') {line(k, bus, 'whistle', t, beat, MB[i], .7 * G);if (rnd() < .5) k.bell(bus, t + beat * 5, v[3] + 24, beat, .15 * G);}
+        if (sec === 'bridge') {line(k, bus, 'pluck', t, beat, MBR[i], .45 * G);if (i % 2 === 0) k.bell(bus, t, v[3] + 12, beat * 6, .2 * G);}
+        if (sec === 'A3') {line(k, bus, 'bell', t, beat, MA[i], .55 * G);k.strings(bus, t, v[3], len, .5 * G);k.strings(bus, t, v[1], len, .4 * G);}
+        if (sec === 'B2') {line(k, bus, 'whistle', t, beat, MB[i], .7 * G);line(k, bus, 'bell', t, beat, MB[i], .25 * G);}
+        if (sec === 'A4') {line(k, bus, 'bell', t, beat, MA[i], .5 * G);line(k, bus, 'pluck', t, beat, MA[i], .25 * G, -12);}
+      }};
+  })();
+
+  // ---------- "Bryggekanten" – Paradisbukta Trio: summer by the fjord (E major, 80 bpm, 48 bars = 144 s) ----------
+  // Laid back: an offbeat guitar skank, marimba tune, whistle in the B parts, round bass, one-drop drums, shaker.
+  const SUMMER = (() => {
+    const G = 1.07;
+    const C = {E: [40, [64, 68, 71]], 'G#m': [44, [63, 68, 71]], A: [45, [64, 69, 73]], B: [47, [63, 66, 71]], 'C#m': [37, [64, 68, 73]], 'F#m7': [42, [64, 66, 69, 73]], B7: [47, [63, 66, 69, 71]]};
+    const PA = ['E', 'G#m', 'A', 'B'], PB = ['C#m', 'A', 'E', 'B', 'C#m', 'A', 'F#m7', 'B7'];
+    const SECS = [['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['dub', 4], ['A3', 8], ['B2', 8]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, A3: PA, dub: PA, B: PB, B2: PB});
+    const MA = [
+      [[0, 76, .5], [.5, 78, .5], [1, 80, 1.5], [2.5, 78, .5], [3, 76, 1]], [[0, 75, 1.5], [1.5, 71, .5], [2, 75, 1], [3, 78, 1]],
+      [[0, 76, 1.5], [1.5, 73, .5], [2, 69, 1], [3, 71, 1]], [[0, 71, 2], [2, 75, 1], [3, 78, 1]],
+      [[0, 80, .5], [.5, 81, .5], [1, 83, 1.5], [2.5, 81, .5], [3, 80, 1]], [[0, 78, 1.5], [1.5, 75, .5], [2, 71, 2]],
+      [[0, 73, 1], [1, 76, 1], [2, 81, 1], [3, 80, 1]], [[0, 78, 3], [3, 75, 1]]];
+    const MA2 = MA.slice(0, 4).concat([
+      [[0, 80, 1], [1, 78, .5], [1.5, 76, .5], [2, 80, 1], [3, 83, 1]], [[0, 80, 2], [2, 78, 1], [3, 75, 1]],
+      [[0, 76, .5], [.5, 78, .5], [1, 81, 1.5], [2.5, 80, .5], [3, 78, 1]], [[0, 75, 2], [2, 71, 1], [3, 75, 1]]]);
+    const MB = [
+      [[0, 80, 1.5], [1.5, 76, .5], [2, 73, 2]], [[0, 76, 1], [1, 78, 1], [2, 81, 1.5], [3.5, 80, .5]],
+      [[0, 76, 3], [3, 71, 1]], [[0, 75, 1.5], [1.5, 76, .5], [2, 78, 2]],
+      [[0, 80, 1], [1, 81, .5], [1.5, 80, .5], [2, 76, 2]], [[0, 73, 1.5], [1.5, 76, .5], [2, 81, 2]],
+      [[0, 81, 1.5], [1.5, 80, .5], [2, 78, 2]], [[0, 75, 2], [2, 78, 1], [3, 81, 1]]];
+    return {title: 'Bryggekanten', artist: 'Paradisbukta Trio', style: 'summer by the fjord', bpm: 80, beats: 4, bars: 48, open: true,
+      when: {season: ['spring', 'summer'], place: ['nature'], time: ['day', 'evening'], need: ['season']},
+      meta: {key: 'E major', scale: pcs('E F# G# A B C# D#'), strong: [0, 2], melody: ['marimba', 'whistle'], bass: ['bass'], gain: G, sections: SECS, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [r, v] = chord(bar), lo = v.map(m => m - 24), S = .06;
+        // The skank: short chords on every off-beat (echoing in the dub part).
+        for (const b of [.5, 1.5, 2.5, 3.5]) strum(k, bus, 'pluck', t + (b + S) * beat, v, beat * .25, .34 * G, .007);
+        if (sec === 'dub') for (const b of [1, 3]) strum(k, bus, 'pluck', t + (b + S) * beat, v, beat * .25, .16 * G, .007);
+        // Round bass (from the A part on).
+        if (sec !== 'intro') [[0, r, 1.4, .62], [1.5, lo[1], .45, .45], [2, lo[2], .9, .5], [3, r, .45, .45], [3.5, lo[1], .45, .4]].forEach(([b, m, d, vl]) => k.bass(bus, t + b * beat, m, d * beat, vl * G));
+        // One-drop drums: kick and rim on the third beat, hats on the eighths, a soft shaker.
+        if (sec !== 'intro') {k.kick(bus, t + beat * 2, .55 * G);k.clap(bus, t + beat * 2, .22 * G);if (sec !== 'A') k.kick(bus, t, .2 * G);}
+        for (let j = 0; j < 8; j++) k.hat(bus, t + (j / 2 + (j % 2 ? S : 0)) * beat, (j % 2 ? .22 : .32) * G);
+        if (sec !== 'intro' && sec !== 'dub') for (let j = 0; j < 16; j++) if (j % 4 !== 0) k.shaker(bus, t + j * beat / 4, .22 * G);
+        // The tunes.
+        if (sec === 'intro' && i % 2) line(k, bus, 'marimba', t, beat, [[2, v[1] + 12, .5], [2.5, v[2] + 12, .5], [3, v[0] + 12, 1]], .4 * G);
+        if (sec === 'A') line(k, bus, 'marimba', t, beat, MA[i], .6 * G, 0, S);
+        if (sec === 'A2') {line(k, bus, 'marimba', t, beat, MA2[i], .6 * G, 0, S);line(k, bus, 'whistle', t, beat, MA2[i], .25 * G, -12, S);}
+        if (sec === 'B') {line(k, bus, 'whistle', t, beat, MB[i], .7 * G, 0, S);[v[0], v[1], v[2], v[1]].forEach((m, j) => k.marimba(bus, t + (3 + j / 4) * beat, m + 12, beat / 4, .25 * G));}
+        if (sec === 'dub') {k.marimba(bus, t + beat * .5, v[2] + 12, beat, .3 * G);if (rnd() < .5) k.marimba(bus, t + beat * 2.5, v[1] + 12, beat, .2 * G);}
+        if (sec === 'A3') {line(k, bus, 'marimba', t, beat, MA[i], .6 * G, 0, S);line(k, bus, 'bell', t, beat, MA[i], .15 * G, 0, S);}
+        if (sec === 'B2') {line(k, bus, 'whistle', t, beat, MB[i], .72 * G, 0, S);line(k, bus, 'marimba', t, beat, MB[i], .35 * G, -12, S);}
+      }};
+  })();
+
+  // ---------- "Støvete plater" – Kaffekoppen Beats: jazz-hop (Eb major, 86 bpm, swung, 48 bars = 133.9 s) ----------
+  // Boom-bap drums with swing, upright bass, electric piano chords and tune, vibes, vinyl crackle; an electric piano solo.
+  const JAZZHOP = (() => {
+    const G = 1.23, SW = .17;
+    const C = {Fm9: [41, [56, 60, 63, 67]], Bb13: [46, [56, 60, 62, 67]], Ebmaj9: [39, [55, 58, 62, 65]], Cm9: [36, [51, 55, 58, 62]], Abmaj7: [44, [55, 60, 63, 68]],
+      G7b9: [43, [53, 56, 59, 62]], Eb7: [39, [55, 58, 61, 65]], Gm7: [43, [53, 58, 62, 65]], Bb7sus: [46, [56, 60, 63, 65]]};
+    const PA = ['Fm9', 'Bb13', 'Ebmaj9', 'Cm9'], PB = ['Abmaj7', 'G7b9', 'Cm9', 'Eb7', 'Abmaj7', 'Gm7', 'Fm9', 'Bb7sus'];
+    const SECS = [['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['solo', 8], ['B2', 8], ['outro', 4]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, solo: PA, B: PB, B2: PB, outro: PA});
+    const MA = [
+      [[.5, 72, .5], [1, 75, 1], [2, 79, 1.5], [3.5, 77, .5]], [[0, 77, 1], [1, 74, .5], [1.5, 72, 1.5], [3, 70, 1]],
+      [[0, 70, 1.5], [1.5, 74, .5], [2, 77, 2]], [[0, 75, 3], [3.5, 74, .5]],
+      [[0, 75, .5], [.5, 77, .5], [1, 79, 1], [2, 80, 1], [3, 79, 1]], [[0, 77, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 74, 1]],
+      [[0, 75, 1], [1, 70, 1], [2, 67, 2]], [[0, 70, 2], [2.5, 72, .5], [3, 74, 1]]];
+    const MB = [
+      [[0, 79, 1.5], [1.5, 80, .5], [2, 84, 2]], [[0, 83, 1.5], [1.5, 80, .5], [2, 77, 1], [3, 74, 1]],
+      [[0, 75, 2], [2, 79, 1], [3, 82, 1]], [[0, 82, 1], [1, 77, .5], [1.5, 73, 1.5], [3, 79, 1]],
+      [[0, 84, 1.5], [1.5, 82, .5], [2, 79, 2]], [[0, 82, 1], [1, 79, 1], [2, 77, 1], [3, 74, 1]],
+      [[0, 75, 1.5], [1.5, 77, .5], [2, 79, 2]], [[0, 77, 3], [3, 75, 1]]];
+    const near = (m, lo, hi) => {while (m > hi) m -= 12;while (m < lo) m += 12;return m;};
+    return {title: 'Støvete plater', artist: 'Kaffekoppen Beats', style: 'jazz-hop', bpm: 86, beats: 4, bars: 48, open: true,
+      when: {place: ['city']},
+      meta: {key: 'Eb major', scale: pcs('Eb F G Ab Bb C D'), strong: [0, 2], melody: ['epiano', 'bell'], bass: ['upright'], gain: G, sections: SECS, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [r, v] = chord(bar), q = b => t + sw(b, SW) * beat;
+        k.crackle(bus, t, beat * 4, rnd, .7 * G);
+        // Electric piano comping: on 1 and on the "and" of 3.
+        strum(k, bus, 'epiano', q(0), v, beat * 1.2, .3 * G);strum(k, bus, 'epiano', q(2.5), v, beat * .8, .24 * G);
+        const drums = sec !== 'intro' && !(sec === 'outro' && i >= 2);
+        // Upright bass: root, a chord tone on the swung "and" of 2, root, a chord tone.
+        if (sec !== 'intro') [[0, r, 1.2, .62], [1.5, near(v[1], 38, 50), .45, .45], [2.5, r, .6, .5], [3, near(v[2], 38, 52), .9, .45]].forEach(([b, m, d, vl]) => k.upright(bus, q(b), m, d * beat, vl * G));
+        // Boom-bap: kick on 1 and the "and" of 3, snare on 2 and 4, swung hats with ghost notes.
+        if (drums) {k.kick(bus, t, .6 * G);k.kick(bus, q(2.5), .5 * G);if (rnd() < .3) k.kick(bus, q(1.5), .3 * G);k.snare(bus, t + beat, .45 * G);k.snare(bus, t + beat * 3, .5 * G);}
+        // In the B parts and the solo the ride cymbal takes over ("ding, ding-a-ding"), and the hat only closes on 2 and 4.
+        if (sec === 'B' || sec === 'B2' || sec === 'solo') {for (const b of [0, 1, 1.5, 2, 3, 3.5]) k.ride(bus, q(b), (b % 1 ? .3 : .5) * G);k.hat(bus, q(1), .25 * G);k.hat(bus, q(3), .25 * G);}
+        else if (sec !== 'intro' || i >= 2) for (let j = 0; j < 8; j++) k.hat(bus, q(j / 2), (j % 2 ? .22 : .35) * G);
+        if (drums && rnd() < .5) k.hat(bus, q(3.75), .15 * G);
+        // The tune on electric piano (vibes with it later), and a solo over the A chords.
+        if (sec === 'A') line(k, bus, 'epiano', t, beat, MA[i], .45 * G, 0, SW);
+        if (sec === 'A2') {line(k, bus, 'epiano', t, beat, MA[i], .45 * G, 0, SW);line(k, bus, 'bell', t, beat, MA[i], .3 * G, 0, SW);}
+        if (sec === 'B') line(k, bus, 'bell', t, beat, MB[i], .55 * G, 0, SW);
+        if (sec === 'B2') {line(k, bus, 'epiano', t, beat, MB[i], .45 * G, 0, SW);line(k, bus, 'bell', t, beat, MB[i], .3 * G, 0, SW);}
+        if (sec === 'solo') {
+          const tones = v.map(m => near(m + 12, 67, 84)).sort((a, b) => a - b);
+          for (let j = 0; j < 8; j++) if (rnd() < .62) k.epiano(bus, q(j / 2), tones[Math.floor(rnd() * tones.length)], beat * .45, (.3 + rnd() * .12) * G);
+        }
+      }};
+  })();
+
+  // ---------- "Drosjefunk" – Løkka Groove Kollektiv: funk for driving (G minor / dorian, 102 bpm, 60 bars = 141.2 s) ----------
+  // Clavinet 16ths, a bubbling synth bass, a horn riff you can hum, a synth lead in the B parts and alone in the third A part, tight drums.
+  const FUNK = (() => {
+    const G = 1.12;
+    // [bass root, chord, bass tones (root, octave, fifth, seventh / sixth)]
+    const C = {Gm9: [43, [58, 62, 65, 67], [43, 55, 50, 53]], C9: [36, [58, 62, 64, 67], [36, 48, 43, 46]], Ebmaj9: [39, [55, 58, 62, 65], [39, 51, 46, 50]],
+      F6: [41, [57, 60, 62, 65], [41, 53, 48, 50]], Cm7: [36, [55, 58, 63, 67], [36, 48, 43, 46]], 'D7#9': [38, [54, 60, 65], [38, 50, 45, 48]]};
+    const PA = ['Gm9', 'C9'], PB = ['Ebmaj9', 'F6', 'Gm9', 'Gm9', 'Ebmaj9', 'F6', 'Cm7', 'D7#9'];
+    const SECS = [['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['A3', 8], ['A4', 8], ['B2', 8], ['outro', 8]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, A3: PA, A4: PA, outro: PA, B: PB, B2: PB});
+    const RIFF = [[[0, 70, .5], [.75, 70, .25], [1.5, 72, .5], [2, 74, .75], [3, 77, .5], [3.5, 74, .5]], [[0, 76, .5], [.5, 74, .5], [1, 72, 1], [2.5, 70, .5], [3, 67, 1]]];
+    const RIFF2 = [RIFF[0], [[0, 76, .5], [.5, 77, .5], [1, 79, 1.5], [3, 77, .5], [3.5, 74, .5]]];
+    const MB = [
+      [[0, 74, 1.5], [1.5, 75, .5], [2, 79, 1.5], [3.5, 77, .5]], [[0, 74, 1], [1, 72, 1], [2, 69, 2]],
+      [[0, 70, 1.5], [1.5, 72, .5], [2, 74, 1], [3, 77, 1]], [[0, 79, 2.5], [3, 77, .5], [3.5, 74, .5]],
+      [[0, 74, 1.5], [1.5, 75, .5], [2, 79, 1], [3, 82, 1]], [[0, 81, 1.5], [1.5, 79, .5], [2, 77, 2]],
+      [[0, 75, 1], [1, 74, 1], [2, 72, 1], [3, 70, 1]], [[0, 77, 2], [2, 81, 1], [3, 84, 1]]];
+    // The third A part: the synth takes the tune alone, a question and an answer (then the toms).
+    const MA3 = [
+      [[0, 79, .5], [.5, 77, .5], [1, 74, 1], [2.5, 77, .5], [3, 79, 1]], [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 70, 1]],
+      [[0, 79, .5], [.5, 82, .5], [1, 81, 1], [2.5, 79, .5], [3, 77, 1]], [[0, 76, 2], [2.5, 74, .5], [3, 72, 1]],
+      [[0, 79, .5], [.5, 77, .5], [1, 74, 1], [2.5, 77, .5], [3, 79, 1]], [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 70, 1]],
+      [[0, 74, .5], [.5, 77, .5], [1, 79, 1]], [[0, 76, .5], [.5, 79, .5], [1, 82, 1]]];
+    const BASS = [[0, 0, .4], [.75, 0, .2], [1, 1, .2], [1.5, 2, .4], [2, 0, .4], [2.75, 3, .2], [3, 0, .3], [3.5, 1, .2], [3.75, 2, .2]];
+    const CLAV = [[0, .9], [.5, .6], [.75, .5], [1.5, .7], [2.25, .55], [2.5, .7], [3, .6], [3.75, .5]];
+    return {title: 'Drosjefunk', artist: 'Løkka Groove Kollektiv', style: 'funk', bpm: 102, beats: 4, bars: 60, open: true,
+      when: {time: ['day', 'evening'], drive: true, place: ['city']},
+      meta: {key: 'G minor (dorian)', scale: pcs('G A Bb C D Eb E F'), strong: [0, 2], melody: ['stab', 'sawlead'], melodyVel: .55, bass: ['sub'], gain: G, sections: SECS, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [, v, bt] = chord(bar), s = beat / 4;
+        const groove = !(sec === 'outro' && i >= 6), horns = (sec === 'A' && i >= 4) || sec === 'A2' || sec === 'A4' || (sec === 'outro' && i < 6);
+        // Bass: 16th-note funk line on chord tones.
+        BASS.forEach(([b, ix, d], j) => k.sub(bus, t + b * beat, bt[ix], d * beat, (j === 0 ? .7 : .5) * G, 1300));
+        // Drums: kick 1, the "and" of 2, the "a" of 3; snare 2 and 4 with ghost notes; 16th hats, an open hat on the "and" of 4.
+        k.kick(bus, t, .62 * G);k.kick(bus, t + beat * 1.5, .5 * G);k.kick(bus, t + beat * 2.75, .45 * G);
+        if (sec !== 'intro' || i >= 2) {k.snare(bus, t + beat, .55 * G);k.snare(bus, t + beat * 3, .6 * G);k.snare(bus, t + beat * 1.75, .14 * G);k.snare(bus, t + beat * 3.25, .12 * G);}
+        // (8ths in the first half of the bar, 16ths in the second: the bar leans forward, and there are fewer notes to plan)
+        for (let j = 0; j < 16; j++) if (j !== 14 && (j >= 8 || j % 2 === 0)) k.hat(bus, t + j * s, (j % 4 === 0 ? .32 : j % 2 ? .14 : .22) * G);
+        k.hat(bus, t + beat * 3.5, .35 * G, true);
+        if (sec === 'A3' && i >= 6) for (let j = 0; j < 8; j++) k.tom(bus, t + (2 + j / 4) * beat, 50 - j, (.35 + j * .04) * G);
+        // Clavinet chops (from the third bar of the intro): three notes on the accents, two (the outer ones) between them.
+        if ((sec !== 'intro' || i >= 2) && groove) CLAV.forEach(([b, vl]) => {const c = v.slice(-3);strum(k, bus, 'clav', t + b * beat, vl >= .7 ? c : [c[0], c[2]], s * .7, vl * .55 * G, .004);});
+        // The horn riff; in the last A part and the outro a second horn doubles it an octave down. The synth lead in the B parts.
+        if (horns) {const rf = (sec === 'A2' || sec === 'A4') && i % 4 >= 2 ? RIFF2 : RIFF, two = sec === 'A4' || sec === 'outro';line(k, bus, 'stab', t, beat, rf[i % 2], (two ? .7 : .78) * G);if (two) line(k, bus, 'stab', t, beat, rf[i % 2], .45 * G, -12);}
+        if (sec === 'A3') line(k, bus, 'sawlead', t, beat, MA3[i], .55 * G, 0);
+        if (sec === 'B') {line(k, bus, 'sawlead', t, beat, MB[i], .55 * G, 0);v.forEach(m => k.pad(bus, t, m, beat * 4, .35 * G, 1100));}
+        if (sec === 'B2') {line(k, bus, 'sawlead', t, beat, MB[i], .6 * G, 0);if (i % 2) strum(k, bus, 'stab', t + beat * 3.5, v.slice(-3), beat * .4, .5 * G, .003);}
+      }};
+  })();
+
+  // ---------- "Seterdans" – Spelemannslaget Hasle: a Nordic folk tune (D dorian, 3/4 springar, 126 bpm, 96 bars = 137.1 s) ----------
+  // Fiddle tune over a drone (D and A), foot stamps on every beat, a plucked harp-like accompaniment. The beats lean like a
+  // springar: the first a little long, the second short.
+  const FOLK = (() => {
+    const G = 1;
+    const C = {Dm: [38, [57, 62, 65]], C: [36, [55, 60, 64]], F: [41, [57, 60, 65]], Am: [45, [57, 60, 64]], G: [43, [55, 59, 62]], A: [45, [57, 61, 64]]};
+    const PA = ['Dm', 'Dm', 'C', 'Dm', 'Dm', 'F', 'C', 'Dm'], PB = ['F', 'C', 'Dm', 'Am', 'F', 'C', 'G', 'A'];
+    const SECS = [['intro', 8], ['A', 8], ['A2', 8], ['B', 8], ['B2', 8], ['inter', 8], ['A3', 8], ['A4', 8], ['C', 8], ['B3', 8], ['B4', 8], ['outro', 8]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: ['Dm'], A: PA, A2: PA, A3: PA, A4: PA, C: PA, inter: PA, B: PB, B2: PB, B3: PB, B4: PB, outro: ['Dm', 'Dm', 'C', 'Dm', 'Dm', 'Dm', 'C', 'Dm']});
+    // The springar lilt: where beat b of the bar really falls.
+    const lilt = b => b < 1 ? b * 1.08 : b < 2 ? 1.08 + (b - 1) * .9 : 1.98 + (b - 2) * 1.02;
+    const fline = (k, bus, voice, t, beat, notes, vel, shift = 0) => {for (const [b, m, d] of notes) k[voice](bus, t + lilt(b) * beat, m + shift, d * beat, vel);};
+    const MA = [
+      [[0, 74, .5], [.5, 76, .5], [1, 77, .5], [1.5, 76, .5], [2, 74, 1]], [[0, 69, .5], [.5, 74, .5], [1, 77, 1], [2, 81, 1]],
+      [[0, 79, .5], [.5, 77, .5], [1, 76, .5], [1.5, 74, .5], [2, 72, 1]], [[0, 74, 1.5], [1.5, 76, .5], [2, 77, 1]],
+      [[0, 81, .5], [.5, 79, .5], [1, 77, .5], [1.5, 79, .5], [2, 81, 1]], [[0, 84, 1], [1, 81, .5], [1.5, 77, .5], [2, 72, 1]],
+      [[0, 76, .5], [.5, 77, .5], [1, 79, 1], [2, 76, .5], [2.5, 72, .5]], [[0, 74, 2], [2, 69, 1]]];
+    const MA2 = MA.slice(0, 7).concat([[[0, 74, 3]]]);
+    const MB = [
+      [[0, 77, .5], [.5, 81, .5], [1, 84, 1], [2, 81, 1]], [[0, 79, .5], [.5, 76, .5], [1, 72, 1], [2, 76, 1]],
+      [[0, 77, 1], [1, 74, .5], [1.5, 77, .5], [2, 81, 1]], [[0, 76, 2], [2, 72, 1]],
+      [[0, 77, .5], [.5, 81, .5], [1, 84, .5], [1.5, 86, .5], [2, 84, 1]], [[0, 79, 1], [1, 76, 1], [2, 79, 1]],
+      [[0, 83, 1], [1, 79, .5], [1.5, 74, .5], [2, 71, 1]], [[0, 73, 1.5], [1.5, 76, .5], [2, 69, 1]]];
+    const INTRO = [[[0, 62, 3]], [[0, 69, 3]], [[0, 65, 1.5], [1.5, 67, 1.5]], [[0, 69, 3]], [[0, 74, 3]], [[0, 72, 1.5], [1.5, 69, 1.5]], [[0, 67, 1.5], [1.5, 64, 1.5]], [[0, 69, 3]]];
+    return {title: 'Seterdans', artist: 'Spelemannslaget Hasle', style: 'Nordic folk', bpm: 126, beats: 3, bars: 96, open: true,
+      when: {place: ['nature'], time: ['morning', 'day', 'evening']},
+      meta: {key: 'D dorian', scale: pcs('D E F G A B C'), strong: [0], melody: ['fiddle'], melodyVel: .6, bass: ['upright'], gain: G, sections: SECS, chord, lilt},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [r, v] = chord(bar), len = beat * 3, at = b => t + lilt(b) * beat;
+        // The drone: D and A, renewed every four bars.
+        if (bar % 4 === 0) {k.drone(bus, t, 38, len * 4, .7 * G);k.pad(bus, t, 57, len * 4, .45 * G, 600);}
+        const stamps = sec !== 'intro' && sec !== 'inter' && !(sec === 'outro' && i >= 4);
+        if (stamps || (sec === 'intro' && i >= 4)) {k.kick(bus, at(0), .5 * G);k.kick(bus, at(1), .28 * G);k.kick(bus, at(2), .34 * G);}
+        if (stamps) {k.upright(bus, at(0), r, beat * .9, .55 * G);k.pluck(bus, at(1), v[1], beat * .6, .3 * G);k.pluck(bus, at(2), v[2], beat * .6, .3 * G);}
+        if (stamps && i % 2 === 1) k.shaker(bus, at(2.5), .35 * G);
+        // The fiddle (and its friends).
+        if (sec === 'intro') fline(k, bus, 'fiddle', t, beat, INTRO[i], .5 * G);
+        if (sec === 'A' || sec === 'A3') fline(k, bus, 'fiddle', t, beat, MA[i], .7 * G);
+        if (sec === 'A2' || sec === 'A4') {fline(k, bus, 'fiddle', t, beat, MA2[i], .7 * G);fline(k, bus, 'pluck', t, beat, MA2[i], .25 * G, -12);}
+        if (sec === 'B' || sec === 'B3') fline(k, bus, 'fiddle', t, beat, MB[i], .72 * G);
+        if (sec === 'B2' || sec === 'B4') {fline(k, bus, 'fiddle', t, beat, MB[i], .72 * G);fline(k, bus, 'bell', t, beat, MB[i], .2 * G);}
+        if (sec === 'inter') {fline(k, bus, 'pluck', t, beat, MA[i], .5 * G);fline(k, bus, 'bell', t, beat, MA[i], .2 * G);}
+        if (sec === 'C') {fline(k, bus, 'fiddle', t, beat, MA2[i], .55 * G, -12);fline(k, bus, 'bell', t, beat, MA2[i], .4 * G);}
+        if (sec === 'outro') fline(k, bus, 'fiddle', t, beat, INTRO[(i + 4) % 8], .45 * G);
+      }};
+  })();
+
+  // ---------- "Etter midnatt" – Stille Gater: ambient late night (Db major, 60 bpm, 36 bars = 144 s) ----------
+  // Slow pad swells (a chord every two bars), a deep soft bass, bells, a few felt piano notes, almost no drums.
+  const NIGHT = (() => {
+    const G = 1.35;
+    const C = {Dbmaj9: [37, [56, 60, 63, 65]], Bbm9: [46, [56, 61, 65, 70]], Gbmaj9: [42, [58, 61, 65, 68]], Absus4: [44, [56, 61, 63, 68]], Ab: [44, [56, 60, 63, 68]],
+      Fm7: [41, [56, 60, 63, 68]], Ebm9: [39, [54, 58, 61, 65]]};
+    const PA = ['Dbmaj9', 'Dbmaj9', 'Bbm9', 'Bbm9', 'Gbmaj9', 'Gbmaj9', 'Absus4', 'Ab'], PB = ['Fm7', 'Fm7', 'Bbm9', 'Bbm9', 'Ebm9', 'Ebm9', 'Absus4', 'Ab'];
+    const SECS = [['intro', 4], ['A', 8], ['B', 8], ['A2', 8], ['outro', 8]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, B: PB, outro: PA});
+    const MA = [[[0, 77, 2], [2, 80, 2]], [[0, 75, 3], [3, 72, 1]], [[0, 73, 2], [2, 77, 2]], [[0, 72, 4]], [[0, 70, 1], [1, 73, 1], [2, 77, 2]], [[0, 72, 3], [3, 70, 1]], [[0, 68, 2], [2, 73, 2]], [[0, 72, 4]]];
+    const MB = [[[0, 80, 1.5], [1.5, 77, .5], [2, 75, 2]], [[0, 72, 4]], [[0, 73, 1.5], [1.5, 77, .5], [2, 80, 2]], [[0, 84, 3], [3, 82, 1]], [[0, 82, 2], [2, 80, 2]], [[0, 77, 4]], [[0, 75, 2], [2, 73, 2]], [[0, 72, 2], [2, 68, 2]]];
+    return {title: 'Etter midnatt', artist: 'Stille Gater', style: 'ambient night', bpm: 60, beats: 4, bars: 36, open: true,
+      when: {time: ['night'], need: ['time']},
+      meta: {key: 'Db major', scale: pcs('Db Eb F Gb Ab Bb C'), strong: [0, 2], melody: ['bell', 'piano'], bass: ['bass'], gain: G, sections: SECS, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], ch = chord(bar), [r, v] = ch, len = beat * 4;
+        // Pad and bass: a new chord every two bars (one bar each for the sus4 and its major chord).
+        if (ch !== chord((bar + 35) % 36)) {const two = chord((bar + 1) % 36) === ch ? 2 : 1;v.forEach(m => k.pad(bus, t, m, len * two + .2, (sec === 'B' ? .75 : .85) * G, sec === 'A2' ? 1000 : 700));k.bass(bus, t, r, len * two * .95, .42 * G);}
+        // Twinkles: a high chord tone now and then.
+        if (rnd() < .55) k.bell(bus, t + Math.floor(rnd() * 8) * beat / 2, v[Math.floor(rnd() * v.length)] + 24, beat, .12 * G);
+        // A soft heartbeat in the B part, that is all the drums.
+        if (sec === 'B' && i % 2 === 0) {k.kick(bus, t, .16 * G);k.kick(bus, t + beat * .4, .1 * G);}
+        if (sec === 'A') line(k, bus, 'bell', t, beat, MA[i], .45 * G);
+        if (sec === 'B') line(k, bus, 'piano', t, beat, MB[i], .42 * G);
+        if (sec === 'A2') {line(k, bus, 'bell', t, beat, MA[i], .5 * G);if (i % 2 === 0) line(k, bus, 'piano', t, beat, MA[i], .22 * G, -12);}// (the piano answers from below every other bar, on chord tones)
+        if (sec === 'outro' && i < 4) line(k, bus, 'bell', t, beat, MA[i + 4], .3 * G);
+      }};
+  })();
+
+  // ---------- "Pikselparken" – Bitbyen: a chiptune for fun (C major, 140 bpm, 80 bars = 137.1 s) ----------
+  // Square-wave lead (with a harmony a third below later), triangle bass, fast square arpeggios, chip drums; a bridge in Ab - Bb.
+  const CHIP = (() => {
+    const G = 1.06;
+    const C = {C: [36, [60, 64, 67]], Am: [45, [57, 60, 64]], F: [41, [57, 60, 65]], G: [43, [55, 59, 62]], Dm: [38, [57, 62, 65]], Em: [40, [55, 59, 64]], Ab: [44, [56, 60, 63]], Bb: [46, [58, 62, 65]]};
+    const PA = ['C', 'Am', 'F', 'G'], PB = ['Dm', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C'], PBR = ['Ab', 'Bb', 'C', 'C'];
+    const SECS = [['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['A3', 8], ['bridge', 8], ['B2', 8], ['A4', 8], ['break', 8], ['A5', 8], ['outro', 4]], F = form(SECS);
+    const chord = chordFn(F, C, {intro: PA, A: PA, A2: PA, A3: PA, A4: PA, A5: PA, break: PA, outro: PA, B: PB, B2: PB, bridge: PBR});
+    const MA = [
+      [[0, 76, .5], [.5, 79, .5], [1, 84, 1], [2, 83, .5], [2.5, 84, .5], [3, 79, 1]], [[0, 81, 1.5], [1.5, 79, .5], [2, 76, 1], [3, 72, 1]],
+      [[0, 77, .5], [.5, 81, .5], [1, 84, 1], [2, 81, .5], [2.5, 79, .5], [3, 77, 1]], [[0, 79, 2], [2, 74, 1], [3, 71, 1]],
+      [[0, 76, .5], [.5, 79, .5], [1, 84, 1], [2, 86, .5], [2.5, 84, .5], [3, 88, 1]], [[0, 86, 1], [1, 84, .5], [1.5, 81, .5], [2, 76, 2]],
+      [[0, 77, .5], [.5, 76, .5], [1, 77, .5], [1.5, 81, .5], [2, 79, 1], [3, 74, 1]], [[0, 74, 2], [2, 71, 1], [3, 72, 1]]];
+    const MB = [
+      [[0, 74, 1], [1, 77, 1], [2, 81, 1.5], [3.5, 79, .5]], [[0, 79, 1], [1, 74, 1], [2, 71, 2]],
+      [[0, 76, 1], [1, 79, 1], [2, 83, 1.5], [3.5, 81, .5]], [[0, 81, 2], [2, 76, 2]],
+      [[0, 77, .5], [.5, 79, .5], [1, 81, 1], [2, 84, 1], [3, 81, 1]], [[0, 83, 1.5], [1.5, 81, .5], [2, 79, 1], [3, 77, 1]],
+      [[0, 76, 1], [1, 79, 1], [2, 84, 2]], [[0, 84, 3], [3.5, 79, .5]]];
+    // Another second half for the A tune (the third and the fifth time).
+    const MA2 = MA.slice(0, 4).concat([
+      [[0, 79, .5], [.5, 84, .5], [1, 88, 1], [2, 86, .5], [2.5, 84, .5], [3, 79, 1]], [[0, 81, 1], [1, 84, .5], [1.5, 81, .5], [2, 76, 2]],
+      [[0, 77, .5], [.5, 81, .5], [1, 84, .5], [1.5, 81, .5], [2, 77, 1], [3, 81, 1]], [[0, 79, 2], [2, 83, 1], [3, 86, 1]]]);
+    const MBR = [[[0, 75, 1], [1, 80, 1], [2, 84, 2]], [[0, 82, 1], [1, 77, 1], [2, 86, 2]], [[0, 84, 4]], [[0, 79, 2], [2, 84, 2]]];
+    const MBRH = [[[0, 72, 1], [1, 75, 1], [2, 80, 2]], [[0, 77, 1], [1, 74, 1], [2, 82, 2]], [[0, 79, 4]], [[0, 76, 2], [2, 79, 2]]];// (the bridge's harmony: chord tones below)
+    // A third below in the key (C major).
+    const S = [0, 2, 4, 5, 7, 9, 11];
+    const third = m => {const o = Math.floor(m / 12), p = m % 12, i = S.indexOf(p);if (i < 0) return m - 3;const j = (i + 5) % 7;return o * 12 + S[j] - (j > i ? 12 : 0);};
+    // The harmony note: a chord tone 2-5 semitones under the tune's note, else the third below.
+    const under = (m, v) => {let best = null;for (const c of v) for (let x = c; x < m; x += 12) if (m - x >= 2 && m - x <= 5 && (best === null || x > best)) best = x;return best === null ? third(m) : best;};
+    return {title: 'Pikselparken', artist: 'Bitbyen', style: 'chiptune', bpm: 140, beats: 4, bars: 80, open: true,
+      when: {time: ['day'], place: ['city'], weight: .5},
+      meta: {key: 'C major', scale: pcs('C D E F G A B'), strong: [0, 2], melody: ['chip'], melodyLow: 66, melodyVel: .8, bass: ['chip'], bassBelow: 52, gain: G, sections: SECS, chord},
+      render(k, bus, bar, t, beat, rnd) {
+        const [sec, i] = F[bar], [r, v] = chord(bar), s = beat / 4, e = beat / 2;
+        // Arpeggio: chord tones in 16ths, an octave up, soft. Where the lead has its harmony the arpeggio gallops (three 16ths
+        // and a rest), so the fullest parts do not plan more notes than the others.
+        const two = sec === 'A2' || sec === 'A4' || sec === 'B2' || sec === 'A5';
+        for (let j = 0; j < 16; j++) if (!two || j % 4 !== 3) k.chip(bus, t + j * s, v[j % 3] + 12, s * .9, (j % 4 === 0 ? .55 : .38) * G);
+        // Triangle bass in eighths: root and octave.
+        if (sec !== 'intro' || i >= 2) for (let j = 0; j < 8; j++) k.chip(bus, t + j * e, j % 2 ? r + 12 : r, e * .85, (j % 2 ? .75 : .9) * G, 'triangle');
+        // Chip drums.
+        const drums = sec !== 'intro' && !(sec === 'outro' && i >= 2);
+        if (drums) {k.kick(bus, t, .55 * G);k.kick(bus, t + beat * 2, .5 * G);if (i % 2) k.kick(bus, t + beat * 2.5, .35 * G);k.snare(bus, t + beat, .4 * G);k.snare(bus, t + beat * 3, .45 * G);}
+        for (let j = 0; j < 4; j++) k.hat(bus, t + (j + .5) * beat, .3 * G);// (the hat on the off-beats)
+        if (sec === 'break' && i >= 6) for (let j = 0; j < 16; j++) k.snare(bus, t + j * s, (.12 + j * .02) * G);
+        // The lead (and its harmony).
+        const lead = {A: MA, A2: MA, A3: MA2, A4: MA, A5: MA2, B: MB, B2: MB}[sec];
+        if (lead) line(k, bus, 'chip', t, beat, lead[i], .85 * G);
+        if (two) line(k, bus, 'chip', t, beat, lead[i].map(([b, m, d]) => [b, under(m, v), d]), .5 * G);
+        if (sec === 'bridge') {line(k, bus, 'chip', t, beat, MBR[i % 4], .85 * G);line(k, bus, 'chip', t, beat, MBRH[i % 4], .45 * G);}
+      }};
+  })();
+
+  const defs = {morning: MORNING, nightdrive: NIGHTDRIVE, rain: RAIN, winter: WINTER, summer: SUMMER, jazzhop: JAZZHOP, funk: FUNK, folk: FOLK, night: NIGHT, chip: CHIP};
+  const NAMES = Object.keys(defs);
+  if (M && M.addTrack) for (const n of NAMES) M.addTrack(n, defs[n]);
+  return {defs, NAMES};
+});
+</script><script>/* Which soundtrack the open world plays (issue #325). The tunes themselves are in game-music.js ("Torshov Evening") and
+ * music-tracks.js (ten more); this file only chooses.
+ *   Automatic (the default): a playlist. A tune plays through once, fades out, and after a short breath the next one fades in.
+ *     Which tunes are in the list follows the time of day, the season, the weather, the place (city or nature) and whether you
+ *     ride something (`when` of each tune, see fit()). No tune twice in a row.
+ *   The car radio (Automatic only): in a car the music is the radio. Three stations, each a style group of the tunes, and
+ *     "Radio off". The station is kept for the session (not saved). Out of the car the walking playlist goes on where it was.
+ *   Your own pick: one tune by name (it loops) or Off. Saved in haarklous-soundtrack-v1 ({v: 1, pick}); no save = Automatic.
+ *   Each player hears their own choice; nothing goes over the network.
+ * Pure (Node-tested, tests/soundtrack.test.cjs):
+ *   KEY, STATIONS [{id, name, about, tracks}], MAIN_WHEN, timeOfDay(hour, dark) -> 'morning' | 'day' | 'evening' | 'night'
+ *   openTracks(tracks) -> names of the open-world tunes · fit(when, c) -> 0..1 · pool(tracks, c) -> [{name, fit, weight}]
+ *   choose(tracks, c, recent, rnd, avoid) -> name · stationTracks(station, tracks, c) -> names
+ *   read(store, tracks) -> {pick} · write(store, pick) · label(info) -> 'Title – Artist'
+ *   c (the conditions): {time, season, weather, place: 'city' | 'nature', drive: bool}
+ * GameSoundtrack.create({music, tracks, store, rnd, onStation}) -> soundtrack:
+ *   tick(radio, cond) -> the tune to play now (null = silence); radio: in a vehicle with a radio; cond: () => c
+ *   idle()            a small game's own music plays: the playlist waits
+ *   pick, setPick(p)  'auto' | 'off' | a tune's name
+ *   skip(), prev()    the next tune / the one before -> info of the new tune (or null)
+ *   station, nextStation() -> the station now on (o.onStation(station) is called: the game plays tuneNoise)
+ *   now() -> {name, title, artist, style, seconds, station, pick, radio} · list() -> [{name, title, artist, style}]
+ *   onChange(fn)      fn({name, why: 'next' | 'skip' | 'station' | 'radio' | 'walk' | 'pick'}) when another tune is heard
+ *   phoneItems(), phoneTitle()   the phone's Music app · test: {nearEnd(barsLeft), state()}
+ * GameSoundtrack.tuneNoise(ctx, out, t, level) -> seconds: the short tuning noise between stations (a one-shot that takes
+ *   itself off the output when it has ended).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GameSoundtrack = api;
+})(typeof window === 'undefined' ? globalThis : window, function () {
+  'use strict';
+  const KEY = 'haarklous-soundtrack-v1';
+  // The car radio: invented stations, each a style group of the tunes.
+  const STATIONS = [
+    {id: 'neon', name: 'Neon 108', about: 'synth, funk and chip tunes', tracks: ['nightdrive', 'funk', 'chip']},
+    {id: 'lofi', name: 'Torshov Lo-fi', about: 'calm beats, jazz and piano', tracks: ['main', 'jazzhop', 'rain', 'night']},
+    {id: 'fjell', name: 'Fjord og Fjell', about: 'acoustic, folk and bells', tracks: ['morning', 'summer', 'folk', 'winter']},
+    {id: 'off', name: 'Radio off', about: '', tracks: []}];
+  // Where "Torshov Evening" (game-music.js) fits; the other tunes say it themselves (`when` in music-tracks.js).
+  const MAIN_WHEN = {time: ['day', 'evening', 'night']};
+  const LEAD = 2.6;// a tune starts to fade this long before its last bar ends (the fade takes 2.5 s)
+  const BREATH = 1.5;// silence asked for between two tunes of the playlist (the old one is still fading)
+
+  // The game's clock -> time of day. No clock ("always day") -> day. When it is dark in the afternoon it is evening.
+  function timeOfDay(hour, dark = false) {
+    if (hour === null || hour === undefined || !Number.isFinite(+hour)) return 'day';
+    const h = ((+hour % 24) + 24) % 24;
+    if (h >= 22 || h < 5) return 'night';
+    if (h < 10) return 'morning';
+    if (h < 17) return dark && h >= 14 ? 'evening' : 'day';
+    return 'evening';
+  }
+  const whenOf = (tracks, name) => name === 'main' ? MAIN_WHEN : (tracks[name] && tracks[name].when) || null;
+  const openTracks = tracks => Object.keys(tracks || {}).filter(n => n === 'main' || tracks[n].open);
+  // How well a tune fits now, 0..1: the share of what it asks for (time, season, weather, place, riding) that is true
+  // (smoothed, so a tune that asks for one thing and misses it still beats one that misses three). 1 = everything fits.
+  // 0 only when something it needs is not true (the winter tune outside winter): then it is never played.
+  function fit(when, c) {
+    if (!when) return .5;
+    let asked = 0, ok = 0;
+    for (const d of ['time', 'season', 'weather', 'place']) {
+      if (!when[d]) continue;
+      const yes = when[d].includes(c[d]);
+      if (!yes && when.need && when.need.includes(d)) return 0;
+      asked++;if (yes) ok++;
+    }
+    if (when.drive !== undefined) {asked++;if (!!when.drive === !!c.drive) ok++;}
+    return asked ? (ok + .5) / (asked + .5) : .5;
+  }
+  // The playlist for these conditions: every tune that fits well (0.65 and up), at least three; a tune made for exactly
+  // this (rain, winter, night: it has a `need`, and everything fits) is three times as likely; a tune can ask to be rarer (`weight`).
+  function pool(tracks, c) {
+    const all = openTracks(tracks).map(name => {const w = whenOf(tracks, name), f = fit(w, c);return {name, fit: f, weight: f * f * (w && w.need && f === 1 ? 3 : 1) * (w && w.weight || 1)};})
+      .filter(e => e.fit > 0).sort((a, b) => b.fit - a.fit || (a.name < b.name ? -1 : 1));
+    const cut = Math.min(.65, all.length >= 3 ? all[2].fit : 0);// (fewer than three fit well: take the next best too, all that tie)
+    return all.filter(e => e.fit >= cut);
+  }
+  // One of `names` by weight, never the tune that played last (recent[0]), and not the one before it when there is a choice.
+  function draw(list, recent, rnd, avoid) {
+    if (!list.length) return null;
+    let c = list.filter(e => e.name !== recent[0]);
+    if (!c.length) return list[0].name;// one tune only: it goes on
+    const soft = c.filter(e => e.name !== recent[1] && !avoid.includes(e.name));
+    if (soft.length >= 2) c = soft;
+    let sum = 0;for (const e of c) sum += e.weight;
+    let x = rnd() * sum;for (const e of c) {x -= e.weight;if (x <= 0) return e.name;}
+    return c[c.length - 1].name;
+  }
+  const choose = (tracks, c, recent = [], rnd = Math.random, avoid = []) => draw(pool(tracks, c), recent, rnd, avoid);
+  // A station's tunes now: its list, without a tune of another season (the winter bells in July).
+  function stationTracks(station, tracks, c) {
+    const have = station.tracks.filter(n => n === 'main' ? !!tracks.main : tracks[n] && tracks[n].open);
+    const season = have.filter(n => {const w = whenOf(tracks, n);return !(w && w.season && w.need && w.need.includes('season') && !w.season.includes(c.season));});
+    return season.length >= 2 ? season : have;
+  }
+  const clean = (pick, tracks) => pick === 'off' ? 'off' : typeof pick === 'string' && pick !== 'auto' && openTracks(tracks).includes(pick) ? pick : 'auto';
+  function read(store, tracks) {
+    let d = null;try {d = JSON.parse(store.getItem(KEY));} catch {}
+    return {pick: clean(d && typeof d === 'object' ? d.pick : null, tracks)};
+  }
+  function write(store, pick) {try {store.setItem(KEY, JSON.stringify({v: 1, pick}));} catch {}}
+  const label = i => i ? (i.artist ? `${i.title} – ${i.artist}` : i.title) : '–';
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+  function create(o) {
+    const music = o.music, tracks = o.tracks, store = o.store, rnd = o.rnd || Math.random;
+    let pick = read(store, tracks).pick;
+    const prog = {};// tune -> {played: bars put on the clock since it began, prevBar}
+    const walk = {name: null, recent: []}, decks = {};// decks: one per radio station
+    let station = null, breath = 0, playing = null, onRadio = false, lastDeck = null, lastCond = {time: 'day', season: 'summer', weather: 'clear', place: 'city', drive: false};
+    const listeners = [];
+    const audioNow = () => music.context ? music.context.currentTime : 0;
+    const tell = (name, why) => {for (const f of listeners) try {f({name, why});} catch {}};
+    // Count the bars the tune's lane has put on the audio clock; -> when its last bar ends (audio clock), null = not known.
+    function endOf(name) {
+      const L = music.laneInfo ? music.laneInfo(name) : null, p = prog[name];if (!L || !p) return null;
+      p.played += (L.bar - p.prevBar + L.bars) % L.bars;p.prevBar = L.bar;
+      // (a lane that waited, during a small game or another deck, has an old nextT: its next bar comes now at the earliest)
+      return Math.max(L.nextT, audioNow()) + (L.bars - p.played) * L.barLen;
+    }
+    function begin(deck, name) {
+      deck.name = name;deck.recent = [name, ...deck.recent.filter(n => n !== name)].slice(0, 4);
+      if (music.seek) music.seek(name, 0);prog[name] = {played: 0, prevBar: 0};
+    }
+    const others = deck => [walk, ...Object.values(decks)].filter(d => d !== deck && d.name).map(d => d.name);
+    function candidates(deck) {
+      if (deck === walk) return pool(tracks, lastCond);
+      const st = STATIONS.find(s => decks[s.id] === deck);
+      return stationTracks(st, tracks, lastCond).map(name => ({name, fit: 1, weight: 1}));
+    }
+    function advance(deck, why) {
+      const name = draw(candidates(deck), deck.recent, rnd, others(deck));
+      if (!name) {deck.name = null;return null;}
+      begin(deck, name);tell(name, why);return name;
+    }
+    function deckNow(radio) {
+      if (!radio) return walk;
+      if (!station) station = STATIONS[0].id;
+      if (station === 'off') return null;
+      return decks[station] || (decks[station] = {name: null, recent: []});
+    }
+    function tick(radio, cond) {
+      onRadio = !!radio && pick === 'auto';
+      if (pick === 'off') return (playing = null);
+      if (pick !== 'auto') return (playing = pick);
+      const deck = deckNow(radio);
+      if (!deck) return (playing = null);
+      const now = audioNow(), moved = deck !== lastDeck;lastDeck = deck;
+      if (!deck.name) {if (cond) lastCond = cond();advance(deck, deck === walk ? 'next' : 'radio');}
+      else {
+        const end = endOf(deck.name);
+        if (end !== null && music.context && now >= end - LEAD) {if (cond) lastCond = cond();advance(deck, 'next');breath = now + BREATH;}
+        else if (moved) tell(deck.name, deck === walk ? 'walk' : 'radio');// into or out of the car
+      }
+      return (playing = now < breath ? null : deck.name);
+    }
+    function idle() {onRadio = false;}
+    function setPick(p) {
+      p = clean(p, tracks);if (p === pick) return pick;
+      pick = p;write(store, pick);breath = 0;
+      if (p !== 'auto' && p !== 'off') {if (p !== playing && music.seek) music.seek(p, 0);tell(p, 'pick');}
+      return pick;
+    }
+    const info = name => {const i = name && tracks[name];return i ? {name, title: i.title, artist: i.artist || '', style: i.style || '', seconds: i.seconds} : null;};
+    const list = () => openTracks(tracks).map(info);
+    // The next tune (dir 1) or the one before (dir -1). A tune of your own pick: the next one in the list becomes the pick.
+    function step(dir) {
+      if (pick === 'off') return null;
+      breath = 0;
+      if (pick !== 'auto') {const names = openTracks(tracks), i = names.indexOf(pick);pick = names[(i + dir + names.length) % names.length];write(store, pick);if (music.seek) music.seek(pick, 0);tell(pick, 'skip');return info(pick);}
+      const deck = deckNow(onRadio);if (!deck) return null;
+      if (dir < 0 && deck.recent[1]) {const back = deck.recent[1];deck.recent = deck.recent.slice(2);begin(deck, back);tell(back, 'skip');return info(back);}
+      return info(advance(deck, 'skip'));
+    }
+    function nextStation(dir = 1) {
+      const i = Math.max(0, STATIONS.findIndex(s => s.id === (station || STATIONS[0].id)));
+      const st = STATIONS[(i + dir + STATIONS.length) % STATIONS.length];station = st.id;
+      breath = audioNow() + .9;// the tuning noise, then the station
+      if (o.onStation) o.onStation(st);
+      const d = deckNow(true);lastDeck = d;
+      if (d && !d.name) advance(d, 'station');else if (d) tell(d.name, 'station');
+      return st;
+    }
+    function now() {
+      const st = onRadio ? STATIONS.find(s => s.id === (station || STATIONS[0].id)) : null, deck = pick === 'auto' ? deckNow(onRadio) : null;
+      const name = pick === 'off' ? null : pick !== 'auto' ? pick : deck ? deck.name : null;
+      return Object.assign({name: null, title: '', artist: '', style: '', seconds: 0}, info(name), {station: st, pick, radio: onRadio});
+    }
+    // The phone's Music app (a list in the phone's own style): now playing, next / before, the mode, the tunes.
+    function phoneTitle() {const n = now();return `🎵 Music · ${n.name ? n.title : pick === 'off' ? 'off' : n.station && n.station.id === 'off' ? 'radio off' : '…'}`;}
+    function phoneItems() {
+      const n = now(), items = [];
+      items.push({text: n.name ? `♪ ${n.title}` : pick === 'off' ? 'The soundtrack is off' : 'Nothing is playing', sub: n.name ? `${n.artist} · ${n.style} · ${clock(n.seconds)}${n.station ? ` · 📻 ${n.station.name}` : ''}` : '', off: true, act() {}});
+      if (pick !== 'off') {items.push({text: '⏭ Next tune', keep: true, act: () => step(1)});items.push({text: '⏮ The tune before', keep: true, act: () => step(-1)});}
+      if (n.radio) items.push({text: `📻 ${n.station.name}`, sub: 'Car radio: choose to change the station', keep: true, act: () => {nextStation();}});
+      items.push({text: `${pick === 'auto' ? '● ' : '○ '}Automatic`, sub: 'A playlist for the time and the place; the radio in a car', keep: true, act: () => setPick('auto')});
+      for (const t of list()) items.push({text: `${pick === t.name ? '● ' : '○ '}${t.title}`, sub: `${t.artist ? t.artist + ' · ' : ''}${t.style || ''}`, keep: true, act: () => setPick(t.name)});
+      items.push({text: `${pick === 'off' ? '● ' : '○ '}Off`, sub: 'No soundtrack (the small games keep their music)', keep: true, act: () => setPick('off')});
+      items.push({text: 'Close', act() {}});
+      return items;
+    }
+    const test = {
+      // Jump near the end of the tune that plays (the test hook: the rule itself is not changed). The bars already on the
+      // audio clock still play first, then the last `barsLeft` bars.
+      nearEnd(barsLeft = 2) {const n = playing, L = n && music.laneInfo ? music.laneInfo(n) : null;if (!L) return null;const b = Math.max(0, L.bars - barsLeft);music.seek(n, b);prog[n] = {played: b, prevBar: b};return {name: n, endsIn: +(endOf(n) - audioNow()).toFixed(2)};},
+      state: () => ({pick, station, playing, walk: {...walk}, decks: JSON.parse(JSON.stringify(decks)), breath, onRadio, cond: lastCond, prog: JSON.parse(JSON.stringify(prog))})};
+    return {tick, idle, setPick, skip: () => step(1), prev: () => step(-1), nextStation, now, list, phoneItems, phoneTitle, test,
+      onChange(fn) {listeners.push(fn);}, reload() {pick = read(store, tracks).pick;},
+      get pick() {return pick;}, get station() {return station;}, get playing() {return playing;}};
+  }
+
+  // The tuning noise between stations: hiss through a moving band-pass and a whistle that slides (0.55 s). One-shot: every
+  // source stops, and the sound takes itself off the output when it has ended.
+  function tuneNoise(ctx, out, t, level = 1) {
+    const dur = .55, len = Math.ceil(ctx.sampleRate * dur), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const kr = p => {try {p.automationRate = 'k-rate';} catch {}};
+    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), w = ctx.createOscillator(), wg = ctx.createGain(), amp = ctx.createGain();
+    n.buffer = buf;bp.type = 'bandpass';bp.Q.value = 2.2;kr(bp.frequency);kr(w.frequency);
+    bp.frequency.setValueAtTime(900, t);bp.frequency.linearRampToValueAtTime(3400, t + dur * .45);bp.frequency.linearRampToValueAtTime(1500, t + dur);
+    w.type = 'sine';w.frequency.setValueAtTime(2600, t);w.frequency.exponentialRampToValueAtTime(700, t + dur * .5);w.frequency.exponentialRampToValueAtTime(1900, t + dur);
+    wg.gain.value = .12;const g = amp.gain, pk = .22 * level;// (peak about -18 dB at the default music volume: heard over the tune that fades, not a jump)
+    g.setValueAtTime(0, t);g.linearRampToValueAtTime(pk, t + .02);g.setValueAtTime(pk, t + dur * .3);g.linearRampToValueAtTime(pk * .35, t + dur * .5);g.linearRampToValueAtTime(pk * .8, t + dur * .7);g.linearRampToValueAtTime(0, t + dur);
+    n.connect(bp).connect(amp);w.connect(wg).connect(amp);amp.connect(out);
+    n.start(t);n.stop(t + dur);w.start(t);w.stop(t + dur + .02);
+    w.onended = () => {try {amp.disconnect();} catch {}};
+    return dur;
+  }
+  return {KEY, STATIONS, MAIN_WHEN, LEAD, BREATH, timeOfDay, openTracks, fit, pool, choose, stationTracks, read, write, label, clock, create, tuneNoise};
 });
 </script><script>/* Car drifting (issue #196): an arcade slide model on top of the cars' old kinematic steering, and its smoke, skid marks,
  * score and controller rumble.
@@ -13519,7 +14757,8 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     {id: 'fish', icon: '🎣', label: 'Fish log', bg: '#4fb38a,#1f6e52'},
     {id: 'furniture', icon: '🛋️', label: 'My flat', bg: '#c58b4e,#7a4e25'},// your flat: IKEA delivery, the second-hand shop (issue #259)
     {id: 'caches', icon: '📦', label: 'Geocaching', bg: '#a1887f,#5d4037'},
-    {id: 'story', icon: '📖', label: 'A day in Oslo', bg: '#ffb74d,#e65100'}
+    {id: 'story', icon: '📖', label: 'A day in Oslo', bg: '#ffb74d,#e65100'},
+    {id: 'music', icon: '🎵', label: 'Music', bg: '#b56bff,#5b2a9c'}// the soundtrack: now playing, next, the list, the mode (issue #325)
   ];
   const FILTERS = [
     {id: 'none', name: 'Normal', css: ''},
@@ -13873,7 +15112,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       if (ui.app === 'camera' && app !== 'camera') H.unlock();
       ui.app = app;ui.view = view;ui.sel = 0;ui.act = 0;ui.osk = null;ui.msg = '';ui.confirm = null;ui.sig = '';screen.scrollTop = 0;
       if (app === 'map') {H.openMap();close();return;}
-      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish' || app === 'furniture' || app === 'caches' || app === 'story') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
+      if (app === 'jobs' || app === 'taxi' || app === 'rides' || app === 'licences' || app === 'fish' || app === 'furniture' || app === 'caches' || app === 'story' || app === 'music') {const back = () => show('home', APPS.findIndex(a => a.id === app));hide();H.app(app, back);return;}
       if (app === 'camera') {const why = H.canCamera();if (why) {ui.app = 'home';say(why);return;}camS.held = true;H.lock();}
       if (app === 'photos') {data.fresh = 0;loadFeed();loadWeek();}
       if (app === 'week') loadWeek();
@@ -14114,7 +15353,8 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   'use strict';
   // haarklous-real-light-v1 and haarklous-snow-ground-v1: the pause menu's Real light and Snow on the ground (issues #190, #191).
   const SETTINGS = ['haarklous-look-sensitivity-v1', 'haarklous-music-volume-v1', 'haarklous-minimap-v1', 'haarklous-real-light-v1', 'haarklous-snow-ground-v1',
-    'haarklous-conditions-v1'];// (issue #262: Conditions – real or my choice of season, weather and time; it takes over the Real light setting)
+    'haarklous-conditions-v1',// (issue #262: Conditions – real or my choice of season, weather and time; it takes over the Real light setting)
+    'haarklous-soundtrack-v1'];// (issue #325: the soundtrack you picked – Automatic, one tune, or Off; soundtrack.js)
   // haarklous-storgata-v1 (issue #65): the quests of the people at Kiwi Storgata and the magic powers you have learned.
   // haarklous-underground-v1 (issue #188): the tunnels under Oslo you have seen (map bits), the hatches you opened, the ducks you found.
   // haarklous-spawn-v1 (issue #185): the bed you sleep in, your spawn point (game-beds.js); the account's own one wins.
@@ -31889,7 +33129,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     function sounds(dt, depth, torchNear) {
       const ctx = audio && audio.context;if (!ctx) return;
       if (!snd) {
-        const out = ctx.createGain();out.gain.value = 0;out.connect(audio.output || ctx.destination);
+        // The loops run for ever, so the whole group is a bed of the sound engine: off the output while it is silent (issue #323).
+        const out = ctx.createGain();out.gain.value = 0;out.connect(audio.output || ctx.destination);if (audio.loop) audio.loop(out);
         const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);let b = 0;for (let i = 0; i < len; i++) {b = b * .985 + (Math.random() * 2 - 1) * .1;d[i] = b;}
         const hum = ctx.createBufferSource();hum.buffer = buf;hum.loop = true;const lp = ctx.createBiquadFilter();lp.type = 'lowpass';lp.frequency.value = 160;const hg = ctx.createGain();hg.gain.value = .5;hum.connect(lp).connect(hg).connect(out);hum.start();
         const wbuf = ctx.createBuffer(1, len, ctx.sampleRate), w = wbuf.getChannelData(0);for (let i = 0; i < len; i++) w[i] = (Math.random() * 2 - 1) * (Math.random() < .004 ? 1 : .08);
@@ -31897,11 +33138,11 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         const echo = ctx.createDelay(1);echo.delayTime.value = .19;const fb = ctx.createGain();fb.gain.value = .38;echo.connect(fb).connect(echo);echo.connect(out);
         snd = {out, cg, echo};
       }
-      const t = ctx.currentTime;snd.out.gain.setTargetAtTime(depth * .35, t, .4);snd.cg.gain.setTargetAtTime(torchNear * .6, t, .2);
+      const t = ctx.currentTime;if (audio.glide) {audio.glide(snd.out.gain, depth * .35, t, .4);audio.glide(snd.cg.gain, torchNear * .6, t, .2);} else {snd.out.gain.setTargetAtTime(depth * .35, t, .4);snd.cg.gain.setTargetAtTime(torchNear * .6, t, .2);}
       if (depth > .5 && (dripT -= dt) <= 0) {
         dripT = 1.2 + Math.random() * 4;const o = ctx.createOscillator(), g = ctx.createGain(), f = 900 + Math.random() * 1700;
         o.frequency.setValueAtTime(f, t);o.frequency.exponentialRampToValueAtTime(f * .45, t + .09);g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.12 + Math.random() * .1, t + .004);g.gain.exponentialRampToValueAtTime(.001, t + .16);
-        o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .2);
+        o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .2);o.onended = () => g.disconnect();// off the output when done (issue #244)
       }
     }
 
@@ -33480,7 +34721,8 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
     function sounds(dt, depth, near) {
       const ctx = audio && audio.context;if (!ctx) return;
       if (!snd) {
-        const out = ctx.createGain();out.gain.value = 0;out.connect(audio.output || ctx.destination);
+        // The loops run for ever, so the whole group is a bed of the sound engine: off the output while it is silent (issue #323).
+        const out = ctx.createGain();out.gain.value = 0;out.connect(audio.output || ctx.destination);if (audio.loop) audio.loop(out);
         const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);let b = 0;for (let i = 0; i < len; i++) {b = b * .97 + (Math.random() * 2 - 1) * .1;d[i] = b;}
         const hum = ctx.createBufferSource();hum.buffer = buf;hum.loop = true;const lp = ctx.createBiquadFilter();lp.type = 'lowpass';lp.frequency.value = 220;const hg = ctx.createGain();hg.gain.value = .55;hum.connect(lp).connect(hg).connect(out);hum.start();
         const buzz = ctx.createOscillator();buzz.type = 'sawtooth';buzz.frequency.value = 100;const bf = ctx.createBiquadFilter();bf.type = 'bandpass';bf.frequency.value = 1200;bf.Q.value = 2;const bg = ctx.createGain();bg.gain.value = 0;buzz.connect(bf).connect(bg).connect(out);buzz.start();
@@ -33489,17 +34731,18 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
         const echo = ctx.createDelay(1);echo.delayTime.value = .23;const fb = ctx.createGain();fb.gain.value = .35;echo.connect(fb).connect(echo);echo.connect(out);
         snd = {ctx, out, bg, hsg, echo, nb};
       }
-      const t = ctx.currentTime;snd.out.gain.setTargetAtTime(depth * .32, t, .4);snd.bg.gain.setTargetAtTime(near.buzz * .05, t, .1);snd.hsg.gain.setTargetAtTime(steamOn ? .35 : 0, t, .08);
+      const t = ctx.currentTime, set = (p, v, tau) => {if (audio.glide) audio.glide(p, v, t, tau);else p.setTargetAtTime(v, t, tau);};
+      set(snd.out.gain, depth * .32, .4);set(snd.bg.gain, near.buzz * .05, .1);set(snd.hsg.gain, steamOn ? .35 : 0, .08);
       if (depth > .5 && (dripT -= dt) <= 0) {
         dripT = 2 + Math.random() * 6;const o = ctx.createOscillator(), g = ctx.createGain(), f = 1000 + Math.random() * 1500;
         o.frequency.setValueAtTime(f, t);o.frequency.exponentialRampToValueAtTime(f * .5, t + .08);g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.08 + Math.random() * .06, t + .004);g.gain.exponentialRampToValueAtTime(.001, t + .15);
-        o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .2);
+        o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .2);o.onended = () => g.disconnect();// off the output when done (issue #244)
       }
     }
     function squeak(pitch = 1, loud = .25) {
       const ctx = audio && audio.context;if (!ctx || !snd) return;const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();o.type = 'triangle';
       o.frequency.setValueAtTime(1400 * pitch, t);o.frequency.exponentialRampToValueAtTime(2400 * pitch, t + .06);o.frequency.exponentialRampToValueAtTime(1100 * pitch, t + .16);g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(loud, t + .01);g.gain.exponentialRampToValueAtTime(.001, t + .2);
-      o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .22);
+      o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .22);o.onended = () => g.disconnect();
     }
     // The break room's radio: a little tune through a tinny filter, on a loop while it is on.
     let radio = null;
@@ -33508,7 +34751,7 @@ window.PAINTBALL={"rect":{"x0":-72.0,"s0":296.0,"w":64.0,"d":48.0},"play":{"x0":
       if (radio) {radio.g.gain.setTargetAtTime(0, ctx.currentTime, .05);const r = radio;setTimeout(() => {try {r.stop();} catch {}}, 300);radio = null;return false;}
       const g = ctx.createGain();g.gain.value = 0;const bp = ctx.createBiquadFilter();bp.type = 'bandpass';bp.frequency.value = 1100;bp.Q.value = .8;g.connect(bp).connect(snd.out);
       const notes = [0, 4, 7, 12, 7, 4, 2, 5, 9, 14, 9, 5, 4, 7, 11, 16, 11, 7, 5, 9, 12, 17, 12, 9], base = 330, step = .19, voices = [];let t0 = ctx.currentTime + .05, timer = 0;
-      const sched = () => {for (let k = 0; k < notes.length; k++) {const t = t0 + k * step, o = ctx.createOscillator(), e = ctx.createGain();o.type = k % 2 ? 'square' : 'triangle';o.frequency.value = base * Math.pow(2, notes[k] / 12);e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(.08, t + .01);e.gain.exponentialRampToValueAtTime(.001, t + step * .95);o.connect(e).connect(g);o.start(t);o.stop(t + step);voices.push(o);}t0 += notes.length * step;};
+      const sched = () => {for (let k = 0; k < notes.length; k++) {const t = t0 + k * step, o = ctx.createOscillator(), e = ctx.createGain();o.type = k % 2 ? 'square' : 'triangle';o.frequency.value = base * Math.pow(2, notes[k] / 12);e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(.08, t + .01);e.gain.exponentialRampToValueAtTime(.001, t + step * .95);o.connect(e).connect(g);o.start(t);o.stop(t + step);o.onended = () => {e.disconnect();const i = voices.indexOf(o);if (i >= 0) voices.splice(i, 1);};voices.push(o);}t0 += notes.length * step;};
       sched();sched();timer = setInterval(() => {if (t0 - ctx.currentTime < 3) sched();}, 1000);
       g.gain.setTargetAtTime(1, ctx.currentTime, .1);radio = {g, stop: () => {clearInterval(timer);voices.forEach(o => {try {o.stop();} catch {}});}};return true;
     }
@@ -50644,11 +51887,15 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
     // Glide a parameter (as game-audio.js does): skipped when the value is not finite or (nearly) the one it already glides to,
     // so a sound set every frame does not pile up automation events.
     function glide(param, v, t, tau) {if (!Number.isFinite(v)) return;const last = param._to;if (last !== undefined && Math.abs(v - last) <= 1e-4 + Math.abs(last) * 2e-3) return;param._to = v;param.setTargetAtTime(v, t, tau);}
+    // The level of a chain goes through the sound engine when it can: the chain is a bed there, taken off the output while
+    // it is silent, so the record, the TV and the dehumidifier cost nothing when you are not near them (issue #323).
+    const level = (param, v, t, tau) => {if (game.audioGlide) game.audioGlide(param, v, t, tau);else glide(param, v, t, tau);};
     function spatial(ctx) {
       const input = ctx.createGain(), lp = ctx.createBiquadFilter(), pan = ctx.createStereoPanner(), gain = ctx.createGain(), comp = ctx.createDynamicsCompressor();
       lp.type = 'lowpass';lp.frequency.value = 18000;gain.gain.value = 0;comp.threshold.value = -14;comp.ratio.value = 4;
       input.connect(lp).connect(pan).connect(gain).connect(comp).connect((game.audioOutput && game.audioOutput()) || ctx.destination);
-      return {input, lp, pan, gain, set(g, p, muffle, t) {glide(gain.gain, g, t, .15);glide(pan.pan, p, t, .15);glide(lp.frequency, muffle > .5 ? 700 : 18000, t, .2);}};
+      if (game.audioLoop && game.audioOutput && game.audioOutput()) game.audioLoop(gain, comp);
+      return {input, lp, pan, gain, set(g, p, muffle, t) {level(gain.gain, g, t, .15);glide(pan.pan, p, t, .15);glide(lp.frequency, muffle > .5 ? 700 : 18000, t, .2);}};
     }
     // The TV's sound: a quiet bed made from noise and a few oscillators, shaped per channel.
     function tvSound(ctx, out) {
@@ -50820,7 +52067,7 @@ window.AKERSELVA={"attribution":"Akerselva: OpenStreetMap (ODbL) ways 80915045, 
       music.duck(duckFor(want ? hl.gain : 0, tvGain));
     }
     // The pause menu: everything in the flat goes quiet (the next frame of play sets it back).
-    function mute() {const ctx = game && game.audioContext();if (!ctx || !audioState.chain) return;const t = ctx.currentTime;for (const ch of [audioState.chain, audioState.tvChain, audioState.humChain]) if (ch) glide(ch.gain.gain, 0, t, .08);}
+    function mute() {const ctx = game && game.audioContext();if (!ctx || !audioState.chain) return;const t = ctx.currentTime;for (const ch of [audioState.chain, audioState.tvChain, audioState.humChain]) if (ch) level(ch.gain.gain, 0, t, .08);}
 
     // Collision of the chairs that stand (the carried one is in your hands, not in the way): world polygons.
     function dynamic() {
@@ -64890,6 +66137,10 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const audio = window.GameAudio.create();
   // Soundtrack: a calm 2.5-minute open-world loop, and its own loop for disc golf, petanque and the hostage rescue.
   const music = window.GameMusic.create();
+  // Several soundtracks (issue #325, soundtrack.js): a playlist that follows the time, the season, the weather and the place,
+  // the car radio, or your own pick (pause menu, the phone's Music app). Each player's own choice; nothing is sent.
+  const soundtrack = window.GameSoundtrack.create({music, tracks: window.GameMusic.tracks, store: window.localStorage, onStation: st => soundtrackStation(st)});
+  soundtrack.onChange(e => soundtrackNotice(e));
   // Joker and Kiwi are cut into the ground floors of their real buildings (this has to happen before the buildings are built).
   window.GameShops.applyNotches(D);
   // Arsenalet, the arena and Torshov Sparebank (issue #179): the bank is cut into its building on Sandakerveien like the shops.
@@ -66261,6 +67512,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     else if (id === 'furniture' && furnish) furnish.phone(jobs.phone, back);// My flat: your flat, IKEA delivery, the second-hand shop (issue #259)
     else if (id === 'caches' && caches) jobs.phone.show(caches.phoneItems, caches.phoneTitle, back);// geocaching (issue #263)
     else if (id === 'story' && story) jobs.phone.show(story.phoneItems, story.phoneTitle, back);// the story chain (issue #263)
+    else if (id === 'music') jobs.phone.show(soundtrack.phoneItems, soundtrack.phoneTitle, back);// the soundtrack: now playing, next, the list (issue #325)
     else jobs.phone.show(jobItems, () => `🛵 Jobs · ${KR(wallet.money)}`, back);
   }
   // Takes out the phone on its home screen, or straight into an app ('jobs', 'taxi', 'photos', …).
@@ -66769,6 +68021,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   const keyNames = window.GameKeyNames, ctlMenu = window.GameControlsMenu;
   // The fps display (issue #243, game-fps.js): off by default, remembered on this PC; I / Share in the pause menu / the two boxes.
   const fpsShow = window.GameFps.create({el: $('fpsBox'), boxes: [$('fpsOn'), $('fpsOnStart')], storage: (() => {try {return localStorage;} catch {return null;}})()});
+  // The sound meter and the sound quality choice (issue #323), in the pause menu next to the fps box.
+  const soundMeter = window.GameSoundMeter.create({el: $('soundBox'), boxes: [$('soundMeterOn')], select: $('soundQuality'), storage: (() => {try {return localStorage;} catch {return null;}})(), audio, music});
   ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
   const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
   startNav.reset();
@@ -66786,9 +68040,42 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     for (const u of condUI) u.render();$('snowGround').value = light.snowMode;// (Conditions, issue #262)
     {const i = light.info(), ph = {day: 'day', civil: 'dusk / dawn', nautical: 'twilight', night: 'night'}[i.phase], lying = `snow lying: ${Math.round(light.snow * 100)} %`;$('lightLine').textContent = light.real ? `${seasons && seasons.cond.mode === 'mine' ? 'Game' : 'Oslo'} time ${light.osloClock()} · ${ph} · ${lying}` : `Always day · ${lying}`;}
     $('musicVol').value = music.volume;$('musicOut').textContent = music.volume ? Math.round(music.volume * 100) + ' %' : 'off';
-    const np = music.position();$('nowPlaying').textContent = np ? `${np.title} (${Math.floor(np.length / 60)}:${String(Math.round(np.length % 60)).padStart(2, '0')} loop)` : '–';
+    {const np = music.position(), sn = soundtrack.now(), ST = window.GameSoundtrack, open = np && sn.name === np.track;$('soundtrackPick').value = soundtrack.pick;
+      $('nowPlaying').textContent = np ? `${open && sn.station ? `📻 ${sn.station.name} · ` : ''}${ST.label(window.GameMusic.tracks[np.track])} (${ST.clock(np.length)}${open && soundtrack.pick === 'auto' ? '' : ' loop'})` : sn.radio && sn.station.id === 'off' ? '📻 Radio off' : soundtrack.pick === 'off' ? 'off' : '–';}
   }
   $('musicVol').oninput = e => {music.setVolume(+e.target.value);renderSettings();};
+  {const sel = $('soundtrackPick'), esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+    sel.innerHTML = '<option value="auto">Automatic (a playlist; the radio in a car)</option>' + soundtrack.list().map(t => `<option value="${esc(t.name)}">${esc(window.GameSoundtrack.label(t))}</option>`).join('') + '<option value="off">Off</option>';
+    sel.onchange = e => {soundtrack.setPick(e.target.value);renderSettings();};}
+  window.addEventListener('haarklous-progress', () => soundtrack.reload());
+  // The open world's tune comes from the soundtrack (issue #325); the small games keep their own loops and give back after.
+  const carRadio = () => {const v = player.mode === 'vehicle' ? player.vehicle : null;return !!v && v.kind === 'car' && !v.site && !v.aircraft && !v.rightStickTool;};
+  function soundtrackCond() {
+    const i = light.info(), ws = weather.state, c = seasons ? seasons.cond : null, S = window.GameSeasons, d = S.osloDate(Date.now());
+    const s0 = seasons && seasons.christmas && seasons.christmas.lights ? 'christmas' : c && c.mode === 'mine' ? c.season : S.seasonOf(d.month, d.day), season = s0 === 'may17' ? 'spring' : s0;// (17 May is a spring day)
+    const nature = ['kayak', 'harbour', 'water', 'ski', 'winter', 'skijump'].includes(player.mode) || (world.greenery(player.x, player.z) >= .7 && world.trafficDistance(player.x, player.z) > 60);
+    return {time: window.GameSoundtrack.timeOfDay(light.real ? i.osloHour : null, i.phase === 'night' || i.phase === 'nautical'), season, weather: ws ? ws.kind : 'clear', place: nature ? 'nature' : 'city', drive: ['vehicle', 'board', 'passenger'].includes(player.mode)};
+  }
+  function soundtrackTrack() {const tr = musicTrack();if (tr !== 'main') {soundtrack.idle();return tr;}return soundtrack.tick(carRadio(), soundtrackCond);}
+  function soundtrackNotice(e) {
+    if (e.why === 'walk' || e.why === 'pick' || musicTrack() !== 'main' || !started || paused) return;
+    const n = soundtrack.now(), i = window.GameMusic.tracks[e.name];if (i) notice(`${n.radio && n.station ? `📻 ${n.station.name} · ` : ''}♪ ${window.GameSoundtrack.label(i)}`, 4);
+  }
+  function soundtrackStation(st) {
+    if (audio.context && audio.output) try {window.GameSoundtrack.tuneNoise(audio.context, audio.output, audio.context.currentTime + .02, music.volume * 2);} catch {}
+    if (st.id === 'off') notice('📻 Radio off', 3);
+  }
+  // R3 on foot, D-pad ↑ in a vehicle: the next tune. D-pad ← in a car: the next radio station.
+  function soundtrackInput(input) {
+    const p = input.pressed, veh = player.mode === 'vehicle', v = player.vehicle, arrows = veh && v && (v.site || v.kind === 'excavator' || v.rightStickTool);
+    if (veh ? arrows || !p.has('up') : !(p.has('r3') || p.has('view'))) {
+      if (veh && !arrows && p.has('left')) {p.delete('left');if (!carRadio()) notice('No radio in this one.', 2);else if (soundtrack.pick !== 'auto') notice('📻 The radio plays when Soundtrack is Automatic (pause menu, or the phone: Music).', 4);else soundtrack.nextStation();}
+      return;
+    }
+    p.delete('up');p.delete('r3');p.delete('view');
+    if (soundtrack.pick === 'off') {notice('The soundtrack is off (pause menu, or the phone: Music).', 3);return;}
+    if (!soundtrack.skip()) notice(carRadio() ? '📻 The radio is off – D-pad ← turns it on.' : 'No other tune.', 3);
+  }
   function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside || tunnels?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (party && party.track()) return party.track();if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
   $('sensPad').oninput = e => {setSens('pad', +e.target.value);renderSettings();};$('sensMouse').oninput = e => {setSens('mouse', +e.target.value);renderSettings();};
   $('minimapOn').onchange = e => {map.minimap = e.target.checked;};
@@ -66808,7 +68095,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, input = readInput();
     fpsAvg += (1 / Math.max(dt, .001) - fpsAvg) * .05;
-    fpsShow.tick();if (input.pressed.has('fps')) fpsShow.toggle();
+    fpsShow.tick();soundMeter.tick();if (input.pressed.has('fps')) fpsShow.toggle();
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
@@ -66868,6 +68155,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     // The phone (issues #56, #247): D-pad → / P on foot or in a vehicle (not on the site machines, where → is the arm on a keyboard).
     if (jobs.phone.open) jobs.phone.input(input);
     else if (!(phone && phone.isOpen) && (input.pressed.has('phone') || (input.pressed.has('right') && !player.vehicle?.site)) && phoneAllowed()) {openPhone();input.pressed.delete('right');input.pressed.delete('phone');}
+    if (!(phone && phone.isOpen) && !jobs.phone.open && phoneAllowed() && !liftMenu && !(arsenal && arsenal.menu.open) && !(transit && transit.panel.open) && !(library && library.reading) && musicTrack() === 'main') soundtrackInput(input);// (issue #325)
     if (library && library.reading) library.readInput(input);
     if (caseGame?.active) {
       // The mission owns ✕ (begin), ○ (leave on panels), Options (pause), □ (door or reload), triggers.
@@ -66988,7 +68276,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || (lobbyGames && lobbyGames.menu.open) || (city && city.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || phoneUp() || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
     weather.update(dt, camera, {indoor: weatherIndoor, windWorld: weatherWind});
     lightTick(dt, t);
-    ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(musicTrack());}
+    ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(soundtrackTrack());}
     // Adaptive resolution keeps the frame rate in the 20–30+ fps range on slower PCs.
     if (fpsAvg < 22) {if (++lowFrames > 90 && pixelRatio > .6) {pixelRatio = Math.max(.6, pixelRatio - .1);renderer.setPixelRatio(pixelRatio);resize();lowFrames = 0;}} else lowFrames = 0;
     updateGuide(dt);mini.netTick();// others' discs that left; the bonus for winning a disc golf round together (issue #148)
@@ -67684,6 +68972,8 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   $('mpMic').onchange = async e => {const ok = await mp.setMic(e.target.checked);if (!ok && e.target.checked) notice('The microphone could not be opened (permission denied or no microphone).', 5);else if (e.target.checked) notice('🎙 Microphone on. A Bluetooth headset plays all sound in its low phone quality while its microphone is on – untick the microphone here to get the good sound back.', 7);renderMp();};
   // A sound device came or went (issue #150): the sound restarts by itself on the device Windows plays to now.
   let deviceNoteMs = -1e9;
+  // The sound engine's watchdog could not bring the sound back by itself (issue #323): the player is told once.
+  audio.onproblem = kind => notice(kind === 'blocked' ? '🔈 The browser has paused the sound. Click the game or press a key to start it again.' : '🔈 The sound has stopped and the game could not start it again. Choose your speakers or headset with the speaker icon in the Windows taskbar, or reload the page.', 9);
   audio.ondevicechange = () => {const ms = performance.now();if (ms - deviceNoteMs < 30000) return;deviceNoteMs = ms;notice('🔈 A sound device was connected or removed (a PS4 controller on USB has its own speaker, or a headset). No sound? Choose your speakers or headset with the speaker icon in the Windows taskbar.', 7);};
   // ---------- Account (pause menu, optional): email + password through the Worker (Better Auth + Supabase) ----------
   let acctMode = 'login';
@@ -67933,7 +69223,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
   // Flat 501's living room (issue #116): its record player, TV, lava lamp and chairs are shared through the lobby.
   if (living) living.attach({now: () => mp.net.online ? mp.net.serverNow() : Date.now(), you: () => mp.net.online ? mp.net.you : 0, send: (id, v) => mp.sendObj(id, v),
     notice, audio: (name, o) => audio.sfx(name, o), sit: sitDown, sitTaken: id => mp.sitTaken(id), solidsChanged: () => updateDynamic(),
-    remote: id => mp.remotes.get(id), remoteHas: id => mp.remotes.has(id), nameOf: id => mp.nameOf(id), audioContext: () => audio.context, audioOutput: () => audio.output, music, weather: () => weather.state});
+    remote: id => mp.remotes.get(id), remoteHas: id => mp.remotes.has(id), nameOf: id => mp.nameOf(id), audioContext: () => audio.context, audioOutput: () => audio.output, audioLoop: (g, node) => audio.loop(g, node), audioGlide: (p, v, t, tau) => audio.glide(p, v, t, tau), music, weather: () => weather.state});
   // A new lobby: vehicles go back to where everybody else has them (the lobby then sends the ones that were moved).
   let lastLobby = null;
   function onLobbyChange() {
@@ -68398,7 +69688,7 @@ window.JOBS={"source":"OpenStreetMap contributors (ODbL), Overpass API (overpass
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}, openPhone, phoneApp};
+  window.haarklousGame = {player, setPaused, notice, prompt, soundtrack, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, soundMeter, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}, openPhone, phoneApp};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.defineProperty(window.haarklousGame, 'taxiCall', {get: () => taxiCall});// issue #301
