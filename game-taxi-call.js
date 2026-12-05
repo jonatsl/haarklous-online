@@ -197,7 +197,17 @@
     }
 
     // ---------------- Every frame (the street-life loop) ----------------
+    // The taxi's engine while you ride in it (issue #324): the car engine with its gears, from the taxi's own speed.
+    let rideEngine = null, rideGear = null, rideV = 0;
+    function rideSound(v, dt) {
+      if (!ctx.audio || !ctx.audio.engine) return;
+      if (!rideEngine) {rideEngine = ctx.audio.engine('car');rideGear = {};rideV = v;}
+      const SR = (typeof window === 'undefined' ? globalThis : window).SoundRecipes, acc = (v - rideV) / Math.max(.01, dt), th = Math.max(0, Math.min(1, .15 + acc * .35)), g = SR && SR.carGear ? SR.carGear(rideGear, v, th, dt) : null;rideV = v;
+      rideEngine.set(g ? g.rpm : 800 + v * 130, g && g.cut ? 0 : th, v, acc < -1 ? .5 : 0);
+    }
+    function rideQuiet() {if (rideEngine) {rideEngine.stop();rideEngine = null;}}
     function update(dt) {
+      if (rideEngine && (!C || C.phase !== 'riding')) rideQuiet();
       if (!C) return;
       if (msgT > 0 && (msgT -= dt) <= 0) hud('');
       if (!C.busy) {if (!(msgT > 0)) hud('');if (send && (idle += dt) > 120) closeService();return;}
@@ -257,7 +267,7 @@
       // you step out on the pavement side (right), beside the back door; game-main's place() finds a free spot there
       car.g.updateMatrixWorld(true);const out = car.g.localToWorld(new T.Vector3(TY.W / 2 + .75, 0, .6)), at = {x: out.x, z: out.z, y: ctx.ground(out.x, out.z), yaw: car.yaw};
       const km = (drive.d / 1000).toFixed(1), payLine = payUp(ev), where = ev === 'out' ? `You got out after ${km} km` : `🚕 ${C.dest.name}`;
-      inside(car, false);if (ctx.audio) ctx.audio.sfx('carDoor');
+      inside(car, false);rideQuiet();if (ctx.audio) ctx.audio.sfx('carDoor');
       msgT = 7;hud(`<b>${esc(where)}</b><span class="fare">${kr(C.paid)}</span><small>${esc(payLine)} The taxi drives on.</small>`);
       leave();
       return {done: `${where}. ${payLine}`, teleport: at};
@@ -287,7 +297,7 @@
           if (drive.done) return finishRide('stop');
           if (ride.stop && drive.v < .3) return finishRide('out');
         }
-        placeCar(car, drive.pose(), drive.v, dt);
+        placeCar(car, drive.pose(), drive.v, dt);rideSound(drive.v, dt);
         const left = Math.max(0, drive.R.L - drive.d);
         hud(`<b>🚕 To ${esc(C.dest.name)}</b><span class="fare">${kr(C.meter)}</span><span>${dist(left)} left · ${TC.mins(drive.eta())} · ${Math.round(drive.v * 3.6)} km/h</span><small>${ride.stop ? 'Stopping…' : `□ stop and get out (${kr(C.meter)}) · △ skip the ride (${kr(C.quote)})`} · R3 view</small>`);
         const s = seatWorld(car, false);

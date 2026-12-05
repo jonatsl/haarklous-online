@@ -633,7 +633,7 @@
       const R = ride, rc = R.race;if (!rc) return;const now = nowMs();
       if (rc.state === 'ready') {
         const left = (rc.start - now) / 1000;if (left <= 3 && !rc.b3) {rc.b3 = true;audio.sfx('beep');}if (left <= 2 && !rc.b2) {rc.b2 = true;audio.sfx('beep');}if (left <= 1 && !rc.b1) {rc.b1 = true;audio.sfx('beep');}
-        if (left <= 0) {rc.state = 'running';rc.t = (now - rc.start) / 1000;audio.sfx('starter');say('Go!', 1.2);}
+        if (left <= 0) {rc.state = 'running';rc.t = (now - rc.start) / 1000;audio.sfx('beep');say('Go!', 1.2);}
         return;
       }
       if (rc.state !== 'running') return;

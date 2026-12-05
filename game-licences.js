@@ -366,9 +366,10 @@
     menu.input = input => {
       const s = menu.spec, y = input.move.y;
       const count = s.quiz ? s.quiz.quiz[s.answers.length].a.length : s.items().length;
+      const sel0 = menu.sel, snd = menu.sound || (() => {});// menu.sound(what): set by the game (issue #324)
       if (input.pressed.has('up') || (y < -.5 && !menu.stick)) menu.sel = Math.max(0, menu.sel - 1);
       if (input.pressed.has('down') || (y > .5 && !menu.stick)) menu.sel = Math.min(count - 1, menu.sel + 1);
-      menu.stick = Math.abs(y) > .5;
+      menu.stick = Math.abs(y) > .5;if (menu.sel !== sel0) snd('move');else if (input.pressed.has('circle')) snd('back');
       if (input.pressed.has('cross')) {
         if (s.quiz) {
           s.answers.push(menu.sel);menu.sel = 0;

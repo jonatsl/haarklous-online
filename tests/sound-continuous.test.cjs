@@ -286,6 +286,7 @@ function engineRig(t) {
   Object.defineProperty(globalThis, 'navigator', {value: {mediaDevices: {addEventListener() {}}}, configurable: true, writable: true});
   globalThis.setInterval = (f, ms) => {timers.push([f, ms]);return 0;};globalThis.setTimeout = (f, ms) => {timers.push([f, -ms]);return 0;};
   t.after(() => {globalThis.window = old.window;globalThis.document = old.document;globalThis.setInterval = old.si;globalThis.setTimeout = old.st;if (old.nav) Object.defineProperty(globalThis, 'navigator', old.nav);});
+  globalThis.SoundRecipes = require('../sound-recipes.js');// (issue #324: most effects are built there with the engine's helpers)
   delete require.cache[require.resolve('../game-audio.js')];require('../game-audio.js');
   const G = globalThis.window.GameAudio, A = G.create();A.resume();
   const every = ms => timers.filter(x => x[1] === ms).forEach(x => x[0]());

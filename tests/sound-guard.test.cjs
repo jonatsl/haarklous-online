@@ -182,15 +182,16 @@ test('4. every effect of the engine: each source has a stop time, and nothing of
   Object.defineProperty(globalThis, 'navigator', {value: {mediaDevices: {addEventListener() {}}}, configurable: true, writable: true});
   globalThis.setInterval = f => {timers.push(f);return 0;};globalThis.setTimeout = () => 0;
   try {
+    // the recipes (sound-recipes.js, issue #324) build most effects and the footsteps with the engine's own helpers
+    const SR = require('../sound-recipes.js');globalThis.SoundRecipes = SR;delete require.cache[require.resolve('../game-audio.js')];
     require('../game-audio.js');
     const A = globalThis.window.GameAudio.create();A.resume();
     const src = read('game-audio.js'), s = blank(src);
     // the names: every `case '...'` inside sfx(), every key of the footsteps table
     const at = s.search(/function sfx\(/), [a, b] = functionAround(s, s.indexOf('switch', at) + 12);
-    const names = [...src.slice(a, b).matchAll(/case '([^']+)'/g)].map(m => m[1]);
+    const names = [...new Set([...[...src.slice(a, b).matchAll(/case '([^']+)'/g)].map(m => m[1]), ...Object.keys(SR.SFX)])];
     assert.ok(names.length >= 100, `the effects were found (${names.length})`);
-    const st = src.match(/const steps = \{([^}]+)\}/);assert.ok(st, 'the footsteps table was found');
-    const surfaces = [...st[1].matchAll(/([A-Za-z]+):\s*\[/g)].map(m => m[1]);assert.ok(surfaces.length >= 5);
+    const surfaces = Object.keys(SR.STEP);assert.ok(surfaces.length >= 5, 'the footstep surfaces were found');
     const bad = [];
     const check = (label, make) => {
       const fixed = new Set(ctx.all);make();
@@ -202,7 +203,7 @@ test('4. every effect of the engine: each source has a stop time, and nothing of
       ctx.currentTime += 30;// the next effect starts with no voices playing
     };
     for (const name of names) for (const opts of [{}, {pan: .4, reverb: .5}, {gain: .5, reverb: .3}]) check(`sfx('${name}', ${JSON.stringify(opts)})`, () => A.sfx(name, opts));
-    for (const sf of surfaces) for (const stair of [false, true]) check(`footstep('${sf}'${stair ? ', in a stairwell' : ''})`, () => A.footstep(sf, stair));
+    for (const sf of surfaces) for (const stair of [false, true]) for (const soft of [1, .5, 1.6]) check(`footstep('${sf}'${stair ? ', in a stairwell' : ''}, ${soft})`, () => A.footstep(sf, stair, soft));
     assert.deepEqual(bad, []);
     // A burst of the richest effect stays inside the voice and source limits.
     const G = globalThis.window.GameAudio;
