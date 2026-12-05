@@ -8,7 +8,7 @@ require('../game-vehicles.js');
 
 const warn = console.warn;console.warn = () => {};const T = require('../vendor/three.min.js');console.warn = warn;
 const lib = new Proxy({mergeStatic() {}}, {get: (o, k) => o[k] || (() => new T.MeshStandardMaterial())});
-const sounds = [];const audio = {sfx(name) {sounds.push(name);}, engine: () => ({set() {}, stop() {}})};
+const sounds = [], hits = [];const audio = {sfx(name, opts) {sounds.push(name);if (name === 'carHit') hits.push(opts && opts.speed);}, engine: () => ({set() {}, stop() {}})};
 const DT = 1 / 60;
 
 // A flat 200 m square with an optional wall; one world per vehicle radius, as in the game.
@@ -68,7 +68,7 @@ test('a car driving into a wall still stops', () => {
   for (let i = 0; i < 120; i++) {env.others([A], A);if (i === 0) A.speed = 15;A.move(DT);}
   assert.ok(A.z > -10 + 2.1 - .05, `the nose stays this side of the wall (z ${A.z.toFixed(2)})`);
   assert.equal(A.speed, 0, 'and the car has stopped');
-  assert.ok(sounds.includes('hit'), 'with the crash sound');
+  assert.ok(sounds.includes('carHit') && hits.some(v => v > 10), `with the crash sound, told how fast the hit was (issue #324: ${hits.map(v => (+v).toFixed(1)).join(' ')} m/s)`);
 });
 
 test('a car cannot pass through another car at speed, and bounces off it', () => {
