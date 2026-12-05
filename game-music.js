@@ -459,7 +459,7 @@
   // AHEAD + AHEAD_MORE seconds (12 s) of music are still on the audio clock, so a page that stands still for up to 12 s less
   // the time a render takes (0.3-2 s) is not heard. A piece that is ready late (a longer stand-still, a PC that cannot render
   // fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
-  const PIECE_S = 7, TAIL_S = 5, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25;
+  const PIECE_S = 7, TAIL_S = 5, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20;
   // How many bars the next piece has: one at first (so a track starts soon), then about PIECE_S.
   const pieceBars = (barLen, first) => first ? 1 : Math.max(1, Math.round(PIECE_S / barLen));
   // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
@@ -527,7 +527,10 @@
     // The soundtrack steps back (0..1) while a record or the TV is heard.
     let levelT = -1e9;// when the master's level was last changed on purpose (watch() waits for the glide)
     const setLevel = tau => {if (!out) return;out.master.gain.setTargetAtTime(level(), ctx.currentTime, tau);levelT = ctx.currentTime;};
-    function duck(k) {k = Math.max(0, Math.min(1, k));if (Math.abs(k - duckK) < .01) return;duckK = k;setLevel(.4);}
+    // The module that ducks says so again and again (the flat: every frame); a duck nobody has asked for in DUCK_HOLD_S is
+    // let go by watch(), so the soundtrack cannot stay turned down after its reason is gone (issue #323).
+    let duckT = -1e9;
+    function duck(k) {k = Math.max(0, Math.min(1, k));if (ctx) duckT = ctx.currentTime;if (Math.abs(k - duckK) < .01) return;duckK = k;setLevel(.4);}
     function lane(name) {
       if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;lanes[name] = pieced({name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0, on: false, fadeT: 0});}
       return lanes[name];
@@ -594,6 +597,7 @@
     // track's lane on the output and faded in. Anything else is put right and counted (issue #323: the music must not stay gone).
     let watchT = 0;
     function watch(now) {
+      if (duckK < 1 && now - duckT > DUCK_HOLD_S && !(typeof document !== 'undefined' && document.hidden)) {duckK = 1;setLevel(.8);stats.fixes++;}
       const want = level(), g = out.master.gain;
       if (now - levelT > 3 && Math.abs(g.value - want) > .02 + want * .1) {g.cancelScheduledValues(now);g.setValueAtTime(want, now);levelT = now;stats.fixes++;}
       const L = current ? lanes[current] : null;

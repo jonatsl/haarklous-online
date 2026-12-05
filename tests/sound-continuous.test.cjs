@@ -175,6 +175,20 @@ test('the music\'s own watch puts back a master level or a lane that was left at
   assert.equal(lane.gain.value, 1, 'the lane is faded in again');assert.equal(r.m.stats.fixes, 2);
 });
 
+test('a duck nobody asks for any more is let go after 20 s: the soundtrack cannot stay turned down', async t => {
+  const r = musicRig(t);r.m.play('main');await r.to(5);
+  const master = r.master(), want = master.gain.value;
+  // The flat says it every frame while its record is heard: the duck stays.
+  for (let s = 5; s < 40; s += .5) {r.m.duck(.1);await r.to(s + .5);}
+  assert.ok(Math.abs(master.gain.value - want * .1) < 1e-6);assert.equal(r.m.stats.fixes, 0);
+  // Then nobody says anything (a module that left early).
+  await r.to(58);assert.equal(r.m.ducked, .1);
+  await r.to(62);assert.equal(r.m.ducked, 1);assert.ok(Math.abs(master.gain.value - want) < 1e-6);assert.equal(r.m.stats.fixes, 1);
+  // Not in a hidden tab (the record may play on there, with the soundtrack down).
+  r.m.duck(.3);globalThis.document.hidden = true;await r.to(100);assert.equal(r.m.ducked, .3);
+  globalThis.document.hidden = false;
+});
+
 // ---------- the engine (game-audio.js) ----------
 function engineRig(t) {
   const log = newLog(), clock = fakeClock(t), timers = [], listeners = {};let ctx = null;

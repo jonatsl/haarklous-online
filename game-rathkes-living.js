@@ -398,11 +398,15 @@
     // Glide a parameter (as game-audio.js does): skipped when the value is not finite or (nearly) the one it already glides to,
     // so a sound set every frame does not pile up automation events.
     function glide(param, v, t, tau) {if (!Number.isFinite(v)) return;const last = param._to;if (last !== undefined && Math.abs(v - last) <= 1e-4 + Math.abs(last) * 2e-3) return;param._to = v;param.setTargetAtTime(v, t, tau);}
+    // The level of a chain goes through the sound engine when it can: the chain is a bed there, taken off the output while
+    // it is silent, so the record, the TV and the dehumidifier cost nothing when you are not near them (issue #323).
+    const level = (param, v, t, tau) => {if (game.audioGlide) game.audioGlide(param, v, t, tau);else glide(param, v, t, tau);};
     function spatial(ctx) {
       const input = ctx.createGain(), lp = ctx.createBiquadFilter(), pan = ctx.createStereoPanner(), gain = ctx.createGain(), comp = ctx.createDynamicsCompressor();
       lp.type = 'lowpass';lp.frequency.value = 18000;gain.gain.value = 0;comp.threshold.value = -14;comp.ratio.value = 4;
       input.connect(lp).connect(pan).connect(gain).connect(comp).connect((game.audioOutput && game.audioOutput()) || ctx.destination);
-      return {input, lp, pan, gain, set(g, p, muffle, t) {glide(gain.gain, g, t, .15);glide(pan.pan, p, t, .15);glide(lp.frequency, muffle > .5 ? 700 : 18000, t, .2);}};
+      if (game.audioLoop && game.audioOutput && game.audioOutput()) game.audioLoop(gain, comp);
+      return {input, lp, pan, gain, set(g, p, muffle, t) {level(gain.gain, g, t, .15);glide(pan.pan, p, t, .15);glide(lp.frequency, muffle > .5 ? 700 : 18000, t, .2);}};
     }
     // The TV's sound: a quiet bed made from noise and a few oscillators, shaped per channel.
     function tvSound(ctx, out) {
@@ -574,7 +578,7 @@
       music.duck(duckFor(want ? hl.gain : 0, tvGain));
     }
     // The pause menu: everything in the flat goes quiet (the next frame of play sets it back).
-    function mute() {const ctx = game && game.audioContext();if (!ctx || !audioState.chain) return;const t = ctx.currentTime;for (const ch of [audioState.chain, audioState.tvChain, audioState.humChain]) if (ch) glide(ch.gain.gain, 0, t, .08);}
+    function mute() {const ctx = game && game.audioContext();if (!ctx || !audioState.chain) return;const t = ctx.currentTime;for (const ch of [audioState.chain, audioState.tvChain, audioState.humChain]) if (ch) level(ch.gain.gain, 0, t, .08);}
 
     // Collision of the chairs that stand (the carried one is in your hands, not in the way): world polygons.
     function dynamic() {

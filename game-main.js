@@ -3083,7 +3083,7 @@
   // Flat 501's living room (issue #116): its record player, TV, lava lamp and chairs are shared through the lobby.
   if (living) living.attach({now: () => mp.net.online ? mp.net.serverNow() : Date.now(), you: () => mp.net.online ? mp.net.you : 0, send: (id, v) => mp.sendObj(id, v),
     notice, audio: (name, o) => audio.sfx(name, o), sit: sitDown, sitTaken: id => mp.sitTaken(id), solidsChanged: () => updateDynamic(),
-    remote: id => mp.remotes.get(id), remoteHas: id => mp.remotes.has(id), nameOf: id => mp.nameOf(id), audioContext: () => audio.context, audioOutput: () => audio.output, music, weather: () => weather.state});
+    remote: id => mp.remotes.get(id), remoteHas: id => mp.remotes.has(id), nameOf: id => mp.nameOf(id), audioContext: () => audio.context, audioOutput: () => audio.output, audioLoop: (g, node) => audio.loop(g, node), audioGlide: (p, v, t, tau) => audio.glide(p, v, t, tau), music, weather: () => weather.state});
   // A new lobby: vehicles go back to where everybody else has them (the lobby then sends the ones that were moved).
   let lastLobby = null;
   function onLobbyChange() {

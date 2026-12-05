@@ -150,9 +150,10 @@
     const beds = [];
     function bed(g, node = g, to = dry) {kr(g.gain);const b = {node, to, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
     function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(b.to);} catch {}}}
-    // For another module's forever-looping sound (the catacomb, the tunnels): `g` is its one gain, already connected to
-    // `output`. It becomes a bed on the output; the module sets its level with glide(g.gain, v, t, tau) (issue #323).
-    function loop(g) {if (!init()) return g;return bed(g, g, bus);}
+    // For another module's forever-looping sound (the catacomb, the tunnels, the flat's record, TV and dehumidifier): `g` is
+    // the gain that sets its level, `node` what is connected to `output` (g itself, or the last node after it). It becomes a
+    // bed on the output; the module sets its level with glide(g.gain, v, t, tau) (issue #323).
+    function loop(g, node = g) {if (!init()) return g;return bed(g, node, bus);}
     // One-shot sounds are voices with their own gain. When more than MAX_VOICES play at once, the oldest fades out in
     // 30 ms and its sources stop (a storm of paintballs or footsteps cannot overload the sound). The same when the voices
     // together have more than MAX_SOURCES oscillators and noise players: a few rich effects cost as much as many plain ones
@@ -161,7 +162,8 @@
     const voices = [];
     function voice(pan, verb = 0) {
       const g = ctx.createGain(), V = {g, w: null, p: null, src: [], end: 0};
-      if (pan != null && ctx.createStereoPanner) {const P = ctx.createStereoPanner();P.pan.value = Math.max(-1, Math.min(1, fin(pan)));g.connect(P);out(P, verb);V.p = P;}
+      // (The panner's own echo send is V.w: release() takes it off too. It was left on the echo's input before, issue #323.)
+      if (pan != null && ctx.createStereoPanner) {const P = ctx.createStereoPanner();P.pan.value = Math.max(-1, Math.min(1, fin(pan)));g.connect(P);P.connect(dry);if (verb) {V.w = ctx.createGain();V.w.gain.value = verb;P.connect(V.w);V.w.connect(reverbSend);}V.p = P;}
       else g.connect(dry);
       return V;
     }
