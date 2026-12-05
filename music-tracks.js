@@ -454,7 +454,7 @@
   // ---------- "Pikselparken" – Bitbyen: a chiptune for fun (C major, 140 bpm, 80 bars = 137.1 s) ----------
   // Square-wave lead (with a harmony a third below later), triangle bass, fast square arpeggios, chip drums; a bridge in Ab - Bb.
   const CHIP = (() => {
-    const G = 1;
+    const G = 1.06;
     const C = {C: [36, [60, 64, 67]], Am: [45, [57, 60, 64]], F: [41, [57, 60, 65]], G: [43, [55, 59, 62]], Dm: [38, [57, 62, 65]], Em: [40, [55, 59, 64]], Ab: [44, [56, 60, 63]], Bb: [46, [58, 62, 65]]};
     const PA = ['C', 'Am', 'F', 'G'], PB = ['Dm', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C'], PBR = ['Ab', 'Bb', 'C', 'C'];
     const SECS = [['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['A3', 8], ['bridge', 8], ['B2', 8], ['A4', 8], ['break', 8], ['A5', 8], ['outro', 4]], F = form(SECS);
@@ -485,19 +485,21 @@
       meta: {key: 'C major', scale: pcs('C D E F G A B'), strong: [0, 2], melody: ['chip'], melodyLow: 66, melodyVel: .8, bass: ['chip'], bassBelow: 52, gain: G, sections: SECS, chord},
       render(k, bus, bar, t, beat, rnd) {
         const [sec, i] = F[bar], [r, v] = chord(bar), s = beat / 4, e = beat / 2;
-        // Arpeggio: chord tones in 16ths, an octave up, soft.
-        for (let j = 0; j < 16; j++) k.chip(bus, t + j * s, v[j % 3] + 12, s * .9, (j % 4 === 0 ? .55 : .38) * G);
+        // Arpeggio: chord tones in 16ths, an octave up, soft. Where the lead has its harmony the arpeggio gallops (three 16ths
+        // and a rest), so the fullest parts do not plan more notes than the others.
+        const two = sec === 'A2' || sec === 'A4' || sec === 'B2' || sec === 'A5';
+        for (let j = 0; j < 16; j++) if (!two || j % 4 !== 3) k.chip(bus, t + j * s, v[j % 3] + 12, s * .9, (j % 4 === 0 ? .55 : .38) * G);
         // Triangle bass in eighths: root and octave.
         if (sec !== 'intro' || i >= 2) for (let j = 0; j < 8; j++) k.chip(bus, t + j * e, j % 2 ? r + 12 : r, e * .85, (j % 2 ? .75 : .9) * G, 'triangle');
         // Chip drums.
         const drums = sec !== 'intro' && !(sec === 'outro' && i >= 2);
         if (drums) {k.kick(bus, t, .55 * G);k.kick(bus, t + beat * 2, .5 * G);if (i % 2) k.kick(bus, t + beat * 2.5, .35 * G);k.snare(bus, t + beat, .4 * G);k.snare(bus, t + beat * 3, .45 * G);}
-        for (let j = 0; j < 8; j++) k.hat(bus, t + j * e, (j % 2 ? .2 : .3) * G);
+        for (let j = 0; j < 4; j++) k.hat(bus, t + (j + .5) * beat, .3 * G);// (the hat on the off-beats)
         if (sec === 'break' && i >= 6) for (let j = 0; j < 16; j++) k.snare(bus, t + j * s, (.12 + j * .02) * G);
         // The lead (and its harmony).
         const lead = {A: MA, A2: MA, A3: MA2, A4: MA, A5: MA2, B: MB, B2: MB}[sec];
         if (lead) line(k, bus, 'chip', t, beat, lead[i], .85 * G);
-        if (sec === 'A2' || sec === 'A4' || sec === 'B2' || sec === 'A5') line(k, bus, 'chip', t, beat, lead[i].map(([b, m, d]) => [b, under(m, v), d]), .5 * G);
+        if (two) line(k, bus, 'chip', t, beat, lead[i].map(([b, m, d]) => [b, under(m, v), d]), .5 * G);
         if (sec === 'bridge') {line(k, bus, 'chip', t, beat, MBR[i % 4], .85 * G);line(k, bus, 'chip', t, beat, MBRH[i % 4], .45 * G);}
       }};
   })();
