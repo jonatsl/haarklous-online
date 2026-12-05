@@ -170,3 +170,57 @@ test('(#317) a too-early warning does not make the safe-cracker hide; a good, la
     if (P.t + P.len > S.b + 1) {const gone = S.b + HE.hideAfter + .5;if (gone < P.t + P.len && LG.warnFor(spans, gone).k < 0) {assert.equal(LG.warnKind(spans, passes, gone), 'gone');assert.equal(LG.hideUntil(spans, gone, passes), gone);}}
   }
 });
+
+// ---------- the leftovers of #317 found in the re-check of the district games ----------
+const fs = require('fs');
+const SRC = fs.readFileSync(path.join(ROOT, 'game-lobby-games.js'), 'utf8');
+
+test('tag: time as it counts once a second, also out of the zone or not on foot (small area and district)', () => {
+  assert.equal(LG.tagTime(true, false, 1), 1);assert.equal(LG.tagTime(false, true, 1), 1, 'out, not it: counts');
+  assert.equal(LG.tagTime(true, true, 1), 1, 'it and out: once, not twice');assert.equal(LG.tagTime(false, false, 1), 0);
+  // the game adds it in one place, by this rule
+  const tick = SRC.slice(SRC.indexOf('function tagTick'), SRC.indexOf('function soloTag'));
+  assert.equal((tick.match(/mine\.ti = /g) || []).length, 1, 'one place adds to the time as it');assert.match(tick, /LG\.tagTime\(/);
+});
+
+test('the lookout\'s tally: a too-early warning is not a false alarm', () => {
+  assert.equal(LG.warnTally({good: 1, early: 1}), '1 good, 1 too early, 0 false');
+  assert.equal(LG.warnTally({good: 0, late: 1, gone: 1, none: 2}), '0 good, 2 too late, 2 false');
+  assert.equal(LG.warnTally({}), '0 good, 0 false');
+  assert.match(SRC, /S\.tally\[kind\] = \(S\.tally\[kind\] \|\| 0\) \+ 1/);assert.match(SRC, /LG\.warnTally\(\{\.\.\.S\.tally, good: S\.good\}\)/);
+  assert.doesNotMatch(SRC, /\$\{S\.good\} good, \$\{S\.bad\} false/);
+});
+
+test('the join, started and start lines read as English for every game', () => {
+  assert.equal(LG.joinLine('Kari', 'x'), "Join Kari's Golden Cat heist");assert.equal(LG.startedLine('Kari', 'x'), 'Kari started the Golden Cat heist');
+  assert.equal(LG.joinLine('Kari', 't', 'Torshovdalen'), "Join Kari's tag");assert.equal(LG.joinLine('Ola', 'c'), "Join Ola's capture the flag");
+  assert.equal(LG.joinLine('Ola', 'h'), "Join Ola's scavenger hunt");
+  assert.equal(LG.joinLine('Kari', 'T', 'the Sagene district'), "Join Kari's tag across the Sagene district");
+  assert.equal(LG.startedLine('Kari', 'C', 'the Grünerløkka district'), 'Kari started capture the flag across the Grünerløkka district');
+  for (const g of Object.keys(LG.GAMES)) {const t = LG.joinLine('Kari', g, 'X');assert.doesNotMatch(t, /'s the /i, t);assert.doesNotMatch(t, /'s [a-z]+ [A-Z]/, t);}
+  assert.match(SRC, /text: LG\.joinLine\(e\.host\.name, g, Ar\.name\)/);assert.match(SRC, /LG\.startedLine\(e\.host\.name, g, Ar\.name\)/);
+  assert.doesNotMatch(SRC, /name\.toLowerCase\(\)\}\$\{G\[g\]\.district/);
+});
+
+test('tag alone across a district: the runners keep inside the shrinking zone, and the HUD speaks of the zone', () => {
+  const poly = [[-500, -500], [500, -500], [500, 500], [-500, 500]], zone = {c: [0, 0], r: 60};
+  // a runner at the zone's edge, chased from the middle: it does not step out of the zone
+  const b = {x: 55, s: 0};for (let i = 0; i < 40; i++) {const st = LG.fleeStep(b, [b.x - 10, b.s], poly, .1, 5, zone);b.x += st[0];b.s += st[1];assert.ok(Math.hypot(b.x, b.s) <= 62, `step ${i}: ${Math.hypot(b.x, b.s)}`);}
+  // a runner outside the zone (it shrank past it) heads back in
+  const o = {x: 200, s: 0}, st = LG.fleeStep(o, [190, 0], poly, .1, 5, zone);assert.ok(st[0] < 0, 'toward the middle');
+  // without a zone (the small area) as before: only the outline
+  const f = {x: 55, s: 0}, st2 = LG.fleeStep(f, [45, 0], poly, .1, 5);assert.ok(st2[0] > 0);
+  const solo = SRC.slice(SRC.indexOf('function soloTag'), SRC.indexOf('// ---- Capture the flag ----'));
+  assert.match(solo, /botsTick\(dt, null, zone\)/);assert.match(solo, /zoneLine\(zone\)/);assert.match(solo, /S\.dz \? 'the zone \(the circle on the map\)' : 'the orange posts'/);
+});
+
+test('a district game says once where its outline is (the minimap is off at first)', () => {
+  assert.match(LG.outlineTip('the Sagene district', false), /big map \(and on the minimap, if you turn it on in the pause menu\)/);
+  assert.equal(LG.outlineTip('the Sagene district', true), 'The outline of the Sagene district is on the big map and the minimap.');
+  assert.match(SRC, /S\.dz \? ' ' \+ LG\.outlineTip\(A\.name, !!\(ctx\.minimap && ctx\.minimap\(\)\)\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'game-main.js'), 'utf8'), /minimap: \(\) => !!map\.minimap/);
+  // the starter's "starts in 20 s" notice replaces the join notice: it carries the tip too
+  assert.match(SRC, /asked to join\.\$\{S && S\.dz \? ' ' \+ LG\.outlineTip\(S\.dz\.name/);
+  // no waypoint to the place you stand on: its "Waypoint reached." would replace the join notice (and the tip) at once
+  assert.match(SRC, /if \(Math\.hypot\(to\[0\] - L\[0\], to\[1\] - L\[1\]\) > 10\) ctx\.waypoint\(\.\.\.to\)/);
+});

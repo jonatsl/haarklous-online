@@ -96,9 +96,10 @@ export function createPhone(db, {now = () => Date.now(), lobbyOf = () => null} =
     settle();
     const w = osloWeek(now()), last = osloWeek(w.start - 3600e3);
     const mine = one('select post from week_votes where uid = ? and week = ?', uid, w.key);
-    const entries = db.all(`select e.post as id, e.uid, p.text, p.at, u.name, u.tag, (select count(*) from week_votes v where v.week = e.week and v.post = e.post) as votes
-      from week_entries e join posts p on p.id = e.post join users u on u.uid = e.uid where e.week = ? and e.hidden = 0 order by votes desc, e.post desc limit 60`, w.key)
-      .map(r => ({id: num(r.id), by: by(r), mine: r.uid === uid, text: r.text, at: num(r.at), votes: num(r.votes), voted: !!mine && num(mine.post) === num(r.id)}));
+    const entries = db.all(`select e.post as id, e.uid, p.text, p.at, u.name, u.tag, (select count(*) from week_votes v where v.week = e.week and v.post = e.post) as votes,
+      exists (select 1 from photo_reports r where r.by = ? and r.kind = 'week' and r.id = e.post) as rep
+      from week_entries e join posts p on p.id = e.post join users u on u.uid = e.uid where e.week = ? and e.hidden = 0 order by votes desc, e.post desc limit 60`, uid, w.key)
+      .map(r => ({id: num(r.id), by: by(r), mine: r.uid === uid, text: r.text, at: num(r.at), votes: num(r.votes), voted: !!mine && num(mine.post) === num(r.id), reported: !!num(r.rep)}));// (#317) reported: by you
     const win = one(`select w.week, w.post, w.votes, w.uid, p.text, p.at, u.name, u.tag from week_wins w join posts p on p.id = w.post join users u on u.uid = w.uid
       where w.week = ? and w.post is not null and not exists (select 1 from week_entries e where e.post = w.post and e.hidden = 1)`, last.key);
     const prize = num(one('select count(*) as n from week_wins where uid = ? and claimed = 0', uid).n);
@@ -134,11 +135,12 @@ export function createPhone(db, {now = () => Date.now(), lobbyOf = () => null} =
     const lobby = lobbyOf(uid);if (!lobby) return {...no('Play online in a lobby to see its album.'), lobby: null, pictures: [], more: false};
     clean();
     const b = num(before) > 0 ? num(before) : 9e15, n = PHONE.page;
-    const rows = db.all(`select a.id, a.uid, a.text, a.at, a.w, a.h, a.hidden, u.name, u.tag from album a join users u on u.uid = a.uid
-      where a.lobby = ? and a.id < ? and (a.hidden = 0 or a.uid = ?) order by a.id desc limit ?`, lobby, b, uid, n + 1);
+    const rows = db.all(`select a.id, a.uid, a.text, a.at, a.w, a.h, a.hidden, u.name, u.tag,
+      exists (select 1 from photo_reports r where r.by = ? and r.kind = 'album' and r.id = a.id) as rep from album a join users u on u.uid = a.uid
+      where a.lobby = ? and a.id < ? and (a.hidden = 0 or a.uid = ?) order by a.id desc limit ?`, uid, lobby, b, uid, n + 1);
     const count = num(one('select count(*) as n from album where lobby = ? and hidden = 0', lobby).n);
     return {ok: true, lobby, count, left: Math.max(0, PHONE.albumPerDay - addsToday(uid)), more: rows.length > n,
-      pictures: rows.slice(0, n).map(r => ({id: num(r.id), by: by(r), mine: r.uid === uid, text: r.text, at: num(r.at), w: num(r.w), h: num(r.h), hidden: !!r.hidden}))};
+      pictures: rows.slice(0, n).map(r => ({id: num(r.id), by: by(r), mine: r.uid === uid, text: r.text, at: num(r.at), w: num(r.w), h: num(r.h), hidden: !!r.hidden, reported: !!num(r.rep)}))};// (#317) reported: by you
   }
   const addsToday = uid => num(one('select count(*) as n from album where uid = ? and at > ?', uid, now() - DAY).n);
   function albumAdd(uid, bytes, text) {

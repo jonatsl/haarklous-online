@@ -46,3 +46,14 @@ test('snow and rain thin the view only a little; fog stays fog (issue #190)', ()
   assert.ok(seen(fog.near) < 100 && seen(fog.far) < seen(snow.far) / 4, 'fog is still fog');
   assert.equal(W.haze(null).overcast, 0);
 });
+
+// (#317) where the weather is read from
+test('the weather address: a page from any server asks its own server; only the file from disk asks the live site', () => {
+  assert.equal(W.urlFor({protocol: 'https:', hostname: 'haarklous-online.no', search: ''}), '/weather');
+  assert.equal(W.urlFor({protocol: 'http:', hostname: '127.0.0.1', search: '?lobby=ABCD'}), '/weather', 'a local or test server: its own');
+  assert.equal(W.urlFor({protocol: 'https:', hostname: 'staging.example.test', search: ''}), '/weather');
+  assert.equal(W.urlFor({protocol: 'file:', hostname: '', search: ''}), 'https://haarklous-online.no/weather', 'the built file opened from disk');
+  assert.equal(W.urlFor({protocol: 'http:', hostname: 'localhost', search: '?weather=%2Fw.json'}), '/w.json', 'an address given in the link wins');
+  const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'game-main.js'), 'utf8');
+  assert.match(main, /const WEATHER_URL = window\.GameWeather\.urlFor\(location\);/);assert.doesNotMatch(main, /\? '\/weather' : 'https:\/\/haarklous-online\.no\/weather'/);
+});

@@ -11,6 +11,9 @@
  * GameWeather.haze(state, base = {near, far}) -> {overcast 0..1, near, far}   (pure): the haze densities (exp2 fog) for the near and
  *   far passes. Issue #190: rain, sleet and snow only thin the view a little (far buildings stay in sight; heavy snow shortens it
  *   a bit more); only fog weather makes real fog.
+ * GameWeather.urlFor({protocol, search}) -> the address to read the weather from (pure, #317): ?weather=<address> if given; a page
+ *   served by any server (the live site, a local `wrangler dev`, a test server) asks its own server ('/weather': a server with no
+ *   /weather answers nothing and the day stays sunny); only the built single file opened from disk (file:) asks the live site.
  * GameWeather.create({T, url, onChange}) -> {state, group (precipitation), load(), update(dt, camera, {indoor, windWorld})}
  */
 (function (root, factory) {
@@ -106,5 +109,7 @@
     api.load = load;
     return api;
   }
-  return {create, parse, classify, describe, haze};
+  const LIVE = 'https://haarklous-online.no/weather';
+  function urlFor(loc) {const q = new URLSearchParams((loc && loc.search) || '').get('weather');if (q) return q;return /^https?:$/.test((loc && loc.protocol) || '') ? '/weather' : LIVE;}
+  return {create, parse, classify, describe, haze, urlFor};
 });
