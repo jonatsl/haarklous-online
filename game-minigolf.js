@@ -9,7 +9,7 @@
  *      mills [{u, gap, period, half}], loops [{u, r, w}], tubes [{u0, u1, w}], deco}
  *   compile(def) -> hole (walls with normals, height h(u, v), grad(u, v)); newBall(hole); putt(ball, angle, power) -> speed;
  *   step(ball, hole, t, dt) -> events [{kind: 'wall' | 'cup' | 'lip' | 'water' | 'mill' | 'loop' | 'loopFail' | 'rest', ...}];
- *   simulate(ball, hole, {t0, maxT}) -> {events, t} (to rest or the cup); Scorecard(pars); serving(date, item, opts);
+ *   simulate(ball, hole, {t0, maxT}) -> {events, t} (to rest or the cup); Scorecard(pars); serving(item, opts);
  *   courseLanes(course) -> [{n, kind, par, x, s, dir, side, L, W}] in the local map frame; laneCorners(lane, margin).
  * Browser: GameMinigolf.prepare(districts, data) notches Oslo Camping into Fredshuset and drops map trees under the lanes;
  *   GameMinigolf.create({T, lib, world, audio, avatars, root, data}) -> {group, floors, obstacles, games, near(p), poi(),
@@ -22,6 +22,7 @@
   else root.GameMinigolf = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   const G = 9.81, BALL_R = .0213, CUP_R = .05, V_CAP = 1.25, MAX_SCORE = 7, MAX_PUTT = 4.4, MIN_PUTT = .25;
   const ROLL = {eternit: .055, concrete: .06, felt: .085}, E_WALL = .72, SUB = 1 / 480;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -212,22 +213,16 @@
   }
   const scoreName = (s, par) => s === 1 ? 'Hole in one!' : s - par <= -2 ? 'Eagle!' : s - par === -1 ? 'Birdie!' : s === par ? 'Par' : s - par === 1 ? 'Bogey' : `+${s - par}`;
 
-  // ---------- Serving rules at the bar (alkoholloven § 4-4 with Oslo's times, § 8-11 and the bar's own hours) ----------
+  // ---------- Serving at the bar ----------
   // item.group: 0 = no alcohol, 1 = beer and cider (up to 4.7 %), 2 = wine (4.7–22 %), 3 = spirits (22–60 %).
-  // Oslo allows serving groups 1 and 2 from 06:00 and group 3 from 13:00, all until 03:00; the bar serves only while open;
-  // nobody who is obviously drunk may be served (opts.drunk = the game's drunk seconds, 60+ = obviously drunk).
+  // The bar serves everything at any hour of any day (OpenRule 'alcohol' and 'hours', issue #332; the real rules are
+  // alkoholloven § 4-4 with Oslo's times and the bar's own hours). Left, because it is not about the clock: nobody who is
+  // obviously drunk is served (§ 8-11; opts.drunk = the game's drunk seconds, 60+ = obviously drunk).
   const DRUNK_LIMIT = 60;
-  function isOpen(open, d) {
-    const day = d.getDay(), h = d.getHours() + d.getMinutes() / 60, [o, c] = open[day], [, cy] = open[(day + 6) % 7];
-    return (h >= o && h < c) || (cy > 24 && h < cy - 24);
-  }
-  function serving(d, item, {open = null, drunk = 0} = {}) {
-    if (open && !isOpen(open, d)) return {ok: false, why: 'closed'};
+  function serving(item, {drunk = 0} = {}) {
     if (!item.group) return {ok: true};
-    const h = d.getHours() + d.getMinutes() / 60, from = item.group === 3 ? 13 : 6;
-    if (h >= 3 && h < from) return {ok: false, why: 'hours'};
     if (drunk >= DRUNK_LIMIT) return {ok: false, why: 'drunk'};
-    return {ok: true};
+    return {ok: OR.open('alcohol')};
   }
   const BAR_MENU = [
     {id: 'pils', name: 'Pils 0,5 l', price: 119, group: 1, drunk: 30},
@@ -867,15 +862,13 @@
     const say = (C, t) => {if (C.staff) C.staff.say(t);};
     function openBar(C) {
       if (!hooks.menu) return;
-      hooks.menu.show({title: () => `🏕 Oslo Camping · bar · ${hooks.money ? KR(Math.round(hooks.money())) : ''}`, note: () => `${C.data.hours} · 20 years after 19:00`,
+      hooks.menu.show({title: () => `🏕 Oslo Camping · bar · ${hooks.money ? KR(Math.round(hooks.money())) : ''}`, note: () => OR.note(C.data.hours),
         items: () => [...BAR_MENU.map(it => ({label: `${it.name} · ${KR(it.price)}`, sub: it.group ? `Alcohol (group ${it.group}) · +30 s drunk` : it.drunk < 0 ? 'Sobers you up a little' : 'No alcohol', act: () => buyDrink(C, it)})),
           {label: C.paid ? 'You have a minigolf ticket' : `A round of minigolf, 18 holes · ${KR(C.data.price.adult)}`, sub: `Students ${KR(C.data.price.student)}, children ${KR(C.data.price.child)} · 11 holes up here, 7 downstairs`, done: C.paid, act: () => buyRound(C)}]});
     }
     function buyDrink(C, it) {
-      const r = serving(new Date(), it, {open: C.data.open, drunk: hooks.drunk ? hooks.drunk() : 0});
-      if (!r.ok) {
-        const line = {closed: ['Vi har stengt nå – kom tilbake i åpningstiden.', `Oslo Camping is closed now (${C.data.hours}).`], hours: [it.group === 3 ? 'Brennevin serverer vi først fra klokka 13.' : 'Skjenkingen er stengt nå.', it.group === 3 ? 'No spirits before 13:00 (alcohol act § 4-4, Oslo).' : 'No alcohol served between 03:00 and 06:00 (alcohol act § 4-4).'], drunk: ['Nei du, nå har du fått nok. Vil du ha en brus?', 'The bartender will not serve you: you are obviously drunk (alcohol act § 8-11). Try a soda or a toast.']}[r.why];
-        say(C, line[0]);hooks.notice && hooks.notice(line[1], 5);audio && audio.sfx('locked');return;
+      if (!serving(it, {drunk: hooks.drunk ? hooks.drunk() : 0}).ok) {
+        say(C, 'Nei du, nå har du fått nok. Vil du ha en brus?');hooks.notice && hooks.notice('The bartender will not serve you: you are obviously drunk (alcohol act § 8-11). Try a soda or a toast.', 5);audio && audio.sfx('locked');return;
       }
       if (!hooks.pay || !hooks.pay(it.price)) {say(C, 'Kortet ble avvist.');hooks.notice && hooks.notice(`Not enough money (${KR(it.price)}).`, 3);return;}
       audio && audio.sfx('register');say(C, ['Skål!', 'Værsågod!', 'Kos deg!'][Math.floor(Math.random() * 3)]);hooks.drink && hooks.drink(it);
@@ -915,6 +908,6 @@
       get active() {return courses.map(C => C.game).find(g => g.active) || null;}};
   }
 
-  return {KINDS, holeDef, compile, newBall, putt, puttSpeed, step, simulate, ballY, millBlocked, loopNeed, Scorecard, scoreName, serving, isOpen, BAR_MENU, DRUNK_LIMIT,
+  return {KINDS, holeDef, compile, newBall, putt, puttSpeed, step, simulate, ballY, millBlocked, loopNeed, Scorecard, scoreName, serving, BAR_MENU, DRUNK_LIMIT,
     courseLanes, laneCorners, laneToLocal, insidePoly, barPlan, barLocal, prepare, create, BALL_R, CUP_R, V_CAP, MAX_SCORE, MAX_PUTT, MIN_PUTT, BASEMENT, STOREY, SUB, ROLL};
 });

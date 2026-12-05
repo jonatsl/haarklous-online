@@ -97,19 +97,13 @@ test('scorecard: at most 7 per hole, totals against par', () => {
   assert.equal(M.scoreName(1, 2), 'Hole in one!');assert.equal(M.scoreName(3, 2), 'Bogey');
 });
 
-test("the bar's serving rules: the law's hours, the bar's hours and no drinks for the obviously drunk", () => {
-  const camp = DATA.courses.find(c => c.kind === 'bar'), at = (y, m, d, h, mi = 0) => new Date(y, m - 1, d, h, mi);
+test("the bar serves at any hour (issue #332); only the obviously drunk get no more", () => {
   const beer = M.BAR_MENU.find(i => i.id === 'pils'), shot = M.BAR_MENU.find(i => i.id === 'shot'), soda = M.BAR_MENU.find(i => i.id === 'brus');
-  const o = {open: camp.open};
-  assert.deepEqual(M.serving(at(2026, 11, 13, 23), beer, o), {ok: true});// Friday night
-  assert.deepEqual(M.serving(at(2026, 11, 14, 1, 15), beer, o), {ok: true});// Saturday 01:15 – Friday's night is still open
-  assert.equal(M.serving(at(2026, 11, 15, 2), beer, o).why, 'closed');// Sunday 02:00, the bar closed at 01:30
-  assert.equal(M.serving(at(2026, 11, 18, 12), beer, o).why, 'closed');// Wednesday noon, opens at 13
-  assert.deepEqual(M.serving(at(2026, 11, 14, 12, 30), beer, o), {ok: true});// Saturday 12:30 beer
-  assert.equal(M.serving(at(2026, 11, 14, 12, 30), shot, o).why, 'hours');// spirits only from 13:00
-  assert.equal(M.serving(at(2026, 11, 14, 4), beer, {}).why, 'hours');// nobody serves 03:00–06:00
-  assert.equal(M.serving(at(2026, 11, 13, 20), beer, {...o, drunk: 75}).why, 'drunk');
-  assert.deepEqual(M.serving(at(2026, 11, 13, 20), soda, {...o, drunk: 75}), {ok: true});
+  for (const it of M.BAR_MENU) assert.deepEqual(M.serving(it), {ok: true}, it.id);
+  assert.deepEqual(M.serving(shot, {drunk: 10}), {ok: true});
+  assert.equal(M.serving(beer, {drunk: 75}).why, 'drunk');
+  assert.deepEqual(M.serving(soda, {drunk: 75}), {ok: true});
+  assert.ok(DATA.courses.find(c => c.kind === 'bar').hours, 'the real hours stay as a fact for the note');
 });
 
 // ---------- The courses' places ----------

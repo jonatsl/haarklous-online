@@ -406,7 +406,6 @@
     }
     function openShop(place) {
       if (!H.menu) return;
-      if (!place.open()) {sfx('locked', 1);place.say('Beklager, vi har stengt nå.', `${place.name} is closed now (${place.hoursText || ''}).`);return;}
       shop.pick = {step: 'breed', breed: 0, coat: 0, name: 0};const s = shop.pick;
       const title = () => `🐕 ${place.name} · ${KR(H.money ? H.money() : 0)}`;
       H.menu.show({title, note: () => s.step === 'breed' ? 'A dog of your own: it walks with you, sits, fetches and waits at home while you drive' : s.step === 'coat' ? `${PS.BREEDS[s.breed].name}: which colour?` : s.step === 'name' ? 'And its name?' : 'Ready?',

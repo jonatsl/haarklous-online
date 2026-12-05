@@ -3,9 +3,10 @@
  * Local frame as everywhere (x east, s south, metres); a line is SkiSlope.line (a = metres along, o = metres to its right).
  *
  * - GRADES: the slope colours (0 green, 1 blue, 2 red, 3 black).
- * - season(cond, ms) -> {snow, why}: the winter park, Korketrekkeren and the ski tracks have snow (made snow) from November to
- *   March with Real conditions, and whenever My choice is winter or Christmas; else they are closed for the summer (the ski
- *   tracks and the biathlon are then on roller skis). The player's choice is never changed.
+ * - season(cond, ms) -> {snow, hill, why}. hill: the winter park (Tryvann) and Korketrekkeren have made snow all year, so
+ *   they are always open (open-rule.js, issue #332). snow: the ski tracks have snow from November to March with Real
+ *   conditions, and whenever My choice is winter or Christmas; else the ski rounds and the biathlon are on roller skis.
+ *   The player's choice is never changed.
  * - Cross-country (classic): stroke(N, kind 'stride' | 'pole', side, t, v, grade) -> {dv, q, rating}. A diagonal stride is one
  *   kick (L2 and R2 in turn); double poling is both poles (✕). Each stroke gives speed by how well it keeps the rhythm (the time
  *   since the last stroke against RHYTHM[kind].ideal): too quick gives little, too slow loses the glide. Striding is strong
@@ -30,6 +31,7 @@
   else root.WinterSports = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   const G = 9.81, RHO = 1.15, STORE = 'haarklous-winter-v1';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v, 0, 1);
   const GRADES = [{name: 'green', color: '#2e7d32'}, {name: 'blue', color: '#1565c0'}, {name: 'red', color: '#c62828'}, {name: 'black', color: '#111111'}];
@@ -38,12 +40,13 @@
   // (the month in Oslo; Oslo is UTC+1 in winter, +2 in summer: near enough for a month)
   const osloMonth = ms => new Date(ms + 3600e3 * 1.5).getUTCMonth() + 1;
   function season(cond, ms = Date.now()) {
+    const hill = OR.open('season');// made snow on the downhill pistes and the toboggan run: all year
     if (cond && cond.mode === 'mine') {
       const on = cond.season === 'winter' || cond.season === 'christmas';
-      return {snow: on, why: on ? 'winter (your choice)' : `${cond.season || 'summer'} (your choice)`};
+      return {snow: on, hill, why: on ? 'winter (your choice)' : `${cond.season || 'summer'} (your choice): made snow on the hill, roller skis on the tracks`};
     }
     const m = osloMonth(ms), on = m >= 11 || m <= 3;
-    return {snow: on, why: on ? 'made snow, November to March' : 'closed for the summer (snow from November to March)'};
+    return {snow: on, hill, why: on ? 'made snow, November to March' : 'made snow on the hill all year in the game, roller skis on the tracks'};
   }
 
   // ---------------- Cross-country skiing ----------------

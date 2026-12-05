@@ -154,7 +154,7 @@
 
     // ---------------- Sites (built near you) ----------------
     const sites = {lake: {id: 'lake', c: LK.centre, built: null}, frogner: {id: 'frogner', c: centreOf(frArea), built: null}, toyen: {id: 'toyen', c: [(hx0 + hx1) / 2, (hs0 + hs1) / 2], built: null}};
-    let frStatus = F.frognerOpen(null), frForce = null;
+    let frStatus = F.frognerOpen(), frForce = null;
 
     function buildLake() {
       const g = new T.Group();g.name = 'Water: Sognsvann';root.add(g);
@@ -249,7 +249,7 @@
     }
     function freeFrogner(B) {if (o.onSolids) o.onSolids('water-frogner', B.solids, false);root.remove(B.g);dispose(B.g);for (const b of frBodies) b.y = null;}
     function frognerStatus() {
-      const st = frForce || F.frognerOpen(o.cond ? o.cond() : null, new Date()), B = sites.frogner.built, changed = st.open !== frStatus.open;frStatus = st;
+      const st = frForce || F.frognerOpen(), B = sites.frogner.built, changed = st.open !== frStatus.open;frStatus = st;
       if (B && changed) {B.waters.traverse(m => {if (m.isMesh) m.material = st.open ? poolMat : coverMat;});const c = B.sign.material.map.image, g = c.getContext('2d');g.fillStyle = st.open ? '#0d4f8b' : '#8e1c1c';g.fillRect(0, 64, c.width, 64);g.fillStyle = '#fff';g.font = '38px Arial';g.textAlign = 'center';g.fillText(st.open ? 'Åpent · open' : 'Stengt · closed', c.width / 2, 108);B.sign.material.map.needsUpdate = true;}
     }
 
@@ -307,7 +307,7 @@
 
     // Fishing spots: a small sign at each, and the fishing shop's sign.
     const SPOTS = D.spots.map(([id, name, kind, x, s, h, rd]) => ({id, name, kind, x, s, h, rd, built: null}));
-    const shop = D.shop, shopWeek = W.GamePlaces && shop.hours ? W.GamePlaces.hours(shop.hours) : null;
+    const shop = D.shop;// (its real hours, shop.hours, are not followed: open-rule.js)
     const spotTex = signTex(['🎣 FISKE', 'fishing spot'], '#1b5e20', 256, 96), shopTex = signTex([shop.name, '🎣 fiskestenger · rods'], '#1b3a5e', 512, 128);
     function buildSign(x, s, h, tex, w, ht) {const g = new T.Group(), y = ground(x, s);root.add(g);rod3(g, steelMat, [x, y - .2, s], [x, y + 1.6 + ht, s], .04);const m = signMesh(g, tex, w, ht, x, y + 1.6 + ht / 2, s, h);m.material.map = tex;return g;}
     const shopSign = {built: null};
@@ -632,7 +632,6 @@
         if (dg < 4) {
           const inside = inRing(frArea, l.x, l.s);
           if (inside) return {text: '□ Out through the gate', act: () => tp(qx - nx * 2.5, qs - ns * 2.5, Math.atan2(-nx, ns))};
-          if (!frStatus.open) return {text: `Frognerbadet: closed · ${frStatus.why}`, act: () => notice(`Frognerbadet is an outdoor pool: ${frStatus.why}. Tøyenbadet (indoor) is open all year.`, 5)};
           return {text: '□ Frognerbadet: a ticket, 120 kr', act: () => {if (!(o.pay && o.pay(120))) {notice('Not enough money: a ticket is 120 kr.', 3);audio.sfx('locked');return;}audio.sfx('register');notice('Welcome to Frognerbadet! The 10 m tower is by the round diving pool.', 4);tp(qx + nx * 2.5, qs + ns * 2.5, Math.atan2(nx, -ns));}};
         }
         if (frTowerInfo && frStatus.open && Math.hypot(l.x - frTowerInfo.foot[0], l.s - frTowerInfo.foot[1]) < 3) return {text: '□ The diving tower: 1, 3, 5, 7.5 and 10 m', act: () => startBoard(frTowerInfo, 'Frognerbadet')};
@@ -657,8 +656,6 @@
       }
       // the fishing shop
       if (Math.hypot(l.x - shop.door[0], l.s - shop.door[1]) < 3.5) {
-        const open = !shopWeek || W.GamePlaces.openAt(shopWeek, new Date());
-        if (!open) return {text: `${shop.name}: closed now (${shop.hours})`, act: () => notice(`${shop.name} is closed now (${shop.hours}).`, 4)};
         return {text: `□ ${shop.name}: a fishing rod, ${KRt(ROD_PRICE)}${hasRod() ? ' (you have one)' : ''}`, act: () => buyRod()};
       }
       return null;
@@ -837,7 +834,7 @@
     const poi = [
       {x: LK.lap[0], s: LK.lap[1], label: `Sognsvann rundt: the lap (${(LK.lapL / 1000).toFixed(1)} km, on foot or by bike) · swim from the shore and the jetties`, glyph: '🏃', color: '#0d4f8b', kind: 'water', zoomLabel: 2},
       ...GR.map((G, i) => ({x: G.x, s: G.s, label: `Grill place ${i + 1} (Sognsvann): a disposable grill and sausages`, glyph: '🔥', color: '#e65100', kind: 'water', zoomLabel: 3})),
-      {x: sites.frogner.c[0], s: sites.frogner.c[1], label: 'Frognerbadet: outdoor pools and the 10 m diving tower (summer only, 120 kr)', glyph: '🏊', color: '#0277bd', kind: 'water', zoomLabel: 2},
+      {x: sites.frogner.c[0], s: sites.frogner.c[1], label: 'Frognerbadet: outdoor pools and the 10 m diving tower (open all year in the game, 120 kr)', glyph: '🏊', color: '#0277bd', kind: 'water', zoomLabel: 2},
       {x: (hx0 + hx1) / 2, s: (hs0 + hs1) / 2, label: 'Tøyenbadet: 50 m pool, diving boards and a water slide (pay at the reception)', glyph: '🏊', color: '#0277bd', kind: 'water', zoomLabel: 2},
       ...SPOTS.map(S => ({x: S.x, s: S.s, label: `Fishing: ${S.name} (${S.kind === 'r' ? 'trout, salmon, sea trout' : S.kind === 'f' ? 'cod, mackerel, sea trout' : 'perch, pike, trout'})`, glyph: '🎣', color: '#2e7d32', kind: 'water', zoomLabel: 3})),
       {x: shop.door[0], s: shop.door[1], label: `${shop.name}: fishing rods`, glyph: '🎣', color: '#1b3a5e', kind: 'water', zoomLabel: 3}];

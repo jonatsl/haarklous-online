@@ -13,6 +13,7 @@
   root.GameShops = factory();
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   // building / edge = the building outline in surroundings-data.js and the wall the shop front is on; t0..t1 = part of that wall.
   const SHOPS = [
     {id: 'joker', name: 'Joker Torshov', brand: 'JOKER', osm: 1506608498, building: 888, edge: 6, t0: .08, t1: .92, depth: 10, sign: {bg: '#ffd200', fg: '#d0021b'}, shirt: 0xd0021b, hours: 'Åpent man–fre 07–24 · lør 08–24 · søn 09–24', priceFactor: 1},
@@ -43,8 +44,8 @@
   const PANT = 2;// kroner per empty bottle or can (the Norwegian deposit for 0.5 l and smaller; every drink sold here is 0.5 l or less)
   const kr = v => `${v.toFixed(2).replace('.', ',')} kr`;
   const priceOf = (shop, product) => shop.priceFactor === 1 ? product.price : Math.round(product.price * shop.priceFactor - .9) + .9;
-  // Norwegian law: grocery shops may sell beer Mon–Fri 08–20 and Sat 08–18, not on Sundays.
-  function beerAllowed(d) {const day = d.getDay(), h = d.getHours() + d.getMinutes() / 60;if (day === 0) return false;return h >= 8 && h < (day === 6 ? 18 : 20);}
+  // Beer is sold at any hour of any day (OpenRule 'alcohol', issue #332; the real law: Mon–Fri 08–20, Sat 08–18, never on Sundays).
+  const beerAllowed = () => OR.open('alcohol');
 
   // ---------- The notch: a rectangle W × depth cut into the building outline behind part of one wall ----------
   const insidePoly = (p, ring) => {let r = false;for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {const a = ring[i], b = ring[j];if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r;}return r;};
@@ -151,7 +152,7 @@
       const signTex = textTexture(1024, 160, (c, w, h) => {c.fillStyle = s.sign.bg;c.fillRect(0, 0, w, h);c.fillStyle = s.sign.fg;c.font = 'bold 118px Arial Black, Arial, sans-serif';c.textAlign = 'center';c.textBaseline = 'middle';c.fillText(s.brand, w / 2, h / 2 + 6);});
       const signMats = [darkM, darkM, darkM, darkM, darkM, new T.MeshStandardMaterial({map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: .35, roughness: .5})];
       const sign = new T.Mesh(new T.BoxGeometry(W, .62, .12), signMats);sign.position.set(W / 2, 3.3, -.06);sign.castShadow = true;g.add(sign);
-      const hoursTex = textTexture(512, 256, (c, w, h) => {c.fillStyle = 'rgba(255,255,255,.92)';c.fillRect(0, 0, w, h);c.fillStyle = '#16191d';c.textAlign = 'center';c.font = 'bold 44px Arial, sans-serif';c.fillText(s.name, w / 2, 70);c.font = '30px Arial, sans-serif';const parts = s.hours.replace('Åpent ', '').split(' · ');c.fillText('Åpent', w / 2, 120);parts.forEach((p, i) => c.fillText(p, w / 2, 160 + i * 36));});
+      const hoursTex = textTexture(512, 256, (c, w, h) => {c.fillStyle = 'rgba(255,255,255,.92)';c.fillRect(0, 0, w, h);c.fillStyle = '#16191d';c.textAlign = 'center';c.font = 'bold 44px Arial, sans-serif';c.fillText(s.name, w / 2, 70);c.font = 'bold 32px Arial, sans-serif';const parts = s.hours.replace('Åpent ', '').split(' · ');c.fillText(OR.PLATE.open, w / 2, 116);c.font = '22px Arial, sans-serif';c.fillText(OR.PLATE.real, w / 2, 150);c.font = '26px Arial, sans-serif';parts.forEach((p, i) => c.fillText(p, w / 2, 182 + i * 30));});
       const hours = new T.Mesh(new T.PlaneGeometry(.55, .28), new T.MeshBasicMaterial({map: hoursTex}));hours.rotation.y = Math.PI;hours.position.set(uDoor - 1.4, 1.45, -.012);g.add(hours);
       // Outside: a ramp up to the door if the shop floor is higher than the ground in front of it.
       // The slab's far end meets the ground where it ends (walk floors only join within 5 cm).

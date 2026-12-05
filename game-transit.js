@@ -463,7 +463,7 @@
     const whenText = (t, ms) => {const m = (t - ms) / 60000;return m < .6 ? 'nå' : m < 15 ? `${Math.round(m)} min` : hhmm(t, TT);};
     function drawBoard(P, ms) {
       const rows = departuresAt(P.q.serves, P.q.place, ms, 5).map(r => ({ref: r.d.line.ref, colour: r.d.line.colour, to: r.d.to, when: whenText(r.t, ms)}));
-      P.board.draw(P.name, rows, P.q.serves.every(d => d.line.night) ? 'Night buses: Friday and Saturday nights' : 'No more departures tonight');
+      P.board.draw(P.name, rows);
     }
     let stopT = 0;
     function updateStops(dt, camera) {
@@ -948,7 +948,7 @@
         const si = d.stops.findIndex(s => s.place === place), times = TT.nextArrivals(d, si, ms, 4);
         const term = si === d.stops.length - 1 && !d.edge[1];
         const side = panel.pole && !panel.station ? (panel.pole.serves.includes(d) ? '' : '<span class="side"> · other side of the street</span>') : '';
-        const tt = term ? '<span class="side">arrives here (end of the line)</span>' : times.length ? times.map((t, j) => j === 0 ? `<b>${whenText(t, ms)}</b>` : hhmm(t, TT)).join(' · ') : d.line.night ? '<span class="side">Friday and Saturday nights, 01–05</span>' : 'none until tomorrow';
+        const tt = term ? '<span class="side">arrives here (end of the line)</span>' : times.length ? times.map((t, j) => j === 0 ? `<b>${whenText(t, ms)}</b>` : hhmm(t, TT)).join(' · ') : '<span class="side">in a moment</span>';
         let stops = '';
         if (i === panel.sel && !term) {
           const list = [];const t0 = d.stopTimes[si];

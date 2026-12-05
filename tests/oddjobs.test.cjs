@@ -30,11 +30,11 @@ test('every board is placed, the big screen shows all, every job is on at least 
   for (const b of Object.keys(OJ.BOARDS)) if (b !== 'jernbanetorget') assert.ok(OJ.boardJobs(b).length < 9, `${b} shows only some jobs`);
 });
 
-test('Christmas trees only from the 1st to the 24th of December', () => {
+test('Christmas trees at any time of the year (issue #332): the season is only a fact', () => {
   const x = OJ.job('xmas');
-  assert.ok(OJ.inSeason(x, new Date(2026, 11, 3)));assert.ok(OJ.inSeason(x, new Date(2026, 11, 24)));
-  assert.ok(!OJ.inSeason(x, new Date(2026, 11, 25)));assert.ok(!OJ.inSeason(x, new Date(2026, 10, 30)));
-  assert.ok(OJ.inSeason(OJ.job('pant'), new Date(2026, 6, 1)));
+  assert.ok(x.season, 'still marked as the Christmas job');
+  assert.ok(OJ.inSeason(x));assert.ok(OJ.inSeason(OJ.job('pant')));
+  for (const j of OJ.JOBS) assert.ok(OJ.inSeason(j), j.id);
 });
 
 test('pay', () => {

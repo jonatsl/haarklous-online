@@ -30,32 +30,21 @@ test('the list: at least 60 places, known kinds, names, and the 7-Eleven by the 
   for (const p of list) for (const it of GP.KINDS[p.kind].menu || []) if (it.bag) assert.ok(GP.PRODUCTS.some(q => q.id === it.bag), `${p.kind}: ${it.bag} is a product`);
 });
 
-test('opening hours: the OpenStreetMap forms, past midnight, the plate', () => {
+test('real opening hours are read for the door plate (a fact); every place is always open (issue #332)', () => {
   const w = GP.hours('Mo-Fr 07:00-23:00; Sa 08:00-22:00; Su off');
-  const at = (day, h, m = 0) => new Date(2026, 11, 6 + day, h, m);// 6 Dec 2026 is a Sunday
-  assert.equal(GP.openAt(w, at(1, 7)), true);assert.equal(GP.openAt(w, at(1, 6, 59)), false);assert.equal(GP.openAt(w, at(0, 12)), false);
   assert.equal(GP.hoursText(w), 'man–fre 07–23 · lør 08–22 · søn stengt');
-  const pub = GP.hours('Mo-Th 15:00-01:00; Fr-Sa 13:00-03:00');
-  assert.equal(GP.openAt(pub, at(2, 0, 30)), true, 'Monday night runs past midnight');assert.equal(GP.openAt(pub, at(6, 2, 30)), true, 'Friday night to 03');
-  assert.equal(GP.openAt(pub, at(1, 12)), false);
   assert.equal(GP.hoursText(GP.hours('24/7')), 'Døgnåpent');
   assert.equal(GP.hours('by appointment'), null);
+  assert.equal(GP.openAt(), true);assert.equal(GP.openAt(w, new Date(2026, 11, 6, 3)), true, 'a Sunday at 03:00, whatever the table says');
 });
 
-test('Vinmonopolet and the pubs follow the alcohol act', () => {
-  const at = (day, h, m = 0) => new Date(2026, 11, 6 + day, h, m), wk = GP.hours('Mo-Fr 10:00-20:00; Sa 10:00-18:00');
-  assert.equal(GP.monopolet(wk, at(1, 12)).ok, true);
-  assert.equal(GP.monopolet(wk, at(1, 18, 30)).why, 'law', 'weekdays to 18 by law even if the shop says 20');
-  assert.equal(GP.monopolet(wk, at(6, 16, 30)).why, 'law', 'Saturdays to 16');
-  assert.equal(GP.monopolet(wk, at(0, 12)).why, 'sunday');
-  assert.equal(GP.monopolet(wk, at(1, 9)).why, 'closed');
-  const pub = GP.hours('Mo-Su 06:00-03:00'), pils = {group: 1}, akevitt = {group: 3};
-  assert.equal(GP.serving(pub, at(2, 10), pils, 0).ok, true);
-  assert.equal(GP.serving(pub, at(2, 10), akevitt, 0).why, 'hours', 'spirits from 13');
-  assert.equal(GP.serving(pub, at(2, 14), akevitt, 0).ok, true);
-  assert.equal(GP.serving(pub, at(2, 4), pils, 0).why, 'closed');
-  assert.equal(GP.serving(pub, at(2, 14), pils, GP.DRUNK_LIMIT).why, 'drunk');
-  assert.equal(GP.serving(pub, at(2, 14), {name: 'brus'}, GP.DRUNK_LIMIT).ok, true, 'a soda is fine');
+test('Vinmonopolet and the pubs sell at any hour; only the obviously drunk get no more', () => {
+  const pils = {group: 1}, wine = {group: 2}, akevitt = {group: 3};
+  assert.equal(GP.monopolet, undefined, 'the law hours of Vinmonopolet are gone');
+  for (const it of [pils, wine, akevitt]) assert.deepEqual(GP.serving(it, 0), {ok: true});
+  assert.equal(GP.serving(pils, GP.DRUNK_LIMIT).why, 'drunk');
+  assert.equal(GP.serving(wine, GP.DRUNK_LIMIT - 1).ok, true);
+  assert.equal(GP.serving({name: 'brus'}, GP.DRUNK_LIMIT).ok, true, 'a soda is fine');
 });
 
 // The world as game-main has it before Surroundings.create (tools/make-places.cjs loads it the same way).

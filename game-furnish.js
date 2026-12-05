@@ -201,11 +201,11 @@
       return {text: '□ Buy furniture for your flat · sell pieces back', act: () => openShop(pc)};
     }
     function openShop(pc) {
-      if (!pc.open()) {sfx('locked');pc.say('Beklager, vi har stengt nå.', `${pc.name} is closed now (${pc.hoursText || ''}).`);return;}
-      const today = F.stock(new Date());
+      // Every piece on any day (OpenRule 'stock', issue #332): the picks of the day come first, the rest of the shop after them.
+      const today = F.stock(new Date()), all = window.OpenRule.open('stock') ? [...today, ...F.PIECES.map((_, p) => p).filter(p => !today.includes(p))] : today;
       ctx.menu.show({title: () => `🛋 ${pc.name} · ${KR(ctx.money())}`,
-        note: () => mine() ? `Today's furniture (new pieces come every day). The van takes it to ${address(mine())} for free.` : 'The furniture goes to your own flat – buy a flat first (🏠 on the map; online and logged in).',
-        items: () => [...today.map(p => ({label: nameOf(p), sub: `${KR(F.price(p, 1))} · new at IKEA ${KR(F.price(p, 0))}`, keep: true, act: () => buy(p, 1)})),
+        note: () => mine() ? `Every piece, on any day (today's picks first). The van takes it to ${address(mine())} for free.` : 'The furniture goes to your own flat – buy a flat first (🏠 on the map; online and logged in).',
+        items: () => [...all.map(p => ({label: nameOf(p), sub: `${KR(F.price(p, 1))} · new at IKEA ${KR(F.price(p, 0))}${today.includes(p) ? ' · today\u2019s pick' : ''}`, keep: true, act: () => buy(p, 1)})),
           {label: `Sell back a piece from your boxes (${s.boxes.length})`, done: !s.boxes.length, act: () => openSell(pc)}, {label: 'Close', act: () => {}}]});
     }
     function openSell(pc) {

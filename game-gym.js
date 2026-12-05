@@ -256,7 +256,6 @@
       if (Math.hypot(a - cu.a, b - cu.b) < 1.3) {
         if (pass) return {text: `□ Talk to the reception · strength ${F.show(state.str)}, stamina ${F.show(state.sta)}`, act: () => place.say('Hei! Kortet ditt gjelder hele dagen.', `Your day pass is good in every gym today · strength ${F.show(state.str)} · stamina ${F.show(state.sta)} (out of 100) · they help you run longer, climb and carry a little better`)};
         return {text: `□ Buy a day pass · ${KR(F.PASS)} (every gym, the whole day)`, act: () => {
-          if (!place.open()) {sfx('locked');place.say('Beklager, vi har stengt nå.', `${place.name} is closed now (${place.hoursText || ''}).`);return;}
           if (!hooks.pay || !hooks.pay(F.PASS)) {sfx('locked');say(`Not enough money: a day pass costs ${KR(F.PASS)}.`, 4);return;}
           state.pass = F.dayOf(Date.now());write();sfx('register');place.say('Velkommen! God trening.', 'Day pass bought: the treadmills, the squat racks and the rowing machines are yours today (□ at a machine).');
         }};

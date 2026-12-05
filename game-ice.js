@@ -3,7 +3,8 @@
  * frozen ponds and dams (Frognerdammen, Smestaddammen, Holmendammen, Trollvann, Nydalsdammen …: a cleared oval with snow banks).
  * The rules (when there is ice, the skater, the puck, the goalie, the scores) are pure in ice-rules.js; this is the game round them.
  * - A site is built when you come within 550 m (its ice, boards, goals, the hut that lends skates, the sign) and freed beyond 850 m.
- *   The sign says open / closed and why (IceRules.status with the real weather: o.weather() -> {temp}, the snow lying, ?ice=1).
+ *   The sign says open and which ice (IceRules.status with the real weather: o.weather() -> {temp}, the snow lying, ?ice=1):
+ *   the ice is there at any time of the year (open-rule.js, issue #332).
  * - Mode 'skate' (game-main sets player.mode in onStart; ride(dt, input, camera) -> {x, y, z, yaw} | {done, at}).
  * - Hockey on the three rinks with goals (Frogner stadion, Voldsløkka, Jar): □ takes a stick and puts you on the rink. Free play is
  *   shared with the lobby: everybody with a stick on the same rink plays one puck (st.hk = {r rink, m match, g goals scored [team 0,
@@ -317,7 +318,7 @@
       const l = toL(player.x, player.z), S = nearestSite(l.x, l.s, 12);if (!S || !S.built || !S.status) return null;
       const atHut = Math.hypot(l.x - S.hut.x, l.s - S.hut.s) < 7, e = edgeOf(S, false)(l.x, l.s), atEdge = e.d > -4;
       if (!atHut && !atEdge) return null;
-      if (!S.status.open) return atHut ? {text: `${S.name}: closed · ${S.status.why}`, act: () => o.notice && o.notice(`${S.name}: ${S.status.why}`, 4)} : null;
+      if (!S.status.open) return null;// (never: the ice is always there, ice-rules.js)
       if (S.F && (atHut || Math.abs(S.F.toR(l.x, l.s).b) < S.F.W / 2 + 4)) {
         const r = S.F.toR(l.x, l.s);if (Math.abs(r.a) < S.F.L / 2 + 4 && Math.abs(r.b) < S.F.W / 2 + 4) return {text: `□ Ice hockey at ${S.name}: skates and a stick`, act: () => begin(S, l, true)};
       }

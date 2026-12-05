@@ -305,7 +305,7 @@
           obstacles.push(fr.rect(a - .5, a + .5, b - .1, b + .1, y - .4, y + 2.9));
         }
       }
-      sign(ext, .9, .5, aD - 2.2, 1.55, -.012, Math.PI, text('rgba(255,255,255,.92)', [['Oslo politihus', .2, '#111', .22], ['Grønlandsleiret 44', .14, '#111', .45], ['Publikumsmottak', .14, '#111', .66], ['Åpent 08–15', .14, '#111', .85]]), {glow: .2});
+      sign(ext, .9, .5, aD - 2.2, 1.55, -.012, Math.PI, text('rgba(255,255,255,.92)', [['Oslo politihus', .2, '#111', .22], ['Grønlandsleiret 44', .14, '#111', .45], ['Publikumsmottak', .14, '#111', .66], ['Døgnåpent', .14, '#111', .85]]), {glow: .2});
       // Reception: the desk with a glass screen and the officer, partitions behind it, the POLITIET sign, chairs, the ticket machine.
       box(ext, 6, 1.1, .7, 7, .55, 6.55, M.desk);box(ext, 6.1, .05, .8, 7, 1.12, 6.55, M.dark);
       {const s = new T.Mesh(new T.PlaneGeometry(5.6, .7), M.glass);s.position.set(7, 1.5, 6.62);ext.add(s);}

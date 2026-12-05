@@ -39,20 +39,23 @@ test('the clock: Oslo time and service days', () => {
   assert.strictEqual(TT.serviceDay(oslo(2026, 11, 17, 4, 30)).day, mon.day + 1);
 });
 
-test('headways like the real ones: trams every 10 min by day, 20 in the evening, none at night', () => {
+test('headways like the real day: trams every 10 min, round the clock on every day (issue #332)', () => {
   const d = line('tram', '11').dirs[0], deps = TT.departures(d, TT.serviceDay(oslo(2026, 11, 16, 12)).day);
   const gaps = at => {const i = deps.findIndex(t => t >= at);return (deps[i + 1] - deps[i]) / 60000;};
   assert.strictEqual(gaps(oslo(2026, 11, 16, 12)), 10);
-  assert.strictEqual(gaps(oslo(2026, 11, 16, 21)), 20);
-  assert.ok(!deps.some(t => t > oslo(2026, 11, 17, 1, 30) && t < oslo(2026, 11, 17, 5)), 'no trams in the night');
+  assert.strictEqual(gaps(oslo(2026, 11, 16, 21)), 10, 'the evening too');
+  assert.strictEqual(gaps(oslo(2026, 11, 17, 3)), 10, 'and the night');
+  assert.ok(deps.filter(t => t > oslo(2026, 11, 17, 1, 30) && t < oslo(2026, 11, 17, 4)).length >= 14, 'trams in the night');
+  const sun = TT.departures(d, TT.serviceDay(oslo(2026, 11, 22, 12)).day);
+  assert.strictEqual(sun.length, deps.length, 'a Sunday has as many departures as a Monday');
   const m = line('metro', '5').dirs[0], md = TT.departures(m, TT.serviceDay(oslo(2026, 11, 16, 12)).day), i = md.findIndex(t => t >= oslo(2026, 11, 16, 12));
   assert.strictEqual((md[i + 1] - md[i]) / 60000, 15);
   const b = line('bus', '20').dirs[0], bd = TT.departures(b, TT.serviceDay(oslo(2026, 11, 16, 12)).day), j = bd.findIndex(t => t >= oslo(2026, 11, 16, 12));
   assert.ok((bd[j + 1] - bd[j]) / 60000 <= 6);
-  // Night buses only on Friday and Saturday nights.
+  // The night buses run every day and all day too (they were Friday and Saturday nights only).
   const nb = N.lines.find(l => l.night);
-  assert.strictEqual(TT.departures(nb.dirs[0], TT.serviceDay(oslo(2026, 11, 16, 12)).day).length, 0);
-  assert.ok(TT.departures(nb.dirs[0], TT.serviceDay(oslo(2026, 11, 20, 12)).day).length > 4);
+  assert.ok(TT.departures(nb.dirs[0], TT.serviceDay(oslo(2026, 11, 16, 12)).day).length >= 48);
+  assert.ok(TT.departures(nb.dirs[0], TT.serviceDay(oslo(2026, 11, 20, 12)).day).length >= 48);
 });
 
 test('a run: accelerate, cruise, brake, about 20 s at each stop with the doors open', () => {
