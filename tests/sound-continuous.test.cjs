@@ -265,6 +265,16 @@ test('the watchdog starts a paused sound context again, and tells the player onc
   assert.equal(r.log.suspends, 0, 'never a stop-and-start for this (it would make a cut)');
 });
 
+test('a wake is counted when the sound ran, stopped and runs again: the first start is not a repair', async t => {
+  const r = engineRig(t);
+  r.ctx.state = 'running';r.ctx.onstatechange();// the browser's own 'running' event of a normal start
+  assert.equal(r.A.stats().wakes, 0);assert.equal(r.A.stats().repairs, 0, 'the meter must not show a repair for a normal start');
+  r.ctx.state = 'suspended';r.ctx.onstatechange();// the engine resumes at once (the fake sets 'running')
+  assert.equal(r.ctx.state, 'running');r.ctx.onstatechange();
+  assert.equal(r.A.stats().wakes, 1);
+  r.ctx.onstatechange();assert.equal(r.A.stats().wakes, 1, 'a second "running" event is not a wake');
+});
+
 test('the watchdog: a sound clock that stands still gets a restart, then the device opened again, then the player is told once', async t => {
   const r = engineRig(t), told = [];r.A.onproblem = k => told.push(k);
   for (let i = 0; i < 3; i++) await r.second();
@@ -357,9 +367,11 @@ const box = () => ({checked: false, value: '', on: null, addEventListener(type, 
 test('the sound meter: text, load', () => {
   assert.equal(SM.format({state: 'running', load: .123, underruns: 0, underrunS: 0, repairs: 0, late: 0, light: false}), 'sound running · load 12 %\ngaps 0 · repairs 0\nmusic late 0 · full');
   assert.equal(SM.format({state: 'suspended', load: null, underruns: 31, underrunS: 2.345, repairs: 2, late: 1, light: true}), 'sound suspended · load – %\ngaps 31 (2.3 s) · repairs 2\nmusic late 1 · light');
-  assert.equal(SM.load(100, 2, 1), .2);assert.equal(SM.load(1000, 2, 1), 1);
+  assert.equal(SM.load(10, 2, 1), .2, 'what plays (in percent on the reference PC) times how much slower this PC is now');assert.equal(SM.load(1000, 2, 1), 1);
   assert.equal(SM.load(10, 2, .8), 1, 'a sound clock that falls behind is 100 %');
   assert.equal(SM.load(10, 0, 1), null);
+  // the PC's speed: a fixed piece of work timed, the best of three tries (a moment of waiting does not count)
+  const times = [0, 5, 5, 6, 6, 9];let k = 0;assert.equal(SM.bench(() => times[k++], 1), 1);assert.equal(SM.bench(() => 7, 1), .05, 'never 0');
   const u = SM.units({sources: 10, beds: 2, engines: 1}, {pieces: 3, live: false});
   assert.ok(SM.units({sources: 10, beds: 2, engines: 1}, {pieces: 0, live: true}) > u * 2, 'music synthesised live is the big part');
 });
@@ -371,22 +383,22 @@ test('the sound meter is off by default and costs nothing then; on, it reads the
   const st = {state: 'running', time: 0, sources: 6, beds: 2, engines: 1, underruns: 3, underrunS: .25, repairs: 1, light: false};
   const audio = {stats() {reads++;return {...st};}, context: {sampleRate: 4000}, setQuality(v) {q = v;}};
   const music = {piecesPending: 3, rendering: true, current: 'main', stats: {skips: 2, fixes: 1}};
-  class Offline {constructor() {} createOscillator() {return {frequency: {}, connect() {}, start() {}};} createBiquadFilter() {return {frequency: {}, connect() {}};} createGain() {return {gain: {}, connect() {}};} startRendering() {t += 40;st.time += .04;return Promise.resolve();}}
-  const m = SM.create({el, boxes: [b], select: sel, storage: s, audio, music, now, Offline});
+  let benches = 0;const bench = () => {benches++;return SM.REF_MS * 2;};// this PC: half the speed of the reference PC
+  const m = SM.create({el, boxes: [b], select: sel, storage: s, audio, music, now, bench});
   assert.equal(m.on, false);assert.equal(el.hidden, true);assert.equal(q, 'auto');assert.equal(sel.value, 'auto');
   for (let i = 0; i < 100; i++) m.tick();
-  assert.equal(calls, 0);assert.equal(reads, 0);
+  assert.equal(calls, 0);assert.equal(reads, 0);assert.equal(benches, 0);
   b.on({target: {checked: true}});assert.equal(m.on, true);assert.equal(el.hidden, false);assert.equal(s.getItem(SM.KEY), 'on');
   m.tick();await flush();
-  for (let i = 0; i < 60; i++) {t += 1000 / 60;st.time += 1 / 60;m.tick();}
+  for (let i = 0; i < 62; i++) {t += 1000 / 60;st.time += 1 / 60;m.tick();}
   assert.equal(reads, 2, 'one reading a second, not one a frame');
-  // 40 ms for 40 units for half a second = 2 ms a unit-second; what plays is some 20 units: a few percent.
-  assert.match(el.textContent, /^sound running · load 4 %\ngaps 3 \(0\.3 s\) · repairs 2\nmusic late 2 · full$/);
+  // what plays is 6.45 % on the reference PC (2 + 6 x .15 + 2 x .7 + 2 + 3 x .05); this PC is half as fast: 13 %
+  assert.match(el.textContent, /^sound running · load 13 %\ngaps 3 \(0\.3 s\) · repairs 2\nmusic late 2 · full$/);
   // The sound's clock stood nearly still for a second: 100 %.
   t += 1000;st.time += .5;m.tick();assert.match(el.textContent, /load 100 %/);
   // The quality choice is remembered and given to the engine.
   sel.on({target: {value: 'light'}});assert.equal(q, 'light');assert.equal(s.getItem(SM.QKEY), 'light');
-  const again = SM.create({el: {hidden: true}, boxes: [], select: box(), storage: s, audio, music, now, Offline});
+  const again = SM.create({el: {hidden: true}, boxes: [], select: box(), storage: s, audio, music, now, bench});
   assert.equal(again.on, true);assert.equal(again.quality, 'light');assert.equal(q, 'light');
 });
 

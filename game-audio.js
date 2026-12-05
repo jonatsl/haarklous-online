@@ -79,7 +79,7 @@
     //    output is stopped and started, after 6 s the device is opened again, after 10 s the player is told once. Not for a
     //    clock that only runs slow: that is a busy PC, and a restart would only add a cut (0.1-0.5 s, issue #244).
     //  - A level of the output chain is not what the engine set (a gain left at 0): it is put back.
-    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, said: {}, u: -1, bad: [], clean: 0, hold: LIGHT_HOLD_S};
+    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, fell: false, said: {}, u: -1, bad: [], clean: 0, hold: LIGHT_HOLD_S};
     // Sound quality (issue #323). 'light' = fewer one-shot sounds at once and no echo (the echo is the dearest single thing
     // on the sound card's thread); 'full' = everything; 'auto' (the default) = full, and light for a while when the browser
     // reports that the sound card ran dry (underruns) in 3 of the last 10 seconds. It goes back to full after LIGHT_HOLD_S
@@ -117,7 +117,7 @@
       for (const [p, v] of levels) if (Math.abs(p.value - v) > 1e-3) {try {p.cancelScheduledValues(t);p.setValueAtTime(v, t);} catch {}p.value = v;stats.levels++;}
     }
     function watch() {
-      ctx.onstatechange = () => {if (ctx.state !== 'running') wake(true);else {if (wd.ran) stats.wakes++;wd.ran = true;}};
+      ctx.onstatechange = () => {if (ctx.state !== 'running') {wd.fell = wd.ran;wake(true);} else {if (wd.fell) stats.wakes++;wd.fell = false;wd.ran = true;}};// a wake = it ran, stopped and runs again (not the first start)
       if (ctx.addEventListener) ctx.addEventListener('error', restart);
       document.addEventListener('visibilitychange', () => {if (!document.hidden) wake(true);});
       for (const e of ['focus', 'pageshow', 'gamepadconnected']) window.addEventListener(e, () => wake(true));
