@@ -2219,7 +2219,9 @@
     // Buttons: ✕ jump, ○ tap crouch / hold prone, □ interact, L3 run toggle.
     if (!caseGame?.active || caseGame.state === 'play') {
       // ✕ jumps (issue #144: a real jump; hold for higher), from standing; crouching or prone it stands you up first.
-      if (input.pressed.has('cross')) {if (player.stance !== 'stand') setStance('stand');else if (!player.air && !player.floating && !magic.levitating) wantJump = true;}
+      // The press is remembered for a moment (issue #331, collision.jumpNow): just before you land, or just after you walked off an edge, it still jumps.
+      let crossJump = false;if (input.pressed.has('cross')) {if (player.stance !== 'stand') setStance('stand');else crossJump = true;}
+      wantJump = collision.jumpNow(player.jumpAsk || (player.jumpAsk = {}), dt, crossJump, magic.levitating || player.floating ? 'air' : !player.air ? 'ground' : player.air.fell ? 'fell' : 'air');
       if (player.air) player.circleAt = null;else if (input.pressed.has('circle')) {player.circleAt = performance.now();player.circleHeld = false;}
       if (player.circleAt) {if (!input.held.circle) {if (!player.circleHeld) setStance(player.stance === 'crouch' ? 'stand' : 'crouch');player.circleAt = null;} else if (!player.circleHeld && performance.now() - player.circleAt > 320) {player.circleHeld = true;setStance(player.stance === 'prone' ? 'stand' : 'prone');}}
       if (input.pressed.has('prone') && !player.air) setStance(player.stance === 'prone' ? 'stand' : 'prone');
@@ -2248,7 +2250,8 @@
         if (player.stride > (running || speed > 2.5 ? 1.05 : .72) * (player.stance === 'stand' ? 1 : .8)) {player.stride = 0;if (!(player.jumpY > .05) && !propSpeed) footstep(running ? 1.2 : player.stance === 'stand' ? .8 : .45);}
       }
     } else if (!mag) player.run = false;
-    if (wantJump && !player.air) startAir(wish, true);
+    if (wantJump && player.air) {collision.startJump(player.air, boostIs('jump') ? 3 : 1);player.air.fell = false;audio.sfx('jump');}// just past an edge: the jump starts from where you are
+    else if (wantJump) startAir(wish, true);
     else if (!player.air && !magic.levitating && !player.floating && !collision.supportAt(walkWorld, player, player.feet)) {
       // Nothing under your feet (the car you stood on drove off): you fall.
       const g = collision.groundBelow(walkWorld, player, player.feet);if (g && player.feet - g.y <= collision.MAX_DROP) startAir(wish, false);
@@ -2274,10 +2277,10 @@
     const fov = phone && phone.camOn ? 70 / phone.zoom : photo.active && photo.raised > .5 ? 70 / photo.zoom : caseGame?.active ? camera.fov : pbArmed() ? 70 / (1 + .45 * (prophunt && prophunt.armed ? prophunt.aim : paintball.aim)) : arsenal && arsenal.armed ? 70 / arsenal.zoom : oddJobs && oddJobs.zoom > 1 ? 70 / oddJobs.zoom : boostIs('speed') ? 82 : 70 + magicKick * 16;if (Math.abs(camera.fov - fov) > .01 && !caseGame?.active) {camera.fov = fov;camera.updateProjectionMatrix();}
   }
   // ---------- Jumping (issue #144): a real jump with gravity; the maths is in walk-collision.js (stepAir) ----------
-  // player.air = the jump's state {x, z, y (feet), vx, vz, vy, t, hold, takeoff, mantle}; while it lasts player.feet is the ground
+  // player.air = the jump's state {x, z, y (feet), vx, vz, vy, t, hold, takeoff, mantle, fell}; while it lasts player.feet is the ground
   // under you and player.jumpY your height above it (so everything that adds the two, the camera and the lobby, sees the jump).
   function startAir(wish, jumping) {
-    const A = {x: player.x, z: player.z, y: player.feet, vx: wish.x, vz: wish.z, vy: 0, t: 9, hold: 0, takeoff: player.feet, mantle: null};
+    const A = {x: player.x, z: player.z, y: player.feet, vx: wish.x, vz: wish.z, vy: 0, t: 9, hold: 0, takeoff: player.feet, mantle: null, fell: !jumping};// fell: you walked off an edge (a jump is still allowed for a moment)
     if (jumping) {collision.startJump(A, boostIs('jump') ? 3 : 1);audio.sfx('jump');}
     player.air = A;player.lastGround = {x: player.x, z: player.z, y: player.feet};
   }

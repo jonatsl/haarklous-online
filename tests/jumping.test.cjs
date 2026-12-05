@@ -99,3 +99,102 @@ test('a jump never takes you through a thin, tall solid (a closed door, a thin w
   let over=false;for (const x0 of [2.6,2.2,1.5]) {let x=x0;for (let k=0;k<3 && !over;k++) {const q=jump(fence,{x,vx:3,wish:6,hold:1});x=q.s.x;over=x>3.1;}}
   assert.ok(over,'a 1.1 m fence can be got over');
 });
+
+// ---------- Issue #331: "I very often can't jump over things I actually jump higher than" ----------
+// A jump in any direction: the stick is pushed `turn` radians off the +x axis (0 = straight at a thing that lies across x),
+// at `speed` m/s; with from: the body's side is that far from x = face along the way when the button goes down.
+function jumpAt(world,{face=3,from=1,turn=0,speed=6,hold=.3,z=0,y=0,dt=DT,still=false}={}) {
+  const c=Math.cos(turn), sn=Math.sin(turn), d=(from+world.radius)/c, wish={x:c*speed,z:sn*speed};
+  const s=C.startJump({x:face-c*d,z:z-sn*d,y,vx:still ? 0 : wish.x,vz:still ? 0 : wish.z}), log={top:y,mantle:false,vault:false,slow:Infinity};
+  for (let t=0;t<4;t+=dt) {
+    const e=C.stepAir(world,s,dt,{eye:EYE,held:t<hold,wish});
+    log.top=Math.max(log.top,s.y);if (e.mantle) log.mantle=true;if (e.vault) log.vault=true;if (!s.mantle) log.slow=Math.min(log.slow,Math.hypot(s.vx,s.vz));
+    if (e.landed) return {...log,s,e,t};
+  }
+  return {...log,s,e:null};
+}
+const across=(x,thick,top,extra={}) => ({points:rect(x,-15,thick,30),minY:-1,maxY:top,...extra});
+const TURNS=[0,.35,.7,1.05];// 0°, 20°, 40°, 60° off straight
+
+test('#331: the height of a jump does not depend on the frame rate',()=>{
+  const w=C.createWorld({floors:[ground()]});
+  for (const fps of [15,20,30,60,144]) {
+    const full=jumpAt(w,{speed:0,hold:9,dt:1/fps}), tap=jumpAt(w,{speed:0,hold:0,dt:1/fps});
+    assert.ok(Math.abs(full.top-1)<.02,`${fps} fps: a full jump is ${full.top.toFixed(3)} m`);
+    assert.ok(Math.abs(tap.top-.5)<.02,`${fps} fps: a tap is ${tap.top.toFixed(3)} m`);
+  }
+});
+
+test('#331: a late jump at a low box keeps its speed and goes over it (it stopped dead in the air before)',()=>{
+  // A bench-like box 0.5 m high and 0.6 m deep; the button goes down 0.3 m before it, at a run and at a walk, full press and tap.
+  for (const top of [.3,.45]) for (const speed of [6,2.5]) for (const hold of [0,.3]) for (const from of [.05,.3,.6]) for (const fps of [20,30,60]) {
+    const w=C.createWorld({floors:[ground()],obstacles:[across(3,.6,top)]});
+    const r=jumpAt(w,{from,speed,hold,dt:1/fps});
+    assert.ok(r.s.x>3.6+w.radius-.01 || (r.s.y===top && r.s.x>3),`top ${top}, ${speed} m/s, hold ${hold}, ${from} m before, ${fps} fps: came down at x ${r.s.x.toFixed(2)}, y ${r.s.y}`);
+    assert.equal(r.mantle,false,'no pulling up is needed for a thing lower than the jump');
+    if (speed===6) assert.ok(r.s.x>3.6+w.radius,`running: over it, not onto it (x ${r.s.x.toFixed(2)})`);
+  }
+  // The speed is kept while you wait at its side: you leave it at running pace.
+  const w=C.createWorld({floors:[ground()],obstacles:[across(3,.6,.45)]}), r=jumpAt(w,{from:.1,speed:6,hold:.3});
+  assert.ok(r.slow>5.9,`slowest ${r.slow.toFixed(2)} m/s`);assert.ok(r.s.x>6,`landed at x ${r.s.x.toFixed(2)}`);
+});
+
+test('#331: a thing lower than the jump is jumped over from any side, not only head-on',()=>{
+  // A 0.8 m fence and a 0.9 m bench-high wall 0.5 m deep: run at them 0°, 20°, 40° and 60° off straight, early and late.
+  for (const [thick,top] of [[.06,.8],[.5,.9],[.06,.5],[1.2,.6]]) for (const turn of TURNS) for (const speed of [6,2.5]) for (const from of speed===6 ? [.1,.5,1.2,2] : [.05,.25,.5]) {
+    const w=C.createWorld({floors:[ground()],obstacles:[across(3,thick,top)]});
+    const r=jumpAt(w,{from,turn,speed,hold:.4});
+    const overIt=r.s.x>3+thick+w.radius-.01 && r.s.y===0, onIt=r.s.y===top && r.s.x>3 && r.s.x<3+thick;
+    assert.ok(overIt || onIt,`${top} m high, ${thick} m deep, ${Math.round(turn*57.3)}° off, ${from} m before, ${speed} m/s: came down at x ${r.s.x.toFixed(2)}, y ${r.s.y}`);
+  }
+});
+
+test('#331: a fence a little higher than the jump is vaulted, a ledge climbed, also at an angle',()=>{
+  for (const turn of TURNS) for (const speed of [6,2.5]) for (const from of speed===6 ? [.05,.6,1.5] : [.05,.25,.5]) for (const hold of [0,.4]) {
+    // a 1.2 m railing: over it
+    const rail=C.createWorld({floors:[ground()],obstacles:[across(3,.06,1.2)]}), a=jumpAt(rail,{from,turn,speed,hold});
+    assert.ok(a.s.x>3.06 && a.s.y===0,`railing, ${Math.round(turn*57.3)}° off, ${from} m, ${speed} m/s, hold ${hold}: x ${a.s.x.toFixed(2)}`);
+    // a 1.5 m ledge: onto it
+    const ledge=C.createWorld({floors:[ground()],obstacles:[across(3,4,1.5)]}), b=jumpAt(ledge,{from,turn,speed,hold});
+    assert.ok(b.s.x>3 && b.s.y===1.5,`ledge, ${Math.round(turn*57.3)}° off, ${from} m, ${speed} m/s, hold ${hold}: x ${b.s.x.toFixed(2)}, y ${b.s.y}`);
+    assert.equal(b.mantle,true);
+  }
+  // Standing at the railing and pushing 40° off: the same.
+  const rail=C.createWorld({floors:[ground()],obstacles:[across(3,.06,1.2)]}), st=jumpAt(rail,{from:.02,turn:.7,speed:2.5,hold:.4,still:true});
+  assert.ok(st.s.x>3.06,`standing start: x ${st.s.x.toFixed(2)}`);assert.equal(st.vault,true);
+});
+
+test('#331: what is higher than the reach still stops, from any side; brushing along a railing does not vault it',()=>{
+  for (const turn of TURNS) for (const from of [.05,.6,1.5]) for (const speed of [6,2.5]) for (const hold of [0,.4]) {
+    const say=`${Math.round(turn*57.3)}° off, ${from} m, ${speed} m/s, hold ${hold}`;
+    // a 2 m wall, a 1.9 m ledge, a thin 1.4 m fence (too high to vault, too thin to stand on), a counter marked noJump
+    for (const [name,o] of [['2 m wall',across(3,.2,2)],['1.9 m ledge',across(3,4,1.9)],['1.4 m fence',across(3,.06,1.4)],['counter',across(3,.6,.9,{noJump:true})],['house',across(3,8,9)]]) {
+      const w=C.createWorld({floors:[ground()],obstacles:[o]}), r=jumpAt(w,{from,turn,speed,hold});
+      assert.ok(r.s.x<3-w.radius+.01 && r.s.y===0,`${name}, ${say}: x ${r.s.x.toFixed(2)}, y ${r.s.y}`);assert.equal(r.mantle,false,`${name}, ${say}: not climbed`);
+    }
+    // a door leaf 4 cm thick, 2 m tall
+    const door=C.createWorld({floors:[ground()],obstacles:[{points:rect(3,-15,.04,30),minY:0,maxY:2}]}), d=jumpAt(door,{from,turn,speed,hold});
+    assert.ok(d.s.x<3,`door, ${say}: x ${d.s.x.toFixed(2)}`);
+  }
+  // Running along a 1.2 m railing, only 8° into it: you stay on your side (no vault without pushing into it).
+  const rail=C.createWorld({floors:[ground()],obstacles:[across(3,.06,1.2)]});
+  for (const from of [.02,.3]) {const r=jumpAt(rail,{from,turn:Math.PI/2-.14,speed:6,hold:.4});assert.ok(r.s.x<3,`brushing, ${from} m: x ${r.s.x.toFixed(2)}`);assert.equal(r.vault,false);}
+  // A low ceiling over a low box: no way over it (the head), and no hanging in the air for ever.
+  const low=C.createWorld({floors:[ground(2.0)],obstacles:[across(3,.6,.9)]}), l=jumpAt(low,{from:.3,speed:6,hold:.4});
+  assert.ok(l.e && l.s.x<3 && l.s.y===0,`under a low ceiling: x ${l.s.x.toFixed(2)}`);
+});
+
+test('#331: the jump button: a press just before landing and just after walking off an edge still jumps',()=>{
+  const dt=1/30;
+  // On the ground: a press jumps at once, and only once.
+  let b={};assert.equal(C.jumpNow(b,dt,true,'ground'),true);assert.equal(C.jumpNow(b,dt,false,'ground'),false);
+  // In the air after a jump: a press 0.1 s before landing jumps on landing; a press 0.3 s before does not.
+  b={};assert.equal(C.jumpNow(b,dt,true,'air'),false);assert.equal(C.jumpNow(b,dt,false,'air'),false);assert.equal(C.jumpNow(b,dt,false,'air'),false);
+  assert.equal(C.jumpNow(b,dt,false,'ground'),true,'pressed 0.1 s before landing');assert.equal(C.jumpNow(b,dt,false,'ground'),false);
+  b={};C.jumpNow(b,dt,true,'air');for (let i=0;i<8;i++) assert.equal(C.jumpNow(b,dt,false,'air'),false);assert.equal(C.jumpNow(b,dt,false,'ground'),false,'pressed 0.3 s before landing');
+  // Walked off an edge: a press within 0.1 s jumps, later it does not; after a jump there is no second jump in the air.
+  b={};C.jumpNow(b,dt,false,'ground');assert.equal(C.jumpNow(b,dt,false,'fell'),false);assert.equal(C.jumpNow(b,dt,true,'fell'),true,'0.07 s after the edge');
+  b={};C.jumpNow(b,dt,false,'ground');for (let i=0;i<5;i++) C.jumpNow(b,dt,false,'fell');assert.equal(C.jumpNow(b,dt,true,'fell'),false,'0.2 s after the edge');
+  b={};assert.equal(C.jumpNow(b,dt,true,'ground'),true);assert.equal(C.jumpNow(b,dt,true,'air'),false,'no double jump');
+  assert.ok(C.JUMP.BUFFER<=.15 && C.JUMP.COYOTE<=.12,'the helps stay small');
+});

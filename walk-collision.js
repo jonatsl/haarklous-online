@@ -36,6 +36,9 @@
  * canPass(world, p, eyeHeight, y, maxDrop=MAX_DROP) / airMove(world, p, delta, eyeHeight, y, maxDrop) -> moving in the air at feet y
  * climbAt(world, p, dir, eyeHeight, from, maxTop, maxVault) -> {x, z, y, over} a ledge to pull up onto, {vault: true} a fence, or null
  * startJump(s, scale) / stepAir(world, s, dt, {eye, held, wish, maxDrop}) -> events; walk(world, p, delta, eye, y) -> move + fall
+ * Issue #331 (stepAir): a thing the jump's arc clears does not take your speed; climbing and vaulting also work at an angle;
+ *   the height is the same at any frame rate. jumpNow(b, dt, pressed, where) -> jump now? (a press just before landing or just
+ *   after walking off an edge still jumps: JUMP.BUFFER, JUMP.COYOTE)
  */
 (function (root, factory) {
   const api = factory();
@@ -627,7 +630,7 @@
   // A tap lifts the feet TAP m; holding the button for the first HOLD s lowers gravity to HOLD_G, so a full press peaks at APEX m.
   // In the air you keep your speed and steer with AIR m/s²; running into a ledge you cannot clear but can reach (its top no more
   // than REACH m over the feet at take-off) pulls you up onto it in MANTLE s.
-  const JUMP = {APEX:1.0,TAP:.5,HOLD:.2,REACH:1.6,VAULT:1.25,AIR:5,MANTLE:.5};
+  const JUMP = {APEX:1.0,TAP:.5,HOLD:.2,REACH:1.6,VAULT:1.25,AIR:5,MANTLE:.5,CLEAR:.08,BUFFER:.12,COYOTE:.1};
   JUMP.TAP_V=Math.sqrt(2*G*JUMP.TAP);
   // Height gained from v0 when gravity is g1 for the first T s, then G (g1 < G).
   const riseOf=(v0,T,g1)=>{const v=v0-g1*T;return v<=0 ? v0*v0/(2*g1) : v0*T-.5*g1*T*T+v*v/(2*G);};
@@ -639,6 +642,14 @@
   const ease=k=>k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
   // One step in the air. s = {x, z, y (feet), vx, vz, vy, t, hold, takeoff, mantle}; o = {eye, held, wish {x, z} m/s, maxDrop}.
   // Returns {landed, impact (m/s down), mantle (started), mantled, bump (head), stuck (landed where you cannot stand)}.
+  // What is in the way of a jump (issue #331: "I very often can't jump over things I actually jump higher than"):
+  //  1. a thing the feet will rise over on this arc (with CLEAR m to spare) does not take your speed: you wait at its side for
+  //     the moment your feet are above it and go on at the speed you had. (Before, touching its side while still rising took all
+  //     your speed, and the 5 m/s² of steering did not bring you over it before you came down again.)
+  //  2. a thing the arc does not clear is climbed (a ledge in reach) or vaulted (a low fence) when the stick pushes INTO it, also
+  //     at an angle: the way over is tried the way you push, then straight across. (Before, only when you met it nearly head-on:
+  //     from about 37° you slid along its side and nothing happened.)
+  //  3. else you slide along it and keep only the speed along it.
   function stepAir(world,s,dt,o={}) {
     const eye=o.eye ?? 1.65, maxDrop=o.maxDrop ?? MAX_DROP, wish=o.wish || {x:0,z:0};
     if (s.mantle) {
@@ -647,11 +658,17 @@
       s.y=k<.6 ? m.y0+(m.top-m.y0)*up : m.top+(m.y1-m.top)*ease((k-.6)/.4);s.x=m.x0+(m.x1-m.x0)*fw;s.z=m.z0+(m.z1-m.z0)*fw;
       if (k<1) return {};
       s.mantle=null;s.y=m.y1;s.vy=0;
-      if (m.vault) {s.vx=m.dir.x*2;s.vz=m.dir.z*2;s.t=9;return {vaulted:true};}
+      // (a vault keeps some of the pace you came with: 2 to 4 m/s)
+      if (m.vault) {const v=Math.max(2,Math.min(4,m.v || 0));s.vx=m.dir.x*v;s.vz=m.dir.z*v;s.t=9;return {vaulted:true};}
       s.vx=s.vz=0;return {landed:true,impact:0,mantled:true};
     }
     if (!o.held) s.hold=0;// let go: the extra lift is over for this jump
-    const g=s.vy>0 && s.t<(s.hold||0) ? JUMP.HOLD_G : G;s.t=(s.t||0)+dt;s.vy-=g*dt;
+    // Up and down, exact for this step (the same height at 20 and at 144 frames a second): the low gravity of a held button for
+    // what is left of the first `hold` s of the rise, then G. (rise: how much higher the feet still go, from where they are now)
+    const rise=riseLeft(s,o.held), t0=s.t||0;let vy=s.vy, dy=0, left=dt;
+    if (vy>0 && t0<(s.hold||0)) {const a=Math.min(left,s.hold-t0);dy+=vy*a-.5*JUMP.HOLD_G*a*a;vy-=JUMP.HOLD_G*a;left-=a;}
+    if (left>0) {dy+=vy*left-.5*G*left*left;vy-=G*left;}
+    s.t=t0+dt;s.vy=vy;
     // Steer a little; with the stick let go you keep your speed.
     const wl=Math.hypot(wish.x,wish.z);
     if (wl>.05) {const dx=wish.x-s.vx,dz=wish.z-s.vz,dl=Math.hypot(dx,dz),a=Math.min(dl,JUMP.AIR*dt);if (dl>1e-9) {s.vx+=dx/dl*a;s.vz+=dz/dl*a;}}
@@ -659,25 +676,39 @@
     // Across: pass over what is lower than the feet.
     const want=Math.hypot(s.vx,s.vz)*dt;
     if (want>1e-9) {
-      const r=airMove(world,s,{x:s.vx*dt,z:s.vz*dt},eye,s.y,maxDrop), got=Math.hypot(r.x-s.x,r.z-s.z);
-      if (got<want*.6 && wl>.05) {
-        // Stopped by something you will not clear on this arc: a ledge in reach is climbed, a low fence or railing vaulted.
-        const base=s.takeoff ?? s.y, dir={x:wish.x/wl,z:wish.z/wl}, nc=s.noClimb;
-        // (Nothing to climb here is remembered while you stay at the same spot and push the same way: the search is not cheap.)
-        const same=nc && Math.hypot(s.x-nc.x,s.z-nc.z)<.25 && dir.x*nc.dx+dir.z*nc.dz>.9;
-        const L=same ? null : climbAt(world,s,dir,eye,s.y+.1,Math.min(base+JUMP.REACH,s.y+JUMP.REACH),base+JUMP.VAULT,maxDrop);
-        if (!L && !same) s.noClimb={x:s.x,z:s.z,dx:dir.x,dz:dir.z};
-        if (L && L.over>s.y+riseLeft(s,o.held)+.04) {
-          s.mantle={t:0,x0:s.x,z0:s.z,y0:s.y,x1:L.x,z1:L.z,top:L.over,y1:L.vault ? L.over : L.y,vault:!!L.vault,dir,T:L.vault ? JUMP.MANTLE*.7 : JUMP.MANTLE};
-          s.vx=s.vz=s.vy=0;out.mantle=true;out.vault=!!L.vault;return out;
+      const d={x:s.vx*dt,z:s.vz*dt}, r=airMove(world,s,d,eye,s.y,maxDrop), lx=s.x+d.x-r.x, lz=s.z+d.z-r.z, lost=Math.hypot(lx,lz);
+      let keep=false;
+      if (lost>want*.05) {
+        // 1. Is the way free at the height the feet reach on this arc (less CLEAR)?
+        if (rise>JUMP.CLEAR) {const a=airMove(world,s,d,eye,s.y+rise-JUMP.CLEAR,maxDrop);keep=Math.hypot(s.x+d.x-a.x,s.z+d.z-a.z)<=want*.05;}
+        // 2. Pushing into it (n: the way into it; not when you only brush along it): climb or vault.
+        if (!keep && wl>.05) {
+          const n={x:lx/lost,z:lz/lost}, dir={x:wish.x/wl,z:wish.z/wl}, into=dir.x*n.x+dir.z*n.z, base=s.takeoff ?? s.y, nc=s.noClimb;
+          if (into>.25) {
+            // (Nothing to climb here is remembered while you stay near the same spot and push the same way: the search is not cheap.)
+            const same=nc && Math.hypot(s.x-nc.x,s.z-nc.z)<.4 && dir.x*nc.dx+dir.z*nc.dz>.9;
+            let L=null, way=dir;
+            if (!same) {
+              const top=Math.min(base+JUMP.REACH,s.y+JUMP.REACH);
+              L=climbAt(world,s,dir,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop);
+              if (!L && into<.985) {L=climbAt(world,s,n,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop);way=n;}
+              if (!L) s.noClimb={x:s.x,z:s.z,dx:dir.x,dz:dir.z};
+            }
+            if (L) {
+              s.mantle={t:0,x0:s.x,z0:s.z,y0:s.y,x1:L.x,z1:L.z,top:L.over,y1:L.vault ? L.over : L.y,vault:!!L.vault,dir:way,v:Math.hypot(s.vx,s.vz),T:L.vault ? JUMP.MANTLE*.7 : JUMP.MANTLE};
+              s.vx=s.vz=s.vy=0;out.mantle=true;out.vault=!!L.vault;return out;
+            }
+          }
         }
       }
-      s.vx=(r.x-s.x)/dt;s.vz=(r.z-s.z)/dt;s.x=r.x;s.z=r.z;// sliding along a wall keeps only the speed along it
+      // 3. Sliding along a wall keeps only the speed along it (1: your speed stays, you are only held back for now).
+      if (!keep) {s.vx=(r.x-s.x)/dt;s.vz=(r.z-s.z)/dt;}
+      s.x=r.x;s.z=r.z;
     }
     // Up and down.
-    const y0=s.y, y1=s.y+s.vy*dt;
+    const y0=s.y, y1=s.y+dy;
     {const g0=groundBelow(world,s,y0+STEP);if (g0 && g0.y>y0) s.y=g0.y;}// the ground rose under you (a slope, a step): onto it
-    if (s.vy>0) {
+    if (dy>0) {
       if (canPass(world,s,eye,Math.max(s.y,y1),Infinity)) s.y=Math.max(s.y,y1);else {s.vy=0;out.bump=true;}
       return out;
     }
@@ -697,6 +728,16 @@
     s.y=y1;
     return out;
   }
+  // The jump button's small helps (issue #331). b: the timers (start with {}); pressed: the button went down in this frame;
+  // where: 'ground' (you stand), 'fell' (in the air since you walked off an edge, not after a jump) or 'air'. True: jump now.
+  //  - a press up to JUMP.BUFFER s before you land still jumps, the moment you land;
+  //  - a press up to JUMP.COYOTE s after you walked off an edge still jumps.
+  function jumpNow(b,dt,pressed,where) {
+    b.press=pressed ? 0 : (b.press ?? Infinity)+dt;
+    b.off=where==='ground' ? 0 : where==='fell' ? (b.off ?? 0)+dt : Infinity;
+    if (b.press<=JUMP.BUFFER && b.off<=JUMP.COYOTE) {b.press=Infinity;return true;}
+    return false;
+  }
   // Walking with falling: like move, but standing on a solid's top you can walk off its edge and drop (fall: true).
   function walk(world,position,delta,eyeHeight,y=0,maxDrop=MAX_DROP) {
     const r=move(world,position,delta,eyeHeight,y), want=length(delta);
@@ -711,5 +752,5 @@
     return {x:a.x,z:a.z,y,fall:true};
   }
   return {createWorld,worldBase,packSolids,supportAt,canStand,hitsSolid,overlapDepth,move,findSafeSpawn,spawnOnGround,ceilingAt,roofAt,floorAt,clampEyeHeight,setDynamic,setMoving,parkedLayer,setParked,addStatic,removeStatic,addFloors,removeFloors,STEP,
-    groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,walk,JUMP,G,MAX_DROP};
+    groundBelow,headroom,canPass,airMove,climbAt,startJump,stepAir,riseLeft,jumpNow,walk,JUMP,G,MAX_DROP};
 });
