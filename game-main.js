@@ -1920,6 +1920,8 @@
   const keyNames = window.GameKeyNames, ctlMenu = window.GameControlsMenu;
   // The fps display (issue #243, game-fps.js): off by default, remembered on this PC; I / Share in the pause menu / the two boxes.
   const fpsShow = window.GameFps.create({el: $('fpsBox'), boxes: [$('fpsOn'), $('fpsOnStart')], storage: (() => {try {return localStorage;} catch {return null;}})()});
+  // The sound meter and the sound quality choice (issue #323), in the pause menu next to the fps box.
+  const soundMeter = window.GameSoundMeter.create({el: $('soundBox'), boxes: [$('soundMeterOn')], select: $('soundQuality'), storage: (() => {try {return localStorage;} catch {return null;}})(), audio, music});
   ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
   const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton'), sound: uiSound}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'), {sound: uiSound});
   startNav.reset();
@@ -1994,7 +1996,7 @@
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, input = readInput();
     fpsAvg += (1 / Math.max(dt, .001) - fpsAvg) * .05;
-    fpsShow.tick();if (input.pressed.has('fps')) fpsShow.toggle();
+    fpsShow.tick();soundMeter.tick();if (input.pressed.has('fps')) fpsShow.toggle();
     if (asking) {if (input.pressed.has('cross')) answer(true);else if (input.pressed.has('circle')) answer(false);renderFrame(0, t);return;}
     // An email link's box (issue #55) waits over the start screen: ✕ / ○ closes a message; the password form needs the keyboard.
     if (!$('acctLink').hidden) {if ($('acctResetForm').hidden && (input.pressed.has('cross') || input.pressed.has('circle'))) closeLink();renderFrame(0, t);return;}
@@ -2871,6 +2873,8 @@
   $('mpMic').onchange = async e => {const ok = await mp.setMic(e.target.checked);if (!ok && e.target.checked) notice('The microphone could not be opened (permission denied or no microphone).', 5);else if (e.target.checked) notice('🎙 Microphone on. A Bluetooth headset plays all sound in its low phone quality while its microphone is on – untick the microphone here to get the good sound back.', 7);renderMp();};
   // A sound device came or went (issue #150): the sound restarts by itself on the device Windows plays to now.
   let deviceNoteMs = -1e9;
+  // The sound engine's watchdog could not bring the sound back by itself (issue #323): the player is told once.
+  audio.onproblem = kind => notice(kind === 'blocked' ? '🔈 The browser has paused the sound. Click the game or press a key to start it again.' : '🔈 The sound has stopped and the game could not start it again. Choose your speakers or headset with the speaker icon in the Windows taskbar, or reload the page.', 9);
   audio.ondevicechange = () => {const ms = performance.now();if (ms - deviceNoteMs < 30000) return;deviceNoteMs = ms;notice('🔈 A sound device was connected or removed (a PS4 controller on USB has its own speaker, or a headset). No sound? Choose your speakers or headset with the speaker icon in the Windows taskbar.', 7);};
   // ---------- Account (pause menu, optional): email + password through the Worker (Better Auth + Supabase) ----------
   let acctMode = 'login';
@@ -3120,7 +3124,7 @@
   // Flat 501's living room (issue #116): its record player, TV, lava lamp and chairs are shared through the lobby.
   if (living) living.attach({now: () => mp.net.online ? mp.net.serverNow() : Date.now(), you: () => mp.net.online ? mp.net.you : 0, send: (id, v) => mp.sendObj(id, v),
     notice, audio: (name, o) => audio.sfx(name, o), sit: sitDown, sitTaken: id => mp.sitTaken(id), solidsChanged: () => updateDynamic(),
-    remote: id => mp.remotes.get(id), remoteHas: id => mp.remotes.has(id), nameOf: id => mp.nameOf(id), audioContext: () => audio.context, audioOutput: () => audio.output, music, weather: () => weather.state});
+    remote: id => mp.remotes.get(id), remoteHas: id => mp.remotes.has(id), nameOf: id => mp.nameOf(id), audioContext: () => audio.context, audioOutput: () => audio.output, audioLoop: (g, node) => audio.loop(g, node), audioGlide: (p, v, t, tau) => audio.glide(p, v, t, tau), music, weather: () => weather.state});
   // A new lobby: vehicles go back to where everybody else has them (the lobby then sends the ones that were moved).
   let lastLobby = null;
   function onLobbyChange() {
@@ -3599,7 +3603,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, soundtrack, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}, openPhone, phoneApp};
+  window.haarklousGame = {player, setPaused, notice, prompt, soundtrack, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, soundMeter, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}, openPhone, phoneApp};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.defineProperty(window.haarklousGame, 'taxiCall', {get: () => taxiCall});// issue #301

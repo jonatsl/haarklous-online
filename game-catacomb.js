@@ -577,7 +577,8 @@
     function sounds(dt, depth, torchNear) {
       const ctx = audio && audio.context;if (!ctx) return;
       if (!snd) {
-        const out = ctx.createGain();out.gain.value = 0;out.connect(audio.output || ctx.destination);
+        // The loops run for ever, so the whole group is a bed of the sound engine: off the output while it is silent (issue #323).
+        const out = ctx.createGain();out.gain.value = 0;out.connect(audio.output || ctx.destination);if (audio.loop) audio.loop(out);
         const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);let b = 0;for (let i = 0; i < len; i++) {b = b * .985 + (Math.random() * 2 - 1) * .1;d[i] = b;}
         const hum = ctx.createBufferSource();hum.buffer = buf;hum.loop = true;const lp = ctx.createBiquadFilter();lp.type = 'lowpass';lp.frequency.value = 160;const hg = ctx.createGain();hg.gain.value = .5;hum.connect(lp).connect(hg).connect(out);hum.start();
         const wbuf = ctx.createBuffer(1, len, ctx.sampleRate), w = wbuf.getChannelData(0);for (let i = 0; i < len; i++) w[i] = (Math.random() * 2 - 1) * (Math.random() < .004 ? 1 : .08);
@@ -585,11 +586,11 @@
         const echo = ctx.createDelay(1);echo.delayTime.value = .19;const fb = ctx.createGain();fb.gain.value = .38;echo.connect(fb).connect(echo);echo.connect(out);
         snd = {out, cg, echo};
       }
-      const t = ctx.currentTime;snd.out.gain.setTargetAtTime(depth * .35, t, .4);snd.cg.gain.setTargetAtTime(torchNear * .6, t, .2);
+      const t = ctx.currentTime;if (audio.glide) {audio.glide(snd.out.gain, depth * .35, t, .4);audio.glide(snd.cg.gain, torchNear * .6, t, .2);} else {snd.out.gain.setTargetAtTime(depth * .35, t, .4);snd.cg.gain.setTargetAtTime(torchNear * .6, t, .2);}
       if (depth > .5 && (dripT -= dt) <= 0) {
         dripT = 1.2 + Math.random() * 4;const o = ctx.createOscillator(), g = ctx.createGain(), f = 900 + Math.random() * 1700;
         o.frequency.setValueAtTime(f, t);o.frequency.exponentialRampToValueAtTime(f * .45, t + .09);g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.12 + Math.random() * .1, t + .004);g.gain.exponentialRampToValueAtTime(.001, t + .16);
-        o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .2);
+        o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .2);o.onended = () => g.disconnect();// off the output when done (issue #244)
       }
     }
 

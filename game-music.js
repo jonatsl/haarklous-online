@@ -1,5 +1,7 @@
 /* Procedural soundtrack (Web Audio API, no sound files). Every track is composed here as notes and synthesised live,
- * scheduled bar by bar 8 s ahead on the audio clock (see `due`), and loops seamlessly.
+ * scheduled bar by bar 8 s ahead on the audio clock (see `due`), and loops seamlessly. Since issue #323 the bars are
+ * worked out off the sound card's thread (an OfflineAudioContext renders a few bars into a buffer, see `renderBars`); the
+ * sound card's thread only plays the buffers. Live synthesis stays as the way back when that is not possible.
  *   main      "Torshov Evening" – calm lo-fi / ambient (electric piano, pad, soft bass, brushed drums, bells), D major,
  *                                  72 bpm, 45 bars = exactly 150 s (2.5 minutes)
  *   discgolf  "Fairway Breeze"  – breezy acoustic guitar picking, shaker, claps, whistled tune, G major, 96 bpm, 32 bars = 80 s
@@ -41,12 +43,12 @@
     // sound card's thread, every 128 samples) until the garbage collector frees it, which in a game this size can be minutes:
     // thousands of finished notes made the sound fall behind (crackle, drop-outs; issue #244, measured on a real output). So each
     // note says when it ends (`end`, on the audio clock) and sweep() takes ended notes off the bus.
-    const ended = [];
-    function send(node, bus, wet, end) {node.connect(bus.dry);let g = null;if (wet) {g = gain(wet);node.connect(g);g.connect(bus.wet);}ended.push([end + .1, node, g]);}
+    const ended = [];let lastEnd = 0;// lastEnd: when the last note of all ends (a rendered piece must be that long)
+    function send(node, bus, wet, end) {if (end > lastEnd) lastEnd = end;node.connect(bus.dry);let g = null;if (wet) {g = gain(wet);node.connect(g);g.connect(bus.wet);}ended.push([end + .1, node, g]);}
     function sweep(now) {let k = 0;for (const e of ended) {if (e[0] < now) {try {e[1].disconnect();} catch {}if (e[2]) try {e[2].disconnect();} catch {}} else ended[k++] = e;}ended.length = k;}
     // Attack to a level, hold, then release (linear ramps: no clicks, and they always reach zero).
     function hold(p, t, level, attack, dur, release) {p.setValueAtTime(0, t);p.linearRampToValueAtTime(level, t + attack);p.setValueAtTime(level, t + Math.max(attack, dur));p.linearRampToValueAtTime(0, t + Math.max(attack, dur) + release);}
-    return {sweep, get pending() {return ended.length;},
+    return {sweep, get pending() {return ended.length;}, get lastEnd() {return lastEnd;},
       // Rhodes-like electric piano: two-operator FM with a decaying index plus a short tine.
       epiano(bus, t, m, dur, vel = .5) {
         const f = mtof(m), car = osc('sine', f, t), mod = osc('sine', f, t), mg = gain(0), amp = gain(0), tine = osc('sine', f * 4.02, t), tg = gain(0);
@@ -530,7 +532,7 @@
     const reverb = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 3.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) {const ch = ir.getChannelData(c);let lp = 0;for (let i = 0; i < len; i++) {lp += ((Math.random() * 2 - 1) - lp) * .35;ch[i] = lp * Math.pow(1 - i / len, 2.6) * (i < 600 ? i / 600 : 1);}}
     reverb.buffer = ir;const wet = ctx.createGain();wet.gain.value = .55;reverb.connect(wet).connect(master);
-    return {master, reverb};
+    return {master, reverb, ir, wet: .55};
   }
 
   // ---------- The music's clock (issue #244) ----------
@@ -552,27 +554,82 @@
     return {list, lost};
   }
 
-  function create() {
+  // ---------- Bars rendered ahead, off the sound card's thread (issue #323) ----------
+  // Synthesised live, the music was most of the work of the sound card's thread (measured: 13-30 % of its time, against 2 %
+  // without the music). When the PC slows down for a few seconds (measured on the owner's PC: every thread about five times
+  // slower for 6-9 s at a time) that thread could not keep up: crackle and drop-outs for seconds. So the notes of the next
+  // bars are now worked out by an OfflineAudioContext (a thread of its own, not the sound card's) into one stereo buffer, with
+  // the hall's echo in it, and the sound card's thread only plays that buffer. A piece is PIECE_S long plus TAIL_S for the
+  // notes and the echo that ring on; the next piece starts on the bar line, over that tail. The next piece is asked for while
+  // AHEAD + AHEAD_MORE seconds (12 s) of music are still on the audio clock, so a page that stands still for up to 12 s less
+  // the time a render takes (0.3-2 s) is not heard. A piece that is ready late (a longer stand-still, a PC that cannot render
+  // fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
+  const PIECE_S = 7, TAIL_S = 5, TAIL_MAX_S = 16, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20, KEEP_BYTES = 96e6;
+  // How many bars the next piece has: about FIRST_S of music at first (so a track starts soon), then about PIECE_S.
+  const FIRST_S = 3, HOLD_K = .4;
+  const pieceBars = (barLen, first) => Math.max(1, Math.round((first ? FIRST_S : PIECE_S) / barLen));
+  // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
+  function settle(t, now) {const at = t - LEAD_S;return at >= now + .02 ? {at, slip: 0} : {at: now + .05, slip: now + .05 - at};}
+  // n bars from bar0 -> Promise<AudioBuffer> (stereo, LEAD_S of silence, the bars, TAIL_S of ringing; the last 0.25 s fades).
+  // No note is cut off: a piece is made as long as its notes need (a tail of TAIL_S at least, TAIL_MAX_S at most; a track
+  // may also say `tail: seconds`). tests/sound-guard.test.cjs checks every track.
+  const tails = {};// track -> the tail its pieces need (learned from its notes; at least TAIL_S)
+  function renderBars(name, def, bar0, n, sampleRate, ir, wetLevel, Offline = OfflineAudioContext) {
+    const beat = 60 / def.bpm, barLen = beat * def.beats, bars = LEAD_S + n * barLen;
+    for (let pass = 0; ; pass++) {
+      const tail = Math.max(TAIL_S, def.tail || 0, tails[name] || 0), len = bars + tail;
+      const c = new Offline(2, Math.ceil(len * sampleRate), sampleRate), kit = makeKit(c);
+      const end = c.createGain(), dry = c.createGain(), wet = c.createGain();end.connect(c.destination);dry.connect(end);
+      let verb = null;
+      if (ir && wetLevel) {const wg = c.createGain();verb = c.createConvolver();verb.buffer = ir;wg.gain.value = wetLevel;wet.connect(verb);verb.connect(wg);wg.connect(end);}
+      // The hall of a finished piece is given back at once. A convolver with its hall holds about 45 MB, and the browser
+      // would free that only at its next big memory clean-up: half a gigabyte in one go after ten pieces.
+      const free = () => {if (verb) try {verb.buffer = null;} catch {}};
+      for (let i = 0; i < n; i++) {const bar = (bar0 + i) % def.bars;def.render(kit, {dry, wet}, bar, LEAD_S + i * barLen, beat, barSeed(name, bar));}
+      // No note may be cut off by its piece: a piece whose notes ring longer than the tail (plus a second for the echo of
+      // their end) is built again with a tail that fits, and the track's later pieces get that tail at once.
+      const need = kit.lastEnd + 1 - bars;
+      if (pass === 0 && need > tail + 1e-6 && tail < TAIL_MAX_S) {free();tails[name] = Math.min(TAIL_MAX_S, Math.ceil(need * 2) / 2);continue;}
+      end.gain.setValueAtTime(1, len - .25);end.gain.linearRampToValueAtTime(0, len);
+      const p = c.startRendering();
+      return verb && p && p.then ? p.then(b => {free();return b;}, e => {free();throw e;}) : p;
+    }
+  }
+
+  function create({keepBytes = KEEP_BYTES} = {}) {
     let ctx = null, kit = null, out = null, current = null, volume = .5, duckK = 1;
     const loadVolume = () => {try {const v = localStorage.getItem('haarklous-music-volume-v1');if (v !== null && v !== '') volume = Math.max(0, Math.min(1, +v));} catch {}};
     loadVolume();
     const lanes = {};
-    // Test handle: bars scheduled, times the look-ahead ran out (the music had a hole), seconds of music lost that way.
-    const stats = {bars: 0, skips: 0, lostS: 0};
+    // Test handle: bars scheduled, times the look-ahead ran out (the music had a hole), seconds of music lost that way;
+    // pieces rendered ahead and pieces played again from memory (kept), how long the last and the slowest render took (ms), the longest the page itself worked on one
+    // (putting its notes on the offline clock, ms), times rendering ahead was given up (live synthesis from then on), and
+    // what watch() had to put right.
+    const stats = {bars: 0, skips: 0, lostS: 0, pieces: 0, kept: 0, renderMs: 0, renderMaxMs: 0, buildMaxMs: 0, live: 0, fixes: 0};
     const level = () => volume * .8 * duckK;
+    // Bars are rendered ahead when the browser can (see renderBars); `live` = it failed once, so the notes are synthesised
+    // live from then on (as before issue #323).
+    let live = false;
+    const rendering = () => !live && typeof OfflineAudioContext === 'function';
+    const ms = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
     // The record player (issue #116): its own lane into `recOut` (not the soundtrack's master), which the game routes through
     // the room (volume by distance, pan, walls); a small room reverb of its own.
-    let rec = null, recOut = null, recVerb = null;
+    let rec = null, recOut = null, recVerb = null, recIr = null;
     // dest: the game's one output (game-audio.js `output`, through its limiter); the speakers when not given.
     function attach(c, dest) {
       if (ctx || !c) return;ctx = c;kit = makeKit(ctx);out = chain(ctx, level(), dest || ctx.destination);
       recOut = ctx.createGain();recVerb = ctx.createConvolver();
-      {const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);for (let ch = 0; ch < 2; ch++) {const d = ir.getChannelData(ch);for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * (i < 300 ? i / 300 : 1);}recVerb.buffer = ir;const wet = ctx.createGain();wet.gain.value = .35;recVerb.connect(wet).connect(recOut);}
+      {const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);for (let ch = 0; ch < 2; ch++) {const d = ir.getChannelData(ch);for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * (i < 300 ? i / 300 : 1);}recVerb.buffer = recIr = ir;const wet = ctx.createGain();wet.gain.value = .35;recVerb.connect(wet).connect(recOut);}
       // The timer only tops up what is on the audio clock; coming back to the tab or the sound starting again tops up at once.
       setInterval(tick, 100);ctx.addEventListener('statechange', tick);
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {if (!document.hidden) tick();});
       const want = current;current = undefined;play(want);
     }
+    // What a lane needs for its pieces: the ones on the clock, a count that drops the answer of an old render, the render
+    // in flight (when it began, what it renders), and two flags for a lane that starts (a first, short piece; no "hole" counted).
+    // `held`: a first piece that took long to render (a busy PC, as when the game loads) waits for the piece after it, so
+    // the track starts a little later instead of starting and stopping again.
+    const pieced = L => Object.assign(L, {pieces: [], gen: 0, busy: 0, pend: null, held: null, fresh: true, first: true});
     // Put a record on: `pos` = seconds into it (it loops); a negative pos = seconds until the music starts, with the needle's
     // thump and crackle from `needle` seconds before that. The music starts on a bar line, so every player is in step.
     function recordPlay(name, pos, needle = 1.4) {
@@ -583,23 +640,28 @@
       let bar = 0, startT = now - pos;
       if (pos >= 0) {const p = pos % len;bar = Math.ceil(p / barLen - 1e-6);startT = now + bar * barLen - p;bar %= def.bars;}
       else {const rnd = mulberry32(7), from = Math.max(now, startT - needle);if (startT - needle >= now - .05) kit.kick(bus, from + .02, .18);for (let t = from; t < startT; t += .5) kit.crackle(bus, t, .5, rnd, 1.6);}
-      rec = {name, def, bus, bar, nextT: startT, barLen};tick();return true;
+      rec = pieced({name, def, bus, bar, nextT: startT, barLen, keepGrid: true, ir: recIr, wet: .35});tick();return true;
     }
     function recordStop(fadeS = .35) {
       if (!rec || !ctx) {rec = null;return;}
-      const r = rec, now = ctx.currentTime;rec = null;
+      const r = rec, now = ctx.currentTime;rec = null;r.gen++;
       for (const g of [r.bus.dry.gain, r.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(0, now + fadeS);}
-      setTimeout(() => {try {r.bus.dry.disconnect();r.bus.wet.disconnect();} catch {}}, (fadeS + 3) * 1000);
+      setTimeout(() => {for (const p of r.pieces) {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}}r.pieces.length = 0;try {r.bus.dry.disconnect();r.bus.wet.disconnect();} catch {}}, (fadeS + 3) * 1000);
     }
     // The soundtrack steps back (0..1) while a record or the TV is heard.
-    function duck(k) {k = Math.max(0, Math.min(1, k));if (Math.abs(k - duckK) < .01) return;duckK = k;if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .4);}
+    let levelT = -1e9;// when the master's level was last changed on purpose (watch() waits for the glide)
+    const setLevel = tau => {if (!out) return;out.master.gain.setTargetAtTime(level(), ctx.currentTime, tau);levelT = ctx.currentTime;};
+    // The module that ducks says so again and again (the flat: every frame); a duck nobody has asked for in DUCK_HOLD_S is
+    // let go by watch(), so the soundtrack cannot stay turned down after its reason is gone (issue #323).
+    let duckT = -1e9;
+    function duck(k) {k = Math.max(0, Math.min(1, k));if (ctx) duckT = ctx.currentTime;if (Math.abs(k - duckK) < .01) return;duckK = k;setLevel(.4);}
     function lane(name) {
-      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;lanes[name] = {name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0, on: false};}
+      if (!lanes[name]) {const dry = ctx.createGain(), wet = ctx.createGain();dry.gain.value = 0;wet.gain.value = 0;lanes[name] = pieced({name, def: TRACKS[name], bus: {dry, wet}, bar: 0, nextT: 0, active: false, until: 0, on: false, fadeT: 0});}
       return lanes[name];
     }
     // A lane that has faded out is taken off the output, so the bars it had already put on the clock cost nothing.
     function wire(L, on) {if (L.on === on) return;L.on = on;try {if (on) {L.bus.dry.connect(out.master);L.bus.wet.connect(out.reverb);} else {L.bus.dry.disconnect();L.bus.wet.disconnect();}} catch {}}
-    function fade(L, to, dur) {const now = ctx.currentTime;for (const g of [L.bus.dry.gain, L.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(to, now + dur);}}
+    function fade(L, to, dur) {const now = ctx.currentTime;L.fadeT = now;for (const g of [L.bus.dry.gain, L.bus.wet.gain]) {g.cancelScheduledValues(now);g.setValueAtTime(g.value, now);g.linearRampToValueAtTime(to, now + dur);}}
     // Crossfade to a track (null = silence). A track that comes back continues where it left off (after the bars it had
     // already put on the clock, so two bars never play over each other).
     function play(name) {
@@ -609,32 +671,154 @@
       if (name) {const L = lane(name);wire(L, true);if (!L.active) {L.active = true;L.nextT = Math.max(L.nextT, ctx.currentTime + .12);}L.until = 0;fade(L, 1, L.bar === 0 && L.nextT > ctx.currentTime ? 1.2 : 2.5);}
       tick();
     }
+    // ---- pieces rendered ahead (see renderBars) ----
+    // Rendering ahead does not work here (an error, or no answer in RENDER_LIMIT_S): live synthesis from now on.
+    function giveUp() {if (!live) {live = true;stats.live++;}}
+    const back = L => {const p = L.held || L.pend;if (p) {L.bar = p.bar0;L.nextT = p.t;}L.pend = L.held = null;L.busy = 0;L.gen++;};
+    // ---- pieces kept for the next time round (issue #323) ----
+    // A track is a loop, so a rendered piece is kept (16-bit, about 0.2 MB for a second of music) and played again the next time
+    // its bars come: after a track's first time round nothing is rendered any more (no work, and no garbage: every render
+    // left some 50 MB for the browser's memory clean-up, measured). Pieces are cut on a fixed grid of bars so they come
+    // round again; a track's first piece (one bar, wherever it starts) is not kept. At most KEEP_BYTES (96 MB) in all; the track
+    // not played for the longest time goes first. The buffers that play are used again too (`spare`).
+    const keptTracks = new Map(), spare = [];let keptBytes = 0;
+    const keyOf = L => (L.keepGrid ? 'r:' : 't:') + L.name;
+    const give = (buf, now) => {if (buf && buf.getChannelData && spare.length < 4) spare.push({buf, at: now + 1});};
+    function take(frames, now) {
+      for (let i = 0; i < spare.length; i++) if (spare[i].buf.length === frames && spare[i].at <= now) return spare.splice(i, 1)[0].buf;
+      return ctx.createBuffer(2, frames, ctx.sampleRate);
+    }
+    function keep(L, bar0, n, buf) {
+      if (!buf.getChannelData || buf.numberOfChannels !== 2) return;
+      const key = keyOf(L);let T = keptTracks.get(key);if (!T) keptTracks.set(key, T = {map: new Map(), bytes: 0, t: 0});
+      if (T.map.has(bar0)) return;
+      const frames = buf.length, chs = [buf.getChannelData(0), buf.getChannelData(1)];let peak = 1;
+      for (const d of chs) for (let i = 0; i < frames; i++) {const a = d[i] < 0 ? -d[i] : d[i];if (a > peak) peak = a;}
+      const k = 32767 / peak, data = chs.map(d => {const o = new Int16Array(frames);for (let i = 0; i < frames; i++) o[i] = d[i] * k;return o;});
+      T.map.set(bar0, {data, k: 1 / k, frames, n});T.bytes += frames * 4;keptBytes += frames * 4;T.t = ms();
+      // over the limit: the track not played for the longest time goes (never one that plays now); if none can go, this piece is not kept
+      while (keptBytes > keepBytes) {
+        let old = null;for (const [k2, T2] of keptTracks) if (k2 !== key && !(rec && keyOf(rec) === k2) && !(current && k2 === 't:' + current) && (!old || T2.t < keptTracks.get(old).t)) old = k2;
+        if (old) {keptBytes -= keptTracks.get(old).bytes;keptTracks.delete(old);} else {T.map.delete(bar0);T.bytes -= frames * 4;keptBytes -= frames * 4;break;}
+      }
+    }
+    function fromKept(L, bar0, n, now) {
+      const T = keptTracks.get(keyOf(L)), e = T && T.map.get(bar0);if (!e || e.n !== n) return null;
+      T.t = ms();const buf = take(e.frames, now);
+      for (let c = 0; c < 2; c++) {const d = buf.getChannelData(c), s = e.data[c], k = e.k;for (let i = 0; i < e.frames; i++) d[i] = s[i] * k;}
+      return buf;
+    }
+    // Ask for the lane's next piece when, with it, less than AHEAD + AHEAD_MORE seconds would be left on the clock by the
+    // time the piece after it is asked for (one render at a time per lane).
+    function feed(L, now) {
+      const def = L.def, barLen = 60 / def.bpm * def.beats;
+      if (L.busy) {if (ms() - L.busy > RENDER_LIMIT_S * 1000) {back(L);giveUp();}return;}
+      // A lane that has run dry (a long stand-still) starts again with a short piece, as a track that starts: it is ready sooner.
+      if (L.nextT < now + .5) L.fresh = true;
+      // The record stays on its bar lines (in step with the lobby): bars missed while the page stood still are left out.
+      if (L.keepGrid && L.nextT < now) {const k = Math.ceil((now - L.nextT) / barLen);L.nextT += k * barLen;L.bar = (L.bar + k) % def.bars;}
+      // The grid: pieces of `grid` bars from bar 0; a piece ends at the next grid line or at the end of the loop.
+      const grid = pieceBars(barLen, false), n = L.fresh ? Math.min(pieceBars(barLen, true), def.bars - L.bar) : Math.min(grid - L.bar % grid, def.bars - L.bar);
+      if (L.nextT - now > AHEAD + AHEAD_MORE + (L.fresh ? 0 : n * barLen)) return;
+      const bar0 = L.bar, t = L.nextT, gen = L.gen, t0 = ms(), whole = bar0 % grid === 0 && n === Math.min(grid, def.bars - bar0);
+      L.fresh = false;L.bar = (bar0 + n) % def.bars;L.nextT = t + n * barLen;
+      const had = whole ? fromKept(L, bar0, n, now) : null;
+      if (had) {stats.kept++;place(L, had, t, bar0, n, barLen);return;}
+      L.pend = {bar0, t};L.busy = t0;
+      const fail = () => {if (gen === L.gen) back(L);giveUp();};
+      let p;try {p = renderBars(L.name, def, bar0, n, ctx.sampleRate, L.ir || out.ir, L.wet ?? out.wet);} catch {fail();return;}
+      const built = ms() - t0;if (built > stats.buildMaxMs) stats.buildMaxMs = Math.round(built);
+      p.then(buf => {
+        if (whole) setTimeout(() => {try {keep(L, bar0, n, buf);} catch {}}, 30);// (kept also when the lane has moved on: the bars come again)
+        if (gen !== L.gen) return;L.busy = 0;L.pend = null;
+        const took = Math.round(ms() - t0);stats.pieces++;stats.renderMs = took;if (took > stats.renderMaxMs) stats.renderMaxMs = took;
+        if (L.held) {
+          // the first piece waited for this one: both go on the clock now, one after the other
+          const h = L.held, late = settle(h.t, ctx.currentTime).slip;L.held = null;
+          place(L, h.buf, h.t, h.bar0, h.n, barLen);place(L, buf, t + late, bar0, n, barLen);
+        } else if (L.first && !L.keepGrid && took > HOLD_K * n * barLen * 1000) L.held = {buf, t, bar0, n};
+        else place(L, buf, t, bar0, n, barLen);
+        tick();
+      }, fail);
+    }
+    // A rendered piece goes on the audio clock at its bar line; late, it starts at once (the lane slips by that much; the
+    // record starts inside the piece instead and stays on its bar lines).
+    function place(L, buf, t, bar0, n, barLen) {
+      const now = ctx.currentTime, s = settle(t, now);let off = 0;
+      if (s.slip > 0) {
+        if (L.keepGrid) {off = s.slip;if (off > buf.duration - .2) return;}
+        else {L.nextT += s.slip;if (!L.first) {stats.skips++;stats.lostS += s.slip;}}
+      }
+      L.first = false;
+      const src = ctx.createBufferSource();src.buffer = buf;src.connect(L.bus.dry);src.start(s.at, off);
+      L.pieces.push({end: s.at + buf.duration - off + .1, at: s.at - off + LEAD_S, bar0, n, barLen, src, buf});stats.bars += n;
+    }
+    // A piece that has played to its end is taken off its lane (a finished node left on the output costs work, issue #244).
+    function sweepPieces(L, now) {let k = 0;for (const p of L.pieces) {if (p.end < now) {try {p.src.disconnect();} catch {}give(p.buf, now);} else L.pieces[k++] = p;}L.pieces.length = k;}
+    // A lane that went silent lets its pieces go. When it comes back it goes on with the bar after the one that was sounding.
+    function drop(L, now) {
+      let bar = L.held ? L.held.bar0 : L.pend ? L.pend.bar0 : L.bar;// nothing on the clock: the first bar that was not heard
+      for (let i = L.pieces.length - 1; i >= 0; i--) {const p = L.pieces[i];if (now < p.at + p.n * p.barLen) bar = now <= p.at ? p.bar0 : (p.bar0 + Math.ceil((now - p.at) / p.barLen)) % L.def.bars;}
+      L.bar = bar;
+      for (const p of L.pieces) {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}give(p.buf, now);}
+      L.pieces.length = 0;
+      L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = L.first = true;L.nextT = 0;
+    }
+    // Once a second: is the music where it should be? The master's level as set (volume, a record's duck), the current
+    // track's lane on the output and faded in. Anything else is put right and counted (issue #323: the music must not stay gone).
+    let watchT = 0;
+    function watch(now) {
+      if (duckK < 1 && now - duckT > DUCK_HOLD_S && !(typeof document !== 'undefined' && document.hidden)) {duckK = 1;setLevel(.8);stats.fixes++;}
+      const want = level(), g = out.master.gain;
+      if (now - levelT > 3 && Math.abs(g.value - want) > .02 + want * .1) {g.cancelScheduledValues(now);g.setValueAtTime(want, now);levelT = now;stats.fixes++;}
+      const L = current ? lanes[current] : null;
+      if (current && !(L && L.active && L.on && !L.until)) {const name = current;current = undefined;play(name);stats.fixes++;}
+      else if (L && now - L.fadeT > 4 && L.bus.dry.gain.value < .9) {fade(L, 1, .5);stats.fixes++;}
+    }
     function tick() {
-      if (!ctx || ctx.state !== 'running') return;
+      // (A context the browser has not started yet, or has paused: its clock stands still, so pieces can be made and put on
+      // it already, and the music is there the moment the sound starts. Live notes wait for a running context, as before.)
+      if (!ctx || ctx.state === 'closed' || (ctx.state !== 'running' && !rendering())) return;
       const now = ctx.currentTime;kit.sweep(now);
+      if (now - watchT > 1 || now < watchT) {watchT = now;watch(now);}
       for (const L of Object.values(lanes)) {
+        sweepPieces(L, now);
         if (!L.active) continue;
-        if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);continue;}
+        if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);if (L.pieces.length || L.busy) drop(L, now);continue;}
+        if (rendering()) {if (!L.until) feed(L, now);continue;}
         const beat = 60 / L.def.bpm, d = due(L, now, beat * L.def.beats, L.def.bars);
         if (d.lost > 0) {stats.skips++;stats.lostS += d.lost;}
         for (const [bar, t] of d.list) {stats.bars++;L.def.render(kit, L.bus, bar, t, beat, barSeed(L.name, bar));}
       }
       // The record keeps its own clock (in step with the lobby): bars missed while the page stood still are skipped, not squeezed in.
-      if (rec) {const beat = 60 / rec.def.bpm, d = due(rec, now, rec.barLen, rec.def.bars, AHEAD, true);for (const [bar, t] of d.list) rec.def.render(kit, rec.bus, bar, t, beat, barSeed(rec.name, bar));}
+      if (rec) {
+        sweepPieces(rec, now);
+        if (rendering()) feed(rec, now);
+        else {const beat = 60 / rec.def.bpm, d = due(rec, now, rec.barLen, rec.def.bars, AHEAD, true);for (const [bar, t] of d.list) rec.def.render(kit, rec.bus, bar, t, beat, barSeed(rec.name, bar));}
+      }
     }
     function setVolume(v) {
       volume = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;try {localStorage.setItem('haarklous-music-volume-v1', String(volume));} catch {}
-      if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);
+      setLevel(.1);
     }
     // Where the current track is: bar, seconds into the loop, loop length.
-    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();if (out) out.master.gain.setTargetAtTime(level(), ctx.currentTime, .1);});
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('haarklous-progress', () => {loadVolume();setLevel(.1);});
     // Where a lane is on the audio clock (the soundtrack's playlist reads it to know when a tune ends: issue #325), and a seek
-    // (the playlist starts a tune from its first bar; tests jump near a tune's end). Bars already on the clock still play.
+    // (the playlist starts a tune from its first bar; tests jump near a tune's end). Live bars already on the clock still play.
+    // With pieces: the piece that sounds now plays to the end of its bars, the ones only waiting on the clock are let go, so
+    // the new bar comes next (within one piece, about 7 s) and the lane's bar and nextT stay true for laneInfo().
     function laneInfo(name) {const L = lanes[name];if (!L) return null;return {bar: L.bar, nextT: L.nextT, barLen: 60 / L.def.bpm * L.def.beats, bars: L.def.bars, active: L.active, fading: !!L.until};}
-    function seek(name, bar = 0) {if (!ctx || !TRACKS[name]) return;const L = lane(name), n = L.def.bars;L.bar = ((Math.round(bar) % n) + n) % n;}
+    function seek(name, bar = 0) {
+      if (!ctx || !TRACKS[name]) return;const L = lane(name), n = L.def.bars, now = ctx.currentTime;L.bar = ((Math.round(bar) % n) + n) % n;
+      if (!rendering()) return;
+      let end = 0, k = 0;
+      for (const p of L.pieces) {if (p.at <= now) {L.pieces[k++] = p;end = Math.max(end, p.at + p.n * p.barLen);} else {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}give(p.buf, now);}}
+      L.pieces.length = k;L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = true;L.nextT = end > now ? end : L.active ? now + .12 : 0;
+    }
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
     return {attach, play, setVolume, position, laneInfo, seek, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
-      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats, get notesPending() {return kit ? kit.pending : 0;}};
+      get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats, get notesPending() {return kit ? kit.pending : 0;},
+      get rendering() {return rendering();}, get keptMB() {return Math.round(keptBytes / 1048576);}, get piecesPending() {let n = rec ? rec.pieces.length : 0;for (const L of Object.values(lanes)) n += L.pieces.length;return n;}};
   }
 
   // Renders a track without the game (tests / previews): every bar is scheduled up front on an offline context.
@@ -646,5 +830,5 @@
     for (let t = .05, bar = startBar % def.bars; t < seconds; t += barLen, bar = (bar + 1) % def.bars) def.render(kit, bus, bar, t, beat, barSeed(name, bar));
     return c.startRendering();
   }
-  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD, addTrack, trackDef};
+  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD, addTrack, trackDef, settle, pieceBars, renderBars, PIECE_S, TAIL_S, TAIL_MAX_S, tailOf: name => Math.max(TAIL_S, TRACKS[name] && TRACKS[name].tail || 0, tails[name] || 0)};
 });
