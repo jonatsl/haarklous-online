@@ -96,7 +96,7 @@
       audio.sfx('ding');return true;
     }
     // The list at a lift door: ↑↓ choose, ✕ / □ go, ○ close. `here` = where you stand (you stay there while it is open).
-    function openLift(at, here) {ride = {kind: 'menu', at, sel: 0, stick: true, here};renderMenu();o.onStart && o.onStart();}
+    function openLift(at, here) {ride = {kind: 'menu', at, sel: 0, stick: true, fresh: true, here};renderMenu();o.onStart && o.onStart();}
     function renderMenu() {
       if (!menuEl) return;const R = ride && ride.kind === 'menu' ? ride : null;menuEl.hidden = !R;if (!R) return;
       menuEl.innerHTML = '<b>Holmenkollbakken · lift</b>' + Way.liftChoices(R.at).map((c, i) => `<div class="${i === R.sel ? 'sel' : ''}">${esc(c.text)}<small>${esc(c.note)}</small></div>`).join('') + '<small>↑↓ choose · ✕ / □ go · ○ close</small>';
@@ -105,6 +105,7 @@
       const R = ride, list = Way.liftChoices(R.at), p = input.pressed, y = input.move.y, h = R.here;
       if (p.has('down') || (y > .5 && !R.stick)) R.sel = Math.min(list.length - 1, R.sel + 1);
       if (p.has('up') || (y < -.5 && !R.stick)) R.sel = Math.max(0, R.sel - 1);R.stick = Math.abs(y) > .5;
+      if (R.fresh) {R.fresh = false;return {x: h.x, y: h.y, z: h.z, yaw: h.yaw};}// (the □ that opened the list is not a choice)
       if (p.has('cross') || p.has('square')) {startLift(R.at, list[R.sel].id);return {x: h.x, y: h.y, z: h.z, yaw: h.yaw};}
       if (p.has('circle')) {ride = null;renderMenu();return {done: true, at: h};}
       renderMenu();return {x: h.x, y: h.y, z: h.z, yaw: h.yaw};
@@ -132,8 +133,8 @@
       const near = (s, r = 1.6) => Math.hypot(player.x - s.x, player.z - s.z) < r && Math.abs(player.feet - s.y) < 1.4;
       const place = Way.placeOf(q, player.feet - F.Y0, G), here = {x: player.x, y: player.feet, z: player.z, yaw: player.yaw};
       hintFor(place);
-      // the lift's doors: the lobby (from 6 m, the door is in sight of the entrance), the start house, the platform
-      const door = place === 'lobby' && near(M.spots.liftLobby, 6) ? 'down' : near(M.spots.liftHouse, 1.5) ? 'jump' : near(M.spots.liftTop, 2.2) ? 'view' : null;
+      // the lift's doors: the whole lobby (the lift is in sight of the entrance, 10 m in), the start house, the platform
+      const door = place === 'lobby' ? 'down' : near(M.spots.liftHouse, 1.5) ? 'jump' : near(M.spots.liftTop, 2.2) ? 'view' : null;
       if (door) return {text: Way.liftPrompt(door), act: () => openLift(door, here)};
       const g1 = I.at(I.gateSb(1));
       const inHouse = q.d >= M.HOUSE.d0 && q.d <= g1.d + 1.5 && Math.abs(q.o) < 3.4 && Math.abs(player.feet - (F.Y0 + M.deckY(q.d))) < 1.6;
