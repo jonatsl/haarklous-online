@@ -9,6 +9,8 @@
  * Builders: footstep(H, surface, inStair, soft), SFX[name](H, V, t, level, opts), engine(H, kind) for the piston engines,
  *   passingCar(H, level, opts), bird(H, level, muffled, plan), ambience(H) -> {tick(state, t, dt)} (extra layers),
  *   passBy(H) -> {set({d, pan, approach, speed, kind, level} | null)} (the nearest passing car, van, tram or bus); hear(...).
+ *   motor(H, kind) -> {set(level 0..1.3, power 0..1, speed m/s (optional), brake)} for the electric things you ride (MOTORS:
+ *   ecar, ebus, tram, metro, train); carEngine(type) = the engine kind of a car type; shore(seaFn, x, s) = how near the sea is.
  */
 (function (root, factory) {
   const api = factory();
@@ -94,8 +96,14 @@
   const ENGINES = {
     car: {cyl: 4, idle: 800, max: 6200, n: 220, tilt: .85, rough: .22, gain: .26, lp: [380, 2600], q: 3, noise: .28, intake: .05, road: .07, wind: .055, jitter: 12},
     bike: {cyl: 4, idle: 1300, max: 11500, n: 150, tilt: .75, rough: .16, gain: .3, lp: [600, 4200], q: 4, noise: .25, intake: .07, road: .03, wind: .09, jitter: 20},
-    moped: {cyl: 1, idle: 1800, max: 8500, n: 200, tilt: .7, rough: .5, gain: .2, lp: [700, 3200], q: 5, noise: .35, intake: .03, road: .02, wind: .05, jitter: 40}
+    moped: {cyl: 1, idle: 1800, max: 8500, n: 200, tilt: .7, rough: .5, gain: .2, lp: [700, 3200], q: 5, noise: .35, intake: .03, road: .02, wind: .05, jitter: 40},
+    // Diesels (span: the car gearbox's 800..6200 rpm is fitted to this engine's own range): lower, rougher, more clatter.
+    van: {cyl: 4, idle: 750, max: 4400, n: 220, tilt: .7, rough: .42, gain: .27, lp: [300, 1900], q: 2.5, noise: .5, intake: .03, road: .085, wind: .065, jitter: 14, span: true},
+    lorry: {cyl: 6, idle: 600, max: 2600, n: 240, tilt: .65, rough: .38, gain: .3, lp: [240, 1500], q: 2, noise: .55, intake: .04, road: .1, wind: .07, jitter: 9, span: true},
+    ecar: {motor: 'ecar'}// electric: no pistons, see MOTORS
   };
+  // The engine kind of a car type (game-parking.js TYPES; pure): the electric hatchback and saloon, the diesels, the rest.
+  function carEngine(type) {return type === 'hatch' || type === 'sedan' ? 'ecar' : type === 'van' || type === 'pickup' ? 'van' : type === 'lorry' ? 'lorry' : 'car';}
   // The engine's harmonic amplitudes and phases (pure; rnd() in 0..1): [real, imag] for createPeriodicWave.
   function engineWave(spec, rnd = Math.random) {
     const n = spec.n, real = new Float32Array(n + 1), imag = new Float32Array(n + 1);
@@ -111,7 +119,8 @@
   const waves = new WeakMap();
   function engine(H, kind) {
     const spec = ENGINES[kind];if (!spec) return null;
-    const ctx = H.ctx, t = H.now();
+    if (spec.motor) {const m = motor(H, spec.motor);return {spec: MOTORS[spec.motor], set: (rpm, throttle = 0, speed = 0, brake = 0) => m.set(0, throttle, speed, brake), stop: m.stop};}
+    const ctx = H.ctx, t = H.now(), fit = spec.span ? (spec.max - spec.idle) / 5400 : 1;
     let W = waves.get(ctx);if (!W) {W = {};waves.set(ctx, W);}
     if (!W[kind]) {const w = engineWave(spec, seeded(kind.length * 7919 + spec.cyl));W[kind] = ctx.createPeriodicWave(w.real, w.imag);}
     const osc = ctx.createOscillator();osc.setPeriodicWave(W[kind]);
@@ -134,9 +143,9 @@
       // set(rpm, throttle 0..1, speed m/s (optional: tyres and wind), brake 0..1)
       set(rpm, throttle = 0, speed = 0, brake = 0) {
         const tt = H.now(), k = pace(), f = Math.max(.03, k), q = Math.max(.05, k);
-        rpm = Math.max(200, H.fin(rpm, spec.idle));throttle = clamp(H.fin(throttle), 0, 1);speed = Math.abs(H.fin(speed));
+        rpm = H.fin(rpm, spec.idle);if (spec.span) rpm = spec.idle + (rpm - 800) * fit;rpm = Math.max(200, rpm);throttle = clamp(H.fin(throttle), 0, 1);speed = Math.abs(H.fin(speed));
         // A quick fall of the revs under power is a gear change: the note dips for a moment.
-        if (lastRpm && lastRpm - rpm > 140 && speed > 2) dipT = tt + .14;lastRpm = rpm;
+        if (lastRpm && lastRpm - rpm > 140 * fit && speed > 2) dipT = tt + .14;lastRpm = rpm;
         jit += (H.rand(-1, 1) * spec.jitter - jit) * .3;// the idle is never quite still
         const r = rpm / spec.max, dip = tt < dipT ? .8 : 1;
         H.glide(osc.frequency, (rpm + jit * (1 - r)) / 120, tt, f);
@@ -149,6 +158,56 @@
         H.glide(wG.gain, spec.wind * Math.min(1.4, Math.pow(speed / 35, 2)), tt, q);H.glide(wbp.frequency, 450 + speed * 28, tt, q);
       },
       stop() {const tt = H.now();for (const x of [g, iG, rG, wG]) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of [osc, n]) try {s.stop();} catch {}for (const x of [g, iG, rG, wG]) try {x.disconnect();} catch {}}, 900);}
+    };
+  }
+
+  // ---------- Electric motors: the electric car, the bus, the tram, the metro, a train (as the one who rides hears it) ----------
+  // whine = the motor and its gears [wave, Hz standing, Hz per m/s, second partial, low-pass Hz, level coasting, level under
+  // power]; rumble = tyres or wheels [level at top speed, low-pass Hz standing, Hz per m/s]; wind = level at top speed;
+  // clack = the rail joints and points under the bogies [level, metres between]; top = m/s at level 1 (callers without a speed).
+  const MOTORS = {
+    ecar: {whine: ['triangle', 90, 34, 2.01, 2600, .004, .03], rumble: [.46, 150, 22], wind: .11, top: 30},
+    ebus: {whine: ['triangle', 70, 30, 1.5, 1800, .008, .04], rumble: [.5, 120, 22], wind: .035, top: 14},
+    tram: {whine: ['sawtooth', 110, 42, 2, 1500, .008, .04], rumble: [.55, 110, 26], wind: .02, clack: [.28, 9], top: 14},
+    metro: {whine: ['sawtooth', 90, 36, 2, 1300, .008, .04], rumble: [.66, 100, 22], wind: .06, clack: [.24, 11], top: 14},
+    train: {whine: ['sawtooth', 70, 14, 3, 1200, .006, .03], rumble: [.6, 90, 9], wind: .09, clack: [.2, 19], top: 40}
+  };
+  // Two short thumps a period (the two axles of a bogie): the shape the rail-joint noise is switched with (pure).
+  function clackWave(n = 40) {
+    const real = new Float32Array(n + 1), imag = new Float32Array(n + 1), gap = .11;
+    for (let k = 1; k <= n; k++) {const w = .5 + .5 * Math.cos(Math.PI * k / (n + 1));real[k] = w * (1 + Math.cos(2 * Math.PI * k * gap));imag[k] = w * Math.sin(2 * Math.PI * k * gap);}
+    return {real, imag};
+  }
+  function motor(H, kind) {
+    const M = MOTORS[kind] || MOTORS.ecar, ctx = H.ctx, t = H.now(), W = M.whine;
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), o2G = ctx.createGain(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = W[0];o2.type = 'sine';o2G.gain.value = .45;lp.type = 'lowpass';lp.frequency.value = W[4];lp.Q.value = .5;g.gain.value = 0;o.frequency.value = W[1];o2.frequency.value = W[1] * W[3];
+    o.connect(lp);o2.connect(o2G).connect(lp);lp.connect(g);H.out(g);
+    const n = H.noise(), rlp = ctx.createBiquadFilter(), rG = ctx.createGain(), wbp = ctx.createBiquadFilter(), wG = ctx.createGain();
+    rlp.type = 'lowpass';rlp.frequency.value = M.rumble[1];rlp.Q.value = 0;rG.gain.value = 0;wbp.type = 'bandpass';wbp.frequency.value = 700;wbp.Q.value = .35;wG.gain.value = 0;
+    n.connect(rlp).connect(rG);H.out(rG);n.connect(wbp).connect(wG);H.out(wG);
+    const src = [o, o2, n], outs = [g, rG, wG];let C = null;
+    if (M.clack) {
+      // The noise of the joints goes through a gain that an oscillator with the two-thump shape opens (audio rate: not k-rate).
+      const w = clackWave(), co = ctx.createOscillator(), depth = ctx.createGain(), cG = ctx.createGain(), clp = ctx.createBiquadFilter(), cOut = ctx.createGain();
+      co.setPeriodicWave(ctx.createPeriodicWave(w.real, w.imag));co.frequency.value = 1;depth.gain.value = 1;cG.gain.value = .04;clp.type = 'lowpass';clp.frequency.value = 330;clp.Q.value = 1.2;cOut.gain.value = 0;
+      co.connect(depth).connect(cG.gain);n.connect(clp).connect(cG).connect(cOut);H.out(cOut);H.kr(co.frequency, cOut.gain);src.push(co);outs.push(cOut);C = {co, cOut};
+    }
+    H.kr(o.frequency, o2.frequency, g.gain, rlp.frequency, rG.gain, wbp.frequency, wG.gain);for (const s of src) s.start(t);
+    const pace = H.pacer();
+    return {
+      spec: M,
+      // set(level 0..1.3 of the top speed, power 0..1, speed m/s (optional: instead of the level), brake 0..1)
+      set(level, power = 0, speed, brake = 0) {
+        const tt = H.now(), k = Math.max(.06, pace()), v = speed === undefined ? clamp(H.fin(level), 0, 1.5) * M.top : Math.abs(H.fin(speed)), sv = v / M.top, f = W[1] + W[2] * v;
+        power = Math.max(clamp(H.fin(power), 0, 1), .6 * clamp(H.fin(brake), 0, 1));// braking feeds power back: the motor sings then too
+        H.glide(o.frequency, f, tt, k);H.glide(o2.frequency, f * W[3], tt, k);
+        H.glide(g.gain, (W[5] + W[6] * power) * Math.min(1, v / 2 + .12), tt, k);
+        H.glide(rG.gain, M.rumble[0] * Math.pow(Math.min(1.3, sv), 1.1), tt, k);H.glide(rlp.frequency, M.rumble[1] + M.rumble[2] * v, tt, k);
+        H.glide(wG.gain, M.wind * Math.min(1.5, sv * sv), tt, k);H.glide(wbp.frequency, 450 + v * 28, tt, k);
+        if (C) {H.glide(C.co.frequency, Math.max(.15, v / M.clack[1]), tt, k);H.glide(C.cOut.gain, M.clack[0] * Math.min(1, v / 5), tt, k);}
+      },
+      stop() {const tt = H.now();for (const x of outs) H.glide(x.gain, 0, tt, .15);setTimeout(() => {for (const s of src) try {s.stop();} catch {}for (const x of outs) try {x.disconnect();} catch {}}, 900);}
     };
   }
 
@@ -242,7 +301,38 @@
     // A vehicle hits something; how it sounds goes by speed (opts.speed m/s): bump, knock, crunch, smash.
     carHit(H, V, t, L, o, sink) {const tier = crashTier(o.speed);if (tier) crashCore(H, V, t, L, sink, tier, Math.abs(o.speed));},
     // A jump's landing: the body's thump and the shoes' slap (the footstep comes with it).
-    jumpLand(H, V, t, L, o, sink) {const K = kit(H, V, sink);K.burst(t, 'lowpass', 170, 0, .55 * L, .003, .16);K.tone(t, 'sine', 90, 48, .32 * L, .003, .14);K.burst(t, 'bandpass', 1100, .8, .1 * L, .002, .05);}
+    jumpLand(H, V, t, L, o, sink) {const K = kit(H, V, sink);K.burst(t, 'lowpass', 170, 0, .55 * L, .003, .16);K.tone(t, 'sine', 90, 48, .32 * L, .003, .14);K.burst(t, 'bandpass', 1100, .8, .1 * L, .002, .05);},
+    // Menus and the phone (they were silent): moving the cursor, choosing, going back / closing, a menu opening.
+    uiMove(H, V, t, L, o, sink) {const K = kit(H, V, sink), f = R(H, 1180, 1300);K.tone(t, 'sine', f, f * .9, .04 * L, .002, .022);},
+    uiSelect(H, V, t, L, o, sink) {const K = kit(H, V, sink);K.tone(t, 'triangle', 1480, 1900, .06 * L, .003, .045);K.tone(t + .012, 'sine', 2960, 3000, .014 * L, .003, .05);},
+    uiBack(H, V, t, L, o, sink) {const K = kit(H, V, sink);K.tone(t, 'triangle', 1320, 820, .05 * L, .003, .06);},
+    uiOpen(H, V, t, L, o, sink) {const K = kit(H, V, sink);K.tone(t, 'sine', 880, 890, .04 * L, .004, .07);K.tone(t + .055, 'sine', 1320, 1330, .045 * L, .004, .12);},
+    // A starter motor turning the engine over a few times before it catches (was one square-wave beep); the engine's own
+    // sound comes in under it.
+    starter(H, V, t, L, o, sink) {
+      const K = kit(H, V, sink), ctx = H.ctx, d = R(H, .5, .62), n = Math.round(d * R(H, 8, 9.5)), f = R(H, 235, 265), bp = K.filt('bandpass', 760, .9), lp = K.filt('lowpass', 2800, 0), e = ctx.createGain(), pk = .11 * L;bp.connect(lp).connect(e);sink(e);
+      for (const [m, lv] of [[1, 1], [1.5, .4], [2.02, .3]]) {const x = ctx.createOscillator(), xg = ctx.createGain();x.type = 'sawtooth';xg.gain.value = lv;x.frequency.setValueAtTime(f * m * .9, t);x.frequency.linearRampToValueAtTime(f * m * 1.12, t + d);x.connect(xg).connect(bp);H.play(V, x, t, t + d + .08);}
+      // every compression stroke loads the starter: the whine dips, and the engine gives a soft thump
+      e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(pk, t + .015);const thumps = [];
+      for (let i = 0; i < n; i++) {const a = t + .02 + (i + .5) * (d - .03) / n;e.gain.linearRampToValueAtTime(pk * .45, a);e.gain.linearRampToValueAtTime(pk, a + (d - .03) / n * .45);thumps.push({at: a - t, f: R(H, 150, 230), peak: R(H, .2, .32) * L, len: .045});}
+      e.gain.linearRampToValueAtTime(pk * .8, t + d);e.gain.linearRampToValueAtTime(0, t + d + .06);K.grains(t, 'lowpass', .7, thumps);
+      K.burst(t, 'bandpass', 2600, .8, .03 * L, .02, d);// the gear's whirr
+    },
+    // An electric car wakes up: two soft notes.
+    evReady(H, V, t, L, o, sink) {const K = kit(H, V, sink);K.ring(t, 660, .05 * L, .25);K.ring(t + .14, 990, .055 * L, .45);K.ring(t + .14, 1980, .012 * L, .2);},
+    // A shop's sliding doors: the motor's hum, the rollers and the air, a soft stop.
+    shopDoor(H, V, t, L, o, sink) {
+      const K = kit(H, V, sink), a = K.burst(t, 'bandpass', 750, .6, .1 * L, .1, .5);a.b.frequency.linearRampToValueAtTime(R(H, 1250, 1450), t + .5);
+      K.tone(t, 'triangle', 96, 104, .05 * L, .06, .5);K.burst(t, 'lowpass', 300, 0, .05 * L, .05, .5);K.burst(t + .56, 'lowpass', 240, 0, .14 * L, .004, .07);K.burst(t + .562, 'bandpass', 1700, 2, .03 * L, .001, .02);
+    },
+    // A bus or tram door: the air of the door engine, the leaves folding, the thump at the end.
+    busDoor(H, V, t, L, o, sink) {
+      const K = kit(H, V, sink), a = K.burst(t, 'highpass', 2800, .5, .13 * L, .012, .4);a.b.frequency.linearRampToValueAtTime(4200, t + .4);
+      K.burst(t + .01, 'bandpass', 1100, .8, .07 * L, .02, .35);K.grains(t, 'bandpass', 3, [{at: .16, f: R(H, 700, 1000), peak: .07 * L, len: .03}, {at: R(H, .26, .32), f: R(H, 900, 1300), peak: .06 * L, len: .03}]);
+      K.burst(t + .46, 'lowpass', 210, 0, .3 * L, .004, .1);K.tone(t + .46, 'sine', 110, 60, .12 * L, .003, .09);K.burst(t + .465, 'bandpass', 1900, 2.5, .05 * L, .001, .02);
+    },
+    // A bike or scooter lock opening: two soft beeps and the latch (was two square waves).
+    unlock(H, V, t, L, o, sink) {const K = kit(H, V, sink);K.tone(t, 'triangle', 1700, 1702, .09 * L, .004, .07);K.tone(t + .1, 'triangle', 2300, 2302, .09 * L, .004, .1);K.burst(t + .25, 'bandpass', 1300, 3, .22 * L, .002, .05);K.burst(t + .25, 'lowpass', 300, 0, .12 * L, .002, .05);}
   };
   function creak(H, V, K, sink, at, f, len, peak) {const o = H.ctx.createOscillator(), b = K.filt('bandpass', 820, 6), b2 = K.filt('bandpass', 1650, 8), e = H.ctx.createGain();o.type = 'sawtooth';o.frequency.setValueAtTime(f, at);o.frequency.linearRampToValueAtTime(f * 1.5, at + len * .6);o.frequency.linearRampToValueAtTime(f * 1.2, at + len);o.connect(b).connect(e);o.connect(b2).connect(e);sink(e);H.env(e, at, peak, .05, len);H.play(V, o, at, at + len + .08);}
   function cheerCore(H, V, t, L, sink, len, voices, claps) {
@@ -286,7 +376,16 @@
   }
   function pickSpecies(plan, rnd = Math.random) {let x = rnd() * plan.rate;for (const k of SPECIES) {x -= plan.weights[k] || 0;if (x <= 0) return k;}return 'tit';}
   // The street bed by the hour (pure): share = how many windows are lit (game-light.js: .45 deep in the night, 1 in the day).
-  function traffic(s) {const act = clamp(((s.share ?? 1) - .45) / .55, 0, 1), night = clamp(s.night ?? 0, 0, 1);return {level: .35 + .65 * Math.max(act, 1 - night), hiss: .5 + .5 * (1 - night * (1 - act))};}
+  // Snow on the ground (s.snow 0..1) swallows the street's sound: quieter, and most of the tyre hiss is gone.
+  function traffic(s) {const act = clamp(((s.share ?? 1) - .45) / .55, 0, 1), night = clamp(s.night ?? 0, 0, 1), snow = clamp(s.snow ?? 0, 0, 1);return {level: (.35 + .65 * Math.max(act, 1 - night)) * (1 - .3 * snow), hiss: (.5 + .5 * (1 - night * (1 - act))) * (1 - .6 * snow)};}
+  // How near the sea is (pure): sea(x, s) -> true on water; rings of 10, 25, 45 and 70 m round the listener. 1 at the
+  // water's edge (or on it), 0 from 70 m.
+  const RINGS = [10, 25, 45, 70];
+  function shore(sea, x, s) {
+    if (sea(x, s)) return 1;
+    for (const r of RINGS) for (let k = 0; k < 8; k++) {const a = k * Math.PI / 4 + r;if (sea(x + Math.cos(a) * r, s + Math.sin(a) * r)) return 1 - (r - 10) / 75;}
+    return 0;
+  }
 
   function bird(H, level, muffled, plan) {
     const ctx = H.ctx, t = H.now() + .05, V = H.voice(), pan = ctx.createStereoPanner();pan.pan.value = R(H, -.9, .9);const g = ctx.createGain();g.gain.value = H.fin(level) * R(H, .05, .12);
@@ -350,7 +449,14 @@
   // Extra ambience layers (made when first needed): the street's tyre hiss over the old rumble, gusts in the wind, rain
   // drops (a looping buffer of synthesised drops; louder and lower on a car's roof).
   function ambience(H) {
-    const ctx = H.ctx;let hiss = null, drops = null, gust = 1, gustTo = 1, dens = 1, densTo = 1;
+    const ctx = H.ctx;let hiss = null, drops = null, wat = null, gust = 1, gustTo = 1, dens = 1, densTo = 1;
+    // Water (was silent everywhere but in the kayak): small waves lapping at the fjord (two slow swells that never line
+    // up the same way), a steadier, brighter rush at the river.
+    function makeWater() {
+      const n = H.noise(), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), sw = ctx.createGain(), g = ctx.createGain(), depth = ctx.createGain();hp.type = 'highpass';hp.frequency.value = 240;hp.Q.value = 0;lp.type = 'lowpass';lp.frequency.value = 1000;lp.Q.value = 0;sw.gain.value = .55;g.gain.value = 0;depth.gain.value = 0;
+      const lf = [.13, .31].map(f => {const o = ctx.createOscillator();o.type = 'sine';o.frequency.value = f * R(H, .9, 1.1);o.connect(depth);o.start();return o;});
+      depth.connect(sw.gain);n.connect(hp).connect(lp).connect(sw).connect(g);H.out(H.bed(g));n.start();H.kr(lp.frequency, sw.gain, depth.gain);return {g, lp, depth, lf};
+    }
     function makeHiss() {const n = H.noise(), bp = ctx.createBiquadFilter(), g = ctx.createGain();bp.type = 'bandpass';bp.frequency.value = 900;bp.Q.value = .5;g.gain.value = 0;n.connect(bp).connect(g);H.out(H.bed(g));n.start();H.kr(bp.frequency);return {g, bp};}
     function makeDrops() {
       // 3 s of drops: a few hundred short decaying clicks of random size, written once into a buffer and looped.
@@ -372,10 +478,13 @@
         const rain = s.rain || 0, roof = !!s.roof, dl = rain * (roof ? .16 : .05 * outdoors + .006 * (s.indoor || 0));
         if (dl > 1e-4 && !drops) drops = makeDrops();
         if (drops) {H.glide(drops.g.gain, dl, t, .4);H.glide(drops.lp.frequency, roof ? 1600 : (s.indoor || 0) > .5 ? 1200 : 7000, t, .3);H.glide(drops.s.playbackRate, roof ? .6 : .8 + .4 * Math.min(1, rain), t, .5);}
+        const sea = clamp(s.sea || 0, 0, 1) * outdoors, river = clamp(s.river || 0, 0, 1) * outdoors, wl = .05 * sea + .045 * river;
+        if (wl > 1e-4 && !wat) wat = makeWater();
+        if (wat) {H.glide(wat.g.gain, wl, t, .6);const k = river / (sea + river || 1);H.glide(wat.lp.frequency, 950 + 1700 * k, t, .6);H.glide(wat.depth.gain, .2 - .16 * k, t, .6);}
         return {gust, dens, level: tr.level};
       }
     };
   }
 
-  return {hear, passBy, PASS, gait, stepPlan, STEP, GAIT, crashTier, carGear, GEARS, ENGINES, engineWave, engine, footstep, SFX, birdPlan, pickSpecies, SPECIES, traffic, bird, passingCar, ambience, kit};
+  return {hear, passBy, PASS, MOTORS, motor, clackWave, carEngine, shore, gait, stepPlan, STEP, GAIT, crashTier, carGear, GEARS, ENGINES, engineWave, engine, footstep, SFX, birdPlan, pickSpecies, SPECIES, traffic, bird, passingCar, ambience, kit};
 });

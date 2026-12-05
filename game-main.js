@@ -1916,9 +1916,11 @@
   // The fps display (issue #243, game-fps.js): off by default, remembered on this PC; I / Share in the pause menu / the two boxes.
   const fpsShow = window.GameFps.create({el: $('fpsBox'), boxes: [$('fpsOn'), $('fpsOnStart')], storage: (() => {try {return localStorage;} catch {return null;}})()});
   ctlMenu.mount($('startControls'));ctlMenu.mount($('pauseControls'));
-  const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton')}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'));
+  const startNav = ctlMenu.nav($('start').querySelector('.panel'), {first: () => $('startButton'), sound: uiSound}), pauseNav = ctlMenu.nav($('pause').querySelector('.panel'), {sound: uiSound});
   startNav.reset();
-  function setPaused(p) {paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && mp) renderMp();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) friends.close();if (p && phone && phone.isOpen) phone.close();}
+  // Menus and the phone make a small sound when the cursor moves, something is chosen, they open or you go back (issue #324).
+  function uiSound(n) {audio.sfx(n === 'move' ? 'uiMove' : n === 'back' ? 'uiBack' : n === 'open' ? 'uiOpen' : 'uiSelect', {gain: .8});}
+  function setPaused(p) {if (started && p !== paused) uiSound(p ? 'open' : 'back');paused = p;$('pause').hidden = !p;if (p) pauseNav.reset();if (p && mp) renderMp();if (p && document.pointerLockElement === canvas) document.exitPointerLock();if (!p) lockPointer();renderSettings();if (p && friends.hasInvite) friends.open();if (!p) friends.close();if (p && phone && phone.isOpen) phone.close();}
   $('resume').onclick = () => setPaused(false);
   $('badgesOpen').onclick = () => badges.open();
   $('friendsOpen').onclick = () => friends.open();
@@ -2004,7 +2006,7 @@
     if (bag) bagInput(input);
     if (gymMenu) gymMenuInput(input);
     if (liftMenu) liftMenuInput(input);
-    if (lic.menu.open) lic.menu.input(input);
+    if (lic.menu.open) {lic.menu.sound = uiSound;lic.menu.input(input);}
     if (arsenal && arsenal.menu.open) arsenal.menu.input(input);
     if (oddJobs && player.mode !== 'minigame') oddJobs.input(dt, input);
     if (city && player.mode !== 'minigame') city.input(dt, input);// the station's ticket menu and the city places' menus (issue #254)
@@ -2703,7 +2705,7 @@
     if (player.third) orbitInput(input, dt, true);
     else {player.lookYaw = Math.max(-2.6, Math.min(2.6, (player.lookYaw || 0) - input.mouse.dx * .0024 * sensitivity.mouse - input.look.x * 2.2 * dt));player.lookPitch = Math.max(-1.2, Math.min(1, (player.lookPitch || 0) - input.mouse.dy * .0024 * sensitivity.mouse - input.look.y * 1.6 * dt));}
     const kmh = Math.abs(v.speed) * 3.6, drv = mp.occupant(vehicles.indexOf(v), 'd');
-    if (passengerEngine) {if (v.kind === 'helicopter') passengerEngine.set(v.rpm, .5);else if (v.kind === 'plane') passengerEngine.set(v.prop || 700, v.throttle || 0);else if (v.kind === 'motorcycle') passengerEngine.set(1300 + (kmh % 50) / 50 * 8500, drv ? .5 : 0);else passengerEngine.set(800 + (kmh * 38) % 3600, drv ? .4 : 0);}
+    if (passengerEngine) {if (v.kind === 'helicopter') passengerEngine.set(v.rpm, .5);else if (v.kind === 'plane') passengerEngine.set(v.prop || 700, v.throttle || 0);else if (v.kind === 'motorcycle') passengerEngine.set(1300 + (kmh % 50) / 50 * 8500, drv ? .5 : 0, kmh / 3.6);else passengerEngine.set(800 + (kmh * 38) % 3600, drv ? .4 : 0, kmh / 3.6);}
     const sp = $('speedo');sp.hidden = false;sp.classList.toggle('air', !!v.aircraft);sp.textContent = `Passenger${drv ? ' · ' + driverName(vehicles.indexOf(v)) + (v.aircraft ? ' flying' : ' driving') : ''} · ${Math.round(kmh)} km/h${v.aircraft ? ` · alt ${Math.max(0, v.y - heightAt(v.x, v.z)).toFixed(0)} m` : ''}`;
   }
   // The passenger's first-person eye in the vehicle's pose of this frame (called from thirdPersonTick, after mp.update).
@@ -2847,7 +2849,7 @@
   // The phone (issue #247, game-phone.js): Map, Messages, Camera, Pictures, Photos (the feed of issue #184, cloud/src/feed-rules.js),
   // the lobby Album and the Photo of the week (cloud/src/phone-rules.js), and the job apps (the lists above).
   phone = window.GamePhone.create({root: $('game'), account, friends, keyboard: window.GameFriends, notice,
-    sound: n => n === 'shutter' ? audio.sfx('shutter') : n === 'post' ? audio.sfx('quest', {gain: .5}) : n === 'message' ? audio.sfx('ding', {gain: .35}) : audio.sfx('click', {gain: .4}),
+    sound: n => n === 'shutter' ? audio.sfx('shutter') : n === 'post' ? audio.sfx('quest', {gain: .5}) : n === 'message' ? audio.sfx('ding', {gain: .35}) : n === 'move' || n === 'back' ? uiSound(n) : audio.sfx('click', {gain: .4}),
     hooks: {
       openMap: () => {if (!map.open) map.toggle(player);}, app: phoneApp,
       lobby: () => ({code: mp && mp.net.online ? mp.net.code : null, online: !!(mp && mp.net.online)}), sendChat: text => mp.sendChat(text),
@@ -3234,6 +3236,16 @@
     // The northern lights (issue #262): a badge the first time you watch them for 2 s outdoors, looking north.
     if (aurora && seasons) {aurora.setSeed(seasons.aurora.key);if (aurora.update(camera, dt, deepNow ? 0 : seasons.auroraNow(), {outdoors: !weatherIndoor}) && !(badges.records.marks || {}).aurora) {markBadge('aurora');notice('Northern lights! Look at the green curtains over the northern sky.', 5);}}
   }
+  // How near the fjord and the river are, for the ambience (looked up twice a second; issue #324).
+  let waterT = 0;const waterIs = {sea: 0, river: 0};let riverIdx;
+  function waterNear() {
+    const ms = performance.now();if (ms - waterT < 500) return waterIs;waterT = ms;
+    const SR = window.SoundRecipes, l = world.toLocal(player.x, player.z);
+    waterIs.sea = SR && SR.shore && harbour && harbour.sea ? SR.shore(harbour.sea, l.x, l.s) : 0;
+    if (riverIdx === undefined) riverIdx = window.RiverPath && window.RIVER_PATH ? window.RiverPath.index(window.RIVER_PATH) : null;
+    waterIs.river = riverIdx ? Math.max(0, Math.min(1, 1 - (riverIdx.dist(l.x, l.s) - 4) / 40)) : 0;
+    return waterIs;
+  }
   function updateAmbience() {
     const golfIn = mgl && mgl.inside(player.x, player.z, player.feet), policeIn = police && police.inside(player.x, player.z, player.feet), placeIn = places && places.inside(player.x, player.z, player.feet);
     const inApt = inFlat(), tw = towerAt(player.x, player.z, player.feet), under = catacomb?.state.depth > .3 || tunnels?.state.depth > .3, r501 = rathkes && rathkes.inside(player.x, player.z, player.feet), homeAt = homes && homes.inside(player.x, player.z, player.feet), indoor = inApt || tw || under || r501 || homeAt || golfIn || policeIn || placeIn || (arsenal && (arsenal.inHouse(player.x, player.z, player.feet) || (arsenal.bank && arsenal.bank.inside(player.x, player.z, player.feet)))) || shops.shopAt(player, player.feet) || (library && library.inside(player.x, player.z, player.feet)) || gym.zoneAt(player, player.feet) || (cc && cc.indoor(player.x, player.z, player.feet)) ? 1 : player.mode === 'jumpseat' ? .6 : player.mode === 'transit' || (transit && transit.deep) ? .8 : player.vehicle && player.vehicle.kind === 'car' ? .7 : player.vehicle && player.vehicle.aircraft ? .4 : 0;
@@ -3241,7 +3253,9 @@
     const skyAir = player.mode === 'skydive' && skyd.jumper ? Math.hypot(skyd.jumper.vel.x, skyd.jumper.vel.y, skyd.jumper.vel.z) : 0;const ws = weather.state, wet = ws && ['rain', 'sleet', 'snow'].includes(ws.kind) ? ws.intensity : 0;
     audio.ambience({indoor, rain: ws && ws.kind === 'rain' ? wet : ws && ws.kind === 'sleet' ? wet * .6 : 0, windSpeed: Math.max(ws ? ws.wind : 4, skyAir), green: world.greenery(player.x, player.z), traffic: world.trafficDistance(player.x, player.z), height: Math.max(0, player.feet - heightAt(player.x, player.z)) + (inApt ? 10 : 0), stair: Boolean(tw) || under || (r501 && r501.place === 'stair'), kitchen: inApt && roomAt() === 'kitchen',
       // the hour and the season for the birds and the street (issue #324); rain drums on a car's roof
-      day: light.state ? light.state.day : 1, night: light.state ? light.state.night : 0, share: light.state ? light.state.share : 1, bare: seasons && seasons.look ? seasons.look.bare || 0 : 0, roof: !!(player.vehicle && player.vehicle.kind === 'car')});
+      day: light.state ? light.state.day : 1, night: light.state ? light.state.night : 0, share: light.state ? light.state.share : 1, bare: seasons && seasons.look ? seasons.look.bare || 0 : 0, roof: !!(player.vehicle && player.vehicle.kind === 'car'),
+      // the water's edge (the fjord's small waves, the river's rush) and snow on the ground (it swallows the street's sound)
+      ...waterNear(), snow: light.snow || 0});
     // Stair-tower light follows the player into whichever stairwell they are in.
     // Rathkes gate 1C (issue #72): the same lamp lights the room or stair landing of flat 501 you are in.
     const rl = !tw && r501 ? rathkes.lampAt(player.x, player.z, player.feet) : !tw && homeAt ? (l => l && {...l, reach: l.distance})(homes.lampAt(player.x, player.z, player.feet)) : !tw && golfIn ? mgl.lampAt(player.x, player.z, player.feet) : !tw && policeIn ? police.lampAt(player.x, player.z, player.feet) : !tw && placeIn ? places.lampAt(player.x, player.z, player.feet) : null;

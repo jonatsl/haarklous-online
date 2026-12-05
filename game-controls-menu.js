@@ -193,9 +193,11 @@
         ['up', 'down', 'left', 'right', 'cross', 'circle', 'triangle', 'square'].forEach(n => {if (p.has(n)) used.add(n);});
         return used;
       }
-      if (dy) {step(dy);used.add(dy < 0 ? 'up' : 'down');}
-      if (dx && side(dx)) used.add(dx < 0 ? 'left' : 'right');
-      if (p.has('cross') && press()) used.add('cross');
+      // opts.sound(what): 'move' when the cursor moved or a value changed, 'select' when ✕ did something (issue #324)
+      const was = cur, snd = opts.sound || (() => {});
+      if (dy) {step(dy);used.add(dy < 0 ? 'up' : 'down');if (cur !== was) snd('move');}
+      if (dx && side(dx)) {used.add(dx < 0 ? 'left' : 'right');snd('move');}
+      if (p.has('cross') && press()) {used.add('cross');snd('select');}
       if (inp.look.y) panel.scrollTop += inp.look.y * 900 * dt;
       return used;
     }

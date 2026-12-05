@@ -393,6 +393,7 @@
         v.setJoints(secs);// the gangways' bellows and floors between the sections (issue #142)
         if (key !== (ride && ride.key)) for (const s of secs) {const d = Math.hypot(s.x - camera.position.x, s.z - camera.position.z);if (d < nd) {nd = d;near = {x: s.x, z: s.z, vx: s.fx * st.v, vz: s.fz * st.v, kind: a.kind};}}
         if (a.lastDoors !== undefined && a.lastDoors > .5 && st.doors <= .5 && (ride && ride.key === key)) audio('ding');
+        if (a.lastDoors !== undefined && (a.lastDoors > .5) !== (st.doors > .5) && ride && ride.key === key && ctx.audio && ctx.audio.sfx) ctx.audio.sfx('busDoor', {gain: .6});// the doors of what you ride in (issue #324)
         a.lastDoors = st.doors;v.setDoors(st.doors, st.dwelling ? stopSide(a.dir, st.stop) : 0);
         const near = Math.hypot(secs[0].x - camera.position.x, secs[0].z - camera.position.z) < 70 || (ride && ride.key === key);v.setInterior(!!near);
         // collision footprints (walkers and cars) for the ones near you
@@ -798,7 +799,7 @@
       const order = seats.map((s, i) => ({s, i})).filter(o => !taken.has(o.i)).sort((p, q) => Math.abs(p.s.section - dw.d.section) * 20 + Math.abs(p.s.z - dw.d.z) - Math.abs(q.s.section - dw.d.section) * 20 - Math.abs(q.s.z - dw.d.z));
       if (!order.length) {ctx.notice('It is full – wait for the next one.', 3);return;}
       ride = {key, a, dir, dep: a.dep, seat: order[0].i, s: order[0].s, lookYaw: 0, lookPitch: 0, lastStop: si, warned: false, standing: false, u: 0, x: 0, yawRel: 0};
-      engine = ctx.audio && ctx.audio.engine ? ctx.audio.engine('emotor') : null;
+      engine = ctx.audio && ctx.audio.engine ? ctx.audio.engine(window.SoundRecipes ? (a.kind === 'tram' ? 'tram' : a.kind === 'metro' ? 'metro' : 'ebus') : 'emotor') : null;// motor, wheels and rail joints (issue #324)
       const next = dir.stops[si + 1];
       ctx.notice(`${MODE_NAME[dir.line.mode]} ${dir.line.ref} to ${dir.to} · next stop ${next ? next.name : ''} · move (left stick / WASD) to stand up and walk · □ / E gets you off when the doors open at a stop`, 6);
       if (ctx.onBoard) ctx.onBoard();

@@ -542,17 +542,17 @@
       } else if (ui.app === 'home') {
         const n = APPS.length;let s = ui.home;
         if (up) s = gridMove(s, 'up', n);if (down) s = gridMove(s, 'down', n);if (left) s = gridMove(s, 'left', n);if (right) s = gridMove(s, 'right', n);
-        if (s !== ui.home) {ui.home = s;ui.msg = '';render();}
-        if (p.has('cross')) go(APPS[ui.home].id);else if (p.has('circle')) close();
+        if (s !== ui.home) {ui.home = s;ui.msg = '';sound('move');render();}
+        if (p.has('cross')) go(APPS[ui.home].id);else if (p.has('circle')) {sound('back');close();}
       } else if (!typing) {
         const S = screenOf(), R = S ? S.rows : [];let moved = false;
         if (up && ui.sel > 0) {ui.sel--;ui.act = 0;moved = true;}
         if (down && ui.sel < R.length - 1) {ui.sel++;ui.act = 0;moved = true;}
         if (left && ui.act > 0) {ui.act--;moved = true;}
         if (right && R[ui.sel] && ui.act < R[ui.sel].actions.length - 1) {ui.act++;moved = true;}
-        if (moved) {ui.confirm = null;ui.scroll = true;render();}
+        if (moved) {ui.confirm = null;ui.scroll = true;sound('move');render();}
         if (p.has('cross')) {const r = R[ui.sel];if (r) perform(r, r.actions[ui.act]);}
-        else if (p.has('circle')) back();
+        else if (p.has('circle')) {sound('back');back();}
         // The right stick scrolls a long screen.
         if (Math.abs(inp.look.y) > .2) screen.scrollTop += inp.look.y * 900 * dt;
       }

@@ -85,9 +85,9 @@ test('footsteps on every surface and gait render cleanly, at an even level, and 
 });
 
 test('the car, motorbike and moped engines: they rev, add tyres and wind with speed, and stop cleanly', () => {
-  for (const kind of ['car', 'bike', 'moped']) {
-    const {S, A, base} = game({sampleRate: 16000});S.run(.01);const e = A.engine(kind), sp = SR.ENGINES[kind];let rpm = sp.idle;
-    S.run(4, now => {rpm = Math.min(sp.max, rpm + 60);e.set(rpm, 1, now * 6, 0);});
+  for (const kind of ['car', 'bike', 'moped', 'van', 'lorry']) {
+    const {S, A, base} = game({sampleRate: 16000});S.run(.01);const e = A.engine(kind), sp = SR.ENGINES[kind];let rpm = sp.span ? 800 : sp.idle;
+    S.run(4, now => {rpm = Math.min(sp.span ? 6200 : sp.max, rpm + 60);e.set(rpm, 1, now * 6, 0);});
     const loud = measure(S.samples(), 16000);e.stop();S.run(1.5);
     assert.strictEqual(loud.nan, 0);assert.ok(loud.peak < .9 && loud.peak > .02, `${kind} ${loud.peakDb}`);assert.ok(Math.abs(loud.dc) < .01, `${kind} has no DC`);
     assert.strictEqual(S.ctx.sources.size, base, `${kind} stops all its sources`);S.restore();
@@ -118,4 +118,36 @@ test('a car or tram passing by: from the left to the right, loudest when nearest
     assert.ok(rms(3, 4) > rms(0, 1) * 4, `${kind} grows as it comes`);
     assert.ok(S.ctx.sources.size >= base, 'a bed keeps its sources (silent beds are taken off the output instead)');
   }
+});
+
+test('the engine of a car type; how near the sea is; snow on the ground quiets the street', () => {
+  assert.deepStrictEqual(['small', 'hatch', 'sedan', 'estate', 'suv', 'van', 'pickup', 'taxi', 'lorry', undefined].map(SR.carEngine), ['car', 'ecar', 'ecar', 'car', 'car', 'van', 'van', 'car', 'lorry', 'car']);
+  const sea = (x, s) => x > 100;// the sea east of x = 100
+  assert.strictEqual(SR.shore(sea, 120, 0), 1, 'on the water');assert.ok(SR.shore(sea, 95, 0) > .9, 'at the edge');
+  assert.ok(SR.shore(sea, 70, 0) < SR.shore(sea, 85, 0) && SR.shore(sea, 70, 0) > 0, 'fainter farther off');assert.strictEqual(SR.shore(sea, 0, 0), 0, 'not from 100 m');
+  const dry = SR.traffic({night: 0, share: 1}), snow = SR.traffic({night: 0, share: 1, snow: 1});assert.ok(snow.level < dry.level * .8 && snow.hiss < dry.hiss * .5);
+});
+
+test('what you ride (electric car, bus, tram, metro, train): silent standing, louder with speed, rail joints only on rails, stops cleanly', () => {
+  for (const kind of Object.keys(SR.MOTORS)) {
+    const {S, A, base} = game({sampleRate: 16000});S.run(.01);const e = A.engine(kind), M = SR.MOTORS[kind];
+    const car = kind === 'ecar', set = (lv, pw) => car ? e.set(800, pw, lv * M.top, 0) : e.set(lv, pw);
+    S.run(1, () => set(0, 0));const still = measure(S.samples(), 16000).peak;
+    S.run(3, () => set(.5, .5));const n1 = S.samples()[0].length;S.run(3, () => set(1, .5));
+    const x = S.samples(), rms = (a, b) => {let q = 0;for (let i = a; i < b; i++) q += x[0][i] ** 2;return Math.sqrt(q / (b - a));}, slow = rms(n1 - 16000, n1), fast = rms(x[0].length - 16000, x[0].length), m = measure(x, 16000);
+    assert.strictEqual(m.nan, 0, kind);assert.ok(still < .002, `${kind} is silent standing still (${still})`);
+    assert.ok(fast > slow * 1.3 && fast > .004, `${kind} grows with speed (${slow.toFixed(4)} -> ${fast.toFixed(4)})`);assert.ok(m.peak < .5, `${kind} ${m.peakDb.toFixed(1)} dBFS`);
+    assert.strictEqual(!!M.clack, ['tram', 'metro', 'train'].includes(kind));
+    e.stop();S.run(1.5);assert.strictEqual(S.ctx.sources.size, base, `${kind} stops all its sources`);S.restore();
+  }
+  const w = SR.clackWave(40);assert.ok(w.real.length === 41 && w.real[0] === 0 && w.real.every(Number.isFinite) && w.imag.every(Number.isFinite));
+});
+
+test('the water at the fjord and the river: a bed that is made when first near, swells at the sea, and is quiet away from it', () => {
+  const lv = {};
+  for (const [name, st] of [['none', {}], ['sea', {sea: 1}], ['river', {river: 1}]]) {
+    const {S, A} = game({sampleRate: 16000, quiet: false, seed: 5});A.ambience({indoor: 0, windSpeed: 0, height: 0, traffic: 500, green: 0, day: 0, night: 1, share: .45, ...st});S.run(12);
+    const m = measure(S.samples(), 16000);S.restore();assert.strictEqual(m.nan, 0);assert.ok(m.peak < .4, `${name} ${m.peakDb}`);lv[name] = Math.pow(10, m.rmsDb / 20);
+  }
+  assert.ok(lv.sea > lv.none * 1.5 && lv.river > lv.none * 1.5, JSON.stringify(lv));
 });

@@ -383,7 +383,8 @@
       if (kind === 'emotor') return eMotor();
       if (kind === 'squeal') return squeal();
       if (kind === 'board') return boardRoll();
-      if (SR && SR.ENGINES[kind]) return SR.engine(H, kind);// car, motorbike, moped (issue #324)
+      if (SR && SR.ENGINES[kind]) return SR.engine(H, kind);// car, van, lorry, electric car, motorbike, moped (issue #324)
+      if (SR && SR.MOTORS[kind]) return SR.motor(H, kind);// what you ride: ebus, tram, metro, train
       const spec = {moped: {cyl: 1, idle: 1800, max: 8500, tone: .95, gain: .13}, bike: {cyl: 4, idle: 1300, max: 11500, tone: 1, gain: .22}, car: {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16}, excavator: {cyl: 4, idle: 900, max: 2100, tone: .45, gain: .2}, plane: {cyl: 4, idle: 700, max: 2750, tone: .85, gain: .22}, diesel: {cyl: 6, idle: 650, max: 2200, tone: .4, gain: .22}}[kind] || {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16};
       const t = now(), saw = ctx.createOscillator(), sq = ctx.createOscillator(), sub = ctx.createOscillator();saw.type = 'sawtooth';sq.type = 'square';sub.type = 'sine';
       const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);for (let i = 0; i < 1024; i++) {const x = i / 512 - 1;curve[i] = Math.tanh(x * 3);}shaper.curve = curve;

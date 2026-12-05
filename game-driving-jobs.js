@@ -65,7 +65,7 @@
       doorPoint() {const f = this.forward(), r = {x: -f.z, z: f.x};return {x: this.x + f.x * 4.5 + r.x * 1.4, z: this.z + f.z * 4.5 + r.z * 1.4};}
       seat() {const f = this.forward(), r = {x: -f.z, z: f.x};return {x: this.x + r.x * -.8 + f.x * 4.6, y: this.y + 2.05, z: this.z + r.z * -.8 + f.z * 4.6, yaw: this.yaw, pitch: this.pitch, roll: 0};}
       exitPoint() {const f = this.forward(), r = {x: -f.z, z: f.x};return {x: this.x + f.x * 4.5 + r.x * 2.0, z: this.z + f.z * 4.5 + r.z * 2.0};}
-      enter() {this.active = true;this.idle = 0;sfx('carDoor');this.engine = audio && audio.engine ? audio.engine('emotor') : null;}
+      enter() {this.active = true;this.idle = 0;sfx('carDoor');this.engine = audio && audio.engine ? audio.engine(window.SoundRecipes ? (this.kind === 'tram' ? 'tram' : 'ebus') : 'emotor') : null;}
       exit() {this.active = false;if (this.engine) this.engine.stop();this.engine = null;this.speed = 0;sfx('carDoor');return this.exitPoint();}
       solveArms() {}
       hud() {return `${Math.round(Math.abs(this.speed) * 3.6)} km/h${this.dir ? ` · ${this.dir.line.ref} ${this.dir.to}` : ''}${this.doors ? ' · doors open' : ''}`;}
@@ -132,7 +132,7 @@
         if (!this.secs) return [];const hw = KT.width / 2;
         return this.secs.map(s => {const hl = s.len / 2, rx = s.fz, rz = -s.fx;return {points: [[hl, hw], [hl, -hw], [-hl, -hw], [-hl, hw]].map(([l, w]) => ({x: s.x + s.fx * l + rx * w, z: s.z + s.fz * l + rz * w})), minY: s.y - .3, maxY: s.y + KT.height, kind: 'vehicle', owner: this};});
       }
-      enter() {this.active = true;this.idle = 0;sfx('carDoor');this.engine = audio && audio.engine ? audio.engine('emotor') : null;}
+      enter() {this.active = true;this.idle = 0;sfx('carDoor');this.engine = audio && audio.engine ? audio.engine(window.SoundRecipes ? (this.kind === 'tram' ? 'tram' : 'ebus') : 'emotor') : null;}
       exit() {this.active = false;if (this.engine) this.engine.stop();this.engine = null;this.speed = 0;return this.exitPoint();}
       solveArms() {}
       hud() {return `${Math.round(Math.abs(this.speed) * 3.6)} km/h${this.dir ? ` · ${this.dir.line.ref} ${this.dir.to}` : ''}${this.doors ? ' · doors open' : this.blocked ? ' · tram ahead' : ''}`;}
@@ -320,17 +320,17 @@
       if (!st.pole) return false;const p = W(st.pole.x, st.pole.s), d = v.doorPoint();return Math.hypot(p.x - d.x, p.z - d.z) < 5.5;
     }
     function doors() {
-      if (!job) {const v = ctx.player.vehicle;if (v && v.job && Math.abs(v.speed) < .35) {v.doors = v.doors ? 0 : 1;sfx(v.doors ? 'doorOpen' : 'doorClose', {gain: .5});}return;}
+      if (!job) {const v = ctx.player.vehicle;if (v && v.job && Math.abs(v.speed) < .35) {v.doors = v.doors ? 0 : 1;sfx('busDoor', {gain: .5});}return;}
       const v = job.v, st = job.R.stops[job.i];
       if (Math.abs(v.speed) > .35) {ctx.notice('Stop first – the doors open only when it stands still.', 2.5);return;}
       if (!v.doors) {
         if (!atStop(v, st)) {ctx.notice(st ? `Not at the stop: ${st.name} is ${Math.round(distTo(v, st))} m ${v.kind === 'tram' ? (st.d > v.d ? 'ahead' : 'behind') : 'away'}.` : 'No stop here.', 2.5);return;}
         if (v.kind === 'tram') v.side = transit.stopSide ? transit.stopSide(job.R.dir, st.si) || -1 : -1;
-        v.doors = 1;sfx('doorOpen', {gain: .6});
+        v.doors = 1;sfx('busDoor', {gain: .6});
         if (!job.served) {job.served = true;job.stopT = 0;people(v);}
       } else {
         if (job.boarding.length) {ctx.notice(`Wait – ${job.boarding.length} still getting on.`, 2);return;}
-        v.doors = 0;sfx('doorClose', {gain: .6});
+        v.doors = 0;sfx('busDoor', {gain: .6});
         if (st && st.last && job.served) finish('done');
       }
     }

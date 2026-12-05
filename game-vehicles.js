@@ -438,7 +438,7 @@
         this.arms = twin.get(P.arms);this.forearms = P.forearms.map(m => twin.get(m));
       }
       seat() {const f = this.forward(), r = {x: -f.z, z: f.x};return {x: this.x + r.x * -.37 - f.x * .22, y: this.y + 1.24 - this.squash, z: this.z + r.z * -.37 - f.z * .22, yaw: this.yaw, pitch: this.pitch, roll: this.roll || 0};}
-      enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('carDoor');audio.sfx('starter');this.engine = audio.engine('car');this.squeal = audio.engine('squeal');}
+      enter() {this.active = true;this.hands.visible = true;this.arms.visible = true;audio.sfx('carDoor');const SRc = (typeof window === 'undefined' ? globalThis : window).SoundRecipes, ek = SRc && SRc.carEngine ? SRc.carEngine(this.type) : 'car';audio.sfx(ek === 'ecar' ? 'evReady' : 'starter');this.engine = audio.engine(ek);this.squeal = audio.engine('squeal');}// the engine by the car's type: electric, diesel, petrol (issue #324)
       exit() {this.active = false;this.hands.visible = false;this.arms.visible = false;if (this.engine) this.engine.stop();this.engine = null;if (this.squeal) this.squeal.stop();this.squeal = null;this.speed = 0;this.slip = 0;if (this.ds) this.ds.n = 0;audio.sfx('carDoor');return this.exitPoint(-1);}
       update(dt, input) {
         if (this.active) {

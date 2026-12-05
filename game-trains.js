@@ -255,7 +255,7 @@
     }
     ride.start = () => {
       ride.active = true;const car = buildCarriage(R.trip.fly);const y = yAt(...RIDE_AT) - RIDE_DEPTH;car.g.position.set(RIDE_AT[0], y, RIDE_AT[1]);root.add(car.g);R.car = car;R.y = y;
-      R.engine = K.audio && K.audio.engine ? K.audio.engine('emotor') : null;
+      R.engine = K.audio && K.audio.engine ? K.audio.engine(window.SoundRecipes ? 'train' : 'emotor') : null;
       setTimeout(() => fade(false), 350);return null;
     };
     function ledText(text) {
