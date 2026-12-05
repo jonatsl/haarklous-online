@@ -771,7 +771,9 @@
       else if (L && now - L.fadeT > 4 && L.bus.dry.gain.value < .9) {fade(L, 1, .5);stats.fixes++;}
     }
     function tick() {
-      if (!ctx || ctx.state !== 'running') return;
+      // (A context the browser has not started yet, or has paused: its clock stands still, so pieces can be made and put on
+      // it already, and the music is there the moment the sound starts. Live notes wait for a running context, as before.)
+      if (!ctx || ctx.state === 'closed' || (ctx.state !== 'running' && !rendering())) return;
       const now = ctx.currentTime;kit.sweep(now);
       if (now - watchT > 1 || now < watchT) {watchT = now;watch(now);}
       for (const L of Object.values(lanes)) {

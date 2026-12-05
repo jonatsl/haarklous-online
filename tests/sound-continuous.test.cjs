@@ -165,6 +165,33 @@ test('no note is cut off by its piece: a piece whose notes ring longer than the 
   made.length = 0;await M.renderBars('long-notes', def(9), 0, 2, 1000, null, 0, Offline);assert.equal(made.length, 1);assert.equal(made[0].rendered, true);
 });
 
+test('the playlist can jump to a bar (seek): the piece that sounds ends, the pieces only waiting are let go, the new bar comes next', async t => {
+  const r = musicRig(t);r.m.play('main');await r.to(30);
+  const n0 = r.log.starts.length, now = r.ctx.currentTime;
+  assert.ok(r.m.laneInfo('main').nextT - now > M.AHEAD, 'the lane is well ahead');
+  r.m.seek('main', 40);
+  const L = r.m.laneInfo('main');assert.equal(L.bar, 40);
+  assert.ok(L.nextT > now && L.nextT - now <= 7.5, `the new bar comes within one piece (${(L.nextT - now).toFixed(1)} s)`);
+  await r.to(34);
+  const s = r.log.starts.slice(n0);assert.ok(s.length >= 1, 'the new bars were rendered at once');
+  assert.ok(Math.abs(s[0].at + .02 - L.nextT) < 1e-3, 'bar 40 starts on the bar line where the sounding piece ends');
+  for (let i = 1; i < s.length; i++) assert.ok(Math.abs(s[i].at - s[i - 1].at - barsS(s[i - 1])) < 1e-3, 'and the pieces after it follow on their bar lines');
+  // the lane's bar and time stay true (the playlist works out the tune's end from them)
+  const put = s.reduce((a, p) => a + Math.round(barsS(p) / barLen('main')), 0), L2 = r.m.laneInfo('main');
+  assert.equal(L2.bar, (40 + put) % M.tracks.main.bars);assert.ok(Math.abs(L2.nextT - (L.nextT + put * barLen('main'))) < 1e-3);
+  assert.equal(r.m.stats.skips, 0);assert.equal(r.m.stats.live, 0);
+});
+
+test('while the browser has not started the sound yet, the first pieces are made already: the music is there the moment it starts', async t => {
+  const r = musicRig(t, {delay: 0});r.ctx.state = 'suspended';r.m.play('main');
+  // the sound's clock stands still; the page's timers and the renders go on
+  const t0 = r.ctx.currentTime;for (let i = 0; i < 30; i++) {await r.to(r.ctx.currentTime + .1);r.ctx.currentTime = t0;}
+  assert.ok(r.log.starts.length >= 2, `pieces are on the clock (${r.log.starts.length})`);
+  assert.ok(r.log.starts[0].at - t0 < .5, 'the first one right at the time of the clock');
+  assert.ok(r.m.laneInfo('main').nextT - t0 <= M.AHEAD + 4 + 2 * 7.5, 'and not more than the usual look-ahead (12 s and two pieces)');
+  assert.equal(r.m.stats.skips, 0);
+});
+
 test('a track that fades out lets its pieces go, and comes back at the bar after the one that sounded', async t => {
   const r = musicRig(t);r.m.play('main');await r.to(30);
   const stops = r.log.stops;r.m.play('mission');await r.to(34);
