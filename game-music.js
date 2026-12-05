@@ -455,9 +455,10 @@
   // slower for 6-9 s at a time) that thread could not keep up: crackle and drop-outs for seconds. So the notes of the next
   // bars are now worked out by an OfflineAudioContext (a thread of its own, not the sound card's) into one stereo buffer, with
   // the hall's echo in it, and the sound card's thread only plays that buffer. A piece is PIECE_S long plus TAIL_S for the
-  // notes and the echo that ring on; the next piece starts on the bar line, over that tail. Pieces are on the audio clock
-  // AHEAD (8 s) to AHEAD + AHEAD_MORE + a piece before they sound. A piece that is ready late (a page that stood still, a PC
-  // that cannot render fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
+  // notes and the echo that ring on; the next piece starts on the bar line, over that tail. The next piece is asked for while
+  // AHEAD + AHEAD_MORE seconds (12 s) of music are still on the audio clock, so a page that stands still for up to 12 s less
+  // the time a render takes (0.3-2 s) is not heard. A piece that is ready late (a longer stand-still, a PC that cannot render
+  // fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
   const PIECE_S = 7, TAIL_S = 5, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25;
   // How many bars the next piece has: one at first (so a track starts soon), then about PIECE_S.
   const pieceBars = (barLen, first) => first ? 1 : Math.max(1, Math.round(PIECE_S / barLen));
@@ -547,14 +548,16 @@
     // Rendering ahead does not work here (an error, or no answer in RENDER_LIMIT_S): live synthesis from now on.
     function giveUp() {if (!live) {live = true;stats.live++;}}
     const back = L => {if (L.pend) {L.bar = L.pend.bar0;L.nextT = L.pend.t;}L.pend = null;L.busy = 0;L.gen++;};
-    // Ask for the lane's next piece when less than AHEAD + AHEAD_MORE seconds are on the clock (one render at a time per lane).
+    // Ask for the lane's next piece when, with it, less than AHEAD + AHEAD_MORE seconds would be left on the clock by the
+    // time the piece after it is asked for (one render at a time per lane).
     function feed(L, now) {
       const def = L.def, barLen = 60 / def.bpm * def.beats;
       if (L.busy) {if (ms() - L.busy > RENDER_LIMIT_S * 1000) {back(L);giveUp();}return;}
-      if (L.nextT - now > AHEAD + AHEAD_MORE) return;
+      const n = pieceBars(barLen, L.fresh);
+      if (L.nextT - now > AHEAD + AHEAD_MORE + (L.fresh ? 0 : n * barLen)) return;
       // The record stays on its bar lines (in step with the lobby): bars missed while the page stood still are left out.
       if (L.keepGrid && L.nextT < now) {const k = Math.ceil((now - L.nextT) / barLen);L.nextT += k * barLen;L.bar = (L.bar + k) % def.bars;}
-      const n = pieceBars(barLen, L.fresh), bar0 = L.bar, t = L.nextT, gen = L.gen, t0 = ms();
+      const bar0 = L.bar, t = L.nextT, gen = L.gen, t0 = ms();
       L.fresh = false;L.pend = {bar0, t};L.busy = t0;L.bar = (bar0 + n) % def.bars;L.nextT = t + n * barLen;
       const fail = () => {if (gen === L.gen) back(L);giveUp();};
       let p;try {p = renderBars(L.name, def, bar0, n, ctx.sampleRate, L.ir || out.ir, L.wet ?? out.wet);} catch {fail();return;}

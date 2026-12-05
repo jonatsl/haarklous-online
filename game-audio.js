@@ -22,6 +22,7 @@
   root.GameAudio = factory();
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const MAX_VOICES = 40, MAX_SOURCES = 160, LIGHT_VOICES = 16, LIGHT_SOURCES = 56, LIGHT_HOLD_S = 45;
   function create() {
     let ctx = null, bus, master, dry, reverbSend, convolver, noiseBuf, amb = null;
     const rand = (a, b) => a + Math.random() * (b - a);
@@ -42,7 +43,7 @@
       // Stairwell/indoor echo: a generated decaying impulse response.
       convolver = ctx.createConvolver();const len = ctx.sampleRate * 1.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) {const ch = ir.getChannelData(c);for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 400 ? i / 400 : 1);}
-      convolver.buffer = ir;reverbSend = ctx.createGain();reverbSend.gain.value = 0;reverbSend.connect(convolver);convolver.connect(master);
+      convolver.buffer = ir;reverbSend = ctx.createGain();reverbSend.gain.value = 0;if (!light) reverbSend.connect(convolver);convolver.connect(master);
       startAmbience();watch();return true;
     }
     // ---------- Keeping the sound on ----------
@@ -52,7 +53,7 @@
     // started, reopens = the output device opened again, levels = an output gain put back, blockedS / stuckS = seconds the
     // context was not running / its clock stood still (tab visible), told = problems the player was told about,
     // stolen = one-shot sounds cut short by the voice and source limits.
-    const stats = {wakes: 0, restarts: 0, reopens: 0, levels: 0, blockedS: 0, stuckS: 0, told: 0, stolen: 0};
+    const stats = {wakes: 0, restarts: 0, reopens: 0, levels: 0, blockedS: 0, stuckS: 0, told: 0, stolen: 0, lights: 0};
     const levels = [];// [AudioParam, value]: the output chain's fixed levels (the watchdog puts them back)
     function wake(force) {
       if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || restarting) return;
@@ -78,7 +79,26 @@
     //    output is stopped and started, after 6 s the device is opened again, after 10 s the player is told once. Not for a
     //    clock that only runs slow: that is a busy PC, and a restart would only add a cut (0.1-0.5 s, issue #244).
     //  - A level of the output chain is not what the engine set (a gain left at 0): it is put back.
-    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, said: {}};
+    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, said: {}, u: -1, bad: [], clean: 0, hold: LIGHT_HOLD_S};
+    // Sound quality (issue #323). 'light' = fewer one-shot sounds at once and no echo (the echo is the dearest single thing
+    // on the sound card's thread); 'full' = everything; 'auto' (the default) = full, and light for a while when the browser
+    // reports that the sound card ran dry (underruns) in 3 of the last 10 seconds. It goes back to full after LIGHT_HOLD_S
+    // without an underrun; each time it has to go light again that wait doubles (to 12 minutes at most), so it does not flap.
+    let quality = 'auto', light = false;
+    function setLight(on) {
+      if (light === on) return;light = on;if (on) stats.lights++;
+      if (ctx) try {if (on) reverbSend.disconnect(convolver);else reverbSend.connect(convolver);} catch {}
+    }
+    function setQuality(q) {quality = q === 'full' || q === 'light' ? q : 'auto';wd.bad.length = 0;wd.clean = 0;wd.hold = LIGHT_HOLD_S;setLight(quality === 'light');return quality;}
+    function loadGuard(fair) {
+      const pb = ctx.playbackStats;if (!pb) return;
+      const u = pb.underrunEvents, d = wd.u >= 0 && fair ? u - wd.u : 0;wd.u = u;
+      if (quality !== 'auto' || !fair) return;
+      wd.bad.push(d > 0 ? 1 : 0);if (wd.bad.length > 10) wd.bad.shift();
+      if (!light) {if (wd.bad.reduce((a, b) => a + b, 0) >= 3) {setLight(true);wd.clean = 0;}}
+      else if (d > 0) wd.clean = 0;
+      else if (++wd.clean >= wd.hold) {setLight(false);wd.bad.length = 0;wd.hold = Math.min(720, wd.hold * 2);}
+    }
     function tell(kind) {if (wd.said[kind]) return;wd.said[kind] = true;stats.told++;if (api.onproblem) try {api.onproblem(kind);} catch {}}
     function watchdog() {
       if (!ctx || ctx.state === 'closed' || document.hidden) {wd.ms = 0;return;}
@@ -89,6 +109,7 @@
         wd.stuck = 0;return;
       }
       if (wd.down) {wd.down = 0;wd.said.blocked = false;}
+      loadGuard(fair);
       if (fair && !restarting) {
         if (dT < dMs / 1000 * .05) {wd.stuck++;stats.stuckS += dMs / 1000;if (wd.stuck === 2) restart();else if (wd.stuck === 6) reopen();else if (wd.stuck === 10) tell('dead');}
         else {wd.stuck = 0;wd.said.dead = false;}
@@ -136,7 +157,8 @@
     // 30 ms and its sources stop (a storm of paintballs or footsteps cannot overload the sound). The same when the voices
     // together have more than MAX_SOURCES oscillators and noise players: a few rich effects cost as much as many plain ones
     // (issue #323: whatever effects are added, a burst cannot take more of the sound card's thread than this).
-    const MAX_VOICES = 40, MAX_SOURCES = 160, voices = [];
+    // With light sound (see setQuality) the limits are LIGHT_VOICES and LIGHT_SOURCES.
+    const voices = [];
     function voice(pan, verb = 0) {
       const g = ctx.createGain(), V = {g, w: null, p: null, src: [], end: 0};
       if (pan != null && ctx.createStereoPanner) {const P = ctx.createStereoPanner();P.pan.value = Math.max(-1, Math.min(1, fin(pan)));g.connect(P);out(P, verb);V.p = P;}
@@ -159,7 +181,8 @@
       const t = now();let n = V.src.length;for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < t) voices.splice(i, 1);else n += voices[i].src.length;
       if (V.last) V.last.addEventListener('ended', () => release(V));else release(V);
       voices.push(V);
-      while (voices.length > MAX_VOICES || (n > MAX_SOURCES && voices.length > 1)) {
+      const maxV = light ? LIGHT_VOICES : MAX_VOICES, maxS = light ? LIGHT_SOURCES : MAX_SOURCES;
+      while (voices.length > maxV || (n > maxS && voices.length > 1)) {
         const old = voices.shift();n -= old.src.length;stats.stolen++;
         for (const g of [old.g, old.w]) if (g) {const p = g.gain;p.cancelScheduledValues(t);p.setValueAtTime(p.value, t);p.linearRampToValueAtTime(0, t + .03);}
         for (const s of old.src) try {s.stop(t + .04);} catch {}
@@ -535,11 +558,11 @@
     function snapshot() {
       let v = 0, n = 0;if (ctx) {const t = now();for (const V of voices) if (V.end >= t) {v++;n += V.src.length;}}
       const pb = ctx && ctx.playbackStats;let on = 0;for (const b of beds) if (b.on) on++;
-      return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: MAX_VOICES, maxSources: MAX_SOURCES, beds: on, engines,
+      return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: light ? LIGHT_VOICES : MAX_VOICES, maxSources: light ? LIGHT_SOURCES : MAX_SOURCES, beds: on, engines, quality, light,
         underruns: pb ? pb.underrunEvents : null, underrunS: pb ? pb.underrunDuration : null, totalS: pb ? pb.totalDuration : null, ...stats, repairs: stats.wakes + stats.restarts + stats.reopens + stats.levels};
     }
-    const api = {resume, ambience, footstep, sfx, engine: kind => counted(engine(kind)), fire, water, siren, rush, skiHiss, muffle, loop, glide, stats: snapshot, ondevicechange: null, onproblem: null, get context() {return ctx;}, get output() {return bus || null;}};
+    const api = {resume, ambience, footstep, sfx, engine: kind => counted(engine(kind)), fire, water, siren, rush, skiHiss, muffle, loop, glide, stats: snapshot, setQuality, get quality() {return quality;}, ondevicechange: null, onproblem: null, get context() {return ctx;}, get output() {return bus || null;}};
     return api;
   }
-  return {create};
+  return {create, MAX_VOICES, MAX_SOURCES, LIGHT_VOICES, LIGHT_SOURCES};
 });
