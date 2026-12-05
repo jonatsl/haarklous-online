@@ -221,7 +221,7 @@
     n.buffer = buf;bp.type = 'bandpass';bp.Q.value = 2.2;kr(bp.frequency);kr(w.frequency);
     bp.frequency.setValueAtTime(900, t);bp.frequency.linearRampToValueAtTime(3400, t + dur * .45);bp.frequency.linearRampToValueAtTime(1500, t + dur);
     w.type = 'sine';w.frequency.setValueAtTime(2600, t);w.frequency.exponentialRampToValueAtTime(700, t + dur * .5);w.frequency.exponentialRampToValueAtTime(1900, t + dur);
-    wg.gain.value = .12;const g = amp.gain, pk = .07 * level;
+    wg.gain.value = .12;const g = amp.gain, pk = .22 * level;// (peak about -16 dB at the default music volume: heard over the tune that fades, not a jump)
     g.setValueAtTime(0, t);g.linearRampToValueAtTime(pk, t + .02);g.setValueAtTime(pk, t + dur * .3);g.linearRampToValueAtTime(pk * .35, t + dur * .5);g.linearRampToValueAtTime(pk * .8, t + dur * .7);g.linearRampToValueAtTime(0, t + dur);
     n.connect(bp).connect(amp);w.connect(wg).connect(amp);amp.connect(out);
     n.start(t);n.stop(t + dur);w.start(t);w.stop(t + dur + .02);
