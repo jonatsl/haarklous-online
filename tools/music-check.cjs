@@ -46,7 +46,7 @@ function record(name) {
 function check(name) {
   const {def, beat, barLen, ev} = record(name), meta = def.meta || OLD[name];
   const notes = ev.filter(e => !e.drum), bad = [];
-  const isMel = e => meta.melody.includes(e.voice) && e.vel >= (meta.melodyVel || .4) && e.m >= (meta.melodyLow || 0), isBass = e => meta.bass.includes(e.voice) && e.m < (meta.bassBelow || 128);
+  const isMel = e => meta.melody.includes(e.voice) && e.vel >= (meta.melodyVel || .4) * (meta.gain || 1) && e.m >= (meta.melodyLow || 0), isBass = e => meta.bass.includes(e.voice) && e.m < (meta.bassBelow || 128);
   // The chord of a bar: the tune's own (new tunes), or the notes of the other voices on its first beat (old tunes).
   const chordPcs = bar => {
     if (meta.chord) {const [r, v] = meta.chord(bar);return new Set([pc(r), ...v.map(pc)]);}
