@@ -13,8 +13,12 @@
  *   the patch trees on the jump, and shapes the patch ground under the landing hill to the hill's profile (0.35 m under it).
  * HolmenkollenModel.create({T, lib, world, nightLights, hill (SkiJump.hill), data}) -> {group, far, jg (the jump frame group),
  *   frame {W(d, o) -> world {x, z}, J(x, z) -> {d, o}, Y0, yaw (downhill), yRel(x, z) (ground, jump frame)}, obstacles, floors, poi,
- *   spots {lobby, liftLobby, liftTop, platform, startHouse, judges, tvCams}, gateBar(g), cabin, update(camera, dt, {snow, night}),
+ *   spots {lobby, door, liftLobby, liftHouse, liftTop, platform, startHouse, outrunSign, judges, tvCams}, gateBar(g), cabin,
+ *   update(camera, dt, {snow, night}),
  *   solids(pos), stats()}.
+ * The way to the start bar (issue #329, skijump-way.js): the lift stops at the lobby, the start house and the platform; blue signs
+ *   (one picture, one mesh: the banner over the museum door, a pylon at its steps, way signs at the roads, signs at the lift's doors,
+ *   on the platform and over the in-run), a yellow line on the start house floor, the stair hole cut out of the platform.
  * Pure (tests/skijump.test.cjs): halfWidth(d), STAIR, TOWER, PLATFORM, insideRect.
  */
 (function (root, factory) {
@@ -94,7 +98,7 @@
     const jg = new T.Group(), jf = new T.Group();jg.name = 'Holmenkollbakken';jf.name = 'Holmenkollbakken (far)';
     for (const g of [jg, jf]) {g.position.set(F.E[0], Y0, F.E[1]);g.rotation.y = Math.atan2(-F.U[1], F.U[0]);}
     near.add(jg);farG.add(jf);
-    const obstacles = [], floors = [], poi = [], lampMats = [], judges = {};
+    const obstacles = [], floors = [], poi = [], lampMats = [], judges = {};let signMat = null;
     const std = o => new T.MeshStandardMaterial({roughness: .8, metalness: 0, ...o});
     const canvasTex = (w, h, draw, rep) => {const c = document.createElement('canvas');c.width = w;c.height = h;draw(c.getContext('2d'), w, h);const t = new T.CanvasTexture(c);t.colorSpace = T.SRGBColorSpace;t.anisotropy = 8;if (rep) {t.wrapS = t.wrapT = T.RepeatWrapping;}return t;};
     // A mesh builder in the jump frame (x = d, y, z = o): triangles with uv in metres.
@@ -289,7 +293,10 @@
       B.box((TOWER.d0 + TOWER.d1) / 2, (gTower - 2 + TOWER.top) / 2, 0, TOWER.d1 - TOWER.d0, TOWER.top - gTower + 2, TOWER.o1 - TOWER.o0);
       for (const [d, o] of [[PLATFORM.d0, PLATFORM.o0], [PLATFORM.d0, PLATFORM.o1], [TOWER.d1, PLATFORM.o0], [TOWER.d1, PLATFORM.o1]]) C.rod([d, yRelNat(d, o) - .5, o], [d, PLATFORM.y - .3, o], .35, 6);
       // the start house: roof = the platform; a glass front to the in-run; side walls of mesh
-      cap.box((PLATFORM.d0 + PLATFORM.d1) / 2, PLATFORM.y - .15, (PLATFORM.o0 + PLATFORM.o1) / 2, PLATFORM.d1 - PLATFORM.d0, .3, PLATFORM.o1 - PLATFORM.o0);
+      // (the slab in four pieces round the stair hole: until issue #329 it was one piece, and the stair was hidden under it)
+      for (const [d0, d1, o0, o1] of [[PLATFORM.d0, PLATFORM.d1, PLATFORM.o0, STAIR.o0], [PLATFORM.d0, PLATFORM.d1, STAIR.o1, PLATFORM.o1], [PLATFORM.d0, STAIR.dLow - .5, STAIR.o0, STAIR.o1], [STAIR.dTop + .5, PLATFORM.d1, STAIR.o0, STAIR.o1]]) cap.box((d0 + d1) / 2, PLATFORM.y - .15, (o0 + o1) / 2, d1 - d0, .3, o1 - o0);
+      // a rail round the hole (open at the stair's top end, the end nearest the in-run)
+      {const y = PLATFORM.y, a = STAIR.dLow - .5, b = STAIR.dTop + .5;for (const o of [STAIR.o0 - .06, STAIR.o1 + .06]) {Rl.rod([a, y + 1, o], [b, y + 1, o], .04, 6);for (let d = a; d <= b + .01; d += 1.5) Rl.rod([d, y, o], [d, y + 1, o], .03, 4);}Rl.rod([a, y + 1, STAIR.o0 - .06], [a, y + 1, STAIR.o1 + .06], .04, 6);}
       cap.box((HOUSE.d0 + top.d) / 2, top.y - .25, 0, top.d - HOUSE.d0 + 1, .4, HOUSE.o1 - HOUSE.o0 + 1.2);
       for (const o of [HOUSE.o0 - .3, HOUSE.o1 + .3]) Gl.quad([HOUSE.d0, top.y, o], [top.d, top.y, o], [top.d, PLATFORM.y - .3, o], [HOUSE.d0, PLATFORM.y - .3, o]);
       // the platform's glass railing and the stair down to the start house
@@ -339,9 +346,76 @@
       floors.push({name: 'Ski museum steps', points: [Wp(M.door[0], M.o0 - run), Wp(M.door[1], M.o0 - run), Wp(M.door[1], M.o0 + .05), Wp(M.door[0], M.o0 + .05)], height: p => {
         const q = J(p.x, p.z), t = clamp01((q.o - (M.o0 - run)) / run), g = yRel(q.d, q.o);return Y0 + g + (lobbyY - g) * t;}, ceilingHeight: 4});
       for (const [d0, d1, o0, o1] of [[M.d0 - .2, M.d0, M.o0, M.o1], [M.d1, M.d1 + .2, M.o0, M.o1], [M.d0, M.d1, M.o1, M.o1 + .2], [M.d0, M.door[0], M.o0 - .2, M.o0], [M.door[1], M.d1, M.o0 - .2, M.o0]]) rectObs(d0, d1, o0, o1, mg, roof, 'wall');
-      // the sign over the door
-      const signTex = canvasTex(512, 96, (x, w, h) => {x.fillStyle = '#20262b';x.fillRect(0, 0, w, h);x.fillStyle = '#fff';x.font = 'bold 54px Arial, sans-serif';x.textAlign = 'center';x.textBaseline = 'middle';x.fillText('SKIMUSEET · LIFT', w / 2, h / 2 + 3);});
-      const sign = new T.Mesh(new T.PlaneGeometry(5.2, .95), std({map: signTex, roughness: .5}));sign.position.set((M.door[0] + M.door[1]) / 2, lobbyY + 3.2, M.o0 - .08);sign.rotation.y = Math.PI;jg.add(sign);
+      // ---- The way to the ski jump (issue #329): every sign is a piece of ONE picture and ONE mesh (skijump-way.js has the list) ----
+      const Way = W.SkiJumpWay;
+      const signTex = canvasTex(Way.SIZE, Way.SIZE, (x, S) => {
+        const BLUE = '#1257a6', C = Way.CELLS;
+        x.fillStyle = BLUE;x.fillRect(0, 0, S, S);x.textBaseline = 'middle';x.lineJoin = 'round';
+        const frame = c => {x.strokeStyle = '#fff';x.lineWidth = 8;x.strokeRect(c[0] + 12, c[1] + 12, c[2] - 24, c[3] - 24);};
+        const text = (t, px, tx, ty, max, align = 'left') => {x.fillStyle = '#fff';x.font = `bold ${px}px Arial, Helvetica, sans-serif`;x.textAlign = align;x.fillText(t, tx, ty, max);};
+        // the ski jumper in the air: skis, body over them, an arm back, the head
+        const jumper = (cx, cy, s, col) => {
+          x.strokeStyle = col;x.fillStyle = col;x.lineCap = 'round';
+          x.lineWidth = s * .08;x.beginPath();x.moveTo(cx - s * .44, cy + s * .2);x.lineTo(cx + s * .44, cy - s * .04);x.stroke();
+          x.lineWidth = s * .11;x.beginPath();x.moveTo(cx - s * .16, cy + s * .1);x.lineTo(cx + s * .2, cy - s * .2);x.stroke();
+          x.lineWidth = s * .07;x.beginPath();x.moveTo(cx + s * .1, cy - s * .1);x.lineTo(cx - s * .2, cy - s * .13);x.stroke();
+          x.beginPath();x.arc(cx + s * .3, cy - s * .3, s * .08, 0, 7);x.fill();
+        };
+        const disc = (cx, cy, r) => {x.fillStyle = '#fff';x.beginPath();x.arc(cx, cy, r, 0, 7);x.fill();jumper(cx, cy + r * .08, r * 1.6, BLUE);};
+        const arrow = (cx, cy, s, dir) => {
+          x.save();x.translate(cx, cy);x.rotate({R: 0, D: Math.PI / 2, L: Math.PI, U: -Math.PI / 2}[dir]);x.fillStyle = '#fff';
+          x.beginPath();x.moveTo(-s * .5, -s * .15);x.lineTo(s * .06, -s * .15);x.lineTo(s * .06, -s * .38);x.lineTo(s * .5, 0);x.lineTo(s * .06, s * .38);x.lineTo(s * .06, s * .15);x.lineTo(-s * .5, s * .15);x.closePath();x.fill();x.restore();
+        };
+        {const c = C.banner;x.strokeStyle = '#fff';x.lineWidth = 8;x.strokeRect(c[0] + 20, c[1] + 20, c[2] - 40, c[3] - 40);disc(140, 128, 88);text('SKI JUMP', 124, 262, 100, 720);text('LIFT TO THE START BAR  ·  SKIMUSEET', 44, 266, 194, 720);}
+        for (const dir of ['L', 'R']) {
+          const c = C['way' + dir], x0 = c[0], y0 = c[1];frame(c);
+          if (dir === 'L') {arrow(x0 + 98, y0 + 128, 132, 'L');disc(x0 + 216, y0 + 92, 44);text('SKI JUMP', 58, x0 + 272, y0 + 94, 212);text('lift in the ski museum', 34, x0 + 176, y0 + 180, 306);}
+          else {disc(x0 + 72, y0 + 92, 44);text('SKI JUMP', 58, x0 + 128, y0 + 94, 212);text('lift in the ski museum', 34, x0 + 32, y0 + 180, 306);arrow(x0 + 414, y0 + 128, 132, 'R');}
+        }
+        {const c = C.outrun, x0 = c[0], y0 = c[1];frame(c);disc(x0 + 76, y0 + 84, 46);text('SKI JUMP START', 50, x0 + 136, y0 + 86, 346);arrow(x0 + 76, y0 + 184, 84, 'U');text('the way up to the bar: here', 32, x0 + 136, y0 + 184, 346);}
+        {const c = C.platform, x0 = c[0], y0 = c[1];frame(c);disc(x0 + 76, y0 + 84, 46);text('SKI JUMP START', 50, x0 + 136, y0 + 72, 346);text('one floor down', 38, x0 + 136, y0 + 124, 346);arrow(x0 + 76, y0 + 190, 76, 'D');text('the lift’s first choice · or the stair', 26, x0 + 136, y0 + 190, 346);}
+        {const c = C.disc;frame(c);disc(c[0] + 128, c[1] + 128, 92);}
+        {const c = C.start, x0 = c[0], y0 = c[1];frame(c);disc(x0 + 84, y0 + 128, 56);text('START BAR', 70, x0 + 160, y0 + 96, 326);text('sit on the bar and go', 34, x0 + 162, y0 + 178, 326);}
+        {const c = C.lift, x0 = c[0], y0 = c[1];frame(c);text('LIFT', 64, x0 + 128, y0 + 62, 200, 'center');jumper(x0 + 52, y0 + 124, 50, '#fff');text('ski jump', 30, x0 + 88, y0 + 124, 140);text('viewing platform', 24, x0 + 128, y0 + 172, 208, 'center');text('ski museum', 24, x0 + 128, y0 + 212, 208, 'center');}
+      });
+      signMat = std({map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: .12, roughness: .6});
+      const sPos = [], sUv = [], Sp = builder(), Gd = builder();
+      // One face of a sign: its middle (d, y, o), the way it looks n [nd, no], its size, its piece of the picture.
+      const face = (d, y, o, n, w, h, cell) => {
+        const [u0, v0, u1, v1] = Way.cellUv(cell), rd = n[1] * w / 2, ro = -n[0] * w / 2;
+        const bl = [d - rd, y - h / 2, o - ro], br = [d + rd, y - h / 2, o + ro], tr = [d + rd, y + h / 2, o + ro], tl = [d - rd, y + h / 2, o - ro];
+        sPos.push(...bl, ...br, ...tr, ...bl, ...tr, ...tl);sUv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+      };
+      // A board on two posts: two faces 4 cm apart (each seen from its own side only), `low` m over the ground g.
+      const board = (d, o, n, w, h, g, low, cells) => {
+        const y = g + low + h / 2, back = [-n[0], -n[1]];
+        face(d + n[0] * .02, y, o + n[1] * .02, n, w, h, cells[0]);face(d - n[0] * .02, y, o - n[1] * .02, back, w, h, cells[1]);
+        for (const s of [-1, 1]) {const pd = d + s * n[1] * (w / 2 + .07), po = o - s * n[0] * (w / 2 + .07);Sp.rod([pd, g - .4, po], [pd, g + low + h + .06, po], .055, 6);}
+      };
+      const doorAt = Way.markerAt(M, run);
+      // the banner over the museum door (it took the place of the small 'SKIMUSEET · LIFT')
+      face(dMid, lobbyY + 4.3, M.o0 - .12, [0, -1], 8.4, 2.1, 'banner');
+      // the pylon at the foot of the steps: four sides, the ski jumper over the lift's list
+      {const td = dMid - 4.75, to = M.o0 - 3.5, g = yRel(td, to), hw = .8, y0 = g + 2.5, y1 = g + 5.7, c = Way.CELLS.banner, u = (c[0] + 3) / Way.SIZE, v = 1 - (c[1] + 3) / Way.SIZE;
+        Sp.box(td, g + 1, to, .4, 3, .4);
+        for (const n of [[0, -1], [0, 1], [1, 0], [-1, 0]]) {face(td + n[0] * hw, y0 + .8, to + n[1] * hw, n, 1.6, 1.6, 'lift');face(td + n[0] * hw, y0 + 2.4, to + n[1] * hw, n, 1.6, 1.6, 'disc');}
+        const A = [td - hw, to - hw], B2 = [td - hw, to + hw], C2 = [td + hw, to + hw], D2 = [td + hw, to - hw];
+        for (const [y, q] of [[y1, [A, B2, C2, A, C2, D2]], [y0, [A, C2, B2, A, D2, C2]]]) for (const p of q) {sPos.push(p[0], y, p[1]);sUv.push(u, v);}
+      }
+      // the way signs at the roads and at the end of the out-run
+      for (const s of Way.WAY_SIGNS) {const cell = n => s.up ? 'outrun' : 'way' + Way.arrow(s, n, doorAt);board(s.d, s.o, s.n, 2.6, 1.3, yRel(s.d, s.o), 2.1, [cell(s.n), cell([-s.n[0], -s.n[1]])]);}
+      // the lift's doors: on the glass shaft in the lobby, on the tower's wall in the start house
+      face(CABIN.d, lobbyY + 2.9, CABIN.o - CABIN.w / 2 - .17, [0, -1], 1.3, 1.3, 'lift');
+      face(HOUSE.d0 + .06, top.y + 2.3, -2.4, [1, 0], 1.2, 1.2, 'lift');
+      // the platform: a board straight ahead of the lift's door, a second one at the stair hole
+      board(-85, -6.2, [-1, 0], 2.6, 1.3, P.y, .95, ['platform', 'platform']);rectObs(-85.1, -84.9, -7.6, -4.8, P.y, P.y + 2.3, 'railing');
+      board(STAIR.dLow - .62, (STAIR.o0 + STAIR.o1) / 2, [1, 0], 2, 1, P.y, 1.1, ['platform', 'platform']);
+      // the start house: the sign over the opening to the in-run, a yellow line on the floor from the lift's door to the track
+      face(top.d - .15, top.y + 3.1, 0, [-1, 0], 2.8, 1.4, 'start');
+      Gd.box((HOUSE.d0 + .6 + top.d) / 2, top.y, DECK.track, top.d - HOUSE.d0 - .6, .02, .2);
+      {const g = new T.BufferGeometry();g.setAttribute('position', new T.Float32BufferAttribute(sPos, 3));g.setAttribute('uv', new T.Float32BufferAttribute(sUv, 2));g.computeVertexNormals();g.computeBoundingSphere();add(jg, g, signMat, 'Ski jump way signs', false);}
+      add(jg, Sp.geo(), steel, 'Sign posts');
+      {const m = std({color: 0xffd400, emissive: 0x665500, emissiveIntensity: .5, roughness: .6});m.userData.noSnow = true;add(jg, Gd.geo(), m, 'Start house guide line', false);}
     }
     // the lift cabin (moves during a ride)
     const cabin = new T.Group();{const Bc = builder();Bc.box(0, 0, 0, CABIN.l, .12, CABIN.w);Bc.box(0, 2.5, 0, CABIN.l, .12, CABIN.w);const m = add(cabin, Bc.geo(), steel, 'Lift cabin');m.userData.noMerge = true;const gq = new T.Mesh(new T.BoxGeometry(CABIN.l, 2.4, CABIN.w), glass);gq.position.y = 1.25;cabin.add(gq);}
@@ -470,10 +544,13 @@
     }
 
     // ---------------- Map, spots ----------------
-    {const l = F.L(H.Kd, 0);poi.push({x: l[0], s: l[1], label: 'Holmenkollbakken (ski jump)', glyph: '⛷', color: '#1565c0'});}
+    // (issue #329: the marker stands at the museum door, where a player must walk in; until then it stood on the K point of the landing hill)
+    const doorAt = W.SkiJumpWay.markerAt(MUSEUM, stepsRun), OUTRUN_SIGN = W.SkiJumpWay.WAY_SIGNS.find(s => s.up);
+    {const l = F.L(doorAt.d, doorAt.o);poi.push({x: l[0], s: l[1], label: W.SkiJumpWay.MARKER_LABEL, glyph: '⛷', color: '#1565c0'});}
     const spot = (d, o, y) => ({...Wp(d, o), y: Y0 + y, d, o, yRel: y});
     const spots = {
       lobby: spot(doorMid, MUSEUM.o0 - stepsRun - 2, yRel(doorMid, MUSEUM.o0 - stepsRun - 2)), liftLobby: spot(CABIN.d, CABIN.o - CABIN.w / 2 - .8, lobbyY), liftTop: spot(CABIN.d, CABIN.o - CABIN.w / 2 - .9, PLATFORM.y),
+      door: spot(doorAt.d, doorAt.o, yRel(doorAt.d, doorAt.o)), liftHouse: spot(HOUSE.d0 + 1.1, -2.4, top.y), outrunSign: spot(OUTRUN_SIGN.d, OUTRUN_SIGN.o, yRel(OUTRUN_SIGN.d, OUTRUN_SIGN.o)),
       platform: spot(-77, 0, PLATFORM.y), startHouse: spot(-86, -1, top.y), top: {d: top.d, y: top.y}, judges, outrun: spot(178, 0, H.groundY(178)),
       tvCams: [{d: -45, o: 14, y: 22}, {d: 20, o: 26, y: -4}, {d: 75, o: 32, y: -36}, {d: 130, o: 40, y: -60}, {d: 190, o: 46, y: -70}]
     };
@@ -484,11 +561,11 @@
       // the near model only where the near camera reaches; the far copy only beyond the near model (it would show through the screens)
       jg.visible = dist < camera.far + 450;jf.visible = dist > camera.far * .7;
       hillMat.color.copy(SUMMER).lerp(WINTER, Math.min(1, snow * 1.6));hillMat.emissiveIntensity = night * (.12 + .25 * Math.min(1, snow * 1.6));
-      for (const m of lampMats) m.emissiveIntensity = night * 2.2;
+      for (const m of lampMats) m.emissiveIntensity = night * 2.2;if (signMat) signMat.emissiveIntensity = .12 + night * .75;
       if (forestT) {fillT -= dt;forestT.update(p);}
     }
     const stats = () => ({floors: floors.length, obstacles: obstacles.length, trees: forestT ? forestT.firsts.length : 0, detail: forestT ? forestT.midCount : 0, lobbyY, gTower, chapel: chapelInfo, hotel: hotelInfo});
-    return {group: near, far: farG, jg, frame: {W: Wp, J, Y0, yaw, yRel, yRelNat, L: F.L, toJ: F.toJ}, deckY, obstacles, floors, poi, spots, gateBar, cabin, CABIN, PLATFORM, HOUSE, MUSEUM, TOWER, DECK, lobbyY,
+    return {group: near, far: farG, jg, frame: {W: Wp, J, Y0, yaw, yRel, yRelNat, L: F.L, toJ: F.toJ}, deckY, obstacles, floors, poi, spots, gateBar, cabin, CABIN, PLATFORM, HOUSE, MUSEUM, TOWER, DECK, STAIR, lobbyY, topY: top.y,
       update, solids, stats};
   }
   return {halfWidth, hillRing, TOWER, PLATFORM, HOUSE, STAIR, MUSEUM, CABIN, DECK, insideRect, frameOf, prepare, create};

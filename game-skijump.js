@@ -1,6 +1,11 @@
 /* Ski jumping in Holmenkollbakken (issue #193): the game round the physics of ski-jump.js and the model of holmenkollen-model.js.
- * - The lift: □ in the ski museum's lobby (at the tower's foot) rides the glass cabin up to the viewing platform (and down).
- * - The jump: □ in the start house (up the stair from the platform, or up the stairs beside the in-run) sits you on the start bar
+ * - The lift (issue #329): □ in the ski museum's lobby (at the tower's foot) opens its list: "⛷ Ski jump: to the start bar" (first),
+ *   "Viewing platform", "Down: the ski museum"; the glass cabin rides to the stop you choose. The ski jump stop lets you out in
+ *   the start house, facing the bar. The start house and the platform have the lift's door too.
+ * - The way (skijump-way.js): a first notice when you come near; one line when you stand at a wrong place (the landing hill, the
+ *   stands, the foot of the tower, the platform); □ on the platform, and at the blue sign at the end of the out-run, takes you
+ *   to the start bar.
+ * - The jump: □ in the start house (the lift, the stair from the platform, or the stairs beside the in-run) sits you on the start bar
  *   in a race suit, a helmet and skis. L1 / R1 (D-pad ←→) choose the gate; ✕ pushes off; in the in-run the left stick ↓ crouches
  *   (faster), ←→ keeps the balance; ✕ at the edge jumps (the timing shows: early, perfect, late). In the air: left stick ↑↓ lean
  *   (too far forward dives, too far back stalls), ←→ roll; R2 (or the right stick ↑) holds the V open; gusts push you. Before the
@@ -53,7 +58,7 @@
     const DATA = W.HOLMENKOLLEN;if (!DATA || !W.SkiJump || !W.HolmenkollenModel || !W.SkiKit) return null;
     const SJ = W.SkiJump, H = SJ.hill(DATA.jump), I = H.inrun;
     const M = W.HolmenkollenModel.create({T, lib, world, nightLights, hill: H, data: DATA});if (!M) return null;
-    const kit = W.SkiKit.create({T}), F = M.frame, audio = o.audio || {sfx() {}}, store = o.store || null;
+    const kit = W.SkiKit.create({T}), F = M.frame, audio = o.audio || {sfx() {}}, store = o.store || null, Way = W.SkiJumpWay;
     let save = readSave(store);
     const P0 = F.W(0, 0), P1 = F.W(1, 0), P2 = F.W(0, 1), fw = {x: P1.x - P0.x, z: P1.z - P0.z}, rt = {x: P2.x - P0.x, z: P2.z - P0.z};
     // A point of the jump's frame in the world (d along, y up from the edge, o right).
@@ -67,6 +72,9 @@
     if (hud) {hud.style.cssText = css + 'top:14px;text-align:center;background:rgba(10,20,35,.62);border-radius:10px;padding:8px 16px;min-width:340px;';hud.hidden = true;doc.body.appendChild(hud);}
     if (board) {board.style.cssText = css + 'top:8%;width:min(620px,92vw);background:rgba(8,16,30,.9);border:2px solid #1e5aa8;border-radius:12px;padding:14px 20px;';board.hidden = true;doc.body.appendChild(board);}
     const esc = s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
+    // the lift's list (issue #329): it looks like the game's other lists (#liftMenu in style.css)
+    const menuEl = doc ? Object.assign(doc.createElement('div'), {id: 'sjLift', hidden: true}) : null;
+    if (menuEl) {const old = doc.getElementById('liftMenu');(old && old.parentNode || doc.body).appendChild(menuEl);}
     const fmt = (v, n = 1) => (v >= 0 ? '' : '−') + Math.abs(v).toFixed(n);
     const windText = w => `${Math.abs(w).toFixed(1)} m/s ${w >= 0 ? '↑ head wind' : '↓ tail wind'}`;
 
@@ -77,10 +85,38 @@
     let ownSkier = null, ownAvRef = null, lookYaw = 0, lookPitch = 0;
     const yawDown = F.yaw;
 
-    function startLift(dir) {
-      ride = {kind: 'lift', dir, t: 0, dur: Math.abs(M.PLATFORM.y - M.lobbyY) / 3.6 + 2};
-      lookYaw = dir > 0 ? Math.PI * .5 : 0;lookPitch = 0;
+    // The lift's stops (issue #329): the museum lobby, the start house, the viewing platform.
+    const STOP_Y = {down: M.lobbyY, jump: M.topY, view: M.PLATFORM.y};
+    const G = {PLATFORM: M.PLATFORM, HOUSE: M.HOUSE, MUSEUM: M.MUSEUM, lobbyY: M.lobbyY, topY: M.topY, deckY: M.deckY, groundY: H.groundY, halfWidth: W.HolmenkollenModel.halfWidth, dEnd: H.dEnd};
+    function startLift(from, to) {
+      if (typeof from === 'number') {to = from > 0 ? 'view' : 'down';from = from > 0 ? 'down' : 'view';}// (the old test handle: +1 up, -1 down)
+      const y0 = STOP_Y[from], y1 = STOP_Y[to];
+      ride = {kind: 'lift', from, to, y0, y1, dir: Math.sign(y1 - y0), t: 0, dur: Math.abs(y1 - y0) / 3.6 + 2};
+      lookYaw = Math.PI * .5;lookPitch = 0;if (menuEl) menuEl.hidden = true;
       audio.sfx('ding');return true;
+    }
+    // The list at a lift door: ↑↓ choose, ✕ / □ go, ○ close. `here` = where you stand (you stay there while it is open).
+    function openLift(at, here) {ride = {kind: 'menu', at, sel: 0, stick: true, here};renderMenu();o.onStart && o.onStart();}
+    function renderMenu() {
+      if (!menuEl) return;const R = ride && ride.kind === 'menu' ? ride : null;menuEl.hidden = !R;if (!R) return;
+      menuEl.innerHTML = '<b>Holmenkollbakken · lift</b>' + Way.liftChoices(R.at).map((c, i) => `<div class="${i === R.sel ? 'sel' : ''}">${esc(c.text)}<small>${esc(c.note)}</small></div>`).join('') + '<small>↑↓ choose · ✕ / □ go · ○ close</small>';
+    }
+    function menuTick(input) {
+      const R = ride, list = Way.liftChoices(R.at), p = input.pressed, y = input.move.y, h = R.here;
+      if (p.has('down') || (y > .5 && !R.stick)) R.sel = Math.min(list.length - 1, R.sel + 1);
+      if (p.has('up') || (y < -.5 && !R.stick)) R.sel = Math.max(0, R.sel - 1);R.stick = Math.abs(y) > .5;
+      if (p.has('cross') || p.has('square')) {startLift(R.at, list[R.sel].id);return {x: h.x, y: h.y, z: h.z, yaw: h.yaw};}
+      if (p.has('circle')) {ride = null;renderMenu();return {done: true, at: h};}
+      renderMenu();return {x: h.x, y: h.y, z: h.z, yaw: h.yaw};
+    }
+    // Straight to the start house (□ on the platform, □ at the sign at the end of the out-run).
+    function goToBar(words) {ride = {kind: 'go', words};o.onStart && o.onStart();}
+    const atBar = () => {const s = M.spots.startHouse;return {x: s.x, y: s.y, z: s.z, yaw: yawDown};};
+    // One line when you stand at a place that is not the start (skijump-way.js); each place at most once a minute.
+    let lastPlace = null;const hinted = {};
+    function hintFor(place) {
+      if (place === lastPlace) return;lastPlace = place;const h = Way.hint(place), now = Date.now();
+      if (h && !(now - (hinted[place] || 0) < 60000)) {hinted[place] = now;o.notice && o.notice(h, 7);}
     }
     function startJump() {
       const J = SJ.Jump(H, {seed: (Math.random() * 1e6) | 0});J.start(gate, (Math.random() * 1e6) | 0);
@@ -92,12 +128,18 @@
     // ---------------- Prompts ----------------
     function prompt(player) {
       if (ride || player.mode !== 'foot') return null;
-      const q = F.J(player.x, player.z), near = (s, r = 1.6) => Math.hypot(player.x - s.x, player.z - s.z) < r && Math.abs(player.feet - s.y) < 1.4;
-      if (near(M.spots.liftLobby, 2)) return {text: '□ Lift up to the viewing platform (the top of the ski jump)', act: () => {startLift(1);o.onStart && o.onStart();}};
-      if (near(M.spots.liftTop, 2)) return {text: '□ Lift down to the ski museum', act: () => {startLift(-1);o.onStart && o.onStart();}};
+      const q = F.J(player.x, player.z);if (Math.abs(q.d) > 600 || Math.abs(q.o) > 600) {lastPlace = null;return null;}
+      const near = (s, r = 1.6) => Math.hypot(player.x - s.x, player.z - s.z) < r && Math.abs(player.feet - s.y) < 1.4;
+      const place = Way.placeOf(q, player.feet - F.Y0, G), here = {x: player.x, y: player.feet, z: player.z, yaw: player.yaw};
+      hintFor(place);
+      // the lift's doors: the lobby (from 6 m, the door is in sight of the entrance), the start house, the platform
+      const door = place === 'lobby' && near(M.spots.liftLobby, 6) ? 'down' : near(M.spots.liftHouse, 1.5) ? 'jump' : near(M.spots.liftTop, 2.2) ? 'view' : null;
+      if (door) return {text: Way.liftPrompt(door), act: () => openLift(door, here)};
       const g1 = I.at(I.gateSb(1));
       const inHouse = q.d >= M.HOUSE.d0 && q.d <= g1.d + 1.5 && Math.abs(q.o) < 3.4 && Math.abs(player.feet - (F.Y0 + M.deckY(q.d))) < 1.6;
-      if (inHouse) return {text: `□ Ski jump: sit on the start bar (gate ${gate}) · HS ${H.HS}, K ${H.K}`, act: () => {startJump();o.onStart && o.onStart();}};
+      if (inHouse) return {text: `□ Sit on the start bar: start a ski jump (gate ${gate}) · HS ${H.HS}, K ${H.K}`, act: () => {startJump();o.onStart && o.onStart();}};
+      if (place === 'platform') return {text: '□ Ski jump: go down to the start bar (one floor down)', act: () => goToBar('The start house, one floor under the platform. □ sits you on the start bar.')};
+      if (near(M.spots.outrunSign, 9)) return {text: '□ Ski jump: go up to the start bar (the jumpers’ lift)', act: () => goToBar('Up in the start house. □ sits you on the start bar.')};
       return null;
     }
 
@@ -124,15 +166,19 @@
 
     // ---------------- The ride ----------------
     function liftTick(dt, input, camera) {
-      const R = ride;R.t += dt;const k = clamp(R.t / R.dur, 0, 1), e = k * k * (3 - 2 * k), y0 = R.dir > 0 ? M.lobbyY : M.PLATFORM.y, y1 = R.dir > 0 ? M.PLATFORM.y : M.lobbyY, y = y0 + (y1 - y0) * e;
+      const R = ride;R.t += dt;const k = clamp(R.t / R.dur, 0, 1), e = k * k * (3 - 2 * k), y0 = R.y0, y1 = R.y1, y = y0 + (y1 - y0) * e;
       M.cabin.position.y = y;
       lookYaw = clamp(lookYaw - input.look.x * 2 * dt - (input.mouse ? input.mouse.dx * .0024 : 0), -Math.PI, Math.PI);lookPitch = clamp(lookPitch - input.look.y * 1.5 * dt - (input.mouse ? input.mouse.dy * .0024 : 0), -1.2, 1);
       const p = toW(M.CABIN.d, y, M.CABIN.o);camera.position.set(p.x, p.y + 1.62, p.z);camera.rotation.order = 'YXZ';camera.rotation.set(lookPitch, yawDown + lookYaw, 0);
-      if (hud) {hud.hidden = false;hud.innerHTML = `Lift · ${Math.round(y - M.lobbyY)} m up · ${Math.round(Math.max(0, R.dur - R.t))} s · right stick look round`;}
+      const goal = R.to === 'jump' ? 'to the start bar' : R.to === 'view' ? 'to the viewing platform' : 'down to the ski museum';
+      if (hud) {hud.hidden = false;hud.innerHTML = `Lift ${goal} · ${Math.round(y - M.lobbyY)} m up · ${Math.round(Math.max(0, R.dur - R.t))} s · right stick look round`;}
       if (k >= 1) {
-        const s = R.dir > 0 ? M.spots.liftTop : M.spots.liftLobby;ride = null;if (hud) hud.hidden = true;audio.sfx('ding');
-        o.notice && o.notice(R.dir > 0 ? 'The viewing platform: Oslo and the fjord below. The stair down to the start house is beside the in-run.' : 'The ski museum.', 5);
-        return {done: true, at: {x: s.x, y: s.y, z: s.z, yaw: yawDown + Math.PI * .5}};
+        ride = null;if (hud) hud.hidden = true;audio.sfx('ding');lastPlace = R.to === 'jump' ? 'house' : R.to === 'view' ? 'platform' : 'lobby';hinted[lastPlace] = Date.now();
+        // the ski jump stop lets you out in the start house itself, facing the bar; the platform: facing the sign and the hill
+        if (R.to === 'jump') {o.notice && o.notice('The start house. The yellow bar ahead is the start bar: □ sits you on it.', 7);return {done: true, at: atBar()};}
+        const s = R.to === 'view' ? M.spots.liftTop : M.spots.liftLobby;
+        o.notice && o.notice(R.to === 'view' ? 'The viewing platform: Oslo and the fjord below. Ski jumping is one floor down: □ takes you to the start bar.' : 'The ski museum.', R.to === 'view' ? 7 : 4);
+        return {done: true, at: {x: s.x, y: s.y, z: s.z, yaw: R.to === 'view' ? yawDown : yawDown + Math.PI * .5}};
       }
       return {x: p.x, y: p.y, z: p.z, yaw: yawDown + lookYaw};
     }
@@ -308,8 +354,9 @@
       return true;
     }
     function end() {
+      if (ride && ride.kind === 'jump') hinted.hill = hinted.stands = hinted.foot = hinted.inrun = Date.now() + 600000;// (you have found the way: no hint for a while)
       if (ownSkier) {ownSkier.dispose();ownSkier = null;}if (ownAvRef) ownAvRef.group.visible = false;
-      ride = null;M.gateBar(0);if (hud) hud.hidden = true;if (board) board.hidden = true;if (audio.rush) audio.rush(0);if (audio.skiHiss) audio.skiHiss(0);
+      ride = null;M.gateBar(gate);if (hud) hud.hidden = true;if (board) board.hidden = true;if (audio.rush) audio.rush(0);if (audio.skiHiss) audio.skiHiss(0);
     }
     // ---------------- game-main's hooks ----------------
     function rideTick(dt, input, camera) {
@@ -320,6 +367,8 @@
         if (input.pressed.has('circle')) {ride = null;return {done: true, at: {x: e.x, z: e.z, y: undefined, yaw: yawDown}};}
         return {x: e.x, y: e.y - 1.6, z: e.z, yaw: yawDown};
       }
+      if (ride.kind === 'menu') return menuTick(input);
+      if (ride.kind === 'go') {const words = ride.words;ride = null;audio.sfx('ding');lastPlace = 'house';hinted.house = Date.now();o.notice && o.notice(words, 6);return {done: true, at: atBar()};}
       return ride.kind === 'lift' ? liftTick(dt, input, camera) : jumpTick(dt, input, camera);
     }
     function netState() {
@@ -332,12 +381,21 @@
     function update(camera, dt, light) {
       const night = light && light.state ? light.state.lights || 0 : 0, snow = light ? light.snow || 0 : 0;
       M.update(camera, dt, {snow, night});
+      // the first notice of a visit (issue #329): once, when you come within Way.NEAR m of the tower on foot or in a vehicle
+      if (!told && !ride) {const q = F.J(camera.position.x, camera.position.z);if (Math.hypot(q.d - M.spots.door.d, q.o - M.spots.door.o) < Way.NEAR) {told = true;o.notice && o.notice(Way.FIRST, 9);}}
     }
-    return {group: M.group, far: M.far, obstacles: M.obstacles, floors: M.floors, poi: M.poi, update, solids: M.solids, prompt, ride: rideTick, poseOwn, netState,
+    let told = false, legend = false;
+    M.gateBar(gate);// the chosen start bar glows yellow all the time: it marks where the jump starts
+    // The map: the marker stands at the museum door (the model's poi); the legend gets a line the first time the map asks.
+    function poi() {
+      if (!legend && doc) {const box = doc.querySelector('.map-legend');if (box && !box.querySelector('.skijump-legend')) {const sp = doc.createElement('span');sp.className = 'skijump-legend';sp.innerHTML = '<i class="lg" style="background:#1565c0"></i>Ski jumping (⛷ Holmenkollen): walk into the ski museum at the foot of the tower and take the lift to the start bar';box.insertBefore(sp, box.querySelector('small'));}legend = true;}
+      return M.poi;
+    }
+    return {group: M.group, far: M.far, obstacles: M.obstacles, floors: M.floors, get poi() {return poi();}, update, solids: M.solids, prompt, ride: rideTick, poseOwn, netState,
       poseRemote: (av, st, g, dt, key) => kit.poseRemote(av, st, g, dt, key), drop: key => kit.drop(key), end,
       get active() {return !!ride;}, get riding() {return ride ? ride.kind : null;}, get phase() {return ride && ride.J ? ride.J.phase : null;}, hill: H, model: M, get save() {return save;},
       atTop: (x, z) => {const q = F.J(x, z);return q.d > M.PLATFORM.d0 && q.d < M.PLATFORM.d1 && q.o > M.PLATFORM.o0 && q.o < M.PLATFORM.o1;},
-      stats: () => ({...M.stats(), gate, cam}), test: {get ride() {return ride;}, startJump, startLift, view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, toW, setGate(g) {gate = clamp(g, 1, I.gates);}, setCam(c) {cam = c;}}};
+      stats: () => ({...M.stats(), gate, cam}), test: {get ride() {return ride;}, startJump, startLift, openLift, placeOf: (x, z, feet) => Way.placeOf(F.J(x, z), feet - F.Y0, G), view(v) {ride = {kind: 'view', v};o.onStart && o.onStart();}, toW, setGate(g) {gate = clamp(g, 1, I.gates);}, setCam(c) {cam = c;}}};
   }
   return {create, readSave, record, badgesFor, prize, STORE};
 });

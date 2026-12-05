@@ -112,7 +112,7 @@
       ['air', 'Board the plane, get off · get out after landing'],
       ['skydive', 'Go to the door, open or close the roll-up door · freefall: front loop'],
       ['kayak', 'Take a kayak at a rack · get out on a bank when slow'],
-      ['skijump', 'The lift (museum lobby, viewing platform) · in the start house: sit on the bar · in the air: two-foot landing'],
+      ['skijump', 'At the lift (museum lobby, start house, viewing platform): its list, ski jump first · in the start house: sit on the bar · on the viewing platform, or at the blue sign at the end of the out-run: go to the start bar · in the air: two-foot landing'],
       ['ski', 'On the snow: put on skis · start hut: to the start · lift bottom: the T-bar up'],
       ['winter', 'Tryvann: ski hire and day card, skis on, the lift at a lift\'s bottom · Frognerseteren: hire a toboggan · a ski round\'s start or its track: skis on · biathlon: the race start, and on a mat: shoot'],
       ['skate', 'At a rink\'s hut or edge: put on skates (by the hockey rink: skates and a stick) · on skates by the hockey rink: take a stick · with a stick: a shoot-out (5 pucks)'],
@@ -441,8 +441,9 @@
     {id: 'kayak', title: 'Kayak on Akerselva', items: [
       ['Kayak', '□ at a kayak rack (Bjølsen, Sagene, Grünerløkka) · left stick ↑ paddle, R2 / Shift: sprint (hold while paddling), left stick ↓ back-paddle, left stick ←→ turn · right stick look around (behind: turn the camera) · R3 first / third person · □ get out on a bank when slow · the run ends at Vaterland, before the culvert']]},
     {id: 'skijump', title: 'Ski jumping in Holmenkollen', items: [
-      ['Holmenkollbakken', 'The big ski jump (HS 134, K 120) up on Holmenkollen, north-west of the city (⛷ on the map) · walk into the ski museum at the foot of the tower: □ in the lobby takes the lift up to the viewing platform (□ there takes it down) · the stair beside the in-run goes up too · from the platform the stair goes down to the start house'],
-      ['The start', '□ in the start house: race suit, helmet and skis, and you sit on the start bar · L1 / R1 (D-pad ←→) a lower or higher gate (lower = slower, more points) · the wind is shown · ✕ push off'],
+      ['Holmenkollbakken', 'The big ski jump (HS 134, K 120) up on Holmenkollen, north-west of the city · ⛷ on the map is the door of the ski museum, at the foot of the tower: blue signs point to it'],
+      ['The way to the start bar', 'Walk into the ski museum: □ at the lift opens its list (↑↓ choose, ✕ go, ○ close) · the first choice, “⛷ Ski jump: to the start bar”, lets you out in the start house, facing the bar · the other choices: the viewing platform, and down to the museum · on the viewing platform □ takes you one floor down to the start bar (the stair by the in-run goes there too) · at the blue sign at the end of the out-run □ takes you up again · the stairs beside the in-run go up too'],
+      ['The start', '□ in the start house (the yellow bar marks the start): race suit, helmet and skis, and you sit on the start bar · L1 / R1 (D-pad ←→) a lower or higher gate (lower = slower, more points) · the wind is shown · ✕ push off'],
       ['In-run and take-off', 'left stick ↓ crouch (faster, about 93 km/h at the table) · ←→ keep the balance · ✕ right at the edge of the table: jump (early or late costs metres; the bar turns green just before the edge)'],
       ['Flight', 'left stick ↑ lean forward, ↓ lean back (too far forward and you dive, too far back and you stall) · ←→ roll level against the gusts · hold R2 (or the right stick ↑) to open the V – it carries you much further'],
       ['Landing', 'Just before the snow: ✕ Telemark (best style marks) or □ two feet · too late, too hard or leaning and you fall · L2 / ○ brake in the out-run'],
