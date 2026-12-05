@@ -153,6 +153,7 @@
       const tr = Math.max(0, 1 - s.traffic / 70);set(amb.trafG.gain, (.012 + .05 * tr * tr * X.dens) * X.level * (outdoors + .25 * s.indoor));
       set(amb.roomG.gain, .03 * s.indoor);set(amb.humG.gain, s.kitchen ? .006 : 0);
       glide(reverbSend.gain, s.stair ? .6 : s.indoor * .12, t, .3);tendBeds(t);
+      for (const k in passers) if (performance.now() - passers[k].ms > 400) passers[k].set(null, t);// not told for a while (paused, off): quiet
       // Birds: more frequent near trees and in the park, rare indoors.
       amb.birdTimer -= dt;
       // Indoors only an occasional faint, muffled call through the windows.
@@ -238,6 +239,17 @@
       glide(sirenNode.o.frequency, f, t, .012);glide(sirenNode.o2.frequency, f * 1.004, t, .012);
       glide(sirenNode.g.gain, .075 * l, t, .08);glide(sirenNode.lp.frequency, 900 + 2300 * l, t, .1);
       if (sirenNode.P) glide(sirenNode.P.pan, Math.max(-1, Math.min(1, fin(pan))), t, .05);
+    }
+
+    // The vehicle passing nearest to you (issue #324): slot 'car' (the traffic) or 'transit' (trams, buses); src = {x, z, vx,
+    // vz, kind ('car' | 'van' | 'tram' | 'bus' | 'artic' | 'metro'), level} in the world, or null; camera = the three.js camera.
+    const passers = {};
+    function passBy(slot, src, camera) {
+      if (!ctx || ctx.state !== 'running' || !SR) return;
+      if (!passers[slot]) {if (!src) return;passers[slot] = SR.passBy(H);}
+      passers[slot].ms = performance.now();if (!src || !camera) {passers[slot].set(null);return;}
+      const e = camera.matrixWorld.elements, c = camera.position, h = SR.hear(c.x, c.z, e[0], e[2], fin(src.x), fin(src.z), fin(src.vx), fin(src.vz));
+      passers[slot].set({...h, speed: Math.hypot(fin(src.vx), fin(src.vz)), kind: src.kind, level: src.level});
     }
 
     // ---------- Footsteps ----------
@@ -474,7 +486,7 @@
     }
     // The helpers sound-recipes.js builds its sounds with (issue #324): the engine's own, nothing new.
     const H = {get ctx() {return ctx;}, now, rand, fin, noise, voice, vsend, play, commit, out, bed, glide, kr, pacer, env};
-    const api = {resume, ambience, footstep, sfx, engine, fire, water, siren, rush, skiHiss, muffle, ondevicechange: null, get context() {return ctx;}, get output() {return bus || null;}};
+    const api = {resume, ambience, footstep, sfx, engine, passBy, fire, water, siren, rush, skiHiss, muffle, ondevicechange: null, get context() {return ctx;}, get output() {return bus || null;}};
     return api;
   }
   return {create};

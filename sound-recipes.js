@@ -7,7 +7,8 @@
  * Pure parts (Node-tested in tests/sound-recipes.test.cjs): gait(soft), stepPlan(surface, soft, rnd), crashTier(speed),
  *   carGear(state, speed, throttle, dt), ENGINES, engineWave(spec, rnd), birdPlan(state), traffic(state).
  * Builders: footstep(H, surface, inStair, soft), SFX[name](H, V, t, level, opts), engine(H, kind) for the piston engines,
- *   passingCar(H, level, opts), bird(H, level, muffled, plan), ambience(H) -> {tick(state, t, dt)} (extra layers).
+ *   passingCar(H, level, opts), bird(H, level, muffled, plan), ambience(H) -> {tick(state, t, dt)} (extra layers),
+ *   passBy(H) -> {set({d, pan, approach, speed, kind, level} | null)} (the nearest passing car, van, tram or bus); hear(...).
  */
 (function (root, factory) {
   const api = factory();
@@ -125,7 +126,7 @@
     // The road: tyre rumble (low) and wind (wide, from about 40 km/h).
     const rlp = ctx.createBiquadFilter(), rG = ctx.createGain();rlp.type = 'lowpass';rlp.frequency.value = 200;rlp.Q.value = 0;rG.gain.value = 0;n.connect(rlp).connect(rG);H.out(rG);
     const wbp = ctx.createBiquadFilter(), wG = ctx.createGain();wbp.type = 'bandpass';wbp.frequency.value = 600;wbp.Q.value = .35;wG.gain.value = 0;n.connect(wbp).connect(wG);H.out(wG);
-    H.kr(osc.frequency, lp.frequency, g.gain, iG.gain, rlp.frequency, rG.gain, wbp.frequency, wG.gain, am.gain);
+    H.kr(osc.frequency, lp.frequency, g.gain, iG.gain, rlp.frequency, rG.gain, wbp.frequency, wG.gain);// (not am.gain: the engine's wave beats on it at audio rate)
     osc.start(t);n.start(t);
     const pace = H.pacer();let lastRpm = 0, dipT = 0, jit = 0;
     return {
@@ -314,6 +315,38 @@
     const f0 = R(H, 48, 75), e = ctx.createOscillator(), elp = ctx.createBiquadFilter(), eG = ctx.createGain();e.type = 'sawtooth';e.frequency.setValueAtTime(f0 * (1 + dopp), t);e.frequency.setValueAtTime(f0 * (1 + dopp), t + mid - .25);e.frequency.linearRampToValueAtTime(f0 * (1 - dopp), t + mid + .25);elp.type = 'lowpass';elp.frequency.value = 420;elp.Q.value = 0;eG.gain.value = .02;e.connect(elp).connect(eG).connect(g);H.play(V, e, t, t + T + .05);
     H.commit(V);
   }
+  // Where a sound source is for the listener (pure): distance, pan from the camera's right vector (rx, rz) and the speed
+  // it comes closer at (m/s, + = coming), for the level and the Doppler pitch of a passing vehicle.
+  function hear(cx, cz, rx, rz, x, z, vx = 0, vz = 0) {
+    const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz) || 1e-6, rl = Math.hypot(rx, rz) || 1;
+    return {d, pan: clamp((dx * rx + dz * rz) / rl / Math.max(3, d), -.9, .9), approach: -(dx * vx + dz * vz) / d};
+  }
+  // The vehicle passing nearest to you (the traffic's cars and vans, trams and buses): a bed with its own engine or motor,
+  // tyres or wheels on the rails, its distance (level and air), side (pan) and Doppler. set(null) = none near.
+  const PASS = {car: {tone: 'sawtooth', f: [32, 3.2], tlp: 650, tg: .05, nlp: [300, 45], ng: .2}, van: {tone: 'sawtooth', f: [26, 2.6], tlp: 520, tg: .07, nlp: [260, 40], ng: .24},
+    tram: {tone: 'triangle', f: [240, 55], tlp: 2400, tg: .025, nlp: [180, 22], ng: .32, clack: 1}, bus: {tone: 'triangle', f: [300, 60], tlp: 2600, tg: .02, nlp: [260, 38], ng: .22}};
+  PASS.artic = PASS.bus;PASS.metro = PASS.tram;
+  function passBy(H) {
+    const ctx = H.ctx, o = ctx.createOscillator(), olp = ctx.createBiquadFilter(), oG = ctx.createGain(), n = H.noise(), nlp = ctx.createBiquadFilter(), nG = ctx.createGain(), air = ctx.createBiquadFilter(), g = ctx.createGain(), P = ctx.createStereoPanner();
+    o.type = 'sawtooth';olp.type = 'lowpass';olp.Q.value = 0;nlp.type = 'lowpass';nlp.Q.value = 0;air.type = 'lowpass';air.Q.value = 0;air.frequency.value = 2000;g.gain.value = 0;oG.gain.value = 0;nG.gain.value = 0;o.frequency.value = 60;nlp.frequency.value = 400;olp.frequency.value = 600;
+    // Rail joints (trams): the wheels' rumble beats a little (an LFO on the noise level), faster with speed.
+    const lfo = ctx.createOscillator(), ld = ctx.createGain();lfo.type = 'sine';lfo.frequency.value = 2;ld.gain.value = 0;lfo.connect(ld).connect(nG.gain);
+    o.connect(olp).connect(oG).connect(air);n.connect(nlp).connect(nG).connect(air);air.connect(g).connect(P);H.out(P);H.bed(g, P);// (no echo send: a bed must leave the output whole while silent)
+    H.kr(o.frequency, olp.frequency, oG.gain, nlp.frequency, nG.gain, air.frequency, g.gain, P.pan, lfo.frequency, ld.gain);o.start();n.start();lfo.start();
+    let kind = '';
+    return {
+      set(src, t = H.now()) {
+        if (!src) {H.glide(g.gain, 0, t, .4);return;}
+        const K = PASS[src.kind] || PASS.car;if (src.kind !== kind) {kind = src.kind;o.type = K.tone;H.glide(olp.frequency, K.tlp, t, .05);}
+        const sp = Math.abs(src.speed || 0), dop = 343 / (343 - clamp(src.approach || 0, -40, 40)), d = Math.max(2, src.d);
+        H.glide(o.frequency, (K.f[0] + K.f[1] * sp) * dop, t, .08);H.glide(oG.gain, K.tg * (.4 + Math.min(1, sp / 12)), t, .1);
+        H.glide(nlp.frequency, K.nlp[0] + K.nlp[1] * sp, t, .1);H.glide(nG.gain, K.ng * Math.min(1, sp / 10), t, .1);
+        H.glide(ld.gain, K.clack ? K.ng * .5 * Math.min(1, sp / 6) : 0, t, .2);H.glide(lfo.frequency, Math.max(.5, sp / 9), t, .2);
+        H.glide(air.frequency, 700 + 7000 * Math.min(1, 12 / d), t, .1);H.glide(P.pan, src.pan || 0, t, .06);
+        H.glide(g.gain, clamp(5 / d, 0, 1) * (src.level ?? 1), t, .08);
+      }
+    };
+  }
   // Extra ambience layers (made when first needed): the street's tyre hiss over the old rumble, gusts in the wind, rain
   // drops (a looping buffer of synthesised drops; louder and lower on a car's roof).
   function ambience(H) {
@@ -344,5 +377,5 @@
     };
   }
 
-  return {gait, stepPlan, STEP, GAIT, crashTier, carGear, GEARS, ENGINES, engineWave, engine, footstep, SFX, birdPlan, pickSpecies, SPECIES, traffic, bird, passingCar, ambience, kit};
+  return {hear, passBy, PASS, gait, stepPlan, STEP, GAIT, crashTier, carGear, GEARS, ENGINES, engineWave, engine, footstep, SFX, birdPlan, pickSpecies, SPECIES, traffic, bird, passingCar, ambience, kit};
 });

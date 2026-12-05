@@ -236,7 +236,7 @@
         audio.sfx('horn', {gain: Math.max(.15, .7 - d / 90), pan});
       }};
     function update(dt, camera) {
-      if (amount === 'off') return;
+      if (amount === 'off') {if (audio && audio.passBy) audio.passBy('car', null);return;}
       const pl = hooks.player ? hooks.player() : null;if (!pl) return;
       env.cam = camera;camY = camera.position.y;hornT -= dt;bumpT -= dt;
       PM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);frustum.setFromProjectionMatrix(PM);
@@ -271,8 +271,10 @@
     function worldHeading(x, s, hx, hs) {const a = toWorld(x, s), b = toWorld(x + hx, s + hs);tmpW.x = b.x - a.x;tmpW.z = b.z - a.z;return a;}
     function draw(camera, night, dt) {
       const cx = camera.position.x, cz = camera.position.z;let nCar = 0, nVan = 0, nFar = 0;glowN = 0;solidList.length = 0;
+      let nd = 45, near = null;// the moving car nearest to you, for its sound (issue #324)
       for (const c of sim.cars) {
         const p = worldHeading(c.x, c.s, c.hx, c.hs), fx = tmpW.x, fz = tmpW.z, yaw = Math.atan2(-fx, -fz), d = Math.hypot(p.x - cx, p.z - cz), dim = DIM[c.type];
+        if (d < nd && c.v > .5) {const k = c.v / (Math.hypot(fx, fz) || 1);nd = d;near = {x: p.x, z: p.z, vx: fx * k, vz: fz * k, kind: c.type === 'van' ? 'van' : 'car'};}
         c.y = ground(p.x, p.z, fx, fz);
         let pitch = 0;if (d < NEAR_DRAW + 20) {const yf = ground(p.x + fx * 1.6, p.z + fz * 1.6, fx, fz), yb = ground(p.x - fx * 1.6, p.z - fz * 1.6, fx, fz);if (Math.abs(yf - yb) < 1.2) pitch = Math.atan2(yf - yb, 3.2);}
         const base = Mb.copy(pose(p.x, c.y, p.z, yaw, pitch));col.setHex(c.col);
@@ -292,6 +294,7 @@
           solidList.push({points: [[hlen, hw], [hlen, -hw], [-hlen, -hw], [-hlen, hw]].map(([a, b]) => ({x: p.x + f.x * a + r.x * b, z: p.z + f.z * a + r.z * b})), minY: c.y - .2, maxY: c.y + dim.H, kind: 'traffic', owner: OWNER, traffic: c.id});
         }
       }
+      if (audio && audio.passBy) audio.passBy('car', near, camera);
       for (const [m, n] of [[meshes.car, nCar], [meshes.van, nVan], [meshes.far, nFar]]) {m.count = n;m.visible = n > 0;if (n) {m.instanceMatrix.needsUpdate = true;m.instanceColor.needsUpdate = true;}}
       // walkers
       let nW = 0;const a = iWalk.array, jk = iJacket.array, lk = iLook.array;

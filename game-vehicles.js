@@ -154,7 +154,7 @@
       // A crash: the sound, and against another vehicle a small bounce back along the contact normal.
       crash(kind) {
         const v = Math.abs(this.speed);
-        if (v > 2.5) audio.sfx('carHit', {speed: v});// a bump, a knock, a crunch or a smash with glass by speed (issue #324)if (this.onHit && v > .05) this.onHit(v);
+        if (v > 2.5) audio.sfx('carHit', {speed: v});if (this.onHit && v > .05) this.onHit(v);// the sound goes by speed: a bump, a knock, a crunch or a smash with glass (issue #324)
         if (kind === 2 && this.active && v > .5) {
           this.speed = -Math.sign(this.speed) * Math.min(3, v * .2);
           const n = this.outN, len = Math.hypot(n.x, n.z), k = Math.min(2.5, v * .15);

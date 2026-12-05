@@ -381,7 +381,7 @@
     }
     const solids = [];let doorChime = 0;
     function place(camera) {
-      const ms = now();solids.length = 0;
+      const ms = now();solids.length = 0;let nd = 60, near = null;// the tram or bus nearest to you, for its sound (issue #324)
       for (const [key, a] of active) {
         const st = TT.at(a.dir, (ms - a.dep) / 1000);
         if (!st || st.gone) {if (a.veh) {a.veh.used = false;a.veh.group.visible = false;a.veh = null;}continue;}
@@ -391,6 +391,7 @@
         const secs = sectionsAt(a.dir, st.d), v = a.veh;a.st = st;a.secs = secs;
         secs.forEach((s, i) => {const g = v.sections[i].group;g.position.set(s.x, s.y, s.z);g.rotation.order = 'YXZ';g.rotation.set(s.pitch, s.yaw, 0);});
         v.setJoints(secs);// the gangways' bellows and floors between the sections (issue #142)
+        if (key !== (ride && ride.key)) for (const s of secs) {const d = Math.hypot(s.x - camera.position.x, s.z - camera.position.z);if (d < nd) {nd = d;near = {x: s.x, z: s.z, vx: s.fx * st.v, vz: s.fz * st.v, kind: a.kind};}}
         if (a.lastDoors !== undefined && a.lastDoors > .5 && st.doors <= .5 && (ride && ride.key === key)) audio('ding');
         a.lastDoors = st.doors;v.setDoors(st.doors, st.dwelling ? stopSide(a.dir, st.stop) : 0);
         const near = Math.hypot(secs[0].x - camera.position.x, secs[0].z - camera.position.z) < 70 || (ride && ride.key === key);v.setInterior(!!near);
@@ -404,6 +405,7 @@
         }
       }
       for (const k of Object.keys(pools)) for (const v of pools[k]) if (!v.used) v.group.visible = false;
+      if (ctx.audio && ctx.audio.passBy) ctx.audio.passBy('transit', near, camera);
     }
     // ---------- Stops: poles, shelters and the live boards ----------
     // Shelters stand where the building outlines leave room (a coarse grid of the buildings' bounding boxes).

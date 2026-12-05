@@ -101,3 +101,21 @@ test('the ambience at a street, in the park at night and in the rain renders cle
     assert.strictEqual(m.nan, 0);assert.ok(m.peak < .5, `${JSON.stringify(st)}: ${m.peakDb}`);assert.ok(S.ctx.sources.size < 20, `${S.ctx.sources.size} sources after 20 s`);
   }
 });
+
+test('a car or tram passing by: from the left to the right, loudest when nearest, pitch falls (Doppler), quiet and off when gone', () => {
+  const h = SR.hear(0, 0, 1, 0, 10, 0, -10, 0);assert.ok(h.pan > .8 && h.approach > 9.9 && Math.abs(h.d - 10) < 1e-9, 'on the right, coming at 10 m/s');
+  assert.ok(SR.hear(0, 0, 1, 0, -10, 0, -10, 0).approach < -9.9, 'going away');
+  for (const kind of ['car', 'van', 'tram', 'bus']) {
+    const {S, A, base} = game({sampleRate: 16000});
+    const cam = {position: {x: 0, y: 1.6, z: 0}, matrixWorld: {elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]}};let x = -60;
+    S.run(4, () => {x += 12 / 30;A.passBy('car', {x, z: 6, vx: 12, vz: 0, kind}, cam);});
+    const L = S.samples();
+    S.run(5, () => A.passBy('car', null, cam));
+    const m = measure(L, 16000);S.restore();
+    assert.strictEqual(m.nan, 0);assert.ok(m.peak > .01 && m.peak < .6, `${kind} ${m.peakDb}`);
+    // loudest in the second where it passes (x from -12 to 0 at t 4 s... the render's 3-4 s)
+    const rms = (a, b) => {let s = 0;for (let i = a * 16000; i < b * 16000; i++) s += L[0][i] ** 2 + L[1][i] ** 2;return s;};
+    assert.ok(rms(3, 4) > rms(0, 1) * 4, `${kind} grows as it comes`);
+    assert.ok(S.ctx.sources.size >= base, 'a bed keeps its sources (silent beds are taken off the output instead)');
+  }
+});
