@@ -154,7 +154,7 @@
       // A crash: the sound, and against another vehicle a small bounce back along the contact normal.
       crash(kind) {
         const v = Math.abs(this.speed);
-        if (v > 2.5) audio.sfx('hit', {gain: Math.min(1, v / 10)});if (this.onHit && v > .05) this.onHit(v);
+        if (v > 2.5) audio.sfx('carHit', {speed: v});// a bump, a knock, a crunch or a smash with glass by speed (issue #324)if (this.onHit && v > .05) this.onHit(v);
         if (kind === 2 && this.active && v > .5) {
           this.speed = -Math.sign(this.speed) * Math.min(3, v * .2);
           const n = this.outN, len = Math.hypot(n.x, n.z), k = Math.min(2.5, v * .15);
@@ -330,7 +330,7 @@
           const kmh = Math.abs(this.speed) * 3.6, tops = [55, 85, 115, 145, 175, 215];
           if (this.rpm > 10000 && this.gear < 6) this.gear++;else if (this.rpm < 5000 && this.gear > 1) this.gear--;
           const target = Math.max(1300, 1300 + (kmh / tops[this.gear - 1]) * 10200) + input.throttle * (kmh < 4 ? 3500 : 400);
-          this.rpm += (Math.min(11800, target) - this.rpm) * Math.min(1, dt * 6);if (this.engine) this.engine.set(this.rpm, input.throttle);
+          this.rpm += (Math.min(11800, target) - this.rpm) * Math.min(1, dt * 6);if (this.engine) this.engine.set(this.rpm, input.throttle, this.speed, input.brake);
         } else {this.speed *= Math.max(0, 1 - dt * 3);this.lean += (-.12 - this.lean) * Math.min(1, dt * 3);this.roll = -this.lean;}
         this.move(dt);this.settle(dt);
         this.wheelSpin += this.speed * dt / .3;this.fw.rotation.x = -this.wheelSpin;this.rw.rotation.x = -this.wheelSpin;
@@ -448,7 +448,10 @@
           // slippery road can make the rear slide (this.slip, the body's angle to the way it travels).
           const inp = this.driveIn || (this.driveIn = {throttle: 0, brake: 0, steer: 0, handbrake: false});inp.throttle = input.throttle;inp.brake = input.brake;inp.steer = steer;inp.handbrake = !!input.handbrake;
           if (DR) DR.step(this, inp, dt, hooks.grip ? hooks.grip() : 1);else DR0(this, inp, dt);
-          const target = 800 + Math.abs(this.speed) * 3.6 * 38 % 3600 + input.throttle * 1500;this.rpm += (Math.min(6200, target) - this.rpm) * Math.min(1, dt * 5);if (this.engine) this.engine.set(this.rpm, input.throttle);
+          // The engine note (issue #324): five gears (sound-recipes.js carGear); the throttle is cut while a gear changes.
+          const SRc = (typeof window === 'undefined' ? globalThis : window).SoundRecipes, gb = SRc ? SRc.carGear(this.gearbox || (this.gearbox = {}), this.speed, this.airborne ? 0 : input.throttle, dt) : null;
+          if (gb) this.rpm = gb.rpm;else {const target = 800 + Math.abs(this.speed) * 3.6 * 38 % 3600 + input.throttle * 1500;this.rpm += (Math.min(6200, target) - this.rpm) * Math.min(1, dt * 5);}
+          if (this.engine) this.engine.set(this.rpm, gb && gb.cut ? 0 : input.throttle, this.speed, input.brake);
           const lv = this.ds ? this.ds.level : 0;if (this.squeal) this.squeal.set(lv, Math.abs(this.speed));if (hooks.fx && (lv > .08 || this.tyreFx)) hooks.fx.tyres(this, dt, lv);
         } else {this.speed *= Math.max(0, 1 - dt * 4);if (this.slip) {this.slip *= Math.max(0, 1 - dt * 4);if (Math.abs(this.slip) < .01 || Math.abs(this.speed) < .5) this.slip = 0;}}
         this.move(dt);this.settle(dt);if (!this.airborne) this.roll = this.terrainRoll || 0;

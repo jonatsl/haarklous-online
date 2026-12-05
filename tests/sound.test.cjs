@@ -68,6 +68,7 @@ function fakeAudio() {
   Object.defineProperty(globalThis, 'navigator', {value: {mediaDevices: md}, configurable: true, writable: true});
   const st = globalThis.setTimeout, si = globalThis.setInterval;
   globalThis.setInterval = f => {timers.push(f);return 0;};globalThis.setTimeout = f => {timers.push(f);return 0;};
+  delete require.cache[require.resolve('../sound-recipes.js')];require('../sound-recipes.js');// the recipes (issue #324) come before the engine, as in index.html
   delete require.cache[require.resolve('../game-audio.js')];require('../game-audio.js');
   const A = globalThis.window.GameAudio.create();A.resume();
   globalThis.setTimeout = st;globalThis.setInterval = si;
