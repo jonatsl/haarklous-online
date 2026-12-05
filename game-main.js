@@ -1949,7 +1949,7 @@
   const carRadio = () => {const v = player.mode === 'vehicle' ? player.vehicle : null;return !!v && v.kind === 'car' && !v.site && !v.aircraft && !v.rightStickTool;};
   function soundtrackCond() {
     const i = light.info(), ws = weather.state, c = seasons ? seasons.cond : null, S = window.GameSeasons, d = S.osloDate(Date.now());
-    const season = seasons && seasons.christmas && seasons.christmas.lights ? 'christmas' : c && c.mode === 'mine' ? c.season : S.seasonOf(d.month, d.day);
+    const s0 = seasons && seasons.christmas && seasons.christmas.lights ? 'christmas' : c && c.mode === 'mine' ? c.season : S.seasonOf(d.month, d.day), season = s0 === 'may17' ? 'spring' : s0;// (17 May is a spring day)
     const nature = ['kayak', 'harbour', 'water', 'ski', 'winter', 'skijump'].includes(player.mode) || (world.greenery(player.x, player.z) >= .7 && world.trafficDistance(player.x, player.z) > 60);
     return {time: window.GameSoundtrack.timeOfDay(light.real ? i.osloHour : null, i.phase === 'night' || i.phase === 'nautical'), season, weather: ws ? ws.kind : 'clear', place: nature ? 'nature' : 'city', drive: ['vehicle', 'board', 'passenger'].includes(player.mode)};
   }
