@@ -286,17 +286,20 @@
     for (let i=1;i<n;i++) if (!canPass(world,lerp(a,b,i/n),eyeHeight,y,Infinity)) return false;
     return true;
   }
-  function climbAt(world,p,dir,eyeHeight,from,maxTop,maxVault=maxTop,maxDrop=MAX_DROP) {
-    const at=d=>({x:p.x+dir.x*(world.radius+d),z:p.z+dir.z*(world.radius+d)});
-    for (let h=from;h<=maxTop+.051;h+=.1) {
+  // over: only a way OVER it is looked for (no place to stand on it), up to 1.3 m ahead: running at a hedge, a bin or a bike you
+  // vault it in one go (issue #331; walking at it you climb onto it as before).
+  const NEAR=[.12,.3,.5,.75], FAR=[.12,.3,.5,.75,1,1.3];
+  function climbAt(world,p,dir,eyeHeight,from,maxTop,maxVault=maxTop,maxDrop=MAX_DROP,over=false) {
+    const at=d=>({x:p.x+dir.x*(world.radius+d),z:p.z+dir.z*(world.radius+d)}), top=over ? Math.min(maxTop,maxVault) : maxTop;
+    for (let h=from;h<=top+.051;h+=.1) {
       if (!canPass(world,p,eyeHeight,h,Infinity)) return null;// a low ceiling over you: no higher try can work
-      for (const d of [.12,.3,.5,.75]) {
+      for (const d of over ? FAR : NEAR) {
         const q=at(d);
         // The whole way over must be free at this height, not only its end and its middle: a closed door or a pane of glass
         // is thinner than the gap between two looks, and you were pulled through it.
         if (!canPass(world,q,eyeHeight,h,maxDrop) || !freeWay(world,p,q,eyeHeight,h)) continue;
         const g=groundBelow(world,q,h+STEP);if (!g) continue;
-        if (g.y>=h-.3) {if (canStand(world,q,eyeHeight,g.y)) return {x:q.x,z:q.z,y:g.y,over:Math.max(h,g.y)};continue;}
+        if (g.y>=h-.3) {if (!over && canStand(world,q,eyeHeight,g.y)) return {x:q.x,z:q.z,y:g.y,over:Math.max(h,g.y)};continue;}
         if (h<=maxVault+.051 && canPass(world,q,eyeHeight,g.y+.05,Infinity)) return {x:q.x,z:q.z,y:null,over:h,vault:true};
       }
     }
@@ -458,7 +461,7 @@
   // A tap lifts the feet TAP m; holding the button for the first HOLD s lowers gravity to HOLD_G, so a full press peaks at APEX m.
   // In the air you keep your speed and steer with AIR m/s²; running into a ledge you cannot clear but can reach (its top no more
   // than REACH m over the feet at take-off) pulls you up onto it in MANTLE s.
-  const JUMP = {APEX:1.0,TAP:.5,HOLD:.2,REACH:1.6,VAULT:1.25,AIR:5,MANTLE:.5,CLEAR:.08,BUFFER:.12,COYOTE:.1};
+  const JUMP = {APEX:1.0,TAP:.5,HOLD:.2,REACH:1.6,VAULT:1.25,AIR:5,MANTLE:.5,CLEAR:.08,RUN:4,BUFFER:.12,COYOTE:.1};
   JUMP.TAP_V=Math.sqrt(2*G*JUMP.TAP);
   // Height gained from v0 when gravity is g1 for the first T s, then G (g1 < G).
   const riseOf=(v0,T,g1)=>{const v=v0-g1*T;return v<=0 ? v0*v0/(2*g1) : v0*T-.5*g1*T*T+v*v/(2*G);};
@@ -510,9 +513,9 @@
             const same=nc && Math.hypot(s.x-nc.x,s.z-nc.z)<.4 && dir.x*nc.dx+dir.z*nc.dz>.9;
             let L=null, way=dir;
             if (!same) {
-              const top=Math.min(base+JUMP.REACH,s.y+JUMP.REACH);
-              L=climbAt(world,s,dir,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop);
-              if (!L && into<.985) {L=climbAt(world,s,n,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop);way=n;}
+              const top=Math.min(base+JUMP.REACH,s.y+JUMP.REACH), ways=into<.985 ? [dir,n] : [dir];
+              // Running, a thing no higher than a vault and not deep is vaulted in one go; else (and walking) a place to stand on it comes first.
+              for (const over of wl>JUMP.RUN ? [true,false] : [false]) for (const w of ways) if (!L) {L=climbAt(world,s,w,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop,over);way=w;}
               if (!L) s.noClimb={x:s.x,z:s.z,dx:dir.x,dz:dir.z};
             }
             if (L) {

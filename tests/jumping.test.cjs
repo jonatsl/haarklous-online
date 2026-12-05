@@ -164,6 +164,25 @@ test('#331: a fence a little higher than the jump is vaulted, a ledge climbed, a
   assert.ok(st.s.x>3.06,`standing start: x ${st.s.x.toFixed(2)}`);assert.equal(st.vault,true);
 });
 
+test('#331: running at a hedge, a bin or a bike you vault over it in one go; walking at it you climb onto it',()=>{
+  // 1.1 m high (a little more than the jump), 0.75 m deep, open ground behind.
+  for (const turn of [0,.35,.7]) for (const from of [.05,.5,1.2]) {
+    const hedge=C.createWorld({floors:[ground()],obstacles:[across(3,.75,1.1)]}), r=jumpAt(hedge,{from,turn,speed:6,hold:.4});
+    assert.ok(r.vault && r.s.y===0 && r.s.x>3.75+hedge.radius-.01,`running, ${Math.round(turn*57.3)}° off, ${from} m: x ${r.s.x.toFixed(2)}, y ${r.s.y}, vault ${r.vault}`);
+  }
+  const hedge=C.createWorld({floors:[ground()],obstacles:[across(3,.75,1.1)]}), w=jumpAt(hedge,{from:.2,speed:2.5,hold:.4});
+  assert.ok(w.mantle && !w.vault && w.s.y===1.1,`walking: onto it (y ${w.s.y})`);
+  // Too deep to vault (3 m), or higher than a vault (a car roof, 1.45 m): onto it, also at a run.
+  for (const [thick,top] of [[3,1.1],[1.8,1.45]]) {const d=C.createWorld({floors:[ground()],obstacles:[across(3,thick,top)]}), r=jumpAt(d,{from:.5,speed:6,hold:.4});assert.ok(r.mantle && !r.vault && r.s.y===top,`${thick} m deep, ${top} m high: y ${r.s.y}`);}
+  // No open ground behind it (a wall): onto it.
+  const shut=C.createWorld({floors:[ground()],obstacles:[across(3,.75,1.1),across(3.75,.3,4)]}), q=jumpAt(shut,{from:.5,speed:6,hold:.4});
+  assert.ok(q.s.y===1.1 && q.s.x<3.75,`against a wall: x ${q.s.x.toFixed(2)}, y ${q.s.y}`);
+  // After a running vault you keep some pace (2 to 4 m/s), you are not dropped at a standstill.
+  const f=C.createWorld({floors:[ground()],obstacles:[across(3,.06,1.2)]}), s=C.startJump({x:2.5,z:0,y:0,vx:6,vz:0});let after=null;
+  for (let t=0;t<3 && after===null;t+=DT) {const e=C.stepAir(f,s,DT,{eye:EYE,held:t<.4,wish:{x:6,z:0}});if (e.vaulted) after=Math.hypot(s.vx,s.vz);}
+  assert.ok(after>=3.9 && after<=4.01,`speed after the vault ${after}`);
+});
+
 test('#331: what is higher than the reach still stops, from any side; brushing along a railing does not vault it',()=>{
   for (const turn of TURNS) for (const from of [.05,.6,1.5]) for (const speed of [6,2.5]) for (const hold of [0,.4]) {
     const say=`${Math.round(turn*57.3)}° off, ${from} m, ${speed} m/s, hold ${hold}`;
