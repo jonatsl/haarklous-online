@@ -255,7 +255,7 @@
         if (near) lit = b;
         // Sliding doors open when someone is within 2.5 m of them.
         const want = Math.hypot(l.a - b.uDoor, l.b) < 2.5 && Math.abs(player.feet - b.floorY) < 1.6 ? 1 : 0;
-        if (want && !b.open) audio && audio.sfx('shopDoor');
+        if (want !== (b.doorWant || 0)) {b.doorWant = want;if (audio) audio.sfx('shopDoor', {gain: want ? 1 : .7});}// every time they open or close (it sounded only the first time)
         b.open += (want - b.open) * Math.min(1, dt * 5);for (const d of b.doors) d.g.position.x = b.uDoor + d.sd * (.475 + b.open * .9);
         if (b.cashier) {
           const inside = l.a > 0 && l.a < b.W && l.b > 0 && l.b < b.D, face = inside ? Math.atan2(-(l.a - 2.4), -(l.b - .5)) : Math.PI;

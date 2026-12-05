@@ -12,12 +12,16 @@
  * one-shot sounds at once (the oldest gives way), engines glide (smoother when the frame rate is low) and only write a value
  * that changed, nothing non-finite reaches an AudioParam, and the sound starts again by itself after the browser or a
  * device change paused it (issue #244: a device change no longer stops and starts the output).
+ * Better sounds (issue #324): footsteps, the car / motorbike / moped engines (with tyres and wind), crashes by speed, UI and
+ * door sounds, birds by season and hour, passing cars and the street, rain drops are built in sound-recipes.js
+ * (window.SoundRecipes, loaded before this file); this file hands it the helpers `H` and keeps the engine.
  */
 (function (root, factory) {
   root.GameAudio = factory();
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   function create() {
+    const SR = (typeof window !== 'undefined' && window.SoundRecipes) || globalThis.SoundRecipes || null;// sound-recipes.js (issue #324)
     let ctx = null, bus, master, dry, reverbSend, convolver, noiseBuf, amb = null;
     const rand = (a, b) => a + Math.random() * (b - a);
     const fin = (v, d = 0) => Number.isFinite(v) ? v : d;// nothing non-finite ever goes to an AudioParam
@@ -71,7 +75,9 @@
     const now = () => ctx.currentTime;
     function noise(loop = true) {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.loop = loop;s.loopStart = Math.random();return s;}
     function out(node, reverb = 0) {node.connect(dry);if (reverb) {const g = ctx.createGain();g.gain.value = reverb;node.connect(g);g.connect(reverbSend);}return node;}
-    function env(gainNode, t, peak, attack, decay) {peak = fin(peak);gainNode.gain.setValueAtTime(0, t);gainNode.gain.linearRampToValueAtTime(peak, t + attack);gainNode.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);}
+    // (The gain is 0 from the start: a new gain node is 1 until its first event, and Chrome lets one sample of a source
+    // that starts in the same instant through at full level - a click, up to -4 dBFS on the old gravel step; issue #324.)
+    function env(gainNode, t, peak, attack, decay) {peak = fin(peak);gainNode.gain.value = 0;gainNode.gain.setValueAtTime(0, t);gainNode.gain.linearRampToValueAtTime(peak, t + attack);gainNode.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);}
     // Glide a parameter to v; skipped when v is not finite or (nearly) the value it already glides to, so a sound that
     // is updated every frame does not pile up automation events.
     function glide(param, v, t, tau) {
@@ -132,7 +138,7 @@
       // Rain (real weather, issue #23): a soft hiss, louder in heavier rain, muffled indoors.
       const rain = noise(), rainF = ctx.createBiquadFilter(), rainG = ctx.createGain();rainF.type = 'bandpass';rainF.frequency.value = 2600;rainF.Q.value = .5;rainG.gain.value = 0;rain.connect(rainF).connect(rainG);out(bed(rainG));rain.start();
       kr(windG.gain, windF.frequency, trafG.gain, rainF.frequency, reverbSend.gain);
-      amb = {windG, windF, trafG, roomG, humG, rainG, rainF, state: {indoor: 0, green: .5, traffic: 0, height: 0, stair: false, kitchen: false, rain: 0, windSpeed: 4}, birdTimer: 0, carTimer: 3, last: now()};
+      amb = {windG, windF, trafG, roomG, humG, rainG, rainF, state: {indoor: 0, green: .5, traffic: 0, height: 0, stair: false, kitchen: false, rain: 0, windSpeed: 4, day: 1, night: 0, share: 1, bare: 0, roof: false}, birdTimer: 0, carTimer: 3, last: now()};
       setInterval(tickAmbience, 120);// a timer, not the frame loop: the ambience goes on at any frame rate
     }
     function ambience(state) {if (amb) Object.assign(amb.state, state);}
@@ -140,21 +146,26 @@
       if (!amb || ctx.state !== 'running') return;
       const s = amb.state, t = now(), dt = Math.min(.5, t - amb.last);amb.last = t;const outdoors = 1 - s.indoor;
       const set = (param, v) => glide(param, v, t, .4);
+      // Extra layers and the hour (issue #324): gusts, the street's ebb and flow and its hiss, quieter at night, rain drops.
+      const X = SR ? (amb.x ||= SR.ambience(H)).tick(s, t, dt) : {gust: 1, dens: 1, level: 1};
       const windK = Math.min(2.2, .45 + (s.windSpeed || 0) / 7);// the real wind speed (m/s) makes the wind louder or quieter
-      set(amb.windG.gain, ((.012 + .03 * Math.min(1, s.height / 12)) * outdoors + .004 * s.indoor) * windK);
+      set(amb.windG.gain, ((.012 + .03 * Math.min(1, s.height / 12)) * outdoors + .004 * s.indoor) * windK * X.gust);
       set(amb.rainG.gain, (s.rain || 0) * (.05 * outdoors + .012 * s.indoor));glide(amb.rainF.frequency, s.indoor > .5 ? 900 : 2600, t, .3);
       amb.windF.frequency.setTargetAtTime(300 + 260 * (.5 + .5 * Math.sin(t * .23)) + 200 * Math.sin(t * .071), t, .8);
-      const tr = Math.max(0, 1 - s.traffic / 70);set(amb.trafG.gain, (.012 + .05 * tr * tr) * (outdoors + .25 * s.indoor));
+      const tr = Math.max(0, 1 - s.traffic / 70);set(amb.trafG.gain, (.012 + .05 * tr * tr * X.dens) * X.level * (outdoors + .25 * s.indoor));
       set(amb.roomG.gain, .03 * s.indoor);set(amb.humG.gain, s.kitchen ? .006 : 0);
       glide(reverbSend.gain, s.stair ? .6 : s.indoor * .12, t, .3);tendBeds(t);
+      for (const k in passers) if (performance.now() - passers[k].ms > 400) passers[k].set(null, t);// not told for a while (paused, off): quiet
       // Birds: more frequent near trees and in the park, rare indoors.
       amb.birdTimer -= dt;
       // Indoors only an occasional faint, muffled call through the windows.
-      if (amb.birdTimer <= 0) {amb.birdTimer = rand(2.5, 9) / (.4 + s.green * .9);if (Math.random() < outdoors * .85 + .12 * s.indoor) bird(outdoors * (.3 + s.green * .5) + .025 * s.indoor, s.indoor > .5);}
+      // Which birds, and how often, go by the season and the hour (issue #324): a dawn chorus, few in winter, an owl at night.
+      const plan = SR ? SR.birdPlan(s) : null;
+      if (amb.birdTimer <= 0) {amb.birdTimer = rand(2.5, 9) / ((.4 + s.green * .9) * (plan ? Math.max(.03, Math.min(1.6, plan.rate / 3)) : 1));if (Math.random() < outdoors * .85 + .12 * s.indoor) (SR ? (l, m) => SR.bird(H, l, m, plan) : bird)(outdoors * (.3 + s.green * .5) * (plan ? plan.level / .8 : 1) + .025 * s.indoor, s.indoor > .5);}
       // Campfire crackles (see fire()).
       if (fireState.gain > .02 && Math.random() < .1 + fireState.level * .08) crackle(fireState.gain);
       amb.carTimer -= dt;
-      if (amb.carTimer <= 0) {amb.carTimer = rand(3, 12);if (tr > .15 && outdoors > .3) passingCar(tr * outdoors);}
+      if (amb.carTimer <= 0) {amb.carTimer = rand(3, 12) / X.level;if (tr > .15 && outdoors > .3) (SR ? l => SR.passingCar(H, l) : passingCar)(tr * outdoors);}
     }
     function bird(level, muffled = false) {
       const t = now() + .05, V = voice(), pan = ctx.createStereoPanner();pan.pan.value = rand(-.9, .9);const g = ctx.createGain();g.gain.value = fin(level) * rand(.05, .12);
@@ -232,17 +243,22 @@
       if (sirenNode.P) glide(sirenNode.P.pan, Math.max(-1, Math.min(1, fin(pan))), t, .05);
     }
 
+    // The vehicle passing nearest to you (issue #324): slot 'car' (the traffic) or 'transit' (trams, buses); src = {x, z, vx,
+    // vz, kind ('car' | 'van' | 'tram' | 'bus' | 'artic' | 'metro'), level} in the world, or null; camera = the three.js camera.
+    const passers = {};
+    function passBy(slot, src, camera) {
+      if (!ctx || ctx.state !== 'running' || !SR) return;
+      if (!passers[slot]) {if (!src) return;passers[slot] = SR.passBy(H);}
+      passers[slot].ms = performance.now();if (!src || !camera) {passers[slot].set(null);return;}
+      const e = camera.matrixWorld.elements, c = camera.position, h = SR.hear(c.x, c.z, e[0], e[2], fin(src.x), fin(src.z), fin(src.vx), fin(src.vz));
+      passers[slot].set({...h, speed: Math.hypot(fin(src.vx), fin(src.vz)), kind: src.kind, level: src.level});
+    }
+
     // ---------- Footsteps ----------
-    const steps = {grass: [700, 1.5, .05, .1], gravel: [3800, 1.2, .1, .07], sand: [1600, 1, .06, .08], asphalt: [2200, 2, .07, .04], wood: [900, 2.5, .09, .05], tile: [3200, 4, .07, .03], stone: [2600, 3.5, .1, .04], metal: [1100, 8, .08, .09], terrain: [900, 1.2, .05, .08], snow: [1300, .9, .085, .13]};
+    // Footsteps per surface and gait (walk, run, sneak, land): sound-recipes.js stepPlan / footstep (issue #324).
     function footstep(surface, inStair = false, softness = 1) {
-      if (!ctx || ctx.state !== 'running') return;
-      const [freq, q, gain, decay] = steps[surface] || steps.terrain, t = now(), V = voice();softness = fin(softness, 1);
-      const n = noise(false), f = ctx.createBiquadFilter(), e = ctx.createGain();f.type = 'bandpass';f.frequency.value = freq * rand(.85, 1.15);f.Q.value = q;n.connect(f).connect(e);vsend(V, e, inStair ? .9 : 0);env(e, t, gain * softness * rand(.8, 1.2), .004, decay);play(V, n, t, t + decay + .05);
-      if (surface === 'gravel') for (let i = 1; i < 4; i++) {const n2 = noise(false), f2 = ctx.createBiquadFilter(), e2 = ctx.createGain(), at = t + i * .018;f2.type = 'highpass';f2.frequency.value = 4000;n2.connect(f2).connect(e2);vsend(V, e2);env(e2, at, gain * .6 * softness, .002, .02);play(V, n2, at, at + .04);}
-      // Snow (issue #191): a soft, low press and a short crunch of tiny grains.
-      if (surface === 'snow') for (let i = 0; i < 5; i++) {const n2 = noise(false), f2 = ctx.createBiquadFilter(), e2 = ctx.createGain(), at = t + .012 + i * rand(.012, .022);f2.type = 'bandpass';f2.frequency.value = rand(1700, 2600);f2.Q.value = 1.4;n2.connect(f2).connect(e2);vsend(V, e2);env(e2, at, gain * .55 * softness * rand(.6, 1), .002, .025);play(V, n2, at, at + .05);}
-      if (surface === 'wood' || surface === 'stone' || surface === 'tile') {const o = ctx.createOscillator(), e3 = ctx.createGain();o.frequency.value = surface === 'wood' ? 120 : 180;o.connect(e3);vsend(V, e3, inStair ? .9 : 0);env(e3, t, .08 * softness, .003, .07);play(V, o, t, t + .1);}
-      commit(V);
+      if (!ctx || ctx.state !== 'running' || !SR) return;
+      SR.footstep(H, surface, inStair, fin(softness, 1));
     }
 
     // ---------- One-shot effects ----------
@@ -253,14 +269,11 @@
       const V = voice(opts.pan, verb), sink = e => vsend(V, e, verb);
       const burst = (freq, q, peak, attack, decay, type = 'bandpass', at = t) => {const n = noise(false), f = ctx.createBiquadFilter(), e = ctx.createGain();f.type = type;f.frequency.value = freq;f.Q.value = q;n.connect(f).connect(e);sink(e);env(e, at, peak * level, attack, decay);play(V, n, at, at + attack + decay + .05);};
       const tone = (f0, f1, peak, attack, decay, type = 'sine', at = t) => {const o = ctx.createOscillator(), e = ctx.createGain();o.type = type;o.frequency.setValueAtTime(f0, at);o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + attack + decay);o.connect(e);sink(e);env(e, at, peak * level, attack, decay);play(V, o, at, at + attack + decay + .05);};
-      switch (name) {
-        case 'doorOpen': tone(320, 520, .03, .05, .35, 'sawtooth');burst(600, 1, .05, .01, .2);break;
+      if (SR && SR.SFX[name]) SR.SFX[name](H, V, t, level, opts, sink);// the improved ones (issue #324)
+      else switch (name) {
         // The barber's scissors (issue #197): two quick metal snips; the clippers: a short buzz.
         case 'snip': for (let i = 0; i < 2; i++) {burst(6500, 5, .22, .001, .035, 'bandpass', t + i * .13);tone(3900, 3600, .04, .001, .03, 'triangle', t + i * .13);}break;
         case 'clipper': tone(118, 122, .05, .02, .7, 'sawtooth');burst(3000, 1.5, .04, .02, .7, 'bandpass');break;
-        case 'doorClose': burst(160, .8, .5, .004, .25, 'lowpass');tone(90, 50, .3, .003, .2);break;
-        case 'locked': for (let i = 0; i < 3; i++) burst(2600, 6, .12, .002, .05, 'bandpass', t + i * .07);break;
-        case 'carDoor': burst(220, .8, .5, .004, .3, 'lowpass');tone(70, 40, .4, .003, .25);break;
         case 'bottleOpen': burst(5000, .7, .25, .01, .35, 'highpass');tone(1800, 1200, .05, .002, .04);break;
         case 'gulp': for (let i = 0; i < 3; i++) tone(160, 90, .25, .02, .12, 'sine', t + .25 + i * .32);break;
         case 'shutter': burst(4000, 2, .3, .001, .03);burst(1500, 2, .2, .001, .05, 'bandpass', t + .07);break;
@@ -277,33 +290,23 @@
         case 'smash': burst(2600, 1.5, .35, .001, .05);tone(700, 300, .18, .001, .06, 'triangle');break;
         case 'pole': burst(1800, 3, .4, .001, .05);tone(620, 380, .12, .002, .09, 'triangle');break;
         case 'skiLand': burst(140, .7, .7, .004, .22, 'lowpass');burst(2400, .8, .25, .002, .3, 'highpass');tone(80, 45, .35, .003, .18);break;
-        case 'crowd': burst(700, .35, .32, .5, 2.6, 'bandpass');burst(1500, .5, .16, .7, 2.2, 'bandpass', t + .2);for (let i = 0; i < 10; i++) tone(rand(280, 760), rand(420, 980), .025, .06, .5, 'sawtooth', t + .15 + i * .12);break;
-        case 'beep': tone(2000, 2000, .05, .005, .08, 'square');break;
-        case 'ding': tone(1568, 1568, .12, .004, .7, 'sine');tone(1245, 1245, .1, .004, .9, 'sine', t + .28);break;// a lift arriving (Construction City)
         case 'throw': burst(900, .7, .12, .05, .25);break;
         case 'chains': for (let i = 0; i < 9; i++) tone(rand(1200, 4800), rand(1100, 4600), .05, .002, rand(.2, .7), 'triangle', t + i * .025);burst(3000, 1, .2, .002, .2);break;
-        case 'thud': burst(260, 1, .25, .003, .12, 'lowpass');break;
         case 'boule': tone(2600, 2500, .25, .001, .25, 'triangle');tone(5200, 5100, .1, .001, .15);burst(3500, 3, .2, .001, .03);break;
         case 'gravel': burst(2500, .8, .15, .01, .18);break;
-        case 'click': burst(3000, 5, .15, .001, .02);break;
         case 'scrape': burst(800, .6, .25, .05, .4);break;
         case 'dump': burst(180, .7, .5, .01, .6, 'lowpass');burst(1200, .5, .2, .02, .5);break;
-        case 'hit': burst(500, 1, .4, .002, .15, 'lowpass');break;
-        case 'cheer': for (let i = 0; i < 6; i++) tone(rand(300, 700), rand(400, 900), .04, .05, .4, 'sawtooth', t + i * .05);break;
         case 'starter': tone(220, 320, .08, .02, .5, 'square');break;
         // The pennyboard (issue #195): a push (shoe on the road), the pop of an ollie, landing, a fall.
         case 'boardPush': burst(700, .8, .18, .02, .16, 'lowpass');burst(2400, .7, .05, .01, .1);break;
         case 'boardPop': tone(900, 500, .12, .001, .05, 'triangle');burst(1800, 3, .25, .001, .04);burst(220, 1, .25, .002, .08, 'lowpass');break;
         case 'boardLand': burst(300, .9, .35, .002, .14, 'lowpass');burst(2200, 2, .12, .001, .05);break;
         case 'boardFall': burst(400, .7, .45, .003, .3, 'lowpass');burst(1500, .8, .2, .01, .35);tone(160, 70, .2, .003, .25);break;
-        case 'coin': tone(1320, 1320, .12, .004, .12, 'triangle');tone(1760, 1760, .12, .004, .3, 'triangle', t + .09);break;
-        case 'register': tone(2400, 2400, .08, .003, .08, 'square');tone(2400, 2400, .08, .003, .08, 'square', t + .14);burst(260, .8, .4, .004, .2, 'lowpass', t + .35);break;
         case 'alarm': for (let i = 0; i < 6; i++) tone(i % 2 ? 1500 : 1900, i % 2 ? 1500 : 1900, .12, .004, .16, 'square', t + i * .18);break;
         case 'pant': burst(180, .7, .5, .004, .25, 'lowpass');for (let i = 0; i < 4; i++) burst(rand(2000, 4500), 4, .1, .001, .05, 'bandpass', t + .25 + i * .07);tone(880, 880, .05, .004, .12, 'sine', t + .6);break;
         case 'shopDoor': burst(700, .5, .08, .15, .45, 'bandpass');break;
         case 'sniff': burst(3200, .8, .35, .18, .35);burst(5200, 1, .18, .1, .25, 'bandpass', t + .05);break;
         case 'needle': burst(4000, 6, .1, .001, .03);for (let i = 0; i < 4; i++) {tone(62, 48, .55, .01, .16, 'sine', t + .35 + i * .55);tone(58, 44, .35, .01, .14, 'sine', t + .55 + i * .55);}break;
-        case 'crash': burst(220, .7, 1, .003, 1.4, 'lowpass');burst(1600, .6, .5, .002, .7);tone(70, 30, .6, .003, .9);for (let i = 0; i < 6; i++) burst(rand(2500, 6000), 3, .15, .001, .08, 'bandpass', t + .1 + i * rand(.05, .14));break;
         case 'arm': tone(880, 880, .05, .005, .07, 'square');tone(1320, 1320, .05, .005, .1, 'square', t + .12);break;
         // Paintball (ported from the Unreal version): the marker's shot, a ball breaking, a bounce, the referee's whistle, an empty hopper.
         case 'pbShot': burst(1400, .9, .35, .001, .05);burst(180, 1, .3, .002, .07, 'lowpass');burst(5000, 2, .06, .01, .09);break;
@@ -316,12 +319,10 @@
         case 'pageTurn': burst(2600, .7, .12, .03, .22);burst(5200, 1, .05, .01, .12, 'bandpass', t + .12);break;
         case 'pingHit': tone(1400, 900, .16, .001, .05, 'triangle');burst(2800, 4, .25, .001, .025);break;
         case 'pingBounce': tone(1900, 1500, .14, .001, .04, 'triangle');burst(4200, 5, .12, .001, .015);break;
-        case 'splash': burst(500, .6, .55, .01, .7, 'lowpass');for (let i = 0; i < 8; i++) burst(rand(1500, 5000), 1.5, .18, .002, rand(.05, .2), 'bandpass', t + .03 + i * rand(.02, .07));break;
         case 'unlock': tone(1700, 1700, .07, .004, .07, 'square');tone(2300, 2300, .07, .004, .09, 'square', t + .1);burst(1200, 3, .25, .002, .06, 'bandpass', t + .25);break;
         case 'bell': for (let i = 0; i < 2; i++) {tone(3100, 3080, .12, .002, .6, 'sine', t + i * .14);tone(4650, 4600, .05, .002, .4, 'sine', t + i * .14);}break;
         // The driver jobs (issue #248): the tram's bell (two strokes of a deep gong-like bell) and a city bus's horn.
         case 'tramBell': for (let i = 0; i < 2; i++) {tone(1050, 1040, .22, .002, 1.1, 'sine', t + i * .32);tone(2630, 2600, .07, .002, .5, 'sine', t + i * .32);tone(1575, 1570, .06, .002, .7, 'triangle', t + i * .32);}break;
-        case 'horn': tone(330, 330, .12, .02, .5, 'square');tone(415, 415, .1, .02, .5, 'square');break;
         case 'paddle': burst(900, .8, .12, .04, .28);burst(2600, 1.2, .05, .02, .15, 'bandpass', t + .05);break;
         // KIWI Storgata (issue #65): the people, the wizard and the four magic powers.
         case 'hm': tone(180, 150, .05, .03, .25, 'triangle');tone(240, 200, .04, .03, .2, 'triangle', t + .18);break;
@@ -346,7 +347,6 @@
         case 'land': burst(400, .8, .12, .005, .15, 'lowpass');break;
         // Jumping (issue #144): a short breath and a whoosh at take-off; a thud on landing (gain grows with the fall).
         case 'jump': burst(1400, .9, .05, .02, .16, 'bandpass');burst(700, 1.2, .07, .01, .09, 'bandpass');tone(190, 150, .03, .01, .08, 'triangle');break;
-        case 'jumpLand': burst(150, .8, .55, .003, .18, 'lowpass');tone(80, 45, .3, .003, .16);burst(900, .7, .08, .002, .07);break;
         case 'blink': tone(1800, 240, .12, .002, .22, 'sawtooth');burst(4000, 1.5, .18, .002, .18, 'highpass');tone(240, 1600, .08, .005, .18, 'sine', t + .12);break;
         case 'gust': burst(500, .5, .5, .05, .9, 'lowpass');burst(1800, .4, .25, .1, .8, 'bandpass');burst(3600, .6, .1, .05, .5, 'highpass', t + .1);break;
         case 'orbOn': tone(880, 1320, .07, .02, .4, 'sine');tone(1320, 1760, .05, .02, .5, 'sine', t + .1);break;
@@ -385,6 +385,8 @@
       if (kind === 'emotor') return eMotor();
       if (kind === 'squeal') return squeal();
       if (kind === 'board') return boardRoll();
+      if (SR && SR.ENGINES[kind]) return SR.engine(H, kind);// car, van, lorry, electric car, motorbike, moped (issue #324)
+      if (SR && SR.MOTORS[kind]) return SR.motor(H, kind);// what you ride: ebus, tram, metro, train
       const spec = {moped: {cyl: 1, idle: 1800, max: 8500, tone: .95, gain: .13}, bike: {cyl: 4, idle: 1300, max: 11500, tone: 1, gain: .22}, car: {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16}, excavator: {cyl: 4, idle: 900, max: 2100, tone: .45, gain: .2}, plane: {cyl: 4, idle: 700, max: 2750, tone: .85, gain: .22}, diesel: {cyl: 6, idle: 650, max: 2200, tone: .4, gain: .22}}[kind] || {cyl: 4, idle: 800, max: 6200, tone: .6, gain: .16};
       const t = now(), saw = ctx.createOscillator(), sq = ctx.createOscillator(), sub = ctx.createOscillator();saw.type = 'sawtooth';sq.type = 'square';sub.type = 'sine';
       const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);for (let i = 0; i < 1024; i++) {const x = i / 512 - 1;curve[i] = Math.tanh(x * 3);}shaper.curve = curve;
@@ -485,7 +487,9 @@
       if (!init()) return;if (!muffleF) {muffleF = ctx.createBiquadFilter();muffleF.type = 'lowpass';muffleF.frequency.value = 20000;master.disconnect();master.connect(muffleF).connect(bus);}
       muffleF.frequency.setTargetAtTime(on ? 700 : 20000, now(), .25);
     }
-    const api = {resume, ambience, footstep, sfx, engine, fire, water, siren, rush, skiHiss, muffle, ondevicechange: null, get context() {return ctx;}, get output() {return bus || null;}};
+    // The helpers sound-recipes.js builds its sounds with (issue #324): the engine's own, nothing new.
+    const H = {get ctx() {return ctx;}, now, rand, fin, noise, voice, vsend, play, commit, out, bed, glide, kr, pacer, env};
+    const api = {resume, ambience, footstep, sfx, engine, passBy, fire, water, siren, rush, skiHiss, muffle, ondevicechange: null, get context() {return ctx;}, get output() {return bus || null;}};
     return api;
   }
   return {create};

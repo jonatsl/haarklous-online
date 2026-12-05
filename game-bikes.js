@@ -174,7 +174,7 @@
         super.ride(dt, input);
         // A CVT: the engine note rises quickly with the throttle, then with the speed.
         const target = 1800 + Math.abs(this.speed) / MOPED.top * 5200 + input.throttle * 1500;this.rpm += (Math.min(8500, target) - this.rpm) * Math.min(1, dt * 5);
-        if (this.motor) this.motor.set(this.rpm, input.throttle);
+        if (this.motor) this.motor.set(this.rpm, input.throttle, this.speed, input.brake);
       }
       animate(dt) {const p = this.parts;this.wheelSpin += this.speed * dt / MOPED.r;p.fw.rotation.x = p.rw.rotation.x = -this.wheelSpin;p.turn.rotation.y = -this.bar;}
     }
