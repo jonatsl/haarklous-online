@@ -87,13 +87,13 @@ test('the way signs: the arrows point to the museum door, no sign stands on a ro
   }
   assert.equal(Way.arrow({d: 0, o: 0}, [1, 0], {d: 0, o: 10}), 'L', 'looking up the hill, o + is on the left');
   assert.equal(Way.arrow({d: 0, o: 0}, [-1, 0], {d: 0, o: 10}), 'R', 'looking down the hill, o + is on the right');
-  assert.equal(Way.WAY_SIGNS.filter(s => s.up).length, 1, 'one sign at the end of the out-run');
-  const up = Way.WAY_SIGNS.find(s => s.up);assert.ok(up.d > 200 && up.d < H.dEnd && Math.abs(up.o) < HM.halfWidth(up.d), 'it stands in the out-run');
-  // where they stand: both ends of the 2.6 m board (and its posts) clear of every road, building and the landing hill
+  assert.equal(Way.WAY_SIGNS.filter(s => s.up).length, 1, 'one sign in the out-run');
+  const up = Way.WAY_SIGNS.find(s => s.up);assert.ok(up.d > 160 && up.d < H.dEnd && Math.abs(up.o) < HM.halfWidth(up.d) - 2 && Math.abs(up.o) > 12, 'it stands in the out-run, beside the line a jumper comes down');
+  // where they stand: both ends of the board (its posts) clear of every road, building and the landing hill
   const seg = (p, a, b) => {const vx = b[0] - a[0], vy = b[1] - a[1], L = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L));return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t);};
   const inside = (p, r) => {let c = false;for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;return c;};
   for (const s of Way.WAY_SIGNS) {
-    const ends = [-1.37, 0, 1.37].map(k => F.L(s.d + s.n[1] * k, s.o - s.n[0] * k));
+    const half = (s.up ? Way.OUTRUN : Way.SIGN).w / 2 + .07, ends = [-half, 0, half].map(k => F.L(s.d + s.n[1] * k, s.o - s.n[0] * k));
     for (const e of ends) {
       assert.ok(e[0] > patch.x0 + 40 && e[0] < patch.x1 - 40 && e[1] > patch.s0 + 40 && e[1] < patch.s1 - 40, 'inside the patch');
       for (const b of patch.buildings) assert.ok(!inside(e, b.ring), `the sign at d ${s.d} o ${s.o} is not in a building`);

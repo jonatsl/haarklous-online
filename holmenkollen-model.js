@@ -402,8 +402,8 @@
         const A = [td - hw, to - hw], B2 = [td - hw, to + hw], C2 = [td + hw, to + hw], D2 = [td + hw, to - hw];
         for (const [y, q] of [[y1, [A, B2, C2, A, C2, D2]], [y0, [A, C2, B2, A, D2, C2]]]) for (const p of q) {sPos.push(p[0], y, p[1]);sUv.push(u, v);}
       }
-      // the way signs at the roads and at the end of the out-run
-      for (const s of Way.WAY_SIGNS) {const cell = n => s.up ? 'outrun' : 'way' + Way.arrow(s, n, doorAt);board(s.d, s.o, s.n, 2.6, 1.3, yRel(s.d, s.o), 2.1, [cell(s.n), cell([-s.n[0], -s.n[1]])]);}
+      // the way signs at the roads and in the out-run
+      for (const s of Way.WAY_SIGNS) {const cell = n => s.up ? 'outrun' : 'way' + Way.arrow(s, n, doorAt);const z = s.up ? Way.OUTRUN : Way.SIGN;board(s.d, s.o, s.n, z.w, z.h, yRel(s.d, s.o), z.low, [cell(s.n), cell([-s.n[0], -s.n[1]])]);}
       // the lift's doors: on the glass shaft in the lobby, on the tower's wall in the start house
       face(CABIN.d, lobbyY + 2.9, CABIN.o - CABIN.w / 2 - .17, [0, -1], 1.3, 1.3, 'lift');
       face(HOUSE.d0 + .06, top.y + 2.3, -2.4, [1, 0], 1.2, 1.2, 'lift');
