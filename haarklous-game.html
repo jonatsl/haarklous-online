@@ -11361,7 +11361,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     // A car horn: two disc horns a third apart (about 420 and 525 Hz), buzzy, through the horn's bell.
     horn(H, V, t, L, o, sink) {
       const K = kit(H, V, sink), bp = K.filt('peaking', 2200, 1.2), lp = K.filt('lowpass', 4200, 0), d = .48;bp.gain.value = 8;bp.connect(lp);sink(lp);
-      for (const f of [420, 524]) {const x = H.ctx.createOscillator(), e = H.ctx.createGain();x.type = 'sawtooth';x.frequency.value = f * R(H, .995, 1.005);x.connect(e).connect(bp);e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(.055 * L, t + .012);e.gain.setValueAtTime(.055 * L, t + d);e.gain.linearRampToValueAtTime(0, t + d + .05);H.play(V, x, t, t + d + .07);}
+      for (const f of [420, 524]) {const x = H.ctx.createOscillator(), e = H.ctx.createGain();x.type = 'sawtooth';x.frequency.value = f * R(H, .995, 1.005);x.connect(e).connect(bp);e.gain.value = 0;e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(.055 * L, t + .012);e.gain.setValueAtTime(.055 * L, t + d);e.gain.linearRampToValueAtTime(0, t + d + .05);H.play(V, x, t, t + d + .07);}
     },
     // Into the water: the slap, the spray and a few bubbles.
     splash(H, V, t, L, o, sink) {
@@ -11386,7 +11386,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
       const K = kit(H, V, sink), ctx = H.ctx, d = R(H, .5, .62), n = Math.round(d * R(H, 8, 9.5)), f = R(H, 235, 265), bp = K.filt('bandpass', 760, .9), lp = K.filt('lowpass', 2800, 0), e = ctx.createGain(), pk = .11 * L;bp.connect(lp).connect(e);sink(e);
       for (const [m, lv] of [[1, 1], [1.5, .4], [2.02, .3]]) {const x = ctx.createOscillator(), xg = ctx.createGain();x.type = 'sawtooth';xg.gain.value = lv;x.frequency.setValueAtTime(f * m * .9, t);x.frequency.linearRampToValueAtTime(f * m * 1.12, t + d);x.connect(xg).connect(bp);H.play(V, x, t, t + d + .08);}
       // every compression stroke loads the starter: the whine dips, and the engine gives a soft thump
-      e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(pk, t + .015);const thumps = [];
+      e.gain.value = 0;e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(pk, t + .015);const thumps = [];
       for (let i = 0; i < n; i++) {const a = t + .02 + (i + .5) * (d - .03) / n;e.gain.linearRampToValueAtTime(pk * .45, a);e.gain.linearRampToValueAtTime(pk, a + (d - .03) / n * .45);thumps.push({at: a - t, f: R(H, 150, 230), peak: R(H, .2, .32) * L, len: .045});}
       e.gain.linearRampToValueAtTime(pk * .8, t + d);e.gain.linearRampToValueAtTime(0, t + d + .06);K.grains(t, 'lowpass', .7, thumps);
       K.burst(t, 'bandpass', 2600, .8, .03 * L, .02, d);// the gear's whirr
@@ -11481,7 +11481,7 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
   function passingCar(H, level, o = {}) {
     const ctx = H.ctx, t = H.now(), V = H.voice(), dir = o.dir || (Math.random() < .5 ? 1 : -1), T = o.len || R(H, 3, 4.2), mid = T * R(H, .45, .55), v = R(H, 9, 16), dopp = v / 343;
     const pan = ctx.createStereoPanner();pan.pan.setValueAtTime(-.85 * dir, t);pan.pan.linearRampToValueAtTime(.85 * dir, t + T);
-    const g = ctx.createGain();g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.35 * H.fin(level), t + mid * .7);g.gain.linearRampToValueAtTime(H.fin(level), t + mid);g.gain.linearRampToValueAtTime(.3 * H.fin(level), t + mid + (T - mid) * .4);g.gain.linearRampToValueAtTime(0, t + T);
+    const g = ctx.createGain();g.gain.value = 0;g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.35 * H.fin(level), t + mid * .7);g.gain.linearRampToValueAtTime(H.fin(level), t + mid);g.gain.linearRampToValueAtTime(.3 * H.fin(level), t + mid + (T - mid) * .4);g.gain.linearRampToValueAtTime(0, t + T);
     g.connect(pan);H.vsend(V, pan, .05);
     const n = H.noise(false), lp = ctx.createBiquadFilter(), nG = ctx.createGain();lp.type = 'lowpass';lp.Q.value = 0;lp.frequency.setValueAtTime(350, t);lp.frequency.linearRampToValueAtTime(1300, t + mid);lp.frequency.linearRampToValueAtTime(300, t + T);nG.gain.value = .09;n.connect(lp).connect(nG).connect(g);H.play(V, n, t, t + T + .05);
     const f0 = R(H, 48, 75), e = ctx.createOscillator(), elp = ctx.createBiquadFilter(), eG = ctx.createGain();e.type = 'sawtooth';e.frequency.setValueAtTime(f0 * (1 + dopp), t);e.frequency.setValueAtTime(f0 * (1 + dopp), t + mid - .25);e.frequency.linearRampToValueAtTime(f0 * (1 - dopp), t + mid + .25);elp.type = 'lowpass';elp.frequency.value = 420;elp.Q.value = 0;eG.gain.value = .02;e.connect(elp).connect(eG).connect(g);H.play(V, e, t, t + T + .05);
@@ -11638,7 +11638,9 @@ window.SEASONS_DATA = {"streets":[["Karl Johans gate",[[8.5,-2553.9,2256.4,-2548
     const now = () => ctx.currentTime;
     function noise(loop = true) {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.loop = loop;s.loopStart = Math.random();return s;}
     function out(node, reverb = 0) {node.connect(dry);if (reverb) {const g = ctx.createGain();g.gain.value = reverb;node.connect(g);g.connect(reverbSend);}return node;}
-    function env(gainNode, t, peak, attack, decay) {peak = fin(peak);gainNode.gain.setValueAtTime(0, t);gainNode.gain.linearRampToValueAtTime(peak, t + attack);gainNode.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);}
+    // (The gain is 0 from the start: a new gain node is 1 until its first event, and Chrome lets one sample of a source
+    // that starts in the same instant through at full level - a click, up to -4 dBFS on the old gravel step; issue #324.)
+    function env(gainNode, t, peak, attack, decay) {peak = fin(peak);gainNode.gain.value = 0;gainNode.gain.setValueAtTime(0, t);gainNode.gain.linearRampToValueAtTime(peak, t + attack);gainNode.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);}
     // Glide a parameter to v; skipped when v is not finite or (nearly) the value it already glides to, so a sound that
     // is updated every frame does not pile up automation events.
     function glide(param, v, t, tau) {

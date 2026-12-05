@@ -151,3 +151,17 @@ test('the water at the fjord and the river: a bed that is made when first near, 
   }
   assert.ok(lv.sea > lv.none * 1.5 && lv.river > lv.none * 1.5, JSON.stringify(lv));
 });
+
+test('no envelope starts on a gain that is still 1 (Chrome lets one sample through at full level: a click)', () => {
+  // A new gain node is 1 until its first event. When a source starts in the same instant as the envelope's "0", Chrome can
+  // play one sample of it at gain 1 (seen: -4 dBFS clicks in the old gravel footstep's grains). So the gain is set to 0 first.
+  const check = (label, play) => {
+    const {S, A} = game();S.run(.01);
+    const made = [], make = S.ctx.createGain.bind(S.ctx);S.ctx.createGain = () => {const g = make();made.push(g);return g;};
+    play(A, S);
+    for (const g of made) {const [a, b] = g.gain.ev;assert.ok(!(a && b && a.type === 'set' && a.value === 0 && /lin|exp/.test(b.type) && g.gain.def !== 0), `${label}: an envelope on a gain that is ${g.gain.def} before it starts`);}
+    S.restore();return made.length;
+  };
+  for (const n of names) check(n, A => A.sfx(n, n === 'carHit' ? {speed: 30} : n === 'pluck' ? {freq: 330} : {}));
+  for (const s of Object.keys(SR.STEP)) assert.ok(check('step on ' + s, A => A.footstep(s, false, 1)) > 2);
+});

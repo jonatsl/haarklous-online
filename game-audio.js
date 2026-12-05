@@ -75,7 +75,9 @@
     const now = () => ctx.currentTime;
     function noise(loop = true) {const s = ctx.createBufferSource();s.buffer = noiseBuf;s.loop = loop;s.loopStart = Math.random();return s;}
     function out(node, reverb = 0) {node.connect(dry);if (reverb) {const g = ctx.createGain();g.gain.value = reverb;node.connect(g);g.connect(reverbSend);}return node;}
-    function env(gainNode, t, peak, attack, decay) {peak = fin(peak);gainNode.gain.setValueAtTime(0, t);gainNode.gain.linearRampToValueAtTime(peak, t + attack);gainNode.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);}
+    // (The gain is 0 from the start: a new gain node is 1 until its first event, and Chrome lets one sample of a source
+    // that starts in the same instant through at full level - a click, up to -4 dBFS on the old gravel step; issue #324.)
+    function env(gainNode, t, peak, attack, decay) {peak = fin(peak);gainNode.gain.value = 0;gainNode.gain.setValueAtTime(0, t);gainNode.gain.linearRampToValueAtTime(peak, t + attack);gainNode.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);}
     // Glide a parameter to v; skipped when v is not finite or (nearly) the value it already glides to, so a sound that
     // is updated every frame does not pile up automation events.
     function glide(param, v, t, tau) {
