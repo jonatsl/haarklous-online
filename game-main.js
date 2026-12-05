@@ -36,6 +36,10 @@
   const audio = window.GameAudio.create();
   // Soundtrack: a calm 2.5-minute open-world loop, and its own loop for disc golf, petanque and the hostage rescue.
   const music = window.GameMusic.create();
+  // Several soundtracks (issue #325, soundtrack.js): a playlist that follows the time, the season, the weather and the place,
+  // the car radio, or your own pick (pause menu, the phone's Music app). Each player's own choice; nothing is sent.
+  const soundtrack = window.GameSoundtrack.create({music, tracks: window.GameMusic.tracks, store: window.localStorage, onStation: st => soundtrackStation(st)});
+  soundtrack.onChange(e => soundtrackNotice(e));
   // Joker and Kiwi are cut into the ground floors of their real buildings (this has to happen before the buildings are built).
   window.GameShops.applyNotches(D);
   // Arsenalet, the arena and Torshov Sparebank (issue #179): the bank is cut into its building on Sandakerveien like the shops.
@@ -1407,6 +1411,7 @@
     else if (id === 'furniture' && furnish) furnish.phone(jobs.phone, back);// My flat: your flat, IKEA delivery, the second-hand shop (issue #259)
     else if (id === 'caches' && caches) jobs.phone.show(caches.phoneItems, caches.phoneTitle, back);// geocaching (issue #263)
     else if (id === 'story' && story) jobs.phone.show(story.phoneItems, story.phoneTitle, back);// the story chain (issue #263)
+    else if (id === 'music') jobs.phone.show(soundtrack.phoneItems, soundtrack.phoneTitle, back);// the soundtrack: now playing, next, the list (issue #325)
     else jobs.phone.show(jobItems, () => `🛵 Jobs · ${KR(wallet.money)}`, back);
   }
   // Takes out the phone on its home screen, or straight into an app ('jobs', 'taxi', 'photos', …).
@@ -1934,9 +1939,42 @@
     for (const u of condUI) u.render();$('snowGround').value = light.snowMode;// (Conditions, issue #262)
     {const i = light.info(), ph = {day: 'day', civil: 'dusk / dawn', nautical: 'twilight', night: 'night'}[i.phase], lying = `snow lying: ${Math.round(light.snow * 100)} %`;$('lightLine').textContent = light.real ? `${seasons && seasons.cond.mode === 'mine' ? 'Game' : 'Oslo'} time ${light.osloClock()} · ${ph} · ${lying}` : `Always day · ${lying}`;}
     $('musicVol').value = music.volume;$('musicOut').textContent = music.volume ? Math.round(music.volume * 100) + ' %' : 'off';
-    const np = music.position();$('nowPlaying').textContent = np ? `${np.title} (${Math.floor(np.length / 60)}:${String(Math.round(np.length % 60)).padStart(2, '0')} loop)` : '–';
+    {const np = music.position(), sn = soundtrack.now(), ST = window.GameSoundtrack, open = np && sn.name === np.track;$('soundtrackPick').value = soundtrack.pick;
+      $('nowPlaying').textContent = np ? `${open && sn.station ? `📻 ${sn.station.name} · ` : ''}${ST.label(window.GameMusic.tracks[np.track])} (${ST.clock(np.length)}${open && soundtrack.pick === 'auto' ? '' : ' loop'})` : sn.radio && sn.station.id === 'off' ? '📻 Radio off' : soundtrack.pick === 'off' ? 'off' : '–';}
   }
   $('musicVol').oninput = e => {music.setVolume(+e.target.value);renderSettings();};
+  {const sel = $('soundtrackPick'), esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+    sel.innerHTML = '<option value="auto">Automatic (a playlist; the radio in a car)</option>' + soundtrack.list().map(t => `<option value="${esc(t.name)}">${esc(window.GameSoundtrack.label(t))}</option>`).join('') + '<option value="off">Off</option>';
+    sel.onchange = e => {soundtrack.setPick(e.target.value);renderSettings();};}
+  window.addEventListener('haarklous-progress', () => soundtrack.reload());
+  // The open world's tune comes from the soundtrack (issue #325); the small games keep their own loops and give back after.
+  const carRadio = () => {const v = player.mode === 'vehicle' ? player.vehicle : null;return !!v && v.kind === 'car' && !v.site && !v.aircraft && !v.rightStickTool;};
+  function soundtrackCond() {
+    const i = light.info(), ws = weather.state, c = seasons ? seasons.cond : null, S = window.GameSeasons, d = S.osloDate(Date.now());
+    const s0 = seasons && seasons.christmas && seasons.christmas.lights ? 'christmas' : c && c.mode === 'mine' ? c.season : S.seasonOf(d.month, d.day), season = s0 === 'may17' ? 'spring' : s0;// (17 May is a spring day)
+    const nature = ['kayak', 'harbour', 'water', 'ski', 'winter', 'skijump'].includes(player.mode) || (world.greenery(player.x, player.z) >= .7 && world.trafficDistance(player.x, player.z) > 60);
+    return {time: window.GameSoundtrack.timeOfDay(light.real ? i.osloHour : null, i.phase === 'night' || i.phase === 'nautical'), season, weather: ws ? ws.kind : 'clear', place: nature ? 'nature' : 'city', drive: ['vehicle', 'board', 'passenger'].includes(player.mode)};
+  }
+  function soundtrackTrack() {const tr = musicTrack();if (tr !== 'main') {soundtrack.idle();return tr;}return soundtrack.tick(carRadio(), soundtrackCond);}
+  function soundtrackNotice(e) {
+    if (e.why === 'walk' || e.why === 'pick' || musicTrack() !== 'main' || !started || paused) return;
+    const n = soundtrack.now(), i = window.GameMusic.tracks[e.name];if (i) notice(`${n.radio && n.station ? `📻 ${n.station.name} · ` : ''}♪ ${window.GameSoundtrack.label(i)}`, 4);
+  }
+  function soundtrackStation(st) {
+    if (audio.context && audio.output) try {window.GameSoundtrack.tuneNoise(audio.context, audio.output, audio.context.currentTime + .02, music.volume * 2);} catch {}
+    if (st.id === 'off') notice('📻 Radio off', 3);
+  }
+  // R3 on foot, D-pad ↑ in a vehicle: the next tune. D-pad ← in a car: the next radio station.
+  function soundtrackInput(input) {
+    const p = input.pressed, veh = player.mode === 'vehicle', v = player.vehicle, arrows = veh && v && (v.site || v.kind === 'excavator' || v.rightStickTool);
+    if (veh ? arrows || !p.has('up') : !(p.has('r3') || p.has('view'))) {
+      if (veh && !arrows && p.has('left')) {p.delete('left');if (!carRadio()) notice('No radio in this one.', 2);else if (soundtrack.pick !== 'auto') notice('📻 The radio plays when Soundtrack is Automatic (pause menu, or the phone: Music).', 4);else soundtrack.nextStation();}
+      return;
+    }
+    p.delete('up');p.delete('r3');p.delete('view');
+    if (soundtrack.pick === 'off') {notice('The soundtrack is off (pause menu, or the phone: Music).', 3);return;}
+    if (!soundtrack.skip()) notice(carRadio() ? '📻 The radio is off – D-pad ← turns it on.' : 'No other tune.', 3);
+  }
   function musicTrack() {if (caseGame?.active || (arsenal && arsenal.music)) return 'mission';if (prophunt && prophunt.music) return 'prophunt';if (catacomb?.state.inside || tunnels?.state.inside) return null;if (mgl && player.mode === 'foot' && mgl.inside(player.x, player.z, player.feet)) return 'minigolf';if (party && party.track()) return party.track();if (player.mode === 'minigame') return player.minigame.music || (discCourses.includes(player.minigame) ? 'discgolf' : 'petanque');return 'main';}
   $('sensPad').oninput = e => {setSens('pad', +e.target.value);renderSettings();};$('sensMouse').oninput = e => {setSens('mouse', +e.target.value);renderSettings();};
   $('minimapOn').onchange = e => {map.minimap = e.target.checked;};
@@ -2016,6 +2054,7 @@
     // The phone (issues #56, #247): D-pad → / P on foot or in a vehicle (not on the site machines, where → is the arm on a keyboard).
     if (jobs.phone.open) jobs.phone.input(input);
     else if (!(phone && phone.isOpen) && (input.pressed.has('phone') || (input.pressed.has('right') && !player.vehicle?.site)) && phoneAllowed()) {openPhone();input.pressed.delete('right');input.pressed.delete('phone');}
+    if (!(phone && phone.isOpen) && !jobs.phone.open && phoneAllowed() && !liftMenu && !(arsenal && arsenal.menu.open) && !(transit && transit.panel.open) && !(library && library.reading) && musicTrack() === 'main') soundtrackInput(input);// (issue #325)
     if (library && library.reading) library.readInput(input);
     if (caseGame?.active) {
       // The mission owns ✕ (begin), ○ (leave on panels), Options (pause), □ (door or reload), triggers.
@@ -2136,7 +2175,7 @@
     promptTimer -= dt;if (promptTimer <= 0) {promptTimer = .15;promptAction = (oddJobs && oddJobs.menu.open) || (lobbyGames && lobbyGames.menu.open) || (city && city.menu.open) || player.mode === 'minigame' || player.mode === 'drone' || (prophunt && prophunt.ownsSquare) || transit?.panel.open || gear?.open || quick || bag || gymMenu || lic.menu.open || phoneUp() || photo.active || storgata?.talking || (caseGame?.active && caseGame.state !== 'play') ? null : findPrompt();prompt(promptAction?.text);}
     weather.update(dt, camera, {indoor: weatherIndoor, windWorld: weatherWind});
     lightTick(dt, t);
-    ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(musicTrack());}
+    ambienceTimer -= dt;if (ambienceTimer <= 0) {ambienceTimer = .25;updateAmbience();if (audio.context) music.attach(audio.context, audio.output);music.play(soundtrackTrack());}
     // Adaptive resolution keeps the frame rate in the 20–30+ fps range on slower PCs.
     if (fpsAvg < 22) {if (++lowFrames > 90 && pixelRatio > .6) {pixelRatio = Math.max(.6, pixelRatio - .1);renderer.setPixelRatio(pixelRatio);resize();lowFrames = 0;}} else lowFrames = 0;
     updateGuide(dt);mini.netTick();// others' discs that left; the bonus for winning a disc golf round together (issue #148)
@@ -3560,7 +3599,7 @@
     }
     badges.check();
   }
-  window.haarklousGame = {player, setPaused, notice, prompt, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}, openPhone, phoneApp};
+  window.haarklousGame = {player, setPaused, notice, prompt, soundtrack, vehicles, cc, get traffic() {return traffic;}, transit, arsenal, place, skijump, ski, ice, get winter() {return winter;}, get harbour() {return harbour;}, water, museums, tunnels, get prophunt() {return prophunt;}, get liftMenu() {return liftMenu;}, site, paintball, catacomb, groundAt, heli, helis, plane, drone, watch, fire, stash, shops, get gym() {return gym;}, gyms, startClimb, openGymMenu, startBelay, get belay() {return belay;}, sculpture, oksen, weather, caravan, get skyd() {return skyd;}, get autoPlane() {return autoPlane;}, get jumpFlight() {return jumpFlight;}, boardAuto, boardCaravan, jump, get gp() {return gp;}, callGamePilot, handOver, CARAVAN_HOLD, applyWeather, wallet, get basket() {return basket;}, payAt, takeProduct, useItem, earn, openBag, takeBoost, get boost() {return boost;}, set boost(b) {boost = b;}, get mp() {return mp;}, sitDown, standUp, tryDrive, tryRide, openChat, startDrone, stopDrone, floorBelow, doors, mini, music, photo, map, world, apt, towers, walkWorld, route, landmarks, grefsen, districts: DISTRICTS, get caseGame() {return caseGame;}, place, toggleDoor, enterVehicle, exitVehicle, startMinigame, startMission, drink, interact, findPrompt, renderFrame, begin, get fps() {return fpsAvg;}, fpsShow, shadowCache, kick: () => requestAnimationFrame(frame), get drunk() {return drunk;}, set drunk(v) {drunk = v;}, lic, licBegin, licEnd, get licTest() {return licTest;}, setStance, camera, scene, get seasons() {return seasons;}, get xmas() {return xmas;}, get aurora() {return aurora;}, get streetLife() {return street;}, get party() {return party;}, get caches() {return caches;}, get glide() {return glide;}, get story() {return story;}, openPhone, phoneApp};
   Object.assign(window.haarklousGame, {get oddJobs() {return oddJobs;}, drive, jobs});
   Object.assign(window.haarklousGame, {get lobbyGames() {return lobbyGames;}});// issue #257
   Object.defineProperty(window.haarklousGame, 'taxiCall', {get: () => taxiCall});// issue #301
