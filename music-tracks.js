@@ -361,13 +361,14 @@
         // Drums: kick 1, the "and" of 2, the "a" of 3; snare 2 and 4 with ghost notes; 16th hats, an open hat on the "and" of 4.
         k.kick(bus, t, .62 * G);k.kick(bus, t + beat * 1.5, .5 * G);k.kick(bus, t + beat * 2.75, .45 * G);
         if (sec !== 'intro' || i >= 2) {k.snare(bus, t + beat, .55 * G);k.snare(bus, t + beat * 3, .6 * G);k.snare(bus, t + beat * 1.75, .14 * G);k.snare(bus, t + beat * 3.25, .12 * G);}
-        for (let j = 0; j < 16; j++) if (j !== 14) k.hat(bus, t + j * s, (j % 4 === 0 ? .32 : j % 2 ? .14 : .22) * G);
+        // (8ths in the first half of the bar, 16ths in the second: the bar leans forward, and there are fewer notes to plan)
+        for (let j = 0; j < 16; j++) if (j !== 14 && (j >= 8 || j % 2 === 0)) k.hat(bus, t + j * s, (j % 4 === 0 ? .32 : j % 2 ? .14 : .22) * G);
         k.hat(bus, t + beat * 3.5, .35 * G, true);
         if (sec === 'A3' && i >= 6) for (let j = 0; j < 8; j++) k.tom(bus, t + (2 + j / 4) * beat, 50 - j, (.35 + j * .04) * G);
-        // Clavinet chops (from the third bar of the intro).
-        if ((sec !== 'intro' || i >= 2) && groove) CLAV.forEach(([b, vl]) => strum(k, bus, 'clav', t + b * beat, v.slice(-3), s * .7, vl * .55 * G, .004));
-        // The horn riff, doubled an octave down; the synth lead in the B parts.
-        if (horns) {const rf = (sec === 'A2' || sec === 'A4') && i % 4 >= 2 ? RIFF2 : RIFF;line(k, bus, 'stab', t, beat, rf[i % 2], .7 * G);line(k, bus, 'stab', t, beat, rf[i % 2], .45 * G, -12);}
+        // Clavinet chops (from the third bar of the intro): three notes on the accents, two (the outer ones) between them.
+        if ((sec !== 'intro' || i >= 2) && groove) CLAV.forEach(([b, vl]) => {const c = v.slice(-3);strum(k, bus, 'clav', t + b * beat, vl >= .7 ? c : [c[0], c[2]], s * .7, vl * .55 * G, .004);});
+        // The horn riff; in the last A part and the outro a second horn doubles it an octave down. The synth lead in the B parts.
+        if (horns) {const rf = (sec === 'A2' || sec === 'A4') && i % 4 >= 2 ? RIFF2 : RIFF, two = sec === 'A4' || sec === 'outro';line(k, bus, 'stab', t, beat, rf[i % 2], (two ? .7 : .78) * G);if (two) line(k, bus, 'stab', t, beat, rf[i % 2], .45 * G, -12);}
         if (sec === 'A3') line(k, bus, 'sawlead', t, beat, MA3[i], .55 * G, 0);
         if (sec === 'B') {line(k, bus, 'sawlead', t, beat, MB[i], .55 * G, 0);v.forEach(m => k.pad(bus, t, m, beat * 4, .35 * G, 1100));}
         if (sec === 'B2') {line(k, bus, 'sawlead', t, beat, MB[i], .6 * G, 0);if (i % 2) strum(k, bus, 'stab', t + beat * 3.5, v.slice(-3), beat * .4, .5 * G, .003);}
