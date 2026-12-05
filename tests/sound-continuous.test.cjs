@@ -129,6 +129,18 @@ test('a PC that renders slower than the music plays: the music waits for each pi
   for (let i = 1; i < s.length; i++) assert.ok(s[i].at - s[i - 1].at > barsS(s[i - 1]) - 1e-3);
 });
 
+test('a first piece that took long to render (a busy PC, the game loading) waits for the next: the track starts later, it does not start and stop', async t => {
+  const r = musicRig(t, {delay: 2});r.m.play('main');await r.to(60);
+  const s = r.log.starts;
+  assert.ok(s[0].at > 3.9 && s[0].at < 4.5, `the track starts when two pieces are ready (${s[0].at.toFixed(2)} s)`);
+  assert.equal(s[0].now, s[1].now, 'both go on the clock together');
+  for (let i = 1; i < s.length; i++) assert.ok(Math.abs(s[i].at - s[i - 1].at - barsS(s[i - 1])) < 1e-3, 'and every piece follows the one before');
+  assert.equal(r.m.stats.skips, 0, 'no hole');
+  // A fast first piece starts at once.
+  const q = musicRig(t, {delay: .3});q.m.play('main');await q.to(5);
+  assert.ok(q.log.starts[0].at < .5);
+});
+
 for (const how of ['throw', 'reject', 'never']) test(`rendering ahead that does not work (${how}) falls back to notes synthesised live, from the same bar`, async t => {
   const r = musicRig(t);r.fail = how;r.m.play('main');await r.to(how === 'never' ? 40 : 12);
   assert.equal(r.m.stats.live, 1);assert.equal(r.m.rendering, false);

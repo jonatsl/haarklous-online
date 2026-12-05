@@ -460,8 +460,9 @@
   // the time a render takes (0.3-2 s) is not heard. A piece that is ready late (a longer stand-still, a PC that cannot render
   // fast enough) starts the moment it is ready: the music waits and goes on, it never plays two bars at once.
   const PIECE_S = 7, TAIL_S = 5, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20, KEEP_BYTES = 96e6;
-  // How many bars the next piece has: one at first (so a track starts soon), then about PIECE_S.
-  const pieceBars = (barLen, first) => first ? 1 : Math.max(1, Math.round(PIECE_S / barLen));
+  // How many bars the next piece has: about FIRST_S of music at first (so a track starts soon), then about PIECE_S.
+  const FIRST_S = 3, HOLD_K = .4;
+  const pieceBars = (barLen, first) => Math.max(1, Math.round((first ? FIRST_S : PIECE_S) / barLen));
   // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
   function settle(t, now) {const at = t - LEAD_S;return at >= now + .02 ? {at, slip: 0} : {at: now + .05, slip: now + .05 - at};}
   // n bars from bar0 -> Promise<AudioBuffer> (stereo, LEAD_S of silence, the bars, TAIL_S of ringing; the last 0.25 s fades).
@@ -508,7 +509,9 @@
     }
     // What a lane needs for its pieces: the ones on the clock, a count that drops the answer of an old render, the render
     // in flight (when it began, what it renders), and two flags for a lane that starts (a first, short piece; no "hole" counted).
-    const pieced = L => Object.assign(L, {pieces: [], gen: 0, busy: 0, pend: null, fresh: true, first: true});
+    // `held`: a first piece that took long to render (a busy PC, as when the game loads) waits for the piece after it, so
+    // the track starts a little later instead of starting and stopping again.
+    const pieced = L => Object.assign(L, {pieces: [], gen: 0, busy: 0, pend: null, held: null, fresh: true, first: true});
     // Put a record on: `pos` = seconds into it (it loops); a negative pos = seconds until the music starts, with the needle's
     // thump and crackle from `needle` seconds before that. The music starts on a bar line, so every player is in step.
     function recordPlay(name, pos, needle = 1.4) {
@@ -553,7 +556,7 @@
     // ---- pieces rendered ahead (see renderBars) ----
     // Rendering ahead does not work here (an error, or no answer in RENDER_LIMIT_S): live synthesis from now on.
     function giveUp() {if (!live) {live = true;stats.live++;}}
-    const back = L => {if (L.pend) {L.bar = L.pend.bar0;L.nextT = L.pend.t;}L.pend = null;L.busy = 0;L.gen++;};
+    const back = L => {const p = L.held || L.pend;if (p) {L.bar = p.bar0;L.nextT = p.t;}L.pend = L.held = null;L.busy = 0;L.gen++;};
     // ---- pieces kept for the next time round (issue #323) ----
     // A track is a loop, so a rendered piece is kept (16-bit, about 0.2 MB for a second of music) and played again the next time
     // its bars come: after a track's first time round nothing is rendered any more (no work, and no garbage: every render
@@ -597,7 +600,7 @@
       // The record stays on its bar lines (in step with the lobby): bars missed while the page stood still are left out.
       if (L.keepGrid && L.nextT < now) {const k = Math.ceil((now - L.nextT) / barLen);L.nextT += k * barLen;L.bar = (L.bar + k) % def.bars;}
       // The grid: pieces of `grid` bars from bar 0; a piece ends at the next grid line or at the end of the loop.
-      const grid = pieceBars(barLen, false), n = L.fresh ? 1 : Math.min(grid - L.bar % grid, def.bars - L.bar);
+      const grid = pieceBars(barLen, false), n = L.fresh ? Math.min(pieceBars(barLen, true), def.bars - L.bar) : Math.min(grid - L.bar % grid, def.bars - L.bar);
       if (L.nextT - now > AHEAD + AHEAD_MORE + (L.fresh ? 0 : n * barLen)) return;
       const bar0 = L.bar, t = L.nextT, gen = L.gen, t0 = ms(), whole = bar0 % grid === 0 && n === Math.min(grid, def.bars - bar0);
       L.fresh = false;L.bar = (bar0 + n) % def.bars;L.nextT = t + n * barLen;
@@ -611,7 +614,13 @@
         if (whole) setTimeout(() => {try {keep(L, bar0, n, buf);} catch {}}, 30);// (kept also when the lane has moved on: the bars come again)
         if (gen !== L.gen) return;L.busy = 0;L.pend = null;
         const took = Math.round(ms() - t0);stats.pieces++;stats.renderMs = took;if (took > stats.renderMaxMs) stats.renderMaxMs = took;
-        place(L, buf, t, bar0, n, barLen);tick();
+        if (L.held) {
+          // the first piece waited for this one: both go on the clock now, one after the other
+          const h = L.held, late = settle(h.t, ctx.currentTime).slip;L.held = null;
+          place(L, h.buf, h.t, h.bar0, h.n, barLen);place(L, buf, t + late, bar0, n, barLen);
+        } else if (L.first && !L.keepGrid && took > HOLD_K * n * barLen * 1000) L.held = {buf, t, bar0, n};
+        else place(L, buf, t, bar0, n, barLen);
+        tick();
       }, fail);
     }
     // A rendered piece goes on the audio clock at its bar line; late, it starts at once (the lane slips by that much; the
@@ -630,12 +639,12 @@
     function sweepPieces(L, now) {let k = 0;for (const p of L.pieces) {if (p.end < now) {try {p.src.disconnect();} catch {}give(p.buf, now);} else L.pieces[k++] = p;}L.pieces.length = k;}
     // A lane that went silent lets its pieces go. When it comes back it goes on with the bar after the one that was sounding.
     function drop(L, now) {
-      let bar = L.pend ? L.pend.bar0 : L.bar;// nothing on the clock: the first bar that was not heard
+      let bar = L.held ? L.held.bar0 : L.pend ? L.pend.bar0 : L.bar;// nothing on the clock: the first bar that was not heard
       for (let i = L.pieces.length - 1; i >= 0; i--) {const p = L.pieces[i];if (now < p.at + p.n * p.barLen) bar = now <= p.at ? p.bar0 : (p.bar0 + Math.ceil((now - p.at) / p.barLen)) % L.def.bars;}
       L.bar = bar;
       for (const p of L.pieces) {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}give(p.buf, now);}
       L.pieces.length = 0;
-      L.gen++;L.busy = 0;L.pend = null;L.fresh = L.first = true;L.nextT = 0;
+      L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = L.first = true;L.nextT = 0;
     }
     // Once a second: is the music where it should be? The master's level as set (volume, a record's duck), the current
     // track's lane on the output and faded in. Anything else is put right and counted (issue #323: the music must not stay gone).
