@@ -295,7 +295,7 @@
         if (typeof it.go === 'function') {it.go();return;}// an entry another module put on the boards (the lobby games, issue #257)
         if (ctx.startDrive && (it.id === 'taxi' || OJ.DRIVE.includes(it.id))) {ctx.startDrive(it.id);return;}// the driver jobs (issue #248)
         if (it.id === 'taxi') {if (ctx.openPhone) ctx.openPhone();return;}
-        const s = siteOf(it.id);if (!s) return;pending = it.id;waypoint(s.x, s.s);
+        const j = OJ.job(it.id), s = siteOf(it.id);if (!j || !s) return;pending = it.id;waypoint(s.x, s.s);
         ctx.notice(`${j.icon} ${j.name}: the waypoint shows the way to the job sign (${j.where}). □ there starts the job.`, 6);sfx('beep');
       },
       input(input) {
