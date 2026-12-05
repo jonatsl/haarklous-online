@@ -794,7 +794,8 @@
     function sounds(dt, depth, near) {
       const ctx = audio && audio.context;if (!ctx) return;
       if (!snd) {
-        const out = ctx.createGain();out.gain.value = 0;out.connect(audio.output || ctx.destination);
+        // The loops run for ever, so the whole group is a bed of the sound engine: off the output while it is silent (issue #323).
+        const out = ctx.createGain();out.gain.value = 0;out.connect(audio.output || ctx.destination);if (audio.loop) audio.loop(out);
         const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);let b = 0;for (let i = 0; i < len; i++) {b = b * .97 + (Math.random() * 2 - 1) * .1;d[i] = b;}
         const hum = ctx.createBufferSource();hum.buffer = buf;hum.loop = true;const lp = ctx.createBiquadFilter();lp.type = 'lowpass';lp.frequency.value = 220;const hg = ctx.createGain();hg.gain.value = .55;hum.connect(lp).connect(hg).connect(out);hum.start();
         const buzz = ctx.createOscillator();buzz.type = 'sawtooth';buzz.frequency.value = 100;const bf = ctx.createBiquadFilter();bf.type = 'bandpass';bf.frequency.value = 1200;bf.Q.value = 2;const bg = ctx.createGain();bg.gain.value = 0;buzz.connect(bf).connect(bg).connect(out);buzz.start();
@@ -803,17 +804,18 @@
         const echo = ctx.createDelay(1);echo.delayTime.value = .23;const fb = ctx.createGain();fb.gain.value = .35;echo.connect(fb).connect(echo);echo.connect(out);
         snd = {ctx, out, bg, hsg, echo, nb};
       }
-      const t = ctx.currentTime;snd.out.gain.setTargetAtTime(depth * .32, t, .4);snd.bg.gain.setTargetAtTime(near.buzz * .05, t, .1);snd.hsg.gain.setTargetAtTime(steamOn ? .35 : 0, t, .08);
+      const t = ctx.currentTime, set = (p, v, tau) => {if (audio.glide) audio.glide(p, v, t, tau);else p.setTargetAtTime(v, t, tau);};
+      set(snd.out.gain, depth * .32, .4);set(snd.bg.gain, near.buzz * .05, .1);set(snd.hsg.gain, steamOn ? .35 : 0, .08);
       if (depth > .5 && (dripT -= dt) <= 0) {
         dripT = 2 + Math.random() * 6;const o = ctx.createOscillator(), g = ctx.createGain(), f = 1000 + Math.random() * 1500;
         o.frequency.setValueAtTime(f, t);o.frequency.exponentialRampToValueAtTime(f * .5, t + .08);g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(.08 + Math.random() * .06, t + .004);g.gain.exponentialRampToValueAtTime(.001, t + .15);
-        o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .2);
+        o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .2);o.onended = () => g.disconnect();// off the output when done (issue #244)
       }
     }
     function squeak(pitch = 1, loud = .25) {
       const ctx = audio && audio.context;if (!ctx || !snd) return;const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();o.type = 'triangle';
       o.frequency.setValueAtTime(1400 * pitch, t);o.frequency.exponentialRampToValueAtTime(2400 * pitch, t + .06);o.frequency.exponentialRampToValueAtTime(1100 * pitch, t + .16);g.gain.setValueAtTime(0, t);g.gain.linearRampToValueAtTime(loud, t + .01);g.gain.exponentialRampToValueAtTime(.001, t + .2);
-      o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .22);
+      o.connect(g);g.connect(snd.out);g.connect(snd.echo);o.start(t);o.stop(t + .22);o.onended = () => g.disconnect();
     }
     // The break room's radio: a little tune through a tinny filter, on a loop while it is on.
     let radio = null;
@@ -822,7 +824,7 @@
       if (radio) {radio.g.gain.setTargetAtTime(0, ctx.currentTime, .05);const r = radio;setTimeout(() => {try {r.stop();} catch {}}, 300);radio = null;return false;}
       const g = ctx.createGain();g.gain.value = 0;const bp = ctx.createBiquadFilter();bp.type = 'bandpass';bp.frequency.value = 1100;bp.Q.value = .8;g.connect(bp).connect(snd.out);
       const notes = [0, 4, 7, 12, 7, 4, 2, 5, 9, 14, 9, 5, 4, 7, 11, 16, 11, 7, 5, 9, 12, 17, 12, 9], base = 330, step = .19, voices = [];let t0 = ctx.currentTime + .05, timer = 0;
-      const sched = () => {for (let k = 0; k < notes.length; k++) {const t = t0 + k * step, o = ctx.createOscillator(), e = ctx.createGain();o.type = k % 2 ? 'square' : 'triangle';o.frequency.value = base * Math.pow(2, notes[k] / 12);e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(.08, t + .01);e.gain.exponentialRampToValueAtTime(.001, t + step * .95);o.connect(e).connect(g);o.start(t);o.stop(t + step);voices.push(o);}t0 += notes.length * step;};
+      const sched = () => {for (let k = 0; k < notes.length; k++) {const t = t0 + k * step, o = ctx.createOscillator(), e = ctx.createGain();o.type = k % 2 ? 'square' : 'triangle';o.frequency.value = base * Math.pow(2, notes[k] / 12);e.gain.setValueAtTime(0, t);e.gain.linearRampToValueAtTime(.08, t + .01);e.gain.exponentialRampToValueAtTime(.001, t + step * .95);o.connect(e).connect(g);o.start(t);o.stop(t + step);o.onended = () => {e.disconnect();const i = voices.indexOf(o);if (i >= 0) voices.splice(i, 1);};voices.push(o);}t0 += notes.length * step;};
       sched();sched();timer = setInterval(() => {if (t0 - ctx.currentTime < 3) sched();}, 1000);
       g.gain.setTargetAtTime(1, ctx.currentTime, .1);radio = {g, stop: () => {clearInterval(timer);voices.forEach(o => {try {o.stop();} catch {}});}};return true;
     }

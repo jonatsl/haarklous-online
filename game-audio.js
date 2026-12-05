@@ -12,6 +12,11 @@
  * one-shot sounds at once (the oldest gives way), engines glide (smoother when the frame rate is low) and only write a value
  * that changed, nothing non-finite reaches an AudioParam, and the sound starts again by itself after the browser or a
  * device change paused it (issue #244: a device change no longer stops and starts the output).
+ * Issue #323: a watchdog (once a second: a context that is not running, a clock that stands still, an output level that is
+ * not what was set) repairs and counts; stats() gives the numbers for the sound meter; loop() / glide() let another module's
+ * forever-looping sound go off the output while it is silent; a limit on sources as well as voices.
+ *   stats() -> {state, voices, sources, beds, engines, underruns, underrunS, totalS, wakes, restarts, reopens, levels, ...}
+ *   onproblem: set by the game; called once with 'blocked' (the browser wants a click or a key) or 'dead' (no repair helped)
  */
 (function (root, factory) {
   root.GameAudio = factory();
@@ -32,6 +37,7 @@
       bus = ctx.createGain();bus.gain.value = .82;bus.connect(lim).connect(ctx.destination);
       master = ctx.createGain();master.gain.value = .8;master.connect(bus);
       dry = ctx.createGain();dry.connect(master);
+      levels.push([bus.gain, .82], [master.gain, .8], [dry.gain, 1]);
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);const d = noiseBuf.getChannelData(0);for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       // Stairwell/indoor echo: a generated decaying impulse response.
       convolver = ctx.createConvolver();const len = ctx.sampleRate * 1.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -42,6 +48,12 @@
     // ---------- Keeping the sound on ----------
     // The browser can pause the context (no click yet, a hidden tab, a device change); every way back calls wake().
     let wakeMs = -1e9, restarting = false, devTimer = 0;
+    // What the watchdog saw and did (issue #323): wakes = a stopped context started again, restarts = the output stopped and
+    // started, reopens = the output device opened again, levels = an output gain put back, blockedS / stuckS = seconds the
+    // context was not running / its clock stood still (tab visible), told = problems the player was told about,
+    // stolen = one-shot sounds cut short by the voice and source limits.
+    const stats = {wakes: 0, restarts: 0, reopens: 0, levels: 0, blockedS: 0, stuckS: 0, told: 0, stolen: 0};
+    const levels = [];// [AudioParam, value]: the output chain's fixed levels (the watchdog puts them back)
     function wake(force) {
       if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || restarting) return;
       const ms = performance.now();if (!force && ms - wakeMs < 250) return;wakeMs = ms;
@@ -52,19 +64,45 @@
     // uses now. (A device that only came or went is not a reason: the browser moves the sound to the new default device by
     // itself, and stopping the output for it made a cut of 0.1-0.5 s at every 'devicechange', issue #244.)
     function restart() {
-      if (!ctx || ctx.state !== 'running' || restarting) return;restarting = true;
+      if (!ctx || ctx.state !== 'running' || restarting) return;restarting = true;stats.restarts++;
       // A device that is gone can leave suspend() or resume() unanswered: after 3 s wake() may try again (it used to wait for ever).
       const done = () => {if (!restarting) return;restarting = false;if (ctx.state !== 'running') wake(true);};setTimeout(done, 3000);
       ctx.suspend().then(() => ctx.resume()).catch(() => {}).then(done);
     }
+    // Open the output device again (it went away without a word): to no device and back to the PC's own.
+    function reopen() {if (!ctx.setSinkId) return;stats.reopens++;try {ctx.setSinkId({type: 'none'}).then(() => ctx.setSinkId('')).catch(() => {});} catch {}}
+    // The watchdog (issue #323): once a second, while the tab is visible, the sound is checked and brought back.
+    //  - The context is not running (the browser paused it: no click yet, another app or the PC's sleep took the device):
+    //    wake(); after 3 s the player is told once that a click or a key starts the sound (the browser asks for that).
+    //  - The context says "running" but its clock stands still (the output device went away without a word): after 2 s the
+    //    output is stopped and started, after 6 s the device is opened again, after 10 s the player is told once. Not for a
+    //    clock that only runs slow: that is a busy PC, and a restart would only add a cut (0.1-0.5 s, issue #244).
+    //  - A level of the output chain is not what the engine set (a gain left at 0): it is put back.
+    const wd = {ms: 0, t: 0, down: 0, stuck: 0, ran: false, said: {}};
+    function tell(kind) {if (wd.said[kind]) return;wd.said[kind] = true;stats.told++;if (api.onproblem) try {api.onproblem(kind);} catch {}}
+    function watchdog() {
+      if (!ctx || ctx.state === 'closed' || document.hidden) {wd.ms = 0;return;}
+      const ms = performance.now(), t = ctx.currentTime, dMs = wd.ms ? ms - wd.ms : 0, dT = t - wd.t;wd.ms = ms;wd.t = t;
+      const fair = dMs > 500 && dMs < 2500;// a fair second: the timer itself did not stand still
+      if (ctx.state !== 'running') {
+        wake();if (fair) {wd.down++;stats.blockedS += dMs / 1000;if (wd.down >= 3) tell('blocked');}
+        wd.stuck = 0;return;
+      }
+      if (wd.down) {wd.down = 0;wd.said.blocked = false;}
+      if (fair && !restarting) {
+        if (dT < dMs / 1000 * .05) {wd.stuck++;stats.stuckS += dMs / 1000;if (wd.stuck === 2) restart();else if (wd.stuck === 6) reopen();else if (wd.stuck === 10) tell('dead');}
+        else {wd.stuck = 0;wd.said.dead = false;}
+      }
+      for (const [p, v] of levels) if (Math.abs(p.value - v) > 1e-3) {try {p.cancelScheduledValues(t);p.setValueAtTime(v, t);} catch {}p.value = v;stats.levels++;}
+    }
     function watch() {
-      ctx.onstatechange = () => {if (ctx.state !== 'running') wake(true);};
+      ctx.onstatechange = () => {if (ctx.state !== 'running') wake(true);else {if (wd.ran) stats.wakes++;wd.ran = true;}};
       if (ctx.addEventListener) ctx.addEventListener('error', restart);
       document.addEventListener('visibilitychange', () => {if (!document.hidden) wake(true);});
       for (const e of ['focus', 'pageshow', 'gamepadconnected']) window.addEventListener(e, () => wake(true));
       for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, () => wake(true), {capture: true, passive: true});
       // A resume the browser turned down is tried again every second (before, only a click, key or focus tried again).
-      setInterval(() => {if (!document.hidden) wake();}, 1000);
+      if (ctx.state === 'running') wd.ran = true;setInterval(watchdog, 1000);
       const md = navigator.mediaDevices;
       if (md && md.addEventListener) md.addEventListener('devicechange', () => {clearTimeout(devTimer);devTimer = setTimeout(() => {wake(true);if (api.ondevicechange) try {api.ondevicechange();} catch {}}, 1200);});
     }
@@ -78,7 +116,7 @@
       if (!Number.isFinite(v)) return;const last = param._to;
       if (last !== undefined && Math.abs(v - last) <= 1e-4 + Math.abs(last) * 2e-3) return;
       param._to = v;param.setTargetAtTime(v, t, tau);
-      const b = param._bed;if (b) {if (v > 1e-6) {b.zeroT = -1;if (!b.on) {b.on = true;b.node.connect(dry);}} else if (b.zeroT < 0) b.zeroT = t;}
+      const b = param._bed;if (b) {if (v > 1e-6) {b.zeroT = -1;if (!b.on) {b.on = true;b.node.connect(b.to);}} else if (b.zeroT < 0) b.zeroT = t;}
     }
     // Sounds that glide all the time (engines, beds, the ambience) work out their values once per 128 samples ('k-rate')
     // instead of for every sample: a filter whose cutoff glides worked out its coefficients 48,000 times a second, an
@@ -89,11 +127,16 @@
     // level has been 0 for 3 s is taken off the output, so the sound card's thread does no work for it while it is silent;
     // it is put back the moment its level rises (issue #244: less work on that thread when the PC is busy).
     const beds = [];
-    function bed(g, node = g) {kr(g.gain);const b = {node, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
-    function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(dry);} catch {}}}
+    function bed(g, node = g, to = dry) {kr(g.gain);const b = {node, to, on: true, zeroT: -1};g.gain._bed = b;beds.push(b);return g;}
+    function tendBeds(t) {for (const b of beds) if (b.on && b.zeroT >= 0 && t - b.zeroT > 3) {b.on = false;try {b.node.disconnect(b.to);} catch {}}}
+    // For another module's forever-looping sound (the catacomb, the tunnels): `g` is its one gain, already connected to
+    // `output`. It becomes a bed on the output; the module sets its level with glide(g.gain, v, t, tau) (issue #323).
+    function loop(g) {if (!init()) return g;return bed(g, g, bus);}
     // One-shot sounds are voices with their own gain. When more than MAX_VOICES play at once, the oldest fades out in
-    // 30 ms and its sources stop (a storm of paintballs or footsteps cannot overload the sound).
-    const MAX_VOICES = 40, voices = [];
+    // 30 ms and its sources stop (a storm of paintballs or footsteps cannot overload the sound). The same when the voices
+    // together have more than MAX_SOURCES oscillators and noise players: a few rich effects cost as much as many plain ones
+    // (issue #323: whatever effects are added, a burst cannot take more of the sound card's thread than this).
+    const MAX_VOICES = 40, MAX_SOURCES = 160, voices = [];
     function voice(pan, verb = 0) {
       const g = ctx.createGain(), V = {g, w: null, p: null, src: [], end: 0};
       if (pan != null && ctx.createStereoPanner) {const P = ctx.createStereoPanner();P.pan.value = Math.max(-1, Math.min(1, fin(pan)));g.connect(P);out(P, verb);V.p = P;}
@@ -113,11 +156,11 @@
     // So a voice is taken off the output as soon as its last sound has ended.
     function release(V) {if (V.off) return;V.off = true;for (const n of [V.g, V.p, V.w]) if (n) try {n.disconnect();} catch {}}
     function commit(V) {
-      const t = now();for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < t) voices.splice(i, 1);
+      const t = now();let n = V.src.length;for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < t) voices.splice(i, 1);else n += voices[i].src.length;
       if (V.last) V.last.addEventListener('ended', () => release(V));else release(V);
       voices.push(V);
-      while (voices.length > MAX_VOICES) {
-        const old = voices.shift();
+      while (voices.length > MAX_VOICES || (n > MAX_SOURCES && voices.length > 1)) {
+        const old = voices.shift();n -= old.src.length;stats.stolen++;
         for (const g of [old.g, old.w]) if (g) {const p = g.gain;p.cancelScheduledValues(t);p.setValueAtTime(p.value, t);p.linearRampToValueAtTime(0, t + .03);}
         for (const s of old.src) try {s.stop(t + .04);} catch {}
       }
@@ -485,7 +528,17 @@
       if (!init()) return;if (!muffleF) {muffleF = ctx.createBiquadFilter();muffleF.type = 'lowpass';muffleF.frequency.value = 20000;master.disconnect();master.connect(muffleF).connect(bus);}
       muffleF.frequency.setTargetAtTime(on ? 700 : 20000, now(), .25);
     }
-    const api = {resume, ambience, footstep, sfx, engine, fire, water, siren, rush, skiHiss, muffle, ondevicechange: null, get context() {return ctx;}, get output() {return bus || null;}};
+    // The numbers for the sound meter and the tests (issue #323). sources = oscillators and noise players of the one-shot
+    // sounds playing now; beds / engines = looping sounds on the output; underruns from the browser (playbackStats).
+    let engines = 0;
+    const counted = e => {if (!ctx) return e;engines++;const stop = e.stop;let off = false;e.stop = function () {if (!off) {off = true;engines--;}return stop.apply(this, arguments);};return e;};
+    function snapshot() {
+      let v = 0, n = 0;if (ctx) {const t = now();for (const V of voices) if (V.end >= t) {v++;n += V.src.length;}}
+      const pb = ctx && ctx.playbackStats;let on = 0;for (const b of beds) if (b.on) on++;
+      return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: MAX_VOICES, maxSources: MAX_SOURCES, beds: on, engines,
+        underruns: pb ? pb.underrunEvents : null, underrunS: pb ? pb.underrunDuration : null, totalS: pb ? pb.totalDuration : null, ...stats, repairs: stats.wakes + stats.restarts + stats.reopens + stats.levels};
+    }
+    const api = {resume, ambience, footstep, sfx, engine: kind => counted(engine(kind)), fire, water, siren, rush, skiHiss, muffle, loop, glide, stats: snapshot, ondevicechange: null, onproblem: null, get context() {return ctx;}, get output() {return bus || null;}};
     return api;
   }
   return {create};
