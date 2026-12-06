@@ -44,7 +44,7 @@
       if (side <= 3 && Math.abs(y - G.groundY(Math.min(q.d, G.dEnd))) < 5) return 'hill';
       if (side <= 60 && q.d >= 20) return 'stands';
     }
-    if (q.d > -175 && q.d < 20 && Math.abs(q.o) < 80) return 'foot';
+    if (q.d > -175 && q.d < 20 && Math.abs(q.o) < 80 && y < G.lobbyY + 14) return 'foot';// (on the ground: not on the tower's stair or roof)
     return null;
   }
   const HINTS = {

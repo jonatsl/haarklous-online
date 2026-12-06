@@ -61,6 +61,7 @@ test('the place a player stands at, and the line it gets', () => {
   assert.equal(Way.placeOf({d: -95, o: -40}, -13, G), 'foot', 'on the road to the museum');
   assert.equal(Way.placeOf({d: -140, o: -5}, -12, G), 'foot', 'behind the tower');
   assert.equal(Way.placeOf({d: -95, o: -200}, -12, G), null, 'far off: nothing');
+  assert.equal(Way.placeOf({d: -84, o: 2.8}, (top.y + G.PLATFORM.y) / 2, G), null, 'on the stair between the two floors: not the foot of the tower');
   assert.equal(Way.placeOf({d: 600, o: 0}, 0, G), null);
   assert.equal(Way.placeOf(null, 0, G), null);
   for (const p of ['hill', 'stands', 'foot', 'inrun']) assert.match(Way.hint(p), /ski museum/, `${p}: the hint names the ski museum`);
