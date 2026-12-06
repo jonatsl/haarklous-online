@@ -9,7 +9,7 @@ Live game: https://haarklous-online.no · Source: https://github.com/jonatsl/haa
 ## Features (what the game has now)
 
 In pull requests (not merged yet):
-- Everything is always open (issue #332, PR #334): NOT finished, work paused on 6 Dec 2026; do not merge as it is. Paused on branches without a pull request: jumping over low things (#331), the sound faults on a slow PC (#333), the way to the Holmenkollen ski jump (#329). Not started: street lights floating in the street (#330). See the top Log entry.
+- Everything is always open (issue #332, PR #334, a draft): nearly finished, work paused on 6 Dec 2026 before its final checks (the whole test suite, a load check); do not merge before those. Paused on branches without a pull request: jumping over low things (#331), the sound faults on a slow PC (#333), the way to the Holmenkollen ski jump (#329). Not started: street lights floating in the street (#330). See the top Log entry.
 
 On `main`:
 - The sound does not cut out when the PC gets slow (issue #323, PR #328, merged and live 5 Dec 2026): the music is made a few bars ahead on another thread and the sound thread only plays it, so no tune can overload the sound however dense it is; a watchdog wakes the sound, puts lost levels back and tells the player once when the browser wants a click; at most 40 sounds at once; in the pause menu "Sound quality" (Automatic, Full, Light) and a "Sound meter" (off at first: load, gaps, repairs); a test that fails when new sound code could leave sound on the output.
