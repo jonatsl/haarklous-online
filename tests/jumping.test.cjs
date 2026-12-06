@@ -215,6 +215,39 @@ test('#331: a roof at the edge of the reach is climbed from every take-off spot,
   }
 });
 
+test('#331: a barrier that stands turned (not along the axes) is got over like any other',()=>{
+  // The paintball barriers stand turned by 2.5 rad. Touching a turned side, the spot you stand on is a hair inside or outside it,
+  // and a climb looked for only from that spot found nothing: a run at such a barrier 20 degrees off straight stopped.
+  for (const yaw of [.3,.64,1.1,2.5]) for (const [w,d,top] of [[1,.25,.9],[3,.6,.97],[.6,.6,1.1]]) {
+    const C0=Math.cos(yaw), S0=Math.sin(yaw), pt=(a,b)=>({x:a*C0+b*S0,z:-a*S0+b*C0});
+    const world=C.createWorld({floors:[ground()],obstacles:[{points:[pt(0,-w/2),pt(d,-w/2),pt(d,w/2),pt(0,w/2)],minY:-1,maxY:top}]});
+    const into=pt(1,0), side=pt(0,1), far=p=>p.x*into.x+p.z*into.z;// into: straight across the barrier (its near side is at 0, its far side at d)
+    for (const turn of [0,.35,.7]) for (const [speed,hold] of [[6.5,.4],[6.5,.1]]) for (const from of [.1,.5,1.5]) for (const dt of [1/30,1/60]) {
+      const c=Math.cos(turn), sn=Math.sin(turn), m={x:into.x*c+side.x*sn,z:into.z*c+side.z*sn}, wish={x:m.x*speed,z:m.z*speed}, D=(from+world.radius)/c;
+      const s=C.startJump({x:-m.x*D,z:-m.z*D,y:0,vx:wish.x,vz:wish.z});let e=null;
+      for (let t=0;t<4 && !(e && e.landed);t+=dt) e=C.stepAir(world,s,dt,{eye:EYE,held:t<hold,wish});
+      assert.ok(e && e.landed && far(s)>d,`turned ${yaw} rad, ${w} x ${d} x ${top} m, ${Math.round(turn*57.3)}° off, ${speed} m/s, hold ${hold}, from ${from}, ${Math.round(1/dt)} fps: ended ${far(s).toFixed(2)} m across`);
+    }
+  }
+});
+
+test('#331: through the window of a paintball wall (a 0.9 m sill between two wall pieces, all turned), also a little off straight',()=>{
+  // The real pieces of the paintball course (paintball-data.js): a sill 1 m wide in a wall 0.25 m thick, turned by -2.504 rad.
+  // When the climb was looked for only from the spot at the sill's side, a run 20 degrees off straight stopped at it.
+  const th=-2.504061, CC=Math.cos(th), SS=Math.sin(th), at=(u,v)=>({x:u*CC+v*SS,z:-u*SS+v*CC});
+  const piece=(u,v,w,d,top)=>({points:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>at(u+a*w/2,v+b*d/2)),minY:-1,maxY:top});
+  const world=C.createWorld({floors:[{points:rect(-40,-40,80,80),ceilingHeight:Infinity,y:0}],obstacles:[piece(-12,-5.75,.25,2.5,2.7),piece(-12,-2.25,.25,2.5,2.7),piece(-12,-4,.25,1,.9)]});
+  const c=at(-12,-4);let n=0;
+  for (const sg of [1,-1]) for (const turn of [0,.35,-.35]) for (const [speed,hold] of [[6,.4],[6,.1],[2.5,.4]]) for (const gap of [.1,.5,1.5]) for (const dt of [1/30,1/60]) {
+    const into=at(sg,0), side=at(0,sg), cs=Math.cos(turn), sn=Math.sin(turn), m={x:into.x*cs+side.x*sn,z:into.z*cs+side.z*sn}, wish={x:m.x*speed,z:m.z*speed};
+    const D=(.125+world.radius+gap)/cs, s=C.startJump({x:c.x-m.x*D,z:c.z-m.z*D,y:0,vx:wish.x,vz:wish.z});let e=null;
+    for (let t=0;t<4 && !(e && e.landed);t+=dt) e=C.stepAir(world,s,dt,{eye:EYE,held:t<hold,wish});
+    const across=(s.x-c.x)*into.x+(s.z-c.z)*into.z;n++;
+    assert.ok(e && e.landed && (across>.125 || s.y>.85),`side ${sg}, ${Math.round(turn*57.3)}° off, ${speed} m/s, hold ${hold}, pressed ${gap} m before, ${Math.round(1/dt)} fps: ended ${across.toFixed(2)} m across at ${s.y.toFixed(2)} m`);
+  }
+  assert.equal(n,108);
+});
+
 test('#331: the jump button: a press just before landing and just after walking off an edge still jumps',()=>{
   const dt=1/30;
   // On the ground: a press jumps at once, and only once.
