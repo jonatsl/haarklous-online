@@ -513,19 +513,20 @@
         if (!keep && wl>.05) {
           const n={x:lx/lost,z:lz/lost}, dir={x:wish.x/wl,z:wish.z/wl}, into=dir.x*n.x+dir.z*n.z, base=s.takeoff ?? s.y, nc=s.noClimb;
           if (into>.25) {
-            // Looked for from where the step ended (r: at the thing's side). Nothing to climb there is remembered while you stay
-            // on that spot and push the same way: the search is not cheap.
+            // Looked for from where you are, then from where the step ended (r: at the thing's side, a hair back from it).
+            // Nothing to climb there is remembered while you stay on that spot and push the same way: the search is not cheap.
             const same=nc && Math.hypot(r.x-nc.x,r.z-nc.z)<.15 && dir.x*nc.dx+dir.z*nc.dz>.9;
-            let L=null, way=dir;
+            let L=null, way=dir, p0=s;
             if (!same) {
               const top=Math.min(base+JUMP.REACH,s.y+JUMP.REACH), ways=into<.985 ? [dir,n] : [dir];
               // Running, a thing no higher than a vault and not deep is vaulted in one go; else (and walking) a place to stand on it comes first.
-              for (const over of wl>JUMP.RUN ? [true,false] : [false]) for (const w of ways) if (!L) {L=climbAt(world,r,w,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop,over);way=w;}
+              const spots=[{x:s.x,z:s.z},{x:r.x-n.x*.01,z:r.z-n.z*.01}];
+              for (const over of wl>JUMP.RUN ? [true,false] : [false]) for (const w of ways) for (const p of spots) if (!L) {L=climbAt(world,p,w,eye,s.y+.1,top,base+JUMP.VAULT,maxDrop,over);way=w;p0=p;}
               if (!L) s.noClimb={x:r.x,z:r.z,dx:dir.x,dz:dir.z};
             }
             if (L) {
-              s.mantle={t:0,x0:r.x,z0:r.z,y0:s.y,x1:L.x,z1:L.z,top:L.over,y1:L.vault ? L.over : L.y,vault:!!L.vault,dir:way,v:Math.hypot(s.vx,s.vz),T:L.vault ? JUMP.MANTLE*.7 : JUMP.MANTLE};
-              s.x=r.x;s.z=r.z;s.vx=s.vz=s.vy=0;out.mantle=true;out.vault=!!L.vault;return out;
+              s.mantle={t:0,x0:p0.x,z0:p0.z,y0:s.y,x1:L.x,z1:L.z,top:L.over,y1:L.vault ? L.over : L.y,vault:!!L.vault,dir:way,v:Math.hypot(s.vx,s.vz),T:L.vault ? JUMP.MANTLE*.7 : JUMP.MANTLE};
+              s.x=p0.x;s.z=p0.z;s.vx=s.vz=s.vy=0;out.mantle=true;out.vault=!!L.vault;return out;
             }
           }
         }
