@@ -12,6 +12,7 @@
  * - WAY_SIGNS: the blue way signs [{d, o, n [nd, no] (the way the front looks), up (the sign in the out-run)}]; SIGN / OUTRUN
  *   their boards {w, h, low};
  *   arrow(pos, n, target) -> 'L' | 'R': the arrow a sign shows to someone who reads its front.
+ * - again(d) -> the line after a jump: where the blue out-run sign is from where the jumper stopped.
  * - CELLS: the pictures of the one sign texture (pixels of a 1024 x 1024 canvas: x, y, w, h); cellUv(name) -> [u0, v0, u1, v1].
  * - NEAR (m): how near the tower a player gets the first notice; FIRST: that notice.
  */
@@ -48,7 +49,7 @@
   }
   const HINTS = {
     platform: 'The viewing platform. Ski jumping is one floor down: □ takes you to the start bar.',
-    house: 'The start house: the yellow bar ahead is the start bar.',
+    house: 'The start house: the start bar is straight ahead, at the end of the yellow line.',
     lobby: 'The ski museum: the lift is straight ahead. Its first choice is the ski jump.',
     inrun: '⛷ The start bar is at the top of these stairs. The lift in the ski museum goes there too.',
     hill: '⛷ This is the landing hill. The jump starts at the top of the tower: take the lift in the ski museum at the tower’s foot, or go to the blue sign at the end of the out-run.',
@@ -71,13 +72,15 @@
     {d: -77, o: -14, n: unit(.65, .76)},// the footpath that comes under the in-run from the right, at the museum's corner
     {d: 192, o: -21, n: unit(-1, 0), up: true}// the out-run, where a jumper stops: the jumpers' way up
   ];
-  const SIGN = {w: 3.6, h: 1.8, low: 2.2}, OUTRUN = {w: 4.4, h: 2.2, low: 2.2};// a way sign's board (m) and how high its lower edge is
+  const SIGN = {w: 3.6, h: 1.8, low: 2.2}, OUTRUN = {w: 4.4, h: 2.2, low: 2.2, reach: 14};// a way sign's board (m) and how high its lower edge is; reach: from how far □ works at the out-run sign
   // The arrow for someone who reads a sign's front (they look along -n; their right hand is (n.o, -n.d)): 'L' or 'R'.
   const arrow = (pos, n, target) => (target.d - pos.d) * n[1] - (target.o - pos.o) * n[0] > 0 ? 'R' : 'L';
+  // After a jump (○ on the result board): where the way up is, from where the jumper stopped (d along the hill).
+  const again = d => `Jump again: the blue sign ${d > WAY_SIGNS[WAY_SIGNS.length - 1].d + 3 ? 'behind you' : 'ahead'} in the out-run takes you up to the start bar (□ there).`;
   const CELLS = {banner: [0, 0, 1024, 256], wayL: [0, 256, 512, 256], wayR: [512, 256, 512, 256], outrun: [0, 512, 512, 256], platform: [512, 512, 512, 256],
     disc: [0, 768, 256, 256], start: [256, 768, 512, 256], lift: [768, 768, 256, 256]};
   const SIZE = 1024;
   const cellUv = name => {const c = CELLS[name];return [c[0] / SIZE, 1 - (c[1] + c[3]) / SIZE, (c[0] + c[2]) / SIZE, 1 - c[1] / SIZE];};
   const NEAR = 420, FIRST = '⛷ Holmenkollen. Ski jumping: take the lift in the ski museum at the foot of the tower (⛷ on the map).';
-  return {STOPS, LIFT, liftChoices, liftPrompt, placeOf, hint, HINTS, markerAt, MARKER_LABEL, WAY_SIGNS, SIGN, OUTRUN, arrow, CELLS, SIZE, cellUv, NEAR, FIRST};
+  return {STOPS, LIFT, liftChoices, liftPrompt, placeOf, hint, HINTS, markerAt, MARKER_LABEL, WAY_SIGNS, SIGN, OUTRUN, arrow, again, CELLS, SIZE, cellUv, NEAR, FIRST};
 });

@@ -140,7 +140,8 @@
       const inHouse = q.d >= M.HOUSE.d0 && q.d <= g1.d + 1.5 && Math.abs(q.o) < 3.4 && Math.abs(player.feet - (F.Y0 + M.deckY(q.d))) < 1.6;
       if (inHouse) return {text: `□ Sit on the start bar: start a ski jump (gate ${gate}) · HS ${H.HS}, K ${H.K}`, act: () => {startJump();o.onStart && o.onStart();}};
       if (place === 'platform') return {text: '□ Ski jump: go down to the start bar (one floor down)', act: () => goToBar('The start house, one floor under the platform. □ sits you on the start bar.')};
-      if (near(M.spots.outrunSign, 9)) return {text: '□ Ski jump: go up to the start bar (the jumpers’ lift)', act: () => goToBar('Up in the start house. □ sits you on the start bar.')};
+      const sg = M.spots.outrunSign;// the sign stands on the bank beside the out-run: its foot is higher than the mats
+      if (Math.hypot(player.x - sg.x, player.z - sg.z) < Way.OUTRUN.reach && Math.abs(player.feet - sg.y) < 8) return {text: '□ Ski jump: go up to the start bar (the jumpers’ lift)', act: () => goToBar('Up in the start house. □ sits you on the start bar.')};
       return null;
     }
 
@@ -176,7 +177,7 @@
       if (k >= 1) {
         ride = null;if (hud) hud.hidden = true;audio.sfx('ding');lastPlace = R.to === 'jump' ? 'house' : R.to === 'view' ? 'platform' : 'lobby';hinted[lastPlace] = Date.now();
         // the ski jump stop lets you out in the start house itself, facing the bar; the platform: facing the sign and the hill
-        if (R.to === 'jump') {o.notice && o.notice('The start house. The yellow bar ahead is the start bar: □ sits you on it.', 7);return {done: true, at: atBar()};}
+        if (R.to === 'jump') {o.notice && o.notice('The start house. The start bar is straight ahead, at the end of the yellow line: □ sits you on it.', 7);return {done: true, at: atBar()};}
         const s = R.to === 'view' ? M.spots.liftTop : M.spots.liftLobby;
         o.notice && o.notice(R.to === 'view' ? 'The viewing platform: Oslo and the fjord below. Ski jumping is one floor down: □ takes you to the start bar.' : 'The ski museum.', R.to === 'view' ? 7 : 4);
         return {done: true, at: {x: s.x, y: s.y, z: s.z, yaw: R.to === 'view' ? yawDown : yawDown + Math.PI * .5}};
@@ -264,7 +265,7 @@
       const f = feetOf(J);
       if (p.has('cross')) {startJump();return {x: f.x, y: f.y, z: f.z, yaw: yawDown, jumped: true};}
       if (p.has('triangle')) {R.replay = {t: 0, i: 0};board.hidden = true;camInit = false;return {x: f.x, y: f.y, z: f.z, yaw: yawDown};}
-      if (p.has('circle')) {end();const y = F.Y0 + H.groundY(Math.min(J.d, H.dEnd - 6)) + .05;return {done: true, at: {x: f.x, y, z: f.z, yaw: yawDown}};}
+      if (p.has('circle')) {end();o.notice && o.notice(Way.again(J.d), 8);const y = F.Y0 + H.groundY(Math.min(J.d, H.dEnd - 6)) + .05;return {done: true, at: {x: f.x, y, z: f.z, yaw: yawDown}};}
       return {x: f.x, y: f.y, z: f.z, yaw: yawDown};
     }
     // The replay: the whole jump again, seen from the judges' tower (zooming with the distance), slowing down for the landing.

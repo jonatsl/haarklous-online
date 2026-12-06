@@ -70,6 +70,11 @@ test('the place a player stands at, and the line it gets', () => {
   for (const t of [...Object.values(Way.HINTS), Way.FIRST]) assert.ok(t.length < 190, `one line: "${t}"`);
   assert.match(Way.FIRST, /lift in the ski museum/);
   assert.ok(Way.NEAR >= 250 && Way.NEAR <= 600);
+  // after a jump: the line says on which side the out-run sign is, and □ works from the mats in front of the sign
+  const up = Way.WAY_SIGNS.find(s => s.up);
+  assert.match(Way.again(up.d + 25), /blue sign behind you.*start bar/);assert.match(Way.again(up.d - 25), /blue sign ahead/);
+  assert.ok(Math.hypot(185 - up.d, -12 - up.o) < Way.OUTRUN.reach, 'the middle of the out-run beside the sign is within reach');
+  assert.match(fs.readFileSync(path.join(root, 'game-skijump.js'), 'utf8'), /Way\.OUTRUN\.reach[\s\S]{0,200}go up to the start bar/, 'the out-run prompt uses that reach');
 });
 
 test('the way signs: the arrows point to the museum door, no sign stands on a road, in a house or on the landing hill', () => {
