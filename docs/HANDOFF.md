@@ -26,7 +26,7 @@ User goal: open world with normal walking as the base; pistol only in the hostag
 - One game browser at a time on this PC (a running game takes about 4 GB). Close every browser, `wrangler dev` and `workerd` you start.
 - After it is live: the DECISIONS entry's status says "merged and live" with the date, its line moves in the feature list, the issue is closed, the worktree is removed.
 
-### Everything is always open (issue #332, branch `feat/always-open`, in a pull request)
+### Everything is always open (issue #332, PR #334, branch `feat/always-open`, in a pull request)
 - **The owner (5 Dec 2026):** "stop abiding the real times for when things are open. Let me buy stuff and do stuff whenever I want."
 - **The one rule: `open-rule.js` (`OpenRule`, pure, loaded right after three.js).** Nothing in the game says no because of the hour, the weekday, the date, the season or the dark. A module with such a question does not look at the clock; it asks the rule, and the answer is always yes:
   - `OpenRule.open(kind)` -> `true`; `kind` is one of `OpenRule.KINDS` (`hours`, `alcohol`, `staff`, `season`, `timetable`, `night`, `stock`: which real-world rule the game does not follow). An unknown kind throws.
