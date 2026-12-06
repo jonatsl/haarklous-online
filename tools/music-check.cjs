@@ -1,6 +1,8 @@
 // Music check without ears (issue #325): every tune's notes against simple rules a musician would accept, and the voices
 // (oscillators and noise sources) sounding at once, counted with a fake audio context that runs the real synth kit.
 //   node tools/music-check.cjs [--json out.json] [--sections]
+//   node tools/music-check.cjs --levels [whole]   how every tune starts (issue #333): the level of each of its first 16 s
+//                                                 against its usual level; "whole" measures the usual levels again (minutes)
 // It prints one line per tune (the old tunes, marked *, are the reference for "sounds fine") and then what it found:
 //   outKey(chord)  notes outside the key, and how many of them are tones of the bar's chord (a deliberate chromatic note)
 //   clash/strong   pairs of notes a semitone apart sounding together on a strong beat, of so many strong beats
@@ -127,10 +129,58 @@ async function voices(name) {
   return {voicesMax: max, thickestBar: at, voicesMean: +mean.toFixed(1), oscMax: Math.max(...perBarOsc), sourcesPerMinute: Math.round(F.log.length / (secs / 60)), nodesPerMinute: Math.round(F.nodes() / (secs / 60))};
 }
 
-const names = () => [...Object.keys(OLD), ...MT.NAMES];
-module.exports = {OLD, check, voices, record, names};
+// ---- 3. How a tune starts (issue #333): the level of each of its first seconds. ----
+// The tunes had written quiet starts: 10-15 dB under their usual level for 4 to 16 s, heard at every tune change as "the
+// music is gone". The rule: no later than START_S after its start a tune is within START_DB of its usual level (a short
+// pick-up is fine, a long thin intro is not). Measured with the small Node renderer (tests/fixtures/offline-audio.cjs: the
+// real kit, the real notes; dry, mono, 8 kHz so it is fast). USUAL: each open-world tune's level over its whole length,
+// measured the same way (`--levels whole` prints them again: do that after changing a tune's mix).
+const START_S = 3, START_DB = 6, LEVEL_RATE = 8000;
+const USUAL = {main: -21.1, morning: -21.1, nightdrive: -20.8, rain: -21.3, winter: -21.1, summer: -21, jazzhop: -20.9, funk: -20.9, folk: -21.6, night: -21.3, chip: -20.9};
+const OPEN = () => ['main', ...MT.NAMES];
+const dB = e => 10 * Math.log10(e + 1e-12);
+// `n` bars from bar0 as one mono signal, with `tail` seconds after them for what rings on.
+async function renderMono(name, bar0, n, sr = LEVEL_RATE, tail = 0) {
+  const {Offline} = require(path.join(__dirname, '..', 'tests', 'fixtures', 'offline-audio.cjs'));
+  const def = M.trackDef(name), beat = 60 / def.bpm, barLen = beat * def.beats, c = new Offline(2, Math.ceil((.02 + n * barLen + tail) * sr), sr), kit = M.makeKit(c);
+  const dry = c.createGain(), wet = c.createGain();dry.connect(c.destination);
+  for (let i = 0; i < n; i++) {const bar = (bar0 + i) % def.bars;def.render(kit, {dry, wet}, bar, .02 + i * barLen, beat, M.barSeed(name, bar));}
+  const b = await c.startRendering(), L = b.getChannelData(0), R = b.getChannelData(1), m = new Float64Array(L.length);
+  for (let i = 0; i < m.length; i++) m[i] = (L[i] + R[i]) / 2;
+  return m;
+}
+const perSecond = (m, secs, sr) => {const out = [];for (let s = 0; s < secs; s++) {let e = 0;const i0 = Math.round((s + .02) * sr), i1 = Math.min(m.length, Math.round((s + 1.02) * sr));for (let i = i0; i < i1; i++) e += m[i] * m[i];out.push(+dB(e / Math.max(1, i1 - i0)).toFixed(1));}return out;};
+// The level (dB) of each of a tune's first `secs` seconds.
+async function levels(name, secs = 8, sr = LEVEL_RATE) {
+  const def = M.trackDef(name), barLen = 60 / def.bpm * def.beats;
+  return perSecond(await renderMono(name, 0, Math.ceil(secs / barLen), sr), secs, sr);
+}
+// The tune's level over its whole length (four bars at a time, each over the last one's tail), dB.
+async function usualLevel(name, sr = LEVEL_RATE) {
+  const def = M.trackDef(name), barLen = 60 / def.bpm * def.beats, len = def.bars * barLen, sum = new Float64Array(Math.ceil((len + 8) * sr));
+  for (let b = 0; b < def.bars; b += 4) {const m = await renderMono(name, b, Math.min(4, def.bars - b), sr, 6), o = Math.round(b * barLen * sr);for (let i = 0; i < m.length && o + i < sum.length; i++) sum[o + i] += m[i];}
+  const all = perSecond(sum, Math.floor(len), sr);let e = 0;for (const v of all) e += Math.pow(10, v / 10);
+  return +dB(e / all.length).toFixed(1);
+}
+// -> {ok, worst: the lowest second from START_S on, at: which second, usual}
+function startRule(lv, usual) {
+  let worst = Infinity, at = -1;for (let s = START_S; s < lv.length; s++) if (lv[s] < worst) {worst = lv[s];at = s;}
+  return {ok: worst >= usual - START_DB, worst, at, usual};
+}
 
-if (require.main === module) (async () => {
+const names = () => [...Object.keys(OLD), ...MT.NAMES];
+module.exports = {OLD, check, voices, record, names, levels, usualLevel, startRule, renderMono, USUAL, OPEN, START_S, START_DB, LEVEL_RATE};
+
+if (require.main === module && process.argv.includes('--levels')) (async () => {
+  const whole = process.argv.includes('whole'), fresh = {};
+  console.log(`name         usual  the first 16 seconds (dB)${' '.repeat(42)} from ${START_S} s on`);
+  for (const n of OPEN()) {
+    const u = whole ? (fresh[n] = await usualLevel(n)) : USUAL[n], lv = await levels(n, 16), r = startRule(lv, u);
+    console.log(`${n.padEnd(11)} ${u.toFixed(1).padStart(6)}  ${lv.map(v => v.toFixed(0).padStart(4)).join('')}   lowest ${r.worst.toFixed(1)} at ${r.at} s: ${r.ok ? 'fine' : `MORE THAN ${START_DB} dB UNDER`}`);
+  }
+  if (whole) console.log('const USUAL = ' + JSON.stringify(fresh).replace(/"/g, '').replace(/,/g, ', ').replace(/:/g, ': ') + ';');
+})();
+else if (require.main === module) (async () => {
   const rows = [];
   for (const n of names()) {const c = check(n), v = await voices(n);rows.push({...c, ...v, old: !!OLD[n]});}
   const out = process.argv.indexOf('--json');if (out > 0) require('fs').writeFileSync(process.argv[out + 1], JSON.stringify(rows, null, 1));
