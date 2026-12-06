@@ -13,6 +13,7 @@
   root.OddJobs = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   const KEY = 'haarklous-oddjobs-v1';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // ---------- The jobs ----------
@@ -79,8 +80,9 @@
     bekkestua: {name: 'Bekkestua', jobs: ['hotdog', 'rat-rifle', 'xmas', 'taxi', 'bus']}
   };
   const boardJobs = id => {const b = BOARDS[id];if (!b) return [];return (b.jobs === 'all' ? [...JOBS.map(j => j.id), 'delivery', 'taxi', ...DRIVE] : b.jobs).filter(j => BY_ID[j] || OLD[j]);};
-  // Christmas trees are sold from the 1st to the 24th of December.
-  const inSeason = (j, date = new Date()) => !j.season || (date.getMonth() === 11 && date.getDate() <= 24);
+  // Every job can be taken on any day (OpenRule 'season', issue #332; in the real world Christmas trees are sold from the 1st
+  // to the 24th of December).
+  const inSeason = j => !j.season || OR.open('season');
 
   // ---------- Pay ----------
   const TREES = {small: {name: 'small', h: 1.2, price: 299}, medium: {name: 'medium', h: 1.8, price: 449}, big: {name: 'big', h: 2.4, price: 699}};

@@ -1,6 +1,6 @@
 /* By and in the water (issue #253): the pure rules (Node-tested in tests/water.test.cjs). The game round them is game-water.js.
  * - Seasons: seasonOf(cond, date) (the Conditions setting: Real conditions = the date, My choice = the chosen season),
- *   waterTemp(kind, season, month), frognerOpen(cond, date) (Frognerbadet is an outdoor pool: open in summer only).
+ *   waterTemp(kind, season, month), frognerOpen() (Frognerbadet, an outdoor pool: open all year in the game; open-rule.js, issue #332).
  * - Swimming: Swimmer (breaststroke, crawl when you hold L3), cold(temp) -> seconds you can stay in cold water.
  * - The lap round Sognsvann: Lap(loop) -> tick(x, s, how, now) -> events (start, split, finish, off), progress, time.
  * - Diving: Dive(height, base) -> run-up (a timing bar), take-off, somersaults (hold to tuck), entry; judge(d) -> five judges.
@@ -17,6 +17,7 @@
   else root.WaterFun = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const G = 9.81, TAU = Math.PI * 2;
   const num = v => Number.isFinite(+v) ? +v : 0;
@@ -36,12 +37,9 @@
     const m = month ?? SEASON_MONTH[season] ?? 6;
     return (kind === 'fjord' ? SEA_T : LAKE_T)[clamp(m | 0, 0, 11)];
   }
-  // Frognerbadet: an outdoor pool, open from late May to mid August (Real conditions); My choice: open when you choose summer.
-  function frognerOpen(cond, date = new Date()) {
-    if (cond && cond.mode === 'mine') return seasonOf(cond, date) === 'summer' ? {open: true, why: 'summer (your choice)'} : {open: false, why: 'open in summer only (choose summer in Conditions)'};
-    const m = date.getMonth(), d = date.getDate(), day = m * 31 + d, from = 4 * 31 + 24, to = 7 * 31 + 20;
-    return day >= from && day <= to ? {open: true, why: 'the summer season'} : {open: false, why: 'closed until late May (an outdoor pool)'};
-  }
+  // Frognerbadet: a heated outdoor pool (25 °C). In the game it is open all year (OpenRule 'season', issue #332); the real pool
+  // is open from late May to mid August.
+  function frognerOpen() {return {open: OR.open('season'), why: 'open all year in the game (the real pool: late May to mid August)'};}
   // How long you stay in cold water (seconds) before you must get out; Infinity when it is warm enough.
   function cold(temp, stamina = 0) {return temp >= 14 ? Infinity : temp >= 9 ? 240 : Math.round((temp <= 4 ? 25 : 60) * (1 + .6 * clamp(stamina, 0, 1)));}
 

@@ -8,15 +8,13 @@ require('../surroundings-data.js');
 require('../game-shops.js');
 const S = globalThis.GameShops;
 
-test('beer is sold Mon–Fri 08–20 and Sat 08–18, never on Sunday', () => {
+test('beer is sold at any hour of any day (issue #332; the real rule was Mon–Fri 08–20, Sat 08–18, never on Sunday)', () => {
   const at = iso => S.beerAllowed(new Date(iso));
-  assert.equal(at('2026-10-29T07:59:00'), false);// Thursday before 08
-  assert.equal(at('2026-10-29T08:00:00'), true);
-  assert.equal(at('2026-10-29T19:59:00'), true);
-  assert.equal(at('2026-10-29T20:00:00'), false);
-  assert.equal(at('2026-10-31T17:59:00'), true);// Saturday
-  assert.equal(at('2026-10-31T18:00:00'), false);
-  assert.equal(at('2026-11-01T12:00:00'), false);// Sunday
+  assert.equal(S.beerAllowed(), true);
+  assert.equal(at('2026-10-29T07:59:00'), true);// Thursday before 08
+  assert.equal(at('2026-10-29T20:00:00'), true);
+  assert.equal(at('2026-10-31T18:00:00'), true);// Saturday evening
+  assert.equal(at('2026-11-01T03:00:00'), true);// Sunday at night
 });
 
 test('Kiwi is a little cheaper than Joker and prices still end in ,90', () => {

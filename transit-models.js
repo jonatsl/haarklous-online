@@ -373,7 +373,7 @@
     function boardCanvas() {
       const c = document.createElement('canvas');c.width = 512;c.height = 192;const tex = new T.CanvasTexture(c);tex.colorSpace = T.SRGBColorSpace;tex.anisotropy = 4;
       const mat = new T.MeshBasicMaterial({map: tex, toneMapped: false});
-      return {canvas: c, tex, mat, draw(title, rows, empty = 'No more departures tonight') {
+      return {canvas: c, tex, mat, draw(title, rows, empty = 'The lines end here') {
         const g = c.getContext('2d');g.fillStyle = '#07080a';g.fillRect(0, 0, 512, 192);
         g.fillStyle = '#ffb21e';g.font = 'bold 26px Arial, sans-serif';g.textBaseline = 'middle';g.textAlign = 'left';g.fillText(title, 12, 20);
         g.fillStyle = '#3a2a08';g.fillRect(8, 36, 496, 2);

@@ -32,13 +32,13 @@ test('data: Sognsvann, the lap, jetties, grill places, the pools, the spots, the
   const size = JSON.stringify(W).length;assert.ok(size < 30000, `water-data is ${size} bytes`);
 });
 
-test('seasons: Real conditions follow the date, My choice the season; Frognerbadet only in summer', () => {
+test('seasons: Real conditions follow the date, My choice the season; Frognerbadet is open all year (issue #332)', () => {
   assert.equal(WF.seasonOf({mode: 'real'}, new Date(2026, 6, 10)), 'summer');
   assert.equal(WF.seasonOf({mode: 'mine', season: 'christmas'}, new Date(2026, 6, 10)), 'winter');
   assert.equal(WF.frognerOpen({mode: 'real'}, new Date(2026, 6, 1)).open, true);
-  assert.equal(WF.frognerOpen({mode: 'real'}, new Date(2026, 11, 4)).open, false);
+  assert.equal(WF.frognerOpen({mode: 'real'}, new Date(2026, 11, 4)).open, true);assert.equal(WF.frognerOpen().open, true);
   assert.equal(WF.frognerOpen({mode: 'mine', season: 'summer'}, new Date(2026, 11, 4)).open, true);
-  assert.equal(WF.frognerOpen({mode: 'mine', season: 'winter'}, new Date(2026, 6, 4)).open, false);
+  assert.equal(WF.frognerOpen({mode: 'mine', season: 'winter'}, new Date(2026, 6, 4)).open, true);assert.match(WF.frognerOpen().why, /late May to mid August/);
   assert.ok(WF.waterTemp('lake', 'winter') <= 2 && WF.waterTemp('lake', 'summer') >= 17);
   assert.equal(WF.cold(20), Infinity);assert.ok(WF.cold(1) < 40 && WF.cold(1, 1) > WF.cold(1, 0));
 });

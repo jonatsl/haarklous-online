@@ -16,15 +16,14 @@ test('Klatreverket Torshov is in its real building at Myrens verksted 3K', () =>
   assert.ok(Math.abs(K.floorY - K.ground.entrance) < .1, 'the floor is at street level at the entrance');
 });
 
-test('prices, the brattkort test and the opening hours follow the real rules', () => {
+test('prices follow the real rules; the brattkort test and the gym at any hour (issue #332)', () => {
   const at = iso => new Date(iso);
   assert.equal(G.priceAt(at('2026-11-02T10:00:00')), 155);// Monday before 16
   assert.equal(G.priceAt(at('2026-11-02T16:00:00')), 175);// after 16
   assert.equal(G.priceAt(at('2026-11-07T10:00:00')), 175);// Saturday
-  assert.equal(G.staffedAt(at('2026-11-03T16:59:00')), false);assert.equal(G.staffedAt(at('2026-11-03T17:00:00')), true);
-  assert.equal(G.staffedAt(at('2026-11-07T10:59:00')), false);assert.equal(G.staffedAt(at('2026-11-07T11:00:00')), true);
-  assert.equal(G.openAt(at('2026-11-05T22:59:00')), true);assert.equal(G.openAt(at('2026-11-05T23:00:00')), false);// Thursday
-  assert.equal(G.openAt(at('2026-11-06T21:30:00')), false);assert.equal(G.openAt(at('2026-11-08T09:00:00')), true);// Friday, Sunday
+  // Staff on duty and the door: always (the real hours were Mon–Thu 17–21 for the test, the gym to 23)
+  assert.equal(G.staffedAt(at('2026-11-03T16:59:00')), true);assert.equal(G.staffedAt(at('2026-11-03T03:00:00')), true);assert.equal(G.staffedAt(at('2026-11-07T10:59:00')), true);
+  assert.equal(G.openAt(at('2026-11-05T23:00:00')), true);assert.equal(G.openAt(at('2026-11-06T21:30:00')), true);assert.equal(G.openAt(at('2026-11-08T03:00:00')), true);
   assert.deepEqual([G.PRICES.shoes, G.PRICES.harness, G.PRICES.chalk, G.PRICES.pack], [50, 50, 20, 100]);
   assert.equal(G.gradeName('boulder', 0), '3');assert.equal(G.gradeName('boulder', 1), '7B');assert.equal(G.gradeName('rope', 0), '3');assert.equal(G.gradeName('lead', 1), '8+');
 });

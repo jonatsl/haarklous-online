@@ -1,9 +1,9 @@
 /* Ice skating and ice hockey (issue #227): the pure parts, Node-tested in tests/ice.test.cjs. The game round them is game-ice.js.
  * Local map frame: x east, s south (metres); a heading is a bearing (0 = north = -s, + clockwise): facing (sin, -cos).
- * - status(site, {temp, snow, date, force}) -> {open, ice 'made' | 'safe' | 'thin' | 'none', why}: when the ice is there.
- *   Made ice (rinks, bandy pitches) is laid from November to March whatever the weather (and any time snow lies on the ground,
- *   i.e. the game's snow setting); a pond freezes by the weather: -4 °C or colder now (or snow lying) = safe, 0 to -4 °C =
- *   thin ice (a marked thin spot), above 0 °C closed. No weather report = closed. force (?ice=1) = safe ice everywhere.
+ * - status(site, {temp, snow, date, force}) -> {open: true, ice 'made' | 'safe' | 'thin', why, game}: the ice is always
+ *   there (open-rule.js, issue #332: skate at any time of the year). The season and the weather only say which ice: made
+ *   ice on the rinks; on a pond 0 to -4 °C = thin ice (a marked thin spot), colder or snow lying = safe ice; in warm weather
+ *   or with no weather report the pond has the game's own safe ice (game: true). force (?ice=1) = safe ice everywhere.
  * - edge(ring, x, s) -> {d (metres inside the outline, < 0 outside), nx, ns (the inward normal at the nearest edge)}.
  * - The skater: skater({x, s, yaw}) -> S; skate(S, dt, inp {steer, push, brake, sprint, back, jump, spin}, env {edge(x, s),
  *   soft (snow banks: no fall)}) -> events [{type: 'stroke' | 'spray' | 'fall' | 'jump' | 'land' | 'bump' | 'spin'}].
@@ -19,6 +19,7 @@
   else root.IceRules = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   const G = 9.81, STORE = 'haarklous-ice-v1';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wrap = a => {while (a > Math.PI) a -= 2 * Math.PI;while (a < -Math.PI) a += 2 * Math.PI;return a;};
@@ -30,16 +31,17 @@
   function status(site, {temp = null, snow = 0, date = new Date(), force = false} = {}) {
     if (force) return {open: true, ice: site.made ? 'made' : 'safe', why: 'Test ice (?ice=1)'};
     const m = osloMonth(date), winter = m >= 10 || m <= 2;
+    // Outside the real season the ice is there all the same (OpenRule 'season'): made ice on a rink, the game's own ice on a pond.
     if (site.made) {
-      if (winter) return {open: true, ice: 'made', why: 'Made ice: open from November to March'};
-      if (snow >= .3) return {open: true, ice: 'made', why: 'Made ice: open while snow lies on the ground'};
-      return {open: false, ice: 'none', why: 'Closed for the summer: the ice is made from November to March'};
+      if (winter) return {open: true, ice: 'made', why: 'Made ice'};
+      if (snow >= .3) return {open: true, ice: 'made', why: 'Made ice: snow lies on the ground'};
+      return {open: OR.open('season'), ice: 'made', game: true, why: 'Made ice all year in the game (the real rink: November to March)'};
     }
     if (snow >= .3) return {open: true, ice: 'safe', why: 'Frozen: snow lies on the ground'};
-    if (temp === null || temp === undefined || !Number.isFinite(+temp)) return {open: false, ice: 'none', why: 'No weather report: the ice may not be safe'};
-    if (temp <= -4) return {open: true, ice: 'safe', why: `Safe ice: ${fmtT(temp)}`};
-    if (temp <= 0) return {open: true, ice: 'thin', why: `Thin ice: only just frozen (${fmtT(temp)}). Keep away from the red mark`};
-    return {open: false, ice: 'none', why: `The ice is not safe yet: ${fmtT(temp)}`};
+    const known = temp !== null && temp !== undefined && Number.isFinite(+temp);
+    if (known && temp <= -4) return {open: true, ice: 'safe', why: `Safe ice: ${fmtT(temp)}`};
+    if (known && temp <= 0) return {open: true, ice: 'thin', why: `Thin ice: only just frozen (${fmtT(temp)}). Keep away from the red mark`};
+    return {open: OR.open('season'), ice: 'safe', game: true, why: known ? `Game ice: the pond is frozen for you at any time (it is ${fmtT(temp)})` : 'Game ice: the pond is frozen for you at any time'};
   }
 
   // ---------------- Outlines ----------------

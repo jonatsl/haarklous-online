@@ -49,15 +49,16 @@ test('the gyms found are in their real buildings inside the map, and Bryn (outsi
   const {preps} = world();assert.equal(preps.length, 4, 'every gym gets its room');
 });
 
-test('real prices and opening hours of each gym', () => {
+test('real prices of each gym; every gym is open at any hour (issue #332)', () => {
   const at = iso => new Date(iso), F = G.GYM_FACTS;
   const price = id => hall(id).gym.priceAt;
   assert.equal(price('lokka')(at('2026-11-23T10:00:00')), 155);assert.equal(price('lokka')(at('2026-11-23T17:00:00')), 175);
   assert.equal(price('vulkan')(at('2026-11-23T14:59:00')), 130);assert.equal(price('vulkan')(at('2026-11-23T15:00:00')), 155);assert.equal(price('vulkan')(at('2026-11-28T10:00:00')), 155);
   assert.equal(price('brak')(at('2026-11-24T10:00:00')), 160);assert.equal(price('brak')(at('2026-11-29T10:00:00')), 170);
-  const open = (id, iso) => hall(id).gym.openAt(at(iso));
-  assert.equal(open('lokka', '2026-11-23T09:30:00'), false);assert.equal(open('lokka', '2026-11-24T08:30:00'), true);// Monday from 10, Tuesday from 8
-  assert.equal(open('loren', '2026-11-28T18:30:00'), false);assert.equal(open('vulkan', '2026-11-29T17:59:00'), true);assert.equal(open('brak', '2026-11-29T22:59:00'), true);
+  const open = (id, iso) => hall(id).gym.openAt(at(iso));// the real hours are only on the door sign now
+  assert.equal(open('lokka', '2026-11-23T09:30:00'), true);assert.equal(open('lokka', '2026-11-24T03:00:00'), true);
+  assert.equal(open('loren', '2026-11-28T18:30:00'), true);assert.equal(open('vulkan', '2026-11-29T23:30:00'), true);assert.equal(open('brak', '2026-11-29T05:00:00'), true);
+  for (const id of ['lokka', 'loren', 'vulkan', 'brak']) {assert.equal(hall(id).gym.staffedAt(at('2026-11-23T03:00:00')), true, id);assert.ok(F[id].hours, 'the real hours stay as a fact');}
   assert.equal(F.vulkan.ropes, true);assert.ok(!F.lokka.ropes && !F.loren.ropes && !F.brak.ropes);
 });
 

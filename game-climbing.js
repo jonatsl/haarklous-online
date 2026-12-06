@@ -25,6 +25,7 @@
   else root.GameClimbing = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   // ---------- Facts and rules ----------
   const PRICES = {entryDay: 155, entryEvening: 175, shoes: 50, harness: 50, chalk: 20, pack: 100, brattkortDay: 150, brattkortEvening: 100};
   const weekday = d => {const w = d.getDay();return w >= 1 && w <= 5;};
@@ -34,10 +35,11 @@
   // The day ticket in the game (issue #91): paid entry includes the rental and the autobelay introduction. st = the visit state.
   const payEntry = st => {st.paid = true;st.shoes = st.harness = st.chalk = true;st.autoIntro = true;st.legal = true;return st;};
   const brattkortPriceAt = d => weekday(d) && hourOf(d) < 16 ? PRICES.brattkortDay : PRICES.brattkortEvening;
-  // The climbing staff (klatrevakt) is on duty after 17 on weekdays and after 11 at weekends; only then can the test be taken.
-  const staffedAt = d => hourOf(d) >= (weekday(d) ? 17 : 11);
+  // The climbing staff (klatrevakt) is on duty at any hour, so the brattkort test can always be taken, and the gym never closes
+  // (OpenRule, issue #332; in the real gym: staff after 17 on weekdays and after 11 at weekends). HOURS is a fact for the signs.
+  const staffedAt = () => OR.open('staff');
   const HOURS = 'Mo–Th 07–23 · Fr 07–21 · Sa–Su 09–20';
-  const openAt = d => {const w = d.getDay(), h = hourOf(d);return w >= 1 && w <= 4 ? h >= 7 && h < 23 : w === 5 ? h >= 7 && h < 21 : h >= 9 && h < 20;};
+  const openAt = () => OR.open('hours');
   const ROPE_GRADES = ['3', '4-', '4', '4+', '5-', '5', '5+', '6-', '6', '6+', '7-', '7', '7+', '8-', '8', '8+'];
   const BOULDER_GRADES = ['3', '4', '4+', '5', '5+', '6A', '6A+', '6B', '6B+', '6C', '6C+', '7A', '7A+', '7B'];
   const gradeName = (kind, d) => {const g = kind === 'boulder' || kind === 'moon' ? BOULDER_GRADES : ROPE_GRADES;return g[Math.max(0, Math.min(g.length - 1, Math.round(d * (g.length - 1))))];};
@@ -959,13 +961,12 @@
       about: 'bouldering on three floors (1500 m²), about 110 problems graded 1–9, a Quantum Board and a Tension Board, café and bar'}
   };
   const factsPriceAt = F => d => weekday(d) && hourOf(d) < F.price.before ? F.price.day : F.price.evening;
-  const factsOpenAt = F => d => {const [o, c] = F.table[d.getDay()], h = hourOf(d);return h >= o && h < c;};
   const factsPriceNote = F => d => factsPriceAt(F)(d) === F.price.day ? `before ${F.price.before} on weekdays` : `after ${F.price.before} and at weekends`;
   const BRAK_GRADES = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];// Brak grades its problems 1 (easiest) to 9
   // What game-main shows for Klatreverket Torshov (its menu, Siri and the belay test).
   const TORSHOV_INFO = {id: 'torshov', name: 'Klatreverket Torshov', short: 'Torshov', hasRopes: true, harness: true, belayZone: 'Galleriet', welcome: 'Hei! Velkommen til Klatreverket.',
     priceNote: d => priceAt(d) === PRICES.entryDay ? 'before 16 on weekdays' : 'after 16 and at weekends', ticketNote: 'shoes, harness, chalk and the autobelays included',
-    staffNote: 'only when the climbing staff is on duty: after 17 on weekdays, after 11 at weekends',
+    staffNote: 'the climbing staff is on duty at any hour',
     siriLines: sends => ['Jeg har brattkort – velg en rute med topptau i Galleriet, så sikrer jeg. (Pick a top-rope route.)', 'Lede på Konkurranseveggen? Husk å klippe alle boltene!', `Du har klatret ${sends} ruter her. Prøv Hula eller Discorommet for buldring.`, 'Moonwall er i fjerde etasje, innerst og øverst.']};
 
   // The room of each gym, in its frame: a along the front wall (0 … W), b into the building (0 … D), y up from the ground floor.
@@ -1168,7 +1169,7 @@
     for (let a = 2.2; a < RW - 1.5; a += 3.6) if (Math.abs(a - aDoor) > 3.2 && H > 3.4) win(2.0, Math.min(1.6, H - 2.6), a, Math.min(H - .9, 2.4));
     const doors = [-1, 1].map(sd => {const d = new T.Group();d.position.set(aDoor + sd * .55, 0, .02);d.userData.noMerge = true;shell.add(d);const p = new T.Mesh(new T.PlaneGeometry(1.08, 2.45), M.glass);p.position.y = 1.25;d.add(p);box(d, 1.1, .06, .06, 0, 2.47, 0, M.steel, false);return {g: d, sd};});
     sign(shell, 4.2, 1.0, aDoor, Math.min(H - .6, HD + .75), -.05, Math.PI, (c, w, h) => {c.fillStyle = '#ffffff';c.fillRect(0, 0, w, h);c.fillStyle = Fx.colour;c.textAlign = 'center';c.textBaseline = 'middle';c.font = `bold ${h * .46}px Arial Black, Arial, sans-serif`;c.fillText(Fx.sign[0], w / 2, h * .38);c.font = `bold ${h * .26}px Arial, sans-serif`;c.fillStyle = '#16191d';c.fillText(Fx.sign[1], w / 2, h * .8);}, .35);
-    sign(shell, .55, .42, aDoor + DW + .45, 1.45, -.04, Math.PI, (c, w, h) => {c.fillStyle = '#ffffff';c.fillRect(0, 0, w, h);c.fillStyle = '#16191d';c.textAlign = 'center';c.font = `bold ${h * .11}px Arial, sans-serif`;c.fillText(Fx.name, w / 2, h * .15);c.font = `${h * .075}px Arial, sans-serif`;Fx.hours.split(' · ').forEach((t, i) => c.fillText(t, w / 2, h * (.3 + i * .085)));c.fillText(g.address.split(',')[0], w / 2, h * .95);});
+    sign(shell, .55, .42, aDoor + DW + .45, 1.45, -.04, Math.PI, (c, w, h) => {c.fillStyle = '#ffffff';c.fillRect(0, 0, w, h);c.fillStyle = '#16191d';c.textAlign = 'center';c.font = `bold ${h * .11}px Arial, sans-serif`;c.fillText(Fx.name, w / 2, h * .15);c.font = `bold ${h * .075}px Arial, sans-serif`;c.fillText(OR.PLATE.open, w / 2, h * .27);c.font = `${h * .06}px Arial, sans-serif`;c.fillText(OR.PLATE.real, w / 2, h * .35);Fx.hours.split(' · ').forEach((t, i) => c.fillText(t, w / 2, h * (.43 + i * .072)));c.fillText(g.address.split(',')[0], w / 2, h * .95);});
     // The slab from the door down to the street (its far edge ends on the ground: walk floors only join within 5 cm).
     {
       const step = rl => {const e = W(aDoor, -rl);return Y0 - world.heightWorld(e.x, e.z);};
@@ -1246,7 +1247,7 @@
     const deskHit = new T.Mesh(new T.BoxGeometry(dLen + .2, 1.0, 1.4), new T.MeshBasicMaterial({visible: false}));deskHit.position.set(dMid, 1.2, (dk.b0 + dk.b1) / 2);deskHit.userData = {gymDesk: true, noMerge: true};inner.add(deskHit);hitboxes.push(deskHit);
     sign(inner, 1.4, 1.7, aDoor + (dMid > aDoor ? -DW - 1.0 : DW + 1.0), 1.6, IN + .02, 0, (c, w, h) => {
       c.fillStyle = '#20252b';c.fillRect(0, 0, w, h);c.fillStyle = '#fff';c.textAlign = 'left';c.font = `bold ${w * .1}px Arial`;c.fillText('PRISER', w * .08, h * .1);c.font = `${w * .055}px Arial`;
-      const P = Fx.price;[`Enkel inngang voksen`, `  før ${P.before} hverdager   ${P.day},-`, `  etter ${P.before} og helg     ${P.evening},-`, '', Fx.ropes ? 'Tau: den som sikrer må' : 'Buldring: alle kan prøve', Fx.ropes ? '  ha Brattkort' : '', '', ...Fx.hours.split(' · ')].forEach((t, i) => c.fillText(t, w * .06, h * (.2 + i * .066)));
+      const P = Fx.price;[`Enkel inngang voksen`, `  før ${P.before} hverdager   ${P.day},-`, `  etter ${P.before} og helg     ${P.evening},-`, '', Fx.ropes ? 'Tau: den som sikrer må' : 'Buldring: alle kan prøve', Fx.ropes ? '  ha Brattkort' : '', OR.PLATE.real, ...Fx.hours.split(' · ')].forEach((t, i) => c.fillText(t, w * .06, h * (.2 + i * .066)));
     }, .3);
     if (Fx.shop) {
       const sa = dMid > RW / 2 ? .3 : RW - .55, sb0 = 1.0, sb1 = Math.min(spec.lobbyB, RD) - 1.0;
@@ -1304,14 +1305,14 @@
     }
     function zoneAt(p, feet) {const f = toFrame(p.x, p.z), y = feet - Y0;if (f.a < 0 || f.a > RW || f.b < 0 || f.b > RD || y < -1 || y > H + .5) return null;return spec.zoneAt(f.a, f.b, y);}
     function ground(x, z) {const f = toFrame(x, z);return f.a > -.05 && f.a < RW + .05 && f.b > -.05 && f.b < RD + .05 ? Y0 : null;}
-    const priceAtG = factsPriceAt(Fx), openAtG = factsOpenAt(Fx);
+    const priceAtG = factsPriceAt(Fx);
     const belayRoutes = routes.filter(r => r.zone === spec.belayZone && r.toprope);
     return {group, extras: R.extras, floors, obstacles, hitboxes, routes, holds: holdsWorld, faces, climber: R.climber, begin: R.begin, end: R.end, tick: R.tick, showClimb: R.showClimb, aimAt: R.aimAt, aimPoint: R.aimPoint, routeAt: R.routeAt,
       classify: (s, h) => classify(R.climber, s, h), update, zoneAt, ZONE_NAME: spec.zoneNames, ground, visit, save, get state() {return stOf();}, lightMoon: R.lightMoon, get moonSel() {return R.moonSel;}, moonRoutes: R.moonRoutes,
       startBelay: R.startBelay, showBelay: R.showBelay, endBelay: R.endBelay, belaySpot: R.belaySpot, QUIZ, siri, staff, door: W(aDoor, -1.4), doorYaw: Math.atan2(FR.vx, FR.vz), local: {x: g.gym[0], s: g.gym[1]}, floorY: Y0, toFrame, W, routeGear,
-      session: () => R.session(), LEVELS: levels, H, W_: RW, D_: RD, aDoor, spec, priceAt: priceAtG, openAt: openAtG, staffedAt: openAtG, HOURS: Fx.hours, PRICES: {entryDay: Fx.price.day, entryEvening: Fx.price.evening}, STYLE,
+      session: () => R.session(), LEVELS: levels, H, W_: RW, D_: RD, aDoor, spec, priceAt: priceAtG, openAt, staffedAt, HOURS: Fx.hours, PRICES: {entryDay: Fx.price.day, entryEvening: Fx.price.evening}, STYLE,
       id: g.id, name: Fx.name, short: Fx.short, address: g.address, hasRopes: Fx.ropes, belayZone: spec.belayZone || null, belayRoutes, welcome: Fx.welcome, about: Fx.about,
-      priceNote: factsPriceNote(Fx), harness: Fx.ropes || routes.some(r => r.kind === 'auto'), ticketNote: Fx.ropes ? 'shoes, harness and chalk included' : routes.some(r => r.kind === 'auto') ? 'shoes, harness, chalk and the autobelays included' : 'shoes and chalk included', staffNote: 'only while the gym is open',
+      priceNote: factsPriceNote(Fx), harness: Fx.ropes || routes.some(r => r.kind === 'auto'), ticketNote: Fx.ropes ? 'shoes, harness and chalk included' : routes.some(r => r.kind === 'auto') ? 'shoes, harness, chalk and the autobelays included' : 'shoes and chalk included', staffNote: 'the staff is on duty at any hour',
       siriLines: sends => [`Jeg har brattkort – velg en rute med topptau på ${spec.belayZone || 'veggen'}, så sikrer jeg. (Pick a top-rope route.)`, 'Lede på Brattveggen? Husk å klippe alle boltene!', `Du har klatret ${sends} ruter her. Buldrerommene er ved resepsjonen.`],
       deskPoint: W(dMid, dk.b0 - 1.0), centre: W(centreA, centreB), distTo};
   }

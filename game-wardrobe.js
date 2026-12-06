@@ -119,7 +119,6 @@
     }
     function buy(slot, item, c, price) {
       if (L.owns(state, slot, item, c)) {wearIt(look => L.withItem(look, slot, item, c));say(`You put on the ${L.SLOTS[slot].list[item].name.toLowerCase()} (${colName(c)}).`, 3);return;}
-      if (ui.place && !ui.place.open()) {sfx('locked');say(`${ui.place.name} is closed now (${ui.place.hoursText || ''}).`, 4);return;}
       if (!hooks.pay || !hooks.pay(price)) {sfx('locked');say(`Not enough money: the ${L.SLOTS[slot].list[item].name.toLowerCase()} costs ${KR(price)}.`, 4);return;}
       state.own.push(L.key(slot, item, c));ui.base = L.withItem(ui.base, slot, item, c);state.look = ui.base;changed();sfx('register');
       say(`Bought: ${L.SLOTS[slot].list[item].name} (${colName(c)}) for ${KR(price)} – it is yours, and you are wearing it.`, 4);
@@ -130,7 +129,6 @@
       if (ui.cut) return;
       const price = ui.kind === 'tattoo' ? L.tattooPrice(ui.menu, field, v, ui.base) : ui.kind === 'nails' ? L.nailPrice(ui.menu, v, ui.base) : field === 'trim' ? ui.menu.prices.trim : L.barberPrice(ui.menu, field, v, ui.base);
       if (!price) {say('That is your look already.', 2);return;}
-      if (ui.place && !ui.place.open()) {sfx('locked');say(`${ui.place.name} is closed now (${ui.place.hoursText || ''}).`, 4);return;}
       if (!hooks.pay || !hooks.pay(price)) {sfx('locked');say(`Not enough money: that costs ${KR(price)}.`, 4);return;}
       sfx('register', .6);ui.cut = {field, v, t: 0, dur: ui.kind === 'tattoo' ? (v ? 5.5 : 3.5) : ui.kind === 'nails' ? 3.6 : field === 'hairCol' || field === 'faceCol' ? 3.4 : 2.6, next: field === 'trim' ? ui.base : set(ui.base, F[field], v)};
       if (ui.place) ui.place.say(ui.kind === 'tattoo' ? (v ? 'Sitt stille nå, dette stikker litt.' : 'Laser – det svir litt.') : ui.kind === 'nails' ? (v ? 'Nydelig farge!' : 'Vi tar det av.') : field === 'trim' ? 'Bare litt pynting, da.' : field === 'hairCol' || field === 'faceCol' ? 'Litt farge, ja!' : 'Skal vi se …');render();

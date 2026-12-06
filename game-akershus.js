@@ -3,8 +3,10 @@
  * on the same outline (pale walls, a yard, a dark roof, three towers with copper-green spires), and a stone gate with a lantern
  * stand on the way in from Kongens gate. Not walk-in.
  * At the lantern stand □ starts a walk of seven stops (CityPlaces.GHOST). A waypoint and a post with a lamp show each stop;
- * at a stop you hear its short story. At night you carry a lantern and at most stops something small happens (a pale figure
- * that fades, steps, a laugh); by day it is the same route as a history walk. The last stop: 75 kr and a badge.
+ * at a stop you hear its short story. On the ghost walk you carry a lantern and at most stops something small happens (a pale
+ * figure that fades, steps, a laugh); the history walk is the same route by daylight. The last stop: 75 kr and a badge.
+ * The ghost walk starts at any time (issue #332): by day it borrows a night (ctx.borrowNight: the sky turns to 01:00 for the
+ * walk and goes back when the walk ends); at night it starts at once, as before.
  */
 (function (root, factory) {
   const api = factory();
@@ -101,13 +103,15 @@
       halo.scale.set(.9, .9, 1);g.add(halo);K.root.add(g);lantern = g;
     }
     function freeLantern() {if (lantern) {freeGroup(lantern);lantern = null;}}
-    function startWalk() {
-      if (walk) return;const n = night();walk = {i: 0, night: n, started: Date.now(), done: false};buildPosts();if (n) buildLantern();
-      sfx(n ? 'mystic' : 'click');ctx.notice(n ? '🏮 You take a lantern. The ghost walk: seven stops round the fortress – follow the waypoint.' : '🏮 The history walk: seven stops round the fortress – follow the waypoint.', 6);
+    let giveNight = null;// gives a borrowed night back (the ghost walk started by day)
+    function startWalk(ghost = night()) {
+      if (walk) return;const n = !!ghost;if (n && !night() && ctx.borrowNight) giveNight = ctx.borrowNight();
+      walk = {i: 0, night: n, started: Date.now(), done: false};buildPosts();if (n) buildLantern();
+      sfx(n ? 'mystic' : 'click');ctx.notice(n ? (giveNight ? '🏮 You take a lantern, and night falls over the fortress for your walk. The ghost walk: seven stops – follow the waypoint.' : '🏮 You take a lantern. The ghost walk: seven stops round the fortress – follow the waypoint.') : '🏮 The history walk: seven stops round the fortress – follow the waypoint.', 6);
       arriveAt(0);
     }
     function endWalk(finished) {
-      if (!walk) return;const n = walk.night;walk = null;if (posts) {freeGroup(posts);posts = null;}freeLantern();freeGhost();hud('');if (ctx.waypoint) ctx.waypoint(null, null);
+      if (!walk) return;const n = walk.night;walk = null;if (giveNight) {giveNight();giveNight = null;}if (posts) {freeGroup(posts);posts = null;}freeLantern();freeGhost();hud('');if (ctx.waypoint) ctx.waypoint(null, null);
       if (finished) {const sv = K.save;sv.ghost.walks++;if (n) sv.ghost.nights++;else sv.ghost.days++;K.persist();if (ctx.earn) ctx.earn(75, n ? 'finished the Akershus ghost walk' : 'finished the Akershus history walk');if (ctx.markBadge) ctx.markBadge('ghostwalk');}
     }
     function arriveAt(i) {
@@ -154,7 +158,11 @@
       const L = K.me();
       if (gate && Math.hypot(L.x - STAND[0], L.s - STAND[1]) < 2.6) {
         if (walk) return {text: '□ Stop the walk and hang the lantern back', act: () => {endWalk(false);ctx.notice('You hang the lantern back. Come again!', 3);}};
-        return {text: night() ? '□ Take a lantern: the ghost walk (7 stops)' : '□ The history walk round the fortress (7 stops; at night: the ghost walk)', act: startWalk};
+        if (night()) return {text: '□ Take a lantern: the ghost walk (7 stops)', act: () => startWalk(true)};
+        // by day: the ghost walk too (it brings its own night), or the history walk
+        return {text: '□ The walks round the fortress: the ghost walk or the history walk', act: () => K.menu.show({title: '🏮 Akershus festning · two walks, seven stops',
+          items: [{text: 'The ghost walk', sub: 'Night falls over the fortress for your walk. The day comes back after it.', act: () => startWalk(true)},
+            {text: 'The history walk', sub: 'The same seven stops by daylight.', act: () => startWalk(false)}, {text: 'Close'}]})};
       }
       return null;
     }
@@ -175,8 +183,8 @@
       hud(storyT > 0 ? story + line : `<b>🏮 ${walk.night ? 'Ghost walk' : 'History walk'}</b>${line}`);
       if (walk.done) {walk.endT -= dt;if (walk.endT <= 0) endWalk(true);}
     }
-    function poi() {return [{x: STAND[0], s: STAND[1], label: 'Akershus festning: the ghost walk (history walk by day)', glyph: '🏮', color: '#c62828', kind: 'ghostwalk'}];}
-    return {poi, prompt, update, get busy() {return false;}, test: {get castle() {return castle;}, get walk() {return walk;}, get ghost() {return ghost;}, get gate() {return gate;}, STAND, ring, startWalk, endWalk, arriveAt: i => walk && arriveAt(i), scare, buildCastle}};
+    function poi() {return [{x: STAND[0], s: STAND[1], label: 'Akershus festning: the ghost walk (at any time) and the history walk', glyph: '🏮', color: '#c62828', kind: 'ghostwalk'}];}
+    return {poi, prompt, update, get busy() {return false;}, test: {get castle() {return castle;}, get walk() {return walk;}, get ghost() {return ghost;}, get gate() {return gate;}, STAND, ring, startWalk, endWalk, get borrowed() {return !!giveNight;}, arriveAt: i => walk && arriveAt(i), scare, buildCastle}};
   }
   return {create};
 });

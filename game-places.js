@@ -7,8 +7,8 @@
  * Pure part (Node-tested in tests/places.test.cjs):
  *   KINDS                      what each kind of place is: sign colours, room size, what is inside, the counter's menu
  *   decode(PLACES)             -> [{id, osm, kind, sub, name, patch, bkey, edge, t, depth, doorA, hours, street, ...}]
- *   hours(text) / openAt(week, date) / hoursText(week)   OpenStreetMap opening_hours -> a week table, open or not, a plate
- *   monopolet(week, date)      Vinmonopolet's rule (alkoholloven § 3-7: weekdays to 18, Saturdays to 16, never Sundays)
+ *   hours(text) / hoursText(week)   OpenStreetMap opening_hours -> a week table and a plate: a fact on the door, nothing more
+ *   openAt() / serving(item, drunk)   always open, any drink at any hour (open-rule.js, issue #332); only "obviously drunk" says no
  *   prepare(districts, D, P)   before Surroundings.create: cut every room into its building (the building outlines change)
  *   layout(kind, W, D, aDoor, sub, seed) -> the room's inside in its frame (a along the front, b into the room, y up)
  *   plan(prep, {toWorld, height}) -> floor height, walk floors and solids in the world, the counter, seats, people, hooks
@@ -23,6 +23,7 @@
   root.GamePlaces = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // ---------- Kinds ----------
@@ -70,9 +71,9 @@
     // Issue #259: a real second-hand shop that sells furniture for your flat (game-furnish.js works through place.prompt).
     brukt: {label: 'Second-hand furniture', glyph: '🛋', colour: '#8d5524', W: 12, D: 11, front: 'glass', staff: 'Selger', hook: true},
     cinema: {label: 'Cinema', glyph: '🎬', colour: '#b71c1c', W: 12, D: 11, front: 'glass', staff: 'Kino',
-      menu: [M('popcorn', 'Popcorn (stor)', 89, {eat: 15, line: 'Salty, buttery popcorn. The film starts in an hour.'}), M('brus', 'Brus 0,5 l', 49, {eat: 5}), M('billett', 'Billett', 165, {line: 'A ticket for tonight. The salon opens when the film starts.'})]},
+      menu: [M('popcorn', 'Popcorn (stor)', 89, {eat: 15, line: 'Salty, buttery popcorn. The film starts in an hour.'}), M('brus', 'Brus 0,5 l', 49, {eat: 5}), M('billett', 'Billett', 165, {line: 'A ticket for the next film. (The salon itself is not in the game yet.)'})]},
     swim: {label: 'Swimming hall', glyph: '🏊', colour: '#0277bd', W: 13, D: 11, front: 'glass', staff: 'Resepsjonen',
-      menu: [M('voksen', 'Bading voksen', 120, {hook: 'swim', line: 'Wristband on. The pool hall is closed for the evening clean today, but the showers are warm.'}), M('svomme', 'Svømmebriller', 149, {bag: 'briller'}), M('vaffel', 'Vaffel', 35, {eat: 10})]},
+      menu: [M('voksen', 'Bading voksen', 120, {hook: 'swim', line: 'Wristband on. The showers are warm. (The pool hall to swim in is at Tøyenbadet.)'}), M('svomme', 'Svømmebriller', 149, {bag: 'briller'}), M('vaffel', 'Vaffel', 35, {eat: 10})]},
     library: {label: 'Library', glyph: '📖', colour: '#004d40', W: 12, D: 12, front: 'glass', staff: 'Bibliotekar',
       menu: [M('lane', 'Borrow a book', 0, {line: 'You borrow a book for three weeks. Free, as libraries are.'}), M('kaffe', 'Kaffe fra automaten', 10, {eat: 10})]},
     post: {label: 'Post office', glyph: '📦', colour: '#c62828', W: 9, D: 9, front: 'glass', staff: 'Posten', post: true,
@@ -129,12 +130,8 @@
     }
     return any ? week : null;
   }
-  function openAt(week, d) {
-    if (!week) return true;
-    const day = d.getDay(), h = d.getHours() + d.getMinutes() / 60;
-    if (week[day].some(([o, c]) => h >= o && h < c)) return true;
-    return week[(day + 6) % 7].some(([, c]) => c > 24 && h < c - 24);// yesterday's hours past midnight
-  }
+  // Open? Always (OpenRule, issue #332): the week table is only a fact for the door plate and the menu's note.
+  const openAt = () => OR.open('hours');
   const hh = v => {const h = Math.floor(v % 24), m = Math.round((v - Math.floor(v)) * 60);return m ? `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')}` : String(h).padStart(2, '0');};
   // A plate: "man–fre 07–23 · lør 08–23 · søn stengt" (runs of days with the same hours).
   function hoursText(week) {
@@ -144,25 +141,14 @@
     for (let i = 0; i < 7;) {let j = i;while (j + 1 < 7 && key(order[j + 1]) === key(order[i])) j++;out.push(`${NO[order[i]]}${j > i ? '–' + NO[order[j]] : ''} ${key(order[i])}`);i = j + 1;}
     return out.join(' · ');
   }
-  // Vinmonopolet (alkoholloven § 3-7 and its own hours): weekdays 08.30–18, Saturdays 08.30–16 (a day before a holiday too),
-  // never on Sundays; and only while the shop itself is open.
-  function monopolet(week, d) {
-    const day = d.getDay(), h = d.getHours() + d.getMinutes() / 60;
-    if (day === 0) return {ok: false, why: 'sunday'};
-    if (h < 8.5 || h >= (day === 6 ? 16 : 18)) return {ok: false, why: 'law'};
-    if (!openAt(week, d)) return {ok: false, why: 'closed'};
-    return {ok: true};
-  }
-  // Pubs (alkoholloven § 4-4 with Oslo's times, § 8-11): beer and wine from 06, spirits from 13, nothing 03–06; the pub's own hours;
-  // nobody obviously drunk (60 drunk seconds, as Oslo Camping's bar).
+  // Pubs and Vinmonopolet sell at any hour of any day (OpenRule 'alcohol'; the real rules are alkoholloven § 3-7 and § 4-4
+  // with Oslo's times). What is left is not about the clock: nobody obviously drunk is served (§ 8-11; 60 drunk seconds, as
+  // Oslo Camping's bar). item.group: 0 / none = no alcohol.
   const DRUNK_LIMIT = 60;
-  function serving(week, d, item, drunk = 0) {
-    if (!openAt(week, d)) return {ok: false, why: 'closed'};
+  function serving(item, drunk = 0) {
     if (!item.group) return {ok: true};
-    const h = d.getHours() + d.getMinutes() / 60, from = item.group === 3 ? 13 : 6;
-    if (h >= 3 && h < from) return {ok: false, why: 'hours'};
     if (drunk >= DRUNK_LIMIT) return {ok: false, why: 'drunk'};
-    return {ok: true};
+    return {ok: OR.open('alcohol')};
   }
 
   // ---------- The list ----------
@@ -812,7 +798,7 @@
         say: (no, en) => say(R, no, en), get inside() {return current === R;},
         // Issue #197: the room's frame and plan (racks, chairs, mirrors in metres along / into the room), open now, the staff figure,
         // and moving the staff (the barber steps behind your chair) and back.
-        i: R.i, area: p.area, hoursText: p.hoursText, F: R.F, lay: P.lay, W: P.W, D: P.D, open: () => openAt(p.week, new Date()), get staff() {return R.staff ? R.staff.av : null;},
+        i: R.i, area: p.area, hoursText: p.hoursText, F: R.F, lay: P.lay, W: P.W, D: P.D, open: () => openAt(), get staff() {return R.staff ? R.staff.av : null;},
         staffAt: (a, b, yaw) => {if (!R.staff) return;R.staff.av.group.position.copy(L3(R, a, 0, b));R.staff.av.group.rotation.y = yaw;R.staff.holder.updateMatrixWorld(true);},
         staffHome: () => {if (!R.staff) return;staffOff(R);}};
       rooms.push(R);floors.push(...P.floors);obstacles.push(...P.obstacles);
@@ -940,8 +926,8 @@
         const lines = R.p.hoursText ? R.p.hoursText.split(' · ') : [], plate = textPlane(.44, .58, 256, (c, w, h) => {
           c.fillStyle = '#f7f5ef';c.fillRect(0, 0, w, h);c.fillStyle = '#16191d';c.textAlign = 'center';c.font = `bold ${h * .065}px Arial, sans-serif`;
           const words = R.p.name.split(' ');let ln = '', y = h * .1;for (const wd of words) {if (c.measureText(ln + ' ' + wd).width > w * .9 && ln) {c.fillText(ln, w / 2, y);y += h * .075;ln = wd;} else ln = ln ? ln + ' ' + wd : wd;}c.fillText(ln, w / 2, y);
-          c.font = `${h * .05}px Arial, sans-serif`;c.fillText(R.K.label, w / 2, y + h * .07);c.font = `bold ${h * .05}px Arial, sans-serif`;c.fillText('Åpningstider', w / 2, y + h * .17);
-          c.font = `${h * .05}px Arial, sans-serif`;lines.forEach((t, k) => c.fillText(t, w / 2, y + h * (.25 + k * .07)));if (R.p.street) c.fillText(R.p.street, w / 2, h * .95);
+          c.font = `${h * .05}px Arial, sans-serif`;c.fillText(R.K.label, w / 2, y + h * .07);c.font = `bold ${h * .05}px Arial, sans-serif`;c.fillText(OR.PLATE.open, w / 2, y + h * .17);
+          c.font = `${h * .04}px Arial, sans-serif`;if (lines.length) c.fillText(OR.PLATE.real, w / 2, y + h * .245);c.font = `${h * .05}px Arial, sans-serif`;lines.forEach((t, k) => c.fillText(t, w / 2, y + h * (.315 + k * .07)));if (R.p.street) c.fillText(R.p.street, w / 2, h * .95);
         });
         if (R.prep.landmark) {
           const pa = clamp(aDoor + half + .9, .5, W - .5), pb = -(R.prep.passage || 0) - .6;plate.position.copy(L3(R, pa, 1.5, pb));face(plate, 0, -F.sb);local.add(plate);
@@ -1021,25 +1007,21 @@
     function openMenu(R) {
       const K = R.K;
       hooks.menu.show({title: () => `${K.glyph} ${R.p.name} · ${KR(hooks.money ? hooks.money() : 0)}`,
-        note: () => `${R.p.hoursText || ''}${openAt(R.p.week, new Date()) ? '' : ' · closed now'}${K.bar ? ' · beer and wine from 06, spirits from 13' : K.monopolet ? ' · by law: weekdays to 18, Saturdays to 16' : ''}`,
+        note: () => OR.note(R.p.hoursText),
         items: () => K.menu.map(it => ({label: `${it.name} · ${it.price ? KR(it.price) : 'free'}`, sub: subOf(it), act: () => buy(R, it), keep: true})).concat([{label: 'Close', act: () => {}}])});
     }
     function buy(R, it) {
-      const K = R.K, now = new Date(), drunk = hooks.drunk ? hooks.drunk() : 0;
-      if (!openAt(R.p.week, now) && !it.atm) {say(R, 'Beklager, vi har stengt nå.', `${R.p.name} is closed now (${R.p.hoursText}).`);sfx('locked');return;}
-      if (K.bar) {
-        const r = serving(R.p.week, now, it, drunk);
-        if (!r.ok) {const ln = {hours: [it.group === 3 ? 'Brennevin serverer vi først fra klokka 13.' : 'Skjenkingen er stengt nå.', it.group === 3 ? 'No spirits before 13:00 (alcohol act § 4-4, Oslo).' : 'No alcohol served between 03:00 and 06:00 (alcohol act § 4-4).'], drunk: ['Nei du, nå har du fått nok. Vil du ha en brus?', 'The bartender will not serve you: you are obviously drunk (alcohol act § 8-11).'], closed: ['Vi har stengt.', 'The pub is closed.']}[r.why];say(R, ln[0], ln[1]);sfx('locked');return;}
-      }
-      if (K.monopolet && !it.free) {
-        const r = monopolet(R.p.week, now);
-        if (!r.ok) {const ln = {sunday: ['Vi har stengt på søndager.', 'Vinmonopolet never sells on Sundays (alcohol act § 3-7).'], law: ['Salget er stengt for i dag.', 'Vinmonopolet sells weekdays 08.30–18 and Saturdays 08.30–16 (alcohol act § 3-7).'], closed: ['Vi har stengt nå.', `Closed now (${R.p.hoursText}).`]}[r.why];say(R, ln[0], ln[1]);sfx('locked');return;}
-        if (drunk >= DRUNK_LIMIT) {say(R, 'Beklager, jeg kan ikke selge til deg nå.', 'Vinmonopolet will not sell to someone who is obviously drunk (alcohol act § 8-11).');sfx('locked');return;}
+      const K = R.K, drunk = hooks.drunk ? hooks.drunk() : 0;
+      // (no opening hours and no sale hours: open-rule.js. Alcohol has one rule left, and it is not about the clock.)
+      if ((K.bar || (K.monopolet && !it.free)) && !serving(K.bar ? it : {group: 2}, drunk).ok) {
+        if (K.bar) say(R, 'Nei du, nå har du fått nok. Vil du ha en brus?', 'The bartender will not serve you: you are obviously drunk (alcohol act § 8-11).');
+        else say(R, 'Beklager, jeg kan ikke selge til deg nå.', 'Vinmonopolet will not sell to someone who is obviously drunk (alcohol act § 8-11).');
+        sfx('locked');return;
       }
       if (it.atm) {hooks.notice && hooks.notice(`Your balance: ${KR(hooks.money ? hooks.money() : 0)}`, 4);return;}
       if (it.parcel) {
         if (hooks.hasBag && hooks.hasBag('pakke')) {say(R, 'Du har allerede en pakke.', 'Open the parcel in your bag first (D-pad ↓).');return;}
-        if (Math.random() < .35) {say(R, 'Beklager, det er ingen pakke til deg i dag.', 'No parcel for you today. Try another day.');return;}
+        if (Math.random() < .35) {say(R, 'Beklager, ingen pakke til deg akkurat nå.', 'No parcel for you just now. Ask again in a moment.');return;}
         if (hooks.bag) hooks.bag('pakke');say(R, 'Værsågod, her er pakken din.', 'A parcel for you – it is in your bag (D-pad ↓ to open it).');return;
       }
       if (it.price > 0 && !(hooks.pay && hooks.pay(it.price))) {say(R, 'Kortet ble avvist.', `Card declined: ${it.name} costs ${KR(it.price)}.`);sfx('locked');return;}
@@ -1104,5 +1086,5 @@
   }
 
   const create = opts => createRooms(opts);
-  return {KINDS, KIND_IDS, PRODUCTS, PARCEL, C, DAYS, hours, openAt, hoursText, monopolet, serving, DRUNK_LIMIT, decode, edgeOf, notchFor, cut, churchFrame, churchPassage, lowerGround, frameAt, prepare, prepareWest, layout, plan, visits, VISIT_KEY, hash, IN, DW, BRAND, brandOf, create};
+  return {KINDS, KIND_IDS, PRODUCTS, PARCEL, C, DAYS, hours, openAt, hoursText, serving, DRUNK_LIMIT, decode, edgeOf, notchFor, cut, churchFrame, churchPassage, lowerGround, frameAt, prepare, prepareWest, layout, plan, visits, VISIT_KEY, hash, IN, DW, BRAND, brandOf, create};
 });

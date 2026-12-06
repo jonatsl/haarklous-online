@@ -7,24 +7,26 @@ const SP = globalThis.SPORTS;
 
 const jan = new Date('2027-01-15T12:00:00Z'), jul = new Date('2027-07-15T12:00:00Z'), nov = new Date('2026-11-01T00:30:00Z');
 
-test('made ice is open from November to March, closed in summer unless snow lies', () => {
+test('made ice is there all year: real from November to March, the game\'s own outside it (issue #332)', () => {
   const rink = {made: true};
-  assert.equal(I.status(rink, {temp: 8, date: jan}).open, true);
-  assert.equal(I.status(rink, {temp: 8, date: nov}).open, true, 'Oslo time is already 1 November');
+  assert.deepEqual(I.status(rink, {temp: 8, date: jan}), {open: true, ice: 'made', why: 'Made ice'});
+  assert.equal(I.status(rink, {temp: 8, date: nov}).game, undefined, 'Oslo time is already 1 November');
   const s = I.status(rink, {temp: 20, date: jul});
-  assert.equal(s.open, false);assert.match(s.why, /November to March/);
-  assert.equal(I.status(rink, {temp: 20, date: jul, snow: 1}).open, true);
+  assert.equal(s.open, true);assert.equal(s.ice, 'made');assert.equal(s.game, true);assert.match(s.why, /all year in the game/);assert.match(s.why, /November to March/);
+  assert.equal(I.status(rink, {temp: 20, date: jul, snow: 1}).game, undefined);
 });
 
-test('a pond freezes only when it has been cold', () => {
+test('a pond has ice at any time: the weather\'s when it is cold, the game\'s own when it is not', () => {
   const pond = {made: false};
   const warm = I.status(pond, {temp: 3, date: jan});
-  assert.equal(warm.open, false);assert.equal(warm.why, 'The ice is not safe yet: +3 °C');
+  assert.equal(warm.open, true);assert.equal(warm.ice, 'safe');assert.equal(warm.game, true);assert.equal(warm.why, 'Game ice: the pond is frozen for you at any time (it is +3 °C)');
   const thin = I.status(pond, {temp: -1.6, date: jan});
   assert.equal(thin.open, true);assert.equal(thin.ice, 'thin');assert.match(thin.why, /−2 °C/);
-  assert.equal(I.status(pond, {temp: -8, date: jan}).ice, 'safe');
+  assert.equal(I.status(pond, {temp: -8, date: jan}).ice, 'safe');assert.equal(I.status(pond, {temp: -8, date: jan}).game, undefined);
   assert.equal(I.status(pond, {temp: 5, date: jan, snow: .8}).ice, 'safe', 'snow lying on the ground = a cold spell');
-  assert.equal(I.status(pond, {temp: null, date: jan}).open, false, 'no weather report: closed');
+  const none = I.status(pond, {temp: null, date: jul});
+  assert.equal(none.open, true, 'no weather report: the game\'s ice');assert.equal(none.ice, 'safe');assert.equal(none.game, true);
+  assert.equal(I.status(pond, {temp: 25, date: jul}).open, true, 'a summer day');
   assert.equal(I.status(pond, {temp: 25, date: jul, force: true}).ice, 'safe', '?ice=1 forces ice');
 });
 

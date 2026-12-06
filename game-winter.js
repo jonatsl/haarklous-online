@@ -227,13 +227,13 @@
     // ---------------- Building near, freeing far ----------------
     let checkT = 0;const camL = {x: 0, s: 0};
     function areas(force) {
-      const snow = open.snow;
-      // Tryvann's snow (built within 900 m while the park is open, freed beyond 1400 m)
+      const hill = open.hill;// (made snow all year: winter-sports.js)
+      // Tryvann's snow (built within 900 m, freed beyond 1400 m)
       const dt = distBox(tryBox, camL.x, camL.s);
-      if (!tryv && snow && dt < 900) buildTryvann();else if (tryv && (!snow || dt > 1400)) {disposeObj(tryv.mesh);tryv = null;}
+      if (!tryv && hill && dt < 900) buildTryvann();else if (tryv && (!hill || dt > 1400)) {disposeObj(tryv.mesh);tryv = null;}
       if (tryv && !tryv.mesh && snowWorld < .6) buildTryvannMesh();else if (tryv && tryv.mesh && snowWorld > .8) {disposeObj(tryv.mesh);tryv.mesh = null;tryv.tris = 0;}
       for (const r of ribbons) {
-        const d = distBox(r.box, camL.x, camL.s);
+        const d = distBox(r.box, camL.x, camL.s), snow = r.key === 'sled' ? hill : open.snow;// (the ski tracks: snow in winter, roller skis else)
         if (!r.obj && snow && d < 700) {r.obj = ribbon(r.ln, r.w, r.lift, materials()[r.mat], `Snow: ${r.key}`);near.add(r.obj);}
         else if (r.obj && (!snow || d > 1000)) {disposeObj(r.obj);r.obj = null;}
         if (r.key === 'sled' && d > 1000 && sledT && !(ride && ride.kind === 'sled')) sledT = null;
@@ -422,7 +422,7 @@
       if (Rd.run.state === 'ready' && inp.push) {Rd.run.state = 'running';audio.sfx('beep');say(Rd, 'Go!', 1);}
       if (Rd.run.state !== 'ready') {
         const n = Math.max(1, Math.ceil(dt / (1 / 120)));
-        for (let i = 0; i < n; i++) for (const e of WS.sledStep(S, dt / n, inp, {...Rd.T, mu: open.snow ? WS.SLED.mu : WS.SLED.muSummer})) {
+        for (let i = 0; i < n; i++) for (const e of WS.sledStep(S, dt / n, inp, {...Rd.T, mu: open.hill ? WS.SLED.mu : WS.SLED.muSummer})) {
           if (e.type === 'crash') {say(Rd, 'Off the track! Into the snow bank', 2);audio.sfx('skiLand', {gain: 1.1});}
           else if (e.type === 'scrape') audio.sfx('skiSpray');
           else if (e.type === 'end' && Rd.run.state === 'running') sledFinish();
@@ -666,13 +666,11 @@
     }
 
     // ---------------- Prompts on foot ----------------
-    const closedText = what => `${what}: closed for the summer (snow from November to March, or choose winter in Conditions)`;
     function prompt(player) {
       if (ride || player.mode !== 'foot') return null;
       const l = toL(player.x, player.z), x = l.x, s = l.s;
       // the toboggan hire at Frognerseteren
       if (Math.hypot(x - SPOT.sled.x, s - SPOT.sled.s) < 14) {
-        if (!open.snow) return {text: closedText('Korketrekkeren'), act: () => {}};
         const paid = save.sledCard === today();
         return {text: paid ? '□ A toboggan down Korketrekkeren (hired for today)' : `□ Hire a toboggan (${SLED_HIRE} kr): Korketrekkeren, ${SLED_KM} km to Midtstuen`, act: () => {
           if (!paid) {if (o.pay && !o.pay(SLED_HIRE)) {o.notice && o.notice(`A toboggan costs ${SLED_HIRE} kr: not enough money`, 3);return;}save = {...save, sledCard: today()};keep();audio.sfx('register');}
@@ -687,8 +685,7 @@
       for (const r of rounds) if (!r.bia && Math.hypot(x - r.p[0], s - r.p[1]) < 14) return {text: `□ Ski round: ${r.name} (${r.km.toFixed(1)} km, lit) · ${open.snow ? 'cross-country skis' : 'roller skis'} free`, act: () => {startRound(r);o.onStart && o.onStart();}};
       // Tryvann: a lift's bottom, or the snow
       const lift = nearLiftBottom(x, s, 10) || (Math.hypot(x - SPOT.ski.x, s - SPOT.ski.s) < 10 ? tryLifts.find(q => q.name === 'Tryvann Ekspress') : null);
-      if (lift) {if (!open.snow) return {text: closedText('Tryvann winter park'), act: () => {}};return {text: `□ ${hasCard() ? '' : `Ski hire and day card (${CARD} kr) · `}up with ${lift.name} (${lift.chair ? 'chairlift' : 'drag lift'})`, act: () => buyCard(() => {const b = liftBottom(lift);beginAlpine(b.x, b.s, 0);startLift(lift);o.onStart && o.onStart();})};}
-      if (Math.hypot(x - SPOT.ski.x, s - SPOT.ski.s) < 10 && !open.snow) return {text: closedText('Tryvann winter park'), act: () => {}};
+      if (lift) {return {text: `□ ${hasCard() ? '' : `Ski hire and day card (${CARD} kr) · `}up with ${lift.name} (${lift.chair ? 'chairlift' : 'drag lift'})`, act: () => buyCard(() => {const b = liftBottom(lift);beginAlpine(b.x, b.s, 0);startLift(lift);o.onStart && o.onStart();})};}
       if (onTrySnow(x, s)) return {text: hasCard() ? '□ Skis on (your day card)' : `□ Ski hire and day card (${CARD} kr): skis on`, act: () => buyCard(() => {beginAlpine(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();})};
       // any lit track of a round: skis on
       if (distBox(tryBox, x, s) > 0 && trackNear(x, s) < 3) return {text: `□ ${open.snow ? 'Cross-country skis' : 'Roller skis'} on (free, a marked round's track)`, act: () => {beginXC(x, s, localHeading(x, s, player.yaw));o.onStart && o.onStart();}};
@@ -699,7 +696,7 @@
     function update(camera, dt = 0, light) {
       night = light && light.state ? light.state.lights || 0 : 0;snowWorld = light ? light.snow || 0 : 0;
       if (mats) {mats.snow.emissiveIntensity = .3 * night;mats.track.emissiveIntensity = .3 * night;mats.sled.emissiveIntensity = .3 * night;}// floodlit and lit tracks
-      seasonT -= dt;if (seasonT <= 0) {seasonT = 2;const was = open.snow;open = WS.season(o.season ? o.season() : null);if (was !== open.snow) checkT = 0;}
+      seasonT -= dt;if (seasonT <= 0) {seasonT = 2;const was = open.snow, wasHill = open.hill;open = WS.season(o.season ? o.season() : null);if (was !== open.snow || wasHill !== open.hill) checkT = 0;}
       checkT -= dt;if (checkT <= 0) {checkT = .7;const l = toL(camera.position.x, camera.position.z);camL.x = l.x;camL.s = l.s;areas();}
     }
     function netState() {
@@ -717,8 +714,8 @@
     function poi() {
       if (!legendDone && doc) {const box = doc.querySelector('.map-legend');if (box && !box.querySelector('.winter-legend')) {const sp = doc.createElement('span');sp.className = 'winter-legend';sp.innerHTML = '<i class="lg" style="background:#0d47a1"></i>Winter sports in the north (⛷ Tryvann, 🛷 Korketrekkeren, 🎿 ski rounds, 🎯 biathlon): snow from November to March';box.insertBefore(sp, box.querySelector('small'));legendDone = true;}}
       const out = [
-        {x: SPOT.ski.x, s: SPOT.ski.s, label: `Tryvann winter park: ski hire, chairlifts${open.snow ? '' : ' (closed for the summer)'}`, glyph: '⛷', color: '#0d47a1'},
-        {x: SPOT.sled.x, s: SPOT.sled.s, label: `Korketrekkeren: toboggan hire${open.snow ? '' : ' (closed for the summer)'}`, glyph: '🛷', color: '#6a1b9a'},
+        {x: SPOT.ski.x, s: SPOT.ski.s, label: 'Tryvann winter park: ski hire, chairlifts', glyph: '⛷', color: '#0d47a1'},
+        {x: SPOT.sled.x, s: SPOT.sled.s, label: 'Korketrekkeren: toboggan hire', glyph: '🛷', color: '#6a1b9a'},
         ...rounds.filter(r => !r.bia).map(r => ({x: r.p[0], s: r.p[1], label: `Ski round: ${r.name} (${r.km.toFixed(1)} km)`, glyph: '🎿', color: '#1b5e20'})),
         {x: BIA.x, s: BIA.s, label: 'Biathlon at Holmenkollen (sprint, shooting range)', glyph: '🎯', color: '#b71c1c'}
       ];

@@ -12,7 +12,8 @@
  * profile(dir, mode) fills TA / TD / V: accelerate, cruise (slower in curves), brake, DWELL s at every stop with the doors open.
  * osloOffset(ms) (CET / CEST, EU rule), serviceDay(ms) -> {day, dow, midnight (UTC ms of 00:00 Oslo that date)}; a service day
  *   runs from 04:00 to 04:00.
- * periods(line, dow) -> [[from min, to min, headway min]] (minutes after the service day's midnight; > 1440 is after midnight).
+ * periods(line, dow) -> [[from min, to min, headway min]] (minutes after the service day's midnight; > 1440 is after midnight):
+ *   every line runs round the clock, every day, at its day's headway (open-rule.js, issue #332; night buses every 30 min).
  * departures(dir, day) -> UTC ms of every departure from the line's start that day (phase + k × headway inside each period).
  * at(dir, tau) -> {d, k, v, doors 0..1, dwelling, stop (index into dir.stops it is at or next comes to), gone}
  * runsAt(dir, ms) -> [{dep, tau, key}]  the runs on the line now (key = 'line.dir.dep seconds', the same on every computer)
@@ -27,6 +28,7 @@
   else root.TransitTimetable = api;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
+  const OR = (typeof window !== 'undefined' && window.OpenRule) || (typeof require === 'function' ? require('./open-rule.js') : null);// the one rule: everything is always open (issue #332)
   const STEP = 2, DWELL = 20, PRE = 90, POST = 40, DOOR = 1.6;
   // Speeds in m/s: tram 45 km/h, bus 45 km/h, metro 70 km/h; accelerations m/s²; lat = the sideways pull allowed in a curve.
   const MODE = {
@@ -152,28 +154,10 @@
     const local = ms + osloOffset(ms), day = Math.floor((local - 4 * 3600000) / 86400000);
     return {day, dow: ((day % 7) + 7 + 4) % 7, midnight: day * 86400000 - osloOffset(day * 86400000 + 12 * 3600000)};// 1 Jan 1970 was a Thursday
   }
-  // Headway periods of a service day. dow 0 = Sunday. Evening and early runs are multiples of the day headway, so a line's
-  // departures stay on one grid and the staggering between lines holds all day.
-  function periods(line, dow) {
-    const h = line.hw, base = h.day;
-    if (line.night) return (dow === 5 || dow === 6) ? [[1500, 1740, h.night || 30]] : [];
-    if (line.mode === 'metro') {
-      if (dow === 0) return [[420, 540, base * 2], [540, 1380, base], [1380, 1470, base * 2]];
-      if (dow === 6) return [[360, 480, base * 2], [480, 1380, base], [1380, 1500, base * 2]];
-      return [[320, 360, base * 2], [360, 1380, base], [1380, 1485, base * 2]];
-    }
-    if (line.mode === 'tram') {
-      const eve = h.evening || base * 2, sun = h.sunday || base * 1.5;
-      if (dow === 0) return [[420, 600, eve], [600, 1140, sun], [1140, 1470, eve]];
-      if (dow === 6) return [[360, 540, eve], [540, 1140, base], [1140, 1480, eve]];
-      return [[330, 390, eve], [390, 1140, base], [1140, 1480, eve]];
-    }
-    if (!base) return [];
-    const late = base * 3;
-    if (dow === 0) return [[480, 660, base * 2], [660, 1140, base], [1140, 1320, base * 2], [1320, 1485, late]];
-    if (dow === 6) return [[390, 540, base * 2], [540, 1140, base], [1140, 1320, base * 2], [1320, 1485, late]];
-    return [[330, 390, base * 2], [390, 1140, base], [1140, 1320, base * 2], [1320, 1485, late]];
-  }
+  // Headway periods of a service day. Every line runs all 24 hours of every day at its day's headway: no night gap, no thinner
+  // evening or Sunday, and the night buses run by day too (OpenRule.periods, issue #332: "let me do stuff whenever I want").
+  // One headway a line keeps its departures on one grid, so the staggering between lines holds all day.
+  function periods(line) {return OR.periods(line);}
   const depCache = new Map();
   function departures(dir, day) {
     const key = dir.key + ':' + day;let out = depCache.get(key);if (out) return out;

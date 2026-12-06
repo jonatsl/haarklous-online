@@ -27,6 +27,8 @@ test('the season: snow at Tryvann from November to March, or the winter you choo
   assert.equal(WS.season(null, at(4)).snow, false);assert.equal(WS.season(null, at(7)).snow, false);assert.equal(WS.season({mode: 'real'}, at(10)).snow, false);
   assert.equal(WS.season({mode: 'mine', season: 'winter'}, at(7)).snow, true);assert.equal(WS.season({mode: 'mine', season: 'christmas'}, at(7)).snow, true);
   assert.equal(WS.season({mode: 'mine', season: 'summer'}, at(1)).snow, false);
+  // The hill (Tryvann and Korketrekkeren) has made snow all year (issue #332); only the ski tracks follow the season.
+  for (const c of [null, {mode: 'real'}, {mode: 'mine', season: 'summer'}, {mode: 'mine', season: 'winter'}]) for (const m of [1, 4, 7, 10]) assert.equal(WS.season(c, at(m)).hill, true);
 });
 
 test('cross-country: a stroke in rhythm is worth more than one too quick, too slow or on the same side', () => {

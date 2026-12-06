@@ -139,16 +139,20 @@
     }
     let lastTime;
     const setTime = ms => {if (ms !== lastTime) {lastTime = ms;light.setTime(ms);}};
+    // A borrowed night (issue #332): a thing that needs the dark (the Akershus ghost walk) starts at any time of day and brings
+    // its own night. Only the sky's clock moves: the setting, the season and the weather stay, and nothing is saved.
+    let borrowed = null;// the Oslo hour the sky shows while a night is borrowed
+    const borrowTime = (c, now) => {const d = c.mode === 'real' ? osloDate(now) : {...dateOf(c.season), year: osloDate(now).year};return GL.atOsloHour(borrowed, Date.UTC(d.year, d.month - 1, d.day, 11));};
     function apply(force = false) {
       const now = Date.now(), c = cond;
       if (force) lastTime = undefined;
       if (c.mode === 'real') {
-        if (!testHour) {if (!light.real || force) light.setReal(true);setTime(null);}
+        if (!testHour) {if (!light.real || force) light.setReal(true);setTime(borrowed !== null ? borrowTime(c, now) : null);}
         weather.setOverride(null);light.setCondition(null);
         const d = osloDate(now);lookNow = look(d.month, d.day);xmas = christmas(d.month, d.day);aur = auroraNight(now);
         label = `Real conditions · ${SEASON_NAMES[seasonOf(d.month, d.day)].replace(' (December)', '')} · ${d.day}.${d.month}.`;
       } else {
-        if (!testHour) {if (c.time === 'day') {if (light.real || force) light.setReal(false);setTime(null);} else {if (!light.real || force) light.setReal(true);setTime(seasonTime(c, now));}}
+        if (!testHour) {if (c.time === 'day' && borrowed === null) {if (light.real || force) light.setReal(false);setTime(null);} else {if (!light.real || force) light.setReal(true);setTime(borrowed !== null ? borrowTime(c, now) : seasonTime(c, now));}}
         weather.setOverride(c.weather === 'real' ? null : preset(c.weather, c.season));
         const winter = c.season === 'winter' || c.season === 'christmas';light.setCondition({fixed: winter ? 1 : null});
         const {month, day} = dateOf(c.season);lookNow = look(month, day);xmas = {lights: c.season === 'christmas', market: c.season === 'christmas'};// (17 May: game-parade.js reads cond itself)
@@ -160,6 +164,9 @@
     // (light.setReal keeps the old key haarklous-real-light-v1 in step, for older games on the same account: on = the sun follows a time)
     S.set = patch => {cond = clean({...cond, ...patch});write(o.store, cond);apply(true);};
     S.reload = () => {cond = read(o.store);apply(true);};
+    // borrowNight(hour = 1) -> give(): the sky shows that Oslo hour of the night until give() is called (once is enough).
+    S.borrowNight = (hour = 1) => {borrowed = hour;apply(true);let given = false;return () => {if (given) return;given = true;borrowed = null;apply(true);};};
+    Object.defineProperty(S, 'borrowed', {get: () => borrowed});
     // Every few seconds: the clock moves on (My choice with the Oslo clock), the date changes, a new northern-lights night.
     S.tick = dt => {if ((recalcT -= dt) > 0) return;recalcT = 5;apply(false);};
     S.apply = apply;

@@ -1203,7 +1203,7 @@
   // ---------- City places (issue #254, game-city-places.js): Oslo S's trains, the Ullevaal penalties, MUNCH and the Botanical garden, the Akershus ghost walk ----------
   const city = window.GameCityPlaces && window.CityPlaces ? window.GameCityPlaces.create({T, lib, world, audio, store: window.localStorage}) : null;
   if (city) {Object.assign(city.ctx, {get player() {return player;}, camera, notice: (t, sec) => notice(t, sec), earn: (kr, why) => earn(kr, why), pay: v => {const ok = wallet.pay(v);if (ok) walletT = 6;return ok;},
-    money: () => wallet.money, now: gamesNow, day: () => light.state ? light.state.day : 1, play: g => startMinigame(g), markBadge: id => markBadge(id), avatars: window.GameAvatars.create({T, lib}), waypoint: (x, s) => {map.waypoint = x === null || x === undefined ? null : {x, s};},
+    money: () => wallet.money, now: gamesNow, day: () => light.state ? light.state.day : 1, borrowNight: () => seasons && seasons.borrowNight ? seasons.borrowNight(1) : null, play: g => startMinigame(g), markBadge: id => markBadge(id), avatars: window.GameAvatars.create({T, lib}), waypoint: (x, s) => {map.waypoint = x === null || x === undefined ? null : {x, s};},
     travel: (x, s, yaw, y) => {world.buildGround(x, s, 60);const w = world.toWorld(x, s);place(w.x, w.z, yaw, y);updateDynamic();},
     solids: {add: list => collision.addStatic(walkWorld, list), remove: list => collision.removeStatic(walkWorld, list)}, floors: (k, l, on) => iceFloors(k, l, on),
     ticket: transit ? {get until() {return transit.ticketUntil;}, set until(v) {transit.ticketUntil = v;}} : null, treeKit: world.treeKit, treeField: world.treeField,
@@ -1453,13 +1453,12 @@
   function takeProduct(shop, product, price = shops.priceOf(shop, product)) {basket.push({shop, product, price});audio.sfx('click');walletT = 8;notice(`${product.name} in the basket – pay at the till`, 2);}
   function returnPant() {const n = wallet.cashPant();audio.sfx('pant');walletT = 6;notice(`The machine takes ${n} bottle${n > 1 ? 's' : ''}: +${KR(n * shops.PANT)}`, 3);}
   function payAt(s) {
-    const mine = basket.filter(b => b.shop === s), beerOk = shops.beerAllowed(new Date());
-    const refused = beerOk ? [] : mine.filter(b => b.product.beer), buy = mine.filter(b => !refused.includes(b)), total = Math.round(buy.reduce((t, b) => t + b.price, 0) * 100) / 100;
-    if (!buy.length) {basket = basket.filter(b => b.shop !== s);s.say('Beklager, jeg kan ikke selge øl nå. Ølsalget er man–fre 08–20 og lør 08–18.');notice('No beer sales now (Norwegian law: Mon–Fri 08–20, Sat 08–18, never on Sunday). The beer goes back.', 5);return;}
+    // (beer is sold like everything else, at any hour of any day: open-rule.js, issue #332)
+    const buy = basket.filter(b => b.shop === s && (!b.product.beer || shops.beerAllowed())), total = Math.round(buy.reduce((t, b) => t + b.price, 0) * 100) / 100;
     if (!wallet.pay(total)) {s.say(`Kortet ble avvist – du mangler ${KR(total - wallet.money)}.`);audio.sfx('locked');notice(`Card declined: you have ${KR(wallet.money)}, the total is ${KR(total)}.`, 4);return;}
     buy.forEach(b => wallet.add(b.product.id));basket = basket.filter(b => b.shop !== s);
-    s.say(refused.length ? `Det blir ${KR(total)}. Ølet må jeg ta tilbake – ølsalget er stengt nå.` : `Det blir ${KR(total)}. Takk for handelen!`);
-    audio.sfx('register');walletT = 8;notice(`Paid ${KR(total)}${refused.length ? ' (no beer at this hour)' : ''} · D-pad ↓ or the ↓ key opens your bag`, 4);
+    s.say(`Det blir ${KR(total)}. Takk for handelen!`);
+    audio.sfx('register');walletT = 8;notice(`Paid ${KR(total)} · D-pad ↓ or the ↓ key opens your bag`, 4);
   }
   function shopsTick(dt) {
     shops.update(dt, player, camera);walletT = Math.max(0, walletT - dt);
@@ -1625,15 +1624,14 @@
   }
   // The reception menu: what you can buy or get, with the real prices for this time of day.
   function gymItems() {
-    const v = gym.visit(), now = new Date(), price = gym.priceAt(now), staffed = gym.staffedAt(now);
+    const v = gym.visit(), now = new Date(), price = gym.priceAt(now);
     const pay = (kr, what, after) => () => {if (!wallet.pay(kr)) {notice(`Not enough money: ${KR(kr)} needed, you have ${KR(wallet.money)}.`, 3);return;}audio.sfx('register');walletT = 5;after();gym.save();notice(what, 4);};
     const items = [
       // Issue #91: the day ticket is the only payment; shoes, harness, chalk and the autobelay introduction come with it.
       {label: v.paid ? '✓ Day ticket – paid today' : `Day ticket, adult – ${price} kr`, note: `${gym.priceNote(now)} · ${gym.ticketNote}`, done: v.paid,
         act: pay(price, gym.state.legal ? `Day ticket for ${gym.name} paid – shoes${gym.harness ? ', harness' : ''} and chalk bag are yours for today. God klatring!` : `Day ticket for ${gym.name} paid – first visit: you sign the legal notice (egenerklæring). Shoes${gym.harness ? ', harness' : ''} and chalk bag are yours for today. God klatring!`, () => {GC.payEntry(v);})},
-      gym.hasRopes && {label: gym.state.brattkort ? `✓ Brattkort (top rope) – passed ${gym.state.brattkort}` : 'Brattkort test (top rope) – free', note: gym.state.brattkort ? 'you may belay Siri: □ when you look at her' : staffed ? 'three questions, then you belay Siri on a top-rope route while the staff watches' : gym.staffNote, done: !!gym.state.brattkort,
+      gym.hasRopes && {label: gym.state.brattkort ? `✓ Brattkort (top rope) – passed ${gym.state.brattkort}` : 'Brattkort test (top rope) – free', note: gym.state.brattkort ? 'you may belay Siri: □ when you look at her' : 'three questions, then you belay Siri on a top-rope route while the staff watches · the staff is on duty at any hour', done: !!gym.state.brattkort,
         act: () => {
-          if (!staffed) {notice(`The brattkort test can be taken ${gym.staffNote.replace(/^only /, '')}.`, 4);return;}
           if (!v.paid) {notice('Pay entry first – the test is done on the rope.', 4);return;}
           gymMenu = {quiz: 0, sel: 0, wrong: 0};gym.staff && gym.staff.say('Først noen spørsmål, så sikrer du Siri.');}},
       {label: 'Your climbing log', note: `${Object.keys(gym.state.ticks).length} routes and problems sent · hangboard best ${(gym.state.bestHang || 0).toFixed(1)} s`, act: () => {const t = Object.entries(gym.state.ticks).slice(-6).map(([id, how]) => `${gym.routes[id].name} (${how})`).join(', ');notice(t ? `Latest: ${t}` : 'Nothing sent yet.', 6);}}
@@ -1645,7 +1643,7 @@
     const el = $('gymMenu');el.hidden = !gymMenu;if (!gymMenu) return;
     if (gymMenu.quiz != null) {const q = GC.QUIZ[gymMenu.quiz];el.innerHTML = `<b>Brattkort test · question ${gymMenu.quiz + 1} of ${GC.QUIZ.length}</b><small>${q.q}</small>` + q.a.map((a, i) => `<div class="${i === gymMenu.sel ? 'sel' : ''}">${a}</div>`).join('') + '<small>↑↓ choose · ✕ / Space answer</small>';return;}
     const items = gymItems();gymMenu.sel = Math.max(0, Math.min(gymMenu.sel, items.length - 1));
-    el.innerHTML = `<b>${gym.name} · ${KR(wallet.money)}</b><small>Open ${gym.HOURS}</small>` + items.map((e, i) => `<div class="${i === gymMenu.sel ? 'sel' : ''}${e.done ? ' done' : ''}">${e.label}<small>${e.note}</small></div>`).join('') + '<small>↑↓ choose · ✕ / Space take it · ○ / C close</small>';
+    el.innerHTML = `<b>${gym.name} · ${KR(wallet.money)}</b><small>${window.OpenRule.note(gym.HOURS)}</small>` + items.map((e, i) => `<div class="${i === gymMenu.sel ? 'sel' : ''}${e.done ? ' done' : ''}">${e.label}<small>${e.note}</small></div>`).join('') + '<small>↑↓ choose · ✕ / Space take it · ○ / C close</small>';
   }
   // ---------- Construction City's lifts (issue #85): □ in a cabin, ↑↓ a floor, ✕ / □ go ----------
   let liftMenu = null;

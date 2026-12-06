@@ -183,10 +183,10 @@
     {id: 'penalties', icon: '⚽', name: 'Ice in the veins', how: 'Win the penalty shoot-out at Ullevaal stadion.', kr: 150, test: f => !!f.records.marks?.penalties},
     {id: 'munch', icon: '🎨', name: 'The painter', how: 'Paint your own picture at MUNCH and save it.', kr: 50, test: f => !!f.records.marks?.munch},
     {id: 'botanist', icon: '🌳', name: 'Botanist', how: 'Find all eight named trees in the Botanical garden at Tøyen.', kr: 100, test: f => !!f.records.marks?.botanist},
-    {id: 'ghostwalk', icon: '🏮', name: 'Lantern bearer', how: 'Walk all seven stops of the walk round Akershus festning (at night: the ghost walk).', kr: 75, test: f => !!f.records.marks?.ghostwalk},
+    {id: 'ghostwalk', icon: '🏮', name: 'Lantern bearer', how: 'Walk all seven stops of a walk round Akershus festning (the ghost walk or the history walk, at any time).', kr: 75, test: f => !!f.records.marks?.ghostwalk},
     {id: 'oddjob-first', icon: '📋', name: 'Odd-job man', how: 'Finish a job from a job board (posters and screens round the city).', kr: 50, test: f => !!f.records.marks?.['oddjob-first']},
     {id: 'oddjob-five', icon: '🧰', name: 'Jack of all trades', how: 'Do five different odd jobs from the job boards.', kr: 200, test: f => !!f.records.marks?.['oddjob-five']},
-    {id: 'oddjob-all', icon: '🏅', name: 'Did every job in town', how: 'Do all fifteen odd jobs from the job boards (the Christmas trees only in December).', kr: 1000, test: f => !!f.records.marks?.['oddjob-all']},
+    {id: 'oddjob-all', icon: '🏅', name: 'Did every job in town', how: 'Do all fifteen odd jobs from the job boards (every one of them at any time of the year).', kr: 1000, test: f => !!f.records.marks?.['oddjob-all']},
     {id: 'oddjob-rats', icon: '🐀', name: 'Pied Piper of Akerselva', how: 'Catch 50 rats by Akerselva, with the air rifle or the shovel.', kr: 300, test: f => !!f.records.marks?.['oddjob-rats']},
     {id: 'inner', icon: '🎾', name: 'The inner game', how: 'Open The Inner Game of Tennis at Deichman Grünerløkka.', kr: 150, hidden: true, test: f => !!f.records.marks?.inner}
   ];
