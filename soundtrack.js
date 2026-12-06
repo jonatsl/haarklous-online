@@ -7,6 +7,8 @@
  *     "Radio off". The station is kept for the session (not saved). Out of the car the walking playlist goes on where it was.
  *   Your own pick: one tune by name (it loops) or Off. Saved in haarklous-soundtrack-v1 ({v: 1, pick}); no save = Automatic.
  *   Each player hears their own choice; nothing goes over the network.
+ *   Issue #333: the tune that comes next on each deck (the walking playlist, every radio station) is drawn ahead, and the
+ *     music is asked to make its first pieces in quiet moments (music.prepare), so a tune that starts is there at once.
  * Pure (Node-tested, tests/soundtrack.test.cjs):
  *   KEY, STATIONS [{id, name, about, tracks}], MAIN_WHEN, timeOfDay(hour, dark) -> 'morning' | 'day' | 'evening' | 'night'
  *   openTracks(tracks) -> names of the open-world tunes · fit(when, c) -> 0..1 · pool(tracks, c) -> [{name, fit, weight}]
@@ -108,7 +110,7 @@
     const music = o.music, tracks = o.tracks, store = o.store, rnd = o.rnd || Math.random;
     let pick = read(store, tracks).pick;
     const prog = {};// tune -> {played: bars put on the clock since it began, prevBar}
-    const walk = {name: null, recent: []}, decks = {};// decks: one per radio station
+    const walk = {name: null, recent: [], next: null}, decks = {};// decks: one per radio station; next: the tune drawn ahead
     let station = null, breath = 0, playing = null, onRadio = false, lastDeck = null, lastCond = {time: 'day', season: 'summer', weather: 'clear', place: 'city', drive: false};
     const listeners = [];
     const audioNow = () => music.context ? music.context.currentTime : 0;
@@ -123,6 +125,8 @@
     function begin(deck, name) {
       deck.name = name;deck.recent = [name, ...deck.recent.filter(n => n !== name)].slice(0, 4);
       if (music.seek) music.seek(name, 0);prog[name] = {played: 0, prevBar: 0};
+      if (music.prepare) music.prepare(name, 0, 2, true);// it starts in a moment: its first pieces are made now, during the breath
+      planT = -1e9;
     }
     const others = deck => [walk, ...Object.values(decks)].filter(d => d !== deck && d.name).map(d => d.name);
     function candidates(deck) {
@@ -130,16 +134,41 @@
       const st = STATIONS.find(s => decks[s.id] === deck);
       return stationTracks(st, tracks, lastCond).map(name => ({name, fit: 1, weight: 1}));
     }
+    // The tune that comes next on a deck is drawn ahead (issue #333), so the music can make its first pieces in a quiet
+    // moment. It is drawn again when the time, the weather or the place has changed since, or it is no longer in the list.
+    const condKey = () => JSON.stringify(lastCond);
+    function nextOf(deck) {
+      const c = candidates(deck), key = condKey();
+      if (!(deck.next && deck.nextKey === key && deck.next !== deck.name && c.some(e => e.name === deck.next))) {deck.next = draw(c, deck.recent, rnd, others(deck));deck.nextKey = key;}
+      return deck.next;
+    }
     function advance(deck, why) {
-      const name = draw(candidates(deck), deck.recent, rnd, others(deck));
+      const name = nextOf(deck);deck.next = null;
       if (!name) {deck.name = null;return null;}
       begin(deck, name);tell(name, why);return name;
     }
+    const deckOf = id => decks[id] || (decks[id] = {name: null, recent: [], next: null});
     function deckNow(radio) {
       if (!radio) return walk;
       if (!station) station = STATIONS[0].id;
       if (station === 'off') return null;
-      return decks[station] || (decks[station] = {name: null, recent: []});
+      return deckOf(station);
+    }
+    // What may be heard next has its first pieces made ahead (every 5 s the wishes are said again; the music makes what
+    // is missing): the next tune of the deck that plays, the tune of the other deck (into or out of the car: it goes on
+    // where it stopped, or it is that deck's next tune), and one piece of each other station's tune.
+    let planT = -1e9;
+    function plan(deck, cond) {
+      if (!music.prepare) return;
+      if (cond) lastCond = cond();
+      const ahead = (d, pieces) => {
+        if (d.name && d !== deck) music.prepare(d.name, null, pieces);
+        else {const n = nextOf(d);if (n && n !== d.name) music.prepare(n, 0, pieces);}
+      };
+      ahead(deck, 2);
+      const radio = deckOf(station && station !== 'off' ? station : STATIONS[0].id), other = deck === walk ? radio : walk;
+      ahead(other, 2);
+      for (const s of STATIONS) if (s.id !== 'off') {const d = deckOf(s.id);if (d !== deck && d !== other) ahead(d, 1);}
     }
     function tick(radio, cond) {
       onRadio = !!radio && pick === 'auto';
@@ -154,13 +183,14 @@
         if (end !== null && music.context && now >= end - LEAD) {if (cond) lastCond = cond();advance(deck, 'next');breath = now + BREATH;}
         else if (moved) tell(deck.name, deck === walk ? 'walk' : 'radio');// into or out of the car
       }
+      if (now - planT > 5 || now < planT) {planT = now;plan(deck, cond);}
       return (playing = now < breath ? null : deck.name);
     }
     function idle() {onRadio = false;}
     function setPick(p) {
       p = clean(p, tracks);if (p === pick) return pick;
       pick = p;write(store, pick);breath = 0;
-      if (p !== 'auto' && p !== 'off') {if (p !== playing && music.seek) music.seek(p, 0);tell(p, 'pick');}
+      if (p !== 'auto' && p !== 'off') {if (p !== playing && music.seek) {music.seek(p, 0);if (music.prepare) music.prepare(p, 0, 2, true);}tell(p, 'pick');}
       return pick;
     }
     const info = name => {const i = name && tracks[name];return i ? {name, title: i.title, artist: i.artist || '', style: i.style || '', seconds: i.seconds} : null;};
@@ -169,7 +199,7 @@
     function step(dir) {
       if (pick === 'off') return null;
       breath = 0;
-      if (pick !== 'auto') {const names = openTracks(tracks), i = names.indexOf(pick);pick = names[(i + dir + names.length) % names.length];write(store, pick);if (music.seek) music.seek(pick, 0);tell(pick, 'skip');return info(pick);}
+      if (pick !== 'auto') {const names = openTracks(tracks), i = names.indexOf(pick);pick = names[(i + dir + names.length) % names.length];write(store, pick);if (music.seek) music.seek(pick, 0);if (music.prepare) music.prepare(pick, 0, 2, true);tell(pick, 'skip');return info(pick);}
       const deck = deckNow(onRadio);if (!deck) return null;
       if (dir < 0 && deck.recent[1]) {const back = deck.recent[1];deck.recent = deck.recent.slice(2);begin(deck, back);tell(back, 'skip');return info(back);}
       return info(advance(deck, 'skip'));
@@ -220,7 +250,7 @@
     const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), w = ctx.createOscillator(), wg = ctx.createGain(), amp = ctx.createGain();
     n.buffer = buf;bp.type = 'bandpass';bp.Q.value = 2.2;kr(bp.frequency);kr(w.frequency);
     bp.frequency.value = 900;bp.frequency.setValueAtTime(900, t);bp.frequency.linearRampToValueAtTime(3400, t + dur * .45);bp.frequency.linearRampToValueAtTime(1500, t + dur);
-    w.type = 'sine';w.frequency.value = 2600;w.frequency.setValueAtTime(2600, t);// (.value too: a k-rate value set only by an event at t is 440 Hz until the next block; issue #333)w.frequency.exponentialRampToValueAtTime(700, t + dur * .5);w.frequency.exponentialRampToValueAtTime(1900, t + dur);
+    w.type = 'sine';w.frequency.value = 2600;w.frequency.setValueAtTime(2600, t);w.frequency.exponentialRampToValueAtTime(700, t + dur * .5);w.frequency.exponentialRampToValueAtTime(1900, t + dur);// (.value too: a k-rate value set only by an event at t is 440 Hz until the next block; issue #333)
     wg.gain.value = .12;const g = amp.gain, pk = .22 * level;// (peak about -18 dB at the default music volume: heard over the tune that fades, not a jump)
     g.setValueAtTime(0, t);g.linearRampToValueAtTime(pk, t + .02);g.setValueAtTime(pk, t + dur * .3);g.linearRampToValueAtTime(pk * .35, t + dur * .5);g.linearRampToValueAtTime(pk * .8, t + dur * .7);g.linearRampToValueAtTime(0, t + dur);
     n.connect(bp).connect(amp);w.connect(wg).connect(amp);amp.connect(out);

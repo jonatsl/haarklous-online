@@ -2874,7 +2874,7 @@
   // A sound device came or went (issue #150): the sound restarts by itself on the device Windows plays to now.
   let deviceNoteMs = -1e9;
   // The sound engine's watchdog could not bring the sound back by itself (issue #323): the player is told once.
-  audio.onproblem = kind => notice(kind === 'blocked' ? '🔈 The browser has paused the sound. Click the game or press a key to start it again.' : '🔈 The sound has stopped and the game could not start it again. Choose your speakers or headset with the speaker icon in the Windows taskbar, or reload the page.', 9);
+  audio.onproblem = kind => notice(kind === 'blocked' ? '🔈 The browser has paused the sound. Click the game or press a letter key to start it (a controller button, or Shift alone, does not count for the browser).' : '🔈 The sound has stopped and the game could not start it again. Choose your speakers or headset with the speaker icon in the Windows taskbar, or reload the page.', 9);
   audio.ondevicechange = () => {const ms = performance.now();if (ms - deviceNoteMs < 30000) return;deviceNoteMs = ms;notice('🔈 A sound device was connected or removed (a PS4 controller on USB has its own speaker, or a headset). No sound? Choose your speakers or headset with the speaker icon in the Windows taskbar.', 7);};
   // ---------- Account (pause menu, optional): email + password through the Worker (Better Auth + Supabase) ----------
   let acctMode = 'login';

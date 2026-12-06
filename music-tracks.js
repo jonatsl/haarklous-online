@@ -22,6 +22,10 @@
   root.GameMusicTracks = api;
 })(typeof window === 'undefined' ? globalThis : window, function (M) {
   'use strict';
+  // How a tune starts (issue #333): every tune was 10-15 dB under its usual level for its whole intro (4 to 16 s), which
+  // was heard as "the music is gone" at every tune change. Now a tune is within 6 dB of its usual level no later than 3 s
+  // after it starts: the first bar may be a thin pick-up, then the bass and a light beat are there, each tune in its own
+  // way (tools/music-check.cjs --levels prints the level of every tune's first seconds; tests/sound-slow-pc.test.cjs).
   // ---------- Helpers ----------
   // A swung off-beat: an eighth on "and" comes `amt` beats late.
   const sw = (b, amt) => amt && Math.abs(b % 1 - .5) < 1e-6 ? b + amt : b;
@@ -63,20 +67,20 @@
       when: {time: ['morning', 'day'], place: ['city', 'nature']},
       meta: {key: 'A major', scale: pcs('A B C# D E F# G#'), strong: [0, 2], melody: ['bell', 'whistle'], bass: ['upright'], sections: [['intro', 4], ['A', 8], ['A2', 8], ['B', 8], ['break', 4], ['A3', 8], ['B2', 8], ['outro', 8]], gain: G, chord},
       render(k, bus, bar, t, beat, rnd) {
-        const [sec, i] = F[bar], [r, v] = chord(bar), e = beat / 2, end = sec === 'outro' && i >= 6, soft = sec === 'intro' || end;
+        const [sec, i] = F[bar], [r, v] = chord(bar), e = beat / 2, end = sec === 'outro' && i >= 7, soft = end, in0 = sec === 'intro' && i === 0;
         // Felt piano: broken chords in eighths (whole chords in the break).
         if (sec === 'break') {strum(k, bus, 'piano', t, v, beat * 3.8, .34 * G, .035);if (i % 2) k.piano(bus, t + beat * 2.5, v[v.length - 1] + 12, beat, .2 * G);}
         else ARP.forEach((ix, j) => k.piano(bus, t + j * e, v[ix % v.length], beat * Math.min(1.5, 4.1 - j / 2), (j === 0 ? .44 : j % 2 ? .27 : .33) * (soft ? .85 : 1) * G));
         // Upright bass: root and octave, a bounce on the "and" of 2.
         if (sec === 'break') k.upright(bus, t, r, beat * 3.5, .5 * G);
-        else if (sec !== 'intro' && !end) {const o = r + 12 > 55 ? r - 12 : r + 12;[[0, r, 1.4, .62], [1.5, r, .4, .4], [2, o, .9, .5], [3, r, .5, .45]].forEach(([b, m, d, vl]) => k.upright(bus, t + b * beat, m, d * beat, vl * G));}
+        else if (!in0 && !end) {const o = r + 12 > 55 ? r - 12 : r + 12, iv = sec === 'intro' ? .9 : 1;[[0, r, 1.4, .62], [1.5, r, .4, .4], [2, o, .9, .5], [3, r, .5, .45]].forEach(([b, m, d, vl]) => k.upright(bus, t + b * beat, m, d * beat, vl * iv * G));}
         // Shaker, brushes, finger snaps.
         const drums = ['A2', 'B', 'A3', 'B2'].includes(sec) || (sec === 'outro' && i < 4);
-        if (sec !== 'intro' && sec !== 'break' && !end) for (let j = 0; j < 8; j++) k.shaker(bus, t + j * e, (j % 2 ? .32 : .5) * G);
+        if ((sec !== 'intro' || i >= 2) && sec !== 'break' && !end) for (let j = 0; j < 8; j++) k.shaker(bus, t + j * e, (j % 2 ? .32 : .5) * G);
         if (drums) {k.kick(bus, t, .45 * G);k.kick(bus, t + beat * 2.5, .32 * G);k.brush(bus, t + beat, .6 * G);k.brush(bus, t + beat * 3, .65 * G);if (rnd() < .35) k.brush(bus, t + beat * 3.75, .25 * G);}
         if (sec === 'B' || sec === 'B2') {k.clap(bus, t + beat, .22 * G);k.clap(bus, t + beat * 3, .25 * G);}
         // The tunes.
-        if (sec === 'intro' && i % 2) k.bell(bus, t, v[v.length - 1] + 12, beat, .25 * G);
+        if (sec === 'intro') {if (i % 2) k.bell(bus, t, v[v.length - 1] + 12, beat, .25 * G);else k.bell(bus, t + beat * 2, v[2] + 12, beat, .22 * G);}
         if (sec === 'A') line(k, bus, 'bell', t, beat, MA[i], .5 * G);
         if (sec === 'A2') {line(k, bus, 'bell', t, beat, MA2[i], .5 * G);line(k, bus, 'whistle', t, beat, MA2[i], .3 * G, -12);}
         if (sec === 'A3') {line(k, bus, 'bell', t, beat, MA[i], .55 * G);line(k, bus, 'piano', t, beat, MA[i], .22 * G, -12);}
@@ -112,21 +116,22 @@
       meta: {key: 'F# minor', scale: pcs('F# G# A B C# D E'), strong: [0, 2], melody: ['sawlead'], bass: ['sub'], gain: G, sections: SECS, chord},
       render(k, bus, bar, t, beat, rnd) {
         const [sec, i] = F[bar], [r, v] = chord(bar), s = beat / 4, e = beat / 2, len = beat * 4;
-        const fadeOut = sec === 'outro' ? Math.max(0, 1 - Math.max(0, i - 3) / 5) : 1;
+        const fadeOut = sec === 'outro' ? Math.max(0, 1 - Math.max(0, i - 4) / 6) : 1;
         // Gated pad (16ths), brighter in the choruses.
-        if (!(sec === 'outro' && i === 7)) v.forEach(m => k.gpad(bus, t, m, len, (sec === 'intro' ? .45 + i * .05 : sec === 'break' ? .6 : .75) * G, s, sec === 'B' || sec === 'B2' ? 2200 : 1500));
+        if (!(sec === 'outro' && i === 7)) v.forEach(m => k.gpad(bus, t, m, len, (sec === 'intro' ? .58 + i * .025 : sec === 'break' ? .6 : .75) * G, s, sec === 'B' || sec === 'B2' ? 2200 : 1500));
         else v.forEach(m => k.pad(bus, t, m, len, .7 * G, 900));
         // The arpeggio: chord tones in 16ths, its filter opens through the intro.
-        const tones = [v[1], v[2], v[3], v[1] + 12], cut = sec === 'intro' ? 700 + i * 180 : sec === 'break' ? 1300 : 2100;
+        const tones = [v[1], v[2], v[3], v[1] + 12], cut = sec === 'intro' ? 1100 + i * 140 : sec === 'break' ? 1300 : 2100;
         if (!(sec === 'outro' && i === 7)) ARP.forEach((ix, j) => k.pulse(bus, t + j * s, tones[ix], s * 1.5, (j % 4 === 0 ? .62 : .4) * fadeOut * G, cut));
         // Octave bass in eighths (long notes in the break).
-        if (sec === 'break') k.sub(bus, t, r, len * .95, .6 * G, 500);
-        else if (sec !== 'intro' && !(sec === 'outro' && i >= 6)) for (let j = 0; j < 8; j++) k.sub(bus, t + j * e, j % 2 ? r + 12 : r, e * .8, (j % 2 ? .5 : .62) * G, 900);
+        if (sec === 'break' || (sec === 'intro' && i >= 1)) k.sub(bus, t, r, len * .95, (sec === 'intro' ? .55 : .6) * G, 500);
+        else if (sec !== 'intro' && !(sec === 'outro' && i >= 7)) for (let j = 0; j < 8; j++) k.sub(bus, t + j * e, j % 2 ? r + 12 : r, e * .8, (j % 2 ? .5 : .62) * G, 900);
         // Drums: four on the floor, snare on 2 and 4, open hats on the off-beats (16ths in the choruses).
         const full = sec === 'A' || sec === 'B' || sec === 'B2' || (sec === 'outro' && i < 4);
-        if (full || (sec === 'intro' && i >= 4)) for (let q = 0; q < 4; q++) k.kick808(bus, t + q * beat, (sec === 'intro' ? .35 : .55) * G, .45);
+        const soft = (sec === 'intro' && i >= 1) || (sec === 'outro' && i >= 4 && i < 7);// (the intro after its first bar; the end, to the bar before the last)
+        if (full || soft) for (let q = 0; q < 4; q++) k.kick808(bus, t + q * beat, (soft ? .42 : .55) * G, .45);
         if (full) {k.snare(bus, t + beat, .55 * G);k.snare(bus, t + beat * 3, .6 * G);for (let q = 0; q < 4; q++) k.hat(bus, t + (q + .5) * beat, .4 * G, true);}
-        if ((sec === 'intro' && i >= 6) || sec === 'break') for (let q = 0; q < 4; q++) k.hat(bus, t + (q + .5) * beat, .25 * G);
+        if ((sec === 'intro' && i >= 4) || sec === 'break') for (let q = 0; q < 4; q++) k.hat(bus, t + (q + .5) * beat, .25 * G);
         if (sec === 'B' || sec === 'B2') {for (let q = 0; q < 16; q++) if (q % 2) k.hat(bus, t + q * s, .18 * G);k.clap(bus, t + beat * 3, .3 * G);}
         if (sec === 'break' && i >= 6) for (let q = 0; q < (i === 6 ? 8 : 16); q++) k.snare(bus, t + q * (i === 6 ? e : s), (.15 + q / (i === 6 ? 8 : 16) * .35) * G);
         // The lead.
@@ -171,7 +176,7 @@
         if (sec !== 'A') v.forEach(m => k.pad(bus, t, m, len + .2, (sec === 'intro' || sec === 'outro' ? .7 : .5) * G, 700));
         k.piano(bus, t, r + 12 > 52 ? r : r + 12, beat * 3.6, .3 * G);
         [[.5, 0], [1, 1], [1.5, 2], [2.5, 3]].forEach(([b, ix]) => k.piano(bus, t + b * beat, v[ix], beat * (3.4 - b), .2 * G));
-        if (sec !== 'intro') k.bass(bus, t, r, beat * 3.5, .4 * G);
+        if (sec !== 'intro' || i >= 1) k.bass(bus, t, r, beat * 3.5, (sec === 'intro' ? .34 : .4) * G);
         // Brushes and a soft kick in the B parts.
         if (sec === 'B' || sec === 'B2') {k.kick(bus, t, .3 * G);k.brush(bus, t + beat, .45 * G);k.brush(bus, t + beat * 3, .5 * G);if (rnd() < .4) k.kick(bus, t + beat * 2.5, .18 * G);}
         if (sec === 'B2') [v[1], v[2]].forEach(m => k.strings(bus, t, m, len, .55 * G));
@@ -213,8 +218,9 @@
         const [sec, i] = F[bar], [r, v] = chord(bar), len = beat * 6;
         v.forEach(m => k.pad(bus, t, m, len + .2, (sec === 'intro' || sec === 'outro' ? .75 : .55) * G, 800));
         if (sec !== 'intro') {k.upright(bus, t, r, beat * 2.6, .6 * G);k.upright(bus, t + beat * 3, v[0] - 12, beat * 2.6, .5 * G);}
+        else if (i >= 1) k.upright(bus, t, r, beat * 5, .48 * G);
         // Celesta broken chords in the intro and the outro; pizzicato on the off-beats elsewhere.
-        if (sec === 'intro' || sec === 'outro') [0, 1, 2, 3, 2, 1].forEach((ix, j) => k.bell(bus, t + j * beat, v[ix] + 12, beat, (j ? .22 : .3) * G));
+        if (sec === 'intro' || sec === 'outro') [0, 1, 2, 3, 2, 1].forEach((ix, j) => k.bell(bus, t + j * beat, v[ix] + 12, beat, (j ? .22 : .3) * (sec === 'intro' ? 1.2 : 1) * G));
         else for (const b of [2, 5]) strum(k, bus, 'pluck', t + b * beat, v.slice(1), beat * .4, .22 * G, .006);
         // Sleigh bells, a soft kick on 1, brush on the second big beat.
         if (sec !== 'intro' && sec !== 'A' && sec !== 'outro') for (let j = 0; j < 6; j++) k.jingle(bus, t + j * beat, (j === 0 || j === 3 ? .5 : .28) * G);
@@ -260,13 +266,14 @@
         for (const b of [.5, 1.5, 2.5, 3.5]) strum(k, bus, 'pluck', t + (b + S) * beat, v, beat * .25, .34 * G, .007);
         if (sec === 'dub') for (const b of [1, 3]) strum(k, bus, 'pluck', t + (b + S) * beat, v, beat * .25, .16 * G, .007);
         // Round bass (from the A part on).
-        if (sec !== 'intro') [[0, r, 1.4, .62], [1.5, lo[1], .45, .45], [2, lo[2], .9, .5], [3, r, .45, .45], [3.5, lo[1], .45, .4]].forEach(([b, m, d, vl]) => k.bass(bus, t + b * beat, m, d * beat, vl * G));
+        const in0 = sec === 'intro' && i === 0;
+        if (!in0) [[0, r, 1.4, .62], [1.5, lo[1], .45, .45], [2, lo[2], .9, .5], [3, r, .45, .45], [3.5, lo[1], .45, .4]].forEach(([b, m, d, vl]) => k.bass(bus, t + b * beat, m, d * beat, vl * (sec === 'intro' ? .9 : 1) * G));
         // One-drop drums: kick and rim on the third beat, hats on the eighths, a soft shaker.
-        if (sec !== 'intro') {k.kick(bus, t + beat * 2, .55 * G);k.clap(bus, t + beat * 2, .22 * G);if (sec !== 'A') k.kick(bus, t, .2 * G);}
+        if (!in0) {k.kick(bus, t + beat * 2, (sec === 'intro' ? .45 : .55) * G);k.clap(bus, t + beat * 2, .22 * G);if (sec !== 'A' && sec !== 'intro') k.kick(bus, t, .2 * G);}
         for (let j = 0; j < 8; j++) k.hat(bus, t + (j / 2 + (j % 2 ? S : 0)) * beat, (j % 2 ? .22 : .32) * G);
-        if (sec !== 'intro' && sec !== 'dub') for (let j = 0; j < 16; j++) if (j % 4 !== 0) k.shaker(bus, t + j * beat / 4, .22 * G);
+        if ((sec !== 'intro' || i >= 2) && sec !== 'dub') for (let j = 0; j < 16; j++) if (j % 4 !== 0) k.shaker(bus, t + j * beat / 4, .22 * G);
         // The tunes.
-        if (sec === 'intro' && i % 2) line(k, bus, 'marimba', t, beat, [[2, v[1] + 12, .5], [2.5, v[2] + 12, .5], [3, v[0] + 12, 1]], .4 * G);
+        if (sec === 'intro' && (i % 2 || in0)) line(k, bus, 'marimba', t, beat, [[2, v[1] + 12, .5], [2.5, v[2] + 12, .5], [3, v[0] + 12, 1]], .4 * G);
         if (sec === 'A') line(k, bus, 'marimba', t, beat, MA[i], .6 * G, 0, S);
         if (sec === 'A2') {line(k, bus, 'marimba', t, beat, MA2[i], .6 * G, 0, S);line(k, bus, 'whistle', t, beat, MA2[i], .25 * G, -12, S);}
         if (sec === 'B') {line(k, bus, 'whistle', t, beat, MB[i], .7 * G, 0, S);[v[0], v[1], v[2], v[1]].forEach((m, j) => k.marimba(bus, t + (3 + j / 4) * beat, m + 12, beat / 4, .25 * G));}
@@ -304,14 +311,15 @@
         k.crackle(bus, t, beat * 4, rnd, .7 * G);
         // Electric piano comping: on 1 and on the "and" of 3.
         strum(k, bus, 'epiano', q(0), v, beat * 1.2, .3 * G);strum(k, bus, 'epiano', q(2.5), v, beat * .8, .24 * G);
-        const drums = sec !== 'intro' && !(sec === 'outro' && i >= 2);
+        const in0 = sec === 'intro' && i === 0, drums = !in0 && !(sec === 'outro' && i >= 3);
+        if (in0) {k.kick(bus, q(2.5), .42 * G);k.snare(bus, t + beat * 3, .4 * G);k.hat(bus, q(3.5), .3 * G);}// the pick-up into the groove
         // Upright bass: root, a chord tone on the swung "and" of 2, root, a chord tone.
-        if (sec !== 'intro') [[0, r, 1.2, .62], [1.5, near(v[1], 38, 50), .45, .45], [2.5, r, .6, .5], [3, near(v[2], 38, 52), .9, .45]].forEach(([b, m, d, vl]) => k.upright(bus, q(b), m, d * beat, vl * G));
+        if (!in0) [[0, r, 1.2, .62], [1.5, near(v[1], 38, 50), .45, .45], [2.5, r, .6, .5], [3, near(v[2], 38, 52), .9, .45]].forEach(([b, m, d, vl]) => k.upright(bus, q(b), m, d * beat, vl * G));
         // Boom-bap: kick on 1 and the "and" of 3, snare on 2 and 4, swung hats with ghost notes.
         if (drums) {k.kick(bus, t, .6 * G);k.kick(bus, q(2.5), .5 * G);if (rnd() < .3) k.kick(bus, q(1.5), .3 * G);k.snare(bus, t + beat, .45 * G);k.snare(bus, t + beat * 3, .5 * G);}
         // In the B parts and the solo the ride cymbal takes over ("ding, ding-a-ding"), and the hat only closes on 2 and 4.
         if (sec === 'B' || sec === 'B2' || sec === 'solo') {for (const b of [0, 1, 1.5, 2, 3, 3.5]) k.ride(bus, q(b), (b % 1 ? .3 : .5) * G);k.hat(bus, q(1), .25 * G);k.hat(bus, q(3), .25 * G);}
-        else if (sec !== 'intro' || i >= 2) for (let j = 0; j < 8; j++) k.hat(bus, q(j / 2), (j % 2 ? .22 : .35) * G);
+        else if (!in0) for (let j = 0; j < 8; j++) k.hat(bus, q(j / 2), (j % 2 ? .22 : .35) * G);
         if (drums && rnd() < .5) k.hat(bus, q(3.75), .15 * G);
         // The tune on electric piano (vibes with it later), and a solo over the A chords.
         if (sec === 'A') line(k, bus, 'epiano', t, beat, MA[i], .45 * G, 0, SW);
@@ -490,10 +498,11 @@
         const two = sec === 'A2' || sec === 'A4' || sec === 'B2' || sec === 'A5';
         for (let j = 0; j < 16; j++) if (!two || j % 4 !== 3) k.chip(bus, t + j * s, v[j % 3] + 12, s * .9, (j % 4 === 0 ? .55 : .38) * G);
         // Triangle bass in eighths: root and octave.
-        if (sec !== 'intro' || i >= 2) for (let j = 0; j < 8; j++) k.chip(bus, t + j * e, j % 2 ? r + 12 : r, e * .85, (j % 2 ? .75 : .9) * G, 'triangle');
+        if (sec !== 'intro' || i >= 1) for (let j = 0; j < 8; j++) k.chip(bus, t + j * e, j % 2 ? r + 12 : r, e * .85, (j % 2 ? .75 : .9) * G, 'triangle');
         // Chip drums.
         const drums = sec !== 'intro' && !(sec === 'outro' && i >= 2);
         if (drums) {k.kick(bus, t, .55 * G);k.kick(bus, t + beat * 2, .5 * G);if (i % 2) k.kick(bus, t + beat * 2.5, .35 * G);k.snare(bus, t + beat, .4 * G);k.snare(bus, t + beat * 3, .45 * G);}
+        else if (sec === 'intro' && i >= 2) {k.kick(bus, t, .5 * G);k.kick(bus, t + beat * 2, .45 * G);if (i === 3) for (let j = 0; j < 4; j++) k.snare(bus, t + beat * 3 + j * s, (.2 + j * .07) * G);}
         for (let j = 0; j < 4; j++) k.hat(bus, t + (j + .5) * beat, .3 * G);// (the hat on the off-beats)
         if (sec === 'break' && i >= 6) for (let j = 0; j < 16; j++) k.snare(bus, t + j * s, (.12 + j * .02) * G);
         // The lead (and its harmony).

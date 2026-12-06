@@ -19,6 +19,9 @@
  *   recordPlay(name, pos, needle), recordStop(fade), recordOutput (GainNode to route), record, duck(0..1), context}
  * GameMusic.tracks -> {name: {title, artist, style, record, bpm, beats, bars, seconds}}
  * GameMusic.renderOffline(name, seconds) -> Promise<AudioBuffer> (tests and previews)
+ * Issue #333: prepare(name, bar, pieces, urgent) makes a tune's first pieces ahead in quiet moments (the playlist says
+ * which tunes can come next); a tune starts with a whole piece or two pieces ready; a piece that is late is bridged
+ * (the bar before it once more, softer) instead of a silence. See "pieces made ahead" and bridge() below.
  */
 (function (root, factory) {
   root.GameMusic = factory();
@@ -256,6 +259,8 @@
 
   // ---------- Open world: "Torshov Evening" (D major, 72 bpm, 45 bars = 150 s) ----------
   // Intro (4 bars) · A (16) · B with bell melody (16) · A' with a second melody (8) · one bar of pad that leads back to the intro.
+  // (Issue #333: the intro was pad and one long chord for 13 s, 6 dB and more under the tune. Now only its first bar is
+  // that, with a bass note under it; from the second bar the chords, the bass and a hat on the beats play as in the A part.)
   const MAIN = (() => {
     const A = [{b: 38, v: [54, 57, 61, 64]}, {b: 35, v: [57, 61, 62, 66]}, {b: 43, v: [54, 57, 59, 62]}, {b: 45, v: [55, 59, 62, 64]}]; // Dmaj9 Bm9 Gmaj9 A9sus4
     const B = [{b: 43, v: [54, 57, 59, 62]}, {b: 42, v: [57, 61, 64, 66]}, {b: 40, v: [55, 59, 62, 66]}, {b: 45, v: [55, 59, 62, 64]}, // Gmaj9 F#m7 Em9 A9sus4
@@ -271,15 +276,15 @@
     return {title: 'Torshov Evening', artist: 'Kveldsro', style: 'calm lo-fi', bpm: 72, beats: 4, bars: 45, render(k, bus, bar, t, beat, rnd) {
       const sec = bar < 4 ? 'intro' : bar < 20 ? 'A' : bar < 36 ? 'B' : bar < 44 ? 'A2' : 'outro', len = beat * 4, sw = beat * .08;
       const ch = sec === 'B' ? B[(bar - 20) % 8] : sec === 'outro' ? A[0] : A[bar % 4];
-      const calm = sec === 'intro' || sec === 'outro';
+      const calm = bar === 0 || sec === 'outro';
       ch.v.forEach(m => k.pad(bus, t, m, len + .2, calm ? .9 : .6));
       k.crackle(bus, t, len, rnd, .6);
       const strum = (at, d, vel) => ch.v.forEach((m, i) => k.epiano(bus, at + i * .014, m, d, vel));
-      if (calm) {strum(t, len * .95, .42);if (sec === 'outro') k.bass(bus, t, ch.b, len * .9, .35);return;}
+      if (calm) {strum(t, len * .95, .42);k.bass(bus, t, ch.b, len * .9, sec === 'outro' ? .35 : .5);return;}
       strum(t, beat * 1.4, .5);strum(t + beat * 2.5, beat * 1.3, .38);
       if (rnd() < .4) k.epiano(bus, t + beat * 3.5, ch.v[3] + 12, beat * .5, .22);
       k.bass(bus, t, ch.b, beat * 2.3, .55);k.bass(bus, t + beat * 2.5, ch.b + (bar % 2 ? 12 : 7), beat * 1.3, .45);
-      if (sec === 'A' && bar < 6) {for (let i = 0; i < 4; i++) k.hat(bus, t + i * beat, .25);}
+      if (bar < 6) {for (let i = 0; i < 4; i++) k.hat(bus, t + i * beat, .25);}
       else {
         k.kick(bus, t, .6);k.kick(bus, t + beat * 2.5, .5);if (rnd() < .3) k.kick(bus, t + beat * 1.75, .3);
         k.brush(bus, t + beat, .7);k.brush(bus, t + beat * 3, .75);
@@ -574,6 +579,11 @@
   const PIECE_S = 7, TAIL_S = 5, TAIL_MAX_S = 16, LEAD_S = .02, AHEAD_MORE = 4, RENDER_LIMIT_S = 25, DUCK_HOLD_S = 20, KEEP_BYTES = 96e6;
   // How many bars the next piece has: about FIRST_S of music at first (so a track starts soon), then about PIECE_S.
   const FIRST_S = 3, HOLD_K = .4, REPAIR_S = .03;
+  // Issue #333. A tune starts when enough of it is ready: a first piece with START_S of music or more starts at once, a
+  // shorter one (or one that took long to make) waits for the piece after it, HOLD_MAX_S at most. A piece that is not
+  // ready BRIDGE_LEAD_S before its bar line: the bar before it is played again at BRIDGE_K of its level (each further
+  // time BRIDGE_FALL of the last, BRIDGE_MAX times at most). Pieces made ahead: PREP_GAP_S apart, PREP_MAX waiting at most.
+  const START_S = 5.5, HOLD_MAX_S = 2.5, BRIDGE_LEAD_S = .8, BRIDGE_K = .6, BRIDGE_FALL = .8, BRIDGE_MAX = 6, PREP_GAP_S = 1.5, PREP_MAX = 16;
   const pieceBars = (barLen, first) => Math.max(1, Math.round((first ? FIRST_S : PIECE_S) / barLen));
   // A piece planned to start at t is ready at `now`: when it starts, and by how much it is late (0 = on time).
   function settle(t, now) {const at = t - LEAD_S;return at >= now + .02 ? {at, slip: 0} : {at: now + .05, slip: now + .05 - at};}
@@ -612,7 +622,9 @@
     // pieces rendered ahead and pieces played again from memory (kept), how long the last and the slowest render took (ms), the longest the page itself worked on one
     // (putting its notes on the offline clock, ms), times rendering ahead was given up (live synthesis from then on), and
     // what watch() had to put right.
-    const stats = {bars: 0, skips: 0, lostS: 0, pieces: 0, kept: 0, renderMs: 0, renderMaxMs: 0, buildMaxMs: 0, live: 0, fixes: 0};
+    // (Issue #333: prepared = pieces made ahead for a tune that did not play yet; bridges / bridgeS = bars played once
+    // more because the piece after them was late, and their seconds: not a silence, so not a skip.)
+    const stats = {bars: 0, skips: 0, lostS: 0, pieces: 0, kept: 0, renderMs: 0, renderMaxMs: 0, buildMaxMs: 0, live: 0, fixes: 0, prepared: 0, bridges: 0, bridgeS: 0};
     const level = () => volume * .8 * duckK;
     // Bars are rendered ahead when the browser can (see renderBars); `live` = it failed once, so the notes are synthesised
     // live from then on (as before issue #323).
@@ -636,7 +648,7 @@
     // in flight (when it began, what it renders), and two flags for a lane that starts (a first, short piece; no "hole" counted).
     // `held`: a first piece that took long to render (a busy PC, as when the game loads) waits for the piece after it, so
     // the track starts a little later instead of starting and stopping again.
-    const pieced = L => Object.assign(L, {pieces: [], gen: 0, busy: 0, pend: null, held: null, fresh: true, first: true});
+    const pieced = L => Object.assign(L, {pieces: [], gen: 0, busy: 0, pend: null, held: null, fresh: true, first: true, bridged: 0});
     // Put a record on: `pos` = seconds into it (it loops); a negative pos = seconds until the music starts, with the needle's
     // thump and crackle from `needle` seconds before that. The music starts on a bar line, so every player is in step.
     function recordPlay(name, pos, needle = 1.4) {
@@ -691,6 +703,10 @@
     const keptTracks = new Map(), spare = [];let keptBytes = 0;
     const keyOf = L => (L.keepGrid ? 'r:' : 't:') + L.name;
     const give = (buf, now) => {if (buf && buf.getChannelData && spare.length < 4) spare.push({buf, at: now + 1});};
+    // A piece leaves its lane: off the output; its buffer can be used again (not one that a bridge plays, see bridge()).
+    const letGo = (p, now, stop) => {if (stop) try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}if (p.out) try {p.out.disconnect();} catch {}if (!p.noGive) give(p.buf, now);};
+    const unkeep = (T, bar0) => {const e = T.map.get(bar0);if (e) {T.map.delete(bar0);T.bytes -= e.frames * 4;keptBytes -= e.frames * 4;}};
+    const has = (name, bar0, n) => {const T = keptTracks.get('t:' + name), e = T && T.map.get(bar0);return !!e && e.n === n;};
     function take(frames, now) {
       for (let i = 0; i < spare.length; i++) if (spare[i].buf.length === frames && spare[i].at <= now) return spare.splice(i, 1)[0].buf;
       return ctx.createBuffer(2, frames, ctx.sampleRate);
@@ -703,6 +719,9 @@
       for (const d of chs) for (let i = 0; i < frames; i++) {const a = d[i] < 0 ? -d[i] : d[i];if (a > peak) peak = a;}
       const k = 32767 / peak, data = chs.map(d => {const o = new Int16Array(frames);for (let i = 0; i < frames; i++) o[i] = d[i] * k;return o;});
       T.map.set(bar0, {data, k: 1 / k, frames, n});T.bytes += frames * 4;keptBytes += frames * 4;T.t = ms();
+      // (a piece that starts between the grid's lines was made ahead for a tune that waits in the middle: one per tune)
+      const def = TRACKS[L.name];
+      if (def && bar0 % pieceBars(60 / def.bpm * def.beats, false)) {const old = T.part;T.part = bar0;if (old !== undefined && old !== bar0) unkeep(T, old);}
       // over the limit: the track not played for the longest time goes (never one that plays now); if none can go, this piece is not kept
       while (keptBytes > keepBytes) {
         let old = null;for (const [k2, T2] of keptTracks) if (k2 !== key && !(rec && keyOf(rec) === k2) && !(current && k2 === 't:' + current) && (!old || T2.t < keptTracks.get(old).t)) old = k2;
@@ -715,23 +734,94 @@
       for (let c = 0; c < 2; c++) {const d = buf.getChannelData(c), s = e.data[c], k = e.k;for (let i = 0; i < e.frames; i++) d[i] = s[i] * k;}
       return buf;
     }
+    // ---- pieces made ahead for a tune that does not play yet (issue #333) ----
+    // A tune that started had nothing ready: its first piece was made while the player waited, and the second had to be
+    // ready within the first one's few seconds. On a slow stretch of the PC it was not (music missing for 5 s). So the
+    // playlist says which tunes can come next (its next tune, the car radio's, the tune that waits while the other deck
+    // plays), and their first pieces are made in quiet moments: one at a time, only while no lane waits for a render of
+    // its own and what plays has AHEAD seconds on the clock, PREP_GAP_S apart. They go to the kept pieces, where a lane
+    // that starts finds them. bar: where the tune will start (null = where its lane stands: a tune that goes on later);
+    // urgent: the tune starts in a moment (made at once, first in the line).
+    const prep = {q: [], cur: null, busy: 0, gen: 0, lastMs: -1e9};
+    function prepare(name, bar = 0, pieces = 2, urgent = false) {
+      if (!ctx || !TRACKS[name] || !rendering()) return false;
+      const def = TRACKS[name], barLen = 60 / def.bpm * def.beats, grid = pieceBars(barLen, false), L = lanes[name];
+      if (bar === null) {if (!L || L.active) return false;bar = L.bar;}
+      bar = ((Math.round(bar) % def.bars) + def.bars) % def.bars;
+      const jobs = [];
+      for (let i = 0; i < pieces; i++) {
+        const n = Math.min(grid - bar % grid, def.bars - bar);
+        if (!has(name, bar, n) && !(prep.cur && prep.cur.name === name && prep.cur.bar0 === bar)) {
+          const k = prep.q.findIndex(j => j.name === name && j.bar0 === bar);
+          if (k < 0) jobs.push({name, bar0: bar, n});else if (urgent) jobs.push(prep.q.splice(k, 1)[0]);
+        }
+        bar = (bar + n) % def.bars;
+      }
+      if (urgent) {for (const j of jobs) j.urgent = true;prep.q.unshift(...jobs);} else prep.q.push(...jobs);
+      if (prep.q.length > PREP_MAX) prep.q.length = PREP_MAX;
+      return true;
+    }
+    function pump(now) {
+      if (prep.busy) {if (ms() - prep.busy > RENDER_LIMIT_S * 1000) {prep.busy = 0;prep.cur = null;prep.gen++;}return;}
+      if (!prep.q.length || !rendering()) return;
+      const j = prep.q[0];
+      if (!j.urgent) {
+        if (ms() - prep.lastMs < PREP_GAP_S * 1000) return;
+        if (rec && (rec.busy || rec.held)) return;
+        for (const L of Object.values(lanes)) if (L.active && !L.until && (L.busy || L.held || L.nextT - now < AHEAD)) return;
+      }
+      prep.q.shift();
+      const L = lanes[j.name];
+      if (has(j.name, j.bar0, j.n) || (L && L.active && !L.until)) return;// (it is there already; a tune that plays makes its own pieces)
+      const gen = prep.gen, t0 = ms();prep.cur = j;prep.busy = t0;prep.lastMs = t0;
+      const done = () => {if (gen === prep.gen) {prep.busy = 0;prep.cur = null;prep.lastMs = ms();}};
+      let p;try {p = renderBars(j.name, TRACKS[j.name], j.bar0, j.n, ctx.sampleRate, out.ir, out.wet);} catch {done();giveUp();return;}
+      const built = ms() - t0;if (built > stats.buildMaxMs) stats.buildMaxMs = Math.round(built);
+      p.then(buf => {done();stats.prepared++;try {keep({name: j.name, keepGrid: false}, j.bar0, j.n, buf);} catch {}tick();}, done);
+    }
+    // The first piece that waited goes on the clock; it is late by some time, and the piece planned after it (P) moves by as much.
+    function release(L, P) {const h = L.held;L.held = null;const slip = settle(h.t, ctx.currentTime).slip;place(L, h.buf, h.t, h.bar0, h.n, h.barLen);if (P) P.t += slip;}
+    // A piece that will not be ready when its bars should start (issue #333): the last bar of the piece before it is played
+    // once more, softer, on the bar line, and the late piece comes one bar later; again while it is still not there (softer
+    // each time, BRIDGE_MAX times at most). So a late piece is a bar that repeats and fades, not a silence. The lane's
+    // time moves on by that bar. Not for the record (it keeps its place in time and starts inside its late piece).
+    // (When the page itself is slow the timer comes late: the bridge is then decided earlier, up to 2 s before the bar line.)
+    let tickMs = 0, tickGap = .1;
+    function bridge(L, now) {
+      const P = L.pend;if (!P || L.held || L.keepGrid || L.first || L.bridged >= BRIDGE_MAX) return;
+      const d = P.t - now;if (d < .05 || d > Math.min(2, Math.max(BRIDGE_LEAD_S, 2.5 * tickGap))) return;
+      let p = null;for (const q of L.pieces) if (Math.abs(q.at + q.n * q.barLen - P.t) < 1e-3) p = q;// the piece whose bars end there
+      const buf = p && (p.from || p.buf);if (!buf) return;
+      const off = p.from ? p.off : (p.n - 1) * p.barLen, k = p.from ? p.k * BRIDGE_FALL : BRIDGE_K, at = P.t - LEAD_S;
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf;g.gain.value = 0;g.gain.setValueAtTime(0, at);g.gain.linearRampToValueAtTime(k, at + .03);
+      src.connect(g);g.connect(L.bus.dry);src.start(at, off);
+      p.noGive = true;// (its buffer plays on in the bridge: not to be used again for another piece)
+      L.pieces.push({end: at + buf.duration - off + .1, at: P.t, bar0: (P.bar0 - 1 + L.def.bars) % L.def.bars, n: 1, barLen: p.barLen, src, out: g, buf: null, from: buf, off, k, noGive: true});
+      P.t += p.barLen;L.nextT += p.barLen;L.bridged++;stats.bridges++;stats.bridgeS += p.barLen;
+    }
     // Ask for the lane's next piece when, with it, less than AHEAD + AHEAD_MORE seconds would be left on the clock by the
     // time the piece after it is asked for (one render at a time per lane).
     function feed(L, now) {
       const def = L.def, barLen = 60 / def.bpm * def.beats;
+      if (L.held && ms() - L.held.ms > HOLD_MAX_S * 1000) release(L, L.pend);// the wait for the second piece has its limit
       if (L.busy) {if (ms() - L.busy > RENDER_LIMIT_S * 1000) {back(L);giveUp();}return;}
       // A lane that has run dry (a long stand-still) starts again with a short piece, as a track that starts: it is ready sooner.
       if (L.nextT < now + .5) L.fresh = true;
       // The record stays on its bar lines (in step with the lobby): bars missed while the page stood still are left out.
       if (L.keepGrid && L.nextT < now) {const k = Math.ceil((now - L.nextT) / barLen);L.nextT += k * barLen;L.bar = (L.bar + k) % def.bars;}
       // The grid: pieces of `grid` bars from bar 0; a piece ends at the next grid line or at the end of the loop.
-      const grid = pieceBars(barLen, false), n = L.fresh ? Math.min(pieceBars(barLen, true), def.bars - L.bar) : Math.min(grid - L.bar % grid, def.bars - L.bar);
+      // A lane that starts (issue #333): the soundtrack's first piece goes to the next grid line too (from a tune's first
+      // bar that is a whole piece: it may have been made ahead, and it is kept); the record's is short, so it starts soon.
+      const grid = pieceBars(barLen, false), n = L.fresh && L.keepGrid ? Math.min(pieceBars(barLen, true), def.bars - L.bar) : Math.min(grid - L.bar % grid, def.bars - L.bar);
       if (L.nextT - now > AHEAD + AHEAD_MORE + (L.fresh ? 0 : n * barLen)) return;
-      const bar0 = L.bar, t = L.nextT, gen = L.gen, t0 = ms(), whole = bar0 % grid === 0 && n === Math.min(grid, def.bars - bar0);
-      L.fresh = false;L.bar = (bar0 + n) % def.bars;L.nextT = t + n * barLen;
-      const had = whole ? fromKept(L, bar0, n, now) : null;
-      if (had) {stats.kept++;place(L, had, t, bar0, n, barLen);return;}
-      L.pend = {bar0, t};L.busy = t0;
+      if (!L.keepGrid && prep.cur && prep.cur.name === L.name && prep.cur.bar0 === L.bar) return;// this very piece is being made ahead: it comes from there
+      if (prep.busy && !L.fresh && L.nextT - now > AHEAD) return;// one render at a time while there is time: the piece made ahead first
+      const bar0 = L.bar, gen = L.gen, t0 = ms(), whole = bar0 % grid === 0 && n === Math.min(grid, def.bars - bar0), P = {bar0, t: L.nextT};
+      L.fresh = false;L.bar = (bar0 + n) % def.bars;L.nextT = P.t + n * barLen;
+      const had = fromKept(L, bar0, n, now);
+      if (had) {stats.kept++;if (L.held) release(L, P);place(L, had, P.t, bar0, n, barLen);return;}
+      L.pend = P;L.busy = t0;
       const fail = () => {if (gen === L.gen) back(L);giveUp();};
       let p;try {p = renderBars(L.name, def, bar0, n, ctx.sampleRate, L.ir || out.ir, L.wet ?? out.wet);} catch {fail();return;}
       const built = ms() - t0;if (built > stats.buildMaxMs) stats.buildMaxMs = Math.round(built);
@@ -739,12 +829,10 @@
         if (whole) setTimeout(() => {try {keep(L, bar0, n, buf);} catch {}}, 30);// (kept also when the lane has moved on: the bars come again)
         if (gen !== L.gen) return;L.busy = 0;L.pend = null;
         const took = Math.round(ms() - t0);stats.pieces++;stats.renderMs = took;if (took > stats.renderMaxMs) stats.renderMaxMs = took;
-        if (L.held) {
-          // the first piece waited for this one: both go on the clock now, one after the other
-          const h = L.held, late = settle(h.t, ctx.currentTime).slip;L.held = null;
-          place(L, h.buf, h.t, h.bar0, h.n, barLen);place(L, buf, t + late, bar0, n, barLen);
-        } else if (L.first && !L.keepGrid && took > HOLD_K * n * barLen * 1000) L.held = {buf, t, bar0, n};
-        else place(L, buf, t, bar0, n, barLen);
+        // (P.t: the piece's bar line now; it has moved when a first piece started late or a bar was played again, see bridge)
+        if (L.held) {release(L, P);place(L, buf, P.t, bar0, n, barLen);}// the first piece waited for this one: both go on the clock now, one after the other
+        else if (L.first && !L.keepGrid && (n * barLen < START_S || took > HOLD_K * n * barLen * 1000)) L.held = {buf, t: P.t, bar0, n, barLen, ms: ms()};
+        else place(L, buf, P.t, bar0, n, barLen);
         tick();
       }, fail);
     }
@@ -756,20 +844,20 @@
         if (L.keepGrid) {off = s.slip;if (off > buf.duration - .2) return;}
         else {L.nextT += s.slip;if (!L.first) {stats.skips++;stats.lostS += s.slip;}}
       }
-      L.first = false;
+      L.first = false;L.bridged = 0;
       const src = ctx.createBufferSource();src.buffer = buf;src.connect(L.bus.dry);src.start(s.at, off);
       L.pieces.push({end: s.at + buf.duration - off + .1, at: s.at - off + LEAD_S, bar0, n, barLen, src, buf});stats.bars += n;
     }
     // A piece that has played to its end is taken off its lane (a finished node left on the output costs work, issue #244).
-    function sweepPieces(L, now) {let k = 0;for (const p of L.pieces) {if (p.end < now) {try {p.src.disconnect();} catch {}give(p.buf, now);} else L.pieces[k++] = p;}L.pieces.length = k;}
+    function sweepPieces(L, now) {let k = 0;for (const p of L.pieces) {if (p.end < now) letGo(p, now, false);else L.pieces[k++] = p;}L.pieces.length = k;}
     // A lane that went silent lets its pieces go. When it comes back it goes on with the bar after the one that was sounding.
     function drop(L, now) {
       let bar = L.held ? L.held.bar0 : L.pend ? L.pend.bar0 : L.bar;// nothing on the clock: the first bar that was not heard
       for (let i = L.pieces.length - 1; i >= 0; i--) {const p = L.pieces[i];if (now < p.at + p.n * p.barLen) bar = now <= p.at ? p.bar0 : (p.bar0 + Math.ceil((now - p.at) / p.barLen)) % L.def.bars;}
       L.bar = bar;
-      for (const p of L.pieces) {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}give(p.buf, now);}
+      for (const p of L.pieces) letGo(p, now, true);
       L.pieces.length = 0;
-      L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = L.first = true;L.nextT = 0;
+      L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = L.first = true;L.nextT = 0;L.bridged = 0;
     }
     // Once a second: is the music where it should be? The master's level as set (volume, a record's duck), the current
     // track's lane on the output and faded in. Anything else is put right and counted (issue #323: the music must not stay gone).
@@ -792,12 +880,13 @@
       // it already, and the music is there the moment the sound starts. Live notes wait for a running context, as before.)
       if (!ctx || ctx.state === 'closed' || (ctx.state !== 'running' && !rendering())) return;
       const now = ctx.currentTime;kit.sweep(now);
+      {const m = ms();tickGap = Math.max(0, Math.min(5, (m - tickMs) / 1000));tickMs = m;}
       if (now - watchT > 1 || now < watchT) {watchT = now;watch(now);}
       for (const L of Object.values(lanes)) {
         sweepPieces(L, now);
         if (!L.active) continue;
         if (L.until && now > L.until) {L.active = false;L.until = 0;wire(L, false);if (L.pieces.length || L.busy) drop(L, now);continue;}
-        if (rendering()) {if (!L.until) feed(L, now);continue;}
+        if (rendering()) {if (!L.until) {feed(L, now);bridge(L, now);}continue;}
         const beat = 60 / L.def.bpm, d = due(L, now, beat * L.def.beats, L.def.bars);
         if (d.lost > 0) {stats.skips++;stats.lostS += d.lost;}
         for (const [bar, t] of d.list) {stats.bars++;L.def.render(kit, L.bus, bar, t, beat, barSeed(L.name, bar));}
@@ -808,6 +897,7 @@
         if (rendering()) feed(rec, now);
         else {const beat = 60 / rec.def.bpm, d = due(rec, now, rec.barLen, rec.def.bars, AHEAD, true);for (const [bar, t] of d.list) rec.def.render(kit, rec.bus, bar, t, beat, barSeed(rec.name, bar));}
       }
+      pump(now);
     }
     function setVolume(v) {
       volume = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;try {localStorage.setItem('haarklous-music-volume-v1', String(volume));} catch {}
@@ -824,11 +914,11 @@
       if (!ctx || !TRACKS[name]) return;const L = lane(name), n = L.def.bars, now = ctx.currentTime;L.bar = ((Math.round(bar) % n) + n) % n;
       if (!rendering()) return;
       let end = 0, k = 0;
-      for (const p of L.pieces) {if (p.at <= now) {L.pieces[k++] = p;end = Math.max(end, p.at + p.n * p.barLen);} else {try {p.src.stop();} catch {}try {p.src.disconnect();} catch {}give(p.buf, now);}}
-      L.pieces.length = k;L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = true;L.nextT = end > now ? end : L.active ? now + .12 : 0;
+      for (const p of L.pieces) {if (p.at <= now) {L.pieces[k++] = p;end = Math.max(end, p.at + p.n * p.barLen);} else letGo(p, now, true);}
+      L.pieces.length = k;L.gen++;L.busy = 0;L.pend = L.held = null;L.fresh = true;L.bridged = 0;L.nextT = end > now ? end : L.active ? now + .12 : 0;
     }
     function position() {const L = current && lanes[current];if (!L) return null;const i = info[current];return {track: current, title: i.title, bar: L.bar, seconds: L.bar * i.seconds / i.bars, length: i.seconds};}
-    return {attach, play, setVolume, position, laneInfo, seek, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
+    return {attach, play, setVolume, position, laneInfo, seek, prepare, get preparing() {return prep.q.length + (prep.cur ? 1 : 0);}, recordPlay, recordStop, duck, get volume() {return volume;}, get current() {return current;}, tracks: info, records: RECORDS,
       get context() {return ctx;}, get recordOutput() {return recOut;}, get record() {return rec ? rec.name : null;}, get ducked() {return duckK;}, stats, get notesPending() {return kit ? kit.pending : 0;},
       get rendering() {return rendering();}, get keptMB() {return Math.round(keptBytes / 1048576);}, get piecesPending() {let n = rec ? rec.pieces.length : 0;for (const L of Object.values(lanes)) n += L.pieces.length;return n;}};
   }
@@ -842,5 +932,5 @@
     for (let t = .05, bar = startBar % def.bars; t < seconds; t += barLen, bar = (bar + 1) % def.bars) def.render(kit, bus, bar, t, beat, barSeed(name, bar));
     return c.startRendering();
   }
-  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD, addTrack, trackDef, settle, pieceBars, renderBars, PIECE_S, TAIL_S, TAIL_MAX_S, tailOf: name => Math.max(TAIL_S, TRACKS[name] && TRACKS[name].tail || 0, tails[name] || 0)};
+  return {create, tracks: info, records: RECORDS, renderOffline, due, AHEAD, addTrack, trackDef, settle, pieceBars, renderBars, makeKit, barSeed, PIECE_S, TAIL_S, TAIL_MAX_S, START_S, HOLD_MAX_S, BRIDGE_LEAD_S, BRIDGE_K, BRIDGE_MAX, tailOf: name => Math.max(TAIL_S, TRACKS[name] && TRACKS[name].tail || 0, tails[name] || 0)};
 });

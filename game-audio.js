@@ -196,7 +196,8 @@
     // The echo of a sound is only made where it can be heard (issue #333): `v` is the share of the sound that goes to the
     // echo; times the echo's level now it must be at least HALL_MIN (-40 dB under the sound itself). Outdoors and in a car,
     // bus or tram that is never so; in a room for a door, in a stairwell for everything. No echo with light sound.
-    const echo = v => !light && v * hall >= HALL_MIN ? v : 0;
+    let echoT = -1e9;// when a sound last went to the echo (the meter: the echo works for some seconds after that)
+    const echo = v => {if (light || !(v * hall >= HALL_MIN)) return 0;echoT = ctx.currentTime;return v;};
     function out(node, reverb = 0) {node.connect(dry);reverb = echo(reverb);if (reverb) {const g = ctx.createGain();g.gain.value = reverb;node.connect(g);g.connect(reverbSend);}return node;}
     // (The gain is 0 from the start: a new gain node is 1 until its first event, and Chrome lets one sample of a source
     // that starts in the same instant through at full level - a click, up to -4 dBFS on the old gravel step; issue #324.)
@@ -633,9 +634,10 @@
       let v = 0, n = 0;if (ctx) {const t = now();for (const V of voices) if (V.end >= t) {v++;n += V.src.length;}}
       const pb = ctx && ctx.playbackStats;let on = 0;for (const b of beds) if (b.on) on++;
       // pcSlow = how many times slower than its best the PC is now (1 = at its best); load / peak = the browser's own
-      // number for the sound thread (null where it has none); echo = the echo's level now.
+      // number for the sound thread (null where it has none); echo = the echo's level now; echoOn = a sound went to
+      // the echo in the last 4 s (it is at work: the dearest single thing on the sound thread).
       return {state: ctx ? ctx.state : 'off', time: ctx ? ctx.currentTime : 0, voices: v, sources: n, maxVoices: light ? LIGHT_VOICES : MAX_VOICES, maxSources: light ? LIGHT_SOURCES : MAX_SOURCES, beds: on, engines, quality, light, why: wd.why,
-        pcSlow: Math.round(sp.ratio * 10) / 10, load: cap ? cap.load : null, peak: cap ? cap.peak : null, echo: hall,
+        pcSlow: Math.round(sp.ratio * 10) / 10, load: cap ? cap.load : null, peak: cap ? cap.peak : null, echo: hall, echoOn: !!ctx && !light && ctx.currentTime - echoT < 4,
         underruns: pb ? pb.underrunEvents : null, underrunS: pb ? pb.underrunDuration : null, totalS: pb ? pb.totalDuration : null, ...stats, repairs: stats.wakes + stats.restarts + stats.reopens + stats.levels};
     }
     // The helpers sound-recipes.js builds its sounds with (issue #324): the engine's own, nothing new.

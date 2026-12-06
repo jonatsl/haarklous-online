@@ -15,9 +15,10 @@ function fakeCtx(log, clock) {
   const ctx = {state: 'running', currentTime: 0, sampleRate: 4000, destination: node({dest: true}), made: {gains: [], sources: [], conv: [], stereo: 0}, addEventListener() {},
     createGain() {const g = node({gain: param(1)});ctx.made.gains.push(g);return g;},
     createBiquadFilter: () => node({frequency: param(), Q: param(), gain: param()}),
-    createOscillator() {const o = node({frequency: param(), start() {}, stop() {}});ctx.made.sources.push(o);return o;},
+    createOscillator() {const o = node({frequency: param(), detune: param(), start() {}, stop() {}, setPeriodicWave() {}});ctx.made.sources.push(o);return o;}, createPeriodicWave: () => ({}),
     createBufferSource() {
-      const s = node({start(at, off) {if (this.buffer && this.buffer.piece) log.starts.push({at, off: off || 0, dur: this.buffer.duration, now: ctx.currentTime, src: this});}, stop(at) {log.stops++;this.stopped = at === undefined ? ctx.currentTime : at;}});
+      // (to: what the source plays into at its start; a finished piece is taken off its lane later)
+      const s = node({playbackRate: param(1), start(at, off) {if (this.buffer && this.buffer.piece) log.starts.push({at, off: off || 0, dur: this.buffer.duration, now: ctx.currentTime, src: this, to: this.outs[0]});}, stop(at) {log.stops++;this.stopped = at === undefined ? ctx.currentTime : at;}});
       ctx.made.sources.push(s);return s;
     },
     createBuffer(c, l) {const ch = [];if (c === 2) ctx.made.stereo++;return {getChannelData: i => ch[i] || (ch[i] = new Float32Array(l)), duration: l / ctx.sampleRate, length: l, numberOfChannels: c, piece: c === 2};}, createConvolver() {const c = node({conv: true});ctx.made.conv.push(c);return c;},
@@ -94,7 +95,7 @@ test('the music is rendered ahead in pieces off the sound thread: every piece st
     const n = barsS(s[i]) / barLen('main');assert.ok(Math.abs(n - Math.round(n)) < 1e-3, 'a piece is whole bars');
     if (i >= 3) assert.ok(s[i].at - s[i].now > M.AHEAD + 3, `piece ${i} is on the clock well ahead (${(s[i].at - s[i].now).toFixed(1)} s)`);
   }
-  assert.ok(barsS(s[0]) < barLen('main') + 1e-3, 'the first piece is one bar, so the track starts soon');
+  assert.ok(Math.abs(barsS(s[0]) - M.pieceBars(barLen('main'), false) * barLen('main')) < 1e-3, 'the first piece is a whole piece from the first bar (it can be made ahead, and it is kept)');
   assert.ok(s[0].at < 1, 'the track starts within a second');
   // Played pieces are taken off their lane; no live notes are made (nothing for the sound thread to synthesise).
   assert.ok(r.m.piecesPending <= 5, `pieces on the clock stay few (${r.m.piecesPending})`);
@@ -122,23 +123,98 @@ test('after a longer stand-still the music goes on at once: a counted hole, neve
   assert.equal(late, 1);
 });
 
-test('a PC that renders slower than the music plays: the music waits for each piece, it does not pile up', async t => {
+// (Issue #333. Before, a late piece was a silence: this PC had more than three holes in two minutes.)
+test('a PC that renders slower than the music plays: the bar before a late piece is played once more, softer; no silence, nothing piles up', async t => {
   const r = musicRig(t, {delay: 9});r.m.play('main');await r.to(120);
-  const s = r.log.starts;
-  assert.ok(r.m.stats.skips > 3);assert.equal(r.m.stats.live, 0);
-  for (let i = 1; i < s.length; i++) assert.ok(s[i].at - s[i - 1].at > barsS(s[i - 1]) - 1e-3);
+  const s = r.log.starts, pieces = s.filter(p => !p.off), again = s.filter(p => p.off), bl = barLen('main');
+  assert.equal(r.m.stats.live, 0);
+  assert.ok(again.length > 3, `bars played again: ${again.length}`);assert.equal(r.m.stats.bridges, again.length);
+  assert.ok(Math.abs(r.m.stats.bridgeS - again.length * bl) < 1e-6);
+  assert.equal(r.m.stats.skips, 0, 'no silence');assert.equal(r.m.stats.lostS, 0);
+  for (let i = 1; i < pieces.length; i++) assert.ok(pieces[i].at - pieces[i - 1].at > barsS(pieces[i - 1]) - 1e-3, 'no piece starts before the bars of the one before have ended');
+  // every bar that is played again: on the bar line where the bars before it end, the last bar of that piece, softer
+  for (const b of again) {
+    const p = pieces.filter(q => q.at < b.at).pop(), k = (b.at - p.at - barsS(p)) / bl;
+    assert.ok(k > -1e-3 && Math.abs(k - Math.round(k)) < 1e-3, 'on a bar line, after the piece');assert.equal(b.src.buffer, p.src.buffer);
+    assert.ok(Math.abs(b.off - (barsS(p) - bl)) < 1e-3, 'the last bar of that piece');
+    const g = b.to.gain.value;assert.ok(g <= M.BRIDGE_K + 1e-9 && g > .1, `softer (${g})`);
+  }
+  // and the piece that was late starts where the last repeated bar ends
+  for (const b of again) {const next = s[s.indexOf(b) + 1];if (next) assert.ok(Math.abs(next.at - b.at - bl) < 1e-3);}
 });
 
-test('a first piece that took long to render (a busy PC, the game loading) waits for the next: the track starts later, it does not start and stop', async t => {
-  const r = musicRig(t, {delay: 2});r.m.play('main');await r.to(60);
+test('one piece that is late (the PC turned slow for some seconds): one bar again, then the music goes on; the lane stays true', async t => {
+  const r = musicRig(t);r.m.play('main');await r.to(40);
+  const n0 = r.offline;r.delay = 21;while (r.offline === n0) await r.to(r.ctx.currentTime + .1);r.delay = .3;
+  await r.to(r.ctx.currentTime + 45);
+  assert.equal(r.m.stats.bridges, 1);assert.equal(r.m.stats.skips, 0);assert.equal(r.m.stats.lostS, 0);assert.equal(r.m.stats.live, 0);
+  const s = r.log.starts, b = s.find(p => p.off), i = s.indexOf(b), bl = barLen('main');
+  assert.ok(Math.abs(b.at - s[i - 1].at - barsS(s[i - 1])) < 1e-3, 'the bar again starts where the bars before it end');
+  assert.ok(Math.abs(s[i + 1].at - b.at - bl) < 1e-3, 'the late piece one bar later');assert.equal(s[i + 1].off, 0);
+  for (let j = i + 2; j < s.length; j++) assert.ok(Math.abs(s[j].at - s[j - 1].at - barsS(s[j - 1])) < 1e-3, 'and the pieces after it follow');
+  // the lane's time has moved by that bar (the playlist works out the tune's end from it)
+  const L = r.m.laneInfo('main'), d = (L.nextT - b.at - .02) / bl;assert.ok(d > 1 && Math.abs(d - Math.round(d)) < 1e-3, 'its bar lines are whole bars after the bar that was played again');
+  assert.equal(b.to.gain.value, M.BRIDGE_K);
+});
+
+test('a first piece that took long to render (a busy PC, the game loading) waits for the next, but 2.5 s at most: the track does not start and stop', async t => {
+  const r = musicRig(t, {delay: 3});r.m.play('main');await r.to(60);
   const s = r.log.starts;
-  assert.ok(s[0].at > 3.9 && s[0].at < 4.5, `the track starts when two pieces are ready (${s[0].at.toFixed(2)} s)`);
-  assert.equal(s[0].now, s[1].now, 'both go on the clock together');
+  // the first piece is ready at 3 s, the second would be at 6 s: the first starts when its wait is over
+  assert.ok(s[0].at > 3 + M.HOLD_MAX_S && s[0].at < 3 + M.HOLD_MAX_S + .4, `the track starts ${s[0].at.toFixed(2)} s in`);
   for (let i = 1; i < s.length; i++) assert.ok(Math.abs(s[i].at - s[i - 1].at - barsS(s[i - 1])) < 1e-3, 'and every piece follows the one before');
-  assert.equal(r.m.stats.skips, 0, 'no hole');
-  // A fast first piece starts at once.
+  assert.equal(r.m.stats.skips, 0, 'no hole');assert.equal(r.m.stats.bridges, 0);
+  // A first piece with enough music in it that was made fast starts at once.
   const q = musicRig(t, {delay: .3});q.m.play('main');await q.to(5);
   assert.ok(q.log.starts[0].at < .5);
+});
+
+test('a tune starts when enough of it is ready: a short first piece (a tune that goes on one bar before a grid line) waits for the piece after it', async t => {
+  const r = musicRig(t, {delay: .3});r.m.seek('main', 1);r.m.play('main');await r.to(8);
+  const s = r.log.starts;
+  assert.ok(Math.abs(barsS(s[0]) - barLen('main')) < 1e-3, 'one bar, to the grid line');
+  assert.equal(s[0].now, s[1].now, 'both go on the clock together');assert.ok(s[0].at < 1.2, `soon (${s[0].at.toFixed(2)} s)`);
+  assert.ok(Math.abs(s[1].at - s[0].at - barsS(s[0])) < 1e-3);assert.equal(r.m.stats.skips, 0);
+});
+
+test('pieces made ahead: a tune the playlist expects next starts at once from memory, also when the PC has turned slow', async t => {
+  const r = musicRig(t);r.m.play('main');await r.to(20);
+  assert.equal(r.m.prepare('nothing'), false);
+  assert.equal(r.m.prepare('mission', 0, 2), true);assert.equal(r.m.preparing, 2);
+  await r.to(30);
+  assert.equal(r.m.stats.prepared, 2);assert.equal(r.m.preparing, 0);assert.equal(r.inFlightMax, 1, 'made in quiet moments: never beside another render');
+  assert.equal(r.m.stats.skips, 0);assert.equal(r.m.stats.bridges, 0);
+  const made = r.offline;r.m.prepare('mission', 0, 2);assert.equal(r.m.preparing, 0, 'what is there is not made again');
+  // the PC turns slow (a render takes 12 s now) and the playlist changes the tune
+  r.delay = 12;const n0 = r.log.starts.length, t0 = r.ctx.currentTime, kept0 = r.m.stats.kept;r.m.play('mission');await r.to(t0 + .5);
+  const s = r.log.starts.slice(n0);
+  assert.ok(s.length >= 2 && s[0].at - t0 < .3, 'it starts at once');assert.equal(r.m.stats.kept - kept0, 2, 'both pieces from memory');
+  assert.ok(Math.abs(s[1].at - s[0].at - barsS(s[0])) < 1e-3);assert.ok(barsS(s[0]) + barsS(s[1]) > 12, 'with 14 s on the clock');
+  assert.equal(r.offline, made + 1, 'only the third piece is being made');
+  r.delay = .3;await r.to(t0 + 30);assert.equal(r.m.stats.skips, 0, 'and no hole after it');
+});
+
+test('a tune that starts while its first piece is being made ahead waits for that piece: nothing is made twice', async t => {
+  const r = musicRig(t, {delay: 1});
+  assert.equal(r.m.prepare('mission', 0, 2, true), true);await r.to(.5);assert.equal(r.offline, 1, 'urgent: made at once');
+  r.m.play('mission');await r.to(.9);assert.equal(r.offline, 1, 'no second render of the same bars');
+  await r.to(4);
+  const s = r.log.starts;assert.ok(s[0].at > 1 && s[0].at < 1.4, `it starts when that piece is ready (${s[0].at.toFixed(2)} s)`);
+  assert.equal(r.m.stats.prepared, 1);assert.equal(r.m.stats.kept, 1);assert.equal(r.m.stats.skips, 0);
+});
+
+test('a tune that waits in the middle (the other deck plays) has its next pieces made ahead from where it stands', async t => {
+  const r = musicRig(t);r.m.play('main');await r.to(33);r.m.play('mission');
+  assert.equal(r.m.prepare('main', null), false, 'not while it still sounds');assert.equal(r.m.prepare('mission', null), false);
+  await r.to(38);
+  const L = r.m.laneInfo('main'), grid = M.pieceBars(barLen('main'), false);assert.equal(L.active, false);assert.equal(L.bar % grid, 1, 'it stands between two grid lines');
+  assert.equal(r.m.prepare('main', null, 2), true);await r.to(47);
+  assert.ok(r.m.stats.prepared >= 1, 'the piece to the next grid line was made');assert.equal(r.m.preparing, 0);
+  r.delay = 12;const n0 = r.log.starts.length, t0 = r.ctx.currentTime, kept0 = r.m.stats.kept;r.m.play('main');await r.to(t0 + .5);
+  const s = r.log.starts.slice(n0);
+  assert.ok(s.length >= 2 && s[0].at - t0 < .3, 'it goes on at once');assert.ok(r.m.stats.kept - kept0 >= 2, 'from memory');
+  assert.ok(Math.abs(barsS(s[0]) - barLen('main')) < 1e-3, 'with the bar to the grid line, then a whole piece');
+  assert.ok(Math.abs(s[1].at - s[0].at - barsS(s[0])) < 1e-3);
 });
 
 for (const how of ['throw', 'reject', 'never']) test(`rendering ahead that does not work (${how}) falls back to notes synthesised live, from the same bar`, async t => {
@@ -216,11 +292,12 @@ test('a track that fades out lets its pieces go, and comes back at the bar after
   assert.ok(mine.length >= 1);for (const p of mine) assert.equal(p.src.outs.length, 0, 'and taken off the lane');
   // It was let go 2.6 s after the change (the fade), at 32.7 s; the bar sounding then, and the one after it:
   const sounding = Math.floor((32.7 - r.log.starts[0].at - .02) / barLen('main'));
-  r.m.play('main');const bar = r.m.position().bar - 1;// (the first piece, one bar, is asked for at once)
-  assert.equal(bar, sounding + 1, 'it goes on with the bar after the one that sounded');
+  const grid = M.pieceBars(barLen('main'), false), want = sounding + 1, n = grid - want % grid;
+  r.m.play('main');const bar = r.m.position().bar - n;// (the first piece, to the next grid line, is asked for at once)
+  assert.equal(bar, want, 'it goes on with the bar after the one that sounded');
   await r.to(36);
   const first = r.log.starts.filter(p => p.now > 34)[0];
-  assert.ok(first && barsS(first) < barLen('main') + 1e-3, 'the track starts again with a short first piece');
+  assert.ok(first && Math.abs(barsS(first) - n * barLen('main')) < 1e-3, 'the track starts again with a piece to the next grid line');
 });
 
 test('the record player stays on its bar lines: a piece that is ready late starts inside itself', async t => {
@@ -241,6 +318,12 @@ test('the music\'s own watch puts back a master level or a lane that was left at
   const master = r.master(), want = master.gain.value;assert.ok(want > 0);
   master.gain.value = 0;await r.to(15);
   assert.ok(Math.abs(master.gain.value - want) < 1e-6, 'the master level is back');assert.equal(r.m.stats.fixes, 1);
+  // (issue #333) over 30 ms, not in one step: a step is a click
+  const calls = [], p = master.gain;for (const k of ['setValueAtTime', 'linearRampToValueAtTime']) {const f = p[k];p[k] = function (v, at) {calls.push([k, v, at]);return f.apply(this, arguments);};}
+  p.value = 0;await r.to(18);
+  assert.deepEqual(calls.map(c => c[0]), ['setValueAtTime', 'linearRampToValueAtTime']);assert.equal(calls[0][1], 0, 'from where it is');
+  assert.ok(Math.abs(calls[1][1] - want) < 1e-6);assert.ok(Math.abs(calls[1][2] - calls[0][2] - .03) < 1e-9, 'a ramp of 30 ms');assert.equal(r.m.stats.fixes, 2);
+  r.m.stats.fixes = 1;
   // A duck (a record or the TV is heard) is a level set on purpose: it stays.
   r.m.duck(.2);await r.to(22);assert.ok(Math.abs(master.gain.value - want * .2) < 1e-6);assert.equal(r.m.stats.fixes, 1);
   r.m.duck(1);await r.to(24);
@@ -293,7 +376,7 @@ test('kept pieces have a limit: the track not played for the longest time goes f
 });
 
 // ---------- the engine (game-audio.js) ----------
-function engineRig(t) {
+function engineRig(t, opts) {
   const log = newLog(), clock = fakeClock(t), timers = [], listeners = {};let ctx = null;
   class Ctx {constructor() {return ctx = fakeCtx(log, clock);}}
   const old = {window: globalThis.window, document: globalThis.document, si: globalThis.setInterval, st: globalThis.setTimeout, nav: Object.getOwnPropertyDescriptor(globalThis, 'navigator')};
@@ -304,7 +387,7 @@ function engineRig(t) {
   t.after(() => {globalThis.window = old.window;globalThis.document = old.document;globalThis.setInterval = old.si;globalThis.setTimeout = old.st;if (old.nav) Object.defineProperty(globalThis, 'navigator', old.nav);});
   globalThis.SoundRecipes = require('../sound-recipes.js');// (issue #324: most effects are built there with the engine's helpers)
   delete require.cache[require.resolve('../game-audio.js')];require('../game-audio.js');
-  const G = globalThis.window.GameAudio, A = G.create();A.resume();
+  const G = globalThis.window.GameAudio, A = G.create(opts);A.resume();
   const every = ms => timers.filter(x => x[1] === ms).forEach(x => x[0]());
   // One second passes: the sound's clock goes on by `audioS`, the engine's timers run.
   const second = async (audioS = 1) => {clock.ms += 1000;ctx.currentTime += audioS;every(1000);for (let i = 0; i < 8; i++) every(120);await flush();};
@@ -369,6 +452,89 @@ test('the watchdog puts an output level back that something left at 0', async t 
   assert.ok(Math.abs(bus.gain.value - .82) < 1e-9);assert.equal(r.A.stats().levels, 1);assert.equal(r.A.stats().repairs, 1);
 });
 
+test('the watchdog puts a level back over 30 ms, not in one step (issue #333: the step was a click)', async t => {
+  const r = engineRig(t);await r.second();
+  const p = r.A.output.gain, calls = [];
+  for (const k of ['cancelScheduledValues', 'setValueAtTime', 'linearRampToValueAtTime']) {const f = p[k];p[k] = function (v, at) {calls.push([k, v, at]);return f.apply(this, arguments);};}
+  p.value = 0;await r.second();
+  assert.deepEqual(calls.map(c => c[0]), ['cancelScheduledValues', 'setValueAtTime', 'linearRampToValueAtTime']);
+  assert.equal(calls[1][1], 0, 'from where it is');assert.ok(Math.abs(calls[2][1] - .82) < 1e-9, 'to the level the engine set');
+  assert.ok(Math.abs(calls[2][2] - calls[1][2] - r.G.REPAIR_S) < 1e-9);assert.equal(r.G.REPAIR_S, .03);
+  // a level that is right (within a thousandth) is left alone
+  calls.length = 0;p.value = .8205;await r.second();assert.equal(calls.length, 0);
+});
+
+test('the sound starts at the first touch the browser accepts: a mouse button, a key, a finger (issue #333)', async t => {
+  const r = engineRig(t);await r.second();
+  for (const e of ['pointerdown', 'mousedown', 'keydown', 'touchstart', 'touchend', 'click']) {
+    assert.ok(r.listeners[e] && r.listeners[e].length, `the engine listens for ${e}`);
+    r.ctx.state = 'suspended';r.clock.ms += 1000;const n = r.log.resumes;r.listeners[e].forEach(f => f({}));
+    assert.equal(r.log.resumes, n + 1, `${e} starts the sound`);assert.equal(r.ctx.state, 'running');
+  }
+  // the notice says what is true: a letter key, not "a key" (Shift alone does not count), and it names the controller
+  const main = fs.readFileSync(path.join(root, 'game-main.js'), 'utf8'), m = /audio\.onproblem = kind => notice\(kind === 'blocked' \? '([^']+)'/.exec(main);
+  assert.ok(m, 'the notice is there');assert.match(m[1], /Click the game or press a letter key/);assert.match(m[1], /controller/);assert.doesNotMatch(m[1], /press a key/);
+});
+
+test('a player with only a controller is told how to start the sound (the browser does not take a controller button)', async t => {
+  const r = engineRig(t), told = [];r.A.onproblem = k => told.push(k);
+  // the controller's first button made the engine (game-main.js calls resume()); the browser keeps the context paused
+  r.log.refuse = true;r.ctx.state = 'suspended';
+  for (let i = 0; i < 5; i++) await r.second(0);
+  assert.deepEqual(told, ['blocked']);
+});
+
+test('the echo is made only where it is heard: not in a car or outdoors, in a stairwell yes; never with light sound (issue #333)', async t => {
+  const r = engineRig(t);await r.second();
+  const conv = r.ctx.made.conv[0], send = r.ctx.made.gains.find(g => g.outs.includes(conv)), feeds = () => r.ctx.made.gains.filter(g => g.outs.includes(send)).length;
+  assert.ok(send, 'the echo is in the output chain');
+  // In a car the echo's level is .084: the echo of a door (a tenth of the door goes to it) would be 41 dB under the door.
+  r.A.ambience({indoor: .7, stair: false});await r.second();
+  assert.ok(Math.abs(r.A.stats().echo - .084) < 1e-9);
+  r.A.sfx('doorClose', {reverb: .1});assert.equal(feeds(), 0, 'nothing goes to the echo: it sleeps');assert.equal(r.A.stats().echoOn, false);
+  r.A.ambience({indoor: 0});await r.second();r.A.sfx('doorClose', {reverb: .6});assert.equal(feeds(), 0, 'nor outdoors');
+  // In a stairwell everything echoes.
+  r.A.ambience({indoor: 1, stair: true});await r.second();
+  r.A.sfx('doorClose', {reverb: .6});assert.ok(feeds() >= 1, 'in the stairwell the door echoes');assert.equal(r.A.stats().echoOn, true);
+  const n = feeds();r.A.setQuality('light');r.A.sfx('doorClose', {reverb: .6});assert.equal(feeds(), n, 'light sound: no echo');assert.equal(r.A.stats().echoOn, false);
+});
+
+test('driving costs little: an engine\'s layers and the tyre squeal are off the output while they are silent, and light sound thins them (issue #333)', async t => {
+  const r = engineRig(t);for (let i = 0; i < 6; i++) await r.second();
+  const master = r.ctx.made.gains.find(g => g.outs.includes(r.A.output)), dry = r.ctx.made.gains.find(g => g.outs.length === 1 && g.outs[0] === master);
+  assert.ok(dry);
+  const before = new Set(r.ctx.made.gains), e = r.A.engine('car'), sq = r.A.engine('squeal');
+  const mine = r.ctx.made.gains.filter(g => !before.has(g)), on = () => mine.filter(g => g.outs.includes(dry)).length;
+  const drive = async (rpm, thr, v, n = 5) => {for (let i = 0; i < n; i++) {e.set(rpm, thr, v, 0);sq.set(0, v);await r.second();}};
+  await drive(3000, .6, 15);
+  assert.equal(on(), 4, 'driving: the engine, its intake, the road and the wind; the squeal is not on the output');
+  await drive(800, 0, 0);
+  assert.equal(on(), 1, 'standing with the engine on: the engine alone');
+  await drive(3000, .6, 15, 2);assert.equal(on(), 4, 'back at once');
+  sq.set(1, 15);assert.equal(on(), 5, 'the squeal is back the moment the tyres let go');sq.set(0, 15);
+  r.A.setQuality('light');await drive(3000, .6, 15);
+  assert.equal(on(), 2, 'light sound: the engine and the tyres on the road');
+  r.A.setQuality('full');await drive(3000, .6, 15, 1);assert.equal(on(), 4);
+  e.stop();sq.stop();
+});
+
+test('Automatic goes to light sound when the PC itself turns slow, before any gap, and back after 20 fast seconds (issue #333)', async t => {
+  let ms = 1.5;const r = engineRig(t, {probe: () => ms}), s = () => r.A.stats();
+  for (let i = 0; i < 5; i++) await r.second();
+  assert.equal(s().light, false);assert.equal(s().pcSlow, 1);
+  ms = 3;for (let i = 0; i < 6; i++) await r.second();assert.equal(s().light, false, 'half the speed is not slow enough');assert.equal(s().pcSlow, 2);
+  ms = 13.5;await r.second();assert.equal(s().light, false, 'one slow second: not yet');assert.equal(s().pcSlow, 9);
+  await r.second();assert.equal(s().light, true, 'light in the second slow second');
+  assert.equal(s().why, 'slow');assert.equal(s().early, 1);assert.equal(s().lights, 1);assert.equal(s().underruns, 0, 'before the sound card ran dry');
+  // not fast for 20 s running: it stays light
+  ms = 1.5;for (let i = 0; i < 19; i++) await r.second();assert.equal(s().light, true);
+  ms = 13.5;await r.second();ms = 1.5;for (let i = 0; i < 19; i++) await r.second();assert.equal(s().light, true);
+  await r.second();assert.equal(s().light, false, 'full again after 20 fast seconds');assert.equal(s().lights, 1);assert.equal(s().why, '');
+  // a quality the player chose is not touched
+  r.A.setQuality('full');ms = 30;for (let i = 0; i < 5; i++) await r.second();assert.equal(s().light, false);
+  r.A.setQuality('auto');for (let i = 0; i < 3; i++) await r.second();assert.equal(s().light, true);
+});
+
 test('light sound: by itself when the sound card keeps running dry, back to full after a quiet while, and by choice', async t => {
   const r = engineRig(t), s = () => r.A.stats();
   for (let i = 0; i < 5; i++) await r.second();
@@ -426,6 +592,13 @@ const box = () => ({checked: false, value: '', on: null, addEventListener(type, 
 
 test('the sound meter: text, load', () => {
   assert.equal(SM.format({state: 'running', load: .123, underruns: 0, underrunS: 0, repairs: 0, late: 0, light: false}), 'sound running · load 12 %\ngaps 0 · repairs 0\nmusic late 0 · full');
+  // (issue #333) an estimate is marked with ~; the browser's own number is shown plain
+  assert.equal(SM.format({state: 'running', load: .123, exact: false, underruns: 0, underrunS: 0, repairs: 0, late: 0, light: true}), 'sound running · load ~12 %\ngaps 0 · repairs 0\nmusic late 0 · light');
+  assert.deepEqual(SM.pick(.31, .05, 1), {load: .31, exact: true}, 'the browser\'s own number wins');assert.deepEqual(SM.pick(null, .05, 1), {load: .05, exact: false});
+  assert.deepEqual(SM.pick(.31, .05, .8), {load: 1, exact: true}, 'a sound clock that fell behind is 100 % in both cases');
+  // light sound has less on the output, so the estimate reads lower: driving, full against light (no echo, two beds fewer)
+  const full = SM.units({sources: 8, beds: 6, engines: 1, echoOn: true}, {pieces: 3, live: false}), lightU = SM.units({sources: 4, beds: 3, engines: 1, echoOn: false}, {pieces: 3, live: false});
+  assert.ok(lightU < full * .5, `light ${lightU.toFixed(2)} against full ${full.toFixed(2)}`);
   assert.equal(SM.format({state: 'suspended', load: null, underruns: 31, underrunS: 2.345, repairs: 2, late: 1, light: true}), 'sound suspended · load – %\ngaps 31 (2.3 s) · repairs 2\nmusic late 1 · light');
   assert.equal(SM.load(10, 2, 1), .2, 'what plays (in percent on the reference PC) times how much slower this PC is now');assert.equal(SM.load(1000, 2, 1), 1);
   assert.equal(SM.load(10, 2, .8), 1, 'a sound clock that falls behind is 100 %');
@@ -452,10 +625,12 @@ test('the sound meter is off by default and costs nothing then; on, it reads the
   m.tick();await flush();
   for (let i = 0; i < 62; i++) {t += 1000 / 60;st.time += 1 / 60;m.tick();}
   assert.equal(reads, 2, 'one reading a second, not one a frame');
-  // what plays is 4.69 % on the reference PC (1.8 + 6 x .1 + 2 x .1 + 2 + 3 x .03); this PC is half as fast: 9 %
-  assert.match(el.textContent, /^sound running · load 9 %\ngaps 3 \(0\.3 s\) · repairs 2\nmusic late 2 · full$/);
+  // what plays is 2.79 % on the reference PC (1.5 + 6 x .1 + 2 x .15 + .3 + 3 x .03); this PC is half as fast: 6 %, an estimate
+  assert.match(el.textContent, /^sound running · load ~6 %\ngaps 3 \(0\.3 s\) · repairs 2\nmusic late 2 · full$/);
+  // where the browser has its own number (the engine reads AudioContext.renderCapacity) that one is shown
+  st.load = .37;t += 1001;st.time += 1.001;m.tick();assert.match(el.textContent, /load 37 %/);st.load = null;
   // The sound's clock stood nearly still for a second: 100 %.
-  t += 1000;st.time += .5;m.tick();assert.match(el.textContent, /load 100 %/);
+  t += 1001;st.time += .5;m.tick();assert.match(el.textContent, /load 100 %/);
   // The quality choice is remembered and given to the engine.
   sel.on({target: {value: 'light'}});assert.equal(q, 'light');assert.equal(s.getItem(SM.QKEY), 'light');
   const again = SM.create({el: {hidden: true}, boxes: [], select: box(), storage: s, audio, music, now, bench});
@@ -470,4 +645,7 @@ test('the sound meter is wired: script, box, pause-menu settings, the controls t
   assert.match(main, /soundMeter\.tick\(\)/);assert.match(main, /audio\.onproblem = /);
   const text = JSON.stringify(require('../controls-data.js'));
   assert.match(text, /Sound meter/);assert.match(text, /Sound quality/);
+  // (issue #333) the pause menu says what the load number is, and what Automatic and Light do now
+  assert.match(html, /the number from the browser where it has one, else an estimate by the game, shown with ~/);assert.match(text, /shown with ~/);
+  assert.match(html, /Automatic – lighter by itself when the PC turns slow or the sound stutters/);assert.match(html, /plainer engines and street/);
 });
